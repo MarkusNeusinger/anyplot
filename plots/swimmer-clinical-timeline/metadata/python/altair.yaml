@@ -2,11 +2,11 @@ library: altair
 language: python
 specification_id: swimmer-clinical-timeline
 created: '2026-03-13T22:03:39Z'
-updated: '2026-12-04T10:14:39Z'
+updated: '2026-12-26T01:15:20Z'
 generated_by: claude-sonnet
-workflow_run: 47313144179
+workflow_run: 51875197363
 issue: 4670
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/altair/plot-dark.png
@@ -15,30 +15,28 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-c
 quality_score: 88
 review:
   strengths:
+  - Dose levels drawn as labeled blocks with n counts, each sorted longest-first,
+    in ordered steps of the imprint_seq marks ramp
+  - Event types double-encoded by shape and color and merged into one legend; ongoing
+    arrows start exactly at the bar end
+  - Page-colored marker outlines keep every event readable over all five dose fills
+    in both themes
   - Legend-bound selection_point with alt.condition opacity lets a reader isolate
-    a treatment arm in the HTML view
-  - Event types double-encoded by shape and color and merged into one legend; Ongoing
-    arrows at the bar end set open bars apart
-  - Page-colored marker outlines keep every event readable over both arm fills in
-    both themes
-  - Fit autosize fills the 3200x1800 canvas exactly, with tickless axes and a faint
-    ink grid
+    a dose level in the HTML view
   weaknesses:
-  - 'Suggestion: a 4- or 5-week tick and grid step (alt.Axis(values=...) or tickCount)
-    would thin the 26 vertical grid lines.'
-  - 'Suggestion: the 9 pt italic median label could sit a little further from the
-    plot''s top edge.'
+  - 'Suggestion: the empty area below the two legend cards could hold a short caption
+    on the dose-escalation design.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: left-anchored title 'swimmer-clinical-timeline · python · altair · anyplot.ai' in dark ink; PT-001..PT-025 y labels and 0-50 x ticks (step 2) in INK_SOFT; bold x title 'Time on Study (Weeks)'; dashed median rule labelled 'Median: 26 wk'; two elevated legend cards (Treatment Arm, Clinical Event) at the right. All readable.
-      Data: Arm A bars #009E73, Arm B #C475FD, sorted with the longest at the bottom; ochre triangles (partial response), cyan crosses (complete response), red diamonds (progressive disease), gray right arrows (ongoing) at bar ends, all with page-colored outlines.
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas.
+      Chrome: left-anchored mandated title in dark ink; PT-001..PT-024 y labels in INK_SOFT; bold block headers '10 mg (n = 3)' ... '120 mg (n = 6)' in their own rows; x ticks 0-55 step 5; bold x title 'Time on treatment (weeks)'; elevated legend cards 'Dose level' and 'Clinical event' at the right. All readable.
+      Data: dose bars in five imprint_seq marks steps from #009E73 (10 mg) through teal and navy to deep purple (120 mg), sorted longest-first within each block; cyan crosses (dose-limiting side effect), ochre triangles (partial response, at weeks 8/16), red diamonds (progression at the bar end), gray right arrows starting at the ends of six ongoing bars; page-colored marker outlines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, ticks, axis title, median label and legend text in light ink; legend cards #242420 with light border; no dark-on-dark.
-      Data: arm and event colors identical to light; Ongoing arrows switch to the light neutral; marker outlines dark; brand green vivid.
+      Chrome: title, ticks, block headers, axis title and legend text in light ink; legend cards #242420 with light border; no dark-on-dark.
+      Data: event colors identical to light; the dose ramp uses the dark marks stops (olive 10 mg, green, teal, light blue, pale lavender 120 mg), all clear of the page; Ongoing arrows in the light neutral; marker outlines dark.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,49 +48,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis title 12, ticks and legend 10, median label 9 italic;
+        comment: Title 16, axis title 12, block labels 11 bold, ticks and legend 10;
           all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; PT-001's partial and complete response markers
-          sit close together, which the spec permits (C6)
+        comment: No text collisions; block labels sit in their own empty rows, no
+          marker covers another
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 px bars and size-180 markers with page-colored outlines read clearly
-          over both arm fills; legend glyphs match the marks in both themes
+        comment: 9 px bars and size-90 markers with page-colored outlines read clearly
+          on every dose fill in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Events double-encoded by shape and color; green and purple arms separate
-          under CVD
+        comment: Events double-encoded by shape and color; neighbouring dose steps
+          read as distinct colors in both themes and are also separated by labeled
+          blocks
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Fit autosize fills the 3200x1800 canvas; title, plot and legend cards
-          use the frame without clipping
+        comment: Fit autosize fills the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time on Study (Weeks)'' with units; patient IDs on y need no title'
+        comment: '''Time on treatment (weeks)'' with unit; patient IDs on y need no
+          title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Arm A #009E73, Arm B #C475FD; events in Imprint ochre, cyan and
-          red, Ongoing in the theme-adaptive neutral; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Ordered dose levels in five steps of the imprint_seq marks ramp
+          with the theme''s stops (10 mg starts at #009E73 on light); events in Imprint
+          cyan, ochre, red and the theme-adaptive neutral; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -101,24 +101,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: page-colored marker outlines cut events out of
-          the bars, rounded bar ends, separate elevated legend cards for arms and
-          events'
+        passed: false
+        comment: 'Beyond baseline: bold dose-block headers with n counts, page-colored
+          marker outlines cutting events out of the bars, rounded bar ends, elevated
+          legend cards'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Tickless axes, cornerRadiusEnd=3, ink grid at 0.15 opacity; a small
-          step past the spine and grid rules
+        passed: false
+        comment: Tickless axes, 5-week grid chosen for the 0-55 week range, block-label
+          rows that keep every label clear of bars
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Dashed median rule with italic label gives a cohort benchmark against
-          the sorted bars
+        passed: false
+        comment: Ascending dose blocks shaded along one ramp make the longer responses
+          at higher doses readable at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -134,23 +134,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: bars sorted with the longest at the bottom, distinct
-          symbol per event, ongoing arrows at bar ends, arm colors, one legend for
-          arms and one for events incl. Ongoing'
+        comment: 'C1-C5 met: bars sorted longest-first within labeled dose blocks,
+          distinct symbol per event at its week, ongoing arrows starting at bar ends,
+          dose colors, legends for doses and every event incl. Ongoing'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from 0 to duration, events at their times, no displacement;
-          0-50 week axis with readable 2-week ticks
+        comment: Bars from 0 to duration, events at their weeks; the ongoing arrow
+          is anchored at the bar end, not moved along time; 0-55 axis with 5-week
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend titles 'Treatment Arm' and 'Clinical Event'
-          with reader-friendly entries
+        comment: Mandated title; legend titles 'Dose level' and 'Clinical event' with
+          reader text
     data_quality:
       score: 15
       max: 15
@@ -160,22 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four event types, ongoing and completed patients, zero to three
-          events per patient, two arms
+        comment: Four event kinds, ongoing and finished patients, early discontinuations,
+          five dose groups of unequal size
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated Phase II oncology trial, combination vs monotherapy arm;
-          neutral
+        comment: Invented dose-escalation study of a cancer drug, 10-120 mg; neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 25 patients, 5-47 weeks; responses early, progression near end of
-          treatment; no Check values in the Notes
+        comment: 'Checked: 24 patients, 3-55 weeks, DLTs at weeks 2-3.5 in four patients
+          at >=40 mg, partial responses at the 8/16-week scan, progression at a later
+          scan at the bar end, six ongoing; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -185,14 +187,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save, no functions or classes; column
-          constants carry spec roles
+        comment: Imports -> Data -> Plot -> Save; only the library prompt's ramp_color
+          helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic hand-written cohort table
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -204,8 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the PIL canvas block is the library prompt's
-          mandated save guard
+        comment: Appropriate complexity; ramp_color is the helper the library prompt
+          gives
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,32 +222,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Layer composition with +, separate fill and color channels keep two
-          legends, shape and color on one field merge into one event legend
+        passed: false
+        comment: Layer composition with +, fill vs color channels keep two legends,
+          shape+color merged event legend, labelExpr hides block-row ticks, chart
+          reuse via .properties(data=...)
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'selection_point(bind=''legend'') with alt.condition opacity: click
-          an arm in the legend to fade the other in the HTML view'
+          a dose level to fade the others in the HTML view'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-04T10:11:28Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-26T01:11:20Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - publication-ready

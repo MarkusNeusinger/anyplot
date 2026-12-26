@@ -1,7 +1,7 @@
 // anyplot.ai
 // swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 // ANYPLOT_TOKENS has no "muted" anchor — derive it the same way the style
@@ -40,70 +40,83 @@ Highcharts.SVGRenderer.prototype.symbols.arrow = function (x, y, w, h) {
   ];
 };
 
+Highcharts.SVGRenderer.prototype.symbols.cross = function (x, y, w, h) {
+  const k = 0.2;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const d = (Math.min(w, h) * k) / 1.4142;
+  return [
+    ["M", x + d, y], ["L", cx, cy - d], ["L", x + w - d, y], ["L", x + w, y + d],
+    ["L", cx + d, cy], ["L", x + w, y + h - d], ["L", x + w - d, y + h], ["L", cx, cy + d],
+    ["L", x + d, y + h], ["L", x, y + h - d], ["L", cx - d, cy], ["L", x, y + d], ["Z"],
+  ];
+};
+
 // Constants: how each event type of the study is drawn, in legend order
 const EVENT_STYLES = {
-  partial_response: { name: "Partial response", color: t.amber, symbol: "triangle", radius: 7 },
-  complete_response: { name: "Complete response", color: t.palette[5], symbol: "star", radius: 9 },
-  progressive_disease: { name: "Progressive disease", color: t.palette[4], symbol: "diamond", radius: 7 },
-  adverse_event: { name: "Adverse event", color: inkMuted, symbol: "square", radius: 6 },
-  ongoing: { name: "Ongoing (censored)", color: t.ink, symbol: "arrow", radius: 9 },
+  engraftment: { name: "Engraftment", color: t.palette[5], symbol: "star", radius: 9 },
+  gvhd: { name: "Graft-versus-host disease", color: t.amber, symbol: "triangle", radius: 7 },
+  relapse: { name: "Relapse", color: t.palette[4], symbol: "diamond", radius: 7 },
+  death: { name: "Death", color: t.ink, symbol: "cross", radius: 8 },
+  ongoing: { name: "Still followed at data cutoff", color: t.ink, symbol: "arrow", radius: 9 },
 };
 
 // Columns: set these to your data's column names
 const PATIENT = "Patient ID"; // role: patient_id
-const DURATION = "Time on Study (weeks)"; // role: duration
+const DURATION = "Time since transplant (weeks)"; // role: duration
 const EVENT_TIME = "Event time (weeks)"; // role: event_time
 const EVENT_TYPE = "Event type"; // role: event_type
-const GROUP = "Treatment arm"; // role: group
+const GROUP = "Donor type"; // role: group
 
 // Data: replace this block with your own records, one object per event
 // (a patient without events has one row with null event fields)
 const rows = [];
-let seed = 42;
+const donorTypes = ["Matched sibling", "Matched unrelated", "Half-matched relative"];
+let seed = 7;
 const nextRandom = () => {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
 };
-for (let i = 0; i < 25; i += 1) {
-  const arm = nextRandom() < 0.52 ? "Arm A" : "Arm B";
-  const weeks = Math.round(6 + nextRandom() * 52);
-  const ongoing = nextRandom() < 0.28;
+const between = (lo, hi) => lo + Math.floor(nextRandom() * (hi - lo + 1));
+const DEATHS = new Set([2, 5, 8, 11, 14, 19]);
+for (let i = 0; i < 24; i += 1) {
+  const donor = donorTypes[i % 3];
+  const died = DEATHS.has(i);
+  let weeks = died ? between(19, 45) : between(5, 51);
+  if (i === 0) weeks = 5;
+  if (i === 1) weeks = 51;
   const id = `PT-${String(i + 1).padStart(3, "0")}`;
   const events = [];
-
-  if (nextRandom() < 0.7) {
-    events.push({ time: Math.round(weeks * (0.15 + nextRandom() * 0.2)), type: "partial_response" });
+  // Every event lies at least two weeks after the one before it and two weeks before the bar's end
+  const engraft = between(2, Math.min(4, weeks - 2));
+  events.push({ time: engraft, type: "engraftment" });
+  let last = engraft;
+  if (weeks >= 9 && nextRandom() < 0.6) {
+    const gvhd = between(Math.max(5, last + 2), Math.min(weeks - 2, 30));
+    if (gvhd >= Math.max(5, last + 2)) {
+      events.push({ time: gvhd, type: "gvhd" });
+      last = gvhd;
+    }
   }
-  const outcomeRoll = nextRandom();
-  if (!ongoing && outcomeRoll < 0.35) {
-    const time = Math.round(weeks * (0.55 + nextRandom() * 0.35));
-    events.push({ time: Math.min(time, weeks), type: "complete_response" });
-  } else if (!ongoing && outcomeRoll < 0.65) {
-    events.push({ time: weeks, type: "progressive_disease" });
+  if (weeks >= 19 && (died || nextRandom() < 0.3)) {
+    const lo = Math.max(15, last + 2);
+    if (weeks - 2 >= lo) events.push({ time: between(lo, weeks - 2), type: "relapse" });
   }
-  if (nextRandom() < 0.3) {
-    events.push({ time: Math.round(weeks * (0.1 + nextRandom() * 0.7)), type: "adverse_event" });
-  }
-  if (ongoing) events.push({ time: weeks, type: "ongoing" });
-
-  if (events.length === 0) events.push({ time: null, type: null });
+  events.push({ time: weeks, type: died ? "death" : "ongoing" });
   events.forEach((e) => {
-    rows.push({ [PATIENT]: id, [DURATION]: weeks, [EVENT_TIME]: e.time, [EVENT_TYPE]: e.type, [GROUP]: arm });
+    rows.push({ [PATIENT]: id, [DURATION]: weeks, [EVENT_TIME]: e.time, [EVENT_TYPE]: e.type, [GROUP]: donor });
   });
 }
 
 const data = rows;
 
 // Plot: reads only data and the constants above
-// One row per patient, sorted so the longest-running patient lands at the
+// One row per patient, sorted so the longest-followed patient lands at the
 // bottom of the inverted axis.
 const patients = [...new Map(data.map((d) => [d[PATIENT], d])).values()].sort((a, b) => a[DURATION] - b[DURATION]);
 const patientIndex = new Map(patients.map((p, i) => [p[PATIENT], i]));
 const categories = patients.map((p) => p[PATIENT]);
-const arms = [...new Set(patients.map((p) => p[GROUP]))].sort();
-
-// Cohort median duration: a data-derived focal point for the cohort
-const medianDuration = patients[Math.floor(patients.length / 2)][DURATION];
+const donors = [...new Set(data.map((d) => d[GROUP]))];
 
 // Subtle zebra banding across the patient rows aids scanning without
 // competing with the data (kept within the grid-opacity range).
@@ -113,10 +126,10 @@ const rowBands = categories
   .filter((i) => i % 2 === 1)
   .map((i) => ({ from: i - 0.5, to: i + 0.5, color: rowBandColor }));
 
-const armSeries = arms.map((arm, i) => ({
+const donorSeries = donors.map((donor, i) => ({
   type: "column",
-  name: arm,
-  data: patients.filter((p) => p[GROUP] === arm).map((p) => ({ x: patientIndex.get(p[PATIENT]), y: p[DURATION] })),
+  name: donor,
+  data: patients.filter((p) => p[GROUP] === donor).map((p) => ({ x: patientIndex.get(p[PATIENT]), y: p[DURATION] })),
   color: t.palette[i],
 }));
 
@@ -148,7 +161,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "23px", fontWeight: "700", letterSpacing: "-0.2px" },
   },
   subtitle: {
-    text: `Phase II oncology trial · ${patients.length} patients · ${arms.length} treatment arms`,
+    text: `First year after stem cell transplant · ${patients.length} patients · ${donors.length} donor types`,
     style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400", letterSpacing: "0.3px" },
   },
   xAxis: {
@@ -166,24 +179,9 @@ Highcharts.chart("container", {
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     min: 0,
-    plotLines: [
-      {
-        value: medianDuration,
-        color: t.inkSoft,
-        width: 1.5,
-        dashStyle: "Dash",
-        zIndex: 5,
-        label: {
-          text: `Cohort median: ${medianDuration} wk`,
-          rotation: 0,
-          align: "left",
-          verticalAlign: "top",
-          x: 6,
-          y: 16,
-          style: { color: t.inkSoft, fontSize: "12px", fontStyle: "italic" },
-        },
-      },
-    ],
+    tickInterval: 5,
+    max: 53,
+    endOnTick: false,
   },
   legend: {
     itemStyle: { color: t.inkSoft, fontSize: "13px" },
@@ -191,7 +189,13 @@ Highcharts.chart("container", {
   },
   plotOptions: {
     series: { animation: false },
-    column: { borderWidth: 0, grouping: false, pointWidth: 12 },
+    column: {
+      borderWidth: 0,
+      grouping: false,
+      pointWidth: 12,
+      // A legend click hides an event type only; a donor type stays drawn
+      events: { legendItemClick: () => false },
+    },
     scatter: { marker: { lineColor: t.pageBg, lineWidth: 1.5 } },
   },
   tooltip: {
@@ -201,5 +205,5 @@ Highcharts.chart("container", {
     headerFormat: "<b>{point.key}</b><br/>",
     pointFormat: "{series.name}: {point.y} wk",
   },
-  series: [...armSeries, ...eventSeries],
+  series: [...donorSeries, ...eventSeries],
 });
