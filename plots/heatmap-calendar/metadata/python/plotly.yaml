@@ -2,53 +2,47 @@ library: plotly
 language: python
 specification_id: heatmap-calendar
 created: '2025-12-23T15:14:21Z'
-updated: '2026-12-02T11:21:33Z'
+updated: '2026-12-26T10:43:19Z'
 generated_by: claude-sonnet
-workflow_run: 46868466077
+workflow_run: 51934919910
 issue: 1010
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - 'Continuous color uses the theme''s imprint_seq fields stops (SEQ_FIELDS: pale
-    mint → brand green → deep blue → dark violet on light, dark olive → green → pale
-    blue on dark), so low days recede into the page and busy days stand out in both
-    renders'
-  - Square-root color mapping spreads the common 0–5 commit range across the ramp
-    while the colorbar ticks (0, 5, 10, 15, 20) and the hover text keep raw counts,
-    so a cell's color still reads back as a value
-  - Calendar matrix is built by vectorized fancy indexing (raw[weekday, week] = ...)
-    and empty cells stay NaN, so the year-end days without data render as bare page,
-    clearly apart from the mint/olive zero-commit cells in both themes
-  - go.Heatmap with xgap/ygap cell separation, hoverongaps=False and a customdata
-    + hovertemplate tooltip (date and raw count) is idiomatic plotly and adds real
-    value in the HTML view
-  - 'Theme tokens reach every chrome element: title, month and weekday ticks, the
-    elevated colorbar panel and its border, and the annotation box all read cleanly
-    in both renders'
+  - Shared layout coloraxis with the theme's imprint_seq fields stops drives both
+    year calendars, so one colorbar reads back every tile in both renders
+  - Each year gets its own stacked calendar with Monday-start columns, correctly offset
+    for 2025 starting on a Wednesday, with the year in bold above it and month names
+    centered over their weeks
+  - Example data shows a winter-high season, lower Saturdays and Sundays, holidays
+    at Sunday level and a February 2025 cold snap, so seasons, weekday stripes and
+    unusual runs are all readable
+  - customdata + hovertemplate gives 'Wed, May 1, 2024' and the value in MWh in the
+    HTML view; hoverongaps=False keeps the empty edge cells silent
+  - Near-square tiles with 2 px gaps, axis lines removed and theme tokens on every
+    text element; all chrome readable in both themes
   weaknesses:
-  - 'Suggestion: the unrequested peak callout''s arrow now runs across the Wed–Sun
-    cells of the Apr 09 week; dropping the callout and leaving the dark cell to carry
-    the peak would keep that column unobstructed.'
-  - 'Suggestion: month labels could be anchored at the week holding each month''s
-    first day with a thin separator between months, to make the stepped month boundaries
-    easier to follow.'
+  - 'Suggestion: move the colorbar up closer to the 2025 calendar so the free band
+    sits below the legend rather than between the grids and the legend.'
+  - 'Suggestion: a thin stepped line or a small gap between months would make the
+    month boundaries easier to follow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on both the paper and the plot area; not pure white.
-      Chrome: title "heatmap-calendar · python · plotly · anyplot.ai" centered in dark ink; month labels Jan–Dec along the top and weekday labels Mon–Sun on the left in soft dark ink; colorbar "Daily commits" with ticks 0/5/10/15/20 in an elevated cream panel with a soft border; a "Peak: 19 commits / Apr 09" box sits in the bottom margin below the grid, its arrow rising to the Apr 09 Tuesday cell. All text readable.
-      Data: 53 week columns × 7 weekday rows of equal cells separated by thin page-colored gaps; colors run pale mint (0) → brand green #009E73 → deep blue → dark violet (19) per the light imprint_seq fields ramp; the year-end cells after Dec 31 (Wed–Sun of the last week) are left as bare page, distinct from the mint zero days. Weekend rows read paler, giving the expected weekly stripes.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'heatmap-calendar · python · plotly · anyplot.ai' centered in dark ink; bold '2024' and '2025' headers above two stacked calendars; month names Jan-Dec centered over their weeks and Mon-Sun row labels in soft dark ink; horizontal outlined colorbar centered below, titled 'Electricity demand (MWh per day)', ticks 700-1100. All text readable.
+      Data: two grids of 53 week columns x 7 weekday rows with near-square tiles and thin page-colored gaps; light imprint_seq fields ramp, mint (low, summer weekends) -> #009E73 -> deep blue -> violet (high, winter); holidays show as pale tiles, the February 2025 cold snap as the darkest run; 2025 begins mid-week on Wednesday, partial edge columns stay blank.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; not pure black.
-      Chrome: title, month and weekday labels in light ink, colorbar panel in the elevated dark shade #242420 with light text and a light border, annotation box dark with light text and a light arrow. No dark-on-dark text anywhere.
-      Data: same layout; the continuous ramp correctly switches to the dark fields stops — dark olive (0) → brand green → pale blue (19) — so busy days glow and quiet days recede; empty year-end cells are bare page and distinct from the olive zero days. No categorical colors are used, so nothing needs to stay identical.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, year headers, month and weekday labels and colorbar title/ticks in light ink; colorbar outline light; no dark-on-dark text.
+      Data: same layout; the ramp switches to the dark fields stops - dark olive (low) -> brand green -> pale blue (high) - so winter glows and summer weekends recede; the cold snap reads as the palest run. No categorical colors are used.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,48 +54,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, ticks 11, colorbar 10–12 explicitly set; all readable in
-          both themes
+        comment: Title 16 px, weekday/month ticks 11, year headers 15 bold, colorbar
+          title 12 / ticks 11, all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the callout box now sits in the bottom margin
-          clear of the cells
+        comment: No text collisions; colorbar title clear of its bar and ticks; nothing
+          lies on the tiles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 365 equal cells with 2 px gaps, all visible; colorbar swatch visible
-          on both panels
+        comment: 731 near-square tiles with 2 px gaps, all clearly visible; colorbar
+          visible with an outline in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies in lightness as well as hue; no red-green signal
+        comment: Ramp varies strongly in lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200×1800); grid fills the width, colorbar and
-          callout fit, nothing clipped
+        comment: Canvas gate passed; two stacked grids are as wide as the tiles allow
+          (width-limited), colorbar centered below; free space falls between the grids
+          and the legend, which the permission for wide calendars covers
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Weekday/month ticks self-explanatory; colorbar titled 'Daily commits'
+        comment: Weekday and month ticks self-explanatory; colorbar titled 'Electricity
+          demand (MWh per day)' with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops for the render''s theme; backgrounds #FAF8F1
-          / #1A1A17'
+        comment: 'imprint_seq fields stops for each theme on the heatmap tiles; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -110,23 +106,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Elevated, bordered colorbar panel and sqrt-scaled ticks chosen beyond
-          the baseline
+        passed: false
+        comment: 'Beyond baseline: bold year headers set above each calendar, soft-ink
+          weekday/month labels, an outlined horizontal colorbar centered under both
+          grids'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Cell gaps instead of grid, tick marks removed, month labels moved
-          to the top edge
+        passed: false
+        comment: 'Beyond baseline: axis lines and ticks removed, tile gaps instead
+          of a grid, month names centered over each month''s weeks'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Sqrt color mapping chosen so low-count rhythm and bursts both read;
-          the unrequested callout earns no credit
+        passed: false
+        comment: Data chosen so public holidays drop to Sunday level and a February
+          2025 cold snap stands out as a dark run within the winter season
     spec_compliance:
       score: 15
       max: 15
@@ -136,27 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Calendar heatmap: weekdays as rows, weeks as columns'
+        comment: Calendar heatmap, a run per year, weekdays as rows, weeks as columns
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Mon–Sun labels, month labels on top, light-to-dark sequential ramp
-          (dark-to-bright in dark), empty missing cells, colorbar — C1–C4 met
+        comment: C1 near-square tiles with Monday-start columns also for 2025 starting
+          on a Wednesday; C2 month names centered over their days and each year named
+          at its grid; C3 sequential ramp with readable colorbar; C4 no missing days
+          in the data; C5 winter-high season
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each day at its own week/weekday cell; colorbar ticks in raw counts
-          at their sqrt positions, readable 0–20
+        comment: Each day at its own week/weekday tile; linear colorbar from min to
+          max with ticks 700-1100
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; colorbar labeled 'Daily commits'
+        comment: Mandated title; colorbar named with unit
     data_quality:
       score: 15
       max: 15
@@ -166,19 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Weekly rhythm, bursts, zero days and ragged year-end week all shown
+        comment: Season, weekday difference, holidays, a run of unusual days, day-to-day
+          noise, ragged partial weeks all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily commit counts of a developer over 2024 — neutral and plausible
+        comment: Daily electricity demand of an invented town; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0–19 commits per day is sensible; no Check values in the Notes
+        comment: 'Checked: winter high / summer low by the cosine (line 47), Saturday
+          and Sunday lower (line 52), holiday dates incl. Easter Mondays 2024-04-01
+          and 2025-04-21 correct, values 625-1145 MWh/day plausible for a small town;
+          no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -188,13 +191,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script
+        comment: Flat top-to-bottom script, loop over years with drawing written out
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,49 +209,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized matrix fill; no fake UI
+        comment: Vectorized matrix fill per year; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 3200×1800 + plot-{THEME}.html
+        comment: plot-{THEME}.png at 3200x1800 + plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: go.Heatmap with categorical reversed y, array tickvals/ticktext on
-          colorbar and axis, hoverongaps=False
+        passed: false
+        comment: go.Heatmap traces sharing one layout coloraxis, axis domains to stack
+          the two calendars, hoverongaps=False
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: customdata + hovertemplate tooltip with date and raw count; xgap/ygap
-          cell gaps
+        comment: customdata + hovertemplate written for the shown values ('Wed, May
+          1, 2024' / '762 MWh'); one shared coloraxis across traces
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-02T11:17:59Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-26T10:38:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - annotations
-  - manual-ticks
   - hover-tooltips
   - html-export
+  - subplots
+  - manual-ticks
+  - annotations
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep:
   - time-series
-  - normalization
   styling:
   - publication-ready
-  - custom-colormap
