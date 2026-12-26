@@ -1,7 +1,7 @@
 """ anyplot.ai
 rose-basic: Basic Rose Chart
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-05
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 81/100 | Updated: 2026-12-26
 """
 
 import os
@@ -11,8 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap, Normalize
-from matplotlib.ticker import MaxNLocator
+from matplotlib.colors import LinearSegmentedColormap, Normalize, to_rgb
 
 
 # Theme tokens
@@ -46,79 +45,137 @@ sns.set_theme(
 )
 
 # Columns: set these to your table's column names
-MONTH = "Month"  # role: category
-RAINFALL = "Rainfall (mm)"  # role: value
+DAY = "Weekday"  # role: category
+VISITS = "Visits"  # role: value
 
-# Data: monthly rainfall (mm) showing seasonal patterns; replace with your own table,
-# for example df = pd.read_csv("rainfall.csv")
+# Data: visits to an invented museum over one week, closed on Mondays; replace with your own
+# table, for example df = pd.read_csv("visits.csv")
 df = pd.DataFrame(
-    {
-        MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-        RAINFALL: [89, 72, 95, 112, 135, 168, 142, 125, 98, 76, 82, 91],
-    }
+    {DAY: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], VISITS: [0, 620, 700, 760, 1010, 1490, 1420]}
 )
 
 # Plot: reads only df and the constants above
-months = df[MONTH].tolist()
-rainfall = df[RAINFALL].tolist()
+days = df[DAY].tolist()
+visits = df[VISITS].to_numpy()
 
-# Calculate angles - start at top (12 o'clock position)
-n_categories = len(months)
-angles = np.linspace(0, 2 * np.pi, n_categories, endpoint=False)
+# One wedge per row, the first centered at 12 o'clock, running clockwise
+n_categories = len(days)
 width = 2 * np.pi / n_categories
+angles = np.arange(n_categories) * width
 
 # Create figure with polar projection — canonical square canvas (2400x2400 @ dpi=400)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, subplot_kw={"projection": "polar"})
 fig.patch.set_facecolor(PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Imprint sequential marks ramp with the theme's stops; color depth follows rainfall
+# Imprint sequential marks ramp with the theme's stops; color depth follows visits
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
-bar_colors = imprint_seq(Normalize(vmin=min(rainfall), vmax=max(rainfall))(rainfall))
+bar_colors = imprint_seq(Normalize(vmin=visits.min(), vmax=visits.max())(visits))
 
-# Plot bars - full-width wedges fill the circle, radius proportional to value
-ax.bar(angles, rainfall, width=width, bottom=0, color=bar_colors, edgecolor=INK_SOFT, linewidth=1, zorder=2)
+# Radial scale from zero; rings every 400 visits, the outermost just inside the limit
+ring_step = 400
+ring_values = np.arange(ring_step, visits.max() + 1, ring_step)
+if visits.max() - ring_values[-1] > ring_step * 0.6:
+    ring_values = np.append(ring_values, ring_values[-1] + ring_step)
+r_max = ring_values[-1] * 1.04
+ax.set_ylim(0, r_max)
 
-# Configure polar axis - start at top (12 o'clock), clockwise
-ax.set_theta_offset(np.pi / 2)
-ax.set_theta_direction(-1)
-
-# Category labels
-ax.set_xticks(angles)
-ax.set_xticklabels(months, fontsize=11, fontweight="bold", color=INK)
-ax.tick_params(axis="x", pad=10)
-
-# Radial gridlines and labels at one shared angle. The radial axis is lifted above the
-# wedges so inner ring labels stay visible; a thin page-colored stroke keeps them legible
-# where they cross a wedge fill.
-max_val = max(rainfall)
-ax.set_ylim(0, max_val * 1.15)
-ring_values = MaxNLocator(nbins=4).tick_values(0, max_val)
-ax.set_yticks(ring_values[(ring_values > 0) & (ring_values < max_val * 1.15)])
-ax.yaxis.set_major_formatter("{x:.0f} mm")
-ax.yaxis.set_zorder(3)
-# On the boundary between the first two wedges, clear of the value labels at wedge centers
-ax.set_rlabel_position(np.degrees(width / 2))
-ax.tick_params(axis="y", labelsize=9, labelcolor=INK_SOFT)
-for label in ax.get_yticklabels():
-    label.set_path_effects([patheffects.withStroke(linewidth=2.5, foreground=PAGE_BG)])
-
-# Grid and spine styling
-ax.grid(True, alpha=0.18, linestyle="--", linewidth=1.2, color=INK_SOFT)
+# Faint solid rings behind the wedges, no spokes
+ax.set_axisbelow(True)
+ax.set_yticks(ring_values)
+ax.set_yticklabels([])
+ax.grid(True, axis="y", alpha=0.2, linestyle="-", linewidth=1.2, color=INK_SOFT)
+ax.grid(False, axis="x")
 ax.spines["polar"].set_visible(False)
 
-# Title (extra pad keeps it clear of the 12 o'clock "Jan" tick label)
-ax.set_title(
-    "Monthly Rainfall (mm) · rose-basic · python · seaborn · anyplot.ai",
-    fontsize=11,
-    fontweight="bold",
-    pad=30,
-    color=INK,
+# Wedges: radius proportional to visits; a closed day (zero) has no wedge to draw
+open_days = visits > 0
+ax.bar(
+    angles[open_days],
+    visits[open_days],
+    width=width,
+    bottom=0,
+    color=bar_colors[open_days],
+    edgecolor=PAGE_BG,
+    linewidth=1.5,
+    zorder=2,
 )
 
-# Value labels on each bar
-for angle, value in zip(angles, rainfall, strict=True):
-    ax.text(angle, value + 12, f"{value}", ha="center", va="center", fontsize=8, fontweight="bold", color=INK_SOFT)
+# Start at top (12 o'clock), clockwise; day names clear of the rose
+ax.set_theta_offset(np.pi / 2)
+ax.set_theta_direction(-1)
+ax.set_xticks(angles)
+ax.set_xticklabels(days, fontsize=12, fontweight="bold", color=INK)
+ax.tick_params(axis="x", pad=14)
 
-plt.tight_layout()
+# Ring numbers centered on their rings in the empty Monday sector, behind the wedges' reach
+for ring in ring_values:
+    ax.text(
+        0,
+        ring,
+        f"{ring:,}",
+        ha="center",
+        va="center",
+        fontsize=9,
+        color=INK_SOFT,
+        zorder=1.5,
+        path_effects=[patheffects.withStroke(linewidth=4, foreground=PAGE_BG)],
+    )
+
+
+def label_color(rgba):
+    """Pick the page ink that contrasts more with a wedge color."""
+
+    def luminance(rgb):
+        lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+    lum = luminance(rgba[:3])
+    dark, light = luminance(to_rgb("#1A1A17")), luminance(to_rgb("#FAF8F1"))
+    return "#1A1A17" if (lum + 0.05) / (dark + 0.05) >= (light + 0.05) / (lum + 0.05) else "#FAF8F1"
+
+
+# Value labels: whole inside the wedge's end, or just beyond a wedge too short for them
+inside_min = r_max * 0.3
+for angle, value, color in zip(angles[open_days], visits[open_days], bar_colors[open_days], strict=True):
+    if value >= inside_min:
+        ax.text(
+            angle,
+            value - r_max * (0.07 + 0.1 * abs(np.sin(angle))),
+            f"{value:,}",
+            ha="center",
+            va="center",
+            fontsize=10,
+            fontweight="bold",
+            color=label_color(color),
+            zorder=4,
+        )
+    else:
+        ax.text(
+            angle,
+            value + r_max * 0.06,
+            f"{value:,}",
+            ha="center",
+            va="center",
+            fontsize=10,
+            fontweight="bold",
+            color=INK,
+            zorder=4,
+        )
+
+# Title and subtitle
+fig.text(
+    0.5, 0.975, "rose-basic · python · seaborn · anyplot.ai", ha="center", va="top", fontsize=13, fontweight="bold"
+)
+fig.text(
+    0.5,
+    0.935,
+    "Museum visits per weekday in one week, closed on Mondays",
+    ha="center",
+    va="top",
+    fontsize=10.5,
+    color=INK_SOFT,
+)
+
+plt.tight_layout(rect=(0, 0, 1, 0.93))
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
