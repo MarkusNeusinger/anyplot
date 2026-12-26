@@ -1,7 +1,7 @@
 """ anyplot.ai
 barcode-ean13: EAN-13 Barcode
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-26
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-26
 """
 
 import os
@@ -9,6 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
+from matplotlib.patches import Rectangle
 
 
 # Theme tokens
@@ -16,6 +17,9 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+# The symbol is always dark bars on a light tile (scanner polarity), also on the dark page
+TILE_BG = "#FAF8F1"
+TILE_INK = "#1A1A17"
 
 # Constants: EAN-13 encoding tables, guard patterns and module counts
 L_CODES = {
@@ -71,7 +75,8 @@ FIRST_DIGIT_PATTERNS = {
 START_GUARD = "101"
 CENTER_GUARD = "01010"
 END_GUARD = "101"
-QUIET_MODULES = 9  # minimum quiet zone on each side
+QUIET_LEFT = 11  # minimum quiet zone left of the symbol, in modules
+QUIET_RIGHT = 7  # minimum quiet zone right of the symbol, in modules
 BAR_ROWS = 60  # height of the data bars, in heatmap rows
 GUARD_EXTRA_ROWS = 6  # how far the guard bars reach down between the digit groups
 
@@ -87,11 +92,11 @@ if len(code) == 12:
 pattern = FIRST_DIGIT_PATTERNS[code[0]]
 left = "".join((L_CODES if p == "L" else G_CODES)[d] for p, d in zip(pattern, code[1:7], strict=True))
 right = "".join(R_CODES[d] for d in code[7:13])
-modules = "0" * QUIET_MODULES + START_GUARD + left + CENTER_GUARD + right + END_GUARD + "0" * QUIET_MODULES
+modules = "0" * QUIET_LEFT + START_GUARD + left + CENTER_GUARD + right + END_GUARD + "0" * QUIET_RIGHT
 bars = np.array([int(m) for m in modules])
 
 # Guard columns, derived from the symbol structure; they are drawn longer than the data bars
-start = QUIET_MODULES
+start = QUIET_LEFT
 center = start + len(START_GUARD) + len(left)
 end = center + len(CENTER_GUARD) + len(right)
 is_guard = np.zeros(len(bars), dtype=bool)
@@ -105,7 +110,8 @@ sns.set_theme(style="white", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-cmap = sns.color_palette([PAGE_BG, INK], as_cmap=True)
+cmap = sns.color_palette([TILE_BG, TILE_INK], as_cmap=True)
+ax.add_patch(Rectangle((-1.5, -3), len(bars) + 3, BAR_ROWS + 15, facecolor=TILE_BG, edgecolor="none", zorder=0))
 sns.heatmap(barcode_data, cmap=cmap, cbar=False, xticklabels=False, yticklabels=False, linewidths=0, ax=ax)
 
 for spine in ax.spines.values():
@@ -113,13 +119,13 @@ for spine in ax.spines.values():
 
 # Digits: first one left of the start guard, the rest centered under the two halves
 digit_y = BAR_ROWS + 2
-text_kw = {"fontsize": 18, "fontfamily": "monospace", "fontweight": "bold", "va": "top", "color": INK}
+text_kw = {"fontsize": 18, "fontfamily": "monospace", "fontweight": "bold", "va": "top", "color": TILE_INK}
 ax.text(start / 2, digit_y, code[0], ha="center", **text_kw)
 ax.text((start + len(START_GUARD) + center) / 2, digit_y, code[1:7], ha="center", **text_kw)
 ax.text((center + len(CENTER_GUARD) + end) / 2, digit_y, code[7:], ha="center", **text_kw)
 
-ax.set_xlim(-3, len(bars) + 3)
-ax.set_ylim(BAR_ROWS + 12, -3)
+ax.set_xlim(-4, len(bars) + 4)
+ax.set_ylim(BAR_ROWS + 16, -7)
 
 ax.set_title("barcode-ean13 · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=10)
 
