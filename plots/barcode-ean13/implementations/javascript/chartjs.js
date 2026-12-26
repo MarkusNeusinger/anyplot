@@ -46,10 +46,11 @@ const digits = payload.length === 12 ? payload.concat(checkDigit(payload)) : pay
 const moduleBits = encodeModules(digits);
 
 // --- Module layout -----------------------------------------------------------
-// 9-module quiet zones (spec: "at least 9 module widths") + 95 barcode
+// Quiet zones of 11 modules left and 7 right (the EAN-13 minimum) + 95 barcode
 // modules (3 start guard + 42 left digits + 5 center guard + 42 right
 // digits + 3 end guard).
-const QUIET_ZONE = 9;
+const QUIET_LEFT = 11;
+const QUIET_RIGHT = 7;
 const START_GUARD = 0;
 const LEFT_DIGITS = 3;
 const CENTER_GUARD = 45;
@@ -61,14 +62,15 @@ const guardModules = new Set([
   END_GUARD, END_GUARD + 1, END_GUARD + 2,
 ]);
 
-// Bars use theme-adaptive ink, not the Imprint brand green — a barcode's
-// bars are a printed mark (the "Imprint" metaphor itself), not a
-// categorical data series, and ink gives the highest contrast for scanning.
+// A printed barcode is near-black bars on a light tile in both themes, so a
+// reader can scan it: the tile and the bars do not follow the page theme.
+const TILE = "#FAF8F1";
+const BAR_INK = "#1A1A17";
 const labels = [];
 const bars = [];
 const colors = [];
 
-for (let i = 0; i < QUIET_ZONE; i++) {
+for (let i = 0; i < QUIET_LEFT; i++) {
   labels.push(`q${i}`);
   bars.push([0, 1.3]);
   colors.push("transparent");
@@ -78,10 +80,10 @@ for (let i = 0; i < moduleBits.length; i++) {
   const isGuard = guardModules.has(i);
   labels.push(`m${i}`);
   bars.push(isBar && isGuard ? [0, 1.3] : [0.3, 1.3]);
-  colors.push(isBar ? t.ink : "transparent");
+  colors.push(isBar ? BAR_INK : "transparent");
 }
-for (let i = 0; i < QUIET_ZONE; i++) {
-  labels.push(`q${QUIET_ZONE + i}`);
+for (let i = 0; i < QUIET_RIGHT; i++) {
+  labels.push(`q${QUIET_LEFT + moduleBits.length + i}`);
   bars.push([0, 1.3]);
   colors.push("transparent");
 }
@@ -122,10 +124,20 @@ new Chart(canvas, {
     },
     scales: {
       x: { display: false },
-      y: { display: false, min: 0, max: 1.3 },
+      y: { display: false, min: -0.1, max: 1.4 },
     },
   },
   plugins: [
+    {
+      id: "ean13Tile",
+      beforeDatasetsDraw(chart) {
+        const { ctx, chartArea } = chart;
+        ctx.save();
+        ctx.fillStyle = TILE;
+        ctx.fillRect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+        ctx.restore();
+      },
+    },
     {
       id: "ean13Digits",
       afterDraw(chart) {
@@ -135,41 +147,26 @@ new Chart(canvas, {
         const moduleWidth = x.getPixelForValue(1) - x.getPixelForValue(0);
         const yLabel = y.getPixelForValue(0.15);
 
-        // Faint quiet-zone frame: a subtle outline around the full symbol
-        // (bars + quiet zones), the way a printed barcode label is often
-        // bordered. Uses the low-contrast grid token so it reads as a
-        // hairline, never competing with the bars' scannable contrast.
         ctx.save();
-        ctx.strokeStyle = t.grid;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(
-          x.getPixelForValue(0) - moduleWidth / 2,
-          y.getPixelForValue(1.3),
-          moduleWidth * labels.length,
-          y.getPixelForValue(0.3) - y.getPixelForValue(1.3)
-        );
-        ctx.restore();
-
-        ctx.save();
-        ctx.fillStyle = t.ink;
+        ctx.fillStyle = BAR_INK;
         ctx.font = "600 26px sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
         // First digit sits outside the guard, in the left quiet zone.
-        const xFirst = x.getPixelForValue(QUIET_ZONE + START_GUARD) - moduleWidth * 3;
+        const xFirst = x.getPixelForValue(QUIET_LEFT + START_GUARD) - moduleWidth * 3;
         ctx.fillText(String(digits[0]), xFirst, yLabel);
 
         // Left group: 6 digits under the 42 left-side modules.
         for (let i = 0; i < 6; i++) {
-          const idx = QUIET_ZONE + LEFT_DIGITS + i * 7;
+          const idx = QUIET_LEFT + LEFT_DIGITS + i * 7;
           const cx = x.getPixelForValue(idx) + moduleWidth * 3;
           ctx.fillText(String(digits[1 + i]), cx, yLabel);
         }
 
         // Right group: 6 digits under the 42 right-side modules.
         for (let i = 0; i < 6; i++) {
-          const idx = QUIET_ZONE + RIGHT_DIGITS + i * 7;
+          const idx = QUIET_LEFT + RIGHT_DIGITS + i * 7;
           const cx = x.getPixelForValue(idx) + moduleWidth * 3;
           ctx.fillText(String(digits[7 + i]), cx, yLabel);
         }
