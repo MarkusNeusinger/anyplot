@@ -2,46 +2,45 @@ library: makie
 language: julia
 specification_id: spectrogram-basic
 created: '2026-09-09T18:26:21Z'
-updated: '2026-12-08T23:33:02Z'
+updated: '2026-12-26T01:41:19Z'
 generated_by: claude-sonnet
-workflow_run: 48186304347
+workflow_run: 51877505055
 issue: 2927
-language_version: 1.13.4
+language_version: 1.13.5
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 82
 review:
   strengths:
-  - Uses the theme's Imprint fields ramp (ANYPLOT_SEQ_FIELDS) so high power stands
-    out from the page in both themes and the ramp runs light to dark on light, dark
-    to bright on dark
-  - Colorbar is linked directly to the heatmap (Colorbar(fig[1, 2], hm)) with 10 dB
-    ticks and a Power (dB) label
-  - Hann-windowed STFT (256-point, hop 32) resolves the chirp as a continuous narrow
-    track and the burst as a narrow horizontal ridge
+  - Uses the theme's Imprint fields ramp (ANYPLOT_SEQ_FIELDS) with colorrange (-50,
+    0), so the strongest power stands out from the page in both themes and the noise
+    floor sits in the lower half of the scale
+  - Colorbar linked directly to the heatmap (Colorbar(fig[1, 2], hm)) with round 10
+    dB ticks and the label Power (dB re peak)
+  - Frequency ticks every 100 Hz and time ticks every 0.5 s via LinearTicks, so the
+    620 Hz burst and the sweep can be read off
+  - Hann-windowed STFT (256-point, hop 32) resolves the sweep as a continuous narrow
+    track and the burst as a narrow ridge; cell times are the window centers
   - 'Adaptable structure: column constants, one Data block ending in df, plot code
     reading only df'
   weaknesses:
-  - 'SC-03 (both): the frequency axis carries only three ticks (0, 500, 1000 Hz),
-    so the burst near 620 Hz and the chirp''s frequencies cannot be read off to better
-    than a few hundred Hz → ticks every 100-200 Hz (+3 to +8 ticks). Likely cause:
-    yticks left at Makie''s automatic choice on the Axis.'
   - 'Suggestion: the signal spans about 3.4 octaves (60-620 Hz); a log frequency axis
-    with labelled ticks, as the Notes suggest, would spread the low chirp start.'
+    starting above 0 Hz, which the Notes allow, would spread the low start of the
+    sweep.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 around the plot; the heatmap fills the axis area.
-      Chrome: title "spectrogram-basic · julia · makie · anyplot.ai" bold dark ink; "Time (s)" and "Frequency (Hz)" in dark ink, tick labels 1-4 and 0/500/1000 in soft dark gray; colorbar "Power (dB)" with ticks -50 to 0 in 10 dB steps. All readable.
-      Data: Imprint fields ramp from pale mint (-50 dB) through brand green #009E73 to deep blue/violet (0 dB). A dark diagonal chirp track rises from ~60 Hz at t=0 to ~340 Hz at t=5 s; a short dark horizontal ridge sits at ~620 Hz around t=2.6-3.4 s; a mottled mint/green noise floor fills the rest.
+      Chrome: bold dark title "spectrogram-basic · julia · makie · anyplot.ai" with a soft-gray subtitle "Simulated gearbox vibration: the shaft speeds up, with a brief fault burst"; "Time (s)" and "Frequency (Hz)" in dark ink; x ticks 0.5-4.5 every 0.5 s, y ticks 0-1000 every 100 Hz in soft dark gray; color bar "Power (dB re peak)" with ticks -50 to 0 every 10 dB. All readable.
+      Data: Imprint fields ramp from pale mint (-50 dB) through brand green #009E73 to deep blue/violet (0 dB). A dark diagonal sweep rises from ~65 Hz at the left edge to ~335 Hz at the right; a short dark horizontal ridge sits at ~620 Hz from about 2.6 to 3.4 s; a mottled mint/green noise floor (about -50 to -30 dB) fills the rest.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 around the plot.
-      Chrome: title, axis labels and colorbar label in light ink, tick labels in light gray; no dark-on-dark text.
-      Data: the dark fields ramp: dark olive (-50 dB) through brand green to pale blue (0 dB). Chirp track and 620 Hz burst glow pale blue against an olive/green noise floor; same data positions as light. Continuous ramp correctly uses the dark stops.
+      Chrome: title, subtitle, axis labels and color bar label in light ink, tick labels in light gray; no dark-on-dark text.
+      Data: the dark fields ramp from dark olive (-50 dB) through brand green to pale blue (0 dB); the sweep and the 620 Hz burst glow pale blue against an olive/green noise floor, at the same positions as in the light render. The continuous ramp correctly uses the dark stops.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,41 +52,41 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 24, axis/colorbar labels 18, ticks 15 (all above the Makie
-          reference sizes); every text element readable in both themes
+        comment: Title 24, subtitle 18, axis and color bar labels 18, ticks 15, all
+          set explicitly; every text element reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; title, labels and colorbar all clear
+        comment: No text collisions; title, axis labels and color bar all clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Chirp track and 620 Hz burst stand out sharply against the noise
-          floor in both renders
+        comment: The chirp track and the 620 Hz burst stand out sharply against the
+          noise floor in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Fields ramp changes in lightness end to end, so magnitude reads without
-          hue; CVD-safe
+        comment: The fields ramp rises in lightness end to end in each theme, so magnitude
+          reads without hue; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); heatmap fills the canvas with a balanced
-          colorbar column; nothing cut off
+        comment: Canvas gate passed (3200x1800); heatmap fills the canvas with a slim
+          color bar column; balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Time (s), Frequency (Hz), Power (dB): descriptive with units'
+        comment: 'Time (s), Frequency (Hz), Power (dB re peak): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -104,14 +103,14 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline with explicit type scale; nothing decided beyond
-          it
+        comment: Style-guide baseline with an explicit type scale; nothing decided
+          beyond it (the subtitle naming the source is what the spec's Data asks for)
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: true
-        comment: Spines and grid rules met; no further refinement
+        comment: Spine and grid rules met; no further refinement
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -119,7 +118,7 @@ review:
         passed: true
         comment: Data displayed; no hierarchy chosen beyond the spec
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -127,27 +126,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single time-frequency heatmap with colorbar; no unasked layers
+        comment: Single time-frequency heatmap with a color bar; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colorbar in dB, time/frequency axes labelled, Imprint sequential
-          ramp; C1-C5 all met
+        comment: Sequential Imprint ramp, color bar in dB, time and frequency axes
+          with units, window centers as cell times; C1-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Cells at their time/frequency centers, but the frequency axis carries
-          only 0/500/1000 Hz ticks (defect line)
+        passed: true
+        comment: Cells at their window centers and frequencies; frequency ticks every
+          100 Hz, time ticks every 0.5 s, color bar every 10 dB
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; colorbar names Power (dB)
+        comment: Mandated title exact; color bar names the quantity and unit
     data_quality:
       score: 15
       max: 15
@@ -157,23 +156,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Continuous chirp track, a transient tone burst and a noise floor:
-          steady and swept components both shown'
+        comment: 'A continuous sweep, a transient tone burst and a fainter noise floor:
+          swept, steady and transient components all shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Gearbox run-up vibration with a bearing-fault burst: plausible and
-          neutral'
+        comment: 'Gearbox run-up vibration with a bearing-fault burst: plausible,
+          neutral, and named in the subtitle'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 2 kHz sampling, 5 s, 60-340 Hz sweep and a 620 Hz burst below Nyquist;
-          checked the chirp track reads ~60 Hz at start and ~340 Hz at the end on
-          the axis
+        comment: '2 kHz sampling, 5 s, sweep 60-340 Hz and a 620 Hz burst below Nyquist;
+          checked: the track reads ~65 Hz at the first window center and ~335 Hz at
+          the last, the burst sits at ~620 Hz around t=3 s'
     code_quality:
       score: 10
       max: 10
@@ -183,8 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, column constants, Data block, Plot, Save top to bottom;
-          no functions
+        comment: Imports, tokens, column constants, Data block, Plot, Save top to
+          bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,13 +201,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Written-out DFT is acceptable: FFTW is not loadable in the runtime'
+        comment: 'Written-out DFT is acceptable: FFTW is not loadable in the Julia
+          runtime'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2); current Makie 0.24
+          API
     library_mastery:
       score: 4
       max: 10
@@ -218,7 +219,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Standard Axis + heatmap! + Colorbar(fig[1,2], hm); the default
+        comment: Standard Axis + heatmap! + Colorbar(fig[1, 2], hm) with LinearTicks;
+          the default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -227,16 +229,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-08T23:29:46Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-26T01:37:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
+  - fft
   - normalization
   styling:
   - custom-colormap

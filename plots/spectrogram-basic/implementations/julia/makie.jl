@@ -1,7 +1,7 @@
 # anyplot.ai
 # spectrogram-basic: Spectrogram Time-Frequency Heatmap
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 81/100 | Updated: 2026-12-08
+# Library: makie 0.24.16 | Julia 1.13.5
+# Quality: 82/100 | Updated: 2026-12-26
 
 using CairoMakie
 using Colors
@@ -80,7 +80,12 @@ ax = Axis(
     title = "spectrogram-basic · julia · makie · anyplot.ai",
     titlesize = 24,
     titlecolor = INK,
+    subtitle = "Simulated gearbox vibration: the shaft speeds up, with a brief fault burst",
+    subtitlesize = 18,
+    subtitlecolor = INK_SOFT,
     xlabel = TIME,
+    xticks = LinearTicks(10),
+    yticks = LinearTicks(11),
     ylabel = "Frequency (Hz)",
     xlabelsize = 18,
     ylabelsize = 18,
@@ -106,7 +111,7 @@ hm = heatmap!(ax, times, freqs, power_db'; colormap = ANYPLOT_SEQ_FIELDS, colorr
 Colorbar(
     fig[1, 2],
     hm;
-    label = "Power (dB)",
+    label = "Power (dB re peak)",
     labelcolor = INK,
     labelsize = 18,
     ticks = -50:10:0,

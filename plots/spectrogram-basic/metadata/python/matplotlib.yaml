@@ -12,36 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 79
 review:
   strengths:
   - scipy.signal.spectrogram with nperseg=256 / noverlap=200 resolves the 500 Hz burst
-    as a narrow horizontal ridge and the chirp as a continuous track
-  - imprint_seq colormap with percentile-clipped vmin/vmax keeps the noise floor visible
-    beside the strong components
-  - Color bar labeled Power/Frequency (dB/Hz) with themed ticks and outline; all chrome
-    threaded through INK / INK_SOFT in both themes
-  - Exact 3200x1800 canvas via figsize/dpi and subplots_adjust, no bbox_inches trimming
+    as a narrow line and the chirp as a continuous track
+  - Percentile-clipped vmin/vmax keeps the noise floor in the lower part of the scale
+  - All chrome threaded through INK / INK_SOFT; exact 3200x1800 canvas
   weaknesses:
-  - 'Suggestion: raising vmin toward the noise-floor median would push the background
-    to the green end and give the blue chirp and burst ridges more contrast within
-    imprint_seq.'
+  - 'VQ-07 (both): the ramp is the earlier two-stop imprint_seq #009E73 → #4467A3,
+    the same in both themes → the fields stops of each theme (light #66E2B2 → #009E73
+    → #024582 → #351E45, dark #404C02 → #009E73 → #CDD9FF). Likely cause: LinearSegmentedColormap.from_list
+    built from IMPRINT_PALETTE[0] and [2].'
+  - 'DQ-02 (both): the signal is a generic chirp-plus-tone test signal with no named
+    source → an invented recording of one real kind of source, named in the title
+    or subtitle. Likely cause: the Data block''s chirp generator.'
   - 'Suggestion: rasterized=True has no effect on a PNG-only output and could be dropped.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a full-bleed spectrogram image.
-      Chrome: title "spectrogram-basic · python · matplotlib · anyplot.ai" in dark ink; axis titles "Time (s)" and "Frequency (Hz)", ticks 0.25-1.75 s and 0-2000 Hz in soft dark gray; right color bar labeled "Power/Frequency (dB/Hz)" with ticks -60 to -20. All readable; L-shaped spines.
-      Data: imprint_seq ramp from brand green #009E73 (low power, noise floor) to blue #4467A3 (high power). The chirp rises as a blue diagonal track from ~100 Hz at 0 s to ~1000 Hz at 2 s; a fainter horizontal blue ridge at 500 Hz runs from 0.8 to 1.2 s. Mottled green-teal noise fills the rest.
+      Background: warm off-white #FAF8F1 page around a full-bleed spectrogram image spanning about 0.03–1.97 s and 0–2000 Hz.
+      Chrome: title "spectrogram-basic · python · matplotlib · anyplot.ai" (12 pt, about 54 % of the width) in dark ink; axis titles "Time (s)" and "Frequency (Hz)", ticks 0.25–1.75 s and 0–2000 Hz every 250 in soft dark gray; color bar "Power/Frequency (dB/Hz)" with ticks −60 to −20. L-shaped spines. All readable.
+      Data: two-stop ramp brand green #009E73 → blue #4467A3, the same in both themes. Teal mottled noise floor; the chirp rises as a blue diagonal track from about 100 Hz at 0 s to 1000 Hz at 2 s; a fainter horizontal blue ridge at 500 Hz from 0.8 to 1.2 s.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, ticks in light gray, color-bar outline light gray; no dark-on-dark text.
-      Data: identical colors to the light render (same green-to-blue image, same chirp and burst); only chrome flipped.
+      Chrome: title, axis titles and ticks in light ink and light gray; no dark-on-dark text.
+      Data: identical green→blue image to the light render; the ramp does not take the dark theme's stops.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -49,35 +50,31 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes at the style-guide references (title 12 pt, axis titles
-          and color-bar label 10 pt, ticks 8 pt); all text readable in both themes,
-          INK / INK_SOFT tokens on every element
+        comment: Explicit sizes at the style-guide references; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; color bar clear of the image
+        comment: No collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Chirp track and 500 Hz burst both read as blue ridges against the
-          green noise floor in both renders
+        comment: Chirp track and 500 Hz burst visible against the noise floor
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp, no red-green signal; CVD-safe
+        comment: Green-to-blue, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed); title ~54 % of width; balanced axis
-          labels; nothing cut off
+        comment: 3200x1800; image fills the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -86,11 +83,11 @@ review:
         comment: Time (s), Frequency (Hz), Power/Frequency (dB/Hz)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq (#009E73 -> #4467A3) for the continuous magnitude; backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes'
+        passed: false
+        comment: 'Earlier two-stop imprint_seq (#009E73→#4467A3), same in both themes:
+          partial (defect line)'
     design_excellence:
       score: 8
       max: 20
@@ -106,13 +103,13 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Spine rules met, color-bar outline themed; nothing beyond
+        comment: The spine rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -122,31 +119,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single time-frequency image with color bar; no extra panels, lines
-          or callouts (C5)
+        comment: Single time-frequency image with color bar (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Perceptually uniform Imprint cmap, dB color bar with unit, labeled
-          axes (C1, C2); noise floor visible beside the components (C3); nperseg=256
-          / noverlap=200 gives a narrow tone ridge and continuous sweep (C4)
+        comment: Sequential cmap, dB/Hz color bar, units and round ticks; noise in
+          the lower part of the scale; chirp as a continuous track and burst as a
+          narrow line
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x, frequency on y, each cell at its STFT time/frequency
+        comment: Time on x, frequency on y, cells at window centres
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'spectrogram-basic · python · matplotlib · anyplot.ai'; color
-          bar labeled; no legend needed
+        comment: Mandated title; color bar labeled
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -154,22 +149,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Sweep, steady tone burst with onset/offset, and noise floor: shows
-          what a spectrogram reveals'
+        comment: Sweep, tone burst with onset/offset, noise floor
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Chirp test signal, the spec's own example; neutral
+        passed: false
+        comment: Generic synthetic chirp test signal, no named real source (defect
+          line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 4 kHz sampling -> 0-2000 Hz Nyquist axis; chirp 100 -> 1000 Hz over
-          2 s and burst at 500 Hz, 0.8-1.2 s read off the axes; dB range about -70
-          to -15 dB/Hz plausible for unit-amplitude tones
+        comment: 4 kHz sampling → 2000 Hz Nyquist; chirp 100→1000 Hz and 500 Hz burst
+          at 0.8–1.2 s read off the axes
     code_quality:
       score: 10
       max: 10
@@ -179,8 +173,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, Data block and column constants per adaptable-code contract
-          (checker pass)
+        comment: Flat script
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,24 +191,23 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy.signal.spectrogram computes the STFT; no hand-rolled algorithm
+        comment: scipy.signal.spectrogram computes the STFT
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, bbox_inches default, current API
+        comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Axes API; pcolormesh with shading='gouraud' on the STFT grid and
-          vmin/vmax normalisation fed to fig.colorbar
+        comment: Axes API, pcolormesh with gouraud shading, fig.colorbar
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -224,8 +216,14 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
   rendered_at: '2026-11-21T19:28:57Z'
+  last_kept:
+    pr: 24141
+    code: adapt_regression
+    note: '#24141 was kept because its source fails the adaptability check (static
+      fail, smoke pass) that the live version passes (static pass, smoke pass). Keep
+      the code adaptable as the live version is.'
 impl_tags:
   dependencies:
   - scipy
