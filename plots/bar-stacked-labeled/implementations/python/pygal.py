@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-stacked-labeled: Stacked Bar Chart with Total Labels
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-22
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-26
 """
 
 import os
@@ -47,11 +47,17 @@ style = Style(
     colors=tuple(IMPRINT_PALETTE),
     title_font_size=66,
     label_font_size=56,
-    major_label_font_size=44,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    major_label_font_size=56,
     legend_font_size=44,
     value_font_size=48,
+    value_label_font_size=48,
+    tooltip_font_size=44,
     value_colors=(INK,) * len(IMPRINT_PALETTE),
     value_label_colors=(INK,) * len(IMPRINT_PALETTE),
+    opacity="1",
+    opacity_hover="1",
     stroke_width=2.5,
 )
 
@@ -64,20 +70,29 @@ chart = pygal.StackedBar(
     y_title=REVENUE,
     show_y_guides=True,
     show_x_guides=False,
-    print_values=True,
+    print_values=False,
+    print_labels=True,
     print_values_position="top",
-    formatter=lambda v: "",
+    legend_box_size=40,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.legend text { transform: translate(16px, 0); }",
+        "inline:text.label { text-anchor: middle; transform: translate(0, -26px); }",
+    ],
+    formatter=lambda v: f"${v:,.0f}K",
     range=(0, totals.max() * 1.15),
     margin=60,
     spacing=40,
 )
 chart.x_labels = table.index.tolist()
 
-# Segments carry no labels; the last series carries each stack's total, drawn above the stack
+# Segments carry no printed values (their tooltips show component, quarter and value); the last series
+# carries each stack's total as a point label, drawn above the stack
 for i, component in enumerate(table.columns):
     values = table[component].tolist()
     if i == len(table.columns) - 1:
-        values = [{"value": v, "formatter": lambda _, t=t: f"${t:,.0f}K"} for v, t in zip(values, totals, strict=True)]
+        values = [{"value": v, "label": f"${t:,.0f}K"} for v, t in zip(values, totals, strict=True)]
     chart.add(str(component), values)
 
 chart.render_to_png(f"plot-{THEME}.png")
