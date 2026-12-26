@@ -1,7 +1,7 @@
 """anyplot.ai
 volcano-basic: Volcano Plot for Statistical Significance
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 82/100 | Updated: 2026-12-26
+Quality: pending | Updated: 2026-12-26
 """
 
 import os
