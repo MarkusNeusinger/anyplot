@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: raincloud-basic
 created: '2025-12-25T07:24:12Z'
-updated: '2026-12-26T03:21:25Z'
+updated: '2026-12-26T04:23:56Z'
 generated_by: claude-sonnet
-workflow_run: 51888501824
+workflow_run: 51895319780
 issue: 1876
 language_version: 3.14.11
 library_version: 3.10.2
@@ -15,26 +15,27 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud
 quality_score: 85
 review:
   strengths:
-  - 'Textbook horizontal raincloud: half-violin rising from just above each baseline,
-    slim box with a series-colored median, translucent rain a visible gap below —
-    reads instantly in both themes'
+  - 'Textbook horizontal raincloud: half-violin rising from the box''s top edge, slim
+    box with a series-colored median on the baseline, translucent rain a visible gap
+    below, reading instantly in both themes'
   - Clouds span exactly each group's observed range and whiskers end at real observations
     (last point within 1.5 IQR)
-  - Bimodal Merrow Gold shows a deep dip that the box alone would hide; Copperbell
-    adds a long right tail
+  - Bimodal Merrow Gold shows a deep dip the box alone would hide; Copperbell adds
+    a long right tail
   - Theme tokens (INK, INK_SOFT, BOX_FILL, GRID_ALPHA) thread through every chrome
     element; Imprint palette in canonical order, identical across themes
   - scipy.stats.gaussian_kde for the density instead of a hand-written loop
   - HoverTool restricted to the rain renderers exposes value plus per-group mean,
-    median, std and n in the HTML, at tick-label size
+    median, std and n in the HTML as one HTML template at tick-label size
   weaknesses:
-  - 'Suggestion: bokeh''s Whisker annotation or quad/hbar glyphs could express the
-    box plot more idiomatically than raw line/patch calls.'
+  - 'Suggestion: bokeh''s hbar for the box and a single segment call for the whiskers
+    and caps would express the box plot more idiomatically than separate line/patch
+    calls.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "raincloud-basic · python · bokeh · anyplot.ai" top-left; italic dark axis titles "Apple weight (g)" (x) and "Apple variety" (y); INK_SOFT tick labels 100-250 and the four variety names; subtle vertical-only grid. All readable.
-      Data: four rows bottom to top — Little Wren (#009E73), Tindle Russet (#C475FD), Merrow Gold (#4467A3, clearly two-humped with a deep dip near 190 g), Copperbell (#BD8233, long right tail). Each: translucent half-violin rising from just above the baseline and cut off upright at the outermost points, a slim cream box with ink border, whisker caps and a thick series-colored median on the baseline, and size-18 translucent rain in a narrow band a visible gap below the box.
+      Chrome: bold dark title 'raincloud-basic · python · bokeh · anyplot.ai' top-left; italic dark axis titles 'Apple weight (g)' (x) and 'Apple variety' (y); INK_SOFT tick labels 100-250 and the four variety names; subtle vertical-only grid. All readable.
+      Data: four rows bottom to top - Little Wren (#009E73), Tindle Russet (#C475FD), Merrow Gold (#4467A3, two-humped with a deep dip near 190 g), Copperbell (#BD8233, long right tail). Each: translucent half-violin rising from the box's top edge and cut off upright at the outermost points, a slim cream box with ink border, whisker caps and a thick series-colored median on the baseline, and size-18 translucent rain in a narrow band a visible gap below the box.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -52,8 +53,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis titles 42pt, ticks 34pt set explicitly; all text
-          readable in both themes via INK / INK_SOFT
+        comment: Title 50pt, axis titles 42pt, ticks 34pt set explicitly; INK/INK_SOFT
+          keep all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -67,8 +68,7 @@ review:
         max: 6
         passed: true
         comment: 60-170 points per group at size 18, alpha 0.7 with a page-colored
-          outline read as single points; clouds, boxes and whiskers clear in both
-          themes
+          outline read as single points; clouds, boxes, whiskers clear in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -111,9 +111,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Value-axis-only grid chosen for a horizontal distribution chart,
-          data-driven x padding, slim box lifting the cloud just off the baseline
-          so whiskers stay clear of its edge
+        comment: Value-axis-only grid chosen for a horizontal distribution chart;
+          cloud lifted to the box's top edge so whiskers stay clear of its outline
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -136,9 +135,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: cloud rises from just above the baseline, whiskers end
-          at observations, rain falls a visible gap below the box, narrow translucent
-          band'
+        comment: 'C1-C5 met: cloud rises from the box''s top edge, whiskers end at
+          observations (last within 1.5 IQR), rain a visible gap below the box, narrow
+          translucent band'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -169,13 +168,13 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Apple weights by variety, neutral and concrete
+        comment: Apple weights by (fictional) variety, neutral and concrete
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: About 78-257 g, plausible apple weights; no Check values in the spec
+        comment: About 78-257 g, plausible apple weights; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -185,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script, one loop over categories, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,13 +202,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy.stats.gaussian_kde for the density; no hand-rolled algorithm
+        comment: scipy.stats.gaussian_kde and np.percentile; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html and plot-{THEME}.png, current Bokeh 3 API
+        comment: plot-{THEME}.html and plot-{THEME}.png via Selenium, current Bokeh
+          3 API
     library_mastery:
       score: 5
       max: 10
@@ -219,19 +219,19 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: ColumnDataSource from the tidy df, glyphs by column name; box and
-          whiskers built from raw line/patch calls
+        comment: ColumnDataSource from the tidy df, scatter by column name; box and
+          whiskers built from raw line/patch calls rather than hbar/segment
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: HoverTool limited to the rain renderers with per-group mean/median/std/n,
-          follow_mouse policy and styled HTML tooltip rows
+        comment: HoverTool limited to the rain renderers with per-group mean/median/std/n
+          columns and follow_mouse policy
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
-  rendered_at: '2026-12-26T03:17:32Z'
+  rendered_at: '2026-12-26T04:20:13Z'
 impl_tags:
   dependencies:
   - scipy
@@ -239,6 +239,8 @@ impl_tags:
   techniques:
   - hover-tooltips
   - html-export
+  - patches
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
@@ -247,4 +249,5 @@ impl_tags:
   - kde
   styling:
   - alpha-blending
-  - minimal-chrome
+  - edge-highlighting
+  - grid-styling

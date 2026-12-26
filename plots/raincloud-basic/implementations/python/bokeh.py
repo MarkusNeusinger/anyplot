@@ -163,14 +163,11 @@ for idx, cat in enumerate(categories):
     p.add_tools(
         HoverTool(
             renderers=[scatter_glyph],
-            tooltips=[
-                (f"<span style='{TIP}'>{GROUP}</span>", f"<span style='{TIP}'>@{{{GROUP}}}</span>"),
-                (f"<span style='{TIP}'>{VALUE}</span>", f"<span style='{TIP}'>@{{{VALUE}}}{{0}} g</span>"),
-                (f"<span style='{TIP}'>Mean</span>", f"<span style='{TIP}'>@mean</span>"),
-                (f"<span style='{TIP}'>Median</span>", f"<span style='{TIP}'>@median</span>"),
-                (f"<span style='{TIP}'>Std</span>", f"<span style='{TIP}'>@std</span>"),
-                (f"<span style='{TIP}'>n</span>", f"<span style='{TIP}'>@n</span>"),
-            ],
+            tooltips=(
+                f"<div style='{TIP}'><b>@{{{GROUP}}}</b><br>"
+                f"{VALUE}: @{{{VALUE}}}{{0}} g<br>"
+                "Mean: @mean<br>Median: @median<br>Std: @std<br>n: @n</div>"
+            ),
             point_policy="follow_mouse",
         )
     )
