@@ -6,7 +6,6 @@
 using CairoMakie
 using Colors
 using DataFrames
-using Random
 
 # --- Theme tokens -------------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -21,24 +20,25 @@ const BRAND = IMPRINT_PALETTE[1]  # Imprint palette position 1 — always first 
 
 # --- Columns: set these to your table's column names ----------------------------
 const HOUR = "Hour of day"                   # role: theta
-const CONSUMPTION = "Consumption (kWh)"      # role: radius
+const NOISE = "Noise level (dB(A))"          # role: radius
 
-# Data: replace this block with your own table, for example df = CSV.read("usage.csv", DataFrame)
-# Hourly household energy consumption (kWh) — a bimodal morning/evening pattern
-Random.seed!(42)
-hour = 0:23
-morning_peak = 1.2 .* exp.(-0.5 .* ((hour .- 7) ./ 1.5) .^ 2)
-evening_peak = 2.0 .* exp.(-0.5 .* ((hour .- 19) ./ 2.0) .^ 2)
-noise = 0.12 .* randn(length(hour))
-df = DataFrame(HOUR => collect(hour), CONSUMPTION => 0.8 .+ morning_peak .+ evening_peak .+ noise)
+# Data: replace this block with your own table, for example df = CSV.read("noise.csv", DataFrame)
+# Hourly noise level at an invented city street: quiet at 03:00, rush hours at 08:00 and 17:00
+df = DataFrame(
+    HOUR => collect(0:23),
+    NOISE => [46, 44, 43, 42, 44, 49, 57, 63, 67, 65, 62, 61,
+              62, 61, 60, 62, 65, 68, 66, 62, 58, 54, 50, 47],
+)
 
 # Plot: reads only df and the constants above
 period = round(Int, maximum(skipmissing(df[!, HOUR]))) + 1  # hours in one cycle
 theta = coalesce.(df[!, HOUR], NaN) ./ period .* 2pi
-radius = coalesce.(df[!, CONSUMPTION], NaN)
+radius = coalesce.(df[!, NOISE], NaN)
 theta_closed = vcat(theta, 2pi)              # wrap the last segment back to hour 0
 radius_closed = vcat(radius, radius[1])
 tick_hours = 0:max(period ÷ 8, 1):(period - 1)   # a label every eighth of the cycle
+r_floor = 30                                 # center: decibels have no meaningful zero
+r_ceiling = ceil(Int, maximum(skipmissing(df[!, NOISE])) / 10) * 10  # outermost ring, above the loudest hour
 
 fig = Figure(size = (1200, 1200), backgroundcolor = PAGE_BG)
 
@@ -46,7 +46,7 @@ ax = PolarAxis(
     fig[1, 1];
     theta_0 = -pi / 2,                         # midnight at the top
     direction = -1,                            # hours advance clockwise, like a clock face
-    title = "polar-basic · julia · makie · anyplot.ai",
+    title = "Hourly Street Noise in dB(A) · polar-basic · julia · makie · anyplot.ai",
     titlesize = 20,
     titlefont = :bold,
     titlecolor = INK,
@@ -57,17 +57,19 @@ ax = PolarAxis(
     ),
     thetaticklabelsize = 14,
     thetaticklabelcolor = INK_SOFT,
-    rticks = 0:1:5,
-    rtickformat = values -> ["$(v) kWh" for v in values],
-    rtickangle = pi / 8,                       # offset from the 00:00 spoke to avoid label clash
-    rticklabelsize = 12,
+    rlimits = (r_floor, r_ceiling),
+    radius_at_origin = r_floor,                     # the floor value sits exactly at the center
+    sample_density = 360,                     # smooth round rings and rim
+    rticks = r_floor:10:r_ceiling,
+    rtickformat = values -> [string(round(Int, v)) for v in values],
+    rtickangle = pi / 8,                       # spoke beside the quiet night hours
+    rticklabelsize = 14,
     rticklabelcolor = INK_SOFT,
     spinecolor = INK_SOFT,
     rgridcolor = RGBAf(INK.r, INK.g, INK.b, 0.15),
     thetagridcolor = RGBAf(INK.r, INK.g, INK.b, 0.15),
 )
 
-band!(ax, theta_closed, zeros(length(theta_closed)), radius_closed; color = (BRAND, 0.15))
 lines!(ax, theta_closed, radius_closed; color = BRAND, linewidth = 3)
 scatter!(
     ax, theta, radius;
