@@ -127,11 +127,13 @@ bands.forEach((feature, idx) => {
   }
 });
 
-const TICK_LEN = 0.7;
-const LABEL_LEN = 2.5;
-const Z_TICK_LEN = TICK_LEN * 0.72;
-const Z_LABEL_LEN = LABEL_LEN * 0.72;
+const TICK_LEN = 0.5;
+const Z_TICK_LEN = 0.4;
 const CORNER_GUARD = 0.15;
+const TICK_FONT = 15;
+const TITLE_FONT = 18;
+const NUM_GAP = 5; // px between a tick end and its numeral
+const TITLE_GAP = 12; // px between the numerals and the axis name
 
 // --- Camera state: elevation/azimuth orthographic projection ---------------
 const INITIAL_ELEVATION = 30;
@@ -148,49 +150,67 @@ const toScreen = (p) => {
 };
 const pathOf = (pts) => pts.map((p, k) => `${k === 0 ? "M" : "L"}${p[0].toFixed(2)},${p[1].toFixed(2)}`).join("");
 
-// Axis frame: anchored at the floor corner farthest left on screen, so ticks and
-// titles fall outward of the surface whichever way the camera looks
+// Axis frame, rebuilt for every camera: the x and y axes run along the two floor
+// edges that meet at the corner nearest the viewer, and the z axis stands at the
+// left end of those two edges, so every tick points away from the surface
 const axisFrame = () => {
-  const [anchorX, anchorY] = d3.least(
-    [xMin, xMax].flatMap((cx) => [yMin, yMax].map((cy) => [cx, cy])),
+  const corners = [
+    [xMin, yMin],
+    [xMax, yMin],
+    [xMax, yMax],
+    [xMin, yMax],
+  ];
+  const [fx, fy] = d3.greatest(corners, ([cx, cy]) => dot3([cx, cy, floorZ], camDir));
+  const ox = fx === xMin ? xMax : xMin;
+  const oy = fy === yMin ? yMax : yMin;
+  const sx = fx === xMin ? -1 : 1; // outward side of the y edge
+  const sy = fy === yMin ? -1 : 1; // outward side of the x edge
+  const [zx, zy] = d3.least(
+    [
+      [ox, fy],
+      [fx, oy],
+    ],
     ([cx, cy]) => project([cx, cy, floorZ])[0]
   );
-  const xOther = anchorX === xMin ? xMax : xMin;
-  const yOther = anchorY === yMin ? yMax : yMin;
-  const sx = anchorX > xOther ? 1 : -1;
-  const sy = anchorY > yOther ? 1 : -1;
+  const szx = zx === xMin ? -1 : 1;
+  const szy = zy === yMin ? -1 : 1;
+  const inner = (v, lo, hi) => Math.abs(v - lo) > CORNER_GUARD * (hi - lo) && Math.abs(v - hi) > CORNER_GUARD * (hi - lo);
   const ticks = [
     ...d3
       .ticks(xMin, xMax, 4)
-      .filter((v) => Math.abs(v - anchorX) > CORNER_GUARD * (xMax - xMin))
-      .map((v) => ({ a: [v, anchorY, floorZ], b: [v, anchorY + sy * TICK_LEN, floorZ], at: [v, anchorY + sy * LABEL_LEN, floorZ], text: d3.format(".0f")(v) })),
+      .filter((v) => inner(v, xMin, xMax))
+      .map((v) => ({ a: [v, fy, floorZ], b: [v, fy + sy * TICK_LEN, floorZ], text: d3.format(".0f")(v) })),
     ...d3
       .ticks(yMin, yMax, 4)
-      .filter((v) => Math.abs(v - anchorY) > CORNER_GUARD * (yMax - yMin))
-      .map((v) => ({ a: [anchorX, v, floorZ], b: [anchorX + sx * TICK_LEN, v, floorZ], at: [anchorX + sx * LABEL_LEN, v, floorZ], text: d3.format(".0f")(v) })),
+      .filter((v) => inner(v, yMin, yMax))
+      .map((v) => ({ a: [fx, v, floorZ], b: [fx + sx * TICK_LEN, v, floorZ], text: d3.format(".0f")(v) })),
     // z ticks sit at the heights the surface is drawn at (value times the exaggeration)
     ...d3.ticks(zRawMin, zRawMax, 4).map((v) => {
       const h = v * Z_EXAGGERATION;
-      return {
-        a: [anchorX, anchorY, h],
-        b: [anchorX + sx * Z_TICK_LEN, anchorY + sy * Z_TICK_LEN, h],
-        at: [anchorX + sx * Z_LABEL_LEN, anchorY + sy * Z_LABEL_LEN, h],
-        text: d3.format(".1f")(v),
-      };
+      return { a: [zx, zy, h], b: [zx + szx * Z_TICK_LEN, zy + szy * Z_TICK_LEN, h], text: d3.format(".1f")(v), z: true };
     }),
   ];
+  const zMid = (floorZ + zMaxScaled) / 2;
   return {
     lines: [
-      [[anchorX, anchorY, floorZ], [xOther, anchorY, floorZ]],
-      [[anchorX, anchorY, floorZ], [anchorX, yOther, floorZ]],
-      [[anchorX, anchorY, floorZ], [anchorX, anchorY, zMaxScaled]],
+      [[fx, fy, floorZ], [ox, fy, floorZ]],
+      [[fx, fy, floorZ], [fx, oy, floorZ]],
+      [[zx, zy, floorZ], [zx, zy, zMaxScaled]],
     ],
     ticks,
-    // the y title sits outward of the middle of its axis, clear of the surface
+    // an axis name stands beside the middle of its own axis, beyond the numerals
     titles: [
-      { at: [xOther, anchorY + sy * 3.6, floorZ], text: X },
-      { at: [anchorX + sx * 4.6, anchorY + 0.6 * (yOther - anchorY), floorZ], text: Y },
-      { at: [anchorX + sx * 2.5, anchorY, zMaxScaled], text: Z },
+      { a: [(fx + ox) / 2, fy, floorZ], b: [(fx + ox) / 2, fy + sy * TICK_LEN, floorZ], text: X, numW: 2 * 9, numH: TICK_FONT },
+      { a: [fx, (fy + oy) / 2, floorZ], b: [fx + sx * TICK_LEN, (fy + oy) / 2, floorZ], text: Y, numW: 2 * 9, numH: TICK_FONT },
+      { a: [zx, zy, zMid], b: [zx + szx * Z_TICK_LEN, zy + szy * Z_TICK_LEN, zMid], text: Z, numW: 4 * 9, numH: TICK_FONT, z: true },
+    ],
+    // far points the fit has to keep on the canvas: numerals and names beyond the tick ends
+    reach: [
+      [(fx + ox) / 2, fy + sy * 4.2, floorZ],
+      [fx + sx * 4.2, (fy + oy) / 2, floorZ],
+      [zx + szx * 4.2, zy + szy * 4.2, zMid],
+      [zx + szx * 2.2, zy + szy * 2.2, zMaxScaled],
+      [zx + szx * 2.2, zy + szy * 2.2, floorZ],
     ],
   };
 };
@@ -230,8 +250,8 @@ function refresh(elevation, azimuth) {
     ...surfaceQuads.flatMap((q) => q.corners),
     ...floorCorners,
     ...frame.lines.flat(),
-    ...frame.ticks.flatMap((k) => [k.a, k.at]),
-    ...frame.titles.map((l) => l.at),
+    ...frame.ticks.flatMap((k) => [k.a, k.b]),
+    ...frame.reach,
   ].map(project);
   const [x0, x1] = d3.extent(extent, (p) => p[0]);
   const [y0, y1] = d3.extent(extent, (p) => p[1]);
@@ -278,21 +298,46 @@ function refresh(elevation, azimuth) {
     .data(frame.ticks)
     .join("path")
     .attr("d", (d) => pathOf([d.a, d.b].map(toScreen)));
-  const label = (rows, at, size, weight, fill) =>
-    axisGroup
-      .append("g")
-      .attr("fill", fill)
-      .style("font-size", size)
-      .style("font-weight", weight)
-      .selectAll("text")
-      .data(rows)
-      .join("text")
-      .attr("transform", (d) => `translate(${toScreen(at(d))})`)
-      .attr("text-anchor", "middle")
-      .attr("dominant-baseline", "middle")
-      .text((d) => d.text);
-  label(frame.ticks, (d) => d.at, "15px", "400", t.inkSoft);
-  label(frame.titles, (d) => d.at, "18px", "600", t.ink);
+  // Numerals and names are placed in screen space from the screen direction of their own tick,
+  // so each one stands beside its tick end whichever way the camera looks
+  const floorCenter = toScreen([(xMin + xMax) / 2, (yMin + yMax) / 2, floorZ]);
+  const outward = (a, b, fallback) => {
+    const [ax, ay] = toScreen(a);
+    const [bx, by] = toScreen(b);
+    const n = Math.hypot(bx - ax, by - ay);
+    if (n < 6) return fallback;
+    return [(bx - ax) / n, (by - ay) / n];
+  };
+  const beyond = (end, dir, w, h, gap) => [end[0] + dir[0] * gap + (dir[0] * w) / 2, end[1] + dir[1] * gap + (dir[1] * h) / 2];
+  const labels = [];
+  for (const k of frame.ticks) {
+    const end = toScreen(k.b);
+    const away = Math.hypot(end[0] - floorCenter[0], end[1] - floorCenter[1]) || 1;
+    const dir = outward(k.a, k.b, k.z ? [-1, 0] : [(end[0] - floorCenter[0]) / away, (end[1] - floorCenter[1]) / away]);
+    const w = k.text.length * 8.5;
+    labels.push({ text: k.text, pos: beyond(end, dir, w, TICK_FONT, NUM_GAP), tick: true, rot: 0 });
+  }
+  for (const k of frame.titles) {
+    const end = toScreen(k.b);
+    const away = Math.hypot(end[0] - floorCenter[0], end[1] - floorCenter[1]) || 1;
+    const dir = outward(k.a, k.b, k.z ? [-1, 0] : [(end[0] - floorCenter[0]) / away, (end[1] - floorCenter[1]) / away]);
+    const room = NUM_GAP + Math.abs(dir[0]) * k.numW + Math.abs(dir[1]) * k.numH + TITLE_GAP;
+    const w = k.z ? TITLE_FONT : k.text.length * 10;
+    const h = k.z ? k.text.length * 10 : TITLE_FONT;
+    labels.push({ text: k.text, pos: beyond(end, dir, w, h, room), tick: false, rot: k.z ? -90 : 0 });
+  }
+  axisGroup
+    .append("g")
+    .selectAll("text")
+    .data(labels)
+    .join("text")
+    .attr("transform", (d) => `translate(${d.pos})${d.rot ? ` rotate(${d.rot})` : ""}`)
+    .attr("text-anchor", "middle")
+    .attr("dominant-baseline", "middle")
+    .attr("fill", (d) => (d.tick ? t.inkSoft : t.ink))
+    .style("font-size", (d) => `${d.tick ? TICK_FONT : TITLE_FONT}px`)
+    .style("font-weight", (d) => (d.tick ? "400" : "600"))
+    .text((d) => d.text);
 }
 
 // --- Interaction: drag-to-orbit (spec asks for rotation on interactive libs) -
