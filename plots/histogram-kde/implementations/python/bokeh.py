@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-26
+Quality: 88/100 | Updated: 2026-12-26
 """
 
 import os
@@ -114,7 +114,7 @@ mean_label = Label(
     x=mean_return,
     y=density_top * 1.03,
     text=f"Mean: {mean_return:.2f}%",
-    text_font_size="24pt",
+    text_font_size="32pt",
     text_color=INK_SOFT,
     x_offset=10,
 )
@@ -131,7 +131,7 @@ if len(tail_idx) > 2 and 0 < np.argmax(y_kde[tail_idx]) < len(tail_idx) - 1:
         x=float(x_kde[tail_peak_idx]),
         y=float(y_kde[tail_peak_idx]) + float(y_kde.max()) * 0.08,
         text="Fat-tail events",
-        text_font_size="22pt",
+        text_font_size="30pt",
         text_font_style="italic",
         text_color=INK_SOFT,
         text_align="center",

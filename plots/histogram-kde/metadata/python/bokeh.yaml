@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: histogram-kde
 created: '2025-12-24T21:30:19Z'
-updated: '2026-12-26T13:22:59Z'
+updated: '2026-12-26T13:31:40Z'
 generated_by: claude-sonnet
-workflow_run: 51953000261
+workflow_run: 51953995372
 issue: 1823
 language_version: 3.14.11
 library_version: 3.10.2
@@ -12,59 +12,57 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-kde/python/bokeh/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - Density-scaled histogram with fill_alpha 0.5 bars keeps the purple KDE curve visible
-    along its whole length in both themes
+  - Density-scaled histogram (np.histogram density=True) with fill_alpha 0.5 bars
+    keeps the purple KDE curve visible along its whole length in both themes
   - 'Bin count (40) and Scott bandwidth via scipy.stats.gaussian_kde agree: the curve
     follows the central peak and both fat-tail bumps without chasing single bars'
   - y range anchored at 0 with headroom, so bars sit on the axis and the mean label
     has free space above the tallest bar
-  - Theme tokens threaded through all chrome; the page is painted in the theme colour
-    so the dark render has no light edge line
+  - Theme tokens threaded through all chrome and annotations; the page is painted
+    in the theme colour so the dark render has no light edge line
   - 'Renderer-scoped HoverTools (renderers=[hist_glyph] / [kde_line]) with opposite
     attachment sides: each glyph opens only its own box in the HTML, the area under
     the curve opens none'
   weaknesses:
-  - 'VQ-01 (both): the ''Mean: 0.19%'' label at 24 pt and the ''Fat-tail events''
-    callout at 22 pt italic sit 10-12 pt below the 34 pt tick-label reference and
-    read small beside the 34-50 pt chrome → 30-34 pt (+8 to +12 pt). Likely cause:
-    Label text_font_size=''24pt'' / ''22pt''.'
   - 'Suggestion: a slightly thinner bar outline (line_width 2) would let the KDE line
     read even more clearly as the top layer.'
+  - 'Suggestion: trimming the KDE grid to about 1 unit past the data range would end
+    the curve tails closer to the outermost bars.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold near-black title 'histogram-kde · python · bokeh · anyplot.ai' top left; italic 'Density' and 'Daily Return (%)' axis titles; gray tick labels; faint horizontal grid only; L-shaped axes, no outline; cream legend top right with 'Histogram' swatch and 'KDE' line sample. All readable; the 'Mean: 0.19%' label and 'Fat-tail events' callout are readable but small.
+      Chrome: bold near-black title 'histogram-kde · python · bokeh · anyplot.ai' top left; italic 'Density' and 'Daily Return (%)' axis titles; gray tick labels; faint horizontal grid only; L-shaped axes, no outline; cream legend top right with 'Histogram' swatch and 'KDE' line sample. 'Mean: 0.19%' label (32 pt) and italic 'Fat-tail events' callout (30 pt) read comfortably next to the tick labels. All readable.
       Data: 40 semi-transparent #009E73 bars on a density axis from 0 (peak about 0.157 near +0.2 %), purple #C475FD KDE line with a faint tint below it tracking the bar tops, secondary bumps near -8 % and +9 to +13 %; dashed gray mean line at 0.19 %.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black; no light edge line.
-      Chrome: title and axis titles near-white, tick labels light gray, faint grid, legend on the elevated dark surface with light text. No dark-on-dark text.
-      Data: same #009E73 bars and #C475FD KDE as the light render, only chrome flips; mean label and callout in light gray, readable though small.
+      Chrome: title and axis titles near-white, tick labels light gray, faint grid, legend on the elevated dark surface with light text; mean label and callout light gray. No dark-on-dark text.
+      Data: same #009E73 bars and #C475FD KDE as the light render, only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: 'Chrome sizes explicit (50/42/34 pt); the 24 pt ''Mean: 0.19%'' label
-          and 22 pt italic ''Fat-tail events'' callout sit below the 34 pt tick-label
-          reference and read small (defect line)'
+        passed: true
+        comment: Chrome explicit at 50/42/34 pt; the 32 pt mean label and 30 pt italic
+          callout sit close to the 34 pt tick reference and read comfortably; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Mean label in free space above the tallest bar, callout clear of
-          the bars, legend clear of data
+        comment: Mean label sits in free space above the tallest bar, the 'Fat-tail
+          events' callout above the right-tail bars, legend clear of data
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -83,14 +81,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, chart fills the canvas, nothing cut off, balanced axis
-          titles and ticks
+        comment: 3200x1800, chart fills the canvas, nothing cut off; title, axis titles
+          and ticks balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Daily Return (%)'' and ''Density'': descriptive with units'
+        comment: '''Daily Return (%)'' and ''Density'': descriptive, with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -99,31 +97,33 @@ review:
         comment: 'Imprint #009E73 bars and #C475FD KDE identical in both themes; #FAF8F1
           / #1A1A17 backgrounds; theme tokens on all chrome'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline; the faint KDE area tint adds little beyond
-          it
+        comment: 'Beyond the baseline: italic tertiary callout vs upright mean label
+          sets a typographic hierarchy, faint KDE area tint ties the curve to the
+          baseline, legend on the elevated surface'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Headroom chosen so the mean label sits in free space above the tallest
-          bar; translucent area ties the curve to the baseline without hiding the
-          bars
+        comment: Headroom chosen (y end = 1.2x density top) so the mean label sits
+          in free space above the tallest bar; vertical grid dropped for the binned
+          axis
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: 'Self-chosen focal points: dashed mean line with value label and
-          a ''Fat-tail events'' callout on the right-tail bump'
+          a ''Fat-tail events'' callout on the right-tail bump guide the eye from
+          centre to tail'
     spec_compliance:
       score: 15
       max: 15
@@ -133,14 +133,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Density histogram with KDE overlay
+        comment: Density histogram with KDE overlay; not a -basic id
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'Density y axis, alpha 0.5 bars, contrasting KDE colour; C1-C5 met:
-          curve at bar-top level, follows central mode and both tail bumps, tails
+          curve at bar-top level, follows the central mode and both tail bumps, tails
           end about 2 units past the data (C6 permits)'
       - id: SC-03
         name: Data Mapping
@@ -165,7 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Central mode, skew and two tail bumps show what histogram + KDE reveals
+        comment: Central mode, skew and two fat-tail bumps show what histogram + KDE
+          reveals
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Returns about -12 to +16 %, peak density about 0.157 (KDE 0.134);
-          no Check values in the spec; density=True makes the bars integrate to 1
+        comment: Returns about -10 to +15 %, peak bar density about 0.157, KDE peak
+          about 0.134; spec has no Check values; density=True makes the bars integrate
+          to 1
     code_quality:
       score: 10
       max: 10
@@ -215,7 +217,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.html and plot-{THEME}.png; current bokeh 3 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -228,16 +230,16 @@ review:
           renderers=[...]
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
         comment: HoverTools with bokeh format specs (@left{0.00}, @y{0.0000}) and
-          opposite attachment sides so the bar and curve boxes never cover each other
+          opposite attachment sides so bar and curve boxes never cover each other
           in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
-  rendered_at: '2026-12-26T13:19:38Z'
+  rendered_at: '2026-12-26T13:28:31Z'
 impl_tags:
   dependencies:
   - scipy
