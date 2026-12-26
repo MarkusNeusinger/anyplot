@@ -2,63 +2,55 @@ library: highcharts
 language: javascript
 specification_id: rose-basic
 created: '2026-07-25T10:26:42Z'
-updated: '2026-12-15T02:04:52Z'
+updated: '2026-12-26T06:26:12Z'
 generated_by: claude-sonnet
-workflow_run: 49442849810
+workflow_run: 51908195082
 issue: 1003
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/highcharts/plot-dark.html
-quality_score: 78
+quality_score: 80
 review:
   strengths:
-  - 'Correct rose geometry: eight equal-angle wedges whose radius (not area) is proportional
-    to value on a zero-based radial scale (200/400/600/800)'
-  - Compass order clockwise from N at the top, each wedge labeled at its tip in bold
-    ink; radial rings and spokes in the grid token, lighter than the wedges in both
-    themes
-  - 'Imprint palette in canonical order from #009E73 at N; chrome flips cleanly between
-    #FAF8F1 and #1A1A17 with page-colored wedge separators'
-  - Ring scale placed on the wedge boundary with the shortest neighbours (computed
-    from the data), so 400, 600, 800 and the hrs/yr unit sit on open background with
-    a page-colored text halo
-  - Genuine Highcharts tooltip via a data-bound scatter series at the wedge tips (library-native
-    interactivity in the HTML)
-  - Data block with column constants; MAX_VALUE, ring levels and the scale bearing
-    derive from the data, so the chart adapts to new records
+  - 'Rose geometry is correct: twelve equal-angle wedges start at the center, and
+    their radius (not area) is proportional to value on a zero-based scale with rings
+    every 100 kWh'
+  - January sits centered at the top and the months run clockwise. Each month has
+    a bold label just outside the outer ring
+  - The ring numbers sit on the Dec/Jan boundary, where both wedges stay under the
+    first ring, so every number stands on open page with a page-colored halo
+  - 'All wedges are the same solid #009E73, with page-colored gaps between them, and
+    the chrome flips cleanly between #FAF8F1 and #1A1A17'
+  - The subtitle 'Solar yield of one roof by month (kWh)' names both the measure and
+    its unit
+  - 'Hovering a wedge shows the library''s own tooltip (''Jun: 640 kWh'') from a data-bound
+    point, and the inactive state stays at full opacity'
   weaknesses:
-  - 'VQ-02 (both): the "200" ring label sits on the S/SE wedge gap and its halo covers
-    the left edge of the SE (#BD8233) wedge, because both neighbours (290 and 340)
-    reach past the 200 ring → a scale bearing where the 200 label lands on open background,
-    or a scale position outside the wedges for the innermost ring. Likely cause: scaleAngle
-    is chosen on the boundary with the smallest neighbour maximum (340), which is
-    still above the 200 ring.'
-  - 'LM-01 (code): the wedges, rings and spokes are drawn by chart.renderer.arc()/circle()/path()
-    (lines 96-120) beside an empty series; the scatter series only carries tip markers
-    and labels → the core bundle has no polar or variable-radius series that could
-    take the wedge data, so no core-series call is available and LM stays at 0. Likely
+  - 'LM-01 (code): the wedges are drawn by chart.renderer.arc() (lines 127-137) beside
+    a scatter series whose points are hidden (marker disabled, mouse tracking off,
+    lines 107-121), so the file draws the data → the core bundle has no polar or variable-radius
+    series that could take the values, so no core-series call is available. Likely
     cause: highcharts-more (polar column) is not loaded.'
-  - 'Suggestion: the subtitle ''Hours per year by direction'' does not say what is
-    measured; naming the wind (e.g. ''Wind observation hours per year by direction'')
-    would restore the context.'
+  - 'Suggestion: a sequential imprint_seq ramp that follows the value (allowed by
+    the Notes) would make the summer peak read faster.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas
-      Chrome: bold dark title "rose-basic · javascript · highcharts · anyplot.ai", grey subtitle "Hours per year by direction", bold compass labels N, NE, E, SE, S, SW, W, NW just outside the outer ring; ring value labels 400, 600, 800 and an italic "hrs/yr" unit along the S/SE bearing on open background; "200" with a page-colored halo sits in the S/SE wedge gap over the edge of the SE wedge. All text readable.
-      Data: eight equal-angle wedges in Imprint order starting with #009E73 at N (620), then #C475FD, #4467A3, #BD8233, #AE3030, #2ABCCD, #954477 (W, longest 710), #99B314; SE shortest (290); thin page-colored gaps between wedges; small tip markers; subtle grey rings and spokes
+      Chrome: bold dark title 'rose-basic · javascript · highcharts · anyplot.ai', grey subtitle 'Solar yield of one roof by month (kWh)', bold dark month labels Jan-Dec just outside the outer ring, soft-ink ring numbers 100-700 stacked on the Dec/Jan boundary on open page; subtle grey rings. All text readable.
+      Data: twelve wedges in solid #009E73 with thin page-colored gaps, Jan centered at the top and running clockwise; Jun (640) and Jul (625) longest, Dec (45) and Jan (62) short slivers near the center
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: light title, subtitle and compass labels; ring labels in the soft ink token with a dark page-colored halo; grid rings and spokes subtle grey; no dark-on-dark text
-      Data: wedge colors identical to the light render; separators and marker outlines flip to the dark page color
+      Chrome: light title and month labels, soft light-grey subtitle and ring numbers, dark-grey rings still visible; no dark-on-dark text
+      Data: the same #009E73 wedges as in the light render; the gaps flip to the dark page color
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,66 +58,68 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, compass labels 15px, ring labels 14px, unit 13px; readable
-          in both themes
+        comment: Title 22px, subtitle 16px, bold month labels 18px, ring numbers 15px
+          with a page-colored halo; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 200 ring label's halo covers the edge of the SE wedge in the
-          S/SE gap (defect line); 400/600/800 and unit are clear
+        passed: true
+        comment: Ring numbers sit on the Dec/Jan boundary where both wedges stay under
+          the 100 ring, so every number stands on open page; month labels clear of
+          the outer ring
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Eight wedges clearly visible with page-colored gaps; tip markers
-          visible in both themes
+        comment: Twelve solid green wedges with page-colored gaps; even the 45 and
+          62 slivers stay visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues plus radius carry the value; no red-green as
-          sole signal
+        comment: One color; radius carries the value, no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, rose centered and well sized, nothing cut off
+        comment: Square canvas, outer ring spans about 80% of the width, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Ring values with explicit hrs/yr unit; compass labels
+        comment: Subtitle 'Solar yield of one roof by month (kWh)' names measure and
+          unit; ring numbers give the scale
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, first wedge #009E73; #FAF8F1/#1A1A17
-          backgrounds, chrome flips correctly'
+        comment: 'All wedges #009E73; #FAF8F1 / #1A1A17 backgrounds, chrome flips
+          correctly'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: Imprint, theme tokens, clean typography; nothing
-          beyond'
+        comment: 'Clear type hierarchy chosen for this chart: bold 18px ink month
+          labels over 15px soft-ink ring numbers and a soft-ink subtitle'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored wedge gaps and a scale bearing chosen for this chart
-          beyond the spine/grid baseline
+        comment: Ring numbers placed on the one bearing where the shortest wedges
+          leave open page, with a page-colored halo; thin page-colored wedge gaps
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,29 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct rose chart: equal-angle wedges, radius proportional to value,
-          no unasked layers'
+        comment: 'Rose chart: equal-angle wedges from the center, radius proportional
+          to value, no unasked layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Radius-not-area, compass order with N at top, radial gridlines with
-          value labels, consistent color scheme, single value per category (C1-C5)
+        comment: 'C1-C5 all met: radius not area from zero, Jan centered at top running
+          clockwise, faint rings with value labels beside the wedges, subtitle names
+          the measure, single color, single value per category'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radial scale starts at zero, ring ticks 200/400/600/800 readable;
-          wedges at their values
+        comment: Zero-based radial scale with rings every 100 to 700; wedges at their
+          values (Jun 640 between the 600 and 700 rings)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; single series, each wedge directly labeled by direction
-          (no legend needed)
+        comment: Mandated title; single series with each wedge directly labeled, no
+          legend needed
     data_quality:
       score: 15
       max: 15
@@ -173,22 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varying radii show a directional pattern with a dominant W wedge
-          and a short SE wedge
+        comment: 12-month cycle with a clear summer peak and winter low, showing how
+          Dec joins Jan
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Annual wind-observation hours by compass direction: plausible and
-          neutral'
+        comment: 'Monthly solar yield of a roof: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 290-710 hrs/yr per direction, total about 3850 hrs/yr of non-calm
-          observations; no Check values in the spec
+        comment: 45-640 kWh per month, about 3,935 kWh a year, plausible for a small
+          residential PV roof; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -222,7 +216,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected, animation disabled, current API
+        comment: Mount-node contract, animation disabled, current API
     library_mastery:
       score: 0
       max: 10
@@ -232,8 +226,8 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: 'The file draws the data: wedges are chart.renderer.arc() paths beside
-          an empty series (lines 112-120)'
+        comment: 'The file draws the data: wedges are chart.renderer.arc() paths (lines
+          127-137) beside a hidden scatter series (defect line)'
       - id: LM-02
         name: Distinctive Features
         score: 0
@@ -242,17 +236,18 @@ review:
         comment: 0 because the file draws the data
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T02:01:49Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T06:22:08Z'
   drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - custom-renderer
-  - hover-tooltips
   - polar-projection
+  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
