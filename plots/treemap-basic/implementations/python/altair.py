@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-basic: Basic Treemap
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -28,11 +28,26 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
+LABEL_INK_DARK = "#1A1A17"  # near-black label ink, same in both themes (labels sit on the fills)
+LABEL_INK_LIGHT = "#FAF8F1"  # near-white label ink
 LAYOUT_W = 670  # layout box in view units, close to the aspect of the fitted view
 LAYOUT_H = 390
 GUTTER_OUTER = 3.2  # gap between category groups, in view units
 GUTTER_INNER = 1.1  # gap between subcategory cells within a group
 LABEL_AREA_SHARE = 0.018  # cells smaller than this share of the layout get no label
+
+
+def _luminance(hex_color):
+    channels = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def label_ink(fill):
+    """Near-black or near-white ink, whichever contrasts more with the fill."""
+    contrast_dark = (_luminance(fill) + 0.05) / (_luminance(LABEL_INK_DARK) + 0.05)
+    contrast_light = (_luminance(LABEL_INK_LIGHT) + 0.05) / (_luminance(fill) + 0.05)
+    return LABEL_INK_DARK if contrast_dark >= contrast_light else LABEL_INK_LIGHT
 
 
 def _worst_ratio(row, side):
@@ -136,6 +151,7 @@ for cat, (cx, cy, cw, ch) in zip(sorted_cats, cat_boxes_raw, strict=True):
                 CATEGORY: cat,
                 SUBCATEGORY: row[SUBCATEGORY],
                 VALUE: row[VALUE],
+                "label_ink": label_ink(color_map[cat]),
                 "display_value": f"${row[VALUE]}B",
                 "share_of_category": row[VALUE] / cat_total,
                 "x": sx + gx,
@@ -226,21 +242,23 @@ shading = (
 
 name_labels = (
     alt.Chart(labels_df)
-    .mark_text(fontSize=11, fontWeight="bold", color=INK, dy=-9)
+    .mark_text(fontSize=11, fontWeight="bold", dy=-9)
     .encode(
         x=alt.X("x_center", type="quantitative", scale=x_scale),
         y=alt.Y("y_center", type="quantitative", scale=y_scale),
         text=alt.Text(SUBCATEGORY.translate(ESCAPE), type="nominal"),
+        color=alt.Color("label_ink", type="nominal", scale=None, legend=None),
     )
 )
 
 value_labels = (
     alt.Chart(labels_df)
-    .mark_text(fontSize=10, color=INK, dy=8)
+    .mark_text(fontSize=10, dy=8)
     .encode(
         x=alt.X("x_center", type="quantitative", scale=x_scale),
         y=alt.Y("y_center", type="quantitative", scale=y_scale),
         text=alt.Text("display_value", type="nominal"),
+        color=alt.Color("label_ink", type="nominal", scale=None, legend=None),
     )
 )
 
