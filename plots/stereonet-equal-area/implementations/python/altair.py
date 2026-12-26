@@ -1,7 +1,7 @@
 """anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 87/100 | Updated: 2026-12-26
+Quality: pending | Updated: 2026-12-26
 """
 
 import os
