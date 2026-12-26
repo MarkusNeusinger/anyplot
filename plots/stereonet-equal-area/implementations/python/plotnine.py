@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 82/100 | Updated: 2026-12-26
@@ -224,7 +224,7 @@ plot = (
     # Cardinal direction labels
     + geom_text(aes(x=X, y=Y, label=LABEL), data=card_df, size=7, fontweight="bold", color=INK)
     # Perimeter degree labels
-    + geom_text(aes(x=X, y=Y, label=LABEL), data=deg_label_df, size=5, color=INK_SOFT)
+    + geom_text(aes(x=X, y=Y, label=LABEL), data=deg_label_df, size=8, color=INK_SOFT)
     # Mean strike/dip per cluster
     + geom_label(
         aes(x=X, y=Y, label=LABEL, color=FEATURE_TYPE, ha=HALIGN),
