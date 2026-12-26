@@ -217,8 +217,9 @@ function seg_dist(px, py, ax_, ay_, bx, by)
     return hypot(px - ax_ - t * abx, py - ay_ - t * aby)
 end
 
+orient(a, b, c) = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])
+
 function segments_cross(p1, p2, p3, p4)
-    orient(a, b, c) = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])
     return orient(p1, p2, p3) * orient(p1, p2, p4) < 0 && orient(p3, p4, p1) * orient(p3, p4, p2) < 0
 end
 
