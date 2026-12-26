@@ -10,7 +10,8 @@ const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
 // Constants
-const P_THRESHOLD = 1.3; // -log10(0.05), the significance cutoff
+const P_ALPHA = 0.05; // the significance cutoff on the p-values drawn
+const P_THRESHOLD = 1.3; // -log10(P_ALPHA) rounded, as drawn
 const FC_THRESHOLD = 1; // |log2 fold change| of 1, a 2-fold change
 const N_GENES = 5000;
 const N_UP = 90;
@@ -144,6 +145,27 @@ g.selectAll(".threshold")
   .attr("stroke-width", 1.5)
   .attr("stroke-dasharray", "6,5")
   .style("pointer-events", "none");
+
+// --- Threshold labels: name each cutoff at the end of its line ---------------------
+const thresholdLabels = [
+  { text: `p = ${P_ALPHA}`, x: iw - 8, y: y(P_THRESHOLD) - 8, anchor: "end" },
+  { text: `log2 FC = −${FC_THRESHOLD}`, x: x(-FC_THRESHOLD) - 8, y: 20, anchor: "end" },
+  { text: `log2 FC = +${FC_THRESHOLD}`, x: x(FC_THRESHOLD) + 8, y: 20, anchor: "start" },
+];
+g.selectAll(".threshold-label")
+  .data(thresholdLabels)
+  .join("text")
+  .attr("class", "threshold-label")
+  .attr("x", (d) => d.x)
+  .attr("y", (d) => d.y)
+  .attr("text-anchor", (d) => d.anchor)
+  .attr("fill", t.inkSoft)
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", 3)
+  .attr("stroke-linejoin", "round")
+  .style("paint-order", "stroke")
+  .style("font-size", "16px")
+  .text((d) => d.text);
 
 // --- Top-hit labels, beside their points ---------------------------------------
 g.selectAll(".hit-label")
