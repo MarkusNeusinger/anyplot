@@ -1,7 +1,7 @@
 // anyplot.ai
 // treemap-basic: Basic Treemap
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: pending | Created: 2026-12-21
+// Quality: 90/100 | Updated: 2026-12-26
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
