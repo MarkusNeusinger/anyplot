@@ -2,58 +2,51 @@ library: d3
 language: javascript
 specification_id: line-3d-trajectory
 created: '2026-09-10T00:13:44Z'
-updated: '2026-12-13T11:10:02Z'
+updated: '2026-12-26T08:49:40Z'
 generated_by: claude-sonnet
-workflow_run: 49101369781
+workflow_run: 51922694564
 issue: 3182
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - Oblique start view (yaw 0.95, pitch 0.38) opens both Lorenz wings and their loop
-    planes, revealing the path's extent in all three dimensions
-  - Genuine d3.drag rotation and wheel-only d3.zoom re-project the whole scene; every
-    layer is joined once at top level and only its attributes are updated
-  - Continuous time encoding uses the imprint_seq marks stops of each theme (t.seqMarks),
-    with a gradient colorbar ticked 0-40 by d3.axisRight
-  - 'Depth cueing: stroke width and opacity scale with camera depth, keeping overlapping
-    strands traceable'
-  - Tick labels placed radially outside the frame, clear of axis lines and strands
-  - Physically correct Lorenz attractor from deterministic in-memory RK4 integration,
-    1601 points inside the spec's range
+  - Opaque time-gradient line built from short cubic pieces whose tangents match their
+    neighbours, so it reads as one smooth stroke without joint dots and matches its
+    color bar in both themes
+  - Oblique view from above (yaw 0.6, pitch -0.5), not mirrored, inside a box of floor
+    and two far walls whose whole-metre grid aligns with the tick values, giving a
+    clear depth read
+  - One shared scale on all three length axes keeps the flight's true shape; axes
+    named with metres and the color bar with seconds
+  - Start and End named in free space with leader lines, hollow vs filled marks showing
+    direction
+  - Genuine d3.drag rotation, wheel-only d3.zoom and a d3.pointer/leastIndex hover
+    tooltip with time and position for the HTML view
+  - 'Data checks hold: 680 points over 34 s at 3.2-4.8 m/s, height 0.4-6.4 m, all
+    within 10.7 m of the hive'
   weaknesses:
-  - 'VQ-05 (both): the projected scene is about 1.3:1 wide on the 2400×2400 canvas,
-    so a band of about 400 px between the subtitle and the attractor top and about
-    400 px below the floor grid stay empty (about a third of the height unused) →
-    a scene that fills the canvas height as well as its width (the 3200×1800 landscape
-    canvas for this wide view, or a pitch that raises the scene''s height). Likely
-    cause: `//# anyplot-orientation: square` with the fit scale bound by iw (line
-    113).'
-  - 'Suggestion: the round line caps of the overlapping, semi-transparent 8-point
-    chunks leave darker dots at every chunk joint (visible along the left-wing core);
-    butt caps would keep the strands uniform.'
-  - 'Suggestion: a small note that line width and opacity encode depth, not data,
-    would help first-time readers.'
+  - 'Suggestion: drop lines from the Start and End marks to the floor would place
+    both ends in height at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400x2400 square canvas, not pure white.
-      Chrome: bold dark title 'Lorenz Attractor · line-3d-trajectory · javascript · d3 · anyplot.ai' centered (~55% of the width), soft-grey subtitle 'Drag to rotate, scroll to zoom'. A 3D frame from the lower-left corner: Z axis rising with ticks 20/30/40 labelled to its left, X axis receding up-right with ticks 0/10, Y axis running right with ticks -10/0/10/20; bold axis titles 'Z (state)', 'X (state)', 'Y (state)'. Subtle light-grey floor grid. Colorbar 'Time (t)' at the upper right, ticks 0/10/20/30/40. All tick labels sit clear of the axis lines and strands. Empty bands above the attractor and below the floor.
-      Data: one continuous Lorenz trajectory from an oblique view; both wings open as nested loops, the green (#009E73) transient start enters from the floor at lower right and sweeps up around the right wing, later time in teal, navy and dark violet. Near strands bolder, far strands thinner and fainter. Faint darker dots at chunk joints along the strands.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape canvas, not pure white.
+      Chrome: bold dark title 'Search Flight of a Bee · line-3d-trajectory · javascript · d3 · anyplot.ai' centred (about 40% of the width), soft-grey subtitle 'Drag to rotate, scroll to zoom, hover the line for time and position'. A box seen obliquely from above: faint grey floor grid and two far walls; dark-grey axis lines along the near floor edges and the left vertical edge; tick labels outside (East -10/-5/0/5, North -5/0/5/10, Height 2/4/6) with small dots; bold axis titles 'East of the hive (m)', 'North of the hive (m)', 'Height (m)'. Colorbar 'Flight time (s)' at the upper right, ticks 0/10/20/30. All text dark and readable.
+      Data: one opaque smooth line, brand green #009E73 at the start through teal and navy to dark violet at the end; five widening loops to different sides of the hive cross the middle, then the path descends to the flowers at the front right. Hollow 'Start' circle near the box centre, filled 'End' disc at the front, both labelled in bold with leader lines. Near strands slightly thicker. No joint dots.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and colorbar title in light ink; subtitle and tick labels in light soft grey; floor grid dim but visible. No dark-on-dark text.
-      Data: identical geometry; the continuous ramp uses the dark marks stops: olive (t=0) through brand green and teal to pale blue (t=40). The olive start strand is the dimmest but clearly visible. Colorbar matches.
+      Chrome: title, axis titles, colorbar title and Start/End labels in light ink; subtitle and tick labels in light soft grey; grid dim but visible. No dark-on-dark text.
+      Data: identical geometry; the continuous ramp uses the dark marks stops: olive (0 s) through brand green and teal to pale blue (34 s), the colorbar matches. The End disc is light ink on dark. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,22 +54,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (title 22, axis titles 20, ticks and colorbar labels
-          15, subtitle 15) at the d3 reference; all text readable in both themes
+        comment: Explicit px sizes at the d3 reference (title about 20 px, axis titles
+          20, ticks and colorbar ticks 15, colorbar title 17, Start/End 20); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Tick labels pushed outward from the scene centre sit clear of the
-          axis lines and the strands; axis titles clear of ticks and data
+        comment: Tick labels pushed radially outside the box, axis titles clear of
+          ticks, Start/End labels placed in free space with leader lines; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1601-point line 1.8-3.4 px with depth-scaled opacity; every strand
-          visible on both pages, including the olive start on dark
+        comment: 680-point opaque line at 2.6-4.2 px (depth-scaled width) clearly
+          visible on both pages; Start/End marks prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,26 +79,25 @@ review:
         comment: Single luminance-ordered sequential ramp; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: The projected scene is about 1.3:1 wide on the square canvas, leaving
-          empty bands above the attractor and below the floor (defect line)
+        passed: true
+        comment: 'Landscape 3200x1800 canvas: the box and its labels fill the width
+          and height with balanced margins; nothing cut off'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X (state), Y (state), Z (state), Time (t): as descriptive as the
-          dimensionless Lorenz variables allow'
+        comment: 'East of the hive (m), North of the hive (m), Height (m), Flight
+          time (s): quantities with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq marks stops per theme (t.seqMarks): green to navy to
-          violet on light, olive to green to pale blue on dark; backgrounds #FAF8F1
-          / #1A1A17'
+        comment: 'imprint_seq marks stops per theme (t.seqMarks), opaque so the line
+          matches its color bar; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -114,23 +107,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: bold ink axis titles over soft tick labels with
-          dot tick markers, a quiet interaction subtitle, depth-scaled stroke width
-          and opacity giving an atmospheric 3D read'
+        comment: 'Beyond baseline: bold ink axis titles over soft dotted tick labels,
+          haloed bold Start/End labels with hollow vs filled end marks, a quiet interaction
+          subtitle'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Tick labels placed radially outside the frame and thinned near the
-          origin; subtle floor grid anchors the scene
+        comment: Floor and two far walls with a whole-metre grid aligned to the tick
+          values, the box rounded to whole metres, tick labels radially outside, landscape
+          fill
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Depth cueing (near strands bold, far strands faint) and a start view
-          that opens both wings give a focal read of the wing switching
+        comment: Time gradient and Start/End marks are what the Notes offer; no further
+          hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -146,23 +140,27 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Smooth sequential line (C1), three labelled axes from an oblique
-          view with both wings open (C2), time gradient with colorbar (C3), depth-scaled
-          width/opacity (C5), drag rotation and wheel zoom
+        comment: 'Smooth opaque line through all points (C1); oblique view from above,
+          not mirrored: rising East turns counter-clockwise to rising North (C2);
+          box with floor and two walls, grid fainter than the line (C3); three named
+          axes with metres (C4); time gradient with a named color bar in s (C5); one
+          shared scale for three lengths; Start/End named; drag rotation, wheel zoom,
+          hover'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y/z mapped to their axes, marks at their values; colorbar ticks
-          0-40 in steps of 10 from d3.axisRight
+        comment: x/y/z on their axes through one shared scale, marks at their values
+          (label placement moves only the Start/End text); box from floor 0 m; colorbar
+          ticks 0-30 s in 10 s steps
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format with descriptive prefix; colorbar titled
-          Time (t)
+        comment: Title 'Search Flight of a Bee · line-3d-trajectory · javascript ·
+          d3 · anyplot.ai' in the mandated format; colorbar titled Flight time (s)
     data_quality:
       score: 15
       max: 15
@@ -172,21 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: t = 0..40 shows the transient start and repeated wing switching
+        comment: Five widening loops to different sides past the hive, a return over
+          the same region (where the time gradient matters) and a descent to the flowers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Lorenz attractor: neutral, classic scientific trajectory'
+        comment: 'A bee''s search flight from its hive: plausible, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: sigma=10, rho=28, beta=8/3, RK4 dt=0.005, 1601 plotted
-          points (inside 100-2000); Z axis reaches about 45-48 and Y spans about -25..25
-          as the attractor does. No Check values in the Notes'
+        comment: 'Checked from the data code: 680 points, 0-34 s, height 0.40-6.40
+          m, speed 3.2-4.8 m/s (inside 2-5), farthest point 10.7 m from the hive (within
+          12 m); axes read East -10..8, North -7..10, Height 0..7'
     code_quality:
       score: 10
       max: 10
@@ -196,14 +195,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Joins at top level, each followed by a short attribute updater; refit()
-          re-projects for the drag/zoom callbacks; Data IIFE is exempt
+        comment: 'Top to bottom: joins and their attribute updaters at the top level
+          of each layer, refit() lays out the reference frame for the drag/zoom re-projection;
+          Data IIFE exempt'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Deterministic: fixed initial state [1,1,1]'
+        comment: Deterministic computed path, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -215,8 +215,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 3D projection written out because d3 has none; no fake UI, no dead
-          code
+        comment: 3D projection and the label search written out because d3 has none;
+          the path smoothing is in the Data block; no dead code, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,43 +224,39 @@ review:
         passed: true
         comment: 'Renders into #container per the harness mount contract, no animation'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: selectAll/data/join for every layer, d3.line with curveCatmullRom,
-          d3.axisRight on a time scale for the colorbar, scale.ticks for 3D axis ticks
+        passed: false
+        comment: selectAll/data/join with enter callbacks for every layer, d3.cross/least/leastIndex/greatest/bisector,
+          d3.axisRight on a linear scale; the trajectory pieces are hand-built cubic
+          path strings rather than a d3.line curve
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: SVG linearGradient colorbar with a d3 axis; d3.zoom with a wheel-only
-          filter composed with d3.drag (rotation and zoom themselves are required
-          by the Notes)
+        comment: SVG linearGradient colorbar with a d3 axis, wheel-only d3.zoom composed
+          with d3.drag, d3.pointer + leastIndex hover with a tooltip on the nearest
+          point
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T11:05:27Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-26T08:44:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
-  - manual-ticks
-  - html-export
+  - hover-tooltips
+  - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
-  - time-series
+  - interpolation
   styling:
-  - custom-colormap
-  - alpha-blending
-  - linewidth
-  - minimal-chrome
-  - gradient-fill
+  - publication-ready

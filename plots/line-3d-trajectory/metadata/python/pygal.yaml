@@ -2,12 +2,11 @@ library: pygal
 language: python
 specification_id: line-3d-trajectory
 created: '2026-05-16T08:58:18Z'
-updated: '2026-11-08T22:42:14Z'
-generated_by: claude-opus-5-5
-adopted_from: 365ba75e404fcff41bbfe9ad1009cb74471b78d3 (365ba75e404fcff41bbfe9ad1009cb74471b78d3)
-workflow_run: 42527242404
+updated: '2026-12-26T08:46:25Z'
+generated_by: claude-sonnet
+workflow_run: 51922902773
 issue: 3182
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/pygal/plot-dark.png
@@ -16,42 +15,31 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-t
 quality_score: 87
 review:
   strengths:
-  - Builds a true oblique 3D view on pygal's XY chart with an orthographic projection
-    (elevation 20°, azimuth -45°) that sets the two Lorenz wings side by side and
-    shows extent in x, y and z, with projected axes, outward tick marks and tick labels
-    at one shared tick step so the box stays at equal scale
-  - 4000 solve_ivp points (rtol 1e-9) give a smooth, continuous Lorenz trajectory;
-    segments share their end points so the gradient never breaks the line
-  - 'Time is encoded as an imprint_seq gradient (#009E73 to #4467A3) along the path,
-    explained by a key in the line''s own gradient titled ''Elapsed time (model time
-    units)'' with its 0 and 30 end values'
-  - Theme tokens threaded through Style (background, foreground, foreground_subtle)
-    give correct chrome in both renders; data colors are identical between light and
-    dark
-  - 'Uses pygal-native mechanisms well: allow_interruptions with None breaks, print_labels
-    for positioned text, inline css injection for stroke widths and the bold title,
-    and per-segment series names (''t = a–b'') that become tooltips in the interactive
-    HTML'
+  - Builds a true oblique 3D view on pygal's XY chart (elevation 45°, azimuth -45°,
+    orthographic) with a projected floor grid, axes and ticks at one shared step,
+    so the trefoil keeps its true shape and is not mirrored
+  - Pieces are sorted far to near, so the nearer strand lies on top at each crossing
+    and the knot's over/under structure reads on the still picture
+  - Opaque 14 px line in the theme's Imprint SEQ_MARKS ramp, explained by a key bar
+    in the same ramp titled 'Position along the knot, t' with 0 and 1
+  - Tick numbers are placed by a computed gap along each tick's own screen direction,
+    so every number stands beside its tick
+  - Per-point formatter tooltips show t, x, y and z to two decimals in the interactive
+    HTML
   weaknesses:
-  - 'Suggestion: the time key is drawn at the trajectory''s own stroke width, so it
-    reads like a line sample; a thicker key bar would make the gradient easier to
-    read in the 400 px thumbnail.'
-  - 'Suggestion: the blue end of the gradient (#4467A3 at 0.85 alpha) is dimmer on
-    the dark background than the green start; a slightly higher opacity in the dark
-    theme would lift the late loops.'
-  - 'Suggestion: the plot box leaves an empty band on the right below the key; a slightly
-    larger scale would use the canvas more fully.'
+  - 'Suggestion: a few faint drop lines from the knot to the floor would make the
+    z oscillation, now readable only from the crossings, easier to see.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1.
-      Chrome: bold title "line-3d-trajectory · python · pygal · anyplot.ai" centred at top (~60% width); projected 3D box with a vertical Z axis (ticks 0–50), an X floor edge running down-right (ticks -20 to 20) and a Y floor edge running up-right (ticks -30 to 30), axis names X, Y, Z; all dark ink, crisp and readable. Time key top right: "Elapsed time (model time units)" over a short gradient bar with end values 0 and 30.
-      Data: one continuous Lorenz attractor trajectory (two wings, butterfly shape) seen obliquely, coloured by an imprint_seq gradient from brand green #009E73 (start, the spiral-out of the left wing and the first large outer loop) to blue #4467A3 (late loops), thin lines at 0.85 opacity; the tightly wound left-wing centre is dense but traceable as a spiral.
+      Chrome: bold title "line-3d-trajectory · python · pygal · anyplot.ai" centred at top; a projected floor grid (faint grey) with dark x edge running down-right (ticks -3 to 3), y edge running up-right (ticks -3 to 3) and a vertical z axis at the left corner (ticks -1, 0, 1); axis names x, y, z; each tick number beside its tick. Key top right: "Position along the knot, t" over a ramp bar with 0 and 1. All text dark and readable.
+      Data: one continuous trefoil knot seen from 45° above, opaque ~14 px line coloured along t from brand green #009E73 through deep blue to dark violet; the nearer strand lies on top at all three crossings; smooth, no corners.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17.
-      Chrome: title, tick labels, axis names and key text in light ink; axis and tick lines light grey; no dark-on-dark text anywhere.
-      Data: identical geometry and identical gradient colours to the light render (green to blue); the blue late loops are slightly dimmer on the dark surface but clearly visible; brand green reads well.
+      Chrome: title, tick numbers, axis names and key text in light ink; axes light grey, grid faint; no dark-on-dark text.
+      Data: identical geometry; the continuous ramp uses the dark marks stops (olive → brand green → pale blue), as required for a ramp; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,48 +51,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 66, labels 44); all text readable in both themes
+        comment: Explicit sizes (title 66, labels 44); every tick number, axis name
+          and key text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Tick labels, axis names and key clear of each other and of the path;
-          crossing strands are inherent to 3D (permitted)
+        comment: Tick numbers sit beside their own ticks and clear of each other;
+          the x '-3' and z '-1' at the shared corner stay apart; key clear of the
+          knot
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px lines at 0.85 opacity keep dense loops traceable; key bar
-          visible in both themes
+        comment: 14 px opaque knot clearly visible; grid, axes and ticks thinner;
+          key bar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential ramp, CVD-safe, adequate contrast on both
-          backgrounds
+        comment: Sequential marks ramp keeps 3:1 against both pages; lightness and
+          hue change together, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, equal screen scale, nothing cut off, balanced labels
+        comment: 3200x1800, equal screen scale; the box and knot fill the canvas,
+          nothing cut off, labels balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X, Y, Z are the dimensionless Lorenz state variables; key names the
-          variable with units
+        comment: x, y, z kept as the curve's own names, no invented unit; key titled
+          'Position along the knot, t'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq #009E73→#4467A3 for continuous time; correct backgrounds
-          in both renders'
+        comment: Imprint SEQ_MARKS with the theme's stops (green→deep blue→violet
+          light; olive→green→pale blue dark); correct backgrounds
     design_excellence:
       score: 11
       max: 20
@@ -113,22 +104,21 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Restrained hand-built 3D box with outward tick marks and a key drawn
-          in the line's own gradient, a cohesive typographic hierarchy (bold title,
-          uniform labels)
+        passed: false
+        comment: Depth-sorted pieces so the nearer strand lies on top at each crossing,
+          and a key bar in the line's own ramp, a coherent hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Gridless box, label offsets tuned per edge so X's first label clears
-          the Z column, axis/tick strokes thinner than the data line
+        passed: false
+        comment: Floor grid at 0.28 alpha tuned fainter than axes and line; tick numbers
+          placed by a computed gap along each tick's own screen direction
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Time gradient as the Notes suggest; no hierarchy chosen beyond the
           Notes
     spec_compliance:
@@ -140,26 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 3D trajectory line via orthographic projection (pygal has no 3D type)
+        comment: 3D trajectory line through an orthographic projection (pygal has
+          no 3D type)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Continuous smooth line in order, three labeled axes from an oblique
-          angle, gradient explained by a named key, width/transparency for overlap
+        comment: C1 smooth 1200-point continuous line; C2 oblique 45° view, not mirrored
+          (x→y counter-clockwise from above); C3 floor grid fainter than the line;
+          C4 three named axes with ticks; C5 opaque gradient with a named key
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every point projected from its x, y, z; axes cover full range
+        comment: Every point projected from its x, y, z; axes -3..3, -3..3, -1..1
+          cover the data at one shared step
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; key titled with the encoded variable
+        comment: Mandated title; key names the encoded variable
     data_quality:
       score: 15
       max: 15
@@ -169,20 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both wings, transient spiral-out, tight and wide loops shown
+        comment: Trefoil's three lobes, its over/under crossings and its z oscillation
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Lorenz attractor, the spec's own example, neutral
+        comment: Trefoil knot, a neutral mathematical curve the spec names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Classic sigma=10, rho=28, beta=8/3; render shows x about ±20, y about
-          ±27, z 0–50, as expected for the attractor
+        comment: x = sin a + 2 sin 2a peaks near ±2.6 and z = -sin 3a spans ±1, matching
+          the -3..3 and -1..1 axes
     code_quality:
       score: 10
       max: 10
@@ -192,13 +186,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script; one short ramp_hex helper above its use; lambdas passed
+          to the API
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic ODE
+        comment: Deterministic curve
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -210,8 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Integration via solve_ivp; projection code is needed since pygal
-          lacks 3D
+        comment: Projection and label placement are needed since pygal lacks 3D; ramp_hex
+          is the prompt's ramp_color in np.interp form
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,35 +221,34 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: XY with allow_interruptions/None breaks, print_labels for positioned
           text, Style tokens
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: pygal inline css injection and per-series tooltip names in the HTML
+        passed: false
+        comment: Per-point formatter tooltips (t, x, y, z) in the HTML and inline
+          css injection
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-9afec7eaef
-  rendered_at: '2026-11-08T22:39:35Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T08:42:39Z'
 impl_tags:
-  dependencies:
-  - scipy
+  dependencies: []
   techniques:
   - 3d-projection
-  - manual-ticks
-  - annotations
   - colorbar
-  - layer-composition
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - custom-colormap
-  - alpha-blending
+  - gradient-fill
+  - grid-styling
   - minimal-chrome
