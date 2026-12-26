@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 datamatrix-basic: Basic Data Matrix 2D Barcode
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: pending | Updated: 2026-11-23
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-26
 """
 
 import os
