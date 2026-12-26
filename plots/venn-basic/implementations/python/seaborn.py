@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 venn-basic: Venn Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-04
@@ -16,7 +16,6 @@ from scipy.optimize import brentq
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -30,21 +29,23 @@ sns.set_theme(
 
 # Constants
 MAX_SETS = 3  # a Venn diagram stays readable with at most three circles
+CIRCLE_SHARE = 0.84  # share of the canvas height that the circles fill
+BOTTOM_MARGIN = 0.04  # free canvas height below the circles, as a share of the canvas
 
 # Columns: set these to your table's column names; each set column is named after its set
-SET_A = "AWS"  # role: set_a
-SET_B = "Google Cloud"  # role: set_b
-SET_C = "Azure"  # role: set_c
-SIZE = "Organizations"  # role: size
+SET_A = "Newspaper"  # role: set_a
+SET_B = "Television"  # role: set_b
+SET_C = "Social media"  # role: set_c
+SIZE = "Respondents"  # role: size
 
-# Data: one row per set or overlap, SIZE is inclusive (the AWS and Google Cloud row counts the triple overlap too).
+# Data: one row per set or overlap, SIZE is inclusive (the Newspaper and Television row counts the triple overlap too).
 # Replace this block with your own table, for example df = pd.read_csv("overlaps.csv")
 df = pd.DataFrame(
     {
         SET_A: [True, False, False, True, True, False, True],
         SET_B: [False, True, False, True, False, True, True],
         SET_C: [False, False, True, False, True, True, True],
-        SIZE: [120, 95, 75, 35, 28, 22, 12],
+        SIZE: [207, 372, 332, 113, 84, 131, 59],
     }
 )
 
@@ -120,22 +121,21 @@ for key in regions:
         anchors[key] = (px[best], py[best])
 
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
-fig.subplots_adjust(left=0.03, right=0.97, bottom=0.08, top=0.93)
+fig.subplots_adjust(left=0, right=1, bottom=0, top=1)
 ax.set_facecolor(PAGE_BG)
 
-# Axes limits: the circles plus room for the set labels above and below them
-label_room = radii.max() * 0.45
-x_lo, x_hi = (centers[:, 0] - radii).min(), (centers[:, 0] + radii).max()
-y_lo, y_hi = (centers[:, 1] - radii).min() - label_room, (centers[:, 1] + radii).max() + label_room
-half = max(x_hi - x_lo, y_hi - y_lo) / 2 * 1.03
-ax.set_xlim((x_lo + x_hi) / 2 - half, (x_lo + x_hi) / 2 + half)
-ax.set_ylim((y_lo + y_hi) / 2 - half, (y_lo + y_hi) / 2 + half)
+# Axes limits: the circles fill CIRCLE_SHARE of the canvas height, with a small margin below and room for the title above
+y_lo, y_hi = (centers[:, 1] - radii).min(), (centers[:, 1] + radii).max()
+x_mid = ((centers[:, 0] - radii).min() + (centers[:, 0] + radii).max()) / 2
+span = (y_hi - y_lo) / CIRCLE_SHARE
+ax.set_xlim(x_mid - span / 2, x_mid + span / 2)
+ax.set_ylim(y_lo - BOTTOM_MARGIN * span, y_lo - BOTTOM_MARGIN * span + span)
 ax.set_aspect("equal")
 ax.axis("off")
 
 # seaborn draws the circles: one scatter marker per set, its area (s, in points squared) following the set size
 ax.apply_aspect()
-points_per_unit = ax.get_window_extent().width * 72 / fig.dpi / (2 * half)
+points_per_unit = ax.get_window_extent().width * 72 / fig.dpi / span
 circles = pd.DataFrame({"x": centers[:, 0], "y": centers[:, 1], "set": names, "diameter": 2 * radii * points_per_unit})
 sns.scatterplot(
     data=circles,
@@ -144,50 +144,43 @@ sns.scatterplot(
     hue="set",
     palette=IMPRINT_PALETTE[:n_sets],
     s=circles["diameter"] ** 2,
-    alpha=0.4,
+    alpha=0.25,
     linewidth=0,
     legend=False,
     ax=ax,
 )
+x_left, x_right = ax.get_xlim()
+y_bottom, y_top = ax.get_ylim()
 for i, (center, radius) in enumerate(zip(centers, radii, strict=True)):
-    ax.add_patch(plt.Circle(center, radius, fill=False, edgecolor=IMPRINT_PALETTE[i], linewidth=1.8))
-    # Set label outside its circle, pushed away from the middle of the diagram
-    above = center[1] >= 0
-    pos = center + np.array([0.0, (radius + radii.max() * 0.04) * (1 if above else -1)])
+    # Outline in front of the fills, thick enough to follow all the way round
+    ax.add_patch(plt.Circle(center, radius, fill=False, edgecolor=IMPRINT_PALETTE[i], linewidth=3.2, zorder=3))
+    # Set name and total in the free corner beside its circle: the side its circle leaves free, the top for the upper circle
+    upper = center[1] > 0
+    left = center[0] > x_mid if upper else center[0] < x_mid
     ax.text(
-        pos[0],
-        pos[1],
+        x_left + 0.03 * span if left else x_right - 0.03 * span,
+        (y_top - 0.2 * span) if upper else (y_bottom + 0.03 * span),
         f"{names[i]}\n(n={inclusive(i)})",
-        ha="center",
-        va="bottom" if above else "top",
-        fontsize=11,
+        ha="left" if left else "right",
+        va="top" if upper else "bottom",
+        fontsize=13,
         fontweight="bold",
         color=INK,
+        zorder=5,
     )
 
 for key, (x, y) in anchors.items():
-    count = regions[key]
-    ax.text(
-        x,
-        y,
-        f"{count}\n({count / total * 100:.0f}%)",
-        ha="center",
-        va="center",
-        fontsize=9,
-        fontweight="bold",
-        color=INK,
-        bbox={"boxstyle": "round,pad=0.25", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.85},
-    )
+    ax.text(x, y, f"{regions[key]}", ha="center", va="center", fontsize=14, fontweight="bold", color=INK, zorder=5)
 
 # Style
-ax.set_title("venn-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="bold", color=INK)
+ax.set_title("venn-basic · python · seaborn · anyplot.ai", fontsize=13, fontweight="bold", color=INK, y=0.975, va="top")
 fig.text(
     0.5,
-    0.03,
-    f"{total} organizations in total; circle areas follow the set sizes",
+    0.932,
+    f"Where survey respondents get their news, {total} people altogether",
     ha="center",
-    va="bottom",
-    fontsize=8,
+    va="top",
+    fontsize=9.5,
     style="italic",
     color=INK_SOFT,
 )
