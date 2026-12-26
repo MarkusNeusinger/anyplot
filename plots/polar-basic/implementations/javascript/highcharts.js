@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-basic: Basic Polar Chart
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2026-12-26
+// Quality: pending | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 // Only the core `highcharts` bundle is loaded (no highcharts-more), so the
