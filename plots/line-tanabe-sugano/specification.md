@@ -14,11 +14,11 @@ A Tanabe-Sugano diagram plots the energies of the electronic term states of a tr
 ## Data
 
 - `delta_over_b` (numeric) — reduced ligand-field strength Δ_o/B, sampled across 0–40 (dense enough that avoided crossings stay smooth, typically 200–400 points)
-- `term` (categorical) — term symbol of the curve as a plain-text key, e.g. `⁴T₁g(F)`, `⁴T₂g`, `⁴A₂g`, `⁴T₁g(P)`, `²Eg`, `²T₁g`, `²T₂g`, `²A₁g`; a symbol that occurs more than once in the configuration carries its parent free-ion term in parentheses, or a root index, so that every curve has a unique key; the drawn label is typeset from it (see Notes)
+- `term` (categorical) — term symbol of the curve as a plain-text key, e.g. `⁴T₁g(F)`, `⁴T₁g(P)`, `⁴T₂g`, `²A₂g`, `²Eg(1)`, `²Eg(2)`, `²T₁g(1)`, `²T₁g(2)`; a symbol that occurs more than once in the configuration carries its parent free-ion term in parentheses, or a root index, so that every curve has a unique key; the drawn label is typeset from it (see Notes)
 - `energy_over_b` (numeric) — reduced term energy E/B relative to the ground term, typically 0–80
 - `spin_allowed` (boolean, optional) — whether the term has the same spin multiplicity as the ground term; for d⁴–d⁷, where the ground term changes at the crossover, the flag refers to the high-spin ground term, so it stays one value per term
-- Size: the terms within the plotted E/B range × 200–400 field-strength samples for one dⁿ configuration, keeping every root of a symmetry and multiplicity block that falls in range, so that an avoided crossing keeps both of its curves
-- Example: d⁷ (Co²⁺) at C/B = 4.63, energies from the Tanabe-Sugano matrices; ⁴T₁g(F) is the ground term up to the high-spin/low-spin crossover near Δ_o/B = 21.7 and ²Eg beyond it
+- Size: the terms within the plotted E/B range × 200–400 field-strength samples for one dⁿ configuration, keeping every root of a symmetry and multiplicity block that falls in range, so that an avoided crossing keeps both of its curves (a complete set has 11 terms for d² and d⁸, 20 for d³ and d⁷, and 43 for d⁴, d⁵ and d⁶)
+- Example: d⁷ (Co²⁺) at C/B = 4.63, energies from the Tanabe-Sugano matrices; ⁴T₁g(F) is the ground term up to the high-spin/low-spin crossover near Δ_o/B = 21.7 and ²Eg(1), the lowest ²Eg root, beyond it
 
 ## Notes
 
