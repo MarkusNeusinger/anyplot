@@ -2,47 +2,49 @@ library: bokeh
 language: python
 specification_id: heatmap-calendar
 created: '2025-12-23T15:14:26Z'
-updated: '2026-12-04T15:23:36Z'
+updated: '2026-12-26T10:42:55Z'
 generated_by: claude-sonnet
-workflow_run: 47362932579
+workflow_run: 51935377391
 issue: 1010
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Imprint imprint_seq fields ramp per theme sampled with the library prompt's ramp_color
-    into a 256-step LinearColorMapper, so values read light→dark on the light page
-    and dark→bright on the dark page
-  - Month labels on a second LinearAxis above the frame via FixedTicker + major_label_overrides,
-    lined up with each month's first week, with faint Span month dividers
-  - Peak day outlined in ink and named, with the longest streak, in a computed italic
-    subtitle
-  - Declarative bokeh hover glyph states with HoverTool tooltips and a datetime formatter
-    in the HTML output
-  - x range fitted to the weeks so the grid fills the frame; theme tokens threaded
-    through every chrome element
+  - Square tiles (TILE 0.9 with match_aspect=True) in one stacked calendar per year,
+    each column a Monday-to-Sunday week also where 2023 starts on a Sunday, so every
+    tile reads as a day and not as a bar
+  - Year named in bold above its own calendar and month names centered over each month's
+    weeks, so every tile can be traced to its date
+  - Imprint imprint_seq fields stops per theme sampled with the library prompt's ramp_color
+    into a 256-step LinearColorMapper; the horizontal ColorBar below carries the column
+    name as its title and labels every 20 visits through a FixedTicker
+  - 'Data with a winter wave, a quieter August and busiest Mondays, around ordinary
+    day-to-day noise: the season and the weekday rhythm read at a glance'
+  - 'Idiomatic bokeh: ColumnDataSource(df), rect with a field transform, FixedTicker
+    plus major_label_overrides for weekday names, a HoverTool with a one-box HTML
+    template at the weekday-name size and a hover_fill_alpha glyph state for the HTML
+    output'
   weaknesses:
-  - 'Suggestion: the cells are about four times taller than wide; squarer cells (a
-    smaller figure height share for the grid, or a wider gap budget) would read more
-    like a calendar.'
+  - 'Suggestion: the color bar sits flush right; centering it under the calendars
+    would balance the empty space below the 2024 grid on the left.'
   - 'Suggestion: leaving a few dates out of the example data would show the neutral
     handling of missing days that the Notes describe.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white; color bar on a slightly lighter #FFFDF6 panel.
-      Chrome: bold near-black title "heatmap-calendar · python · bokeh · anyplot.ai", italic gray subtitle "Peak day: Feb 9 (14 contributions) · Longest streak: 20 days", italic "Month" axis title with Jan-Dec labels above the frame, italic "Day of Week" with Mon-Sun ticks on the left, vertical color bar "Contributions (count)" 0-14 on the right. All text dark and readable.
-      Data: 7 x 53 grid of rect cells filling the frame edge to edge (no empty bands), on the imprint_seq light fields ramp: pale mint #66E2B2 for 0, brand green #009E73 around 5, deep blue and dark violet #351E45 for 13-14. Weekend rows visibly paler; Fri Feb 9 outlined in dark ink; faint month dividers. Grid ragged at the end of December (expected).
+      Background: warm off-white #FAF8F1 across the canvas; the horizontal color bar sits on a slightly lighter #FFFDF6 panel at the bottom right.
+      Chrome: bold near-black title "heatmap-calendar · python · bokeh · anyplot.ai" top left; bold "2023" and "2024" above each calendar; month names Jan-Dec in INK_SOFT centered over each month's weeks; Mon-Sun weekday names left of each grid; italic color bar title "Emergency visits per day" with ticks 60-180 every 20. All text dark and readable, nothing clipped.
+      Data: two stacked 7 x 53 grids of near-square tiles separated by thin page-colored gaps, on the imprint_seq light fields ramp: pale mint #66E2B2 for the quiet summer days (lowest in August, on weekends), brand green #009E73 around 105-110, deep blue to dark violet #351E45 for the winter Monday peaks. 2023 starts with a lone Sunday tile; 2024 ends with Mon-Tue Dec 30-31 (ragged ends, expected).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black; color bar on the #242420 panel.
-      Chrome: same title, subtitle, axis titles and tick labels in light ink; no dark-on-dark text.
-      Data: the same grid on the imprint_seq dark fields ramp (dark olive #404C02 for 0 through brand green to pale blue #CDD9FF for 14), so low days recede and peaks stand out; ramp flips per theme as the style guide requires. Peak outline turns light ink. Olive zero-cells remain distinct from the page.
+      Background: warm near-black #1A1A17; color bar panel #242420.
+      Chrome: same title, year labels, month and weekday names in light ink (#F0EFE8 / #B8B7B0); no dark-on-dark text anywhere.
+      Data: the same grids on the imprint_seq dark fields ramp (dark olive #404C02 for quiet days through brand green to pale blue #CDD9FF for the winter Monday peaks), the continuous ramp flipping per theme as the style guide requires; olive tiles stay distinct from the page. The same seasonal and weekday pattern reads as clearly as in the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,53 +56,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50 pt, axis titles 42 pt, ticks and color-bar labels 34 pt,
-          subtitle 26 pt; every text element readable in both themes
+        comment: Title 50 pt, year labels 42 pt bold, month and weekday names, color
+          bar title and ticks 34 pt; every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or cells
+        comment: No text collides with text or tiles; month names sit in their own
+          band above each grid
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 371 cells with 2 px page-colored gaps; every cell distinct, color-bar
-          ramp visible in both themes
+        comment: 730 near-square tiles with page-colored gaps, each distinct; color
+          bar ramp visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields ramp spans a wide lightness range (pale mint to
-          dark violet on light, dark olive to pale blue on dark), so low and high
-          read apart without relying on hue
+        comment: imprint_seq fields ramp spans a wide lightness range in both themes
+          (mint to violet, olive to pale blue), low and high read apart without relying
+          on hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Range1d fitted to the weeks (±0.7) so the grid fills the frame; color
-          bar and title balanced on the 3200x1800 canvas
+        comment: Two year blocks fill the canvas width; the color bar below uses the
+          bottom band; free space only where a year of square tiles is wider than
+          tall (permitted)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Day of Week'', ''Month'', color bar ''Contributions (count)''
-          with unit'
+        comment: Weekday and month names are self-explanatory; the color bar is titled
+          'Emergency visits per day', which names the unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint imprint_seq fields stops per theme (light #66E2B2→#009E73→#024582→#351E45,
-          dark #404C02→#009E73→#CDD9FF) sampled with ramp_color; backgrounds #FAF8F1
-          / #1A1A17'
+        comment: 'Imprint imprint_seq fields stops per theme sampled with ramp_color;
+          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -108,23 +111,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Bold title over an italic INK_SOFT data subtitle and an elevated
-          #FFFDF6/#242420 color-bar panel: a deliberate typographic hierarchy beyond
-          the baseline'
+        comment: 'Clear typographic hierarchy beyond the baseline: bold 50 pt title,
+          bold 42 pt year headers in INK over 34 pt INK_SOFT month names, and an elevated
+          panel behind the color bar'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Page-colored cell gaps, faint 25 % month dividers, and an x range
-          fitted tight to the weeks so the grid sits flush in the frame
+        comment: Axis line, ticks and grid dropped entirely, tiles separated by page-colored
+          gaps instead of outlines, and a block pitch that leaves a clear band between
+          the two years
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Peak day outlined in ink and named, with the longest streak, in
-          a computed subtitle: a focal point the spec does not prescribe'
+        comment: Data displayed with its season and weekday rhythm; no hierarchy chosen
+          beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -134,28 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Calendar heatmap: weeks as columns, weekdays as rows'
+        comment: 'Calendar heatmap: weeks as columns, weekdays as rows, one calendar
+          per year'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Mon-Sun on the y axis, month labels along the top at each month's
-          first week, light-to-dark sequential ramp (dark-to-bright on dark per the
-          style guide), color bar; no missing dates in the data so C4 is not exercised
+        comment: C1 square tiles, Monday-to-Sunday columns; C2 month names centered
+          over their days and each year named at its grid; C3 sequential ramp with
+          a readable color bar; C4 not exercised (no missing days); C5 winter wave
+          and quieter August
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Week index → x, weekday → y, value → color; all 366 days at their
-          own position; color bar 0-14 with readable ticks every 2
+        comment: Week column within year -> x, weekday -> row, value -> color; every
+          day at its own date; color bar 60-190 with ticks every 20
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; color bar titled 'Contributions (count)'
+        comment: Mandated title; color bar titled with the column name
     data_quality:
       score: 15
       max: 15
@@ -165,21 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full year with a visible weekday/weekend rhythm, zero days, and a
-          few spikes
+        comment: Two full years showing a seasonal wave, a summer dip, a weekday rhythm
+          and day-to-day noise
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral GitHub-style daily contribution counts
+        comment: 'Invented emergency department visits: neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Poisson counts 0-14 plausible for daily commits; no Check values
-          in the spec
+        comment: 60-190 visits a day around a mean of 118 is plausible for a mid-sized
+          emergency department; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -196,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -208,8 +214,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no hand-rolled replacement for an available
-          call
+        comment: Appropriate complexity; derived columns computed vectorised in pandas
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,7 +223,7 @@ review:
         comment: Saves plot-{THEME}.html and plot-{THEME}.png via the library prompt's
           Selenium path
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,19 +232,19 @@ review:
         max: 5
         passed: true
         comment: ColumnDataSource(df), rect with a field transform through LinearColorMapper,
-          ColorBar, a second LinearAxis above with FixedTicker and major_label_overrides
+          FixedTicker with major_label_overrides for weekday names across both blocks,
+          horizontal ColorBar in the 'below' panel
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Declarative hover glyph states (hover_fill_alpha, hover_line_color)
-          with a HoverTool datetime formatter, Span month dividers, an 'above' Title
-          stacked as subtitle
+        comment: HoverTool with a one-box HTML tooltip template and a declarative
+          hover_fill_alpha glyph state in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-04T15:20:02Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-26T10:39:03Z'
 impl_tags:
   dependencies:
   - selenium
@@ -251,8 +256,9 @@ impl_tags:
   patterns:
   - data-generation
   - columndatasource
+  - explicit-figure
   dataprep:
   - time-series
   styling:
   - custom-colormap
-  - edge-highlighting
+  - minimal-chrome
