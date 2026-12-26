@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-clustered: Clustered Heatmap
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 88/100 | Updated: 2026-12-19
+Quality: 88/100 | Updated: 2026-12-26
 """
 
 import os
@@ -20,52 +20,59 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions, one per row group in order
+# Imprint palette: all eight positions
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# The cells use the blue and the red of the diverging scale, so the section strip takes the other colors
+STRIP_PALETTE = [c for c in IMPRINT_PALETTE if c not in ("#4467A3", "#AE3030")]
 # Imprint diverging scale for z-scores centered on zero; the midpoint follows the page
 IMPRINT_DIV = [[0.0, "#AE3030"], [0.5, PAGE_BG], [1.0, "#4467A3"]]
 
 # Columns: set these to your table's labels
-EXPRESSION = "Expression (z-score)"  # role: value
-GENE = "Gene"  # role: y
-SAMPLE = "Sample"  # role: x
-PATHWAY = "Pathway"  # role: row_group
+READING = "Sensor reading (z-score per measure)"  # role: value
+PUMP = "Pump"  # role: y
+MEASURE = "Measure"  # role: x
+SECTION = "Section"  # role: row_group
 
-# Data: replace this block with your own long table, one row per gene and sample cell,
-# for example df = pd.read_csv("expression.csv") with the four columns above
-np.random.seed(42)
-pathways = {
-    "Cell cycle": ["CDK1", "CCNB1", "PLK1", "AURKA", "BUB1"],
-    "Metabolism": ["GAPDH", "LDHA", "PKM", "HK2", "ENO1"],
-    "Immune response": ["IL6", "TNF", "IFNG", "IL1B", "CXCL8"],
-    "Cancer-related": ["MYC", "TP53", "BRCA1", "EGFR", "VEGFA"],
-}
-genes = [gene for members in pathways.values() for gene in members]
-samples = ["T1_A", "T1_B", "T1_C", "T2_A", "T2_B", "T2_C", "N1_A", "N1_B", "N1_C", "N2_A", "N2_B", "N2_C"]
-expression = np.random.randn(len(genes), len(samples)) * 0.5
-expression[0:5, 0:6] += 2.0  # cell cycle up in tumors
-expression[0:5, 6:12] -= 1.5
-expression[5:10, 0:6] += 1.2  # metabolism moderately up in tumors
-expression[5:10, 6:12] -= 0.8
-expression[10:15, 0:3] += 1.5  # immune response mixed
-expression[10:15, 3:6] -= 0.5
-expression[10:15, 6:9] += 0.8
-expression[10:15, 9:12] -= 1.2
-expression[15:20, 0:6] += 1.8  # cancer-related up in tumors
-expression[15:20, 6:12] -= 1.0
+# Data: replace this block with your own long table, one row per pump and measure cell,
+# for example df = pd.read_csv("pumps.csv") with the four columns above
+rng = np.random.default_rng(42)
+sections = ["Intake", "Cooling loop", "Boiler feed", "Wastewater"]
+measures = [
+    "Flow",
+    "Outlet pressure",
+    "Speed",
+    "Vibration",
+    "Bearing temp",
+    "Motor current",
+    "Suction pressure",
+    "Power draw",
+    "Seal leakage",
+    "Oil level",
+    "Noise",
+    "Efficiency",
+]
+pumps_per_section = 6
+profiles = rng.normal(0, 1.4, size=(len(sections), len(measures)))  # what a typical pump of a section reads
+# How closely each pump follows its section's profile: graded, and the last pump of a section fits (almost) none
+fit = np.tile([1.0, 0.9, 0.8, 0.65, 0.5, 0.0], len(sections))
+fit[pumps_per_section - 1 :: pumps_per_section] = [0.0, 0.25, 0.0, 0.2][: len(sections)]
+section_index = np.repeat(np.arange(len(sections)), pumps_per_section)
+raw = fit[:, None] * profiles[section_index] + rng.normal(0, 0.55, size=(len(fit), len(measures)))
+z_scores = (raw - raw.mean(axis=0)) / raw.std(axis=0)  # z-score per measure over all pumps
+pump_names = [f"P-{s + 1}{i + 1:02d}" for s in range(len(sections)) for i in range(pumps_per_section)]
 df = pd.DataFrame(
     {
-        GENE: np.repeat(genes, len(samples)),
-        SAMPLE: np.tile(samples, len(genes)),
-        EXPRESSION: expression.ravel(),
-        PATHWAY: np.repeat([name for name, members in pathways.items() for _ in members], len(samples)),
+        PUMP: np.repeat(pump_names, len(measures)),
+        MEASURE: np.tile(measures, len(pump_names)),
+        READING: z_scores.ravel(),
+        SECTION: np.repeat([sections[i] for i in section_index], len(measures)),
     }
 )
 
 # Plot: reads only df and the constants above
-matrix = df.pivot_table(index=GENE, columns=SAMPLE, values=EXPRESSION, aggfunc="mean", sort=False)
-matrix = matrix.reindex(index=df[GENE].unique(), columns=df[SAMPLE].unique()).astype(float)
-row_group = df.drop_duplicates(GENE).set_index(GENE)[PATHWAY]
+matrix = df.pivot_table(index=PUMP, columns=MEASURE, values=READING, aggfunc="mean", sort=False)
+matrix = matrix.reindex(index=df[PUMP].unique(), columns=df[MEASURE].unique()).astype(float)
+row_group = df.drop_duplicates(PUMP).set_index(PUMP)[SECTION]
 filled = matrix.fillna(matrix.mean().mean())  # clustering needs complete rows; the heatmap keeps the gaps
 row_linkage = linkage(filled.to_numpy(), method="ward", metric="euclidean")
 col_linkage = linkage(filled.to_numpy().T, method="ward", metric="euclidean")
@@ -79,9 +86,10 @@ ordered_groups = row_group.loc[ordered.index].astype(str).tolist()
 group_names = list(dict.fromkeys(ordered_groups))
 gene_cluster = np.array([group_names.index(g) for g in ordered_groups])
 n_clusters = len(group_names)
+strip_colors = [STRIP_PALETTE[i % len(STRIP_PALETTE)] for i in range(n_clusters)]
 cluster_scale = []
 for i in range(n_clusters):
-    cluster_scale += [[i / n_clusters, IMPRINT_PALETTE[i]], [(i + 1) / n_clusters, IMPRINT_PALETTE[i]]]
+    cluster_scale += [[i / n_clusters, strip_colors[i]], [(i + 1) / n_clusters, strip_colors[i]]]
 
 z_limit = np.nanmax(np.abs(ordered.to_numpy()))
 
@@ -102,7 +110,7 @@ for xs, ys in zip(col_dendro["icoord"], col_dendro["dcoord"], strict=True):
             x=(np.array(xs) - 5) / 10,
             y=ys,
             mode="lines",
-            line={"color": INK_SOFT, "width": 2},
+            line={"color": INK_SOFT, "width": 1},
             showlegend=False,
             hoverinfo="skip",
         ),
@@ -117,7 +125,7 @@ for xs, ys in zip(row_dendro["icoord"], row_dendro["dcoord"], strict=True):
             x=ys,
             y=(np.array(xs) - 5) / 10,
             mode="lines",
-            line={"color": INK_SOFT, "width": 2},
+            line={"color": INK_SOFT, "width": 1},
             showlegend=False,
             hoverinfo="skip",
         ),
@@ -139,7 +147,7 @@ fig.add_trace(
         ygap=1,
         customdata=np.array(ordered_groups, dtype=str).reshape(-1, 1),
         text=np.array(ordered.index, dtype=str).reshape(-1, 1),
-        hovertemplate="%{text}<br>" + PATHWAY + " %{customdata}<extra></extra>",
+        hovertemplate="%{text}<br>" + SECTION + " %{customdata}<extra></extra>",
     ),
     row=2,
     col=2,
@@ -157,12 +165,15 @@ fig.add_trace(
         zmax=z_limit,
         xgap=1,
         ygap=1,
-        customdata=np.array([[(gene, sample) for sample in ordered.columns] for gene in ordered.index], dtype=str),
-        hovertemplate=f"{GENE} %{{customdata[0]}}<br>{SAMPLE} %{{customdata[1]}}<br>"
-        + f"{EXPRESSION}: %{{z:.2f}}<extra></extra>",
+        customdata=np.array([[(pump, measure) for measure in ordered.columns] for pump in ordered.index], dtype=str),
+        hovertemplate=f"{PUMP} %{{customdata[0]}}<br>{MEASURE} %{{customdata[1]}}<br>"
+        + f"{READING}: %{{z:.2f}}<extra></extra>",
         colorbar={
-            "title": {"text": EXPRESSION.replace(" (", "<br>("), "font": {"size": 12, "color": INK}, "side": "top"},
+            "title": {"text": READING.replace(" (", "<br>("), "font": {"size": 12, "color": INK}, "side": "top"},
             "tickfont": {"size": 10, "color": INK_SOFT},
+            "tickmode": "array",
+            "tickvals": [-2, -1, 0, 1, 2],
+            "ticktext": ["-2", "-1", "0", "1", "2"],
             "len": 0.5,
             "y": 0.3,
             "thickness": 16,
@@ -175,17 +186,17 @@ fig.add_trace(
     col=3,
 )
 
-# Legend entries for the group strip
+# Legend entries for the section strip
 for i in range(n_clusters):
     fig.add_trace(
         go.Scatter(
             x=[None],
             y=[None],
             mode="markers",
-            marker={"symbol": "square", "size": 12, "color": IMPRINT_PALETTE[i]},
+            marker={"symbol": "square", "size": 12, "color": strip_colors[i]},
             name=group_names[i],
             legendgroup="clusters",
-            legendgrouptitle={"text": PATHWAY, "font": {"size": 11, "color": INK}},
+            legendgrouptitle={"text": SECTION, "font": {"size": 11, "color": INK}},
         ),
         row=2,
         col=3,
@@ -206,7 +217,7 @@ fig.update_xaxes(
     tickmode="array",
     tickvals=np.arange(n_cols),
     ticktext=list(ordered.columns),
-    title={"text": SAMPLE, "font": {"size": 12, "color": INK}},
+    title={"text": MEASURE, "font": {"size": 12, "color": INK}},
     tickfont={"size": 10, "color": INK_SOFT},
     tickangle=-45,
     showgrid=False,
@@ -221,7 +232,7 @@ fig.update_yaxes(
     tickmode="array",
     tickvals=np.arange(n_rows),
     ticktext=list(ordered.index),
-    title={"text": GENE, "font": {"size": 12, "color": INK}},
+    title={"text": PUMP, "font": {"size": 12, "color": INK}, "standoff": 2},
     tickfont={"size": 10, "color": INK_SOFT},
     side="right",
     showgrid=False,
@@ -255,6 +266,8 @@ fig.update_layout(
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
         "font": {"size": 10, "color": INK_SOFT},
+        "itemclick": False,
+        "itemdoubleclick": False,
     },
     margin={"l": 30, "r": 170, "t": 60, "b": 60},
     hovermode="closest",
