@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 volcano-basic: Volcano Plot for Statistical Significance
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2026-12-26
@@ -53,8 +53,8 @@ strong_p = np.clip(1.4 + 1.6 * np.abs(strong_fc) + rng.normal(0, 0.8, n_up + n_d
 weak_fc = rng.choice([-1, 1], n_weak) * rng.uniform(0.4, 0.98, n_weak)
 weak_p = np.clip(0.4 + 1.1 * np.abs(weak_fc) + rng.normal(0, 0.7, n_weak), 0.05, None)
 
-# Unchanged genes: small fold changes, p-values spread evenly from 0 to 1
-null_fc = rng.triangular(-0.98, 0, 0.98, n_null)
+# Unchanged genes: fold changes that trail past the cutoffs, p-values spread evenly from 0 to 1
+null_fc = rng.normal(0, 0.5, n_null)
 null_p = -np.log10(rng.uniform(0, 1, n_null))
 
 df = pd.DataFrame(
