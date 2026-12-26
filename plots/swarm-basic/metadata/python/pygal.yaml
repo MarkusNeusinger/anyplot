@@ -2,49 +2,48 @@ library: pygal
 language: python
 specification_id: swarm-basic
 created: '2025-12-23T21:54:47Z'
-updated: '2026-12-02T16:29:01Z'
+updated: '2026-12-26T20:07:56Z'
 generated_by: claude-sonnet
-workflow_run: 46924329919
+workflow_run: 52000971039
 issue: 974
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/pygal/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Genuine beeswarm in both renders: each department''s points fan out sideways
     only where values crowd (Operations widest around 72-76, Marketing around 78)
     and narrow to single points in the tails, with clear space between neighboring
     swarms.'
-  - Group means drawn as hollow ink rings through pygal's inline config.css, so the
-    observations beneath each mean stay readable while the marker stays subtle in
-    both themes.
-  - xrange=(0.5, n+0.5) with dict x_labels places the four swarms across the full
-    plot width without empty category slots.
-  - 'Theme tokens threaded through the pygal Style object, including guide_stroke_color/major_guide_stroke_color,
-    so the dashed y-grid and every label read on both #FAF8F1 and #1A1A17.'
+  - Group means drawn as hollow 6 px ink rings through pygal's inline config.css,
+    clearly visible in both themes while the observations inside and beneath each
+    ring stay readable.
+  - Per-point dict values with label and formatter give a tooltip of department plus
+    score at one decimal, hiding the meaningless sideways x position in the HTML.
+  - 'Theme tokens threaded through the pygal Style object, including guide stroke
+    colors, so the dashed y-grid and every label read on both #FAF8F1 and #1A1A17.'
   - 'Imprint palette in canonical order from #009E73, identical across themes; flat,
-    seeded script with a tidy DataFrame, PNG plus interactive HTML with native tooltips.'
+    seeded script with a tidy DataFrame, PNG plus interactive HTML.'
   weaknesses:
   - 'Suggestion: the legend repeats the four department names already on the x-axis;
     a legend with only the Group Mean entry would free vertical space.'
-  - 'Suggestion: the Group Mean legend swatch is pygal''s filled square while the
-    marker is a hollow ring; a custom legend glyph is not available, but a label such
-    as ''Group Mean (ring)'' would make the link explicit.'
+  - 'Suggestion: the bottom legend spreads five entries over three wide columns with
+    large gaps; legend_at_bottom_columns=5 would keep it on one compact row.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: title "swarm-basic · python · pygal · anyplot.ai" in dark ink, about half the width; y-axis title "Performance Score" and x-axis title "Department"; y ticks 50-100 every 10 and the four department labels the same size, all readable; subtle dashed horizontal grid; legend in two rows at the bottom (Engineering, Marketing, Sales, Operations, Group Mean). No clipping.
-      Data: four beeswarms spanning the plot width, Engineering #009E73, Marketing #C475FD, Sales #4467A3, Operations #BD8233; points of one size, spread sideways where values crowd and single in the tails; thin hollow ink rings mark the group means at ~80.5, ~75, ~77, ~71 with the points beneath them visible.
+      Chrome: title "swarm-basic · python · pygal · anyplot.ai" in dark ink, about half the width; y-axis title "Performance Score", x-axis title "Department"; y ticks 50-100 every 10 and the four department labels, all readable; subtle dashed horizontal grid; legend in two rows at the bottom (Engineering, Marketing, Sales, Operations, Group Mean (ring)). No clipping.
+      Data: four beeswarms, Engineering #009E73, Marketing #C475FD, Sales #4467A3, Operations #BD8233; points of one size, spread sideways where values crowd and single in the tails; clearly visible near-black hollow rings mark the group means at ~80.5, ~75, ~77, ~71 with the points inside visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, tick labels and legend in light ink, all readable; dashed grid subtle but visible; no dark-on-dark text.
-      Data: the same four category colors and point positions as the light render; the mean rings flip to off-white ink and stay visible.
+      Data: the same four category colors and point positions as the light render; the mean rings flip to off-white and stay clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,14 +62,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Mean markers are hollow rings; points beneath them stay readable.
+        comment: No text collisions; mean rings are hollow so the points beneath stay
+          readable.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 px points at 0.75 opacity suit 40-55 points per group; legend
-          swatches visible in both themes.
+        comment: 10 px points at 0.75 opacity suit 40-55 points per group; mean rings
+          at 6 px stroke clearly visible in both themes; legend swatches visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,7 +82,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'xrange=(0.5, n+0.5): the four swarms span the plot width.'
+        comment: 'xrange=(0.5, n+0.5): the four swarms span the plot width; nothing
+          clipped.'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,8 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Canonical Imprint order from #009E73; correct backgrounds; data
-          colors identical across themes.'
+        comment: 'Canonical Imprint order from #009E73; #FAF8F1 / #1A1A17 backgrounds;
+          data colors identical across themes.'
     design_excellence:
       score: 8
       max: 20
@@ -128,7 +129,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Beeswarm; the mean marker is allowed by the Notes.
+        comment: Beeswarm; the mean marker is allowed by the Notes, nothing else added.
       - id: SC-02
         name: Required Features
         score: 4
@@ -159,7 +160,7 @@ review:
         max: 6
         passed: true
         comment: Different centers, spreads and group sizes, dense cores and tail
-          outliers (Marketing ~51).
+          outliers (Marketing ~51, Sales 100).
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports, Data, Plot, Save; no functions.
+        comment: Flat Imports, Data, Plot, Save; no functions holding the plot.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,38 +210,38 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html.
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: pygal XY with stroke=False, a full Style, and dict x_labels at the
-          category positions.
+        comment: pygal XY with stroke=False, a full Style, dict x_labels, and per-point
+          dict values with label and formatter for the tooltips.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: pygal config.css with an inline rule turns the Group Mean series
-          into hollow rings, plus a per-series dots_size override.
+        comment: pygal config.css inline rules make hollow mean rings and trim the
+          tooltip; per-series dots_size override.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-02T16:21:49Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T20:04:15Z'
 impl_tags:
   dependencies: []
   techniques:
+  - manual-ticks
   - html-export
   - hover-tooltips
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
+  dataprep:
   - groupby-aggregation
-  dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
