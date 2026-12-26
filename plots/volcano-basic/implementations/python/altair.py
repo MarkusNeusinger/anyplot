@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 volcano-basic: Volcano Plot for Statistical Significance
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-21
@@ -32,22 +32,42 @@ STATUS_COLORS = {
     DOWN: IMPRINT_PALETTE[2],
     NOT_SIGNIFICANT: MUTED,
 }  # semantic: red up, blue down
+COLORED_OPACITY, GRAY_OPACITY = 0.85, 0.08  # a colored point outweighs a gray one
 
 # Columns: set these to your table's column names
-LOG2FC = "Log₂ fold change"  # role: log2_fold_change
+GENE = "Locus tag"  # role: label
+LOG2FC = "Log₂ fold change (injured vs. healthy heart)"  # role: log2_fold_change
 NEGLOG10P = "-Log₁₀ (p-value)"  # role: neg_log10_pvalue
 
 # Data: replace this block with your own table, for example df = pd.read_csv("differential_expression.csv")
 rng = np.random.default_rng(42)
-n_features = 2000
-log2_fc = rng.normal(0, 1.4, n_features)
-base_p = rng.beta(1, 8, n_features)
-p_values = np.clip(base_p * np.exp(-np.abs(log2_fc) * 1.1) * rng.uniform(0.01, 1, n_features), 1e-12, 1)
-df = pd.DataFrame({LOG2FC: log2_fc, NEGLOG10P: -np.log10(p_values)})
+n_genes, n_up, n_down, n_weak = 7500, 260, 190, 500
+n_null = n_genes - n_up - n_down - n_weak
+
+# Strongly changed genes: significance grows with the size of the change
+strong_fc = 1.0 + rng.gamma(1.8, 0.55, n_up + n_down)
+strong_fc *= np.r_[np.ones(n_up), -np.ones(n_down)]
+strong_p = np.clip(1.4 + 1.6 * np.abs(strong_fc) + rng.normal(0, 0.8, n_up + n_down), 1.4, None)
+
+# Weakly changed genes: below the fold-change cutoff, some pass the p cutoff
+weak_fc = rng.choice([-1, 1], n_weak) * rng.uniform(0.4, 0.98, n_weak)
+weak_p = np.clip(0.4 + 1.1 * np.abs(weak_fc) + rng.normal(0, 0.7, n_weak), 0.05, None)
+
+# Unchanged genes: small fold changes, p-values spread evenly from 0 to 1
+null_fc = rng.triangular(-0.98, 0, 0.98, n_null)
+null_p = -np.log10(rng.uniform(0, 1, n_null))
+
+df = pd.DataFrame(
+    {
+        GENE: [f"ZFH_{i:05d}" for i in rng.permutation(n_genes) + 1],
+        LOG2FC: np.r_[strong_fc, weak_fc, null_fc],
+        NEGLOG10P: np.r_[strong_p, weak_p, null_p],
+    }
+)
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-x_field, y_field = LOG2FC.translate(ESCAPE), NEGLOG10P.translate(ESCAPE)
+gene_field, x_field, y_field = GENE.translate(ESCAPE), LOG2FC.translate(ESCAPE), NEGLOG10P.translate(ESCAPE)
 
 passes_p = df[NEGLOG10P] >= P_THRESHOLD
 df["Status"] = np.select(
@@ -55,13 +75,14 @@ df["Status"] = np.select(
     [UP, DOWN],
     default=NOT_SIGNIFICANT,
 )
+df["Layer"] = (df["Status"] != NOT_SIGNIFICANT).astype(int)  # colored points draw above the gray mass
 
 x_limit = float(np.ceil(df[LOG2FC].abs().max()))
 y_top = float(df[NEGLOG10P].max() * 1.05)
 
 points = (
     alt.Chart(df)
-    .mark_circle(size=34, opacity=0.55)
+    .mark_circle(size=26)
     .encode(
         x=alt.X(x_field, type="quantitative", title=LOG2FC, scale=alt.Scale(domain=[-x_limit, x_limit], nice=False)),
         y=alt.Y(y_field, type="quantitative", title=NEGLOG10P, scale=alt.Scale(domain=[0, y_top], nice=False)),
@@ -72,11 +93,14 @@ points = (
             scale=alt.Scale(domain=list(STATUS_COLORS), range=list(STATUS_COLORS.values())),
             legend=alt.Legend(symbolOpacity=1, symbolSize=120),
         ),
-        order=alt.Order("Status", sort="descending"),
+        opacity=alt.when(alt.datum.Status == NOT_SIGNIFICANT)
+        .then(alt.value(GRAY_OPACITY))
+        .otherwise(alt.value(COLORED_OPACITY)),
+        order=alt.Order("Layer", type="quantitative"),
         tooltip=[
-            alt.Tooltip(x_field, type="quantitative", title=LOG2FC, format=".2f"),
+            alt.Tooltip(gene_field, type="nominal", title=GENE),
+            alt.Tooltip(x_field, type="quantitative", title="Log₂ fold change", format=".2f"),
             alt.Tooltip(y_field, type="quantitative", title=NEGLOG10P, format=".2f"),
-            alt.Tooltip("Status", type="nominal", title="Significance"),
         ],
     )
 )
@@ -88,10 +112,13 @@ hline = alt.Chart(pd.DataFrame({"y": [P_THRESHOLD]})).mark_rule(**rule_style).en
 chart = (
     (points + vlines + hline)
     .properties(
-        width=590,
-        height=320,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 12},
-        title=alt.Title("volcano-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle"),
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
+        title=alt.Title(
+            "Zebrafish Heart Regeneration · volcano-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle"
+        ),
         background=PAGE_BG,
     )
     .configure_view(fill=PAGE_BG, stroke=INK_SOFT, strokeWidth=0)
@@ -117,15 +144,15 @@ chart = (
     .configure_title(color=INK)
 )
 
-# Output: pad (never crop) the PNG to the 3200 x 1800 landscape target
+# Output: PNG at 3200 x 1800 (the fit autosize fills it); pad, never crop, on any shortfall
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
 TARGET_W, TARGET_H = 3200, 1800
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-if img.width > TARGET_W or img.height > TARGET_H:
-    raise SystemExit(f"vl-convert produced {img.width}x{img.height}, exceeds {TARGET_W}x{TARGET_H}; shrink the view")
 if img.size != (TARGET_W, TARGET_H):
+    scale = min(1.0, TARGET_W / img.width, TARGET_H / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
     canvas = Image.new("RGB", (TARGET_W, TARGET_H), PAGE_BG)
     canvas.paste(img, ((TARGET_W - img.width) // 2, (TARGET_H - img.height) // 2))
     canvas.save(f"plot-{THEME}.png")
