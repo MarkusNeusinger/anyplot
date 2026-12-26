@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-basic: Basic Gauge Chart
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 88/100 | Created: 2026-12-04
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-26
 """
 
 import os
@@ -45,23 +45,41 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-# Traffic-light zone scale, low to high: Imprint red, amber warning anchor, brand green (semantic exception)
-ZONE_SCALE = [IMPRINT_PALETTE[4], "#DDCC77", IMPRINT_PALETTE[0]]
-ZONE_SCALE_NAMES = ["Low", "Mid", "High"]
-# Zone label text colors that contrast against each scale fill (data colors are theme-stable)
-ZONE_SCALE_LABEL_COLORS = ["#FAF8F1", "#1A1A17", "#FAF8F1"]
-INNER_RADIUS = 0.70
+# Zone names from the lowest to the highest reading (a household barometer's dial)
+ZONE_NAMES_TABLE = ["Stormy", "Rain", "Change", "Fair", "Very dry"]
+# House ramp for marks (Imprint, per theme): zones take steps beyond its green, teal to the high end
+RAMP_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+GREEN_POS = [p for p, c in RAMP_MARKS if c == IMPRINT_PALETTE[0]][0]
+PAGE_LIGHT, PAGE_DARK = "#FAF8F1", "#1A1A17"
+INNER_RADIUS = 0.58
 OUTER_RADIUS = 1.00
+NAME_RADIUS = 0.82  # zone names sit mid-band, the needle ends in the band below them
+NEEDLE_LENGTH = 0.68
 
 # Columns: set these to your table's column names
-VALUE = "Current Sales"  # role: value
+VALUE = "Air Pressure at Sea Level (hPa)"  # role: value
 MIN_VALUE = "Minimum"  # role: min_value
 MAX_VALUE = "Maximum"  # role: max_value
-THRESHOLDS = ["Threshold 1", "Threshold 2"]  # role: threshold_
+THRESHOLDS = ["Limit 1", "Limit 2", "Limit 3", "Limit 4"]  # role: threshold_
 
 # Data: replace this block with your own table, for example df = pd.read_csv("kpi.csv")
-# one row: the value, its range and one column per zone boundary
-df = pd.DataFrame({VALUE: [72], MIN_VALUE: [0], MAX_VALUE: [100], THRESHOLDS[0]: [30], THRESHOLDS[1]: [70]})
+# one row: an invented barometer reading, its dial range and one column per zone boundary
+# (limits 980, 1000, 1020 and 1040: the usual steps of a household barometer)
+df = pd.DataFrame(
+    {
+        VALUE: [1027],
+        MIN_VALUE: [960],
+        MAX_VALUE: [1060],
+        THRESHOLDS[0]: [980],
+        THRESHOLDS[1]: [1000],
+        THRESHOLDS[2]: [1020],
+        THRESHOLDS[3]: [1040],
+    }
+)
 
 # Plot: reads only df and the constants above
 value = df[VALUE].iloc[0]
@@ -73,12 +91,23 @@ outer_radius = OUTER_RADIUS
 start_angle = np.pi
 end_angle = 0.0
 
-# One zone per threshold gap, colored along the low-to-high scale
+# One zone per threshold gap, colored in as many steps of the ramp beyond its green
 n_zones = len(thresholds) + 1
-zone_scale_idx = [round(i * (len(ZONE_SCALE) - 1) / max(n_zones - 1, 1)) for i in range(n_zones)]
-ZONE_COLORS = [ZONE_SCALE[k] for k in zone_scale_idx]
-ZONE_LABEL_COLORS = [ZONE_SCALE_LABEL_COLORS[k] for k in zone_scale_idx]
-ZONE_NAMES = [ZONE_SCALE_NAMES[k] for k in zone_scale_idx]
+if thresholds:
+    ramp_pos = [p for p, _ in RAMP_MARKS]
+    ramp_rgb = np.array([[int(c[i : i + 2], 16) for i in (1, 3, 5)] for _, c in RAMP_MARKS])
+    step_pos = [GREEN_POS + (1 - GREEN_POS) * (k + 1) / n_zones for k in range(n_zones)]
+    zone_rgb = [[np.interp(sp, ramp_pos, ramp_rgb[:, ch]) for ch in range(3)] for sp in step_pos]
+    ZONE_COLORS = [f"#{int(round(r)):02X}{int(round(g)):02X}{int(round(b)):02X}" for r, g, b in zone_rgb]
+    lin = [((np.array(rgb) / 255 + 0.055) / 1.055) ** 2.4 for rgb in zone_rgb]
+    lum = [0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] for c in lin]
+    # label ink with the higher contrast against each fill (relative luminance 0.94 light page, 0.01 dark page)
+    ZONE_LABEL_COLORS = [PAGE_DARK if (v + 0.05) / 0.06 > 0.99 / (v + 0.05) else PAGE_LIGHT for v in lum]
+    ZONE_NAMES = [ZONE_NAMES_TABLE[i] if i < len(ZONE_NAMES_TABLE) else "" for i in range(n_zones)]
+else:
+    ZONE_COLORS = [INK_MUTED]  # without limits: one gray track
+    ZONE_LABEL_COLORS = [PAGE_LIGHT]
+    ZONE_NAMES = [""]
 
 # Zone arc polygons
 zone_bounds = [min_value, *thresholds, max_value]
@@ -99,31 +128,29 @@ for i in range(len(ZONE_COLORS)):
 df_zones = pd.DataFrame(zone_records)
 
 # Zone labels at arc midpoints — plotnine geom_text + scale_color_identity
-arc_mid_radius = (inner_radius + outer_radius) / 2  # 0.85
 zone_label_rows = []
 for i in range(len(ZONE_COLORS)):
-    mid_pct = (zone_bounds[i] + zone_bounds[i + 1]) / 2 / (max_value - min_value)
+    mid_pct = ((zone_bounds[i] + zone_bounds[i + 1]) / 2 - min_value) / (max_value - min_value)
     ang = start_angle - mid_pct * (start_angle - end_angle)
     zone_label_rows.append(
         {
-            "x": arc_mid_radius * np.cos(ang),
-            "y": arc_mid_radius * np.sin(ang),
+            "x": NAME_RADIUS * np.cos(ang),
+            "y": NAME_RADIUS * np.sin(ang),
             "label": ZONE_NAMES[i],
             "text_color": ZONE_LABEL_COLORS[i],
         }
     )
 df_zone_labels = pd.DataFrame(zone_label_rows)
 
-# Needle pointing to current value
-value_pct = (value - min_value) / (max_value - min_value)
+# Needle pointing to current value; a value beyond an end stops the needle at that end
+value_pct = min(max((value - min_value) / (max_value - min_value), 0.0), 1.0)
 needle_angle = start_angle - value_pct * (start_angle - end_angle)
-needle_length = inner_radius * 0.92
 df_needle = pd.DataFrame(
-    {"x": [0], "y": [0], "xend": [needle_length * np.cos(needle_angle)], "yend": [needle_length * np.sin(needle_angle)]}
+    {"x": [0], "y": [0], "xend": [NEEDLE_LENGTH * np.cos(needle_angle)], "yend": [NEEDLE_LENGTH * np.sin(needle_angle)]}
 )
 
-# Tick marks and labels
-major_ticks = np.linspace(min_value, max_value, 5)
+# Tick marks and labels: majors at the two ends and at every limit
+major_ticks = np.array([min_value, *thresholds, max_value])
 minor_ticks = [t for t in np.linspace(min_value, max_value, 21) if not np.isclose(major_ticks, t).any()]
 
 minor_tick_records = []
@@ -173,15 +200,18 @@ df_context = pd.DataFrame({"x": [0], "y": [-0.50], "label": [VALUE]})
 plot = (
     ggplot()
     + geom_polygon(aes(x="x", y="y", fill="zone", group="zone"), data=df_zones, color=PAGE_BG, size=0.6)
-    + geom_text(aes(x="x", y="y", label="label", color="text_color"), data=df_zone_labels, size=8, fontweight="bold")
+    + geom_text(aes(x="x", y="y", label="label", color="text_color"), data=df_zone_labels, size=7.5, fontweight="bold")
     + scale_color_identity()
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=df_minor_ticks, color=INK_SOFT, size=0.4)
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=df_major_ticks, color=INK, size=0.8)
     + geom_text(aes(x="x", y="y", label="label"), data=df_labels, color=INK_SOFT, size=9, fontweight="bold")
+    + geom_segment(
+        aes(x="x", y="y", xend="xend", yend="yend"), data=df_needle, color=PAGE_BG, size=3.6, lineend="round"
+    )
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=df_needle, color=INK, size=2.0, lineend="round")
     + geom_point(aes(x="x", y="y"), data=df_cap_outer, color=INK, size=7)
     + geom_point(aes(x="x", y="y"), data=df_cap_inner, color=PAGE_BG, size=2.5)
-    + geom_text(aes(x="x", y="y", label="label"), data=df_value, color=ZONE_COLORS[-1], size=28, fontweight="bold")
+    + geom_text(aes(x="x", y="y", label="label"), data=df_value, color=INK, size=28, fontweight="bold")
     + geom_text(aes(x="x", y="y", label="label"), data=df_context, color=INK_MUTED, size=10)
     + scale_fill_manual(values=ZONE_COLORS, guide=None)
     + coord_fixed(ratio=1, xlim=(-1.40, 1.40), ylim=(-0.58, 1.27))
