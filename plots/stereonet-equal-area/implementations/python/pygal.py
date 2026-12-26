@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: pending | Updated: 2026-12-01
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-26
 """
 
 import os
