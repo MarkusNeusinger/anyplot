@@ -1,7 +1,7 @@
 """ anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 82/100 | Updated: 2026-12-26
+Quality: 84/100 | Updated: 2026-12-26
 """
 
 import os
@@ -21,10 +21,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 LINE_EDGE = "rgba(26,26,23,0.35)" if THEME == "light" else "rgba(240,239,232,0.35)"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# Imprint sequential ramp for marks (ordered months), stops per theme
+# Imprint sequential ramp for marks (ordered time blocks), stops per theme
 SEQ_MARKS = (
     [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
     if THEME == "light"
