@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-map-geographic: Scatter Map with Geographic Points
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-02
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2026-12-26
 
 //# anyplot-orientation: landscape
 
