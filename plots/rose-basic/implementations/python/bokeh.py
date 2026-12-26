@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 rose-basic: Basic Rose Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -18,7 +18,7 @@ sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _script_dir]
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool
+from bokeh.models import ColumnDataSource, HoverTool, Title
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -29,67 +29,56 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"
+BRAND = "#009E73"  # Imprint palette position 1
 
 # Columns: set these to your table's column names
-MONTH = "Month"  # role: category
-RAINFALL = "Rainfall (mm)"  # role: value
+HOUR = "Hour"  # role: category
+RIDES = "Rides"  # role: value
 
-# Data: replace this block with your own table, for example df = pd.read_csv("rainfall.csv")
-months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-values = [85, 70, 65, 45, 30, 20, 15, 25, 40, 60, 75, 90]
-df = pd.DataFrame({MONTH: months, RAINFALL: values})
+# Data: replace this block with your own table, for example df = pd.read_csv("counter.csv")
+# Invented bicycle counter on one workday: commute peaks at 08 and 17, quiet nights
+rides = [24, 19, 15, 17, 30, 85, 230, 420, 540, 340, 230, 210, 280, 250, 230, 280, 420, 560, 400, 200, 120, 100, 60, 35]
+df = pd.DataFrame({HOUR: [f"{h:02d}" for h in range(len(rides))], RIDES: rides})
 
 # Plot
-max_val = df[RAINFALL].max()
+max_val = df[RIDES].max()
 n = len(df)
 angle_width = 2 * np.pi / n
 
-# Calculate wedge angles (equal slices, first category centered at top/north)
-start_angles = np.array([np.pi / 2 + angle_width / 2 - i * angle_width for i in range(n)])
-end_angles = start_angles - angle_width
-center_angles = (start_angles + end_angles) / 2
+# Equal slices, clockwise, the first category centered at the top
+center_angles = np.array([np.pi / 2 - i * angle_width for i in range(n)])
+start_angles = center_angles + angle_width / 2
+end_angles = center_angles - angle_width / 2
 
-# Radial scale: round up to a multiple of 20 so the rings sit at round values
+# Radial scale from zero, rings at round values
 magnitude = 10 ** np.floor(np.log10(max_val / 5))
 ring_step = magnitude * next(m for m in (1, 2, 5, 10) if m * magnitude * 5 >= max_val)
 scale_max = np.ceil(max_val / ring_step) * ring_step
 ring_values = [ring_step * k for k in range(1, int(round(scale_max / ring_step)) + 1)]
-radii = df[RAINFALL] / scale_max
+radii = df[RIDES] / scale_max
 
-# Brand green with alpha varying by rainfall intensity
-alphas = 0.35 + 0.65 * (df[RAINFALL] / max_val)
+source = ColumnDataSource(df.assign(start_angle=start_angles, end_angle=end_angles, radius=radii))
 
-source = ColumnDataSource(
-    data={
-        "start_angle": start_angles,
-        "end_angle": end_angles,
-        "radius": radii,
-        "alphas": alphas,
-        "month": df[MONTH],
-        "value": df[RAINFALL],
-    }
-)
-
-# Square canvas — rose charts are radially symmetric with no preferred
-# horizontal axis, so a 2400x2400 square uses the frame better than a
-# 16:9 landscape (which leaves unused margins beside the circle).
+# Square canvas: a rose has no preferred horizontal axis
 W = H = 2400
 
-# Create figure
 p = figure(
     width=W,
     height=H,
     title="rose-basic · python · bokeh · anyplot.ai",
-    x_range=(-1.5, 1.5),
-    y_range=(-1.5, 1.5),
+    x_range=(-1.2, 1.2),
+    y_range=(-1.2, 1.2),
     match_aspect=True,
     tools="",
     toolbar_location=None,
+    min_border=20,
 )
 
-# Draw wedges (rose petals) with a hover tooltip — a genuinely bokeh-
-# distinctive feature the static PNG can't show but the HTML artifact can.
+# Rings first, solid and faint, so the wedges sit on top of them
+for v in ring_values:
+    p.circle(x=0, y=0, radius=v / scale_max, fill_color=None, line_color=INK, line_alpha=0.25, line_width=2)
+
+# Wedges: one opaque color, page-colored separators; a zero draws an empty sector
 wedge_renderer = p.wedge(
     x=0,
     y=0,
@@ -98,58 +87,54 @@ wedge_renderer = p.wedge(
     end_angle="start_angle",
     source=source,
     fill_color=BRAND,
-    fill_alpha="alphas",
     line_color=PAGE_BG,
     line_width=2,
-    hover_fill_alpha=1.0,
     hover_line_color=INK,
 )
-p.add_tools(HoverTool(renderers=[wedge_renderer], tooltips=[(MONTH, "@month"), (RAINFALL, "@value")]))
+tooltip = f'<div style="font-size: 34pt; padding: 6px 10px;">{HOUR} @{{{HOUR}}}: @{{{RIDES}}} rides</div>'
+p.add_tools(HoverTool(renderers=[wedge_renderer], tooltips=tooltip))
 
-# Radial gridlines (concentric circles)
-# (drawn as circles so they match the wedges exactly)
-for v in ring_values:
-    p.circle(
-        x=0,
-        y=0,
-        radius=v / scale_max,
-        fill_color=None,
-        line_color=INK,
-        line_alpha=0.22,
-        line_width=1.5,
-        line_dash="dashed",
-    )
+# Hour labels centered outside each wedge
+label_radius = 1.09
+p.text(
+    x=label_radius * np.cos(center_angles),
+    y=label_radius * np.sin(center_angles),
+    text=df[HOUR].tolist(),
+    text_align="center",
+    text_baseline="middle",
+    text_font_size="38pt",
+    text_color=INK,
+)
 
-# Radial divider lines from center
-for i in range(n):
-    angle = np.pi / 2 - i * angle_width
-    p.line([0, 1.05 * np.cos(angle)], [0, 1.05 * np.sin(angle)], line_color=INK, line_alpha=0.18, line_width=1)
+# Ring values, each centered on its ring on the boundary between hours 02 and 03
+ring_angle = np.pi / 2 - 2.5 * angle_width
+p.text(
+    x=[v / scale_max * np.cos(ring_angle) for v in ring_values],
+    y=[v / scale_max * np.sin(ring_angle) for v in ring_values],
+    text=[f"{v:g}" for v in ring_values],
+    text_align="center",
+    text_baseline="middle",
+    text_font_size="34pt",
+    text_color=INK_SOFT,
+    background_fill_color=PAGE_BG,
+    background_fill_alpha=1.0,
+)
 
-# Month labels centered outside each wedge
-label_radius = 1.18
-for i, month in enumerate(df[MONTH]):
-    angle = center_angles[i]
-    p.text(
-        x=[label_radius * np.cos(angle)],
-        y=[label_radius * np.sin(angle)],
-        text=[month],
-        text_align="center",
-        text_baseline="middle",
-        text_font_size="42pt",
-        text_color=INK,
-    )
-
-# Rainfall scale labels (actual mm values, right side)
-for v in ring_values:
-    p.text(
-        x=[1.25], y=[v / scale_max], text=[f"{v:g} mm"], text_font_size="34pt", text_color=INK_SOFT, text_align="left"
-    )
-
-# Title and chrome
+# Title and subtitle naming what the value counts
 p.title.text_font_size = "50pt"
 p.title.align = "center"
 p.title.text_color = INK
 p.title.text_font_style = "normal"
+p.add_layout(
+    Title(
+        text="Bicycle rides counted in each hour of a workday",
+        align="center",
+        text_font_size="38pt",
+        text_color=INK_SOFT,
+        text_font_style="normal",
+    ),
+    "above",
+)
 
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
