@@ -4,6 +4,7 @@
 // Quality: 84/100 | Updated: 2026-12-12
 //# anyplot-orientation: square
 
+import { useRef, useState } from "react";
 import {
   GaugeContainer,
   GaugeValueArc,
@@ -14,54 +15,63 @@ import { Box, Typography } from "@mui/material";
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const VALUE = "value"; // role: value
+const VALUE = "Battery charge (%)"; // role: value
 const MIN_VALUE = "min_value"; // role: min_value
 const MAX_VALUE = "max_value"; // role: max_value
-const THRESHOLDS = ["Low threshold", "High threshold"]; // role: threshold_
+const LIMITS = ["limit_1", "limit_2"]; // role: threshold_
+const UNIT = "%"; // unit shown after every number
+// Zone names from the lowest zone up, and the position of the good zone among them
+const ZONE_NAMES = ["Critical", "Low", "Good"]; 
+const GOOD_ZONE = 2; 
 
 // Data: replace this block with your own records, one object per row
-// Customer satisfaction score on a 0–100 scale with zone thresholds at 30 and 70.
+// Battery charge of a phone on a 0–100 scale; the limits 10 and 20 are the usual low-battery warnings.
 const data = [
-  { [VALUE]: 72, [MIN_VALUE]: 0, [MAX_VALUE]: 100, [THRESHOLDS[0]]: 30, [THRESHOLDS[1]]: 70 },
+  { [VALUE]: 64, [MIN_VALUE]: 0, [MAX_VALUE]: 100, [LIMITS[0]]: 10, [LIMITS[1]]: 20 },
 ];
 
 // Plot: reads only data and the constants above
 const record = data[0];
-const score = record[VALUE];
+const MEASURE = VALUE.replace(/\s*\(.*\)$/, "");
+const reading = record[VALUE];
 const VALUE_MIN = record[MIN_VALUE];
 const VALUE_MAX = record[MAX_VALUE];
-// Only thresholds that are present split the scale into zones
-const thresholds = THRESHOLDS.map((c) => record[c]).filter(Number.isFinite);
-const bounds = [VALUE_MIN, ...thresholds, VALUE_MAX];
+// The limits that are present split the scale into zones; none leaves one track
+const limits = LIMITS.map((c) => record[c]).filter(Number.isFinite);
+const bounds = [VALUE_MIN, ...limits, VALUE_MAX];
+const zoneCount = bounds.length - 1;
 
-// Imprint semantic colors: red=poor, amber=fair, green=good
-const COLOR_POOR = t.palette[4];
-const COLOR_FAIR = t.amber;
-const COLOR_GOOD = t.palette[0];
-const ZONE_STYLES = [
-  { label: "Needs Work", color: COLOR_POOR },
-  { label: "Developing", color: COLOR_FAIR },
-  { label: "Excellent", color: COLOR_GOOD },
-];
-// With one threshold only the poor and good zones remain
-const zoneStyles = thresholds.length === 2 ? ZONE_STYLES : [ZONE_STYLES[0], ZONE_STYLES[2]].slice(0, bounds.length - 1);
-const zones = zoneStyles.map((style, i) => ({ ...style, lo: bounds[i], hi: bounds[i + 1] }));
-
-const scoreColor = (zones.find((z) => score < z.hi) ?? zones[zones.length - 1]).color;
+// Good zone green; amber and red step away from it, so neighbors always differ
+const goodIdx = Math.min(GOOD_ZONE, zoneCount - 1);
+const otherNames = ZONE_NAMES.filter((_, k) => k !== GOOD_ZONE);
+const zoneColor = (i: number) => {
+  const dist = Math.abs(i - goodIdx);
+  if (dist === 0) return t.palette[0];
+  if (zoneCount === 2) return t.palette[4];
+  return dist % 2 === 1 ? t.amber : t.palette[4];
+};
+const zoneName = (i: number) =>
+  zoneCount === 1 ? null : i === goodIdx ? ZONE_NAMES[GOOD_ZONE] : (otherNames[i < goodIdx ? i : i - 1] ?? `Zone ${i + 1}`);
+const zones = Array.from({ length: zoneCount }, (_, i) => ({
+  name: zoneName(i),
+  color: zoneCount === 1 ? t.inkSoft : zoneColor(i),
+  opacity: zoneCount === 1 ? 0.35 : 1,
+  lo: bounds[i],
+  hi: bounds[i + 1],
+}));
 
 // Gauge arc geometry (degrees — MUI X convention)
 const START_DEG = -120;
 const END_DEG = 120;
-const GAP_DEG = 1.6; // page-colored gap at each threshold
+const GAP_DEG = 1.6; // page-colored gap at each limit
 
 // Scale labels at the arc ends and the zone boundaries
 function ScaleLabels() {
   const { cx, cy, outerRadius, valueMin, valueMax, startAngle, endAngle } = useGaugeState();
-  const ticks = bounds.filter(Number.isFinite);
   const labelR = outerRadius + 26;
   return (
     <g>
-      {ticks.map((tickVal) => {
+      {bounds.filter(Number.isFinite).map((tickVal) => {
         const angle = startAngle + ((tickVal - valueMin) / (valueMax - valueMin)) * (endAngle - startAngle);
         return (
           <text
@@ -80,56 +90,45 @@ function ScaleLabels() {
   );
 }
 
-// Custom needle + score label rendered inside the gauge SVG
+// One opaque pointer (needle + hub) with a page-colored edge, then the reading below it
 function NeedleAndLabel() {
-  const { cx, cy, outerRadius, value, valueAngle } = useGaugeState();
-  if (value === null || valueAngle === null) return null;
-  const angleRad = valueAngle;
+  const { cx, cy, outerRadius, valueMin, valueMax, startAngle, endAngle } = useGaugeState();
+  // The pointer stops at the scale ends; the label keeps the true reading
+  const known = Number.isFinite(reading);
+  const share = known ? Math.min(1, Math.max(0, (reading - valueMin) / (valueMax - valueMin))) : 0;
+  const angle = startAngle + share * (endAngle - startAngle);
   const needleLen = outerRadius * 0.82;
-  const tipX = cx + needleLen * Math.sin(angleRad);
-  const tipY = cy - needleLen * Math.cos(angleRad);
-  const perp = angleRad + Math.PI / 2;
   const baseW = Math.max(4, outerRadius * 0.025);
-  const baseR = 0;
-  const b1x = cx + baseR * Math.sin(angleRad) + baseW * Math.sin(perp);
-  const b1y = cy - baseR * Math.cos(angleRad) - baseW * Math.cos(perp);
-  const b2x = cx + baseR * Math.sin(angleRad) - baseW * Math.sin(perp);
-  const b2y = cy - baseR * Math.cos(angleRad) + baseW * Math.cos(perp);
+  const tip = `${cx + needleLen * Math.sin(angle)},${cy - needleLen * Math.cos(angle)}`;
+  const b1 = `${cx + baseW * Math.cos(angle)},${cy + baseW * Math.sin(angle)}`;
+  const b2 = `${cx - baseW * Math.cos(angle)},${cy - baseW * Math.sin(angle)}`;
+  const hubR = outerRadius * 0.055;
+  const font = "Roboto, sans-serif";
 
   return (
     <g>
-      <polygon
-        points={`${tipX},${tipY} ${b1x},${b1y} ${b2x},${b2y}`}
-        fill={t.ink}
-        opacity={0.88}
-      />
-      <circle cx={cx} cy={cy} r={outerRadius * 0.055} fill={t.ink} opacity={0.88} />
+      {/* Edge layer first, fill layer on top: one pointer, no patch where the shapes overlap */}
+      {known && <polygon points={`${tip} ${b1} ${b2}`} fill={t.pageBg} stroke={t.pageBg} strokeWidth={8} strokeLinejoin="round" />}
+      <circle cx={cx} cy={cy} r={hubR} fill={t.pageBg} stroke={t.pageBg} strokeWidth={8} />
+      {known && <polygon points={`${tip} ${b1} ${b2}`} fill={t.ink} />}
+      <circle cx={cx} cy={cy} r={hubR} fill={t.ink} />
       <text
         x={cx}
-        y={cy + outerRadius * 0.36}
+        y={cy + outerRadius * 0.66}
         textAnchor="middle"
         dominantBaseline="middle"
-        style={{
-          fontSize: outerRadius * 0.38,
-          fontWeight: 700,
-          fill: scoreColor,
-          fontFamily: "Roboto, sans-serif",
-        }}
+        style={{ fontSize: outerRadius * 0.38, fontWeight: 700, fill: t.ink, fontFamily: font }}
       >
-        {value}
+        {known ? `${reading}${UNIT}` : "–"}
       </text>
       <text
         x={cx}
-        y={cy + outerRadius * 0.6}
+        y={cy + outerRadius * 0.9}
         textAnchor="middle"
         dominantBaseline="middle"
-        style={{
-          fontSize: 22,
-          fill: t.inkSoft,
-          fontFamily: "Roboto, sans-serif",
-        }}
+        style={{ fontSize: 24, fill: t.inkSoft, fontFamily: font }}
       >
-        out of {VALUE_MAX}
+        {MEASURE}
       </text>
     </g>
   );
@@ -138,17 +137,29 @@ function NeedleAndLabel() {
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
   const cx = width / 2;
-  const cy = height * 0.52;
+  const cy = height * 0.49;
   const outerR = width * 0.39;
   const innerR = outerR * 0.62;
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<{ idx: number; x: number; y: number } | null>(null);
 
   const titleFontSize = Math.round(22 * (67 / 80));
 
   const degAt = (v: number) => START_DEG + ((v - VALUE_MIN) / (VALUE_MAX - VALUE_MIN)) * (END_DEG - START_DEG);
   const arc = { cx, cy, innerRadius: innerR, outerRadius: outerR, skipAnimation: true };
+  const tipZone = hover === null ? null : zones[hover.idx];
 
   return (
-    <Box sx={{ position: "relative", width, height, bgcolor: t.pageBg, overflow: "hidden" }}>
+    <Box
+      ref={rootRef}
+      sx={{ position: "relative", width, height, bgcolor: t.pageBg, overflow: "hidden" }}
+      onMouseMove={(e) => {
+        if (hover === null) return;
+        const box = e.currentTarget.getBoundingClientRect();
+        setHover({ ...hover, x: e.clientX - box.left, y: e.clientY - box.top });
+      }}
+    >
       <Typography
         sx={{
           position: "absolute",
@@ -163,12 +174,12 @@ export default function Chart() {
           px: 2,
         }}
       >
-        Customer Satisfaction Score · gauge-basic · javascript · muix · anyplot.ai
+        Battery charge · gauge-basic · javascript · muix · anyplot.ai
       </Typography>
 
-      {/* One GaugeValueArc per zone, each spanning its threshold interval */}
-      {zones.map(({ label, lo, hi, color }, i) => (
-        <Box key={label} sx={{ position: "absolute", top: 0, left: 0 }}>
+      {/* One GaugeValueArc per zone, each spanning its limit interval */}
+      {zones.map(({ name, lo, hi, color, opacity }, i) => (
+        <Box key={`${name}-${lo}`} sx={{ position: "absolute", top: 0, left: 0, pointerEvents: "none" }}>
           <GaugeContainer
             width={width}
             height={height}
@@ -179,17 +190,24 @@ export default function Chart() {
             endAngle={degAt(hi) - (i === zones.length - 1 ? 0 : GAP_DEG / 2)}
             {...arc}
           >
-            <GaugeValueArc style={{ fill: color }} />
+            <GaugeValueArc
+              style={{ fill: color, fillOpacity: opacity, pointerEvents: "visiblePainted" }}
+              onMouseEnter={(e: React.MouseEvent) => {
+                const root = rootRef.current!.getBoundingClientRect();
+                setHover({ idx: i, x: e.clientX - root.left, y: e.clientY - root.top });
+              }}
+              onMouseLeave={() => setHover(null)}
+            />
           </GaugeContainer>
         </Box>
       ))}
 
-      {/* Full-scale gauge: scale labels, needle and value */}
-      <Box sx={{ position: "absolute", top: 0, left: 0 }}>
+      {/* Full-scale gauge: scale labels, pointer and reading */}
+      <Box sx={{ position: "absolute", top: 0, left: 0, pointerEvents: "none" }}>
         <GaugeContainer
           width={width}
           height={height}
-          value={score}
+          value={reading}
           valueMin={VALUE_MIN}
           valueMax={VALUE_MAX}
           startAngle={START_DEG}
@@ -201,26 +219,53 @@ export default function Chart() {
         </GaugeContainer>
       </Box>
 
-      <Box
-        sx={{
-          position: "absolute",
-          bottom: height * 0.07,
-          left: 0,
-          right: 0,
-          display: "flex",
-          justifyContent: "center",
-          gap: 4,
-        }}
-      >
-        {zones.map(({ label, lo, hi, color }) => (
-          <Box key={label} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Box sx={{ width: 16, height: 16, borderRadius: "3px", bgcolor: color, flexShrink: 0 }} />
-            <Typography sx={{ color: t.inkSoft, fontSize: 17 }}>
-              {label} ({lo}–{hi})
-            </Typography>
-          </Box>
-        ))}
-      </Box>
+      {zoneCount > 1 && (
+        <Box
+          sx={{
+            position: "absolute",
+            bottom: height * 0.05,
+            left: 0,
+            right: 0,
+            display: "flex",
+            justifyContent: "center",
+            gap: 4,
+          }}
+        >
+          {zones.map(({ name, lo, hi, color }) => (
+            <Box key={name} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <Box sx={{ width: 16, height: 16, borderRadius: "3px", bgcolor: color, flexShrink: 0 }} />
+              <Typography sx={{ color: t.inkSoft, fontSize: 17 }}>
+                {name} ({lo}–{hi}
+                {UNIT})
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      )}
+
+      {tipZone !== null && hover !== null && (
+        <Box
+          sx={{
+            position: "absolute",
+            left: Math.min(hover.x + 16, width - 340),
+            top: hover.y + 16,
+            px: 2,
+            py: 1,
+            bgcolor: t.elevatedBg,
+            border: `1px solid ${t.grid}`,
+            borderRadius: "6px",
+            color: t.ink,
+            fontSize: 28,
+            fontWeight: 600,
+            whiteSpace: "nowrap",
+            pointerEvents: "none",
+          }}
+        >
+          {tipZone.name ? `${tipZone.name}: ` : ""}
+          {tipZone.lo} to {tipZone.hi}
+          {UNIT}
+        </Box>
+      )}
     </Box>
   );
 }
