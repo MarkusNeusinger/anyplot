@@ -14,7 +14,7 @@ PAGE_BG     = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 ELEVATED_BG = THEME == "light" ? colorant"#F2ECDD" : colorant"#2F2F29"
 INK         = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 INK_SOFT    = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-LAND_FILL   = THEME == "light" ? colorant"#EFEADA" : colorant"#332C1F"
+LAND_FILL   = THEME == "light" ? colorant"#EFEADA" : colorant"#242420"
 
 # Imprint palette, marks ramp: colored points sit on the page (style guide, "Continuous Data")
 IMPRINT_SEQ = THEME == "light" ?
@@ -267,7 +267,6 @@ sc = scatter!(
     color       = df[!, DEPTH],
     colormap    = IMPRINT_SEQ,
     colorrange  = extrema(df[!, DEPTH]),
-    alpha       = 0.75,
     strokewidth = 0.75,
     strokecolor = PAGE_BG,
 )
