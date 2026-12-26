@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -60,15 +60,12 @@ mean_edges = np.linspace(-50, 250, n_mean_bins + 1)
 amplitude_centers = (amplitude_edges[:-1] + amplitude_edges[1:]) / 2
 mean_centers = (mean_edges[:-1] + mean_edges[1:]) / 2
 
-# Realistic rainflow distribution: exponential decay with amplitude, Gaussian peak in mean
+# Realistic rainflow distribution: counts fall steadily with amplitude (about 4,000 cycles at the
+# lowest amplitude down to single cycles at the highest), narrowing around the mean-stress peak
 amp_idx, mean_idx = np.meshgrid(np.arange(n_amp_bins), np.arange(n_mean_bins), indexing="ij")
-cycle_density = np.exp(-0.18 * amp_idx) * np.exp(-0.008 * (mean_idx - 10) ** 2)
-cycle_counts = cycle_density * 4000 + np.random.exponential(30, cycle_density.shape)
+cycle_density = np.exp(-0.379 * amp_idx) * np.exp(-0.03 * (mean_idx - 10) ** 2)
+cycle_counts = cycle_density * 4000 * np.random.lognormal(0, 0.12, cycle_density.shape)
 cycle_counts = np.round(cycle_counts).astype(int)
-
-# Add sparsity at high amplitudes (realistic: rare high-stress cycles)
-cycle_counts[14:, :] = np.where(np.random.rand(n_amp_bins - 14, n_mean_bins) > 0.35, 0, cycle_counts[14:, :])
-cycle_counts[cycle_counts < 3] = 0
 
 df = pd.DataFrame(
     {AMPLITUDE: amplitude_centers[amp_idx.ravel()], MEAN: mean_centers[mean_idx.ravel()], COUNT: cycle_counts.ravel()}
@@ -124,12 +121,13 @@ peak_val = int(counts[peak_idx])
 ax.annotate(
     f"Peak: {peak_val:,} cycles",
     xy=(peak_idx[1] + 0.5, peak_idx[0] + 0.5),
-    xytext=(peak_idx[1] + 4, peak_idx[0] + 4.5),
+    xytext=(peak_idx[1] + 0.5, peak_idx[0] + 17.5),
+    ha="center",
     fontsize=8,
     fontweight="semibold",
     color=INK,
     bbox={"boxstyle": "round,pad=0.3", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.9},
-    arrowprops={"arrowstyle": "-|>", "color": INK_SOFT, "lw": 1.5, "connectionstyle": "arc3,rad=-0.15"},
+    arrowprops={"arrowstyle": "-|>", "color": INK_SOFT, "lw": 1.5, "connectionstyle": "arc3,rad=0"},
     zorder=10,
 )
 
