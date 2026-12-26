@@ -235,6 +235,14 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
   rendered_at: '2026-12-26T14:35:43Z'
   drawn_by_file: no_data
+  last_kept:
+    pr: 24517
+    code: regression
+    note: '#24517 was kept because the review found it worse than the live version
+      here: Guard bars are shifted down instead of lengthened: their tops now sit
+      30 units (15 % of the bar height) below the digit bars and they are no longer
+      than the digit bars, losing the longer-guard convent. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
