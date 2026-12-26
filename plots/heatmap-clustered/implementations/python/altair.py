@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-clustered: Clustered Heatmap
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-19
@@ -23,70 +23,94 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint diverging colormap: red - theme-adaptive midpoint - blue
 IMPRINT_DIV = ["#AE3030", PAGE_BG, "#4467A3"]
+# Family strip: Imprint colors without the blue and the red of the diverging scale
+IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+FAMILY_COLORS = [color for color in IMPRINT if color not in ("#4467A3", "#AE3030")]
 
 # Columns: set these to your table's names
-GENE = "Genes"  # role: y
-SAMPLE = "Samples"  # role: x
-EXPRESSION = "Expression (log2 ratio)"  # role: value
+STYLE = "Music style"  # role: y
+PROPERTY = "Property of sound"  # role: x
+LEVEL = "Level (z-score per property)"  # role: value
+FAMILY = "Family"  # role: row_group
 
-# Data: replace this block with your own long table, one row per cell, for example df = pd.read_csv("expression.csv")
-# Gene expression of 20 genes in 15 samples with four co-expressed gene groups
-np.random.seed(42)
-matrix = np.random.randn(20, 15)
-matrix[0:5, 0:5] += 2.5
-matrix[0:5, 10:15] -= 1.5
-matrix[5:10, 5:10] += 2.0
-matrix[5:10, 0:3] -= 1.0
-matrix[10:15, 10:15] += 2.5
-matrix[10:15, 5:8] -= 1.5
-matrix[15:20, 0:5] += 1.5
-matrix[15:20, 5:10] -= 2.0
-matrix[15:20, 10:15] += 1.0
+# Data: replace this block with your own long table, one row per cell, for example df = pd.read_csv("styles.csv")
+# Invented levels of 14 sound properties for 24 music styles in five families; each style is its
+# family's profile plus a personal spread (a few fit no family), standardized per property
+properties = [
+    "Tempo",
+    "Loudness",
+    "Distortion",
+    "Vocals",
+    "Improvisation",
+    "Syncopation",
+    "Acoustic",
+    "Synth",
+    "Bass weight",
+    "Harmony",
+    "Repetition",
+    "Percussion",
+    "Lyrics",
+    "Swing",
+]
+profiles = {
+    "Rock": [0.8, 1.5, 1.6, 1.0, -0.2, -0.3, -0.5, -1.2, 0.2, -0.5, 0.3, 0.6, 0.8, -1.0],
+    "Electronic": [1.2, 0.8, 0.2, -1.5, -0.8, 0.3, -1.6, 1.8, 1.4, -0.3, 1.6, 1.0, -1.5, -0.8],
+    "Jazz": [0.2, -0.5, -1.2, -0.4, 1.8, 1.2, 1.0, -1.0, -0.2, 1.8, -1.4, 0.2, -0.6, 1.6],
+    "Folk": [-0.4, -1.3, -1.3, 1.0, 0.1, -0.6, 1.8, -1.4, -1.2, 0.2, 0.0, -1.1, 1.5, -0.2],
+    "Soul and hip-hop": [-0.1, 0.3, -0.5, 1.0, -0.3, 1.5, -0.2, 0.5, 1.3, 0.6, 0.8, 1.2, 1.1, 0.4],
+}
+styles = [  # (style, family, spread around the family profile)
+    ("Punk", "Rock", 0.45),
+    ("Classic rock", "Rock", 0.5),
+    ("Metal", "Rock", 0.6),
+    ("Grunge", "Rock", 0.45),
+    ("Indie rock", "Rock", 0.7),
+    ("Techno", "Electronic", 0.45),
+    ("House", "Electronic", 0.5),
+    ("Ambient", "Electronic", 1.2),
+    ("Drum and bass", "Electronic", 0.55),
+    ("Synthwave", "Electronic", 0.7),
+    ("Bebop", "Jazz", 0.5),
+    ("Cool jazz", "Jazz", 0.5),
+    ("Swing", "Jazz", 0.55),
+    ("Free jazz", "Jazz", 1.2),
+    ("Bluegrass", "Folk", 0.55),
+    ("Celtic folk", "Folk", 0.5),
+    ("Country", "Folk", 0.6),
+    ("Singer-songwriter", "Folk", 0.5),
+    ("Flamenco", "Folk", 1.1),
+    ("Motown", "Soul and hip-hop", 0.45),
+    ("Funk", "Soul and hip-hop", 0.6),
+    ("Trap", "Soul and hip-hop", 0.5),
+    ("Boom bap", "Soul and hip-hop", 0.45),
+    ("Neo-soul", "Soul and hip-hop", 0.7),
+]
+rng = np.random.default_rng(11)
+raw = np.array([np.array(profiles[family]) + rng.normal(0, spread, len(properties)) for _, family, spread in styles])
+z = (raw - raw.mean(axis=0)) / raw.std(axis=0)
 df = (
-    pd.DataFrame(
-        matrix,
-        index=[
-            "BRCA1",
-            "TP53",
-            "MYC",
-            "EGFR",
-            "KRAS",
-            "PTEN",
-            "CDK4",
-            "CCND1",
-            "RB1",
-            "AKT1",
-            "VEGFA",
-            "STAT3",
-            "JUN",
-            "FOS",
-            "IL6",
-            "TNF",
-            "CD8A",
-            "GZMB",
-            "PDCD1",
-            "CXCL9",
-        ],  # fmt: skip
-        columns=[f"{group}-{k}" for group in ("Ctrl", "Drug A", "Drug B") for k in range(1, 6)],
-    )
-    .rename_axis(index=GENE, columns=SAMPLE)
+    pd.DataFrame(z, index=[name for name, _, _ in styles], columns=properties)
+    .rename_axis(index=STYLE, columns=PROPERTY)
     .stack()
-    .rename(EXPRESSION)
+    .rename(LEVEL)
     .reset_index()
 )
+df[FAMILY] = df[STYLE].map({name: family for name, family, _ in styles})
 
 # Plot: reads only df and the constants above
 # One row per cell becomes the matrix again, in the data's row and column order
-table = df.pivot_table(index=GENE, columns=SAMPLE, values=EXPRESSION, sort=False, dropna=False)
-n_genes, n_samples = table.shape
+table = df.pivot_table(index=STYLE, columns=PROPERTY, values=LEVEL, sort=False, dropna=False)
+n_rows, n_cols = table.shape
+families = list(dict.fromkeys(df[FAMILY]))
+family_of = df.drop_duplicates(STYLE)[[STYLE, FAMILY]]
 
 # Hierarchical clustering (Ward linkage, Euclidean distance) on rows and columns; a missing cell is
 # imputed with its row mean for the ordering only and stays uncolored in the heatmap
 filled = table.apply(lambda row: row.fillna(row.mean()), axis=1).fillna(0.0).to_numpy()
 row_dendro = dendrogram(linkage(pdist(filled), method="ward"), no_plot=True)
 col_dendro = dendrogram(linkage(pdist(filled.T), method="ward"), no_plot=True)
-gene_order = list(table.index[row_dendro["leaves"]])
-sample_order = list(table.columns[col_dendro["leaves"]])
+row_order = list(table.index[row_dendro["leaves"]])
+col_order = list(table.columns[col_dendro["leaves"]])
 
 # Dendrogram links as segments: leaf k sits at position k, the merge height on the other axis
 row_seg, col_seg = (
@@ -101,37 +125,58 @@ row_seg, col_seg = (
 )
 
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-gene_f, sample_f, expr_f = (name.translate(ESCAPE) for name in (GENE, SAMPLE, EXPRESSION))
+style_f, prop_f, level_f, family_f = (name.translate(ESCAPE) for name in (STYLE, PROPERTY, LEVEL, FAMILY))
 
 # Layout in view pixels (square canvas, scale_factor 4)
-DENDRO = 70
-HEAT_W, HEAT_H = 268, 425
+DENDRO, STRIP = 62, 12
+COL_TREE = 100  # the column tree's view is as tall as the family legend beside it
+HEAT_W, HEAT_H = 336, 288
 
 row_top = row_seg[["h1", "h2"]].to_numpy().max()
 col_top = col_seg[["h1", "h2"]].to_numpy().max()
 
+# Equally strong on both sides of zero: the color domain is symmetric around 0, seven ticks, whole numbers for a limit of 3
+limit = float(np.ceil(df[LEVEL].abs().max()))
+ticks = [float(v) for v in np.linspace(-limit, limit, 7)]
+
 row_dendro_chart = (
     alt.Chart(row_seg)
-    .mark_rule(strokeWidth=1.5, color=INK_SOFT)
+    .mark_rule(strokeWidth=0.8, color=INK_SOFT)
     .encode(
         x=alt.X("h1:Q", axis=None, scale=alt.Scale(domain=[row_top, 0])),
         x2="h2:Q",
-        y=alt.Y("p1:Q", axis=None, scale=alt.Scale(domain=[n_genes - 0.5, -0.5])),
+        y=alt.Y("p1:Q", axis=None, scale=alt.Scale(domain=[n_rows - 0.5, -0.5])),
         y2="p2:Q",
     )
     .properties(width=DENDRO, height=HEAT_H)
 )
 
+# Each column leaf sits at the center of its cells: leaf k at k on a domain from -0.5 to n - 0.5
 col_dendro_chart = (
     alt.Chart(col_seg)
-    .mark_rule(strokeWidth=1.5, color=INK_SOFT)
+    .mark_rule(strokeWidth=0.8, color=INK_SOFT)
     .encode(
-        x=alt.X("p1:Q", axis=None, scale=alt.Scale(domain=[-0.5, n_samples - 0.5])),
+        x=alt.X("p1:Q", axis=None, scale=alt.Scale(domain=[-0.5, n_cols - 0.5])),
         x2="p2:Q",
         y=alt.Y("h1:Q", axis=None, scale=alt.Scale(domain=[0, col_top])),
         y2="h2:Q",
     )
-    .properties(width=HEAT_W, height=DENDRO)
+    .properties(width=HEAT_W, height=COL_TREE)
+)
+
+family_scale = alt.Scale(domain=families, range=FAMILY_COLORS)
+
+# The family strip touches the row tree and the matrix, one cell per row
+strip = (
+    alt.Chart(family_of.assign(strip=""))
+    .mark_rect()
+    .encode(
+        x=alt.X("strip:N", axis=None),
+        y=alt.Y(style_f, type="ordinal", sort=row_order, axis=None),
+        color=alt.Color(family_f, type="nominal", scale=family_scale, legend=None),
+        tooltip=[alt.Tooltip(style_f, title=STYLE), alt.Tooltip(family_f, title=FAMILY)],
+    )
+    .properties(width=STRIP, height=HEAT_H)
 )
 
 heatmap = (
@@ -139,29 +184,33 @@ heatmap = (
     .mark_rect()
     .encode(
         x=alt.X(
-            sample_f,
+            prop_f,
             type="ordinal",
-            sort=sample_order,
-            title=SAMPLE,
-            axis=alt.Axis(labelFontSize=10, titleFontSize=12, labelAngle=45, labelColor=INK_SOFT, titleColor=INK),
+            sort=col_order,
+            title=PROPERTY,
+            axis=alt.Axis(labelFontSize=10, titleFontSize=12, labelAngle=270, labelColor=INK_SOFT, titleColor=INK),
         ),
         y=alt.Y(
-            gene_f,
+            style_f,
             type="ordinal",
-            sort=gene_order,
-            title=GENE,
+            sort=row_order,
+            title=STYLE,
             axis=alt.Axis(labelFontSize=10, titleFontSize=12, labelColor=INK_SOFT, titleColor=INK, orient="right"),
         ),
         color=alt.Color(
-            expr_f,
+            level_f,
             type="quantitative",
-            title=EXPRESSION,
-            scale=alt.Scale(range=IMPRINT_DIV, domainMid=0, interpolate="rgb"),
+            title=LEVEL,
+            scale=alt.Scale(domain=[-limit, limit], range=IMPRINT_DIV, domainMid=0, interpolate="rgb"),
             legend=alt.Legend(
+                orient="bottom",
+                direction="horizontal",
+                values=ticks,
                 titleFontSize=11,
                 labelFontSize=10,
-                gradientLength=200,
-                titleLimit=120,
+                gradientLength=HEAT_W - 40,
+                gradientThickness=11,
+                titleLimit=240,
                 fillColor=ELEVATED_BG,
                 strokeColor=INK_SOFT,
                 labelColor=INK_SOFT,
@@ -170,26 +219,56 @@ heatmap = (
             ),
         ),
         tooltip=[
-            alt.Tooltip(gene_f, title=GENE),
-            alt.Tooltip(sample_f, title=SAMPLE),
-            alt.Tooltip(expr_f, title=EXPRESSION, format=".2f"),
+            alt.Tooltip(style_f, title=STYLE),
+            alt.Tooltip(prop_f, title=PROPERTY),
+            alt.Tooltip(level_f, title=LEVEL, format=".2f"),
         ],
     )
     .properties(width=HEAT_W, height=HEAT_H)
     .interactive()
 )
 
-# The empty corner keeps the column dendrogram over the cells; the gene labels sit on the right,
+# Legend carrier beside the column tree: a view with no marks that draws the family legend
+family_legend = (
+    alt.Chart(pd.DataFrame({FAMILY: families}))
+    .mark_square(filled=True, size=0)
+    .encode(
+        color=alt.Color(
+            family_f,
+            type="nominal",
+            title=FAMILY,
+            scale=family_scale,
+            legend=alt.Legend(
+                orient="left",
+                symbolType="square",
+                symbolSize=90,
+                symbolOpacity=1,
+                titleFontSize=11,
+                labelFontSize=10,
+                labelColor=INK_SOFT,
+                titleColor=INK,
+                padding=4,
+                offset=6,
+            ),
+        )
+    )
+    .properties(width=1, height=COL_TREE)
+)
+
+# The empty corner keeps the column tree over the cells; the style labels sit on the right,
 # so no axis widens the heatmap view on its left
 corner = (
     alt.Chart(pd.DataFrame({"x": [0]}))
     .mark_point(opacity=0)
     .encode(x=alt.X("x:Q", axis=None), y=alt.Y("x:Q", axis=None))
-    .properties(width=DENDRO, height=DENDRO)
+    .properties(width=DENDRO + STRIP, height=COL_TREE)
 )
 
+top = alt.hconcat(corner, col_dendro_chart, family_legend, spacing=0).resolve_scale(color="independent")
+bottom = alt.hconcat(row_dendro_chart, strip, heatmap, spacing=0).resolve_scale(color="independent")
 chart = (
-    alt.vconcat(alt.hconcat(corner, col_dendro_chart, spacing=0), alt.hconcat(row_dendro_chart, heatmap, spacing=0))
+    alt.vconcat(top, bottom)
+    .resolve_scale(color="independent")
     .properties(
         title=alt.Title("heatmap-clustered · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
         background=PAGE_BG,
