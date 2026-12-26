@@ -2,44 +2,51 @@ library: d3
 language: javascript
 specification_id: circos-basic
 created: '2026-09-04T22:09:34Z'
-updated: '2026-12-13T08:28:51Z'
+updated: '2026-12-26T03:53:13Z'
 generated_by: claude-sonnet
-workflow_run: 49086690585
+workflow_run: 51892283123
 issue: 3005
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - d3.chord() with padAngle and sortSubgroups computes the segment gaps and ribbon
-    anchors, and d3.ribbon/d3.arc draw them through data joins
-  - Chord matrix and latency track are derived from tidy source/target/value rows
-    with d3.rollup and d3.mean
-  - Full-scale grey band behind each latency bar gives the inner track a readable
-    reference
-  - Theme tokens drive all chrome; both renders are fully legible with identical data
-    colors
+  - d3.chord().padAngle(0.05).sortSubgroups(d3.descending) computes the segment gaps
+    and ribbon anchors from the matrix, and d3.ribbon and d3.arc draw them through
+    selection.join, so every ribbon end sits side by side on its arc and the ends
+    fill each arc
+  - 'Every one of the 17 pairs runs both ways, so one ribbon per pair is the form
+    the Notes allow: each end is as wide as the GWh that region sends, on one scale,
+    and no ribbon shrinks to a point'
+  - The chord layout's group angles are reused for the renewable-share track, whose
+    bars grow from zero inside a grey full-scale band, with the scale stated in the
+    caption (full bar = 100 %)
+  - Region names are set level beside their arcs, with the anchor switched by side,
+    so no name reads upside down or sideways
+  - Native SVG <title> hover text gives both directions of a pair in GWh in the HTML
+    version
+  - Theme tokens drive all chrome; both renders are fully legible and the eight Imprint
+    segment colors are identical across themes
   weaknesses:
-  - 'Suggestion: segment labels at 16 px could be a little larger on the 2400 px canvas
-    to balance the 22 px title'
-  - 'Suggestion: the caption ''inner ring ∝ avg. latency (ms), 0–40'' reads more naturally
-    with the unit after the range, e.g. by keeping the unit out of the LATENCY column
-    name'
+  - 'Suggestion: the extra vertical offset in the label y position (-cos(midAngle)
+    * 8) sets the top and bottom names (Ashby, Highmere) farther from their arcs than
+    the side names; one radial gap for all labels would keep every name equally close
+    to its arc.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'circos-basic · javascript · d3 · anyplot.ai' at top; eight dark segment labels (Frontend, API Gateway, Auth Service, User DB, Payment DB, Cache, Message Queue, Analytics), rotated along the ring and flipped on the left half; muted caption 'Ribbon width ∝ calls/min between services · inner ring ∝ avg. latency (ms), 0–40' at the bottom. All readable.
-      Data: outer ring of eight segments separated by gaps in Imprint colors, Frontend first in #009E73; inner track ring with a light-grey full-scale band and a latency bar in each segment's color; source-colored ribbons at 0.7 opacity with page-colored strokes, widths following calls/min.
+      Chrome: bold dark title 'circos-basic · javascript · d3 · anyplot.ai' centred at the top (~38 % of the width); eight region names (Norfell, Eastmoor, Westvale, Highmere, Dunmark, Lowfen, Corvale, Ashby) set level in dark ink beside their arcs; two muted captions at the bottom: 'Ribbon ends: electricity that region sends (GWh a year) · ribbon color: the region that sends more' and 'Inner bars: renewable share, full bar = 100 %'. All readable.
+      Data: outer ring of eight segments separated by gaps in Imprint order, Norfell first in #009E73; inside it a track ring with a light-grey full-scale band and a renewable-share bar in each segment's color growing from the inner edge (Lowfen near full, Dunmark thin); 17 translucent ribbons (0.7 opacity, page-colored strokes), each joining two regions with ends as wide as the GWh each sends, colored by the larger sender. The circle fills about 80 % of the width.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, segment labels and caption in light ink; no dark-on-dark text; track background band dark grey.
-      Data: segment, track and ribbon colors identical to the light render; translucent ribbons read darker over the dark page but stay distinguishable; brand green clearly visible.
+      Chrome: title, region names and captions in light ink; no dark-on-dark text; the track's full-scale band in dark grey, still visible.
+      Data: segment, track and ribbon colors identical to the light render; the translucent ribbons read deeper over the dark page but stay distinct and followable at crossings; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,50 +58,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (title 22, segment labels 16, caption 14); every
-          label readable in both themes, labels on the left half flipped so none reads
-          upside down
+        comment: Explicit px sizes (title 24, region names 20, captions 16), all at
+          or above the d3 references; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; ribbon pile-up in the centre is permitted by
-          the spec (C6) and handled with 0.7 opacity and page-colored strokes
+        comment: No text collisions; ribbon pile-up in the middle is permitted (C6)
+          and handled with 0.7 opacity and page-colored strokes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Segments, track bars and ribbons all visible in both themes; hair-thin
-          Analytics ribbon is permitted
+        comment: Segments, track bars and ribbons clearly visible in both themes;
+          the thinnest ribbons (95-130 GWh) stay visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Segments also identified by direct labels, so color is never the
-          only key
+        comment: Every segment is also named directly, so hue is never the only key
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, circle fills it with title above and caption below;
-          balanced margins, nothing clipped
+        comment: Square canvas; the circle spans about 80 % of the width with title
+          above and captions below, balanced margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; caption names both encodings with units (calls/min, ms)
+        comment: No axes; captions name both encodings with units (GWh a year, %)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First segment Frontend in #009E73, others in Imprint order via t.palette;
-          correct page backgrounds, chrome flips per theme, data colors identical'
+        comment: 'Norfell first in #009E73, the rest in Imprint order via t.palette;
+          correct page backgrounds; chrome flips per theme, data colors identical'
     design_excellence:
       score: 9
       max: 20
@@ -104,22 +109,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Clean style-guide baseline: theme tokens, Imprint palette, explicit
-          sizes; nothing decided beyond it'
+        comment: 'The style-guide baseline: theme tokens, Imprint palette, explicit
+          sizes, a muted two-line caption; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: A grey full-scale background band behind each track bar gives the
-          latency ring a readable reference, and page-colored strokes separate segments
-          and ribbons
+        comment: A grey full-scale band behind each track bar makes the share readable
+          against 100 %, and page-colored strokes separate the ribbons and segments
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed, no hierarchy chosen beyond what the spec asks
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond what the spec and the
+          request ask
     spec_compliance:
       score: 15
       max: 15
@@ -129,29 +134,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Circos plot with segment ring, inner track and ribbons; no unasked
-          additions
+        comment: 'Circos plot: segment ring, one inner data track, ribbons; no unasked
+          additions'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Gaps (padAngle), value-proportional ribbons, distinct segment colors,
-          one inner track explained by caption (C1-C5 met)
+        comment: Gaps (padAngle); ribbon ends fill the arcs and are as wide as the
+          value on one scale; all 17 pairs go both ways so one ribbon per pair is
+          allowed; one color per segment; track with quantity and scale in the caption
+          (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Matrix built from source/target/value rows; track scaled from zero
-          baseline 0-40 ms
+        comment: Matrix built from sender/receiver/GWh rows; track bars from zero
+          on a 0-100 % scale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; segments directly labelled, encodings explained
-          by caption
+        comment: Mandated title exact; segments labelled directly; captions explain
+          ribbon width, ribbon color and the track
     data_quality:
       score: 15
       max: 15
@@ -161,20 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 segments, 21 asymmetric connections (5-85), varied track values
-          (3-40 ms)
+        comment: 8 regions, 34 directed flows in 17 two-way pairs (95-620 GWh), renewable
+          shares 20-95 %
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible microservice call graph
+        comment: Neutral, comprehensible electricity exchange between invented regions
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible calls/min and latencies; no Check values in the spec
+        comment: No Check values in the spec; checked that every pair's smaller direction
+          is at least two thirds of the larger and that the share bars match 20-95
+          % on the 0-100 scale (Lowfen 95 near full, Dunmark 20 thin)
     code_quality:
       score: 10
       max: 10
@@ -184,14 +193,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear constants -> data -> matrix -> layout -> draw; no functions
-          holding the plot
+        comment: Constants -> data -> matrix -> layout -> draw at the top level; no
+          wrapper functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic literal data
+        comment: Literal data, fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -203,16 +212,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: d3.rollup/d3.mean for the track, d3.chord for layout; no hand-rolled
-          algorithms
+        comment: d3.rollup/d3.mean for the track, d3.chord for the layout; nothing
+          hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container sized from ANYPLOT_SIZE; D3 7 API'
+        comment: 'Mounts one svg into #container sized from ANYPLOT_SIZE; D3 7 API;
+          no animation'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -220,28 +230,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3.chord().padAngle().sortSubgroups(), d3.ribbon(), d3.arc() with
-          selection.join() on chords.groups, d3.rollup for aggregation
+        comment: d3.chord().padAngle().sortSubgroups(), d3.ribbon().radius(), d3.arc()
+          through selection.join on chords.groups, d3.rollup aggregation
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: d3-chord layout computing group and ribbon angles from the matrix,
-          reused for the track arcs
+        comment: The d3-chord layout's group angles reused to place the track arcs,
+          and native SVG <title> hover text per ribbon, bar and segment
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T08:25:35Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-26T03:48:46Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - polar-projection
+  - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - matrix-construction
-  dataprep:
   - groupby-aggregation
+  dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
-  - publication-ready
+  - edge-highlighting
