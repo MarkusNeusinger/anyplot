@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: barcode-ean13
 created: '2026-05-21T02:07:45Z'
-updated: '2026-12-06T17:26:53Z'
+updated: '2026-12-26T14:34:41Z'
 generated_by: claude-sonnet
-workflow_run: 47678427365
+workflow_run: 51961221613
 issue: 3808
 language_version: 4.6.1
 library_version: 4.0.3
@@ -15,32 +15,31 @@ preview_html_dark: null
 quality_score: 82
 review:
   strengths:
-  - 'Factually correct EAN-13 encoding: GS1 L/G/R tables, parity by first digit (LGLLGG
-    for 4) and check digit 1 verified'
-  - 'All structural requirements met: 9-module quiet zones, start/center/end guards
-    drawn longer as descenders, digits below with the leading 4 outside the left guard'
-  - Bars drawn with geom_rect in exact module coordinates, so every width is a whole
-    number of modules
-  - Theme-adaptive INK/INK_SOFT tokens give crisp, high-contrast bars and readable
-    chrome in both renders
+  - 'Correct EAN-13 encoding built from the GS1 L/G/R tables: parity LGLLGG for the
+    leading 4, check digit 1 computed when only 12 digits are given, 95 modules'
+  - Bars drawn with geom_rect in exact module coordinates, so every bar and space
+    is a whole number of modules (1-4) derived from the bitstream
+  - Near-black bars and digits on a light tile in both themes, with quiet zones of
+    11 modules left and 7 right inside the tile, so the dark render stays scannable
+  - Start, center and end guards drawn 3 modules longer and reaching down between
+    the digit groups, with the leading 4 outside the left guard
+  - 'Theme tokens thread through the chrome: title INK, subtitle and bracket labels
+    INK_SOFT, readable on both pages'
   weaknesses:
   - 'Suggestion: the Country · Manufacturer / Product · Check digit brackets are an
     annotation layer the spec does not request; dropping them would leave a cleaner
     symbol.'
-  - 'Suggestion: in the dark theme the bars are inverted (light on dark); a light
-    tile behind the symbol, which C6 permits, would keep dark-on-light bars as scanners
-    expect.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: title 'barcode-ean13 · r · ggplot2 · anyplot.ai' in dark INK, centred; subtitle 'EAN-13 · 4006381333931 · GS1 prefix 400 (Germany) · check digit: 1' in INK_SOFT; two INK_SOFT brackets labelled 'Country · Manufacturer' and 'Product · Check digit' above the two digit groups. All readable.
-      Data: near-black bars on off-white, 9-module quiet zones, start/center/end guard bars extending below the digit bars; digits 4 | 006381 | 333931 below, the 4 outside the left guard. No categorical series.
+      Background: warm off-white #FAF8F1; the light tile behind the symbol is the same color and blends into the page.
+      Chrome: title 'barcode-ean13 · r · ggplot2 · anyplot.ai' in dark INK, centred; subtitle 'EAN-13 · 4006381333931 · GS1 prefix 400 (Germany) · check digit: 1' in INK_SOFT; two INK_SOFT brackets labelled 'Country · Manufacturer' and 'Product · Check digit' above the two halves. All readable.
+      Data: near-black #1A1A17 bars, sharp-edged, 1-4 modules wide; start, center and end guards extend below the digit bars; digits 4 | 006381 | 333931 below, the 4 in the left quiet zone outside the start guard; blank quiet zones of 11 modules left and 7 right. No categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: title in light INK, subtitle and brackets/labels in INK_SOFT grey; no dark-on-dark text.
-      Data: same bar geometry drawn in light INK #F0EFE8 on the dark page (theme token, not a categorical color); digits in light ink. Strong contrast.
+      Background: warm near-black #1A1A17 page; the symbol sits on a #FAF8F1 tile that spans the quiet zones and the digit row.
+      Chrome: title in light INK, subtitle, brackets and bracket labels in INK_SOFT grey on the dark page; no dark-on-dark text.
+      Data: identical bar geometry to the light render, near-black bars and near-black digits on the light tile, so the symbol is dark on light as a scanner expects; guard descenders and quiet zones identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,48 +51,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All text explicitly sized: title 12 pt, subtitle 8 pt, digits size
-          4.5 (~13 pt), bracket labels size 3.0 (~8.5 pt); readable in both themes'
+        comment: Title 12 pt, subtitle 8 pt, digits size 4.5 (~13 pt), bracket labels
+          size 3.0 (~8.5 pt); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Title, subtitle, bracket labels, brackets, bars and digits are cleanly
+        comment: Title, subtitle, bracket labels, brackets, bars and digits cleanly
           separated in both renders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Solid sharp-edged bars; 1-module bars clearly visible in both themes
+        comment: Solid sharp-edged bars; 1-module bars clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome ink on page, maximal contrast, no color signal
+        comment: Monochrome near-black on off-white, maximal contrast, no color signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); symbol centred with balanced margins,
-          nothing cut off
+        comment: No canvas-gate file (3200x1800 passed); symbol centred with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (theme_void barcode, permitted by C6); subtitle names
-          the code, GS1 prefix and check digit
+        comment: N/A for axes (theme_void, permitted by C6); subtitle names code,
+          GS1 prefix and check digit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Monochrome INK token bars (no categorical series); backgrounds #FAF8F1
-          / #1A1A17; chrome flips correctly'
+        comment: 'No categorical series; backgrounds #FAF8F1 / #1A1A17; chrome flips
+          with the theme'
     design_excellence:
       score: 8
       max: 20
@@ -110,8 +109,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Baseline met; digit placement and guard descenders are spec compliance
-          (C3, C4), not extra refinement
+        comment: Baseline met; guard descenders, digit placement and the light tile
+          are spec compliance (C3-C5)
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,9 +133,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Notes and C1-C5 all met: 9-module quiet zones, 101/01010/101 guards,
-          1-4 module widths, digits below with first digit outside the left guard,
-          longer guard bars'
+        comment: 'Notes and C1-C5 met: quiet zones 11 left / 7 right, 101/01010/101
+          guards, 1-4 module widths, digits below with first digit outside the left
+          guard, longer guards, dark bars on a light tile in both themes'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -160,22 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: both digit groups, three guards, quiet zones,
-          parity-encoded left half'
+        comment: Both digit groups, three guards, quiet zones, parity-encoded left
+          half
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real German retail code 4006381333931 (GS1 prefix 400), neutral
+        comment: Real German retail code 4006381333931 (GS1 prefix 400), the spec's
+          own example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: check digit 1 (odd sum 20 + 3x23 = 89 -> 1); parity for
-          first digit 4 is LGLLGG; L-code for 0 = 0001101 (bars at modules 6,7,9 in
-          the render); 95 modules'
+          leading 4 is LGLLGG; 95 modules; first L-code 0 = 0001101'
     code_quality:
       score: 10
       max: 10
@@ -198,13 +197,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2 and ragg, both used; tibble called by namespace
+        comment: ggplot2 and ragg both used; tibble by namespace
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Encoding tables are required; no available call computes EAN-13
+        comment: Encoding tables required; no available call computes EAN-13
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,14 +229,14 @@ review:
         comment: Generic ggplot2 usage; nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T17:23:52Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-26T14:31:13Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
-  styling: []
+  styling:
+  - minimal-chrome
