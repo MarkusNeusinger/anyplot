@@ -2,48 +2,48 @@ library: letsplot
 language: python
 specification_id: line-3d-trajectory
 created: '2026-05-16T09:05:22Z'
-updated: '2026-12-03T13:00:20Z'
+updated: '2026-12-26T08:54:16Z'
 generated_by: claude-sonnet
-workflow_run: 47109840205
+workflow_run: 51922364688
 issue: 3182
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 88
 review:
   strengths:
-  - Oblique projection of all three Lorenz variables into a scaled unit box with a
-    faint wireframe and three drawn axes, each with round interior ticks and short
-    tick marks leaving its own edge, reveals both wings' extent in x, y and z
-  - geom_path with the time column mapped to scale_color_gradientn sampled from the
-    theme's imprint_seq marks stops; the colour bar names 'Time (model units)'
-  - Line width 1.1 with alpha 0.9 keeps the 2000-point strands traceable where loops
-    lie close together
-  - 'Two-level text hierarchy for the 3D frame: axis titles in INK, tick values smaller
-    in INK_SOFT, axis edges heavier than the wireframe'
+  - All three axes share one metre scale, so the box keeps the true proportions of
+    the flight and the tower's 100 m height against its ~100 m width reads correctly
+  - Floor and two far walls with a 5 % fill and grid lines at exactly the round tick
+    values of each axis place the opaque spiral in space on the still picture
+  - geom_path with the flight time mapped to scale_color_gradientn sampled from the
+    theme's imprint_seq marks stops; colour bar 'Flight time (min)' with round labels
+    0-6
+  - layer_tooltips() on the path names East, North, Height and flight time with rounded
+    values in the HTML, with axis_tooltip blanked and tooltips='none' on the floor
+    layer
+  - A 1600-point path at equal time steps reads as one smooth line; a small ringed
+    'Launch pad' mark anchors where the flight starts and ends
   weaknesses:
-  - 'SC-02 (both): C1 asks for a curved path that reads as a smooth curve, but the
-    fast outer loops (the first green arc at the top right, the outer left-wing loop)
-    show visible polyline corners every few segments → a smooth curve at the same
-    data scale. Likely cause: Euler steps of dt=0.01 store too few points where the
-    trajectory moves fastest; integrate with a smaller dt (e.g. 0.005 with the same
-    time span) or keep every point of a finer integration.'
-  - 'Suggestion: small start and end markers on the path would anchor the time direction
-    at a glance.'
+  - 'Suggestion: the straight return leg runs from the top of the spiral through the
+    tower''s footprint at about 25-35 m from its axis; a return that clears the circle
+    of the lowest loop would make the flight more plausible.'
+  - 'Suggestion: an end mark distinct from the launch mark (or a note that start and
+    end coincide) would show the direction of the flight at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the 2400x2400 canvas, legend box #FFFDF6.
-      Chrome: title 'line-3d-trajectory · python · letsplot · anyplot.ai' top-left in dark ink; faint wireframe cube with three heavier INK_SOFT axis edges; axis titles 'x (convection)', 'y (temperature difference)', 'z (heat flow)' on two lines in dark ink; round tick values with short outward tick marks (x -10, 0, 10, 20; y -20, 0, 20; z 20, 40) in INK_SOFT; colour bar 'Time (model units)' 0-15 below. All readable, no collisions.
-      Data: Lorenz attractor as one continuous path, both wings in an oblique view, coloured along imprint_seq light marks stops #009E73 (start) -> #024582 -> #351E45 (late). Fast outer loops show visible polyline corners.
+      Background: warm off-white #FAF8F1 across the 2400x2400 canvas; floor and two far walls of the box with a faint 5 % ink fill, legend box #FFFDF6.
+      Chrome: title 'Drone around a Cooling Tower · line-3d-trajectory · python · letsplot · anyplot.ai' at the top in dark ink; three heavy INK_SOFT axis edges with outward tick marks; axis titles 'East (m)', 'North (m)', 'Height (m)' in dark ink; tick values East -60..40, North -40..40, Height 0..100 in INK_SOFT; wall and floor grid lines at the tick values, fainter than the line; colour bar 'Flight time (min)' 0-6 below. All readable, no collisions.
+      Data: one opaque path - approach from the launch pad, almost five widening-to-narrowing loops 20 m apart climbing to ~100 m, straight diagonal return to the pad - coloured along imprint_seq light marks stops #009E73 (start) -> #024582 -> #351E45 (end). Smooth line, no polyline corners. Small black dot with a page-coloured ring labelled 'Launch pad'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, legend box #242420.
-      Chrome: title and axis titles in light ink, tick values and tick marks light grey, wireframe at 15 % light ink; no dark-on-dark text.
-      Data: same path and geometry; the continuous ramp uses the dark marks stops #6F7E20 (olive start) -> #009E73 -> #CDD9FF (pale late), all visible on the dark page; brand green present.
+      Background: warm near-black #1A1A17; floor and walls with a 5 % light-ink fill, legend box #242420.
+      Chrome: title, axis titles and 'Launch pad' in light ink; tick values and axis edges light grey; wall grid at 15 % light ink; no dark-on-dark text.
+      Data: same path and geometry; the continuous ramp uses the dark marks stops #6F7E20 (olive start) -> #009E73 -> #CDD9FF (pale end), all visible on the dark page; brand green present in the lower loops; launch dot light with a dark ring.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,50 +55,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, axis titles 5.5 mm in INK, tick values 4.5 mm in INK_SOFT,
+        comment: Title 14 pt, axis titles 5.5 in INK, tick values 4.5 in INK_SOFT,
           legend 11/12 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; the x '20' and y '-20' at the front corner sit
-          apart on their own tick marks; crossing strands are permitted (C6)
+        comment: No text collides; 'Launch pad' sits clear below-left of its mark
+          and of the floor lines; the return leg crossing the spiral is permitted
+          (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Path at size 1.1, alpha 0.9; olive start of the dark ramp still visible;
-          tick marks and colour bar visible in both themes
+        comment: Opaque path at size 1.1 for 1600 points; olive start of the dark
+          ramp visible; launch mark with page-colored ring visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp with a lightness progression; no red-green signal
+        comment: Sequential ramp with a monotone lightness progression; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square; box fills the canvas with the colour bar below;
-          canvas gate passed
+        comment: 2400x2400 square; box with floor and walls fills the canvas, colour
+          bar centred below; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles name the Lorenz variables; colour bar 'Time (model units)'
+        comment: East (m), North (m), Height (m); colour bar 'Flight time (min)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq marks stops per theme (light #009E73→#024582→#351E45,
-          dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq marks stops per theme (light #009E73->#024582->#351E45,
+          dark #6F7E20->#009E73->#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -107,24 +109,26 @@ review:
         max: 8
         passed: false
         comment: 'Beyond the baseline: two-level text hierarchy for the 3D frame (INK
-          titles, smaller INK_SOFT tick values) and three heavier axis edges over
-          a 15 % wireframe'
+          titles, smaller INK_SOFT ticks), heavier axis edges over a 5 % floor/wall
+          fill'
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: false
+        comment: 'Beyond the baseline: wall and floor grid lines placed exactly at
+          the round tick values of each axis, axis titles pushed off the box centre,
+          tick marks leaving each edge outward'
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond the baseline: grid replaced by a faint wireframe box for
-          the 3D view, tick marks leaving each axis outward, axis titles stacked and
-          pushed off the box centre'
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: The time gradient the Notes suggest; no hierarchy chosen beyond it
+        comment: The descriptive title names the story (drone around a cooling tower)
+          and the true-proportion box lets the tower's height against its width read
+          directly; launch pad and time gradient are spec-suggested
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,26 +139,28 @@ review:
         comment: 3D line trajectory in an oblique projection
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2, C3, C5 met; C1 partly missed: the fast outer loops show visible
-          polyline corners instead of a smooth curve (defect line)'
+        passed: true
+        comment: C1 smooth continuous path in order; C2 oblique from above, counter-clockwise
+          x->y, loops apart; C3 floor and two far walls with grid fainter than the
+          line; C4 three named axes with metres; C5 colour bar names flight time in
+          min; one shared metre scale as the Notes ask
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x, y, z mapped through the projection; round interior ticks on their
-          own axis edge (x -10..20, y -20..20, z 20, 40) read correctly against the
-          data ranges
+        comment: x, y, z projected on one shared metre scale; round ticks (East -60..40,
+          North -40..40, Height 0..100) read correctly against the data; no displacement
+          of marks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-3d-trajectory · python · letsplot · anyplot.ai'; colour
-          bar names the variable
+        comment: Title 'Drone around a Cooling Tower · line-3d-trajectory · python
+          · letsplot · anyplot.ai'; colour bar title matches the column
     data_quality:
       score: 15
       max: 15
@@ -164,21 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Transient, both attractor wings and the switching between them
+        comment: 'Climb, spiral loops returning above the same ground area, straight
+          return to the start: the time gradient carries the return to the same region'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Lorenz convection model with named variables; neutral science
+        comment: Drone inspecting a 100 m cooling tower; neutral, plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: sigma=10, rho=28, beta=8/3, dt=0.01, 2000 steps (inside
-          100-2000); tick values fall inside the classic Lorenz ranges; no Check values
-          in the spec'
+        comment: 'Checked: 1600 points at 4 m/s over 6 min (1440 m), 20 m pitch, Height
+          0..~102 m, East about -79..50, North about -51..48 in the code and on the
+          axes; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -195,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic integration
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -207,8 +214,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Projection, box and tick placement are what lets-plot lacks for 3D;
-          ramp_color is the library prompt's gradientn pattern
+        comment: Projection, box, walls and tick placement are what lets-plot lacks
+          for 3D; ramp_color is the library prompt's gradientn pattern
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,38 +224,46 @@ review:
         comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html; current lets-plot
           4 API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: 'Correct grammar: geom_path with mapped colour, geom_segment/geom_text
-          layers with their own data, coord_fixed with the gggrid canvas wrap'
+        comment: geom_path with mapped colour, geom_polygon/geom_segment/geom_text
+          layers each with their own data, coord_fixed with the gggrid canvas wrap,
+          tooltips='none' on the helper floor layer
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Only the mandated HTML export; nothing beyond what the library prompt
-          mandates
+        comment: 'layer_tooltips() with a title and named, rounded East/North/Height/time
+          lines on the path, axis_tooltip blanked: lets-plot''s tooltip API used for
+          real data inspection in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-03T12:56:55Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-26T08:50:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
-  - custom-legend
+  - annotations
+  - layer-composition
+  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
+  - interpolation
+  - cumulative-sum
   - normalization
   styling:
-  - alpha-blending
   - minimal-chrome
+  - custom-colormap
+  - grid-styling

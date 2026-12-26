@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-3d-trajectory: 3D Line Plot for Trajectory Visualization
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2026-12-26
 """
 
 import math
@@ -18,6 +18,8 @@ from lets_plot import (
     element_rect,
     element_text,
     geom_path,
+    geom_point,
+    geom_polygon,
     geom_segment,
     geom_text,
     gggrid,
@@ -25,6 +27,7 @@ from lets_plot import (
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_color_gradientn,
     scale_x_continuous,
     theme,
@@ -40,6 +43,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
+FLOOR_FILL = "rgba(26,26,23,0.05)" if THEME == "light" else "rgba(240,239,232,0.05)"
 
 # Imprint palette (position 1 is the brand green)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -56,27 +60,58 @@ AZIMUTH = math.radians(-35)  # rotation of the scene about the vertical axis
 ELEVATION = math.radians(25)  # tilt of the view above the x-y plane
 
 # Columns: set these to your table's column names
-X = "x (convection)"  # role: x
-Y = "y (temperature difference)"  # role: y
-Z = "z (heat flow)"  # role: z
-TIME = "Time (model units)"  # role: color
+X = "East (m)"  # role: x
+Y = "North (m)"  # role: y
+Z = "Height (m)"  # role: z
+TIME = "Flight time (min)"  # role: color
 
-# Data: replace this block with your own table, for example df = pd.read_csv("trajectory.csv")
-sigma, rho, beta, dt, n_points = 10.0, 28.0, 8.0 / 3.0, 0.01, 2000
-state = np.array([0.1, 0.1, 0.1])
-rows = []
-for step in range(n_points):
-    dx = sigma * (state[1] - state[0])
-    dy = state[0] * (rho - state[2]) - state[1]
-    dz = state[0] * state[1] - beta * state[2]
-    state = state + dt * np.array([dx, dy, dz])
-    rows.append((*state, step * dt))
-df = pd.DataFrame(rows, columns=[X, Y, Z, TIME])
+# Data: replace this block with your own table, for example df = pd.read_csv("flight_log.csv")
+# A drone inspects a 100 m cooling tower: it climbs from its launch pad to the lowest circle,
+# spirals up the tower (20 m per circle, radius 54 m shrinking to 38 m), then flies straight back
+speed, minutes, n_points = 4.0, 6.0, 1600  # m/s, flight duration, logged positions
+tower_east, tower_north, pad_east, pad_north = 0.0, 0.0, -79.0, 5.0
+turns, pitch, top, r_low, r_high, start_angle = 4.51, 20.0, 104.0, 54.0, 38.0, -2.2
+angle = np.linspace(0, 2 * np.pi * turns, 13000)
+radius = r_low + (r_high - r_low) * angle / angle[-1]
+spiral = np.column_stack(
+    [
+        tower_east + radius * np.cos(start_angle + angle),
+        tower_north + radius * np.sin(start_angle + angle),
+        top - pitch * turns + pitch * angle / (2 * np.pi),
+    ]
+)
+pad = np.array([pad_east, pad_north, 0.0])
+legs = [
+    pad + (spiral[0] - pad) * np.linspace(0, 1, 1500)[:, None],
+    spiral,
+    spiral[-1] + (pad - spiral[-1]) * np.linspace(0, 1, 1500)[:, None],
+]
+route = np.vstack(legs)
+kernel = np.exp(
+    -0.5 * (np.arange(-640, 641) / 160) ** 2
+)  # a Gaussian rounds the two bends, odd reflection pins both ends on the pad
+route = np.column_stack(
+    [
+        np.convolve(np.pad(c, 640, mode="reflect", reflect_type="odd"), kernel / kernel.sum(), mode="valid")
+        for c in route.T
+    ]
+)
+route[0] = pad
+length = np.r_[0, np.cumsum(np.linalg.norm(np.diff(route, axis=0), axis=1))]
+metres = np.linspace(0, speed * minutes * 60, n_points)  # equal time steps at a steady speed
+df = pd.DataFrame(
+    {
+        X: np.interp(metres, length, route[:, 0]),
+        Y: np.interp(metres, length, route[:, 1]),
+        Z: np.interp(metres, length, route[:, 2]),
+        TIME: metres / speed / 60,
+    }
+)
 
 
 # Plot
 def project(p):
-    """Oblique projection of unit-box coordinates (n, 3) to screen (u, v)."""
+    """Oblique projection of unit-scale coordinates (n, 3) to screen (u, v)."""
     c, s = math.cos(AZIMUTH), math.sin(AZIMUTH)
     u = p[:, 0] * c - p[:, 1] * s
     depth = p[:, 0] * s + p[:, 1] * c
@@ -84,35 +119,61 @@ def project(p):
 
 
 cols = [X, Y, Z]
-lo = df[cols].min().to_numpy()
-span = np.where(df[cols].nunique() > 1, df[cols].max() - df[cols].min(), 1.0)  # a constant axis keeps unit width
-unit = (df[cols].to_numpy() - lo) / span - 0.5  # every axis scaled to the same box side
+lo, hi = df[cols].min().to_numpy(), df[cols].max().to_numpy()
+mid = (lo + hi) / 2
+span = np.where(hi > lo, hi - lo, 1.0)  # a constant axis keeps unit width
+side = span.max()  # all three axes share one metre scale
+half = span / side / 2  # the box keeps the true proportions of the flight
+unit = (df[cols].to_numpy() - mid) / side
 
 u, v = project(unit)
 path = pd.DataFrame({"u": u, "v": v, "t": df[TIME].to_numpy()})
+path["east"], path["north"], path["height"] = (df[c].round() for c in cols)
+path["minutes"] = df[TIME].round(1)
 
-# Wireframe box: 8 corners, 12 edges
-corners = np.array([[i, j, k] for k in (-0.5, 0.5) for j in (-0.5, 0.5) for i in (-0.5, 0.5)])
+# Box: 8 corners; the floor and the two far walls carry the depth
+corners = np.array([[i, j, k] for k in (-1, 1) for j in (-1, 1) for i in (-1, 1)]) * half
 cu, cv = project(corners)
-edges = [(a, b) for a in range(8) for b in range(a + 1, 8) if np.sum(corners[a] != corners[b]) == 1]
-box = pd.DataFrame(
-    {
-        "u": [cu[a] for a, b in edges],
-        "v": [cv[a] for a, b in edges],
-        "ue": [cu[b] for a, b in edges],
-        "ve": [cv[b] for a, b in edges],
-    }
-)
-
-# The three axes run along the bottom edges that meet at the near-left corner
 bottom = [i for i in range(8) if corners[i, 2] < 0]
 left = min(bottom, key=lambda i: cu[i])
 front = min(bottom, key=lambda i: cv[i])
+back = max(bottom, key=lambda i: cv[i])
+
+# Round ticks per axis (about four steps, 1, 2 or 5 times a power of ten)
+tick_values = []
+for axis in range(3):
+    raw_step = span[axis] / 4
+    magnitude = 10 ** math.floor(math.log10(raw_step))
+    step = min((m * magnitude for m in (1, 2, 5, 10)), key=lambda s: abs(s - raw_step))
+    tick_values.append(np.arange(math.ceil(lo[axis] / step), math.floor(hi[axis] / step) + 1) * step)
+
+planes, wall_lines = [], []
+for fixed, value in ((2, -half[2]), (0, corners[back, 0]), (1, corners[back, 1])):
+    free = [i for i in range(3) if i != fixed]
+    quad = []
+    for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        point = np.zeros(3)
+        point[fixed], point[free[0]], point[free[1]] = value, a * half[free[0]], b * half[free[1]]
+        quad.append(point)
+    qu, qv = project(np.array(quad))
+    planes += [{"u": pu, "v": pv, "plane": fixed} for pu, pv in zip(qu, qv, strict=True)]
+    for along, across in (free, free[::-1]):
+        for tick in tick_values[along]:
+            a, b = np.zeros(3), np.zeros(3)
+            a[fixed] = b[fixed] = value
+            a[along] = b[along] = (tick - mid[along]) / side
+            a[across], b[across] = -half[across], half[across]
+            (au, bu), (av, bv) = project(np.array([a, b]))
+            wall_lines.append({"u": au, "v": av, "ue": bu, "ve": bv})
+planes = pd.DataFrame(planes)
+wall_lines = pd.DataFrame(wall_lines)
+
+# The three axes run along the bottom edges that meet at the near corners
 axis_ends = []
 for axis, start in ((0, front), (1, front), (2, left)):
     a = corners[start].copy()
     b = a.copy()
-    a[axis], b[axis] = -0.5, 0.5
+    a[axis], b[axis] = -half[axis], half[axis]
     axis_ends.append((a, b))
 
 centre_u, centre_v = project(np.zeros((1, 3)))
@@ -123,22 +184,18 @@ for axis, (a, b) in enumerate(axis_ends):
     mid_u, mid_v = project(((a + b) / 2)[None, :])
     du, dv = mid_u[0] - centre_u[0], mid_v[0] - centre_v[0]
     norm = math.hypot(du, dv) or 1.0
-    push = 0.2 if axis < 2 else 0.12
-    text = cols[axis].replace(" (", "\n(")
-    labels.append({"u": mid_u[0] + du / norm * push, "v": mid_v[0] + dv / norm * push, "text": text, "big": True})
+    push = 0.2 if axis < 2 else 0.16
+    labels.append({"u": mid_u[0] + du / norm * push, "v": mid_v[0] + dv / norm * push, "text": cols[axis], "big": True})
 
-    # Round interior ticks: short marks leaving the axis edge outward, with their value beyond the mark
+    # Round ticks: short marks leaving the axis edge outward, with their value beyond the mark
     outward = np.zeros(3)
     for other in range(3):
         if other != axis:
             outward[other] = np.sign(a[other])
     outward /= np.linalg.norm(outward)
-    raw_step = span[axis] / 4
-    magnitude = 10 ** math.floor(math.log10(raw_step))
-    step = min((m for m in (1, 2, 5, 10) if m * magnitude >= raw_step)) * magnitude
-    for value in np.arange(math.ceil(lo[axis] / step), math.floor((lo[axis] + span[axis]) / step) + 1) * step:
+    for value in tick_values[axis]:
         point = a.copy()
-        point[axis] = (value - lo[axis]) / span[axis] - 0.5
+        point[axis] = (value - mid[axis]) / side
         (tu,), (tv,) = project(point[None, :])
         (eu,), (ev,) = project((point + 0.03 * outward)[None, :])
         (lu,), (lv,) = project((point + 0.075 * outward)[None, :])
@@ -155,6 +212,10 @@ axes = pd.DataFrame(
     }
 )
 
+# Launch pad: the first logged position, with its name set below the mark
+pad_u, pad_v = project(unit[:1])
+launch = pd.DataFrame({"u": pad_u, "v": pad_v, "text": "Launch pad"})
+
 
 def ramp_color(stops, t):
     """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
@@ -166,20 +227,50 @@ def ramp_color(stops, t):
     )
 
 
+hover = (
+    layer_tooltips().title("Drone").line(f"{X}|@east").line(f"{Y}|@north").line(f"{Z}|@height").line(f"{TIME}|@minutes")
+)
+
 plot = (
     ggplot()
-    + geom_segment(aes(x="u", y="v", xend="ue", yend="ve"), data=box, color=GRID, size=0.6)
+    + geom_polygon(
+        aes(x="u", y="v", group="plane"), data=planes, fill=FLOOR_FILL, color=GRID, size=0.6, tooltips="none"
+    )
+    + geom_segment(aes(x="u", y="v", xend="ue", yend="ve"), data=wall_lines, color=GRID, size=0.4)
     + geom_segment(aes(x="u", y="v", xend="ue", yend="ve"), data=axes, color=INK_SOFT, size=1.0)
     + geom_segment(aes(x="u", y="v", xend="ue", yend="ve"), data=ticks, color=INK_SOFT, size=0.8)
-    + geom_path(aes(x="u", y="v", color="t"), data=path, size=1.1, alpha=0.9)
+    + geom_path(aes(x="u", y="v", color="t"), data=path, size=1.1, alpha=1.0, tooltips=hover)
+    + geom_point(
+        aes(x="u", y="v"),
+        data=launch,
+        shape=21,
+        size=3,
+        fill=INK,
+        color=PAGE_BG,
+        tooltips=layer_tooltips().line("Launch pad"),
+    )
+    + geom_text(
+        aes(x="u", y="v", label="text"),
+        data=launch,
+        color=INK,
+        size=5,
+        hjust=1,
+        nudge_x=-0.02,
+        nudge_y=-0.05,
+        family="sans-serif",
+    )
     + geom_text(aes(x="u", y="v", label="text"), data=labels[labels["big"]], color=INK, size=5.5, family="sans-serif")
     + geom_text(
         aes(x="u", y="v", label="text"), data=labels[~labels["big"]], color=INK_SOFT, size=4.5, family="sans-serif"
     )
-    + scale_color_gradientn(colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)], name=TIME)
+    + scale_color_gradientn(
+        colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)],
+        name=TIME,
+        breaks=list(range(0, math.ceil(df[TIME].max()) + 1, max(1, math.ceil(df[TIME].max() / 6)))),
+    )
     + scale_x_continuous(expand=[0.1, 0])
     + coord_fixed()
-    + labs(title="line-3d-trajectory · python · letsplot · anyplot.ai")
+    + labs(title="Drone around a Cooling Tower · line-3d-trajectory · python · letsplot · anyplot.ai")
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, size=0),
@@ -188,7 +279,8 @@ plot = (
         axis_text=element_blank(),
         axis_ticks=element_blank(),
         axis_line=element_blank(),
-        plot_title=element_text(color=INK, size=16),
+        axis_tooltip=element_blank(),
+        plot_title=element_text(color=INK, size=14),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_text=element_text(color=INK_SOFT, size=11),
         legend_title=element_text(color=INK, size=12),
