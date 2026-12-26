@@ -170,7 +170,7 @@ end
 
 # Footnote: clarify the encoding without faking interactivity.
 text!(ax, 0.0, -1.42;
-    text = "Ribbon width ∝ $(lowercase(first(split(VALUE, " (")))) · inner bar ∝ $(lowercase(TRACK))",
+    text = "Ribbon width: $(lowercase(VALUE)) · inner bar: $(lowercase(TRACK)), full bar = $max_degree",
     align = (:center, :bottom), color = INK_SOFT, fontsize = 16)
 
 # --- Save ---
