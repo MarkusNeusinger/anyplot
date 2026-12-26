@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 datamatrix-basic: Basic Data Matrix 2D Barcode
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 81/100 | Updated: 2026-12-26
@@ -149,6 +149,8 @@ plot = (
         plot_caption=element_text(size=9, ha="right", color=INK_SOFT),
         panel_background=element_rect(fill=PAGE_BG),
         plot_background=element_rect(fill=PAGE_BG),
+        plot_margin_top=0.03,  # keep the title's ascenders clear of the canvas edge
+        plot_margin_bottom=0.02,  # same for the caption at the bottom edge
         legend_position="none",
     )
 )
