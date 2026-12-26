@@ -2,58 +2,48 @@ library: seaborn
 language: python
 specification_id: stereonet-equal-area
 created: '2026-03-15T22:58:38Z'
-updated: '2026-12-01T13:02:12Z'
+updated: '2026-12-26T17:39:46Z'
 generated_by: claude-sonnet
-workflow_run: 46650895757
+workflow_run: 51983103538
 issue: 4576
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - 'Correct lower-hemisphere Schmidt projection: pole radius sqrt(2)*sin(dip/2) on
-    the side opposite the dip direction, great circles bowed toward their dip direction,
-    steep planes near the center and gentle ones near the rim.'
-  - 'Imprint palette in canonical order with Bedding #009E73, plus redundant marker
-    shapes per feature type for CVD safety; identical data colors in both themes.'
-  - Theme-correct chrome in both renders, with an elevated inner disk that lifts the
-    net off the page and a typographic hierarchy for N, cardinals and muted degree
-    labels.
-  - Graduated perimeter ticks every 10 degrees and a subtle dashed net grid that stays
-    behind the data.
-  - 'Idiomatic seaborn: tidy df with column constants, sns.scatterplot with hue/style/markers
-    and sns.kdeplot with hue for per-family density.'
+  - 'Correct lower-hemisphere Schmidt projection: pole radius sqrt(2)*sin(dip/2) opposite
+    the dip direction, arcs bowed toward their dip direction; pole positions match
+    the expected radii for all four sets'
+  - One set of thin neutral density contours over all poles, clipped to the primitive
+    and honestly named 'kernel density' in the note
+  - 'Imprint palette in canonical order with Bedding #009E73 first and redundant marker
+    shapes per feature type, identical in both themes'
+  - Elevated inner disk, typographic hierarchy for N, cardinals and muted degree labels,
+    and graduated 10° ticks over a subtle dashed net grid
+  - 'Idiomatic seaborn: tidy df with column constants passed to sns.scatterplot (hue
+    + style with a markers dict) and sns.kdeplot'
   weaknesses:
-  - 'SC-02 (both): the density layer is per-feature Gaussian KDE of the projected
-    x/y in desaturated feature hues, so it is neither Kamb contouring on the poles
-    nor distinguishable from the feature-type colors (C5) → Kamb counts (poles within
-    the expected-count cone, in multiples of sigma) over all poles evaluated on a
-    grid inside the primitive and drawn with ax.contour in one imprint_seq marks ramp
-    or a neutral ink. Likely cause: the two sns.kdeplot(hue=FEATURE_TYPE, palette=sns.desaturate(...))
-    calls.'
-  - 'SC-04 (both): pole marker size varies with dip (s 22-55 via size="marker_size")
-    but no legend or label explains it → drop the size mapping and use one marker
-    size (dip is already read from distance to the center). Likely cause: size="marker_size",
-    sizes=(22, 55) in sns.scatterplot.'
-  - 'Suggestion: the two outer glow rings at alpha 0.05/0.025 are barely perceptible
-    and could be dropped.'
+  - 'Suggestion: the note could also name the contour levels (for example the kernel-density
+    quantiles drawn), as the Notes describe as typical.'
   - 'Suggestion: the great-circle projection block is written twice (grid and data
     planes); a short top-level helper would shorten it.'
+  - 'Suggestion: the two outer glow rings at alpha 0.05/0.025 are barely perceptible
+    and could be dropped.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page with a slightly lighter elevated disk (#FFFDF6) inside a dark primitive circle.
-      Chrome: title "stereonet-equal-area · python · seaborn · anyplot.ai" centered at top in dark ink; bold dark N/E/S/W labels (N larger); muted degree labels every 30 deg (30°, 60°, 120°, ...); tick marks every 10 deg with longer ticks at cardinals; faint dashed net grid; legend "Feature Type" top-left on an elevated box; italic "n = 110 measurements" bottom-right. All text readable.
-      Data: Bedding #009E73 circles clustered NW of center, Joint Set 1 #C475FD squares at the SW rim, Joint Set 2 #4467A3 diamonds near N, Fault #BD8233 triangles at the E rim; three great circles per family in the same hues at alpha 0.6; translucent desaturated KDE contours around each pole cluster. First series is #009E73.
+      Chrome: title "stereonet-equal-area · python · seaborn · anyplot.ai" centered at top in dark ink; bold N/E/S/W labels (N larger); muted degree labels every 30°; tick marks every 10° with graduated lengths; faint dashed equal-area net grid; "Feature Type" legend in the top-left corner on an elevated box, clear of the net and of 330°; italic muted note "n = 110 measurements · 3 great circles per type · contours: kernel density" centered on one line at the bottom. All text readable.
+      Data: Bedding #009E73 circles NW of center, Joint Set 1 #C475FD squares at the SW rim, Joint Set 2 #4467A3 diamonds near N, Fault #BD8233 triangles at the E rim, all one size; three great circles per family in the same hues at alpha 0.6; one set of thin dark-grey unfilled kernel-density contours closing around the four clusters and ending at the primitive. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page with an elevated #242420 disk inside a light primitive circle.
-      Chrome: light title, light bold cardinals, light-gray degree labels, light ticks, dark legend box with light text, light italic count caption. No dark-on-dark text.
-      Data: identical categorical colors and marker shapes to the light render; contour fills read as grey-tinted patches; great circles slightly darker against the dark disk but visible.
+      Chrome: light title, bold light cardinals, light-grey degree labels and ticks, dark legend box with light text, light-grey italic note. No dark-on-dark text.
+      Data: categorical colors and marker shapes identical to the light render; contours flip to light grey; great circles slightly dimmer against the dark disk but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,80 +55,82 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 13, cardinals 13/15 bold, degree
-          labels 10, legend 9/10); every label readable in both themes, title ~78%
-          of width
+        comment: All font sizes set explicitly (title 13, N 15 bold, cardinals 13
+          bold, degree labels 10, legend 9/10, note 9); every label readable in both
+          themes; title spans about 78% of the width, expected for the mandated title
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits outside the primitive clear of the
-          data; degree labels clear of the rim
+        comment: No text collisions; legend sits outside the primitive, clear of 330°;
+          great circles crossing the pole clusters are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 110 poles at s 22-55 with thin outline, great circles at lw 1.2 alpha
-          0.6, legend glyphs match marks in both themes
+        comment: 110 poles at s=40 with thin page-colored outline, great circles lw
+          1.2 alpha 0.6, contours lw 0.8; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant marker shapes (circle/square/diamond/triangle) per feature
-          type; no red-green reliance
+        comment: Redundant marker shapes (circle, square, diamond, triangle) per feature
+          type; no red-green reliance; neutral contours separate from the hues
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; primitive fills the canvas, legend near
-          the net, balanced margins
+        comment: Square 2400x2400 canvas (gate passed); the net fills the canvas,
+          legend tucked into the top-left corner, note on one line inside the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A for axes: compass labels and degree labels carry the orientation;
-          legend title readable'
+        comment: 'N/A for x/y axes: compass and degree labels carry the orientation;
+          legend title ''Feature Type'' is reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint canonical order 1-4, Bedding #009E73 first, identical in
-          both renders; #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
+        comment: 'Imprint canonical order with Bedding #009E73 first, identical in
+          both renders; contours in neutral ink; #FAF8F1 / #1A1A17 backgrounds with
+          theme-correct chrome'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Beyond baseline: elevated #FFFDF6/#242420 disk lifts the net off
-          the page, typographic hierarchy (bold 15 pt N, 13 pt cardinals, muted 10
-          pt degree labels), semibold legend title'
+          the page; typographic hierarchy of a larger bold N, bold cardinals and muted
+          degree labels; semibold legend title, italic muted note'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Graduated tick lengths (cardinal/30 deg/10 deg), dashed low-alpha
-          net grid behind data, contours clipped to the primitive, thin page-colored
+        passed: true
+        comment: Graduated tick lengths and weights (cardinal / 30° / 10°), dashed
+          low-alpha net grid behind the data, contours clipped to the primitive, page-colored
           marker outlines
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Four well-separated orientation families (gentle bedding near center,
-          steep joints and fault near the rim) make the fabric readable at a glance
+        passed: true
+        comment: Layering chosen by zorder and alpha (grid, then thin neutral contours,
+          then translucent arcs, then opaque poles) makes the four pole clusters the
+          focal point
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,29 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Lower-hemisphere equal-area (Schmidt) stereonet with great circles
-          and poles
+        comment: Lower-hemisphere equal-area (Schmidt) stereonet with great circles,
+          poles and density contours
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Missed C5: contours are per-feature Gaussian KDEs in feature hues,
-          not Kamb contours distinguishable from feature colors (defect line); C1-C4
-          met'
+        passed: true
+        comment: 'C1-C5 met: N label and 10° ticks; arcs bowed toward dip direction;
+          poles opposite; color-coded with legend; one set of neutral contours over
+          all poles named ''kernel density'' in the note; the note states 3 great
+          circles per type'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Poles and great circles at their true projected positions
+        comment: Poles and arcs at their true projected positions; no displacement
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; pole marker size varies with dip without any key (defect
-          line)
+        passed: true
+        comment: Title in the mandated format; legend entries match the feature types;
+          every encoding keyed (one marker size)
     data_quality:
       score: 15
       max: 15
@@ -178,8 +171,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Gentle and steep planes, four clustered sets, great circles and poles,
-          density clusters
+        comment: Gentle bedding near the center, steep joints and fault near the rim,
+          four distinct clusters, arcs and contours
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -191,9 +184,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: bedding (dip dir 135, dip 35) poles at NW r~0.43; Joint
-          Set 2 (dip dir 180, dip 60) poles at N r~0.71; right-hand-rule dip direction
-          = strike+90; arcs bowed toward dip direction'
+        comment: 'Checked against the render: bedding (dd 135, dip 35) poles NW at
+          r≈0.44 (expected 0.43); Joint Set 2 (dd 180, dip 60) poles N at r≈0.70 (0.71);
+          Joint Set 1 (dd 45, dip 75) SW at r≈0.85 (0.86); Fault (dd 270, dip 70)
+          E at r≈0.83 (0.81); dip direction = strike + 90'
     code_quality:
       score: 10
       max: 10
@@ -221,49 +215,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; stereonet geometry has no available call
+        comment: Stereonet geometry has no available call; density via sns.kdeplot
+          rather than a hand-rolled KDE
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API
+        comment: Saves plot-{THEME}.png without bbox_inches; current seaborn 0.13
+          API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Tidy df with sns.kdeplot(hue=..., fill=True) and sns.scatterplot(hue,
-          style, markers dict) mapping categories through seaborn semantics
+        passed: true
+        comment: Tidy df with column constants passed to sns.scatterplot (hue_order/style_order)
+          and sns.kdeplot on the same frame
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: seaborn's hue-grouped bivariate KDE with levels/thresh and sns.desaturate-derived
-          contour palettes
+        comment: seaborn's style semantic with a markers dict maps shape from the
+          same column as hue; the kdeplot density is the call the Notes ask for and
+          raises nothing
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-01T12:58:05Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-26T17:35:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - layer-composition
-  - patches
   - annotations
+  - patches
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
   - kde
   styling:
   - alpha-blending
+  - edge-highlighting
   - publication-ready
-  - grid-styling

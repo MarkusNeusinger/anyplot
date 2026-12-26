@@ -1,7 +1,7 @@
 // anyplot.ai
 // stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 90/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
@@ -75,6 +75,16 @@ const rows = data.filter((d) => d[DIP] != null && d[DIP_DIRECTION] != null && d[
 const features = [...new Set(rows.map((d) => d[FEATURE] as string))];
 const azUnit = DIP_DIRECTION.match(/\(([^)]+)\)/)?.[1] ?? "";
 
+// Great circle of a plane (radians): its lines run from strike to strike, plunging by the
+// apparent dip atan(tan(dip) · cos(trend − dip direction))
+const greatCircle = (dip: number, dipDir: number) =>
+  Array.from({ length: CURVE_STEPS + 1 }, (_, k) => {
+    const trend = dipDir - Math.PI / 2 + (k * Math.PI) / CURVE_STEPS;
+    const apparent = Math.atan(Math.tan(dip) * Math.cos(trend - dipDir));
+    const r = Math.SQRT2 * Math.sin((Math.PI / 2 - apparent) / 2);
+    return { x: r * Math.sin(trend), y: r * Math.cos(trend) };
+  });
+
 // Poles: the normal of a plane plunges 90° − dip toward dip direction + 180°
 const poleRows = rows.map((d) => {
   const dip = (d[DIP] as number) * RAD;
@@ -83,6 +93,8 @@ const poleRows = rows.map((d) => {
   const r = Math.SQRT2 * Math.sin(dip / 2);
   return {
     feature: d[FEATURE] as string,
+    strike: d[STRIKE] as number,
+    dipDeg: d[DIP] as number,
     x: r * Math.sin(trend),
     y: r * Math.cos(trend),
     vec: [Math.cos(plunge) * Math.cos(trend), Math.cos(plunge) * Math.sin(trend), Math.sin(plunge)],
@@ -94,12 +106,7 @@ const poleRows = rows.map((d) => {
 const planeArcs = rows.map((d) => {
   const dip = (d[DIP] as number) * RAD;
   const dipDir = (d[DIP_DIRECTION] as number) * RAD;
-  const pts = Array.from({ length: CURVE_STEPS + 1 }, (_, k) => {
-    const trend = dipDir - Math.PI / 2 + (k * Math.PI) / CURVE_STEPS;
-    const apparent = Math.atan(Math.tan(dip) * Math.cos(trend - dipDir));
-    const r = Math.SQRT2 * Math.sin((Math.PI / 2 - apparent) / 2);
-    return { x: r * Math.sin(trend), y: r * Math.cos(trend) };
-  });
+  const pts = greatCircle(dip, dipDir);
   return { color: t.palette[features.indexOf(d[FEATURE] as string)], pts };
 });
 
@@ -118,12 +125,7 @@ const meanPlanes = features.map((feature, i) => {
   const plunge = Math.asin((down * sum[2]) / len);
   const dip = Math.PI / 2 - plunge;
   const dipDir = Math.atan2(down * sum[1], down * sum[0]) + Math.PI;
-  const pts = Array.from({ length: CURVE_STEPS + 1 }, (_, k) => {
-    const trend = dipDir - Math.PI / 2 + (k * Math.PI) / CURVE_STEPS;
-    const apparent = Math.atan(Math.tan(dip) * Math.cos(trend - dipDir));
-    const r = Math.SQRT2 * Math.sin((Math.PI / 2 - apparent) / 2);
-    return { x: r * Math.sin(trend), y: r * Math.cos(trend) };
-  });
+  const pts = greatCircle(dip, dipDir);
   return { feature, color: t.palette[i], pts };
 });
 
@@ -131,14 +133,7 @@ const meanPlanes = features.map((feature, i) => {
 const netCurves: { x: number; y: number }[][] = [];
 for (let deg = NET_STEP_DEG; deg < 90; deg += NET_STEP_DEG) {
   for (const dipDir of [90 * RAD, 270 * RAD]) {
-    netCurves.push(
-      Array.from({ length: CURVE_STEPS + 1 }, (_, k) => {
-        const trend = dipDir - Math.PI / 2 + (k * Math.PI) / CURVE_STEPS;
-        const apparent = Math.atan(Math.tan(deg * RAD) * Math.cos(trend - dipDir));
-        const r = Math.SQRT2 * Math.sin((Math.PI / 2 - apparent) / 2);
-        return { x: r * Math.sin(trend), y: r * Math.cos(trend) };
-      }),
-    );
+    netCurves.push(greatCircle(deg * RAD, dipDir));
   }
 }
 for (let deg = NET_STEP_DEG; deg < 180; deg += NET_STEP_DEG) {
@@ -223,6 +218,11 @@ const scatterSeries = features.map((feature, i) => ({
   color: t.palette[i],
   markerSize: 5,
   data: poleRows.filter((p) => p.feature === feature).map((p, k) => ({ x: p.x, y: p.y, id: `${i}-${k}` })),
+  // Hover reads the plane's orientation, not the drawing coordinates
+  valueFormatter: (_: unknown, ctx: { dataIndex: number }) => {
+    const p = poleRows.filter((q) => q.feature === feature)[ctx.dataIndex];
+    return `strike ${Math.round(p.strike)}${azUnit}, dip ${Math.round(p.dipDeg)}${azUnit}`;
+  },
 }));
 
 const TITLE = "stereonet-equal-area · javascript · muix · anyplot.ai";
