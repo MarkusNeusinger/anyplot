@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: scatter-3d
 created: '2025-12-26T10:30:26Z'
-updated: '2026-12-26T11:06:46Z'
+updated: '2026-12-26T11:14:27Z'
 generated_by: claude-sonnet
-workflow_run: 51937577999
+workflow_run: 51938977572
 issue: 1945
 language_version: 3.14.11
 library_version: 3.11.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Rock-salt lattice with the real 2.82 Å Na–Cl spacing: a structure that uses all
@@ -24,17 +24,13 @@ review:
   - 'Theme tokens threaded through title, labels, ticks, axis lines, panes and legend:
     both renders fully legible'
   weaknesses:
-  - 'VQ-02 (both): the z tick labels 0.0, 5.7 and 11.3 sit flush against the corner
-    ions at the right edge of the box, the ''1'' of 11.3 touching the marker → leave
-    a visible gap of a few px between each label and its ion (+2 to +4 px). Likely
-    cause: ax.tick_params(pad=0) applied to the z axis.'
   - 'Suggestion: drop the unused legend arguments (title=None, title_fontsize=10)
     and the legend.get_title() color step, which affect neither render.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: title 'Rock Salt Lattice · scatter-3d · python · matplotlib · anyplot.ai' in dark ink; axis titles x (Å), y (Å), z (Å) in dark ink; tick labels 0.0 / 5.7 / 11.3 in soft grey; strong dark axis lines on the three visible edges, faint panes and a faint grid on the lattice planes; framed legend top left. All readable; z tick labels sit flush against the corner ions.
-      Data: 125 opaque ions on a 5x5x5 cube, chloride #009E73 (corners) and sodium #C475FD alternating along every row, page-colored edges, thin grey drop lines to the floor; orthographic view from 23° above and 20° beside the front, no ion hidden.
+      Chrome: title 'Rock Salt Lattice · scatter-3d · python · matplotlib · anyplot.ai' in dark ink; axis titles x (Å), y (Å), z (Å) in dark ink; tick labels 0.0 / 5.7 / 11.3 in soft grey, the z ticks now with a clear gap to the corner ions and the z title set further out (about 19 px from the right edge, fully visible); strong dark axis lines on the three visible edges, faint panes and a faint grid on the lattice planes; framed legend top left. All readable.
+      Data: 125 opaque ions on a 5x5x5 cube, chloride #009E73 (corners) and sodium #C475FD alternating along every row, page-colored edges, thin grey drop lines to the floor; orthographic view from 23° above, no ion hidden.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -44,7 +40,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,11 +52,11 @@ review:
           all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The z tick labels 0.0, 5.7 and 11.3 sit flush against the corner
-          ions at the right edge of the box (defect line)
+        passed: true
+        comment: No text collides with text or data; the z tick labels now stand a
+          clear gap from the corner ions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -103,24 +99,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Deliberate hierarchy: strong ink axis lines on the three visible
-          edges, soft panes and a faint grid, legend with a quiet frame; above the
-          baseline'
+        passed: true
+        comment: 'Deliberate hierarchy beyond the baseline: strong ink axis lines
+          on the three visible edges against soft panes, a faint grid and a quiet
+          legend frame'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: Ticks placed on lattice planes (0, 2 and 4 spacings) so the grid
           lines run through the ion rows; drop lines drawn beneath the markers
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: The alternating Cl/Na pattern along every row reads at once as the
-          rock-salt structure; chloride at the corners anchors the eye
+        passed: true
+        comment: The orthographic, oblique view lines the rows up so the Cl/Na alternation
+          reads at once as the rock-salt structure
     spec_compliance:
       score: 15
       max: 15
@@ -220,21 +216,21 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: 'Idiomatic mplot3d: projection=''3d'', set_proj_type(''ortho''),
           set_box_aspect with zoom, view_init, depthshade=False'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: 'Line3DCollection via add_collection3d for the drop lines, orthographic
           projection and an equal box aspect: mplot3d-specific tools beyond the mandated
           baseline'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
-  rendered_at: '2026-12-26T11:02:39Z'
+  rendered_at: '2026-12-26T11:10:53Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -244,6 +240,7 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - edge-highlighting

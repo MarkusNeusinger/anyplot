@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-3d: 3D Scatter Plot
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 87/100 | Updated: 2026-12-26
+Quality: 88/100 | Updated: 2026-12-26
 """
 
 import os
@@ -71,13 +71,14 @@ for i, (ion, rows) in enumerate(df.groupby(ION, sort=False)):
 
 ax.set_xlabel(X, fontsize=11, labelpad=8, color=INK)
 ax.set_ylabel(Y, fontsize=11, labelpad=14, color=INK)
-ax.set_zlabel(Z, fontsize=11, labelpad=0, color=INK)
+ax.set_zlabel(Z, fontsize=11, labelpad=10, color=INK)
 ax.set_xticks(np.linspace(0, limit, 3))
 ax.set_yticks(np.linspace(0, limit, 3))
 ax.set_zticks(np.linspace(0, limit, 3))
 ax.tick_params(labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT, pad=0)
 ax.tick_params(axis="x", pad=1)
 ax.tick_params(axis="y", pad=9)
+ax.tick_params(axis="z", pad=5)
 for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
     axis.set_major_formatter("{x:.1f}")
 
