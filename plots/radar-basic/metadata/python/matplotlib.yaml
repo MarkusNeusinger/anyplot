@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: radar-basic
 created: '2025-12-23T18:12:15Z'
-updated: '2026-12-26T11:46:27Z'
+updated: '2026-12-26T11:53:22Z'
 generated_by: claude-sonnet
-workflow_run: 51942189337
+workflow_run: 51943276648
 issue: 744
 language_version: 3.14.11
 library_version: 3.11.2
@@ -12,24 +12,20 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Idiomatic matplotlib polar setup: set_theta_offset/set_theta_direction start
     the spokes at 12 o''clock and run them clockwise in table order'
   - Ring step derived from the data so the 10 ring is the last circle, with every
-    ring value drawn above the fills in the gap between Melting and Cocoa, clear of
-    both outlines
+    ring value drawn above the fills in the gap between Melting and Cocoa, the outer
+    value set just inside its circle
   - Subtitle names the measure and scale (mean panel intensity from 0 to 10) under
     a compact mandated title, in a clear two-level hierarchy
   - Imprint positions 1 and 2 with identical data colors in both themes and all chrome
     threaded through theme tokens; page-edged markers keep crossing outlines legible
   - Flat script with a df Data block and column constants that adapts to other tables
   weaknesses:
-  - 'VQ-02 (both): the ''10'' ring value is centred on the outer ring, so the darker
-    outer circle (INK_SOFT, 0.8 lw) runs through both digits → place the value just
-    inside or outside the circle, clear of the line by a few px. Likely cause: ax.text
-    at radius t with va=''center'' for every tick, including grid_max.'
   - 'Suggestion: matplotlib.ticker.MaxNLocator(nbins=5, steps=[1, 2, 2.5, 5, 10]).tick_values(0,
     vmax) gives the same ring step as the hand-written rule in lines 45-49.'
   - 'Suggestion: ax.set_rlabel_position(LABEL_ANGLE) has no visible effect once the
@@ -37,7 +33,7 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: title 'radar-basic · python · matplotlib · anyplot.ai' in dark ink at the top, subtitle 'Taste of two dark chocolates, mean panel intensity from 0 to 10' in soft ink below; seven attribute names (Cocoa, Bitter, Astringent, Sour, Sweet, Vanilla, Melting) clockwise from the top, outside the outer ring; ring values 2, 4, 6, 8, 10 in soft ink between Melting and Cocoa (the '10' is crossed by the darker outer circle); faint rings and spokes; framed legend at the bottom. All text readable.
+      Chrome: title 'radar-basic · python · matplotlib · anyplot.ai' in dark ink at the top, subtitle 'Taste of two dark chocolates, mean panel intensity from 0 to 10' in soft ink below; seven attribute names (Cocoa, Bitter, Astringent, Sour, Sweet, Vanilla, Melting) clockwise from the top, outside the outer ring; ring values 2, 4, 6, 8 on their rings and 10 just inside the darker outer circle, between Melting and Cocoa, clear of both outlines; faint rings and spokes; framed legend at the bottom. All text readable.
       Data: 55% cocoa polygon in #009E73 and 85% cocoa in #C475FD, 0.25-alpha fills, 3 px outlines, page-edged circular markers; overlap blends to blue-gray, both outlines followable all the way round.
       Legibility verdict: PASS
 
@@ -48,7 +44,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,12 +57,11 @@ review:
           themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The '10' ring value is centred on the outer ring, so the darker outer
-          circle runs through its digits (defect line); all other text is clear of
-          text and outlines
+        comment: 'All text clear: the ''10'' ring value now sits just inside the outer
+          circle, clear of the line; no collisions'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -85,8 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; the radar, title block and legend fill it
-          with balanced margins, nothing cut off
+        comment: Square 2400x2400 canvas; radar, title block and legend fill it with
+          balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,17 +104,17 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Two-level heading: 14 pt ink title over an 11 pt INK_SOFT subtitle
-          carrying the scale, a typographic hierarchy decided beyond the baseline'
+          carrying the scale, a hierarchy decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Ring values set in the gap between Melting and Cocoa where both outlines
-          clear them and drawn above the fills; page-coloured marker edges keep the
-          corners crisp where outlines meet
+          clear them, drawn above the fills; page-coloured marker edges keep corners
+          crisp where outlines meet
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -144,23 +139,22 @@ review:
         max: 4
         passed: true
         comment: 'Spokes clockwise from the top in table order, center at 0, rings
-          every 2 with the 10 ring as the last circle, each labelled; names outside
-          the last ring; scale named in the subtitle; legend; light fills: all Notes
-          and C1-C5 met'
+          every 2 each labelled, names outside the last ring, scale named in the subtitle,
+          legend, light fills: all Notes and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Corners sit on the spokes at their values, scale 0-10 starts at the
-          center, readable 2-step ring values
+        comment: Corners sit on the spokes at their values; 0-10 scale from the center;
+          readable 2-step ring values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'radar-basic · python · matplotlib · anyplot.ai' in the mandated
-          format; legend entries '55% cocoa' / '85% cocoa' match the series
+        comment: Title in the mandated format; legend entries '55% cocoa' / '85% cocoa'
+          match the series
     data_quality:
       score: 15
       max: 15
@@ -170,23 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '7 axes, 2 series that diverge strongly and cross on several spokes:
-          every aspect of the type shown'
+        comment: 7 axes, 2 series that diverge strongly and cross on several spokes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: 'Sensory profile of two invented dark chocolates from a tasting panel:
-          plausible, neutral, products rather than persons'
+          plausible, neutral, products not persons'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Mean intensities 0.9-8.2 on a 0-10 scale; checked the seven value
-          pairs of the change request against the code and the corners (e.g. Cocoa
-          5.0/8.2, Sweet 6.4/1.7); no Check values in the spec
+        comment: Mean intensities 0.9-8.2 on a 0-10 scale; checked corners against
+          the code (Cocoa 5.0/8.2, Sweet 6.4/1.7, Vanilla 4.3/0.9); no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -214,8 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the four-line ring-step rule is a closed
-          form (suggestion, not a deduction)
+        comment: Appropriate complexity; the four-line ring-step rule is a short closed
+          form (suggestion only)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,7 +223,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Idiomatic polar Axes: subplot_kw polar, set_theta_offset/set_theta_direction
           for a clockwise 12 o''clock start, ax.fill + ax.plot with label feeding
           ax.legend, polar spine styling'
@@ -244,15 +237,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
-  rendered_at: '2026-12-26T11:41:51Z'
+  rendered_at: '2026-12-26T11:50:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - manual-ticks
+  - annotations
   patterns:
+  - explicit-figure
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
-  - publication-ready
+  - edge-highlighting
