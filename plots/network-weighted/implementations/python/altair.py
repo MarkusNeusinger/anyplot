@@ -1,7 +1,7 @@
 """anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 88/100 | Updated: 2026-12-26
+Quality: pending | Updated: 2026-12-26
 """
 
 import os
