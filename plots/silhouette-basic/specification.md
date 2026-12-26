@@ -17,7 +17,7 @@ A silhouette plot visualizes the quality of clustering results by showing the si
 - `cluster_labels` (integer) - cluster assignment for each sample (0 to k-1)
 - `silhouette_values` (numeric) - silhouette coefficient per sample (-1 to 1)
 - Size: 50-500 samples with 2-10 clusters for readable visualization
-- Example: clustering iris dataset into 3 species groups
+- Example: k-means with k = 3 on the four iris measurements; the three clusters carry numbers, because they don't match the three species exactly
 
 ## Notes
 
@@ -25,7 +25,7 @@ A silhouette plot visualizes the quality of clustering results by showing the si
 - Group samples by cluster with distinct colors per cluster
 - Include vertical line at average silhouette score for reference
 - Annotate each cluster section with its average silhouette score
-- Use sklearn.metrics.silhouette_samples for computing individual scores
+- Compute the scores from the points and their labels, never from a random generator: with a the mean distance to the own cluster's other samples and b the smallest mean distance to another cluster, s = (b − a) / max(a, b); in Python, sklearn.metrics.silhouette_samples does this
 - Clusters with consistently high scores (close to 1) indicate well-separated groups
 
 ## What a good version looks like

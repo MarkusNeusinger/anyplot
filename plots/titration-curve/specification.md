@@ -15,14 +15,14 @@ A titration curve plotting pH against volume of titrant added, producing the cha
 
 - `volume_ml` (numeric) — volume of titrant added in mL, ranging from 0 to beyond the equivalence point
 - `ph` (numeric) — measured pH value at each volume increment
-- Size: 50-200 data points for a smooth curve
+- Size: 50-200 data points for a smooth curve, ideally denser near the equivalence volume and with one point exactly on it, so that the jump stays near-vertical
 - Example: Strong acid/strong base titration (e.g., 25 mL of 0.1 M HCl titrated with 0.1 M NaOH)
 
 ## Notes
 
 - Mark the equivalence point with a vertical dashed line and text annotation showing the volume and pH
-- Include an optional derivative curve (dpH/dV) as a secondary y-axis overlay to precisely locate the equivalence point as the maximum of the derivative
-- For a weak acid or base titration, shade the buffer region (typically the area around pH = pKa ± 1) with a semi-transparent fill; a strong acid/strong base titration has none, so leave it unshaded or shade only a region labeled for what it is, never called a buffer
+- Include an optional derivative curve (dpH/dV) as a secondary y-axis overlay to precisely locate the equivalence point as the maximum of the derivative; the height of that peak depends on the volume step, so it is no property of the titration, and an axis that cuts it off says so in its title
+- For a weak acid or base titration, shade the buffer region (typically pH = pKa ± 1) with a semi-transparent fill; a strong acid/strong base titration has none: leave it unshaded, or shade an upright stretch whose label is true (excess acid, or a steep zone of about ±1 mL), never called a buffer
 - Use realistic titration data for a strong acid/strong base system (e.g., HCl + NaOH) where the equivalence point occurs at pH 7
 - Label axes clearly: "Volume of NaOH added (mL)" on x-axis and "pH" on y-axis
 - The y-axis should span pH 0-14 to show the full pH scale

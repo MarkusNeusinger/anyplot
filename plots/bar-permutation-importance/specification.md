@@ -7,13 +7,13 @@ A horizontal bar chart displaying permutation feature importance from machine le
 ## Applications
 
 - Comparing feature importance across different model types (e.g., comparing a random forest vs neural network on the same dataset)
-- Identifying features that may be redundant or have spurious correlations by examining importance variability
+- Finding features the model hardly uses (a mean near zero, or an error bar that crosses zero), knowing that two strongly correlated features can both look unimportant because one stands in for the other
 - Model validation by verifying that domain-expected important features rank highly in permutation importance
 
 ## Data
 
 - `feature` (categorical) - Names of the model features displayed on the y-axis
-- `importance_mean` (numeric) - Mean decrease in model score across permutation repetitions
+- `importance_mean` (numeric) - Mean decrease in model score across permutation repetitions; the axis title can name the score, for example accuracy or R²
 - `importance_std` (numeric) - Standard deviation of the score decrease, displayed as error bars
 - Size: 10-30 features recommended for readability
 - Example: Output from sklearn.inspection.permutation_importance with n_repeats=10

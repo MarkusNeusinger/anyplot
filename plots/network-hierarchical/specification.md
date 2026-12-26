@@ -25,7 +25,7 @@ A hierarchical network graph organizes nodes in distinct levels from root to lea
 - Use tree or hierarchical layout algorithms (e.g., NetworkX's graphviz_layout with 'dot')
 - Root nodes should be positioned at the top (or left for horizontal layouts)
 - Edges should be straight or curved lines without arrows unless direction needs emphasis
-- Consider edge bundling for trees with many nodes to reduce visual clutter
+- For trees with many nodes, consider elbow connectors that share one line per parent to reduce visual clutter
 - Node spacing should be proportional to prevent overlap at crowded levels
 
 ## What a good version looks like

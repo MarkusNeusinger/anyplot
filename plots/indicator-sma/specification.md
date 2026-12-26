@@ -28,6 +28,7 @@ A Simple Moving Average (SMA) chart displays price or value data with one or mor
 - Include a legend showing the period for each SMA (e.g., "SMA 20", "SMA 50", "SMA 200")
 - Longer SMAs will have more initial null values due to the calculation window
 - Standard periods are 20/50/200 for daily data, but other combinations like 10/20/50 are also common
+- Marking crossings is optional; only SMA 50 crossing SMA 200 is a golden cross (upward) or a death cross (downward), so a mark at a crossing of another pair names its periods, for example "SMA 20 crosses above SMA 50"
 - Grid lines on the y-axis improve price level readability
 
 ## What a good version looks like
