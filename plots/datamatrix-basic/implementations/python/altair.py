@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 datamatrix-basic: Basic Data Matrix 2D Barcode
-Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-26
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-26
 """
 
 import os
