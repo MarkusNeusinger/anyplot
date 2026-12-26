@@ -22,13 +22,13 @@ A 3D surface plot visualizes a function of two variables as a continuous surface
 
 - Use a smooth colormap to show height variation
 - Include axis labels for x, y, and z dimensions
-- A terrain is not mirrored: seen from above, north lies a quarter turn counterclockwise from east
+- If the surface is a terrain, don't mirror it: seen from above, north (usually y) is a quarter turn counterclockwise from east (usually x)
 - Consider adding a colorbar to show the value scale
 - For interactive libraries, enable rotation to explore the surface from different angles
 
 ## What a good version looks like
 
-- A good version shows: one continuous surface of filled cells over the grid of x and y whose height at each grid point is its z value, without holes, tears or gaps between facets, near slopes hiding far ones, read against a z axis with ticks.
+- A good version shows: one continuous, filled surface over the grid of x and y whose height at each grid point is its z value, without holes, tears or gaps between facets, and with near slopes hiding far ones, read against a z axis with ticks.
 - A good version shows: color following height through a smooth colormap, as the Notes ask, so color and height tell the same story, with the color bar, if drawn as the Notes suggest, naming the quantity.
 - A good version shows: all three axes drawn and labeled, as the Notes ask, with ticks that are values of x, y and z rather than positions in the projected picture, from an oblique view that shows peaks and valleys together rather than looking straight down on the surface or at it edge-on.
 - A good version shows: a grid fine enough that the surface reads as smooth rather than faceted, with mesh lines or shading, if drawn, light enough to show the curvature without hiding the color.
