@@ -165,7 +165,7 @@ export default function Chart() {
           grid={{ horizontal: true }}
           margin={{ top: 24, right: PLOT_MARGIN.right, bottom: 4, left: 0 }}
           series={[{ id: "intersection-size", data: intersections.map((d) => d.size), label: COUNT_LABEL, color: t.palette[0] }]}
-          xAxis={[{ id: "columns", scaleType: "band", data: columnIds, disableTicks: true, height: 4, tickLabelStyle: { display: "none" } }]}
+          xAxis={[{ id: "columns", scaleType: "band", data: columnIds, disableTicks: true, height: 4, tickLabelStyle: { display: "none" }, colorMap: { type: "ordinal", values: columnIds, colors: intersections.map((d) => degreeColor.get(d.members.length)) } }]}
           yAxis={[
             {
               id: "count",
