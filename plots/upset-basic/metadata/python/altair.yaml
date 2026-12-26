@@ -13,7 +13,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/upset-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/altair/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
   - Every intersection bar aligns with its matrix column and every set bar with its
@@ -30,19 +30,18 @@ review:
   - 'Suggestion: the set-size bars at opacity 0.85 read as a slightly different green
     than the intersection bars; full opacity would tie the two bar panels together.'
   - 'Suggestion: in the light render the degree 4 and 5 steps (navy and deep purple)
-    are close; checking their separation would make the darkest steps easier to tell
-    apart.'
+    are close; a wider ramp spacing would make the darkest steps easier to tell apart.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: left-anchored bold title "upset-basic · python · altair · anyplot.ai" in near-black; y-axis "Intersection Size (genes)" 0-200 with subtle grid; "Set Size (genes)" 400-0 reversed axis under the set bars; set names RNA-seq, ATAC-seq, ChIP-seq, Proteomics, Methylation in soft ink between the set bars and the matrix; framed Degree legend top right. All readable.
-      Data: 18 intersection bars in #009E73 sorted descending (220 ... 5) with bold count labels; dot matrix of 5 rows x 18 columns, member dots colored by degree (1 green #009E73, 2 teal, 3 blue, 4 navy, 5 deep purple), dark-grey connecting lines, light-grey muted non-member dots; green set-size bars growing leftward from zero (RNA-seq ~405 largest, Methylation smallest).
+      Chrome: left-anchored bold title "upset-basic · python · altair · anyplot.ai" in near-black; y-axis "Intersection Size (genes)" 0-200 with subtle grid; reversed "Set Size (genes)" axis 400-0 under the set bars; set names RNA-seq, ATAC-seq, ChIP-seq, Proteomics, Methylation in soft ink between the set bars and the matrix; framed Degree legend 1-5 top right. All readable.
+      Data: 18 intersection bars sorted descending (220 ... 5) with bold grey count labels, all in #009E73; 5x18 dot matrix with member dots colored by degree (1 #009E73 green, 2 teal, 3 blue, 4 navy, 5 deep purple), with dark-grey connectors and light-grey muted non-member dots; #009E73 set-size bars (0.85 opacity) growing leftward from zero.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and labels in light ink, grid subtle, legend framed on elevated #242420; no dark-on-dark text.
-      Data: same bars in #009E73 and same layout; degree steps take the dark stops of the marks ramp (1 olive, 2 green, 3 light teal, 4 pale blue, 5 lavender), as ordered-category steps should; connectors light grey, muted dots dark grey but visible.
+      Chrome: title, axis titles, ticks and set names in light ink; grid subtle; legend framed on elevated #242420; no dark-on-dark text.
+      Data: same layout; Degree steps take the dark stops of the marks ramp (1 olive, 2 green, 3 light teal, 4 pale blue, 5 lavender) for the dots, while the bars stay #009E73, as ordered-category steps should; connectors light grey, muted dots dark grey but visible; set bars #009E73.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,35 +53,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (title 18, axis titles 12, ticks/labels 11, count
-          labels 10 bold); all text readable in both themes
+        comment: Explicit sizes (title 18, axis titles 12, ticks and set names 11,
+          count labels 10 bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; count labels sit clear above bars; set names
-          sit between the set bars and the matrix
+        comment: 'No collisions: count labels clear above the bars, set names between
+          the set bars and the matrix'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, filled dots (190) and 3.5 px connectors clearly visible; muted
+        comment: Bars, filled dots and 3.5 px connectors clearly visible; muted non-member
           dots present but recessive in both themes; legend symbols match the dots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Degree steps of one ramp vary in lightness; membership also carried
-          by fill vs muted and connecting lines, no red-green signal
+        comment: Degree steps of one ramp differ in lightness in both themes; membership
+          also carried by filled vs muted dots and connectors; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; compound chart fills the canvas with balanced margins,
+        comment: 3200x1800; the compound chart uses the canvas with balanced margins,
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -95,8 +94,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bars in #009E73; Degree as ordered categories in steps of the imprint_seq
-          marks ramp with the theme''s stops; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Bars and set bars in #009E73; Degree as ordered categories in steps
+          of the imprint_seq marks ramp with the theme''s stops; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -113,9 +113,9 @@ review:
         score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: tuned axis extents and a spacer align every intersection
-          bar with its matrix column and every set bar with its row; reversed set-size
-          axis growing toward the names'
+        comment: 'Beyond baseline: tuned axis extents and a spacer align every bar
+          with its matrix column or row; reversed set-size axis growing toward the
+          names'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -139,16 +139,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Set-size bars left, intersection bars top, dot matrix, connecting
-          lines, muted non-members, size-descending order: all Notes and ''A good
-          version shows'' bullets met'
+        comment: 'Set bars left, intersection bars top, dot matrix, connectors, muted
+          non-members, size-descending order: all Notes and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from zero, columns/rows aligned; set sizes computed from the
-          data (RNA-seq 405, ATAC-seq 368 read off the axis)
+        comment: Bars from zero, columns and rows aligned; counts computed from the
+          element table
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,15 +171,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Genes across five omics assays (RNA-seq, ATAC-seq, ChIP-seq, Proteomics,
-          Methylation): plausible and neutral'
+        comment: 'Genes across five omics assays: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '1,288 genes, intersections 5-220: sensible; spec has no ''Check
-          values:''; checked set sizes against the axis'
+        comment: 1,288 genes, intersections 5-220; no 'Check values:' in the spec;
+          checked RNA-seq ~405 on the set axis against the data
     code_quality:
       score: 10
       max: 10
@@ -190,13 +188,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; one short imprint_seq helper above its use
+        comment: Top to bottom; one short imprint_seq helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data, no randomness
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -208,7 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,7 +214,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html; fit-to-canvas block applied
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -228,15 +226,20 @@ review:
           transform_filter for member/non-member dots, mark_rule with y2 for connectors
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Vega-Lite expression filters, X2 datum baseline for reversed set
           bars, per-mark tooltips in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
   rendered_at: '2026-12-05T20:19:55Z'
+  last_kept:
+    pr: 24479
+    code: no_defect_improvement
+    note: '#24479 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
