@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swarm-basic: Basic Swarm Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-12-02
@@ -16,13 +16,15 @@ from lets_plot import (
     element_rect,
     element_text,
     geom_crossbar,
-    geom_sina,
+    geom_point,
     ggplot,
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_color_manual,
     scale_fill_manual,
+    scale_x_continuous,
     theme,
     theme_minimal,
 )
@@ -58,17 +60,50 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
+departments = list(df[DEPARTMENT].unique())
+position = {name: i for i, name in enumerate(departments)}
 means = df.groupby(DEPARTMENT, sort=False)[SCORE].mean().reset_index()
+means["x"] = means[DEPARTMENT].map(position)
+
+# Swarm layout: every point keeps its score; only its sideways offset is computed.
+# Distances are measured in canvas units (x: 1 per category slot, y: score points).
+SLOT_PER_SCORE = 0.012  # one score point as a share of one category slot, on the 3200 x 1800 canvas
+POINT_GAP = 0.030  # minimum center distance between two points, in category slots
+df["x"] = 0.0
+for name, group in df.groupby(DEPARTMENT, sort=False):
+    placed = []  # (offset, score) of points already laid out, in score order
+    for idx in group[SCORE].sort_values().index:
+        score = df.loc[idx, SCORE]
+        candidates = [0.0] + [sign * k * POINT_GAP / 4 for k in range(1, 80) for sign in (1, -1)]
+        for offset in candidates:
+            if all(
+                np.hypot(offset - o, (score - s) * SLOT_PER_SCORE) >= POINT_GAP
+                for o, s in placed
+                if abs(score - s) * SLOT_PER_SCORE < POINT_GAP
+            ):
+                break
+        placed.append((offset, score))
+        df.loc[idx, "x"] = position[name] + offset
+
+# Hover shows only department and score
+df["hover"] = [f"{name}: {value:.1f}" for name, value in df[[DEPARTMENT, SCORE]].itertuples(index=False)]
+hover = layer_tooltips().line("@hover")
+
+# Grid at 15 % ink
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 title = "swarm-basic · python · letsplot · anyplot.ai"
 
 # Plot
 plot = (
-    ggplot(df, aes(x=DEPARTMENT, y=SCORE))
-    + geom_sina(aes(color=DEPARTMENT, fill=DEPARTMENT), size=4, alpha=0.7, seed=42, scale="width")
-    + geom_crossbar(aes(x=DEPARTMENT, y=SCORE, ymin=SCORE, ymax=SCORE), data=means, width=0.5, size=0.6, color=INK)
+    ggplot(df, aes(x="x", y=SCORE))
+    + geom_point(aes(color=DEPARTMENT, fill=DEPARTMENT), size=4, alpha=0.7, tooltips=hover)
+    + geom_crossbar(
+        aes(x="x", y=SCORE, ymin=SCORE, ymax=SCORE), data=means, width=0.5, size=0.25, color=INK, tooltips="none"
+    )
     + scale_color_manual(values=IMPRINT_PALETTE)
     + scale_fill_manual(values=IMPRINT_PALETTE)
+    + scale_x_continuous(breaks=list(position.values()), labels=departments, name=DEPARTMENT)
     + labs(title=title)
     + theme_minimal()
     + theme(
@@ -80,10 +115,11 @@ plot = (
         axis_title=element_text(size=12, color=INK),
         axis_text=element_text(size=10, color=INK_SOFT),
         axis_line=element_line(color=INK_SOFT),
+        axis_tooltip=element_blank(),
         legend_position="none",
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
-        panel_grid_major_y=element_line(color=INK_SOFT, size=0.3),
+        panel_grid_major_y=element_line(color=GRID, size=0.3),
     )
     + ggsize(800, 450)
 )
