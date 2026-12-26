@@ -137,6 +137,20 @@ chart.setOption({
     textStyle: { color: t.inkSoft, fontSize: 16 },
     inRange: { color: rampColors },
   },
+  graphic: [
+    {
+      type: "text",
+      left: "center",
+      top: H - 50,
+      silent: true,
+      style: {
+        text: "Ribbon width: calls per second (thousands), in the color of the calling module",
+        fill: t.inkSoft,
+        fontSize: 16,
+        textAlign: "center",
+      },
+    },
+  ],
   series: [
     {
       type: "chord",
