@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 barcode-ean13: EAN-13 Barcode
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-26
@@ -24,6 +24,9 @@ from plotnine import (
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
+# The symbol is always dark on a light tile, so a barcode reader returns the number in both themes
+TILE_BG = "#FAF8F1"
+BAR_INK = "#1A1A17"
 
 # EAN-13 encoding patterns
 L_CODES = {
@@ -108,7 +111,8 @@ binary += "101"
 
 # Plot
 # Build bar rectangles (guards reach down to the digit baseline, data bars stop above the digit row)
-quiet_zone = 9
+quiet_zone = 11  # left quiet zone in modules (at least 11)
+quiet_right = 9  # right quiet zone in modules (at least 7)
 DIGIT_Y = 0
 DIGIT_BASE = -5
 bars = []
@@ -124,7 +128,7 @@ for i, bit in enumerate(binary):
     x_pos += 1
 
 df_bars = pd.DataFrame(bars)
-total_width = quiet_zone * 2 + len(binary)
+total_width = quiet_zone + quiet_right + len(binary)
 
 # Digit label positions
 digit_labels = [{X: quiet_zone - 4, Y: DIGIT_Y, LABEL: first_digit}]
@@ -136,13 +140,15 @@ for i, digit in enumerate(right_digits):
     digit_labels.append({X: right_start + i * 7 + 3.5, Y: DIGIT_Y, LABEL: digit})
 
 df_labels = pd.DataFrame(digit_labels)
+df_tile = pd.DataFrame([{XMIN: 0, XMAX: total_width, YMIN: -9, YMAX: 74}])
 
 plot = (
     ggplot()
-    + geom_rect(df_bars, aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX), fill=INK, color="none")
-    + geom_text(df_labels, aes(x=X, y=Y, label=LABEL), size=14, color=INK, family="monospace", fontweight="bold")
+    + geom_rect(df_tile, aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX), fill=TILE_BG, color="none")
+    + geom_rect(df_bars, aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX), fill=BAR_INK, color="none")
+    + geom_text(df_labels, aes(x=X, y=Y, label=LABEL), size=14, color=BAR_INK, family="monospace", fontweight="bold")
     + labs(title="barcode-ean13 · python · plotnine · anyplot.ai")
-    + coord_cartesian(xlim=(-2, total_width + 2), ylim=(-10, 74))
+    + coord_cartesian(xlim=(-4, total_width + 4), ylim=(-13, 78))
     + theme_void()
     + theme(
         figure_size=(8, 4.5),
