@@ -1,7 +1,7 @@
 """ anyplot.ai
 treemap-basic: Basic Treemap
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-02
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-26
 """
 
 import os
@@ -18,6 +18,7 @@ from lets_plot import (
     ggplot,
     ggsize,
     labs,
+    layer_tooltips,
     scale_alpha_identity,
     scale_color_identity,
     scale_fill_manual,
@@ -144,6 +145,8 @@ for i, (dept, (x, y, w, h)) in enumerate(zip(departments.index, dept_rects, stri
                 # shading intensity by nesting depth: the largest cost center keeps the full color, the rest get lighter
                 "tint": min(0.2 * rank, 0.4),
                 CATEGORY: dept,
+                SUBCATEGORY: member[SUBCATEGORY],
+                "share": f"{pct:.0f}% of total",
                 "label_color": best_label_color(tint(IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], min(0.2 * rank, 0.4))),
             }
         )
@@ -155,7 +158,11 @@ rect_df[CATEGORY] = pd.Categorical(rect_df[CATEGORY], categories=departments.ind
 plot = (
     ggplot()
     + geom_rect(
-        aes(xmin="xmin", ymin="ymin", xmax="xmax", ymax="ymax", fill=CATEGORY), data=rect_df, color=INK_SOFT, size=0.5
+        aes(xmin="xmin", ymin="ymin", xmax="xmax", ymax="ymax", fill=CATEGORY),
+        data=rect_df,
+        color=INK_SOFT,
+        size=0.5,
+        tooltips=layer_tooltips().line(f"@{{{CATEGORY}}}").line(f"@{{{SUBCATEGORY}}}").line("@share"),
     )
     + geom_rect(
         aes(xmin="xmin", ymin="ymin", xmax="xmax", ymax="ymax", alpha="tint"),
@@ -164,6 +171,7 @@ plot = (
         color="rgba(0,0,0,0)",
         size=0,
         show_legend=False,
+        tooltips="none",
     )
     + geom_rect(
         aes(xmin="xmin", ymin="ymin", xmax="xmax", ymax="ymax"),
@@ -171,6 +179,7 @@ plot = (
         fill="rgba(0,0,0,0)",
         color=INK,
         size=1.6,
+        tooltips="none",
     )
     + geom_text(
         aes(x="label_x", y="label_y", label="label", color="label_color"), data=rect_df, size=7, fontface="bold"
@@ -189,6 +198,7 @@ plot = (
         legend_position="right",
         axis_title=element_blank(),
         axis_text=element_blank(),
+        axis_tooltip=element_blank(),
     )
     + ggsize(800, 450)
 )
