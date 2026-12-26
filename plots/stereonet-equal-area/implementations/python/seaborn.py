@@ -1,7 +1,7 @@
 """ anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-01
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2026-12-26
 """
 
 import os
@@ -71,9 +71,6 @@ pole_trend_rad = np.radians((df[DIP_DIRECTION] + 180) % 360)
 pole_r = np.sqrt(2) * np.sin(np.radians(df[DIP]) / 2)
 df["pole_x"] = pole_r * np.sin(pole_trend_rad)
 df["pole_y"] = pole_r * np.cos(pole_trend_rad)
-
-# Scale marker size by dip angle for visual hierarchy (steeper dips = larger markers)
-df["marker_size"] = 80 + (df[DIP] / 90) * 120
 
 # Square canvas: 6 x 6 in @ dpi=400 -> 2400 x 2400 px (hard contract)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
@@ -163,7 +160,7 @@ for az in range(30, 360, 30):
         zorder=6,
     )
 
-# Density contours per feature type using seaborn kdeplot with hue
+# One set of density contours over the poles of all planes together (thin neutral ink, no fill)
 n_collections_before = len(ax.collections)
 n_lines_before = len(ax.lines)
 
@@ -171,29 +168,12 @@ sns.kdeplot(
     data=df,
     x="pole_x",
     y="pole_y",
-    hue=FEATURE_TYPE,
-    hue_order=feature_names,
-    palette=[sns.desaturate(palette_dict[n], 0.45) for n in feature_names],
-    fill=True,
-    levels=5,
-    thresh=0.2,
-    alpha=0.22,
-    bw_adjust=0.7,
-    ax=ax,
-    zorder=2,
-    legend=False,
-)
-sns.kdeplot(
-    data=df,
-    x="pole_x",
-    y="pole_y",
-    hue=FEATURE_TYPE,
-    hue_order=feature_names,
-    palette=[sns.desaturate(palette_dict[n], 0.6) for n in feature_names],
-    levels=5,
-    thresh=0.2,
-    linewidths=0.5,
-    bw_adjust=0.7,
+    color=INK_SOFT,
+    fill=False,
+    levels=4,
+    thresh=0.12,
+    linewidths=0.8,
+    bw_adjust=0.45,
     ax=ax,
     zorder=2,
     legend=False,
@@ -227,7 +207,7 @@ for feature_type in feature_names:
         gc_y = gc_r * np.cos(gc_trend)
         ax.plot(gc_x, gc_y, color=palette_dict[feature_type], linewidth=1.2, alpha=0.6, zorder=3)
 
-# Poles using seaborn scatterplot with hue, shape and size encoding
+# Poles using seaborn scatterplot with hue and shape encoding
 sns.scatterplot(
     data=df,
     x="pole_x",
@@ -237,8 +217,7 @@ sns.scatterplot(
     style=FEATURE_TYPE,
     style_order=feature_names,
     markers=marker_map,
-    size="marker_size",
-    sizes=(22, 55),
+    s=40,
     palette=palette_dict,
     edgecolor=ELEVATED_BG,
     linewidth=0.5,
@@ -285,24 +264,24 @@ legend = ax.legend(
     edgecolor=INK_SOFT,
     fancybox=True,
     shadow=False,
-    bbox_to_anchor=(-0.02, 1.02),
+    bbox_to_anchor=(-0.05, 1.04),
 )
 legend.get_title().set_fontweight("semibold")
 legend.get_title().set_color(INK)
 for text in legend.get_texts():
     text.set_color(INK_SOFT)
 
-# Measurement count annotation
+# Note at the bottom, one line inside the canvas
 n_total = len(df)
-ax.text(
-    0.98,
-    -0.02,
-    f"n = {n_total} measurements",
-    transform=ax.transAxes,
+n_circles = min(3, int(df[FEATURE_TYPE].value_counts().min()))
+fig.text(
+    0.5,
+    0.025,
+    f"n = {n_total} measurements · {n_circles} great circles per type · contours: kernel density",
     fontsize=9,
     color=INK_MUTED,
-    ha="right",
-    va="top",
+    ha="center",
+    va="center",
     style="italic",
 )
 
@@ -311,5 +290,5 @@ ax.set_title(
 )
 
 # Save (no bbox_inches='tight' -> exact 2400 x 2400 px)
-fig.subplots_adjust(left=0.04, right=0.96, top=0.93, bottom=0.04)
+fig.subplots_adjust(left=0.04, right=0.96, top=0.93, bottom=0.06)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
