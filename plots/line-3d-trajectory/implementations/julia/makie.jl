@@ -23,16 +23,22 @@ ANYPLOT_SEQ_MARKS = THEME == "light" ?
     cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
     cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
-# Constants: classic Lorenz system parameters and one Runge-Kutta 4 step
-SIGMA, RHO, BETA = 10.0, 28.0, 8.0 / 3.0
+# Constants: Aizawa attractor parameters and one Runge-Kutta 4 step
+A, B, C, D, E, F = 0.95, 0.7, 0.6, 3.5, 0.25, 0.1
 
-lorenz(x, y, z) = (SIGMA * (y - x), x * (RHO - z) - y, x * y - BETA * z)
+function aizawa(x, y, z)
+    return (
+        (z - B) * x - D * y,
+        D * x + (z - B) * y,
+        C + A * z - z^3 / 3 - (x^2 + y^2) * (1 + E * z) + F * z * x^3,
+    )
+end
 
 function rk4_step(x, y, z, dt)
-    k1 = lorenz(x, y, z)
-    k2 = lorenz(x + 0.5dt * k1[1], y + 0.5dt * k1[2], z + 0.5dt * k1[3])
-    k3 = lorenz(x + 0.5dt * k2[1], y + 0.5dt * k2[2], z + 0.5dt * k2[3])
-    k4 = lorenz(x + dt * k3[1], y + dt * k3[2], z + dt * k3[3])
+    k1 = aizawa(x, y, z)
+    k2 = aizawa(x + 0.5dt * k1[1], y + 0.5dt * k1[2], z + 0.5dt * k1[3])
+    k3 = aizawa(x + 0.5dt * k2[1], y + 0.5dt * k2[2], z + 0.5dt * k2[3])
+    k4 = aizawa(x + dt * k3[1], y + dt * k3[2], z + dt * k3[3])
     return (
         x + dt / 6 * (k1[1] + 2k2[1] + 2k3[1] + k4[1]),
         y + dt / 6 * (k1[2] + 2k2[2] + 2k3[2] + k4[2]),
@@ -41,41 +47,36 @@ function rk4_step(x, y, z, dt)
 end
 
 # Columns: set these to your table's column names
-const TIME = "Time"                                  # role: color
-const X = "X (convection rate)"                      # role: x
-const Y = "Y (horizontal temperature difference)"    # role: y
-const Z = "Z (vertical temperature deviation)"       # role: z
-const X_PERT = "X, perturbed run"                    # role: extra
-const Y_PERT = "Y, perturbed run"                    # role: extra
-const Z_PERT = "Z, perturbed run"                    # role: extra
+const TIME = "Time (dimensionless)"   # role: color
+const X = "x"                         # role: x
+const Y = "y"                         # role: y
+const Z = "z"                         # role: z
 
 # Data: replace this block with your own table, for example df = CSV.read("trajectory.csv", DataFrame)
-# Two Lorenz runs whose starting points differ by 0.001 in x: they stay together,
-# then fork apart (the butterfly effect).
-n_steps = 2000
-dt = 0.014
+# One run of the Aizawa attractor: a warm-up lets the start settle onto the attractor,
+# then 2,001 points are recorded over time 0 to 30.
+n_points = 2001
+dt = 30.0 / (n_points - 1)
 state = (0.1, 0.0, 0.0)
-state_pert = (0.1 + 1.0e-3, 0.0, 0.0)
-path = Vector{NTuple{3, Float64}}(undef, n_steps)
-path_pert = Vector{NTuple{3, Float64}}(undef, n_steps)
-for i in 1:n_steps
+for _ in 1:2000
+    global state = rk4_step(state..., 0.01)
+end
+path = Vector{NTuple{3, Float64}}(undef, n_points)
+for i in 1:n_points
     path[i] = state
-    path_pert[i] = state_pert
     global state = rk4_step(state..., dt)
-    global state_pert = rk4_step(state_pert..., dt)
 end
 df = DataFrame(
-    TIME => (0:(n_steps - 1)) .* dt,
+    TIME => (0:(n_points - 1)) .* dt,
     X => first.(path), Y => getindex.(path, 2), Z => last.(path),
-    X_PERT => first.(path_pert), Y_PERT => getindex.(path_pert, 2), Z_PERT => last.(path_pert),
 )
 
 # Plot: reads only df and the constants above
-n_rows = nrow(df)
-separation = sqrt.((df[!, X] .- df[!, X_PERT]) .^ 2 .+ (df[!, Y] .- df[!, Y_PERT]) .^ 2 .+ (df[!, Z] .- df[!, Z_PERT]) .^ 2)
-fork_idx = something(findfirst(>(2.0), coalesce.(separation, 0.0)), max(1, n_rows ÷ 2))
-perturbation = df[1, X_PERT] - df[1, X]
-tail = fork_idx:n_rows
+xs, ys, zs = (coalesce.(df[!, c], NaN) for c in (X, Y, Z))
+ts = coalesce.(df[!, TIME], NaN)
+t_lo, t_hi = extrema(skipmissing(df[!, TIME]))
+first_row, last_row = 1, nrow(df)
+start_color, end_color = ANYPLOT_SEQ_MARKS[0.0], ANYPLOT_SEQ_MARKS[1.0]
 
 fig = Figure(
     size            = (1200, 1200),
@@ -84,9 +85,10 @@ fig = Figure(
 )
 
 grid_color = RGBAf(INK.r, INK.g, INK.b, 0.15)
+edge_color = RGBAf(INK.r, INK.g, INK.b, 0.2)
 ax = Axis3(
     fig[1, 1];
-    title           = "line-3d-trajectory · julia · makie · anyplot.ai",
+    title           = "Aizawa Attractor · line-3d-trajectory · julia · makie · anyplot.ai",
     titlesize       = 22,
     titlecolor      = INK,
     xlabel          = X,
@@ -113,38 +115,34 @@ ax = Axis3(
     xspinecolor_1   = INK_SOFT,
     yspinecolor_1   = INK_SOFT,
     zspinecolor_1   = INK_SOFT,
-    xspinecolor_2   = INK_SOFT,
-    yspinecolor_2   = INK_SOFT,
-    zspinecolor_2   = INK_SOFT,
-    xspinecolor_3   = INK_SOFT,
-    yspinecolor_3   = INK_SOFT,
-    zspinecolor_3   = INK_SOFT,
+    xspinecolor_2   = edge_color,
+    yspinecolor_2   = edge_color,
+    zspinecolor_2   = edge_color,
+    xspinecolor_3   = edge_color,
+    yspinecolor_3   = edge_color,
+    zspinecolor_3   = edge_color,
     xypanelcolor    = PAGE_BG,
     yzpanelcolor    = PAGE_BG,
     xzpanelcolor    = PAGE_BG,
     backgroundcolor = PAGE_BG,
     aspect          = :data,
+    viewmode        = :fit,
     perspectiveness = 0.4,
     elevation       = 0.22 * pi,
     azimuth         = -0.32 * pi,
 )
 
-lines!(ax, coalesce.(df[!, X], NaN), coalesce.(df[!, Y], NaN), coalesce.(df[!, Z], NaN); color = coalesce.(df[!, TIME], NaN), colormap = ANYPLOT_SEQ_MARKS, linewidth = 2.5)
-scatter!(ax, [df[1, X]], [df[1, Y]], [df[1, Z]]; color = IMPRINT_PALETTE[1], markersize = 16, strokewidth = 0)
-
-# Only the diverged tail of the perturbed run is drawn, so the fork is the focal point
-pert_line = lines!(
-    ax, coalesce.(df[tail, X_PERT], NaN), coalesce.(df[tail, Y_PERT], NaN), coalesce.(df[tail, Z_PERT], NaN);
-    color = IMPRINT_PALETTE[2], linewidth = 3.0, linestyle = :dash,
-)
-scatter!(ax, [df[fork_idx, X_PERT]], [df[fork_idx, Y_PERT]], [df[fork_idx, Z_PERT]]; color = IMPRINT_PALETTE[2], markersize = 14, strokewidth = 0)
+lines!(ax, xs, ys, zs; color = ts, colormap = ANYPLOT_SEQ_MARKS, colorrange = (t_lo, t_hi), linewidth = 2.5)
+start_mark = scatter!(ax, [xs[first_row]], [ys[first_row]], [zs[first_row]]; color = start_color, marker = :circle, markersize = 16, strokewidth = 0)
+end_mark = scatter!(ax, [xs[last_row]], [ys[last_row]], [zs[last_row]]; color = end_color, marker = :rect, markersize = 16, strokewidth = 0)
 
 Colorbar(
     fig[2, 1];
     vertical       = false,
     flipaxis       = false,
     width          = Relative(0.35),
-    limits         = extrema(skipmissing(df[!, TIME])),
+    limits         = (t_lo, t_hi),
+    ticks          = range(t_lo, t_hi; length = 4),
     colormap       = ANYPLOT_SEQ_MARKS,
     label          = TIME,
     labelsize      = 15,
@@ -156,8 +154,8 @@ Colorbar(
 
 Legend(
     fig[3, 1],
-    [pert_line],
-    ["Diverged path from a perturbed initial condition (Δx₀ = $(round(perturbation; digits = 3)))"];
+    [start_mark, end_mark],
+    ["Start", "End"];
     orientation     = :horizontal,
     labelsize       = 15,
     framevisible    = false,
