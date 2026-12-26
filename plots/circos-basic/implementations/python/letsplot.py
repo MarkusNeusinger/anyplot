@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 circos-basic: Circos Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-09
@@ -17,11 +17,11 @@ from lets_plot import (
     element_text,
     geom_polygon,
     geom_text,
+    gggrid,
     ggplot,
     ggsize,
-    guide_legend,
-    guides,
     labs,
+    layer_tooltips,
     scale_fill_manual,
     theme,
 )
@@ -95,7 +95,12 @@ sizes = segments.groupby(CHROMOSOME, sort=False)[LENGTH].sum(min_count=1).reinde
 sizes = sizes.fillna(sizes.mean()).fillna(1.0)
 gap = 2 * np.pi * GAP_SHARE / len(order)
 arcs = sizes / sizes.sum() * (2 * np.pi - gap * len(order))
+# Angles run clockwise from the top: x = r sin(a), y = r cos(a)
 starts = pd.Series(np.concatenate([[0.0], np.cumsum(arcs.to_numpy() + gap)[:-1]]), index=order)
+
+# Hover text is two short lines: the part, then its value
+ring_tips = {name: (name, f"{LENGTH}: {sizes[name]:g}") for name in order}
+tooltips = layer_tooltips().title("@tip_title").line("@tip_value")
 
 # Outer segment ring
 ring_frames = []
@@ -104,40 +109,53 @@ for name in order:
     radius = np.concatenate([np.full(ARC_POINTS, RING_OUTER), np.full(ARC_POINTS, RING_INNER)])
     angle = np.concatenate([a, a[::-1]])
     ring_frames.append(
-        pd.DataFrame({"x": radius * np.cos(angle), "y": radius * np.sin(angle), "poly": name, CHROMOSOME: name})
+        pd.DataFrame(
+            {
+                "x": radius * np.sin(angle),
+                "y": radius * np.cos(angle),
+                "poly": name,
+                CHROMOSOME: name,
+                "tip_title": ring_tips[name][0],
+                "tip_value": ring_tips[name][1],
+            }
+        )
     )
 ring_df = pd.concat(ring_frames, ignore_index=True)
 
-# Concentric data tracks: a faint band per segment, and a bar whose height follows the value
+# Concentric data tracks on one shared scale from zero: a round full bar above the largest value
 track_values = segments.groupby(CHROMOSOME, sort=False)[tracks].mean().reindex(order)
+peak = np.nanmax(track_values.to_numpy())
+magnitude = 10 ** np.floor(np.log10(peak)) if peak > 0 else 1.0
+full_bar = np.ceil(peak / magnitude - 1e-9) * magnitude if peak > 0 else 1.0
+
+# A faint band per segment, and a bar whose height follows the value
 band_frames, bar_frames = [], []
 for track, (outer, inner) in zip(tracks, TRACK_BANDS, strict=False):
-    peak = track_values[track].max()
     for name in order:
         a = np.linspace(starts[name], starts[name] + arcs[name], ARC_POINTS)
         angle = np.concatenate([a, a[::-1]])
         band_r = np.concatenate([np.full(ARC_POINTS, outer), np.full(ARC_POINTS, inner)])
         band_frames.append(
-            pd.DataFrame({"x": band_r * np.cos(angle), "y": band_r * np.sin(angle), "poly": f"{track}|{name}"})
+            pd.DataFrame({"x": band_r * np.sin(angle), "y": band_r * np.cos(angle), "poly": f"{track}|{name}"})
         )
         value = track_values.at[name, track]
-        if pd.notna(value) and peak > 0:
-            top = inner + (outer - inner) * max(value, 0) / peak
+        if pd.notna(value):
+            top = inner + (outer - inner) * min(max(value, 0) / full_bar, 1)
             bar_r = np.concatenate([np.full(ARC_POINTS, top), np.full(ARC_POINTS, inner)])
             bar_frames.append(
                 pd.DataFrame(
                     {
-                        "x": bar_r * np.cos(angle),
-                        "y": bar_r * np.sin(angle),
+                        "x": bar_r * np.sin(angle),
+                        "y": bar_r * np.cos(angle),
                         "poly": f"{track}|{name}",
                         CHROMOSOME: name,
+                        "tip_title": name,
+                        "tip_value": f"{track}: {value:g}",
                     }
                 )
             )
 band_df = pd.concat(band_frames, ignore_index=True)
-bar_df = (
-    pd.concat(bar_frames, ignore_index=True) if bar_frames else pd.DataFrame(columns=["x", "y", "poly", CHROMOSOME])
-)
+bar_df = pd.concat(bar_frames, ignore_index=True)
 
 # Ribbons: one angle per link unit everywhere, so a ribbon is equally wide at both ends
 chord_radius = TRACK_BANDS[len(tracks) - 1][1] - 0.03
@@ -158,66 +176,97 @@ for k, (src, tgt, value) in enumerate(zip(links[CHROMOSOME], links[LINKED], link
     # Quadratic Bezier curves through the centre join the two anchor arcs
     xs = np.concatenate(
         [
-            chord_radius * np.cos(src_arc),
-            ((1 - t) ** 2 * np.cos(s1) + t**2 * np.cos(e0)) * chord_radius,
-            chord_radius * np.cos(tgt_arc),
-            ((1 - t) ** 2 * np.cos(e1) + t**2 * np.cos(s0)) * chord_radius,
-        ]
-    )
-    ys = np.concatenate(
-        [
             chord_radius * np.sin(src_arc),
             ((1 - t) ** 2 * np.sin(s1) + t**2 * np.sin(e0)) * chord_radius,
             chord_radius * np.sin(tgt_arc),
             ((1 - t) ** 2 * np.sin(e1) + t**2 * np.sin(s0)) * chord_radius,
         ]
     )
-    ribbon_frames.append(pd.DataFrame({"x": xs, "y": ys, "poly": f"link{k}", CHROMOSOME: src}))
+    ys = np.concatenate(
+        [
+            chord_radius * np.cos(src_arc),
+            ((1 - t) ** 2 * np.cos(s1) + t**2 * np.cos(e0)) * chord_radius,
+            chord_radius * np.cos(tgt_arc),
+            ((1 - t) ** 2 * np.cos(e1) + t**2 * np.cos(s0)) * chord_radius,
+        ]
+    )
+    ribbon_frames.append(
+        pd.DataFrame(
+            {
+                "x": xs,
+                "y": ys,
+                "poly": f"link{k}",
+                CHROMOSOME: src,
+                "tip_title": f"{src} – {tgt}",
+                "tip_value": f"{LINKS}: {value:g}",
+            }
+        )
+    )
 ribbon_df = (
     pd.concat(ribbon_frames, ignore_index=True)
     if ribbon_frames
-    else pd.DataFrame(columns=["x", "y", "poly", CHROMOSOME])
+    else pd.DataFrame(columns=["x", "y", "poly", CHROMOSOME, "tip_title", "tip_value"])
 )
 
 # Segment labels outside the ring
 mids = starts + arcs / 2
 label_df = pd.DataFrame(
-    {"x": LABEL_RADIUS * np.cos(mids.to_numpy()), "y": LABEL_RADIUS * np.sin(mids.to_numpy()), "label": order}
+    {"x": LABEL_RADIUS * np.sin(mids.to_numpy()), "y": LABEL_RADIUS * np.cos(mids.to_numpy()), "label": order}
 )
 
-limit = LABEL_RADIUS + 0.06
-caption = f"Inner tracks, outer to inner: {' · '.join(tracks)}\nRibbon width: {LINKS}"
+limit = LABEL_RADIUS + 0.14
+full_text = f"{full_bar:.1f}" if full_bar < 10 else f"{full_bar:g}"
+caption = (
+    "Arc length: chromosome length (Mb) · ribbon width: number of rearrangements\n\n"
+    f"Inner tracks, outer to inner: {' · '.join(tracks)} (full bar = {full_text} in both)"
+)
 title = "circos-basic · python · letsplot · anyplot.ai"
 
 plot = (
     ggplot()
-    + geom_polygon(aes(x="x", y="y", group="poly"), data=band_df, fill=INK, alpha=0.06, color=PAGE_BG, size=0.3)
-    + geom_polygon(aes(x="x", y="y", group="poly", fill=CHROMOSOME), data=ribbon_df, alpha=0.5, color=PAGE_BG, size=0.2)
-    + geom_polygon(aes(x="x", y="y", group="poly", fill=CHROMOSOME), data=bar_df, alpha=0.85, color=PAGE_BG, size=0.3)
-    + geom_polygon(aes(x="x", y="y", group="poly", fill=CHROMOSOME), data=ring_df, color=PAGE_BG, size=0.6)
-    + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=6, color=INK, fontface="bold")
+    + geom_polygon(
+        aes(x="x", y="y", group="poly"), data=band_df, fill=INK, alpha=0.06, color=PAGE_BG, size=0.3, tooltips="none"
+    )
+    + geom_polygon(
+        aes(x="x", y="y", group="poly", fill=CHROMOSOME),
+        data=ribbon_df,
+        alpha=0.5,
+        color=PAGE_BG,
+        size=0.2,
+        tooltips=tooltips,
+    )
+    + geom_polygon(
+        aes(x="x", y="y", group="poly", fill=CHROMOSOME),
+        data=bar_df,
+        alpha=0.85,
+        color=PAGE_BG,
+        size=0.3,
+        tooltips=tooltips,
+    )
+    + geom_polygon(
+        aes(x="x", y="y", group="poly", fill=CHROMOSOME), data=ring_df, color=PAGE_BG, size=0.6, tooltips=tooltips
+    )
+    + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=7, color=INK, fontface="bold")
     + scale_fill_manual(values=colors, limits=order, name=CHROMOSOME)
     + coord_fixed(ratio=1, xlim=(-limit, limit), ylim=(-limit, limit))
-    + guides(fill=guide_legend(ncol=1))
     + labs(title=title, caption=caption)
-    + ggsize(600, 600)
     + theme(
         plot_title=element_text(size=16, face="bold", color=INK),
         plot_caption=element_text(size=11, color=INK_SOFT),
-        plot_margin=[33, 28, 33, 16],  # pads the fixed-ratio layout out to the square canvas
         axis_title=element_blank(),
         axis_text=element_blank(),
         axis_ticks=element_blank(),
         axis_line=element_blank(),
+        axis_tooltip=element_blank(),
         panel_grid=element_blank(),
-        legend_text=element_text(size=10, color=INK_SOFT),
-        legend_title=element_blank(),
-        legend_position="right",
-        legend_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        legend_position="none",
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     )
 )
+
+# The one-panel grid paints the whole square canvas in the page colour
+plot = gggrid([plot]) + ggsize(600, 600) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
 # Save: 600 × 600 at scale 4 = 2400 × 2400 px
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
