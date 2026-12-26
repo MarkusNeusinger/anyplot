@@ -1,7 +1,7 @@
 """ anyplot.ai
 volcano-basic: Volcano Plot for Statistical Significance
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 82/100 | Updated: 2026-12-26
+Quality: 85/100 | Updated: 2026-12-26
 """
 
 import os
@@ -40,15 +40,17 @@ rng = np.random.default_rng(42)
 n_up, n_down, n_flat = 35, 22, 743
 n_rna = n_up + n_down + n_flat
 # Unchanged small RNAs: fold changes near zero, p-values spread evenly from 0 to 1
-fc_flat = rng.normal(0, 0.35, n_flat)
+fc_flat = rng.normal(0, 0.5, n_flat)
 p_flat = rng.uniform(1e-4, 1, n_flat)
+# Larger changes are somewhat more significant even among the unchanged mass
+y_flat = -np.log10(p_flat) + 1.0 * np.abs(fc_flat) * rng.uniform(0, 1.2, n_flat)
 # Changed small RNAs: significance grows with the size of the change
 fc_up = rng.uniform(1.1, 3.6, n_up)
 fc_down = -rng.uniform(1.1, 3.3, n_down)
 fc_changed = np.concatenate([fc_up, fc_down])
-y_changed = np.clip(1.6 + 2.8 * np.abs(fc_changed) + rng.normal(0, 0.9, n_up + n_down), 1.6, 12.3)
+y_changed = np.clip(0.4 + 2.6 * np.abs(fc_changed) + rng.normal(0, 1.5, n_up + n_down), 0.3, 12.3)
 fold_change = np.concatenate([fc_flat, fc_changed])
-neg_log_p = np.concatenate([-np.log10(p_flat), y_changed])
+neg_log_p = np.concatenate([y_flat, y_changed])
 codes = rng.choice(np.arange(1, 1000), size=n_rna, replace=False)
 df = pd.DataFrame({FOLD_CHANGE: fold_change, SIGNIFICANCE: neg_log_p, RNA: [f"sR-{c:04d}" for c in codes]})
 
@@ -87,7 +89,7 @@ fig.add_vline(x=FC_THRESHOLD, line=line_style)
 # of the up arm sit close together, so their codes go above and to the left.
 LABEL_SIDES = {
     "Up-regulated": [("center", 0, "bottom", 8), ("right", -8, "middle", 0), ("left", 8, "middle", 0)],
-    "Down-regulated": [("right", -8, "middle", 0)] * N_LABELED,
+    "Down-regulated": [("left", 8, "middle", 0), ("right", -8, "middle", 0), ("left", 8, "middle", 0)],
 }
 annotations = []
 for name, mask, _, _, _ in groups[1:]:
