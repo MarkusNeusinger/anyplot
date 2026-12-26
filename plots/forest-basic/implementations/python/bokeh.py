@@ -1,7 +1,7 @@
 """ anyplot.ai
 forest-basic: Meta-Analysis Forest Plot
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-26
 """
 
 import os
@@ -32,73 +32,78 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-NULL_EFFECT = 0  # no difference between treatment and control (mean difference)
+NULL_EFFECT = 0  # no difference between visitors with and without a guide (mean difference)
 Z_95 = 1.96  # normal quantile of a 95 % confidence interval
 POOLED = "Pooled estimate"
+TITLE = "Time Spent with an Audio Guide · forest-basic · python · bokeh · anyplot.ai"
+MAX_SIDE = 78  # side in px of the marker with the largest weight; area follows weight
 
 # Columns: set these to your table's column names
 STUDY = "Study"  # role: study
-EFFECT = "Mean difference in blood pressure (mmHg)"  # role: effect_size
-CI_LOWER = "CI lower (mmHg)"  # role: ci_lower
-CI_UPPER = "CI upper (mmHg)"  # role: ci_upper
-WEIGHT = "Weight"  # role: weight
+EFFECT = "Mean difference in time spent (minutes, 95% CI)"  # role: effect_size
+CI_LOWER = "CI lower (minutes)"  # role: ci_lower
+CI_UPPER = "CI upper (minutes)"  # role: ci_upper
+WEIGHT = "Weight (%)"  # role: weight
 
 # Data: replace this block with your own table, for example df = pd.read_csv("studies.csv")
 df = pd.DataFrame(
     {
         STUDY: [
-            "Smith et al. 2018",
-            "Johnson et al. 2019",
-            "Williams et al. 2019",
-            "Brown et al. 2020",
-            "Davis et al. 2020",
-            "Miller et al. 2021",
-            "Wilson et al. 2021",
-            "Moore et al. 2022",
-            "Taylor et al. 2022",
-            "Anderson et al. 2023",
-            "Thomas et al. 2023",
-            "Chen et al. 2023",
+            "Dunmere 2022",
+            "Corvale 2019",
+            "Lunden 2009",
+            "Harrowgate 2017",
+            "Tarnholm 2020",
+            "Pellham 2014",
+            "Brisley 2015",
+            "Wexby 2012",
+            "Ashgrove 2023",
+            "Fenmoor 2011",
+            "Quillmoor 2016",
         ],
-        EFFECT: [-3.2, -5.1, -2.8, -4.5, -6.2, -3.9, -4.1, -5.8, -3.5, 0.3, -2.9, -4.7],
-        CI_LOWER: [-5.8, -8.2, -5.1, -7.3, -9.1, -6.5, -6.8, -8.9, -6.2, -2.5, -5.6, -7.1],
-        CI_UPPER: [-0.6, -2.0, -0.5, -1.7, -3.3, -1.3, -1.4, -2.7, -0.8, 3.1, -0.2, -2.3],
-        WEIGHT: [8, 12, 6, 15, 10, 9, 11, 14, 7, 9, 5, 11],
+        EFFECT: [5.2, 4.3, 6.1, 3.6, 7.0, 4.8, 8.3, 2.9, 1.4, 10.4, 5.9],
     }
 )
+width = pd.Series([1.8, 2.0, 2.4, 2.8, 3.2, 3.6, 4.2, 4.8, 5.4, 6.2, 7.2])  # full interval widths in minutes
+df[CI_LOWER] = df[EFFECT] - width / 2
+df[CI_UPPER] = df[EFFECT] + width / 2
 
 # Plot: reads only df and the constants above
-n = len(df)
-studies = df.assign(y=np.arange(n, 0, -1))  # first study on top, pooled row below the last
-studies["cap_low"] = studies["y"] - 0.17
-studies["cap_high"] = studies["y"] + 0.17
-
-# Inverse-variance pooled estimate (fixed effect) computed from the study intervals
+# Inverse-variance weights (percent) and the fixed-effect pooled estimate, from the study intervals
 se = (df[CI_UPPER] - df[CI_LOWER]) / (2 * Z_95)
 inv_var = 1 / se**2
+df[WEIGHT] = 100 * inv_var / inv_var.sum()
 pooled_effect = float((df[EFFECT] * inv_var).sum() / inv_var.sum())
 pooled_se = float(1 / np.sqrt(inv_var.sum()))
 pooled_lower = pooled_effect - Z_95 * pooled_se
 pooled_upper = pooled_effect + Z_95 * pooled_se
 pooled_y = 0
 
-# Marker area proportional to weight
-studies["size"] = 14 * np.sqrt(df[WEIGHT] / df[WEIGHT].max()) * 2.2 + 10
+n = len(df)
+studies = df.sort_values(WEIGHT, ascending=False).reset_index(drop=True)  # largest weight on top
+studies["y"] = np.arange(n, 0, -1)  # pooled row below the last
+studies["cap_low"] = studies["y"] - 0.17
+studies["cap_high"] = studies["y"] + 0.17
+studies["size"] = MAX_SIDE * np.sqrt(studies[WEIGHT] / studies[WEIGHT].max())  # square side: area ~ weight
+for col in (EFFECT, CI_LOWER, CI_UPPER, WEIGHT):
+    studies[f"{col} text"] = studies[col].round(1).astype(str)
 
 x_low = min(df[CI_LOWER].min(), NULL_EFFECT)
 x_high = max(df[CI_UPPER].max(), NULL_EFFECT)
 pad = (x_high - x_low) * 0.05
 
+title_size = round(50 * min(1.0, 67 / len(TITLE)))
+
 p = figure(
     width=3200,
     height=1800,
-    title="forest-basic · python · bokeh · anyplot.ai",
+    title=TITLE,
     x_axis_label=EFFECT,
     x_range=(x_low - pad, x_high + pad),
     y_range=(-0.9, n + 0.7),
     tools="pan,wheel_zoom,reset",
     toolbar_location=None,
-    min_border_left=560,
+    min_border_left=520,
     min_border_bottom=160,
     min_border_top=110,
     min_border_right=60,
@@ -117,27 +122,37 @@ for bound in (CI_LOWER, CI_UPPER):
         line_width=4, line_color=IMPRINT_PALETTE[0],
     )  # fmt: skip
 
-# Study markers, sized by weight
-markers = p.scatter(x=EFFECT, y="y", source=source, size="size", marker="square", color=IMPRINT_PALETTE[0])
-p.add_tools(
-    HoverTool(
-        renderers=[markers],
-        tooltips=[(STUDY, f"@{{{STUDY}}}"), (EFFECT, f"@{{{EFFECT}}}{{0.0}}"), (WEIGHT, f"@{{{WEIGHT}}}")],
-    )
+# Study markers: square side from the weight's square root, so the area follows the weight
+markers = p.scatter(
+    x=EFFECT, y="y", source=source, size="size", marker="square", color=IMPRINT_PALETTE[0], line_width=0
 )
 
 # Pooled estimate: diamond in its own row, tips at the pooled interval bounds
-p.patch(
-    x=[pooled_lower, pooled_effect, pooled_upper, pooled_effect],
-    y=[pooled_y, pooled_y + 0.32, pooled_y, pooled_y - 0.32],
-    fill_color=IMPRINT_PALETTE[1],
-    line_color=INK,
-    line_width=3,
+pooled_source = ColumnDataSource(
+    {
+        "xs": [[pooled_lower, pooled_effect, pooled_upper, pooled_effect]],
+        "ys": [[pooled_y, pooled_y + 0.32, pooled_y, pooled_y - 0.32]],
+        STUDY: [POOLED],
+        f"{EFFECT} text": [f"{pooled_effect:.1f}"],
+        f"{CI_LOWER} text": [f"{pooled_lower:.1f}"],
+        f"{CI_UPPER} text": [f"{pooled_upper:.1f}"],
+    }
 )
+diamond = p.patches(xs="xs", ys="ys", source=pooled_source, fill_color=IMPRINT_PALETTE[1], line_color=INK, line_width=3)
+
+# Hover on every row and on the diamond: name, mean difference and interval, as large as the row names
+hover_html = (
+    '<div style="font-size:34pt; padding:8px 14px;">'
+    f"<b>@{{{STUDY}}}</b><br>"
+    f"@{{{EFFECT} text}} minutes<br>"
+    f"95% CI: @{{{CI_LOWER} text}} to @{{{CI_UPPER} text}}"
+    "</div>"
+)
+p.add_tools(HoverTool(renderers=[markers, diamond], tooltips=hover_html))
 
 # Row labels on the y axis
 p.yaxis.ticker = [*studies["y"], pooled_y]
-p.yaxis.major_label_overrides = {int(y): str(s) for y, s in zip(studies["y"], df[STUDY], strict=True)} | {
+p.yaxis.major_label_overrides = {int(y): str(s) for y, s in zip(studies["y"], studies[STUDY], strict=True)} | {
     pooled_y: POOLED
 }
 p.yaxis.major_tick_line_color = None
@@ -145,7 +160,7 @@ p.yaxis.minor_tick_line_color = None
 p.yaxis.axis_line_color = None
 
 # Style
-p.title.text_font_size = "50pt"
+p.title.text_font_size = f"{title_size}pt"
 p.title.text_color = INK
 p.xaxis.axis_label_text_font_size = "42pt"
 p.xaxis.major_label_text_font_size = "34pt"
@@ -184,6 +199,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")

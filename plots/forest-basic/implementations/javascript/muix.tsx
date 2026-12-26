@@ -1,7 +1,7 @@
 // anyplot.ai
 // forest-basic: Meta-Analysis Forest Plot
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 87/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 80/100 | Updated: 2026-12-26
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
@@ -24,8 +24,7 @@ const X_PAD_SHARE = 0.12;
 const Y_PAD_TOP = 0.75;
 const Y_PAD_BOTTOM = 0.95;
 const POOLED_ROW_GAP = 1.6;
-const MIN_MARKER_HALF = 5;
-const MAX_MARKER_HALF = 11;
+const MAX_MARKER_HALF = 16.5;
 
 const TITLE_HEIGHT = 56;
 const SUBTITLE_HEIGHT = 36;
@@ -40,16 +39,18 @@ const CI_LOWER = "95% CI lower"; // role: ci_lower
 const CI_UPPER = "95% CI upper"; // role: ci_upper
 const WEIGHT = "Study weight"; // role: weight
 
+const AXIS_TITLE = `${EFFECT} · lines show 95% confidence intervals`;
+
 // Data: replace this block with your own records
 const data: Record<string, string | number>[] = [
-  { [STUDY]: "Anderson et al. 2019", [EFFECT]: -4.2, [CI_LOWER]: -7.1, [CI_UPPER]: -1.3, [WEIGHT]: 11.9 },
-  { [STUDY]: "Chen et al. 2020", [EFFECT]: -6.8, [CI_LOWER]: -9.5, [CI_UPPER]: -4.1, [WEIGHT]: 15.1 },
-  { [STUDY]: "Dubois et al. 2020", [EFFECT]: -3.1, [CI_LOWER]: -6.9, [CI_UPPER]: 0.7, [WEIGHT]: 8.8 },
-  { [STUDY]: "Fernandez et al. 2021", [EFFECT]: -8.5, [CI_LOWER]: -11.2, [CI_UPPER]: -5.8, [WEIGHT]: 16.0 },
-  { [STUDY]: "Garcia et al. 2021", [EFFECT]: -5.0, [CI_LOWER]: -8.8, [CI_UPPER]: -1.2, [WEIGHT]: 10.5 },
-  { [STUDY]: "Halvorsen et al. 2022", [EFFECT]: -7.3, [CI_LOWER]: -10.0, [CI_UPPER]: -4.6, [WEIGHT]: 15.7 },
-  { [STUDY]: "Ivanova et al. 2022", [EFFECT]: -2.0, [CI_LOWER]: -5.5, [CI_UPPER]: 1.5, [WEIGHT]: 7.9 },
-  { [STUDY]: "Kowalski et al. 2023", [EFFECT]: -6.1, [CI_LOWER]: -8.7, [CI_UPPER]: -3.5, [WEIGHT]: 14.1 },
+  { [STUDY]: "Anderson et al. 2019", [EFFECT]: -4.2, [CI_LOWER]: -6.6, [CI_UPPER]: -1.8, [WEIGHT]: 13.7 },
+  { [STUDY]: "Chen et al. 2020", [EFFECT]: -6.8, [CI_LOWER]: -8.4, [CI_UPPER]: -5.2, [WEIGHT]: 22.3 },
+  { [STUDY]: "Dubois et al. 2020", [EFFECT]: -3.1, [CI_LOWER]: -8.1, [CI_UPPER]: 1.9, [WEIGHT]: 4.2 },
+  { [STUDY]: "Fernandez et al. 2021", [EFFECT]: -8.5, [CI_LOWER]: -11.9, [CI_UPPER]: -5.1, [WEIGHT]: 8.1 },
+  { [STUDY]: "Garcia et al. 2021", [EFFECT]: -5.0, [CI_LOWER]: -9.2, [CI_UPPER]: -0.8, [WEIGHT]: 5.7 },
+  { [STUDY]: "Halvorsen et al. 2022", [EFFECT]: -7.3, [CI_LOWER]: -9.3, [CI_UPPER]: -5.3, [WEIGHT]: 17.4 },
+  { [STUDY]: "Ivanova et al. 2022", [EFFECT]: -2.0, [CI_LOWER]: -7.6, [CI_UPPER]: 3.6, [WEIGHT]: 3.4 },
+  { [STUDY]: "Kowalski et al. 2023", [EFFECT]: -6.1, [CI_LOWER]: -7.5, [CI_UPPER]: -4.7, [WEIGHT]: 25.2 },
 ];
 
 // Plot: reads only data and the constants above
@@ -81,10 +82,10 @@ const pooledUpper = pooledEffect + Z_95 * pooledSe;
 
 const maxWeight = Math.max(...studyRecords.map((s) => s.weight));
 
-// Square area proportional to weight: side scales with sqrt(weight)
+// Square area exactly proportional to weight: side scales with sqrt(weight)
 const rows = studyRecords.map((s) => ({
   ...s,
-  halfSize: Math.max(MIN_MARKER_HALF, MAX_MARKER_HALF * Math.sqrt(s.weight / maxWeight)),
+  halfSize: MAX_MARKER_HALF * Math.sqrt(s.weight / maxWeight),
 }));
 
 const overallY = 1 - POOLED_ROW_GAP;
@@ -144,8 +145,6 @@ function ForestMarks() {
         <polygon
           points={`${xL},${cyOverall} ${xC},${cyOverall - halfH} ${xU},${cyOverall} ${xC},${cyOverall + halfH}`}
           fill={t.ink}
-          stroke={t.pageBg}
-          strokeWidth={1}
         />
       </g>
     </g>
@@ -202,7 +201,7 @@ export default function Chart() {
             max: xMax,
             tickMinStep: 1,
             height: X_AXIS_HEIGHT,
-            label: EFFECT,
+            label: AXIS_TITLE,
             labelStyle: { fontSize: 15, fill: t.ink },
             tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
           },

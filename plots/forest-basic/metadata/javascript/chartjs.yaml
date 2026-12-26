@@ -2,59 +2,55 @@ library: chartjs
 language: javascript
 specification_id: forest-basic
 created: '2026-09-05T01:34:49Z'
-updated: '2026-12-15T07:24:40Z'
+updated: '2026-12-26T12:16:00Z'
 generated_by: claude-sonnet
-workflow_run: 49486558052
+workflow_run: 51945424957
 issue: 2378
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - 'Builds the forest plot from Chart.js mixed-chart datasets on shared axes: floating
-    horizontal bars ([lower, upper]) for the intervals, a scatter dataset for the
-    study estimates, a line dataset for the null reference, with indexAxis ''y'' putting
-    studies on rows.'
+  - 'Builds the forest plot from Chart.js mixed datasets on shared axes: floating
+    [lower, upper] bars for the intervals, a scatter dataset for the trial ratios,
+    a line dataset for the null reference, with indexAxis ''y'' putting trials on
+    rows.'
   - The pooled diamond is a filled scatter polygon (showLine, fill 'shape') on a hidden
-    linear row axis, so its tips sit exactly on the computed pooled bounds 1.31 and
-    1.63.
-  - The pooled estimate is computed in code by inverse-variance weighting on the log
-    odds ratio, with standard errors derived from each 95 % interval.
-  - Per-point pointRadius arrays scale the square study markers with weight; the smallest
-    (Fujimoto, 4.6 %) stays visible and the largest (Kowalski, 19.7 %) stays within
+    linear row axis, so its tips sit exactly on the computed pooled bounds 0.997 and
+    1.150.
+  - Pooling and weights are computed from the intervals by inverse variance on the
+    log ratio; square side grows with the square root of the weight, so area follows
+    weight and Falcon Range, the narrowest interval, carries the largest square within
     its row.
-  - Logarithmic odds-ratio axis with a tick callback that keeps only 1-2-4-5 mantissas
-    (0.4, 0.5, 1, 2, 4).
-  - 'Theme tokens threaded through all chrome; study markers #009E73 in both themes,
-    diamond in the ink token so it flips with the theme and stands apart from the
-    studies.'
+  - Logarithmic axis with afterBuildTicks fixing plain ratios 0.5, 0.75, 1, 1.5, 2,
+    symmetric about the null line.
+  - Legend keys extend the default generateLabels with per-dataset point styles, so
+    each key has the shape of its marks (square, dashed line, diamond, thick line)
+    in both themes.
+  - Tooltip filter and callbacks give one read-out per row, the diamond's too, as
+    '1.31 (0.82 to 2.10)'.
   weaknesses:
-  - 'VQ-03 (both): the legend glyphs do not match their marks: ''Pooled OR (95% CI)''
-    shows a filled square for the diamond, and ''Null effect (OR = 1)'' a dashed-border
-    box for the dashed vertical line → glyphs in the marks'' shapes (diamond, line).
-    Likely cause: legend.labels without usePointStyle and per-dataset pointStyle (''rectRot'',
-    ''line'').'
-  - 'Suggestion: set the ''Pooled Effect'' row label in bold to echo the diamond''s
-    hierarchy.'
+  - 'Suggestion: the squares sit a few pixels below the centre line of their 4 px
+    interval bars; aligning the bar and point offsets would centre them exactly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'forest-basic · javascript · chartjs · anyplot.ai', muted italic subtitle 'Adjunct statin therapy vs. placebo · square markers sized by study weight · diamond = pooled estimate', study names Anderson 2014 … Kowalski 2023 then 'Pooled Effect' on the rows, x-axis 'Odds Ratio (log scale)' with ticks 0.4, 0.5, 1, 2, 4, subtle vertical grid, legend at the bottom. All text readable.
-      Data: dark grey interval bars per study, #009E73 squares sized by weight (largest Kowalski 2023), grey dashed vertical line at OR = 1 through all rows, a near-black filled diamond on the Pooled Effect row spanning about 1.31 to 1.64 with its centre at 1.46. Legend glyphs: dashed box for the null line, square for the diamond.
+      Chrome: bold dark title 'Cloud Seeding and Precipitation · forest-basic · javascript · chartjs · anyplot.ai'; ten trial names Kestrel Ridge 1974 … Juniper Rim 2014 and 'Pooled estimate' on the rows; x axis 'Precipitation ratio, seeded to unseeded clouds (95% CI, log scale)' with ticks 0.5, 0.75, 1, 1.5, 2; subtle vertical grid; legend at the bottom with a green square, dashed line, diamond and thick line key. All text readable.
+      Data: dark grey 4 px interval bars, #009E73 squares sized by weight (largest Falcon Range 2008, smallest Kestrel Ridge 1974), grey dashed line at 1 from the top row down to the diamond's row, near-black diamond centred near 1.07 with its left tip at 1.00 and right tip near 1.15.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, row labels, ticks, axis title and legend in light ink; grid subtle but visible; no dark-on-dark text.
-      Data: study squares the same #009E73 as in light; interval bars and null line in light grey; the pooled diamond flips to near-white (ink token).
+      Chrome: title, row labels, ticks, axis title and legend in light ink; grid subtle but visible; no dark-on-dark text.
+      Data: squares the same #009E73 as in light; interval bars and null line light grey; diamond flips to near-white (ink token), its legend key too.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,47 +58,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, subtitle 14, ticks 14, axis title 16; all readable in both
+        comment: Title 22, axis title 16, ticks and legend 14; all readable in both
           themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; marker over its own interval is intended
+        comment: No text collisions; squares sit on their own intervals as intended
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Weight-sized squares visible down to Fujimoto 4.6 %; legend glyphs
-          for the diamond and null line do not match their marks (defect line)
+        passed: true
+        comment: Smallest square (Kestrel Ridge, 7 px radius) visible; legend keys
+          shaped like their marks (square, dashed line, diamond, thick line) in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, grey and ink with shape differences; no red-green signal
+        comment: Green squares, grey intervals, ink diamond; shape carries meaning,
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape canvas well filled; nothing cut off
+        comment: Landscape canvas filled; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Odds Ratio (log scale)'' names the measure and scale; study names
-          on rows'
+        comment: Axis names measure, outcome, CI level and scale
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Single series #009E73 in both themes; backgrounds #FAF8F1 / #1A1A17;
-          pooled diamond uses the ink token'
+          diamond in ink token'
     design_excellence:
       score: 10
       max: 20
@@ -112,21 +109,21 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Italic subtitle doubling as an encoding key; clear 22/16/14 type
-          hierarchy
+        comment: Descriptive title prefix and a clear 22/16/14 hierarchy; diamond
+          in ink stands apart from the green studies
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Y grid removed for row reading; 1-2-4-5 log tick set chosen for this
-          axis
+        comment: Tick set 0.5/0.75/1/1.5/2 chosen symmetric about 1 on the log axis;
+          y grid dropped for row reading; legend keys drawn in the marks' shapes
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy beyond the Notes
+        comment: Data displayed; no hierarchy beyond what the spec asks
     spec_compliance:
       score: 15
       max: 15
@@ -142,20 +139,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Computed inverse-variance diamond with tips at the pooled bounds
-          in its own bottom row, null line, weight-sized markers, chronological order
+        comment: Chronological rows, computed inverse-variance diamond in its own
+          bottom row, null line through study rows to the diamond's row, square area
+          proportional to weight (side ∝ sqrt(weight), min 6 px only as a floor not
+          reached), log axis with plain ratios
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Log OR axis 0.4–4 covers every interval; markers at their values
+        comment: Axis 0.5–2.2 covers every interval with little room; markers at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names every encoding
+        comment: Mandated title with descriptive prefix; legend keys every mark
     data_quality:
       score: 15
       max: 15
@@ -165,22 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Intervals of varied width, studies on both sides of the null, a range
-          of weights
+        comment: Intervals of varied width, studies on both sides of the null, weights
+          from the intervals, pooled interval reaching across 1
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Adjunct statin therapy vs. placebo, 11 named RCTs; neutral
+        comment: Ten invented cloud seeding trials with invented site names; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: ORs 0.95–2.05 with consistent CIs; pooled computed in code as 1.46
-          [1.31, 1.63], diamond tips read off the axis at about 1.31 and 1.64; no
-          Check values in the spec
+        comment: 'Checked: pooled recomputed as 1.071 [0.997, 1.150]; diamond read
+          off the axis centred near 1.07 with its left tip at the null line; largest
+          weight on the narrowest interval (Falcon Range). No Check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -190,7 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: constants, Data, pooling, Plot; only arrow callbacks'
+        comment: Columns, constants, Data, pooling, chart config top to bottom; only
+          arrow callbacks passed to the API
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,7 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Short written-out pooling, which Chart.js cannot compute
+        comment: Short pooling Chart.js cannot compute; legend and tooltip callbacks
+          serve visible/interactive output
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,28 +227,30 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Mixed chart types on shared axes, floating bars with indexAxis 'y'
+        comment: Mixed chart types on shared axes with indexAxis 'y', floating [lower,
+          upper] bars, generateLabels extending the default legend labels
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Floating [lower, upper] bars, logarithmic scale with tick callback,
-          per-point pointRadius arrays, diamond as a fill:'shape' scatter polygon
-          on a hidden linear row axis
+        comment: Diamond as a fill:'shape' scatter polygon on a hidden linear row
+          axis, afterBuildTicks for a fixed log tick set, per-point pointRadius arrays,
+          tooltip filter/callbacks for one read-out per row
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T07:21:13Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-26T12:11:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - twin-axes
+  - custom-legend
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns: []
   dataprep:
-  - weighted-average
+  - normalization
   styling:
   - grid-styling
