@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 forest-basic: Meta-Analysis Forest Plot
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-09
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-26
 """
 
 import os
