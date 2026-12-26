@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-basic: Basic Radar Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -27,35 +27,27 @@ INK_FAINT = "rgba(107, 106, 99, 0.35)" if THEME == "light" else "rgba(168, 167, 
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
 # Columns: set these to your table's column names
-COMPETENCY = "Competency"  # role: category
-EMPLOYEES = [
-    "Employee A — Technical Expert",
-    "Employee B — Team Leader",
-    "Employee C — Creative Visionary",
-]  # role: value
+ATTRIBUTE = "Aroma"  # role: category
+SERIES = ["Calder"]  # role: value
 
-# Data: replace this block with your own table, for example df = pd.read_csv("reviews.csv")
-# Three employees with distinct competency profiles: technical expert,
-# collaborative leader, and creative visionary, to highlight trade-offs.
+# Data: replace this block with your own table, for example df = pd.read_csv("panel.csv")
+# Mean aroma intensity (0 to 10) that a tasting panel gave an invented hop.
 df = pd.DataFrame(
     {
-        COMPETENCY: ["Technical Skills", "Teamwork", "Problem Solving", "Leadership", "Creativity", "Communication"],
-        EMPLOYEES[0]: [92, 78, 88, 72, 80, 85],
-        EMPLOYEES[1]: [68, 92, 82, 88, 74, 80],
-        EMPLOYEES[2]: [76, 70, 74, 85, 95, 72],
+        ATTRIBUTE: ["Citrus", "Tropical", "Berry", "Sweet", "Floral", "Herbal", "Spicy", "Resin"],
+        SERIES[0]: [9.0, 7.0, 3.5, 5.0, 4.0, 2.5, 3.0, 6.5],
     }
 )
 
 # Plot: reads only df and the constants above
-table = df.set_index(COMPETENCY)[EMPLOYEES]
-title = "radar-basic · python · pygal · anyplot.ai"
+table = df.set_index(ATTRIBUTE)[SERIES]
+title = "radar-basic · python · pygal · anyplot.ai\nAroma of the hop Calder, mean intensity from 0 to 10"
+SCALE_MAX = 10
+RINGS = [2, 4, 6, 8, 10]
 
 # Style — native-pixel font sizes targeting ~67 source-px title height at the
 # canonical 2400x2400 square canvas (see default-style-guide.md "Proportional
 # Sizing"); title is well under the 67-char baseline so no length scaling needed.
-# Radial gridlines get a two-tier treatment (faint dotted minor rings, slightly
-# firmer dashed major rings every 2nd label) instead of pygal's flat default —
-# a subtler ring rhythm beyond the mandated style-guide baseline.
 custom_style = Style(
     font_family='"Liberation Sans", "DejaVu Sans", Arial, sans-serif',
     background=PAGE_BG,
@@ -69,13 +61,13 @@ custom_style = Style(
     major_label_font_size=56,
     legend_font_size=44,
     value_font_size=36,
-    opacity=0.22,
+    tooltip_font_size=56,
+    stroke_width=9,
+    opacity=0.18,
     opacity_hover=0.55,
-    stroke_opacity=0.9,
+    stroke_opacity=1,
     guide_stroke_color=INK_FAINT,
-    guide_stroke_dasharray="2,6",
-    major_guide_stroke_color=INK_MUTED,
-    major_guide_stroke_dasharray="9,4",
+    major_guide_stroke_color=INK_FAINT,
 )
 
 # Plot
@@ -84,19 +76,16 @@ chart = pygal.Radar(
     height=2400,
     style=custom_style,
     title=title,
-    show_legend=True,
-    legend_at_bottom=True,
-    legend_at_bottom_columns=1,
+    show_legend=False,
     fill=True,
-    dots_size=5,
-    stroke_style={"width": 3, "linecap": "round", "linejoin": "round", "dasharray": "14,6"},
+    dots_size=11,
+    stroke_style={"width": 9, "linecap": "round", "linejoin": "round"},
     show_y_guides=True,
-    y_labels_major_every=2,
-    range=(0, 100),
+    range=(0, SCALE_MAX),
+    y_labels=RINGS,
     margin=30,
     margin_top=60,
     spacing=16,
-    legend_box_size=44,
 )
 
 chart.x_labels = table.index.tolist()
