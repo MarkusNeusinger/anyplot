@@ -2,147 +2,133 @@ library: makie
 language: julia
 specification_id: map-route-path
 created: '2026-09-02T02:54:09Z'
-updated: '2026-09-02T06:32:12Z'
+updated: '2026-12-26T03:00:44Z'
 generated_by: claude-sonnet
-workflow_run: 33583762627
+workflow_run: 51885389303
 issue: 3768
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.5
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-route-path/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 70
+quality_score: 86
 review:
   strengths:
-  - 'Correct route-path plot type: a continuous elevation-colored track (imprint_seq
-    green→blue) with clear rotated-triangle direction-of-travel indicators and distinct
-    start (green circle) / end (red square) markers, exactly matching the spec''s
-    suggested convention'
-  - 'Realistic GPS-track data generation: multi-harmonic radius wobble, injected measurement
-    noise plus a rolling-window smoother, and a deliberately incomplete loop (closure_gap)
-    so the trailhead and exit sit apart — mirrors a real recorded hike'
-  - 'Theme-adaptive chrome is fully correct in both renders: warm off-white/near-black
-    backgrounds, all visible text flips ink tone correctly, first categorical series
-    is exactly #009E73, continuous colormap is the correct green→blue imprint_seq
-    for single-polarity elevation data'
-  - Clean L-shaped spine, no grid, generous whitespace, and the canonical `{Descriptive
-    Title} · {spec-id} · {language} · {library} · anyplot.ai` title format
+  - Real USGS topographic tiles stitched in Web Mercator and placed with image! over
+    interval ranges, blended toward the page color per theme so the basemap stays
+    quieter than the route
+  - Elevation drives the route color through the Imprint sequential marks ramp with
+    the correct light and dark stops, explained by a named colorbar
+  - 'Correct cartography: Mercator y = asinh(tan(lat)), DataAspect, view fitted to
+    the route, ticks in round degrees with hemisphere letters'
+  - Start circle, end square and rotated direction triangles keyed in an axislegend
+    built from MarkerElement entries
+  - 'Adaptable layout: column constants, a replaceable Data block and plot code reading
+    only df'
   weaknesses:
-  - 'CRITICAL — dead code / broken rendering: the summit diamond marker + "Peak ·
-    X m" text (lines ~150-163), the two labeled terrain-ring elevation annotations
-    (lines ~136-146), and the "Elevation gain: +X m" callout (lines ~166-172) are
-    all present in the source but do NOT appear anywhere in either rendered PNG —
-    verified by pixel-level inspection of plot-light.png and plot-dark.png at the
-    exact data coordinates (loop centroid and top-left callout position both render
-    completely blank in both themes, while the arrows and start/end markers using
-    the same scatter!/text! APIs do render). Fix by diagnosing why these specific
-    text!/scatter! calls silently fail to draw (check z-order relative to the later
-    Colorbar/layout call, try an explicit zvalue/depth, or verify the diamond marker
-    with strokewidth=0 isn''t a CairoMakie rendering edge case) — or remove the dead
-    code entirely if it cannot be made to render; shipping ~40 lines that have zero
-    visual effect is worse than omitting the feature.'
-  - Because the ring labels never render, the faint terrain-contour ellipses read
-    as unexplained decoration rather than a legible geographic/elevation basemap —
-    this undermines the spec's 'include a geographic basemap' feature; resolves once
-    the annotation bug above is fixed.
-  - No legend explains the marker vocabulary (green circle = start, red square = end,
-    gray triangle = direction of travel) — a viewer must infer these from context
-    alone; add a compact legend or inline annotation.
+  - 'Suggestion: the elevation column is generated from an abstract peak centred on
+    the loop, so the route colors do not follow the real contours of the topographic
+    basemap; deriving the sample elevations from the terrain under the track would
+    make the two agree.'
+  - 'Suggestion: a slightly smaller arrow marker (about 18) would sit lighter on the
+    6 px line.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1 target, not pure white.
-      Chrome: Title "Alpine Loop Trail · map-route-path · julia · makie · anyplot.ai" in dark ink, "Longitude"/"Latitude" axis labels and tick labels in dark/soft-dark ink, L-shaped spine (left+bottom only), no grid, colorbar labeled "Elevation (m)" with dark ticks/label. All clearly readable.
-      Data: Route path colored via green(#009E73)->blue continuous gradient (imprint_seq) tracing an open loop; a green circle marks the start, a red square (#AE3030) marks the end, six gray rotated triangles show direction of travel along the path. Faint unlabeled concentric ellipses (terrain rings) surround the loop's interior, which is otherwise empty — the intended summit diamond marker, "Peak · X m" label, ring elevation labels, and "Elevation gain" callout text (all present in the source code) do NOT appear anywhere in this render; verified by cropping/pixel-inspecting the exact data coordinates where they should sit.
-      Legibility verdict: PASS (all rendered text is legible; the issue is that several intended text/marker elements never render at all, not that they render illegibly).
+      Background: warm off-white #FAF8F1 around a square map axis; the axis holds faded USGS topographic tiles (Indian Peaks Wilderness, Devils Thumb, Devils Thumb Lake, Storm Lake, contour lines in feet) blended toward the page.
+      Chrome: bold title 'Alpine Loop Trail · map-route-path · julia · makie · anyplot.ai' in dark ink; 'Longitude'/'Latitude' axis titles; ticks 105.687°W ... 105.672°W and 39.974°N ... 39.989°N in soft dark ink; left and bottom spines only; framed legend top right (Start (trailhead), End (exit), Direction of travel); colorbar 'Elevation (m)' 3500-3600 at right; small 'Basemap: USGS The National Map' credit bottom right. All readable.
+      Data: thick open-loop route running counterclockwise from a large #009E73 circle (east) north, west, south and east to a #AE3030 square; colored green to navy to deep purple by elevation; six black page-haloed triangles point along travel.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17 target, not pure black.
-      Chrome: Same title/axis/tick text now in light ink (#F0EFE8 / #B8B7B0), spine and colorbar ticks correctly flipped to light tones. All clearly readable, no dark-on-dark failures.
-      Data: Identical data colors to the light render — green start circle, red end square, gray direction arrows, and the same green->blue elevation gradient on the path — confirming the Imprint data colors are theme-invariant. Same missing-elements issue as the light render: the summit marker, peak label, ring labels, and elevation-gain callout are absent from this render too, confirmed by the same pixel-level crop check.
-      Legibility verdict: PASS (visible text is fully legible in dark theme; same missing-annotation defect applies to both themes equally, ruling out a theme-specific chrome bug).
+      Background: warm near-black #1A1A17 page; the same tiles blended at 40 % read as a muted grey relief under the route.
+      Chrome: title, axis titles, tick labels, legend text, colorbar label and ticks all in light ink; legend on the elevated dark fill; no dark-on-dark text.
+      Data: same route, start circle #009E73 and end square #AE3030 as in light; the elevation ramp uses the dark stops (olive to green to pale lavender) and the triangles flip to light ink with dark halos.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All rendered text explicitly sized and legible in both themes; title
-          fontsize scales with length via round(Int, 25*min(1,67/len))
+        comment: All text explicitly sized above the Makie reference (title 21, axis
+          labels 20, ticks 16, legend 16, colorbar 20/16); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or elements observed
+        comment: No text collides with other text or data; legend sits on basemap
+          only; basemap place names under the route are part of the faded tiles
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Path linewidth 4.0 and marker sizes appropriate for 260-point medium-density
-          track; arrows slightly heavy but clearly visible
+        comment: Route at linewidth 6, sparse halo-stroked direction triangles, large
+          start/end markers; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Start/end use both color (green/red) and shape (circle/square) as
-          redundant encoding, avoiding red-green-only reliance
+        comment: Start/end differ by shape and color; elevation ramp reads against
+          the faded tiles in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Axis fills most of the canvas, colorbar adjacent via Fixed(90) column,
-          balanced margins
+        comment: Square canvas with DataAspect fills the frame; colorbar in a fixed
+          side column; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive Longitude/Latitude labels, standard convention for geographic
-          coordinates (units implicit)
+        comment: Longitude/Latitude with hemisphere-suffixed degree tick labels; colorbar
+          'Elevation (m)' with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, imprint_seq (green->blue) correctly used for
-          single-polarity elevation, theme-correct chrome in both renders'
+        comment: 'Start #009E73, end #AE3030 semantic; elevation uses the Imprint
+          sequential marks ramp with the light and dark stops; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Thoughtful concept (elevation gradient, terrain rings, direction
-          arrows) but unlabeled rings read as unexplained decoration due to the rendering
-          bug, undercutting the intended sophistication
+        passed: true
+        comment: 'Beyond baseline: real topographic tiles blended toward the page
+          per theme (0.55/0.40) so the basemap stays quiet in both themes, degree
+          tick labels with hemisphere letters, small source credit'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Spines trimmed to L-shape, no grid, generous whitespace, subtle terrain-ring
-          alpha
+        comment: Grid dropped for a map and ticks at round 0.005° steps chosen for
+          this extent; page-colored halos on markers and arrows separate them from
+          the line
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Color gradient + direction arrows + distinct endpoints give real
-          visual hierarchy, but the planned numeric callouts (peak elevation, total
-          gain) that would complete the story never render
+        comment: Data displayed with the gradient and arrows the Notes suggest; no
+          further focal point chosen
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,94 +136,91 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct connected-waypoint route-path map
+        comment: 'Correct route path map: one connected track over a basemap'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Sequential connection, smoothing, elevation color gradient, direction
-          arrows, and distinct start/end markers all present; the 'geographic basemap'
-          feature is only nominally present since its labels don't render
+        comment: 'C1 continuous sequential line, C2 circle/square start-end, C3 elevation
+          gradient with named colorbar, C4 six sparse arrows, C5 topographic basemap
+          fitted to the route, smoothing applied: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Longitude/Latitude correctly mapped to X/Y, full path visible within
-          axis limits
+        comment: Web Mercator projection with DataAspect, view fitted to the route
+          with padding, marks at their (smoothed) coordinates
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format perfect; no legend exists to explain the marker/shape
-          vocabulary
+        passed: true
+        comment: Title 'Alpine Loop Trail · map-route-path · julia · makie · anyplot.ai';
+          legend names start, end and direction markers; colorbar names the variable
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Realistic noise, smoothing, elevation rise/fall, and an intentionally
-          non-closing loop
+        comment: Open loop with distinct ends, GPS noise plus moving-average smoothing,
+          elevation rise and fall along the track
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible alpine hiking-trail scenario with realistic Colorado-foothills
-          coordinates
+        comment: Neutral hiking-trail GPS track in the Colorado Front Range
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Trail radius (~0.8km), elevation range (~2150-2930m), and gain values
-          are physically plausible for the domain
+        comment: Loop of about 1.5 km across, 260 waypoints within the 50-1000 range,
+          elevations 3470-3630 m plausible for the area
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly flat script; two small helper functions (smooth_track, elevation_field)
-          are a minor deviation from pure top-to-bottom structure
+        comment: Top-to-bottom script; smooth_track and one-line Mercator/tile helpers
+          sit above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42) set
+        comment: Random.seed!(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: CairoMakie, Colors, Random all used
+        comment: CairoMakie, Colors, DataFrames, Downloads, Random, FileIO all used
       - id: CQ-04
         name: Code Elegance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: ~40 lines (summit marker/label, ring labels, elevation-gain callout)
-          are non-functional dead code that never appears in the saved PNG in either
-          theme — verified by pixel inspection
+        passed: true
+        comment: Appropriate complexity for a stitched-tile basemap; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2, current Figure(size=...)
-          API, no deprecated calls
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2) on the 1200x1200
+          canvas, current Makie 0.24 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -245,28 +228,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Solid use of Axis/scatter!/lines!/text!/Colorbar and layout control
-          (colsize!)
+        comment: 'Raised: image! over interval ranges (x_lo..x_hi) for the georeferenced
+          raster, DataAspect, axislegend with MarkerElement entries, Colorbar from
+          colormap and limits'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses Makie-specific marker rotation for direction arrows, cgrad continuous
-          colormaps, and explicit layout column sizing
+        passed: false
+        comment: 'Raised: per-marker rotation attribute for direction triangles and
+          image! with Makie interval syntax to place a raster basemap'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-26T02:56:11Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
+  - custom-legend
   - layer-composition
+  - manual-ticks
+  - annotations
   patterns:
   - data-generation
   dataprep:
   - rolling-window
-  - normalization
   styling:
-  - alpha-blending
+  - publication-ready
   - custom-colormap
-  - edge-highlighting
