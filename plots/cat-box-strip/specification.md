@@ -29,7 +29,8 @@ B        | 41.3
 ## Notes
 
 - Strip points overlay the box plot
-- Box shows median, Q1, Q3; whiskers show range
+- Box shows median, Q1 and Q3; whiskers reach the furthest observations within 1.5 times the interquartile range from the box
+- Every observation is drawn once, as a strip point; the box plot's own outlier marks are switched off
 - Points use jitter and transparency to reduce overlap
 - Reveals sample size and distribution shape together
 
