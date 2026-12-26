@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dumbbell-basic: Basic Dumbbell Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -64,7 +64,7 @@ df = pd.DataFrame(
             "Order History",
         ],
         BEFORE: [4.2, 6.8, 5.5, 5.1, 3.8, 4.9, 3.2, 4.5, 3.6, 2.9, 2.5, 3.9],
-        AFTER: [1.4, 2.3, 1.9, 1.7, 1.1, 1.6, 0.9, 1.5, 1.2, 0.8, 0.7, 1.3],
+        AFTER: [1.4, 2.6, 2.4, 1.7, 1.7, 1.6, 3.1, 1.8, 1.7, 2.0, 2.3, 4.3],
     }
 )
 
@@ -73,6 +73,9 @@ df = pd.DataFrame(
 table = df.assign(reduction=df[BEFORE] - df[AFTER]).sort_values("reduction").reset_index(drop=True)
 table["y"] = range(len(table))
 x_max = table[[BEFORE, AFTER]].max().max()
+
+# Dot area for a 45 px wide dot at 400 dpi: (45 / 400 * 72) ** 2 points squared
+DOT_AREA = (45 / 400 * 72) ** 2
 
 # Canvas: landscape 3200x1800 px (8 x 4.5 in @ dpi=400)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -87,10 +90,10 @@ sns.scatterplot(
     x=BEFORE,
     y="y",
     color=IMPRINT_PALETTE[0],
-    s=210,
+    s=DOT_AREA,
     label=BEFORE,
-    edgecolor=PAGE_BG,
-    linewidth=0.8,
+    edgecolor="none",
+    linewidth=0,
     ax=ax,
     zorder=2,
 )
@@ -99,25 +102,30 @@ sns.scatterplot(
     x=AFTER,
     y="y",
     color=IMPRINT_PALETTE[1],
-    s=210,
+    s=DOT_AREA,
     label=AFTER,
-    edgecolor=PAGE_BG,
-    linewidth=0.8,
+    edgecolor="none",
+    linewidth=0,
     ax=ax,
     zorder=3,
 )
 
-# Difference labels right of the Before dot
+# Difference labels beside the After dot: left when the page got faster, right when it slowed down.
+# The page-colored box keeps the vertical grid lines from running through the text.
 for _, row in table.iterrows():
+    faster = row["reduction"] >= 0
+    sign = "−" if row["reduction"] > 0 else "+" if row["reduction"] < 0 else ""
     ax.annotate(
-        f"−{row['reduction']:.1f}s",
-        (row[BEFORE], row["y"]),
-        xytext=(11, 0),
+        f"{sign}{abs(row['reduction']):.1f} s",
+        (row[AFTER], row["y"]),
+        xytext=(-8 if faster else 8, 0),
         textcoords="offset points",
         va="center",
-        ha="left",
+        ha="right" if faster else "left",
         fontsize=8.5,
-        color=INK_MUTED,
+        color=INK_SOFT,
+        bbox={"facecolor": PAGE_BG, "edgecolor": "none", "pad": 1.5},
+        zorder=4,
     )
 
 # Axes
@@ -125,20 +133,30 @@ ax.set_yticks(table["y"])
 ax.set_yticklabels(table[PAGE])
 ax.set_xlabel("Page load time (seconds)", fontsize=10, color=INK)
 ax.set_ylabel("")
-ax.set_title("dumbbell-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=14)
+ax.set_title("dumbbell-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=28)
 ax.tick_params(axis="both", labelsize=8)
-ax.set_xlim(0, x_max * 1.25)
+ax.set_xlim(0, x_max * 1.08)
 ax.set_ylim(-0.7, len(table) - 0.3)
 
 sns.despine(ax=ax, top=True, right=True)
 ax.xaxis.grid(True, linewidth=0.6)
 ax.yaxis.grid(False)
 
-legend = ax.legend(fontsize=8, loc="lower right", frameon=True, framealpha=1.0, borderpad=0.7)
+legend = ax.legend(
+    fontsize=8,
+    loc="lower center",
+    bbox_to_anchor=(0.5, 1.0),
+    ncol=2,
+    frameon=True,
+    framealpha=1.0,
+    borderpad=0.6,
+    columnspacing=3.0,
+    handletextpad=0.8,
+)
 for text in legend.get_texts():
     text.set_color(INK)
 
 # Save
-fig.subplots_adjust(left=0.18, right=0.95, top=0.89, bottom=0.12)
+fig.subplots_adjust(left=0.18, right=0.95, top=0.85, bottom=0.12)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
 plt.close()
