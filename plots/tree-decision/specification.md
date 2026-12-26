@@ -31,6 +31,7 @@ A tree-structured diagram for sequential decision analysis, displaying decision 
 - Pruned branches should be marked with a double-strike or cross mark and rendered with reduced opacity or a dashed line
 - EMV values should be displayed inside or adjacent to each non-terminal node
 - Probabilities on chance branches should sum to 1.0 for each chance node
+- A cost written on a branch is either subtracted in the rollback, or a short line says that the payoffs already contain it
 - Use distinct colors for decision vs. chance nodes for quick visual identification
 - Branch labels for decision nodes should show option names; branch labels for chance nodes should show probability values
 
@@ -40,5 +41,5 @@ A tree-structured diagram for sequential decision analysis, displaying decision 
 - A good version shows: the tree typically growing from the root at the left to the terminal nodes at the right, the layout the Notes prefer, with node positions from the tree layout, not from data: no axes or grid.
 - A good version shows: every branch labeled, with the option name on a decision node's branches and the probability on a chance node's branches, as the Notes ask, each label beside its branch and not struck through by it.
 - A good version shows: the EMV inside or next to every decision and chance node and the payoff at every terminal node, as the Notes and Description ask, with the probabilities at each chance node summing to 1.0.
-- A good version shows: every pruned branch marked with a double-strike or cross mark and drawn fainter or dashed, as the Notes ask, so the optimal path stands out as the unmarked, solid route.
+- A good version shows: every rejected option of a decision node marked with a double-strike or cross mark and drawn fainter or dashed, as the Notes ask, so the optimal path stands out as the unmarked, solid route; the chance branches behind a rejected option are drawn fainter or dashed too and need no mark.
 - Expected, not a defect: branches of unequal depth, terminal nodes at different distances from the root, a text-heavy diagram, empty canvas corners beside the tree, and pruned subtrees that are harder to read than the optimal path.
