@@ -7,7 +7,7 @@ A Bland-Altman plot (also known as a difference plot or Tukey mean-difference pl
 ## Applications
 
 - Comparing a new blood glucose meter against a laboratory reference standard in medical device validation
-- Assessing inter-rater reliability between two observers measuring the same physiological parameter
+- Assessing the agreement between two observers measuring the same physiological parameter
 - Evaluating whether two analytical chemistry methods produce equivalent results for quality control
 
 ## Data
