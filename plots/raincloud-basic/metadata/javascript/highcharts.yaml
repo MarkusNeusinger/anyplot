@@ -2,50 +2,47 @@ library: highcharts
 language: javascript
 specification_id: raincloud-basic
 created: '2026-08-26T10:36:58Z'
-updated: '2026-12-15T01:43:56Z'
+updated: '2026-12-26T03:23:27Z'
 generated_by: claude-sonnet
-workflow_run: 49439796228
+workflow_run: 51889063914
 issue: 1876
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - The cloud is a core Highcharts area series whose threshold is set to the category
-    row, so the half violin's flat edge sits exactly on the baseline without any clipping
-    trick
-  - The whole box plot (box, median, whiskers with end caps) is drawn from core line
-    and area series in data coordinates, using null points to break the whisker path,
-    so Highcharts draws every mark and the box scales with the axes
-  - Rain uses jitter 0.08 and opacity 0.5 as the Notes ask, centred 0.2 below the
-    baseline, so each category's rain forms a narrow band under its box clear of the
-    neighbouring row's cloud
-  - 'Data tells a plausible dose-response story: a bimodal High Dose group with non-responders
-    and a few anticipatory and lapse trials in Placebo beyond the whiskers'
-  - 'Imprint palette in canonical order with Placebo in #009E73, identical data colors
-    in both themes, and every chrome element threaded through the theme tokens so
-    both renders read cleanly'
-  - Box statistics, the KDE and all series are computed once in one top-to-bottom
-    pass with only a short quantile helper
+  - The cloud is a core Highcharts area series with its threshold at the category
+    row, so the half violin's flat edge sits on the baseline, and its grid runs from
+    the lowest to the highest observation so the cloud ends at the outermost points
+  - Box, median, whiskers and caps are core line and area series in data coordinates,
+    with null points breaking the whisker path; whiskers end at observations within
+    1.5 IQR
+  - Ordered age classes are colored in even steps of t.seqMarks via rampAt, with the
+    theme's stops in each render
+  - Rain centred 0.2 below the baseline with jitter 0.08 and opacity 0.7 forms a narrow
+    band under each box, clear of the box and of the next row
+  - The Under 18 two-hump group places its dip above the box, so the raincloud shows
+    a shape the box alone would hide
   weaknesses:
-  - 'Suggestion: the rain markers at radius 3.5 are still under the library prompt''s
-    scatter reference of about 5; a radius of 4 would give the dark render''s Medium
-    Dose rain a little more presence while keeping the narrow band.'
+  - 'Suggestion: a y-axis title from the GROUP constant ("Age class") would name the
+    category axis explicitly.'
+  - 'Suggestion: rain radius 4 instead of 3.5 would give the dark render''s olive
+    Under 12 rain a little more presence.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "raincloud-basic · javascript · highcharts · anyplot.ai" in bold dark ink at the top centre; x-axis title "Reaction Time (ms)" and ticks 100–650 in steps of 25 in soft dark ink; y-axis category labels High Dose, Medium Dose, Low Dose, Placebo (top to bottom) with short tick marks. No gridlines. All text readable.
-      Data: four rows; each has a translucent half-violin cloud rising above the baseline, a box (page-colored fill, colored outline, colored median) centred on the baseline with neutral ink-soft whiskers and end caps, and jittered rain points (radius 3.5, alpha 0.5) in a narrow band below. Placebo is #009E73, Low Dose lavender, Medium Dose blue, High Dose ochre. High Dose cloud shows a right shoulder from the non-responder mixture; Placebo rain has outliers near 140–150 and 610–630 beyond the whiskers.
+      Chrome: title "raincloud-basic · javascript · highcharts · anyplot.ai" in bold dark ink at the top centre; x-axis title "Long jump distance (m)" with ticks 2.5-7.5 every 0.5 m and faint vertical gridlines at each tick; y labels Under 12, Under 14, Under 16, Under 18 (bottom to top) with short ticks. All text readable.
+      Data: four rows, each with a translucent half-violin cloud rising from the baseline, a page-filled box with colored outline and median, ink-soft whiskers with caps, and jittered rain (radius 3.5, opacity 0.7) in a narrow band below. Colors step through the sequential marks ramp: Under 12 green (#009E73-like), Under 14 teal, Under 16 blue, Under 18 muted purple. Each cloud ends upright at its lowest and highest point. Under 18 shows two humps near 5.0 and 6.2 m with the dip between them above the box.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis title, ticks and category labels in light ink, all clearly readable; whiskers and caps in the light ink-soft token, visible. No dark-on-dark text.
-      Data: same categorical colors as the light render (green, lavender, blue, ochre); clouds, box outlines and rain unchanged, box interiors take the dark page color. Rain points remain visible, Medium Dose blue being the dimmest but still distinguishable.
+      Chrome: title, axis title, ticks and category labels in light ink, all readable; gridlines subtle; whiskers and caps in light ink-soft. No dark-on-dark text.
+      Data: same geometry; the ordered-category ramp uses its dark stops (olive, green-teal, light teal, lavender), as an ordered ramp should; box interiors take the dark page color. Under 12 olive is the dimmest but its rain and cloud stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,71 +54,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis title 16px, ticks and category labels 14px; readable
-          in both themes
+        comment: Title 22px, axis title 16px, ticks and category labels 14px (the
+          library prompt's references); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rain bands clear of the next row's cloud
+        comment: No text collisions; each rain band sits clear of its box and of the
+          next row's cloud
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Rain radius 3.5 at alpha 0.5 suits ~140 points per row; box, median
-          and whiskers clear in both renders
+        comment: Rain radius 3.5 at opacity 0.7 reads as single points for 60-120
+          points per row; box, median, whiskers and caps clear in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors, categories also identified by axis labels; good contrast
+        comment: Neighbouring ramp steps read as distinct colors in both themes; rows
+          also named by axis labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Four rows fill the landscape canvas with balanced margins; nothing
-          cut off
+        comment: Four rows fill the landscape canvas, axis fitted 2.5-7.5 m to the
+          data; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Reaction Time (ms) with unit; readable category names
+        comment: Long jump distance (m) with unit; age-class labels self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Placebo #009E73, canonical Imprint order, correct backgrounds, identical
-          data colors across themes'
+        comment: Ordered age classes in even steps of t.seqMarks, youngest to oldest,
+          theme stops per render; correct backgrounds
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: tokens, explicit sizes, Imprint palette'
+        comment: 'Stroke hierarchy beyond the baseline: colored cloud outline and
+          box, neutral ink-soft whiskers with caps, page-filled box'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored box fill keeps the box crisp over the cloud foot; neutral
-          whiskers versus colored box outlines; no gridlines and wide row spacing
+        comment: Page-colored box fill keeps the box crisp over the cloud foot; faint
+          vertical grid only on the value axis every 0.5 m
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Dose ordering with a bimodal High Dose cloud and Placebo outliers
-          lets the dose-response shift and non-responders read at a glance
+        comment: Age progression reads as a rising staircase of medians, with the
+          Under 18 two-hump shape and its dip visible above the box
     spec_compliance:
       score: 15
       max: 15
@@ -137,21 +137,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Horizontal; cloud above, box on, rain below baseline; half clipped;
-          jitter 0.08; alpha 0.5; median and quartiles; C1-C5 all met
+        comment: Horizontal; cloud up from baseline, box on baseline, rain below;
+          upper half only, ending at the outermost points; Tukey whiskers ending at
+          observations; narrow translucent rain band; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on y, values on x; rain at its values; axis spans all
-          data
+        comment: Categories on y, values on x; rain at its values with vertical jitter
+          only; ticks every 0.5 m
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend N/A since axis labels name each colored row
+        comment: Mandated title; legend N/A, axis labels name each colored row
     data_quality:
       score: 15
       max: 15
@@ -161,19 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows skew, bimodality, outliers beyond whiskers and shifting medians
+        comment: Shifting medians, different spreads, and a bimodal Under 18 group
+          the box alone would hide
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible reaction-time dose trial
+        comment: Neutral invented youth athletics meeting
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Reaction times 140-630 ms plausible; no Check values in the spec
+        comment: Jumps 2.6-7.1 m, means 3.4/4.0/4.9 and humps near 5.0/6.3 m plausible
+          per age class; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -183,7 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short quantile helper; series built in a flatMap arrow
+        comment: Top to bottom; short helpers (makeLcg, randomNormal, quantile, rampAt)
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,14 +205,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Statistics computed once; KDE hand-written as the library prompt
-          allows
+        comment: Statistics and KDE hand-written as the library prompt allows; rampAt
+          is the prompt's own helper
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation disabled, no explicit size
+        comment: Mount-node contract, animation disabled, colorScheme pinned
     library_mastery:
       score: 6
       max: 10
@@ -219,27 +223,30 @@ review:
         max: 5
         passed: true
         comment: 'Every mark is a core series: area with threshold at the row for
-          the half violin, line series with null breaks for whiskers and caps'
+          the half violin, scatter rain, line series for box and whiskers'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Series-level threshold and null-gap paths used to build a box plot
-          from core series without highcharts-more
+        comment: Series-level threshold and null-gap paths build the box plot from
+          core series without highcharts-more
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T01:40:14Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T03:18:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - manual-ticks
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
-  - normalization
   styling:
   - alpha-blending
+  - grid-styling
+  - custom-colormap

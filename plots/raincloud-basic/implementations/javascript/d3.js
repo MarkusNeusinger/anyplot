@@ -1,7 +1,7 @@
 // anyplot.ai
 // raincloud-basic: Basic Raincloud Plot
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2026-12-26
 
 // --- Reproducible RNG (LCG + Box-Muller) ------------------------------------
 let seed = 20260826;
@@ -17,20 +17,26 @@ const randomNormal = (mean, std) => {
 };
 
 // Columns: set these to your data's column names
-const CATEGORY = "Treatment dose";  // role: category
-const VALUE = "Reaction Time (ms)";  // role: value
+const CATEGORY = "Transport";  // role: category
+const VALUE = "Way to school (min)";  // role: value
 
 // Data: replace this block with your own records, one object per row
-// Placebo is a mix of two sub-populations (responders / non-responders) to
-// show why the cloud reveals multimodality that a box plot alone would hide.
-const draw = (category, n, mean, std) =>
-  Array.from({ length: n }, () => ({ [CATEGORY]: category, [VALUE]: randomNormal(mean, std) }));
+// Invented trip times of 410 pupils. Walking, cycling and driving each have one
+// hump with a long right tail; the bus mixes a direct and a transfer route,
+// which the box alone would hide.
+const within = (lo, hi, sample) => {
+  let v = sample();
+  while (v < lo || v > hi) v = sample();
+  return Math.round(v * 10) / 10;
+};
+const skewed = (median, spread) => () => median * Math.exp(randomNormal(0, spread));
+const draw = (category, n, lo, hi, sample) =>
+  Array.from({ length: n }, () => ({ [CATEGORY]: category, [VALUE]: within(lo, hi, sample) }));
 const data = [
-  ...draw("Placebo", 60, 470, 35),
-  ...draw("Placebo", 60, 555, 30),
-  ...draw("Low Dose", 110, 450, 58),
-  ...draw("Medium Dose", 110, 410, 52),
-  ...draw("High Dose", 100, 378, 46),
+  ...draw("On foot", 120, 4, 35, skewed(13, 0.38)),
+  ...draw("Bicycle", 80, 4, 35, skewed(11, 0.36)),
+  ...draw("Car", 60, 4, 35, skewed(12, 0.4)),
+  ...draw("Bus", 150, 9, 53, () => (rng() < 0.62 ? randomNormal(20, 3.6) : randomNormal(44, 3.6))),
 ];
 
 // Plot: reads only data and the constants above
@@ -45,30 +51,30 @@ const groups = Array.from(d3.group(rows, (d) => d[CATEGORY]), ([category, rs]) =
   category,
   values: rs.map((d) => d[VALUE]),
 }));
-const [vMin, vMax] = d3.extent(rows, (d) => d[VALUE]);
-const pad = (vMax - vMin) * 0.1;
+const vMax = d3.max(rows, (d) => d[VALUE]);
+const tickStep = 10;
+const xMax = Math.ceil((vMax * 1.06) / tickStep) * tickStep;
+const tickValues = d3.range(0, xMax + 1, tickStep);
 const x = d3.scaleLinear()
-  .domain([vMin - pad, vMax + pad])
+  .domain([0, xMax])
   .range([0, iw]);
 
 const y = d3.scaleBand()
   .domain(groups.map((grp) => grp.category))
   .range([0, ih])
-  .paddingInner(0.38)
-  .paddingOuter(0.2);
+  .paddingInner(0.1)
+  .paddingOuter(0.1);
 
 const color = d3.scaleOrdinal()
   .domain(groups.map((grp) => grp.category))
   .range(t.palette);
 
 // --- Kernel density estimation for the "cloud" half-violin ------------------
-const kernelEpanechnikov = (bandwidth) => (v) =>
-  Math.abs((v /= bandwidth)) <= 1 ? (0.75 * (1 - v * v)) / bandwidth : 0;
+const kernelGaussian = (bandwidth) => (v) =>
+  Math.exp(-0.5 * (v / bandwidth) ** 2) / (bandwidth * Math.sqrt(2 * Math.PI));
 
 const kernelDensityEstimator = (kernel, thresholds) => (sample) =>
   thresholds.map((v) => [v, d3.mean(sample, (s) => kernel(v - s))]);
-
-const thresholds = x.ticks(80);
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -77,7 +83,7 @@ const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.t
 // --- Vertical gridlines (value axis) -------------------------------------------
 g.append("g")
   .selectAll("line")
-  .data(x.ticks(8))
+  .data(tickValues)
   .join("line")
   .attr("x1", (d) => x(d))
   .attr("x2", (d) => x(d))
@@ -88,30 +94,33 @@ g.append("g")
 
 // --- Draw each category: cloud (above), box (on), rain (below) ----------------
 const bandwidth = y.bandwidth();
-const halfBand = bandwidth / 2;
+const boxHalf = 14;
+const cloudRise = bandwidth * 0.52;
+const baselineOf = (cat) => y(cat) + cloudRise + boxHalf;
 
 for (const grp of groups) {
   const cat = grp.category;
   const values = grp.values.slice().sort(d3.ascending);
   const fill = color(cat);
   const bandTop = y(cat);
-  const baseline = bandTop + halfBand;
+  const baseline = baselineOf(cat);
 
-  // Cloud: KDE curve drawn only above the baseline (half-violin)
+  // Cloud: Gaussian KDE from the lowest to the highest point, drawn from the
+  // top of the box upward so the box hides no dip
   const kdeBandwidth = 1.06 * d3.deviation(values) * Math.pow(values.length, -0.2);
-  const kde = kernelDensityEstimator(kernelEpanechnikov(kdeBandwidth), thresholds);
-  const density = kde(values).filter(
-    (d) => d[0] >= values[0] && d[0] <= values[values.length - 1],
-  );
+  const kde = kernelDensityEstimator(kernelGaussian(kdeBandwidth), d3.range(121).map(
+    (i) => values[0] + ((values[values.length - 1] - values[0]) * i) / 120,
+  ));
+  const density = kde(values);
   const maxDensity = d3.max(density, (d) => d[1]) || 1;
-  const cloudRise = halfBand * 0.78;
+  const cloudBase = baseline - boxHalf;
   const densityScale = d3.scaleLinear().domain([0, maxDensity]).range([0, cloudRise]);
 
   const area = d3.area()
     .x((d) => x(d[0]))
-    .y0(baseline)
-    .y1((d) => baseline - densityScale(d[1]))
-    .curve(d3.curveBasis);
+    .y0(cloudBase)
+    .y1((d) => cloudBase - densityScale(d[1]))
+    .curve(d3.curveMonotoneX);
 
   g.append("path")
     .datum(density)
@@ -121,9 +130,8 @@ for (const grp of groups) {
     .attr("stroke", "none");
 
   // Rain: jittered strip points, falling below the baseline
-  const boxHalf = Math.min(16, halfBand * 0.22);
   const rainTop = baseline + boxHalf + 10;
-  const rainBottom = bandTop + bandwidth - 8;
+  const rainBottom = bandTop + bandwidth;
   const rainSpan = Math.max(12, rainBottom - rainTop);
 
   g.append("g")
@@ -141,23 +149,31 @@ for (const grp of groups) {
   const median = d3.quantileSorted(values, 0.5);
   const q3 = d3.quantileSorted(values, 0.75);
   const iqr = q3 - q1;
-  const loWhisker = Math.max(values[0], q1 - 1.5 * iqr);
-  const hiWhisker = Math.min(values[values.length - 1], q3 + 1.5 * iqr);
+  // Each whisker ends at the last observation within 1.5 box lengths
+  const loWhisker = d3.min(values.filter((v) => v >= q1 - 1.5 * iqr));
+  const hiWhisker = d3.max(values.filter((v) => v <= q3 + 1.5 * iqr));
 
-  g.append("line")
-    .attr("x1", x(loWhisker))
-    .attr("x2", x(q1))
+  const whiskers = [[loWhisker, q1], [q3, hiWhisker]];
+  g.append("g")
+    .selectAll("line")
+    .data(whiskers)
+    .join("line")
+    .attr("x1", (d) => x(d[0]))
+    .attr("x2", (d) => x(d[1]))
     .attr("y1", baseline)
     .attr("y2", baseline)
     .attr("stroke", t.inkSoft)
     .attr("stroke-width", 1.5);
-  g.append("line")
-    .attr("x1", x(q3))
-    .attr("x2", x(hiWhisker))
-    .attr("y1", baseline)
-    .attr("y2", baseline)
+  g.append("g")
+    .selectAll("line")
+    .data([loWhisker, hiWhisker])
+    .join("line")
+    .attr("x1", (d) => x(d))
+    .attr("x2", (d) => x(d))
+    .attr("y1", baseline - boxHalf * 0.6)
+    .attr("y2", baseline + boxHalf * 0.6)
     .attr("stroke", t.inkSoft)
-    .attr("stroke-width", 1.5);
+    .attr("stroke-width", 2);
 
   g.append("rect")
     .attr("x", x(q1))
@@ -178,8 +194,9 @@ for (const grp of groups) {
 }
 
 // --- Axes -----------------------------------------------------------------------
-const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x));
+const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x).tickValues(tickValues));
 const yAxis = g.append("g").call(d3.axisLeft(y).tickSize(0));
+yAxis.selectAll(".tick").attr("transform", (d) => `translate(0,${baselineOf(d)})`);
 
 for (const ax of [xAxis, yAxis]) {
   ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
@@ -205,4 +222,4 @@ svg.append("text")
   .attr("fill", t.ink)
   .style("font-size", "22px")
   .style("font-weight", "600")
-  .text("Reaction Time · raincloud-basic · javascript · d3 · anyplot.ai");
+  .text("Way to School · raincloud-basic · javascript · d3 · anyplot.ai");
