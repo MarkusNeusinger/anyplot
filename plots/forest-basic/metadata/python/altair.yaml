@@ -2,58 +2,55 @@ library: altair
 language: python
 specification_id: forest-basic
 created: '2025-12-27T19:59:34Z'
-updated: '2026-11-21T00:28:11Z'
+updated: '2026-12-26T12:06:07Z'
 generated_by: claude-sonnet
-workflow_run: 44843296610
+workflow_run: 51944395888
 issue: 2378
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/forest-basic/python/altair/plot-dark.html
-quality_score: 81
+quality_score: 87
 review:
   strengths:
-  - Pooled estimate computed from the studies by inverse-variance weighting, so the
-    diamond and its interval follow the data
-  - Clean layer composition on one shared x scale with x/x2 interval rules and weight-sized
-    markers (alt.Size with a range)
-  - Theme tokens threaded through title, axis, tick and grid colors; both renders
-    fully legible
-  - Native formatted tooltips per layer in the HTML export
+  - Pooled diamond is a true polygon (mark_area with y/y2 tapering to zero height
+    at the tips) whose tips sit at the inverse-variance pooled bounds (about 2.40
+    and 3.17, centre about 2.76), computed from the rows above it
+  - Log x scale with plain ratio ticks 1, 2, 5, 10 (format '~g') and the dashed null
+    line at 1 running through every row and the diamond's row
+  - 'Marker area follows the weight exactly: a linear size scale with zero=True and
+    range [0, 800] makes twice the weight twice the area (Quillon 36 % largest, Brevik
+    2.2 % smallest but visible)'
+  - Weights fall out of the interval widths by inverse variance on the log scale,
+    so the narrowest interval (Quillon) carries the largest marker
+  - Numeric row positions with a labelExpr mapping back to survey names give the pooled
+    row its own gap below the surveys while keeping names at their rows
+  - Theme tokens threaded through title, axis, tick, grid and the diamond's ink fill;
+    both renders fully legible
+  - Native formatted tooltips on every survey row and on the diamond in the HTML export
   weaknesses:
-  - 'SC-02 (both): the pooled diamond is a fixed-size point glyph (about -0.40 to
-    -0.35 wide) while its interval runs about -0.48 to -0.28 as a separate rule, so
-    the diamond''s tips are not at the pooled bounds (C2) → draw the diamond as a
-    polygon whose left and right tips sit at the pooled CI bounds (e.g. mark_area/mark_line
-    over the four vertices, or a mark_trail/path), dropping the rule on that row.
-    Likely cause: mark_point(shape=''diamond'', size=420) plus the pooled row included
-    in ci_lines.'
-  - 'VQ-07 (both): the pooled diamond is filled with #AE3030, the semantic red anchor
-    reserved for bad/loss/error roles, although the pooled estimate carries no such
-    meaning → the second Imprint position #C475FD or the brand green with a distinct
-    outline. Likely cause: color=IMPRINT_PALETTE[4] in the diamond mark.'
-  - 'CQ-01 (code): a helper function tooltip(label) (lines 85-91) breaks the flat
-    no-functions structure → inline the tooltip lists in each layer. Likely cause:
-    the def tooltip() block.'
-  - 'Suggestion: a slightly heavier CI stroke (about 2 px) would give the rows more
-    presence on the large canvas.'
+  - 'Suggestion: the ''Pooled estimate'' label could name the pooling model (''Fixed-effect
+    pooled estimate''), which the Notes allow.'
+  - 'Suggestion: the inverse-variance expression in the Data block (lines 59-63) repeats
+    the same term twice and again in lines 72-73; a single `inv_var` computed once
+    would read shorter.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800, chart centred with even margins
-      Chrome: title 'forest-basic · python · altair · anyplot.ai' near-black, centred; study names (Johnson 2018 ... Taylor 2023, chronological top to bottom) and 'Pooled estimate' in dark grey; x-axis title 'Standardized mean difference (95% CI)' bold dark; ticks -1.2..0.6; subtle vertical grid; dashed grey null line at 0 through all rows
-      Data: #009E73 CI rules (1.5 px) and semi-opaque green circles sized by weight (Williams/Wilson largest, Brown smallest); pooled row: red #AE3030 diamond with green outline, fixed size, with a green rule from about -0.48 to -0.28 through it
+      Background: warm off-white #FAF8F1, 3200x1800, the chart fills the canvas with even 40 px margins
+      Chrome: title 'Giant Planets and Metal-Rich Stars · forest-basic · python · altair · anyplot.ai' bold near-black, centred, about 72 % of the width; survey names Halden 2009 ... Quillon 2022 (chronological, top to bottom) and 'Pooled estimate' in dark grey at their rows; x-axis title 'Odds ratio for a giant planet (95% CI)' bold; log axis with ticks 1, 2, 5, 10; faint vertical grid at 2, 5, 10; dashed grey null line at 1 through all rows and the diamond's row
+      Data: #009E73 CI rules (2 px) and opaque green circles with a page-colored outline, area by weight (Quillon 2022 largest, Brevik 2017 smallest but visible); after a gap, a near-black filled diamond from about 2.40 to 3.17 centred at about 2.76, no line through it
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and axis title light (#F0EFE8), study and tick labels light grey; grid faint, null line light grey dashed; no dark-on-dark text
-      Data: identical green rules and markers and the same red diamond with green outline as the light render; only chrome flipped
+      Chrome: title and axis title light #F0EFE8, survey and tick labels light grey #B8B7B0; grid faint but visible; null line light grey dashed; no dark-on-dark text
+      Data: identical #009E73 rules and markers as the light render; the diamond flips with the ink token to light #F0EFE8 and reads clearly; only chrome flipped
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,68 +65,71 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; study labels well spaced
+        comment: No text collisions; rows well spaced, the largest marker stays within
+          its row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ten sparse markers prominent, 1.5 px CI rules clearly visible in
-          both themes
+        comment: Eight sparse opaque markers and 2 px rules clearly visible; the 2.2
+          % Brevik marker is small but visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green on cream/near-black with good contrast; no red-green sole signal
-          (rows carry labels)
+        comment: Single green series plus a neutral ink diamond; strong contrast in
+          both themes, no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); chart centred with balanced margins,
-          nothing cut off
+        comment: Canvas gate passed; autosize fit fills 3200x1800, nothing cut off,
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: x-axis titled 'Standardized mean difference (95% CI)'; study axis
-          self-explanatory
+        comment: '''Odds ratio for a giant planet (95% CI)'' names measure, outcome
+          and confidence level'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Study series #009E73 and backgrounds correct, but the pooled diamond
-          is filled with the semantic red anchor #AE3030 (defect line)'
+        passed: true
+        comment: 'Studies in #009E73, diamond in the neutral ink token, backgrounds
+          #FAF8F1 / #1A1A17, both renders theme-correct'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes; nothing beyond
-          it'
+        passed: true
+        comment: Descriptive title prefix and a neutral ink diamond that separates
+          the pooled result from the green studies; page-colored marker outlines lift
+          markers off their rules
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spines and y-axis domain removed, subtle grid; the spine and grid
-          rules met, nothing beyond
+        passed: true
+        comment: A deliberate gap row before the pooled estimate and a grid only at
+          the chosen ratio ticks; beyond that the style-guide baseline
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        passed: true
+        comment: The ink diamond is the focal point against the green rows, reading
+          the pooled result at a glance
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,29 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct forest plot, no unrequested layers
+        comment: Forest plot of the basic variant; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Diamond is a fixed-size glyph whose tips do not reach the pooled
-          interval bounds; a rule draws the interval instead (C2, defect line). Reference
-          line at 0, weight sizing, chronological order and labeled axis present
+        passed: true
+        comment: C1 chronological named rows; C2 diamond in its own bottom row with
+          tips at the pooled bounds; C3 null line at 1 on a log axis with plain ticks;
+          C4 area proportional to weight; C5 basic variant only
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Effects, intervals, weights all at their data values; axis covers
-          all intervals
+        comment: Marks at their values; log axis covers all intervals and 1; readable
+          ratio ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'forest-basic · python · altair · anyplot.ai' correct; no legend
-          needed (N/A)
+        comment: Title follows the format with a descriptive prefix; no legend needed
+          (N/A, rows labelled directly)
     data_quality:
       score: 15
       max: 15
@@ -169,33 +169,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ten studies, wide and narrow intervals, one study crossing null on
-          the other side, pooled row
+        comment: Clearly different interval widths (log width ratio about 4), weights
+          from 2 % to 36 %, pooled diamond narrower than every study
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible RCT meta-analysis on standardized mean differences, neutral
+        comment: Invented sky surveys on the giant-planet / metallicity association,
+          one named outcome, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: SMDs -0.67..0.12 realistic; pooled estimate computed by inverse-variance
-          from CI widths (about -0.38, CI about -0.48 to -0.28), matching the render.
-          No Check values in Notes
+        comment: ORs 2.1-4.6; widest (Brevik) / narrowest (Quillon) log width = 4.0;
+          pooled OR recomputed 2.76 (2.40-3.17) matches the diamond; no Check values
+          in Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: A helper function tooltip() (lines 85-91) breaks the no-functions
-          rule (defect line)
+        passed: true
+        comment: Flat top-to-bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,21 +207,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, altair, pandas, PIL all used
+        comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; pooled estimate computed with vectorised
-          pandas
+        comment: Appropriate complexity; vectorised pooling
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (padded to target) and .html; current Altair
-          6 API
+        comment: plot-{THEME}.png with the library's pad-never-crop block and plot-{THEME}.html;
+          current Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -230,25 +229,26 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Idiomatic layer composition with shared x scale and x/x2 interval
-          encoding, escaped fields with explicit types
+        passed: true
+        comment: Shared Scale/Axis objects across layers, x/x2 rules, y/y2 area for
+          the diamond, size scale with zero=True for true area mapping
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Formatted HTML tooltips per layer (native interactivity); nothing
-          else distinctive
+        passed: true
+        comment: Vega expression labelExpr mapping numeric rows to names; formatted
+          HTML tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-21T00:24:25Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-26T12:01:42Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns: []

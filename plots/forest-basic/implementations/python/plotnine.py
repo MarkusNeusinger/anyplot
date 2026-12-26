@@ -1,7 +1,7 @@
 """ anyplot.ai
 forest-basic: Meta-Analysis Forest Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-21
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-26
 """
 
 import os
@@ -44,34 +44,33 @@ BRAND = "#009E73"
 # Constants
 NULL_EFFECT = 0  # a mean difference of zero means no effect
 Z_95 = 1.96  # normal quantile of a 95 % confidence interval
+TICK_STEP = 20  # seconds between ticks
+MARKER_SCALE = 1.0  # diameter in points per square root of a weight percent
+AXIS_TITLE = "Mean difference in finishing time (s, 95% CI)"
+PLOT_TITLE = "Caffeine in Cycling Time Trials · forest-basic · python · plotnine · anyplot.ai"
 
 # Columns: set these to your table's column names
 STUDY = "Study"  # role: study
-EFFECT = "Mean Difference (Treatment - Control)"  # role: effect_size
-CI_LOWER = "Lower 95% CI"  # role: ci_lower
-CI_UPPER = "Upper 95% CI"  # role: ci_upper
-WEIGHT = "Weight (%)"  # role: weight
+EFFECT = "Mean difference (s)"  # role: effect_size
+CI_LOWER = "Lower 95% CI (s)"  # role: ci_lower
+CI_UPPER = "Upper 95% CI (s)"  # role: ci_upper
 
 # Data: replace this block with your own table, for example df = pd.read_csv("studies.csv")
-# Meta-analysis of randomized controlled trials, treatment vs control
+# Seven invented time trials of caffeine against placebo in cyclists, finishing time in whole seconds
 df = pd.DataFrame(
     {
         STUDY: [
-            "Smith 2018",
-            "Johnson 2019",
-            "Williams 2019",
-            "Brown 2020",
-            "Davis 2020",
-            "Miller 2021",
-            "Wilson 2021",
-            "Moore 2022",
-            "Taylor 2022",
-            "Anderson 2023",
+            "Emery 2019",
+            "Okafor 2019",
+            "Lindqvist 2020",
+            "Navarro 2021",
+            "Hartmann 2021",
+            "Ishikawa 2022",
+            "Bellamy 2023",
         ],
-        EFFECT: [-0.45, -0.22, -0.38, -0.15, -0.52, -0.31, -0.08, -0.41, -0.25, -0.35],
-        CI_LOWER: [-0.72, -0.48, -0.61, -0.42, -0.81, -0.55, -0.35, -0.68, -0.51, -0.58],
-        CI_UPPER: [-0.18, 0.04, -0.15, 0.12, -0.23, -0.07, 0.19, -0.14, 0.01, -0.12],
-        WEIGHT: [9.8, 11.2, 10.5, 8.7, 7.3, 10.9, 9.1, 8.4, 11.8, 12.3],
+        EFFECT: [-34, -45, -19, -52, -28, -61, -40],
+        CI_LOWER: [-82, -75, -85, -74, -66, -116, -66],
+        CI_UPPER: [14, -15, 47, -30, 10, -6, -14],
     }
 )
 
@@ -79,26 +78,28 @@ df = pd.DataFrame(
 studies = df.copy()
 n_studies = len(studies)
 
-# Pooled estimate: weighted mean effect, standard error from the inverse variances of the study intervals
-pooled_effect = (studies[EFFECT] * studies[WEIGHT]).sum() / studies[WEIGHT].sum()
+# Inverse-variance weights follow from the intervals; the pooled estimate and its interval follow from them
 study_se = (studies[CI_UPPER] - studies[CI_LOWER]) / (2 * Z_95)
+studies["weight"] = 100 * (1 / study_se**2) / (1 / study_se**2).sum()
+pooled_effect = (studies[EFFECT] * studies["weight"]).sum() / studies["weight"].sum()
 pooled_se = np.sqrt(1 / (1 / study_se**2).sum())
 pooled_lower = pooled_effect - Z_95 * pooled_se
 pooled_upper = pooled_effect + Z_95 * pooled_se
 
 # Rows run top to bottom in the data's order, the pooled row sits below at 0
 studies["y_pos"] = np.arange(n_studies, 0, -1)
-studies["marker_size"] = studies[WEIGHT] * 0.3
+# Marker area follows the weight: the diameter grows with its square root
+studies["marker_size"] = MARKER_SCALE * np.sqrt(studies["weight"])
 studies["label"] = [
-    f"{e:.2f} [{lo:.2f}, {hi:.2f}]"
+    f"{e:.0f} [{lo:.0f}, {hi:.0f}]"
     for e, lo, hi in zip(studies[EFFECT], studies[CI_LOWER], studies[CI_UPPER], strict=True)
 ]
 
 diamond = pd.DataFrame({"x": [pooled_lower, pooled_effect, pooled_upper, pooled_effect], "y": [0, 0.3, 0, -0.3]})
 
 # Text columns sit left and right of the data, axis limits follow the data's span
-low = min(studies[CI_LOWER].min(), pooled_lower)
-high = max(studies[CI_UPPER].max(), pooled_upper)
+low = studies[CI_LOWER].min()
+high = studies[CI_UPPER].max()
 span = high - low
 x_left = low - 0.5 * span
 x_right = high + 0.08 * span
@@ -109,7 +110,7 @@ studies["x_right"] = x_right
 
 pooled_left = pd.DataFrame({"x": [x_left], "y": [0], "label": ["Pooled"]})
 pooled_right = pd.DataFrame(
-    {"x": [x_right], "y": [0], "label": [f"{pooled_effect:.2f} [{pooled_lower:.2f}, {pooled_upper:.2f}]"]}
+    {"x": [x_right], "y": [0], "label": [f"{pooled_effect:.0f} [{pooled_lower:.0f}, {pooled_upper:.0f}]"]}
 )
 
 plot = (
@@ -119,19 +120,21 @@ plot = (
     + geom_point(aes(x=EFFECT, y="y_pos", size="marker_size"), data=studies, color=BRAND, fill=BRAND)
     + scale_size_identity()
     + geom_polygon(aes(x="x", y="y"), data=diamond, fill=BRAND, color=BRAND, size=0.6, alpha=0.7)
-    + geom_text(aes(x="x_left", y="y_pos", label=STUDY), data=studies, ha="left", size=7.5, color=INK)
-    + geom_text(aes(x="x_right", y="y_pos", label="label"), data=studies, ha="left", size=6.5, color=INK_SOFT)
-    + geom_text(aes(x="x", y="y", label="label"), data=pooled_left, ha="left", size=7.5, fontweight="bold", color=INK)
+    + geom_text(aes(x="x_left", y="y_pos", label=STUDY), data=studies, ha="left", size=8, color=INK)
+    + geom_text(aes(x="x_right", y="y_pos", label="label"), data=studies, ha="left", size=8, color=INK_SOFT)
+    + geom_text(aes(x="x", y="y", label="label"), data=pooled_left, ha="left", size=8, fontweight="bold", color=INK)
     + geom_text(
-        aes(x="x", y="y", label="label"), data=pooled_right, ha="left", size=6.5, fontweight="bold", color=INK_SOFT
+        aes(x="x", y="y", label="label"), data=pooled_right, ha="left", size=8, fontweight="bold", color=INK_SOFT
     )
-    + labs(x=EFFECT, y="", title="forest-basic · python · plotnine · anyplot.ai")
-    + scale_x_continuous(breaks=np.arange(-0.8, 0.41, 0.2).round(1).tolist(), limits=(x_min, x_max))
+    + labs(x=AXIS_TITLE, y="", title=PLOT_TITLE)
+    + scale_x_continuous(
+        breaks=np.arange(np.ceil(low / TICK_STEP) * TICK_STEP, high + 1e-9, TICK_STEP).tolist(), limits=(x_min, x_max)
+    )
     + scale_y_continuous(breaks=[], limits=(-1, n_studies + 1.5))
     + theme(
         figure_size=(8, 4.5),
         panel_background=element_rect(fill=PAGE_BG, color=None),
-        plot_background=element_rect(fill=PAGE_BG, color=None),
+        plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG, size=0),
         panel_grid_major_x=element_line(color=INK, size=0.15, alpha=0.10),
         panel_grid_major_y=element_blank(),
         panel_grid_minor=element_blank(),
@@ -147,4 +150,6 @@ plot = (
 )
 
 # Save
-plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in", verbose=False)
+# The figure patch itself carries the page color, so it reaches every edge
+fig = plot.draw()
+fig.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG, edgecolor=PAGE_BG)
