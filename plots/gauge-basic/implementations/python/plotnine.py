@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 gauge-basic: Basic Gauge Chart
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: pending | Created: 2026-12-04
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Created: 2026-12-26
 """
 
 import os
