@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: circos-basic
 created: '2025-12-31T11:06:47Z'
-updated: '2026-12-26T03:49:20Z'
+updated: '2026-12-26T05:38:35Z'
 generated_by: claude-sonnet
-workflow_run: 51891640213
+workflow_run: 51903206883
 issue: 3005
 language_version: 3.14.11
 library_version: 7.1.0
@@ -16,7 +16,7 @@ quality_score: 86
 review:
   strengths:
   - Ribbon ends share one angular scale (deg_per_unit) and fill each arc side by side,
-    so arc length and ribbon width read as the same quantity without an extra caption
+    so arc length and ribbon width read as the same quantity
   - Both directions of every pair drawn as separate ribbons, each as wide at its target
     as at its source, in the source ward's Imprint color at opacity 0.6
   - Occupied-beds track sits clear between the ring and the ribbons, bars grow from
@@ -24,9 +24,10 @@ review:
     = 100%
   - Ribbon ends ordered by clockwise distance to the partner, so both-way pairs nest
     and needless crossings are avoided
-  - hoveron='fills' with per-ribbon hovertext reports both directions of a pair in
-    the HTML view
   - Flat top-to-bottom script with column constants and a single Data block
+  - 'hoveron=''fills'' with text= on every filled shape: ribbons report both directions
+    of a pair, bars their occupancy, ring segments the full ward name in the HTML
+    view'
   weaknesses:
   - 'Suggestion: the track bars use the same full-strength segment color as the outer
     ring, so the two bands read alike at a glance; a lighter tint of the segment color
@@ -35,8 +36,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: INK title 'circos-basic · python · plotly · anyplot.ai' centred at top; eight horizontal ward names around the ring (Internal Medicine and Intensive Care wrapped to two lines); two-line INK_SOFT caption 'Ribbon width: patients moved in one month, in the color of the ward they leave' / 'Inner bar: occupied beds, full bar = 100%'. All readable.
-      Data: outer ring of eight gapped segments in Imprint order starting #009E73 (Emergency, the largest arc); inside it a track ring of bars in the segment colors on an outlined near-white backdrop; inside that, translucent ribbons in source colors filling each arc side by side, Emergency's green ribbons dominating.
+      Chrome: INK title 'circos-basic · python · plotly · anyplot.ai' centred at top; eight horizontal ward names around the ring (Internal Medicine and Intensive Care wrapped to two lines), none upside down; two-line INK_SOFT caption 'Ribbon width: patients moved in one month, in the color of the ward they leave' / 'Inner bar: occupied beds, full bar = 100%'. All readable.
+      Data: outer ring of eight gapped segments in Imprint order starting #009E73 (Emergency, the largest arc); inside it a track ring of segment-colored bars on an outlined near-white full-scale backdrop; inside that, translucent ribbons in source colors filling each arc side by side, Emergency's green ribbons dominating.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -54,43 +55,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, segment labels 11, caption 10 set explicitly; all text
-          readable in both themes at full size
+        comment: Title 16, ward names 11, caption 10 set explicitly; all text readable
+          in both themes at full size (INK labels, INK_SOFT caption)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Horizontal segment labels anchored per quadrant clear the ring and
-          each other; ribbon pile-up in the centre is permitted by the spec
+        comment: Quadrant-anchored ward names clear the ring and each other; ribbon
+          pile-up in the centre is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ring, track bars with their outlined full-scale backdrop, and ribbons
-          at opacity 0.6 all visible in both themes; thin ribbons stay visible because
-          ribbons are drawn largest first
+        comment: Ring, outlined full-scale track backdrop with bars, and ribbons at
+          opacity 0.6 all visible in both themes; ribbons drawn largest first so thin
+          ones stay on top
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus direct segment names as second channel; no red-green-only
+        comment: Imprint hues with direct ward names as a second channel; no red-green-only
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas (gate passed); circle fills most of it with
-          labels and the two-line caption balanced
+        comment: Square 2400x2400 canvas (no canvas-gate file); the circle fills most
+          of the canvas with names and the two-line caption balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; segment names and a caption naming the ribbon quantity and
+        comment: No axes; ward names plus a caption naming the ribbon quantity and
           the track quantity with its unit (%)
       - id: VQ-07
         name: Palette Compliance
@@ -107,18 +108,18 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Beyond baseline: a three-layer radial composition (ring, elevated-surface
-          track backdrop, ribbons) separated by page-colored hairlines; INK labels
+          track backdrop, ribbons) separated by page-colored hairlines; INK names
           over a quieter INK_SOFT caption'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Ribbon ends ordered by clockwise distance to the partner so ribbons
-          avoid needless crossings and both-way pairs nest; long names wrapped onto
-          two lines; quadrant-aware label anchors
+        passed: true
+        comment: Ribbon ends ordered by clockwise distance to the partner so needless
+          crossings are avoided and both-way pairs nest; long names wrapped to two
+          lines; quadrant-aware anchors
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,9 +142,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets met: arcs filled by ribbon ends,
-          both directions as separate ribbons equally wide at both ends, source color,
-          track clear of ribbons with its scale (full bar = 100%) in the caption'
+        comment: 'All Notes and good-version bullets met: arcs filled by ribbon ends
+          (so no arc caption needed), both directions as separate ribbons equally
+          wide at both ends, source color, track clear of ribbons with its scale (full
+          bar = 100%) in the caption'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -192,7 +194,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, Imports -> Data -> Plot -> Save, no functions at all
+        comment: Top to bottom, Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -226,20 +228,21 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: 'go.Figure / add_trace / update_layout with fill=''toself'' polygons
-          and scaleanchor for an equal aspect: correct, not the library''s best patterns'
+          and scaleanchor for an equal aspect: correct, not beyond the default'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: hoveron='fills' with per-ribbon hovertext reporting both directions
-          of a pair and per-bar occupancy in the HTML view
+        comment: 'hoveron=''fills'' with per-shape text written for the values shown:
+          each ribbon reports both directions of a pair, each bar its ward and occupancy,
+          each ring segment its full name in the HTML view'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-26T03:44:38Z'
+  rendered_at: '2026-12-26T05:33:35Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,8 +254,8 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
   - minimal-chrome
-  - edge-highlighting
