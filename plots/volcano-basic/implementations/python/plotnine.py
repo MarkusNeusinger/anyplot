@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 volcano-basic: Volcano Plot for Statistical Significance
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 79/100 | Updated: 2026-12-26
@@ -19,6 +19,7 @@ from plotnine import (
     geom_vline,
     ggplot,
     labs,
+    scale_alpha_manual,
     scale_color_manual,
     theme,
     theme_minimal,
@@ -92,15 +93,20 @@ top_down = top_names(df[df["Significance"] == DOWN])
 label_gap = df[LOG2FC].abs().max() * 0.02  # horizontal gap between a point and its name
 
 plot = (
-    ggplot(df, aes(x=LOG2FC, y=NEGLOGP, color="Significance"))
-    + geom_point(size=1.8, alpha=0.65)
+    ggplot(df, aes(x=LOG2FC, y=NEGLOGP, color="Significance", alpha="Significance"))
+    + geom_point(size=1.8)
     + geom_hline(yintercept=p_cutoff, linetype="dashed", color=INK_SOFT, size=0.5)
     + geom_vline(xintercept=-FC_THRESHOLD, linetype="dashed", color=INK_SOFT, size=0.5)
     + geom_vline(xintercept=FC_THRESHOLD, linetype="dashed", color=INK_SOFT, size=0.5)
-    + geom_text(data=top_up, mapping=aes(label=SPECIES), size=8, ha="left", nudge_x=label_gap, color=INK)
-    + geom_text(data=top_down, mapping=aes(label=SPECIES), size=8, ha="left", nudge_x=label_gap, color=INK)
+    + geom_text(
+        data=top_up, mapping=aes(label=SPECIES), size=8, ha="left", nudge_x=label_gap, color=INK, show_legend=False
+    )
+    + geom_text(
+        data=top_down, mapping=aes(label=SPECIES), size=8, ha="left", nudge_x=label_gap, color=INK, show_legend=False
+    )
     + scale_color_manual(values=[IMPRINT_PALETTE[2], MUTED, IMPRINT_PALETTE[4]], limits=[DOWN, NEUTRAL, UP])
-    + labs(title=TITLE, color="Significance")
+    + scale_alpha_manual(values=[0.9, 0.5, 0.9], limits=[DOWN, NEUTRAL, UP])  # colored points stronger than gray
+    + labs(title=TITLE, color="Significance", alpha="Significance")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -108,7 +114,6 @@ plot = (
         panel_background=element_rect(fill=PAGE_BG),
         panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
         panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
-        panel_border=element_rect(color=INK_SOFT, fill=None),
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
         axis_line=element_line(color=INK_SOFT),
