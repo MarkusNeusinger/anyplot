@@ -2,11 +2,11 @@ library: matplotlib
 language: python
 specification_id: datamatrix-basic
 created: '2026-01-16T06:51:24Z'
-updated: '2026-11-26T02:36:31Z'
+updated: '2026-12-26T14:01:23Z'
 generated_by: claude-sonnet
-workflow_run: 45742800012
+workflow_run: 51957402753
 issue: 3811
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/matplotlib/plot-dark.png
@@ -15,34 +15,32 @@ preview_html_dark: null
 quality_score: 82
 review:
   strengths:
-  - 'Clean single symbol: solid black L-finder on the left and bottom, clock tracks
-    in the correct ECC 200 phase (top row starts black at the corner, right column
-    ends white at the top)'
-  - Explicit white Rectangle behind the symbol keeps a 3-module quiet zone white in
-    both themes, while the page and chrome follow the theme tokens
-  - pcolormesh with cmap='binary', vmin/vmax and edgecolors='none' gives crisp, equal-size
-    square modules on an equal-aspect axis
-  - Exact 2400x2400 canvas via figsize=(6, 6) at 400 dpi and savefig without bbox_inches='tight'
-  - Lean 73-line script, reproducible through a RandomState seeded from the content
-    string
+  - The 18x18 data region is the genuine ISO/IEC 16022 ECC 200 encoding of 'PCB:2026-A3F7'
+    (verified module for module against an independent encoder), so the symbol is
+    scannable as the Notes require
+  - Solid black L-finder on left and bottom and clock tracks in the correct phase,
+    upper right corner white, fixed 2x2 lower right pattern in place
+  - Explicit white Rectangle keeps a 3-module quiet zone white in both themes while
+    page and chrome follow the theme tokens
+  - pcolormesh with a two-color ListedColormap, vmin/vmax and edgecolors='none' gives
+    crisp equal-size square modules on an equal-aspect axis
+  - Exact 2400x2400 canvas via figsize=(6, 6) at 400 dpi
   weaknesses:
-  - 'DQ-03 (both): the caption reads ''Encoded: PCB:2026-A3F7 · ECC 200'' but the
-    data modules are seeded random bits that encode nothing → word the caption so
-    it matches the data (for example an illustrative 20x20 ECC 200 layout for that
-    serial), or encode the string for real. Likely cause: the fig.text caption string.'
   - 'Suggestion: drawing the modules with ax.imshow(matrix, cmap=''binary'', interpolation=''nearest'')
-    would replace the flipped pcolormesh grid with the idiomatic raster call.'
+    would replace the flipped pcolormesh grid with the direct raster call.'
+  - 'Suggestion: the unused IMPRINT_PALETTE list could be dropped, since the symbol
+    is black on white by design.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; a pure white square tile (symbol plus 3-module quiet zone) centered on it.
+      Background: warm off-white #FAF8F1 page with a pure white square tile (symbol plus 3-module quiet zone) centered on it.
       Chrome: title 'datamatrix-basic · python · matplotlib · anyplot.ai' in dark ink at the top, about 70 % of the width; monospace caption 'Data Matrix 20×20 · Encoded: PCB:2026-A3F7 · ECC 200' in soft dark grey at the bottom. All readable.
-      Data: 20x20 black/white module grid; solid black left column and bottom row form the L-finder meeting at the lower left; top row alternates starting black at the left corner, right column alternates ending white at the top; the interior is random-looking data. No tints, no callouts.
+      Data: 20x20 black/white grid; solid black left column and bottom row form the L-finder meeting at the lower left; top row alternates starting black at the corner, right column alternates with the upper right corner white; the interior data region is the real ECC 200 encoding of the content, with the fixed 2x2 pattern in the lower right. No tints, no callouts. Symbol is black on white, no Imprint series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page with the same white tile behind the symbol (permitted by the spec).
       Chrome: title in light ink #F0EFE8 and caption in light grey; no dark-on-dark text.
-      Data: the identical black-on-white module pattern; nothing about the symbol flips, only page and chrome.
+      Data: the identical black-on-white module pattern; only page and chrome flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,35 +52,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 12 pt and 9 pt monospace footer set explicitly; dark ink on
-          #FAF8F1 and light ink on #1A1A17, readable in both renders'
+        comment: 'Title 12 pt and 9 pt monospace caption set explicitly; dark ink
+          on #FAF8F1 and light ink on #1A1A17, readable in both renders'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text touches the symbol or another text; title and footer sit
-          clear of the white tile
+        comment: Title and caption sit clear of the white tile; no text collides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Square modules drawn black on white with pcolormesh, edgecolors none;
-          every module crisp in both renders
+        comment: Square black modules on white, crisp edges (edgecolors none), every
+          module clear in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Pure black on white symbol, maximum contrast, no color signal
+        comment: Pure black on white, maximum contrast, no color signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas; the white tile fills about 78 % of the width,
-          centered, with balanced space for title and footer
+        comment: 2400x2400 square canvas; centered white tile about 78 % of the width
+          with even bands for title and caption
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,10 +91,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17, chrome from theme tokens; the symbol
-          stays black on white as the spec requires'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17, chrome from theme tokens; symbol
+          black on white as the spec requires'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -105,15 +102,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'The style-guide baseline: medium-weight title, soft-ink monospace
-          caption; nothing beyond it'
+        comment: 'Style-guide baseline: medium-weight title, soft-ink monospace caption;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: The symbol tile is placed with fig.add_axes so the 3-module quiet
-          zone, title and caption sit in evenly spaced bands of the square canvas
+        comment: Spacing of tile, title and caption is clean but no refinement beyond
+          the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -130,33 +127,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'A single Data Matrix symbol with nothing added: no tints, callouts
-          or reference marks'
+        comment: 'A single Data Matrix symbol, nothing added: no tints, callouts or
+          reference marks'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 solid black L-finder on left and bottom meeting at the lower left;
-          C2 clock tracks alternate in step with the grid, top starting black at the
-          corner, right ending white at the top; C3 one-size square modules; C4 3-module
+        comment: C1 solid L-finder left and bottom meeting at lower left; C2 clock
+          tracks in step, upper right white; C3 one-size square modules; C4 3-module
           white quiet zone in both themes; C5 single symbol
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Module positions follow the symbology (row 0 drawn at the top via
-          matrix[::-1]); equal aspect keeps modules square
+        comment: Module rows drawn top to bottom via matrix[::-1]; equal aspect keeps
+          modules square
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'datamatrix-basic · python · matplotlib · anyplot.ai'; no legend
-          needed
+          needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -164,8 +160,11 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All structural parts present: L-finder, both clock tracks, data
-          region, quiet zone'
+        comment: 'All structural parts present and the data region is the real ECC
+          200 encoding: checked by an independent encoder (11 data codewords, pads
+          129 42 192 87 237 133 28 178 73 223 118, 18 RS codewords over GF(256)/0x12D,
+          Utah placement, fixed lower right 2x2) — all 324 data-region modules match
+          lines 42-61'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,12 +174,12 @@ review:
           application; neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 20x20 is a valid ECC 200 square size for a 13-character string; but
-          the caption claims the modules encode PCB:2026-A3F7 while they are seeded
-          random bits (defect line). No Check values in the spec
+        passed: true
+        comment: '20x20 is the correct ECC 200 size for 11 data codewords (capacity
+          22); the caption''s ''Encoded: PCB:2026-A3F7'' is now true. No Check values
+          in the spec'
     code_quality:
       score: 10
       max: 10
@@ -196,19 +195,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: RandomState seeded from the content string
+        comment: Fully deterministic, fixed module table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: importlib, os, sys, pyplot, numpy, Rectangle all used
+        comment: importlib, os, sys, pyplot, numpy, Rectangle, ListedColormap all
+          used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 73 lines, no dead code; the palette token block is exempt
+        comment: 106 lines, of which 20 are the encoded module table; no dead drawing
+          code; palette token block exempt
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,7 +226,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Correct, generic matplotlib: pcolormesh on Axes, add_patch, fig.text'
+        comment: 'Correct, generic matplotlib: pcolormesh with a two-color ListedColormap,
+          add_patch, fig.text'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -234,16 +236,16 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-e1c896f739.lib-d239d965a9
-  rendered_at: '2026-11-26T02:32:18Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-26T13:57:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - patches
   - annotations
   patterns:
-  - data-generation
   - matrix-construction
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome

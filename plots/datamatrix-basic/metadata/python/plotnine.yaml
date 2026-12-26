@@ -2,52 +2,40 @@ library: plotnine
 language: python
 specification_id: datamatrix-basic
 created: '2026-01-16T06:53:08Z'
-updated: '2026-11-26T02:42:14Z'
+updated: '2026-12-26T14:07:21Z'
 generated_by: claude-sonnet
-workflow_run: 45743483122
+workflow_run: 51958077023
 issue: 3811
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 82
 review:
   strengths:
-  - 'The L-shaped finder is unbroken: the left column is solid from the top-left to
-    the bottom-left module and the bottom row is solid to the bottom-right corner'
-  - The right clock edge alternates in step with the rows and ends in the black finder
-    corner
-  - Square modules via geom_tile + coord_fixed, black on white in both themes, with
+  - 'The symbol is the real ISO/IEC 16022 ECC 200 encoding of PT-0482-7316: ASCII-mode
+    codewords, a 10-codeword Reed-Solomon block over GF(256) and the diagonal placement
+    walk, all computed in code'
+  - Finder L solid on the left and bottom, both clock edges alternate in step and
+    end in a white top-right corner
+  - Square modules via geom_tile + coord_fixed, black on white in both themes, inside
     a 2-module quiet zone
   - Chrome threads the INK / INK_SOFT theme tokens, so title, subtitle and caption
     read in both themes
-  - Compact vectorised matrix construction (slice assignment, np.unpackbits, np.pad,
-    np.indices) and column constants in aes()
   weaknesses:
-  - 'SC-02 (both): the top clock edge is out of phase: columns 0 and 1 are both black
-    at the top-left and columns 10 and 11 both white at the top-right, so the alternation
-    breaks at both ends (C2) → column 1 white, then strict alternation ending white
-    in column 11. Likely cause: line 47 `matrix[0, :] = np.arange(SIZE) % 2` starts
-    the clock at 0 instead of `1 - np.arange(SIZE) % 2`.'
-  - 'DQ-03 (both): the subtitle calls the symbol "12×12 ECC 200 symbol", but the data
-    region is the payload''s raw ASCII bits followed by random pad bits, with no ECC
-    200 codewords, Reed-Solomon blocks or module placement, so the drawn symbol does
-    not decode to PT-0482-7316 → encode real ECC 200 codewords into the data region,
-    or drop the ECC 200 claim from the subtitle. Likely cause: lines 53-56 fill the
-    data region with `np.unpackbits` + `rng.integers`.'
-  - 'Suggestion: placing the caption inside the canvas margin a little higher would
-    give it the same breathing room as the subtitle.'
+  - 'Suggestion: the caption could be centred under the tile to match the centred
+    title and subtitle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; a pure-white square tile (the 2-module quiet zone) centred under the titles.
-      Chrome: bold near-black title "datamatrix-basic · python · plotnine · anyplot.ai" at the top (about 75 % of the width), grey subtitle "12×12 ECC 200 symbol · 2-module quiet zone", grey caption "Encoded: PT-0482-7316" at the lower right. All readable, nothing clipped.
-      Data: a 12x12 matrix of square black and white modules: solid black left column and bottom row meeting in the lower-left corner; right column alternating, ending black at the bottom-right; top row alternating but with two black modules at the top-left and two white at the top-right; noise-like data region. No categorical series.
+      Background: warm off-white #FAF8F1 page, 2400x2400; a pure-white square tile (the 2-module quiet zone) centred under the titles.
+      Chrome: bold near-black title "datamatrix-basic · python · plotnine · anyplot.ai" at about 76 % of the width, about 72 px below the top edge; grey subtitle "14×14 ECC 200 symbol · 2-module quiet zone"; grey caption "Encoded: PT-0482-7316" at the lower right, about 60 px above the bottom edge. All readable.
+      Data: a 14x14 matrix of square black and white modules: solid black left column and bottom row meeting at the lower-left; top row alternating from black at the left to white at the top-right; right column alternating, white at the top and black at the bottom; noise-like data region matching the ECC 200 placement of the content. No categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; the same pure-white quiet-zone tile, permitted by the spec.
+      Background: warm near-black #1A1A17 page; the same pure-white quiet-zone tile, which the spec permits.
       Chrome: title in light cream, subtitle and caption in light grey; all readable, no dark-on-dark text.
       Data: modules identical to the light render, black on white.
       Legibility verdict: PASS
@@ -61,9 +49,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt bold, subtitle and caption 9 pt, all at or above the
-          style-guide reference; INK / INK_SOFT tokens keep every line readable in
-          both themes
+        comment: Title 12 pt bold, subtitle and caption 9 pt at the style-guide reference;
+          INK / INK_SOFT tokens keep every line readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -76,7 +63,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12x12 modules, each about 120 px square, pure black on white; maximally
+        comment: 14x14 modules, each about 103 px square, pure black on white; maximally
           visible
       - id: VQ-04
         name: Color Accessibility
@@ -89,14 +76,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; the white symbol tile fills about 82 % of
-          the width with balanced margins; caption intact at the lower right
+        comment: Title sits about 72 px below the top edge and the caption about 60
+          px above the bottom; the white symbol tile is centred and fills most of
+          the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no data axes for a barcode (theme_void); mandated title present'
+        comment: 'N/A: a barcode has no data axes (theme_void, permitted by the spec);
+          mandated title present'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -112,25 +101,25 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: bold title over a muted subtitle and caption,
           nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: theme_void and balanced margins meet the baseline; nothing beyond
-          it
+        passed: false
+        comment: theme_void and the white quiet-zone tile meet the baseline; nothing
+          beyond it
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: The symbol is displayed; subtitle and caption describe it, no hierarchy
           chosen beyond that
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,12 +131,14 @@ review:
           unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Finder L is solid on the left and bottom and meets in the lower-left
-          corner (C1), quiet zone present (C4), square modules (C3), single symbol
-          (C5); the top clock edge is out of phase at its two ends (defect line, C2)
+        passed: true
+        comment: C1 finder L solid on left and bottom meeting at the lower-left; C2
+          top clock alternates from the black top-left to a white top-right, right
+          clock in step ending black at the bottom; C3 square black-on-white modules
+          that are the real ECC 200 encoding; C4 2-module quiet zone free of marks;
+          C5 single symbol
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -160,10 +151,10 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; N/A for a legend (binary fill,
-          legend hidden as permitted)
+        comment: Title matches the mandated format; legend N/A (binary fill, hidden
+          as the spec permits)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -177,17 +168,18 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A part number PT-0482-7316 on a 12x12 symbol is a plausible industrial
-          marking scenario, neutral
+        comment: A part number PT-0482-7316 on a small ECC 200 symbol is a plausible,
+          neutral industrial-marking scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 12x12 is a valid ECC 200 size and the 2-module quiet zone meets the
-          >=1 module rule; but the subtitle calls it an ECC 200 symbol while the data
-          region is raw ASCII bits plus random padding with no Reed-Solomon codewords
-          (defect line)
+        passed: true
+        comment: 'Checked: ASCII-mode codewords 81 85 46 134 212 46 203 146 (8 = capacity
+          of 14x14), RS block 146 246 21 49 239 102 149 90 195 244 with the ISO 10-ECC
+          generator; the rendered 14x14 module matrix matches an independent port
+          of the placement walk module for module in both renders; all computed in
+          code'
     code_quality:
       score: 10
       max: 10
@@ -197,14 +189,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save, no functions; column constants
-          X, Y, MODULE used in aes()
+        comment: Imports -> data -> plot -> save; gf_mul and put are short math/placement
+          helpers above their first use, which CQ-01 does not deduct
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.default_rng(2024)
+        comment: Fully deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -216,8 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised slice assignment, np.unpackbits, np.pad and np.indices;
-          no loops or dead code
+        comment: No installed package computes Data Matrix, so the ECC 200 encoder
+          written out is required; compact comprehensions for the RS step
       - id: CQ-05
         name: Output & API
         score: 1
@@ -240,18 +232,18 @@ review:
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-e1c896f739.lib-4bf8b8efdf
-  rendered_at: '2026-11-26T02:38:11Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-26T14:03:21Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - minimal-chrome
+  techniques: []
   patterns:
   - data-generation
   - matrix-construction
   dataprep: []
-  styling: []
+  styling:
+  - minimal-chrome
