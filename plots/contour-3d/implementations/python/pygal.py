@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-3d: 3D Contour Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-22
@@ -155,7 +155,7 @@ for i, color in enumerate(level_colors):
 # Text anchors: invisible series whose point labels carry the axis and colorbar text
 labels = []
 mid = (corners[front], corners[(front + 1) % 4], corners[(front - 1) % 4])
-for (cx, cy), name in ((mid[1], X), (mid[2], Y)):
+for (cx, cy), name in ((mid[1], Y), (mid[2], X)):
     ex, ey = (corners[front][0] + cx) / 2, (corners[front][1] + cy) / 2
     u, v = project([ex], [ey], [z_lo])
     away = np.array([u[0], v[0]]) - np.array(
@@ -165,18 +165,29 @@ for (cx, cy), name in ((mid[1], X), (mid[2], Y)):
 labels.append({"value": (float(top_u[1]), float(top_v[1]) + 0.045), "label": Z})
 for tick in (z_lo, z_hi):
     tu, tv = project([corners[left][0]], [corners[left][1]], [tick])
-    labels.append({"value": (float(tu[0]) - 0.075, float(tv[0])), "label": f"{tick:.2g}"})
+    labels.append({"value": (float(tu[0]) - 0.12, float(tv[0]) + 0.01), "label": f"{tick:.2g}"})
+# Ticks at both ends of each base edge, on its outer side: the edge left -> front carries x, front -> right carries y
 fx, fy = corners[front]
-far_x, far_y = 2 * x_lo + x_span - fx, 2 * y_lo + y_span - fy  # the end of each edge away from the front corner
-for tx, ty in ((far_x, fy), (fx, far_y)):
-    tu, tv = project([tx], [ty], [z_lo])
-    tick = tx if ty == fy else ty
-    labels.append({"value": (float(tu[0]), float(tv[0]) - 0.05), "label": f"{tick:g}"})
+box_u, box_v = float(cu.mean()), float(cv.mean())
+for (ax, ay), (bx, by), coord in ((corners[left], corners[front], 0), (corners[front], corners[(front + 1) % 4], 1)):
+    eu, ev = project([ax, bx], [ay, by], [z_lo, z_lo])
+    mu, mv = (eu[0] + eu[1]) / 2, (ev[0] + ev[1]) / 2
+    du, dv = eu[1] - eu[0], ev[1] - ev[0]
+    nu, nv = dv, -du
+    if nu * (mu - box_u) + nv * (mv - box_v) < 0:
+        nu, nv = -nu, -nv
+    norm = float(np.hypot(nu, nv))
+    for k, (tx, ty) in enumerate(((ax, ay), (bx, by))):
+        tick = (tx, ty)[coord]  # coord 0 reads x, 1 reads y
+        along = 0.03 * (1 if k == 0 else -1) * du / float(np.hypot(du, dv))
+        labels.append(
+            {"value": (float(eu[k]) + nu / norm * 0.05 + along, float(ev[k]) + nv / norm * 0.05), "label": f"{tick:g}"}
+        )
 for lvl in levels[:: max(1, n_levels // 4)]:
     v = bar_lo + (lvl - z_lo) / z_span * (bar_hi - bar_lo)
     labels.append({"value": (bar_u + 0.1, v - 0.012), "label": f"{lvl:.2g}"})
 labels.append({"value": (bar_u, bar_hi + 0.06), "label": Z})
-pad = [(bar_u + 0.2, bar_lo)]  # keeps the colorbar text inside the plot area
+pad = [(bar_u + 0.2, bar_lo), (float(cu[front]), float(cv[front]) - 0.14)]  # keeps the text inside the plot area
 
 # Style
 title = "contour-3d · python · pygal · anyplot.ai"
@@ -190,7 +201,7 @@ style = Style(
     opacity="1",
     opacity_hover="1",
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=44,
