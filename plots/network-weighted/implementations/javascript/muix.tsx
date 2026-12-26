@@ -218,28 +218,71 @@ const weightSamples = [minWeight, midWeight, maxWeight].map((weight) => {
   return { weight, ratio, strokeWidth: EDGE_MIN_W + ratio * (EDGE_MAX_W - EDGE_MIN_W) };
 });
 
-// Label direction per node: bisector of the widest angular gap between its edges
-function labelAngle(nodeIdx: number, px: (n: LabNode) => [number, number]): number {
-  const [cx, cy] = px(layoutNodes[nodeIdx]);
-  const angles = edges
-    .filter((e) => e.sourceIdx === nodeIdx || e.targetIdx === nodeIdx)
-    .map((e) => {
-      const other = layoutNodes[e.sourceIdx === nodeIdx ? e.targetIdx : e.sourceIdx];
-      const [ox, oy] = px(other);
-      return Math.atan2(oy - cy, ox - cx);
-    })
-    .sort((a, b) => a - b);
-  if (angles.length === 0) return -Math.PI / 2;
-  let bestGap = -1;
-  let bestAngle = -Math.PI / 2;
-  angles.forEach((a, i) => {
-    const next = i === angles.length - 1 ? angles[0] + 2 * Math.PI : angles[i + 1];
-    if (next - a > bestGap) {
-      bestGap = next - a;
-      bestAngle = (a + next) / 2;
+// Label placement: the closest chip beside its node that touches no edge, node or earlier chip
+const LABEL_GAP = 8;
+const CHIP_H = 22;
+const UPPER_LEFT = -(3 * Math.PI) / 4;
+const PREFERRED_ANGLE: Record<string, number> = { GEN: UPPER_LEFT };
+
+type Rect = { x0: number; y0: number; x1: number; y1: number };
+
+function rectHitsSegment(r: Rect, a: [number, number], b: [number, number], halfW: number): boolean {
+  for (let s = 0; s <= 80; s += 1) {
+    const px = a[0] + ((b[0] - a[0]) * s) / 80;
+    const py = a[1] + ((b[1] - a[1]) * s) / 80;
+    if (px > r.x0 - halfW && px < r.x1 + halfW && py > r.y0 - halfW && py < r.y1 + halfW) return true;
+  }
+  return false;
+}
+
+function rectHitsCircle(r: Rect, c: [number, number], radius: number): boolean {
+  const nx = Math.max(r.x0, Math.min(c[0], r.x1));
+  const ny = Math.max(r.y0, Math.min(c[1], r.y1));
+  return Math.hypot(nx - c[0], ny - c[1]) < radius + 2;
+}
+
+function placeLabels(px: (n: LabNode) => [number, number]): Map<string, Rect> {
+  const centers = layoutNodes.map(px);
+  const placed = new Map<string, Rect>();
+  const order = [...layoutNodes.keys()].sort((a, b) => layoutNodes[b].radius - layoutNodes[a].radius);
+  for (const idx of order) {
+    const node = layoutNodes[idx];
+    const [cx, cy] = centers[idx];
+    const chipW = node.id.length * 11 + 10;
+    const pref = PREFERRED_ANGLE[node.id];
+    const angles = pref === undefined ? [] : [pref];
+    // right side first, then sweeping around the node
+    for (let step = 0; step < 36; step += 1) {
+      const a = (step % 2 === 0 ? 1 : -1) * Math.ceil(step / 2) * (Math.PI / 18);
+      angles.push(a);
     }
-  });
-  return bestAngle;
+    let chosen: Rect | null = null;
+    for (const gap of [LABEL_GAP, LABEL_GAP + 10, LABEL_GAP + 22]) {
+      for (const angle of angles) {
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+        const reach =
+          node.radius + gap + Math.min(chipW / 2 / Math.max(Math.abs(cosA), 1e-6), CHIP_H / 2 / Math.max(Math.abs(sinA), 1e-6));
+        const lx = cx + cosA * reach;
+        const ly = cy + sinA * reach;
+        const rect = { x0: lx - chipW / 2, y0: ly - CHIP_H / 2, x1: lx + chipW / 2, y1: ly + CHIP_H / 2 };
+        const free =
+          edges.every((e) => !rectHitsSegment(rect, centers[e.sourceIdx], centers[e.targetIdx], e.strokeWidth / 2 + 3)) &&
+          centers.every((c, i) => !rectHitsCircle(rect, c, layoutNodes[i].radius)) &&
+          [...placed.values()].every((o) => rect.x1 + 4 < o.x0 || o.x1 + 4 < rect.x0 || rect.y1 + 4 < o.y0 || o.y1 + 4 < rect.y0);
+        if (free) {
+          chosen = rect;
+          break;
+        }
+      }
+      if (chosen) break;
+    }
+    if (!chosen) {
+      chosen = { x0: cx + node.radius + LABEL_GAP, y0: cy - CHIP_H / 2, x1: cx + node.radius + LABEL_GAP + chipW, y1: cy + CHIP_H / 2 };
+    }
+    placed.set(node.id, chosen);
+  }
+  return placed;
 }
 
 // Node labels sit in the widest free angle around each node, beside the series-drawn marks
@@ -247,25 +290,22 @@ function NodeLabels() {
   const xScale = useXScale("nodes");
   const yScale = useYScale();
   const toPx = (n: LabNode): [number, number] => [Number(xScale(n.x)), Number(yScale(n.y))];
+  const chips = placeLabels(toPx);
   return (
     <g style={{ pointerEvents: "none" }}>
-      {layoutNodes.map((node, idx) => {
-        const [cx, cy] = toPx(node);
-        const chipW = node.id.length * 10 + 8;
-        const chipH = 20;
-        const angle = labelAngle(idx, toPx);
-        const cosA = Math.cos(angle);
-        const sinA = Math.sin(angle);
-        const toChipEdge = Math.min(
-          chipW / 2 / Math.max(Math.abs(cosA), 1e-6),
-          chipH / 2 / Math.max(Math.abs(sinA), 1e-6),
-        );
-        const labelX = cx + cosA * (node.radius + 6 + toChipEdge);
-        const labelY = cy + sinA * (node.radius + 6 + toChipEdge);
+      {layoutNodes.map((node) => {
+        const r = chips.get(node.id)!;
         return (
           <g key={node.id}>
-            <rect x={labelX - chipW / 2} y={labelY - chipH / 2} width={chipW} height={chipH} rx={4} fill={t.pageBg} fillOpacity={0.86} />
-            <text x={labelX} y={labelY} textAnchor="middle" dominantBaseline="central" fontSize={16} fontWeight={600} fill={t.ink}>
+            <text
+              x={(r.x0 + r.x1) / 2}
+              y={(r.y0 + r.y1) / 2}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={16}
+              fontWeight={600}
+              fill={t.ink}
+            >
               {node.id}
             </text>
           </g>
@@ -412,18 +452,18 @@ export default function Chart() {
             color: t.inkSoft,
           }}
         >
-          <span>{`Edge width = ${WEIGHT} · node size = weighted degree:`}</span>
+          <span>{`Edge width = ${WEIGHT}:`}</span>
           {weightSamples.map((sample) => (
             <span
               key={sample.weight}
               style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
             >
-              <svg width={52} height={16}>
+              <svg width={64} height={20} style={{ overflow: "visible" }}>
                 <line
-                  x1={4}
-                  y1={8}
-                  x2={48}
-                  y2={8}
+                  x1={10}
+                  y1={10}
+                  x2={54}
+                  y2={10}
                   stroke={t.ink}
                   strokeOpacity={edgeOpacity(sample.ratio)}
                   strokeWidth={sample.strokeWidth}
@@ -433,6 +473,7 @@ export default function Chart() {
               <span>{sample.weight}</span>
             </span>
           ))}
+          <span style={{ marginLeft: 16 }}>Node size = weighted degree</span>
         </div>
       </div>
     </div>
