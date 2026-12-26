@@ -10,6 +10,9 @@ THEME    <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG  <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK      <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
+# The symbol sits on a light tile with near-black bars in both themes, so a reader can scan it
+TILE_BG  <- "#FAF8F1"
+BAR_INK  <- "#1A1A17"
 
 # EAN-13 encoding tables
 L_CODES <- list(
@@ -72,25 +75,26 @@ for (i in seq_len(6L)) {
 bits <- c(bits, 1L, 0L, 1L)                          # end guard (101)
 
 n_mod     <- length(bits)   # 95 modules
-quiet     <- 9L    # quiet-zone modules each side (EAN-13 spec minimum)
+quiet_l   <- 11L   # left quiet zone in modules (spec minimum)
+quiet_r   <- 7L    # right quiet zone in modules (spec minimum)
 bar_h     <- 40    # bar height in module units
 guard_ext <- 3     # guard bar descender below y = 0
 
 pos      <- which(bits == 1L) - 1L   # 0-indexed bar modules
 is_guard <- pos %in% c(0L:2L, 45L:49L, (n_mod - 3L):(n_mod - 1L))
 bar_df <- data.frame(
-    xmin = quiet + pos,
-    xmax = quiet + pos + 1L,
+    xmin = quiet_l + pos,
+    xmax = quiet_l + pos + 1L,
     ymin = ifelse(is_guard, -guard_ext, 0),
     ymax = bar_h
 )
 
-total_w <- quiet + n_mod + quiet
+total_w <- quiet_l + n_mod + quiet_r
 
 # Human-readable digit x-coordinates (module units)
-x_first <- quiet / 2                                    # first digit outside left guard
-x_left  <- quiet + 3L + (0L:5L) * 7L + 3.5            # left group: 6 digits
-x_right <- quiet + 3L + 42L + 5L + (0L:5L) * 7L + 3.5 # right group: 6 digits
+x_first <- quiet_l / 2                                    # first digit outside left guard
+x_left  <- quiet_l + 3L + (0L:5L) * 7L + 3.5            # left group: 6 digits
+x_right <- quiet_l + 3L + 42L + 5L + (0L:5L) * 7L + 3.5 # right group: 6 digits
 
 digit_df <- data.frame(
     x     = c(x_first, x_left, x_right),
@@ -100,27 +104,35 @@ digit_df <- data.frame(
 
 # Structural bracket geometry (module-unit coordinates)
 # Left group  occupies modules 3-44, right group modules 50-91
-left_x1  <- quiet + 3L;  left_x2  <- quiet + 45L
-right_x1 <- quiet + 50L; right_x2 <- quiet + 92L
-brk_y    <- bar_h + 5                               # bracket line y
-lbl_y    <- bar_h + 12                              # label y (above bracket)
+left_x1  <- quiet_l + 3L;  left_x2  <- quiet_l + 45L
+right_x1 <- quiet_l + 50L; right_x2 <- quiet_l + 92L
+brk_y    <- bar_h + 8                               # bracket line y
+lbl_y    <- bar_h + 14                              # label y (above bracket)
 tick_h   <- 2                                       # bracket tick descent
 
 subtitle <- sprintf("EAN-13 · %s · GS1 prefix %s (Germany) · check digit: %d",
                     paste(digits, collapse = ""), paste(digits[1:3], collapse = ""), digits[13])
 
-p <-ggplot() +
+tile_df <- data.frame(xmin = 0, xmax = total_w, ymin = -guard_ext - 9, ymax = bar_h + 3)
+
+p <- ggplot() +
+    # Light tile with the quiet zones
+    geom_rect(
+        data = tile_df,
+        aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
+        fill = TILE_BG, color = NA
+    ) +
     # Barcode bars
     geom_rect(
         data = bar_df,
         aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
-        fill = INK, color = NA
+        fill = BAR_INK, color = NA
     ) +
     # Human-readable digits (increased size for readability at mobile widths)
     geom_text(
         data = digit_df,
         aes(x = x, y = y, label = label),
-        color = INK, size = 4.5, vjust = 1, family = "sans"
+        color = BAR_INK, size = 4.5, vjust = 1, family = "sans"
     ) +
     # Left group bracket: horizontal bar + end ticks
     annotate("segment",
