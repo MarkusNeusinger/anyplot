@@ -2,44 +2,45 @@ library: echarts
 language: javascript
 specification_id: polar-basic
 created: '2026-07-24T23:52:39Z'
-updated: '2026-12-16T14:03:48Z'
+updated: '2026-12-26T10:09:15Z'
 generated_by: claude-sonnet
-workflow_run: 49813521241
+workflow_run: 51931754071
 issue: 800
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Idiomatic ECharts polar bar series (coordinateSystem 'polar', category angleAxis
-    clockwise, value radiusAxis from 0) draws the wind rose through the library's
-    own polar coordinate system
-  - Category angle axis offset by half a sector (startAngle 90 + 180/16) so N is centered
-    on top and every wedge sits on its compass bearing
-  - 'Radius tick labels on small page-colored boxes (axisLabel backgroundColor + padding,
-    radiusAxis z: 10) stay readable where they cross the wedges in both themes'
-  - 'One solid #009E73 for every wedge as the basic variant asks; theme tokens threaded
-    through title, labels, axis line and split lines in both renders'
-  - Deterministic percentage data with a realistic prevailing SW wind, named column
-    constants, animation disabled
+  - Idiomatic ECharts polar line series (coordinateSystem 'polar', value angleAxis
+    0–360 every 30°, counterclockwise from the right) closes the roundness trace by
+    repeating the 0° reading at 360°
+  - 'Ring scale computed from the data: rings every 5 µm, last ring the first step
+    above the maximum, center a round value below the minimum, so another table sets
+    its own scale'
+  - 'Ring labels with signed values on rounded page-colored boxes (rich axisLabel
+    styling, radiusAxis z: 10) stay readable and break the ring lines cleanly in both
+    themes'
+  - 'Subtitle names what the radius measures and its unit; theme tokens threaded through
+    all chrome; tooltip shows each reading as ''135°: +4.0 µm'' in the HTML view'
   weaknesses:
-  - 'Suggestion: the ''Frequency (%)'' radius-axis name sits just above the ''12''
-    tick beside the NNW label; nameGap could give it a little more room.'
+  - 'Suggestion: the band between the subtitle and the 90° label stays empty; moving
+    the polar center a little up with a slightly larger radius would give the trace
+    more of the canvas.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold near-black title 'polar-basic · javascript · echarts · anyplot.ai' centered at top; 16 compass labels (N at the top, E right, S bottom, W left) in inkSoft gray around a dark outer ring with ticks at sector boundaries; radius ticks 0/3/6/9/12 on small page-colored boxes along a radius tilted slightly left of north, 'Frequency (%)' above the 12; concentric gridlines light gray, subtle but visible. All text readable.
-      Data: 16 solid #009E73 wedges, each centered on its compass label; N wedge straddles the top. Longest toward SSW/SW/WSW (~11.6 %), shortest toward NE (~1.5 %); lopsided rose filling most of the circle.
+      Chrome: bold near-black title 'polar-basic · javascript · echarts · anyplot.ai' centered at top, gray subtitle 'Turned shaft: deviation from a radius of 25 mm, in micrometers (µm)' below; angle labels 0°–330° every 30° in inkSoft gray, 0° on the right, counterclockwise; dark outer rim; four light-gray rings; ring labels −15 (center), −10, −5, 0, +5 in near-black on page-colored boxes along the 0° direction, just above the 0° line. All text readable.
+      Data: one closed #009E73 line with 72 filled green markers, a rounded outline with three lobes reaching the +5 rim near 75°, 165° and 280° and dipping to about −4 between them.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, compass labels and radius name light gray, outer ring light gray, gridlines dark gray but visible; radius tick labels light text on dark page-colored boxes. No dark-on-dark text.
-      Data: same solid #009E73 wedges as the light render, identical color and geometry; brand green reads well on the dark surface.
+      Chrome: title in light ink, subtitle and angle labels in light gray, outer rim light gray, rings dark gray but visible; ring labels in light text on dark page-colored boxes. No dark-on-dark text.
+      Data: identical #009E73 line and markers with the same geometry as the light render; brand green reads well on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,72 +52,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, compass labels 15, radius ticks and name 13 set explicitly;
+        comment: Title 22, subtitle 17, angle labels 16, ring labels 15 set explicitly;
           all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'Radius tick labels drawn above the wedges (z: 10) on page-colored
-          boxes; no text collisions'
+        comment: Ring labels sit on page-colored boxes along the 0° direction, clear
+          of the curve and of the 0° label; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 16 solid wedges clearly visible in both themes; sparse data, wedges
-          prominent
+        comment: 72 readings as a 3 px line with 9 px filled markers at full opacity;
+          reads as one line in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green on neutral surfaces; no color-only signal
+        comment: Single brand green on neutral surfaces; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Polar radius 78 % fills the square canvas; nothing cut off
+        comment: Square canvas, polar radius 76 % fills it; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radius axis named 'Frequency (%)' with unit; compass directions label
-          the angle
+        comment: Subtitle names what the radius measures with its unit (deviation
+          from 25 mm, µm); angle labels in degrees
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 for all wedges, #FAF8F1 / #1A1A17 backgrounds, theme-token
+        comment: '#009E73 for the line and markers, #FAF8F1 / #1A1A17 page, theme-token
           chrome in both renders'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, nothing beyond'
+        comment: 'Beyond baseline: clear three-level hierarchy (bold title in ink,
+          subtitle in inkSoft, ring labels in ink against inkSoft angle labels) with
+          signed ring values (+5, −5) and a true minus sign'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Radius tick labels on small rounded page-colored boxes keep the scale
-          readable where it crosses the wedges; barCategoryGap separates the wedges
+        comment: 'Beyond baseline: angular split lines and all ticks dropped so only
+          the rings remain as reference; ring labels placed in one direction on rounded
+          page-colored boxes that break the ring lines cleanly'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed; the prevailing SW wind shows through the data alone,
-          no hierarchy chosen beyond that
+        passed: false
+        comment: Data displayed; the three lobes show through the data alone, no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -126,22 +130,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar bar (wind rose), one color, no excluded additions
+        comment: Polar line chart, one color, no wedges, no reference rings or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: wedges at their bearings, gridlines visible, 16 compass
-          labels with N centered on top (startAngle 90 + half a sector), radius spread
-          from 0, one color'
+        comment: C1 closed line in angle order with markers; C2 round rings every
+          5 µm, last (+5) beyond the max 4.9, labels at the rings, subtitle names
+          the measure; C3 labels every 30° in degrees, counterclockwise from the right;
+          C4 center −15, a round value below the minimum −4.1, evenly spaced labels,
+          data reach the rim; C5 angle and radius only
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radius linear from 0, ticks 0-12 readable; each of the 16 directions
-          in its own sector
+        comment: Each point at its angle (5° steps) and its radius; line closes by
+          repeating the 0° reading at 360°; no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -157,23 +163,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 16-direction rose with a clear prevailing direction and a lopsided
-          outline
+        comment: 'Full turn of readings, closed outline with three lobes and a lopsided
+          shape: the polar line''s aspects all shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Wind-direction frequency at a station with a prevailing SW wind:
-          plausible, neutral'
+        comment: 'Roundness trace of a turned shaft: plausible engineering context,
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: frequencies computed from weights and normalized to ~100
-          % (line 30); peak ~11.6 % at SW, minimum ~1.5 % at NE, matching the render.
-          No Check values in the spec'
+        comment: 'Checked: deviation = 0.4 + 4.3 cos(3(θ−0.77)) + 0.18 sin(5θ+1) stays
+          within about −4.1 to +4.9 µm (line 18), plausible for a 25 mm shaft; outer
+          ring +5 and center −15 fall out of lines 27–28 and match the render. No
+          Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -183,7 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Data -> Plot top to bottom; no wrapper functions
+        comment: Columns → Data → Plot top to bottom; one short formatter helper,
+          no wrapper functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,7 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact; no hand-written algorithm an available call replaces
+        comment: Compact; ring limits computed from the data, nothing a library call
+          replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,25 +226,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Polar coordinateSystem bar series with category angleAxis (clockwise)
-          and value radiusAxis: the library''s native polar route'
+        comment: 'Native polar coordinate system: value angleAxis with min/max/interval,
+          startAngle and clockwise: false, value radiusAxis with computed min/max/interval,
+          line series on coordinateSystem ''polar'''
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: ECharts rich axisLabel box styling (backgroundColor, padding, borderRadius)
-          with axis z ordering to lift the scale above the series
+          lifted above the series with radiusAxis z ordering; tooltip formatter for
+          the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-16T14:00:15Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-26T10:05:15Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - normalization
-  styling: []
+  dataprep: []
+  styling:
+  - grid-styling

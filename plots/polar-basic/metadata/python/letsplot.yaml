@@ -2,56 +2,43 @@ library: letsplot
 language: python
 specification_id: polar-basic
 created: '2025-12-23T19:43:06Z'
-updated: '2026-11-26T10:05:31Z'
+updated: '2026-12-26T10:10:23Z'
 generated_by: claude-sonnet
-workflow_run: 45796410163
+workflow_run: 51931307827
 issue: 800
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - coord_polar(theta='x', start=0, direction=1) puts 00:00 at the top and runs clockwise,
-    the clock convention for time-of-day data, with HH:00 labels every 3 hours
-  - Donut-style radial limits derived from the data (min − 0.4·span) keep the coldest
-    hours clear of the converging spokes, so the inner values are not squeezed into
-    the center
-  - 'The one-panel gggrid with the page color paints the whole square canvas in both
-    themes; chrome tokens (INK, INK_SOFT, translucent grid) read cleanly on #FAF8F1
-    and #1A1A17'
-  - layer_tooltips() gives an hour/temperature readout on hover in the HTML output
+  - coord_polar(theta='x', start=0, direction=1) puts January at the top and runs
+    the months clockwise, the calendar convention, with all 12 months named
+  - Zero center with four rings at 20/40/60/80 derived from the data, the last just
+    beyond the 74 maximum, so the outline uses most of the radius
+  - Ring values drawn by a geom_text layer on the rings themselves, in the quiet gap
+    between January and February, with spokes, rim and radial axis removed
+  - layer_tooltips() shows only month and value on hover, with tooltips='none' on
+    the helper layers and axis_tooltip=element_blank()
+  - The one-panel gggrid paints the whole square canvas in the page color in both
+    themes
   weaknesses:
-  - 'SC-02 (both): the translucent area has a page-colored disk cut out at the 00:00
-    reading''s radius (about 5 °C), and the disk''s edge reads as a reference ring
-    the spec''s C5 excludes; the fill does not reach the radial floor → fill from
-    the scale''s lower limit up to the curve, with no inner hole. Likely cause: geom_polygon
-    over df_path, whose closing row (hour 24 back to hour 0) traces a full circle
-    at the first reading''s radius that the polygon fill punches out; a geom_ribbon(ymin=lower
-    limit, ymax=temperature) over df_path or dropping the fill removes it.'
-  - 'DQ-02 (both): neighbouring hourly readings jump by about 4-5 °C (20:00 ≈ 13 °C
-    → 21:00 ≈ 7.5 °C; 22:00 ≈ 6.5 °C → 23:00 ≈ 2.5 °C), which real hourly air temperature
-    does not do → hour-to-hour noise of about 0.5 °C (sd 2 → ~0.5, −1.5). Likely cause:
-    np.random.randn(len(hours)) * 2.'
-  - 'Suggestion: the diurnal maximum sits at 12:00 and the minimum at 00:00; shifting
-    the phase so the peak falls mid-afternoon and the low before dawn would read more
-    like a real station.'
-  - 'Suggestion: the radial tick labels (0, 10, 20) sit at the far left canvas edge,
-    detached from their rings; breaks every 5 °C would make radii easier to read.'
+  - 'Suggestion: the ring numbers at about 10 px could go to geom_text size 6 (about
+    12 px) to match the month labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 edge to edge across the whole 2400x2400 canvas.
-      Chrome: title 'polar-basic · python · letsplot · anyplot.ai' top-left in dark ink; angular labels 00:00 (top) clockwise through 21:00 every 3 hours in INK_SOFT; radial labels 0/10/20 at the left edge with the rotated 'Temperature (°C)' axis title; thin translucent concentric rings and 8 spokes; dark outer circle. All readable.
-      Data: one #009E73 closed path with 24 points and a light green translucent fill; the fill has a page-colored disk at the center whose edge (about the 00:00 reading's radius) reads like an extra ring. Warm lobe toward 12:00, cold dip toward 23:00.
+      Background: warm off-white #FAF8F1 edge to edge across the 2400x2400 canvas.
+      Chrome: title 'Garden Center Sales (thousand euros) · polar-basic · python · letsplot · anyplot.ai' top-left in dark ink at about 88 % of the width; all 12 month names in INK_SOFT around the disk, January at the top running clockwise; four faint grey rings with the values 20, 40, 60, 80 set on the rings between January and February; no spokes, no rim, no radial axis. All readable.
+      Data: one #009E73 closed line with 12 points: low in winter (January about 9), rising through March and April to the May peak (74), June 62, falling to about 30 in August, a small September bump and 17-21 in November/December. Zero center.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 edge to edge.
-      Chrome: title in light ink, angular and radial labels in light grey INK_SOFT, rings and spokes subtle light-grey, outer circle mid-grey; no dark-on-dark text.
-      Data: identical #009E73 path, points and translucent fill (dark green tint) as the light render; same inner disk artifact.
+      Chrome: title in light ink, month and ring labels in light grey INK_SOFT, rings subtle light grey; no dark-on-dark text.
+      Data: identical #009E73 line and points as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,50 +50,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, axis title 14 pt, ticks 12 pt set explicitly; all text
-          readable in both themes
+        comment: Title 13, month labels 12, ring labels geom_text size 5 (about 10
+          px) set explicitly; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; angular and radial labels clear of the circle
-          and of each other
+        comment: No text collisions; the ring numbers between January and February
+          sit clear of the line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24 points at size 3 with a 1.2 line, clearly visible for sparse data
-          in both themes
+        comment: 12 points at size 4 on a 1.2 line, prominent for sparse data in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green hue with strong contrast on both surfaces; no color-only
+        comment: One green series with strong contrast on both surfaces; no color-only
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, the polar disk fills it well, nothing cut
-          off; gggrid paints the whole canvas
+        comment: Square canvas, the polar disk fills it; title about 88 % of the width,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radial axis titled 'Temperature (°C)' with unit; angular labels in
-          clock time
+        comment: Title names the radius measure and unit, 'Garden Center Sales (thousand
+          euros)'; months as angular labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 for all marks; #FAF8F1 / #1A1A17 page edge to edge; theme-correct
-          chrome'
+        comment: '#009E73 for all marks; #FAF8F1 / #1A1A17 edge to edge; chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -122,16 +108,17 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: HH:00 angular labels every 3 h, ticks and axis line removed, hour
-          gridlines doubled as spokes; one step beyond the spine/grid rules
+        comment: 'Grid density chosen for this chart: spokes, rim and radial axis
+          removed so only the four value rings remain, ring numbers set on the rings
+          in the quietest direction'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,32 +126,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar line+point chart via coord_polar; one color, no reference rings,
+        comment: Polar line + points via coord_polar; one color, no reference rings,
           callouts or highlights
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met (00:00 at top, 3-hour labels, donut scale). C5 broken:
-          the area fill has a page-colored disk cut out at the 00:00 reading''s radius
-          whose edge reads as a ring (defect line)'
+        comment: C1 closed line in month order; C2 rings 20-80 with labels on them,
+          last ring beyond the 74 maximum, radius named in the title; C3 months clockwise
+          from January at the top; C4 zero center, data use most of the radius, no
+          fill; C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Hour to angle, temperature to radius; points at their values; radial
-          limits from the data
+        comment: Month to angle, sales to radius; marks at their values (January 9,
+          May 74 read off the rings); zero center for an amount
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'polar-basic · python · letsplot · anyplot.ai'; single series,
-          no legend needed (N/A)
+        comment: Title 'Garden Center Sales (thousand euros) · polar-basic · python
+          · letsplot · anyplot.ai'; single series, no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,22 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 24-hour cycle with a clear diurnal swing; shows the cyclical
-          pattern the spec targets
+        comment: Full annual cycle closed after one turn, with a spring peak, summer
+          drop and winter low
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Hourly temperature is neutral and plausible, but the noise makes
-          neighbouring hours jump by about 4-5 °C (defect line)
+        comment: An invented garden center's monthly sales, neutral and plausible,
+          with believable month-to-month changes
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: values roughly 2-27 °C, a large but possible continental
-          daily swing; no check values in the spec'
+        comment: 'Checked against the render: January 9, May 74, November 17, December
+          21 thousand euros; plausible for a small garden center'
     code_quality:
       score: 10
       max: 10
@@ -197,13 +185,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script reading top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -215,13 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; limits and breaks derived from the data
+        comment: Appropriate complexity; ring breaks derived from the data in a few
+          lines
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with current ggsave
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current ggsave
     library_mastery:
       score: 6
       max: 10
@@ -231,28 +220,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar-of-graphics layering with coord_polar(start=0, direction=1)
-          and data-derived scale limits/labels; one-panel gggrid for the canvas as
-          the library prompt asks
+        comment: Grammar-of-graphics layering with coord_polar(start=0, direction=1),
+          scale breaks and labels from the data, a geom_text layer placing ring values
+          in data coordinates, one-panel gggrid as the library prompt asks
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: layer_tooltips() with named lines for the hover readout in the HTML
-          output
+        passed: true
+        comment: layer_tooltips().title().line() with tooltips='none' on helper layers
+          and axis_tooltip=element_blank() give a clean month/value hover in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
-  rendered_at: '2026-11-26T10:01:12Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-26T10:06:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
-  - alpha-blending
+  - minimal-chrome
+  - publication-ready
