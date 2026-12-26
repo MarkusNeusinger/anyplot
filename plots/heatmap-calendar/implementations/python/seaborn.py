@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-calendar: Basic Calendar Heatmap
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-02
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-26
 """
 
 import os
@@ -10,7 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.cm import ScalarMappable
+from matplotlib.colors import BoundaryNorm, LinearSegmentedColormap, ListedColormap
 
 
 # Theme-adaptive chrome tokens (Imprint)
@@ -47,74 +48,109 @@ imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 # Constants
 WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]  # Monday at top
+BOUNDS = [0, 5, 10, 15, 25, 50, 75]  # six value classes, drawn as six equal color blocks
 
 DATE = "Date"  # role: date
-CONTRIBUTIONS = "Daily Contributions"  # role: value
+PM25 = "Fine dust PM2.5, daily mean (µg/m³)"  # role: value
 
-# Data: replace this block with your own table, for example df = pd.read_csv("activity.csv")
-# One year of daily activity (GitHub-style contributions): more on weekdays, fewer
-# on weekends, some zero days, and a capped maximum.
-np.random.seed(42)
-dates = pd.date_range(start="2024-01-01", end="2024-12-31", freq="D")
-base_activity = np.random.exponential(scale=3, size=len(dates))
-weekday_boost = np.where(dates.day_of_week < 5, 1.5, 0.6)
-activity = np.clip((base_activity * weekday_boost).astype(int), 0, 15)
-zero_mask = np.random.random(len(dates)) < 0.15
-activity[zero_mask] = 0
-df = pd.DataFrame({DATE: dates, CONTRIBUTIONS: activity})
+# Data: replace this block with your own table, for example df = pd.read_csv("air_quality.csv")
+# Two years of daily fine dust in an invented valley town: a smooth winter peak, low
+# summers, and nine inversion episodes of 4 to 9 days above 25 between November and February.
+rng = np.random.default_rng(42)
+dates = pd.date_range(start="2024-01-01", end="2025-12-31", freq="D")
+season = np.cos(2 * np.pi * (dates.day_of_year.to_numpy() - 15) / 365.25)  # 1 in mid-January, -1 in July
+pm25 = (9.5 + 4.5 * season) * np.exp(rng.normal(0, 0.3, len(dates)))
+pm25 = np.clip(pm25, 3, 24)
+
+episodes = [  # (first day, length in days, peak value)
+    ("2024-01-08", 6, 48),
+    ("2024-02-03", 5, 62),
+    ("2024-11-18", 7, 75),
+    ("2024-12-09", 9, 40),
+    ("2025-01-05", 8, 55),
+    ("2025-01-22", 4, 36),
+    ("2025-02-11", 5, 68),
+    ("2025-11-20", 6, 44),
+    ("2025-12-12", 7, 58),
+]
+for first_day, length, peak in episodes:
+    rise_and_fall = np.sin(np.pi * np.arange(1, length + 1) / (length + 1))
+    start = dates.get_loc(pd.Timestamp(first_day))
+    pm25[start : start + length] = 28 + (peak - 28) * rise_and_fall / rise_and_fall.max()
+
+df = pd.DataFrame({DATE: dates, PM25: pm25.round(1)})
 
 # Plot
-# Weekday (row) and week count from the first date's week (column) of each day
-first_date = df[DATE].min()
-weekday = df[DATE].dt.day_of_week
-week_num = ((df[DATE] - first_date).dt.days + first_date.day_of_week) // 7
-pivot_df = df.assign(weekday=weekday, week_num=week_num).pivot(
-    index="weekday", columns="week_num", values=CONTRIBUTIONS
-)
+# Six equal blocks, each one an even step of the ramp
+colors = [imprint_seq(i / (len(BOUNDS) - 2)) for i in range(len(BOUNDS) - 1)]
+cmap = ListedColormap(colors)
+norm = BoundaryNorm(BOUNDS, cmap.N, clip=True)
 
-# Days outside the data (the ragged ends of the first and last week) stay empty
-missing_mask = pivot_df.isna()
+# Landscape canvas (16:9): one 53-week x 7-day grid per year, square tiles
+fig = plt.figure(figsize=(8, 4.5), dpi=400)
+fig_w, fig_h = fig.get_size_inches()
 
-# Month labels sit above the week in which each month begins
-month_starts = week_num.groupby(df[DATE].dt.month).min()
-month_names = df[DATE].groupby(df[DATE].dt.month).first().dt.strftime("%b")
+years = sorted(df[DATE].dt.year.unique())
+n_weeks = 53  # a year spans at most 53 Monday-to-Sunday columns
+left, grid_w = 0.075, 0.905
+tile = grid_w * fig_w / n_weeks  # inches per tile, equal in both directions
+grid_h = 7 * tile / fig_h
+grid_tops = np.linspace(0.80, 0.80 - 0.30 * (len(years) - 1), len(years))
 
-# Landscape canvas (16:9): the 52-week x 7-day grid is inherently wide
-fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
+for year, top in zip(years, grid_tops, strict=True):
+    sub = df[df[DATE].dt.year == year]
+    # Every column is one Monday-to-Sunday week, whatever weekday the year begins on
+    first_monday = pd.Timestamp(year=year, month=1, day=1) - pd.Timedelta(
+        days=pd.Timestamp(year=year, month=1, day=1).day_of_week
+    )
+    week_num = (sub[DATE] - first_monday).dt.days // 7
+    pivot_df = (
+        sub.assign(weekday=sub[DATE].dt.day_of_week, week_num=week_num)
+        .pivot(index="weekday", columns="week_num", values=PM25)
+        .reindex(index=range(7), columns=range(n_weeks))
+    )
 
-# Cell borders match the page so gaps read as punched out
-sns.heatmap(
-    pivot_df,
-    ax=ax,
-    mask=missing_mask,
-    cmap=imprint_seq,
-    linewidths=0.8,
-    linecolor=PAGE_BG,
-    cbar_kws={"label": CONTRIBUTIONS, "shrink": 0.7, "aspect": 18, "fraction": 0.035, "pad": 0.015},
-    vmin=0,
-    vmax=df[CONTRIBUTIONS].max(),
-)
+    ax = fig.add_axes((left, top - grid_h, grid_w, grid_h))
+    # Days outside the data (before 1 January and after 31 December) stay blank
+    sns.heatmap(
+        pivot_df, ax=ax, mask=pivot_df.isna(), cmap=cmap, norm=norm, linewidths=0.6, linecolor=PAGE_BG, cbar=False
+    )
+    ax.set_aspect("equal")
 
-ax.set_yticks(np.arange(len(WEEKDAY_LABELS)) + 0.5)
-ax.set_yticklabels(WEEKDAY_LABELS, fontsize=8, rotation=0, color=INK_SOFT)
+    ax.set_yticks(np.arange(7) + 0.5)
+    ax.set_yticklabels(WEEKDAY_LABELS, fontsize=7, rotation=0, color=INK_SOFT)
+    ax.set_xticks([])
+    ax.set_xlabel("")
+    ax.set_ylabel("")
+    ax.tick_params(left=False, pad=2)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
 
-ax.xaxis.set_ticks_position("top")
-ax.xaxis.set_label_position("top")
-ax.set_xticks(month_starts.to_numpy() + 0.5)
-ax.set_xticklabels(month_names, fontsize=8, color=INK_SOFT)
+    # Month names sit above the week in which each month begins; the year stands beside them
+    month_starts = week_num.groupby(sub[DATE].dt.month).min()
+    month_names = sub[DATE].groupby(sub[DATE].dt.month).first().dt.strftime("%b")
+    for start_week, name in zip(month_starts, month_names, strict=True):
+        ax.text(start_week, -0.45, name, ha="left", va="bottom", fontsize=8, color=INK_SOFT)
+    ax.text(
+        -0.5,
+        -0.45,
+        str(year),
+        ha="right",
+        va="bottom",
+        fontsize=10,
+        fontweight="bold",
+        color=INK,
+        transform=ax.transData,
+    )
 
-ax.set_xlabel("")
-ax.set_ylabel("")
-ax.tick_params(top=False, bottom=False, left=False, right=False)
-
-# Reserve headroom above the top-mounted month labels so the title doesn't clip
-fig.subplots_adjust(top=0.86, bottom=0.06, left=0.08, right=0.91)
 fig.suptitle("heatmap-calendar · python · seaborn · anyplot.ai", fontsize=12, y=0.96, color=INK)
 
-# Colorbar chrome follows the theme
-cbar = ax.collections[0].colorbar
+# Color bar below the grids: six equal blocks labeled at their edges
+cbar_w = 0.5
+cax = fig.add_axes((0.5 - cbar_w / 2, 0.20, cbar_w, 0.035))
+cbar = fig.colorbar(ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal", ticks=BOUNDS)
+cbar.set_label(PM25, fontsize=10, color=INK)
 cbar.ax.tick_params(labelsize=8, color=INK_SOFT, labelcolor=INK_SOFT)
-cbar.ax.set_ylabel(CONTRIBUTIONS, fontsize=10, color=INK)
 cbar.outline.set_edgecolor(INK_SOFT)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
