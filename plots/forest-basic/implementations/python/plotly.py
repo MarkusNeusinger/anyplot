@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 forest-basic: Meta-Analysis Forest Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-11-09
@@ -24,49 +24,55 @@ BRAND = "#009E73"  # Imprint palette position 1: the studies are the one data se
 ANYPLOT_NEUTRAL = INK  # semantic anchor for totals: the pooled diamond
 
 # Constants
-NULL_EFFECT = 0  # a mean difference of zero: treatment and control do not differ
+NULL_EFFECT = 0
 CI_LEVEL = 0.95  # confidence level of every interval in the table
 
 # Columns: set these to your table's column names
 STUDY = "Study"  # role: study
-EFFECT = "Mean difference in systolic blood pressure (mmHg)"  # role: effect_size
-CI_LOWER = "95% CI lower bound (mmHg)"  # role: ci_lower
-CI_UPPER = "95% CI upper bound (mmHg)"  # role: ci_upper
-WEIGHT = "Study weight"  # role: weight
+EFFECT = "Hedges' g of the delayed test score (95% CI)"  # role: effect_size
+CI_LOWER = "95% CI lower bound (g)"  # role: ci_lower
+CI_UPPER = "95% CI upper bound (g)"  # role: ci_upper
+WEIGHT = "Random-effects weight (%)"  # role: weight
 
-# Data: replace this block with your own table, for example df = pd.read_csv("trials.csv")
-effects = np.array([-8.2, -5.1, -12.3, -6.8, -9.5, -4.2, -7.8, -11.0, -3.5, -8.9, -6.2, -10.1])
+# Data: replace this block with your own table, for example df = pd.read_csv("studies.csv")
+effects = np.array([1.25, 1.12, 0.98, 0.86, 0.74, 0.62, 0.55, 0.45, 0.40, 0.33, 0.24, 0.15, 0.08, 0.02])
+half_widths = np.array([0.15, 0.40, 0.10, 0.30, 0.20, 0.45, 0.12, 0.50, 0.16, 0.25, 0.14, 0.35, 0.18, 0.22])
 df = pd.DataFrame(
     {
         STUDY: [
-            "Smith et al. 2018",
-            "Johnson & Lee 2019",
-            "Garcia et al. 2019",
-            "Williams 2020",
-            "Chen et al. 2020",
-            "Anderson et al. 2021",
-            "Thompson 2021",
-            "Martinez et al. 2022",
-            "Brown & Davis 2022",
-            "Wilson et al. 2023",
-            "Taylor 2023",
-            "Robinson et al. 2024",
+            "Jokinen 2021",
+            "Kaya 2008",
+            "Moreau 2015",
+            "Okafor 2019",
+            "Lindqvist 2012",
+            "Tanaka 2017",
+            "Brandt 2022",
+            "Silva 2010",
+            "Weber 2016",
+            "Novak 2014",
+            "Haddad 2020",
+            "Varga 2006",
+            "Ito 2023",
+            "Reyes 2009",
         ],
         EFFECT: effects,
-        CI_LOWER: effects - np.array([3.5, 4.2, 4.8, 3.1, 3.8, 5.2, 2.9, 4.1, 4.5, 3.3, 3.7, 4.0]),
-        CI_UPPER: effects + np.array([3.2, 3.8, 4.5, 2.8, 3.5, 4.8, 2.6, 3.8, 4.2, 3.0, 3.4, 3.7]),
-        WEIGHT: [8.5, 7.2, 9.8, 6.5, 8.9, 5.8, 7.8, 9.2, 6.2, 8.1, 7.5, 8.8],
+        CI_LOWER: effects - half_widths,
+        CI_UPPER: effects + half_widths,
     }
 )
 
 # Plot: reads only df and the constants above; a study with a missing value has no row to draw
-studies = df.dropna(subset=[EFFECT, CI_LOWER, CI_UPPER, WEIGHT])
+studies = df.dropna(subset=[EFFECT, CI_LOWER, CI_UPPER]).sort_values(EFFECT, ascending=False)
 
 # Pooled estimate: DerSimonian-Laird random effects, each study's variance read off its interval width
 z = norm.ppf(0.5 + CI_LEVEL / 2)
-variance = ((studies[CI_UPPER] - studies[CI_LOWER]) / (2 * z)) ** 2
-pooled = sm.stats.combine_effects(studies[EFFECT], variance, method_re="dl").summary_frame(alpha=1 - CI_LEVEL)
+variance = (((studies[CI_UPPER] - studies[CI_LOWER]).abs() / (2 * z)) ** 2).clip(lower=1e-9)
+combined = sm.stats.combine_effects(studies[EFFECT], variance, method_re="dl")
+pooled = combined.summary_frame(alpha=1 - CI_LEVEL)
 pooled_effect, pooled_lower, pooled_upper = pooled.loc["random effect", ["eff", "ci_low", "ci_upp"]]
+studies = studies.copy()
+random_weights = 1 / (variance + max(0, combined.tau2))
+studies[WEIGHT] = 100 * random_weights / random_weights.sum()
 
 # Rows: studies top to bottom in table order, the pooled diamond a row and a half below the last one
 width, height = 800, 450
@@ -109,8 +115,8 @@ fig.add_trace(
             "width": 0,
         },
         customdata=studies[[STUDY, CI_LOWER, CI_UPPER, WEIGHT]],
-        hovertemplate="<b>%{customdata[0]}</b><br>%{x:.1f} [%{customdata[1]:.1f}, %{customdata[2]:.1f}]"
-        "<br>Weight %{customdata[3]:.1f}<extra></extra>",
+        hovertemplate="<b>%{customdata[0]}</b><br>g = %{x:.2f} [%{customdata[1]:.2f}, %{customdata[2]:.2f}]"
+        "<br>Weight %{customdata[3]:.1f}%<extra></extra>",
         showlegend=False,
     )
 )
@@ -125,7 +131,7 @@ fig.add_trace(
         fillcolor=ANYPLOT_NEUTRAL,
         line={"color": ANYPLOT_NEUTRAL, "width": 1},
         hoveron="fills",
-        hovertemplate=f"Pooled (random effects)<br>{pooled_effect:.1f} [{pooled_lower:.1f}, {pooled_upper:.1f}]"
+        hovertemplate=f"<b>Pooled (random effects)</b><br>g = {pooled_effect:.2f} [{pooled_lower:.2f}, {pooled_upper:.2f}]"
         "<extra></extra>",
         showlegend=False,
     )
@@ -135,8 +141,8 @@ fig.add_trace(
 fig.add_vline(x=NULL_EFFECT, line={"color": INK_SOFT, "width": 1.5, "dash": "dash"}, layer="below")
 direction_labels = [
     ("No effect", "center", 0, 1, "bottom", 4),
-    ("← Favors treatment", "right", -8, 0, "top", -22),
-    ("Favors control →", "left", 8, 0, "top", -22),
+    ("← Massed practice better", "right", -8, 0, "top", -22),
+    ("Spaced practice better →", "left", 8, 0, "top", -22),
 ]
 for text, xanchor, xshift, y, yanchor, yshift in direction_labels:
     fig.add_annotation(
@@ -158,7 +164,11 @@ fig.update_layout(
     width=width,
     height=height,
     margin=margin,
-    title={"text": "forest-basic · python · plotly · anyplot.ai", "font": {"size": 16, "color": INK}, "x": 0.5},
+    title={
+        "text": "Test Scores after Spaced Practice · forest-basic · python · plotly · anyplot.ai",
+        "font": {"size": 16, "color": INK},
+        "x": 0.5,
+    },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
