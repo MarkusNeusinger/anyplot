@@ -1,7 +1,7 @@
 """anyplot.ai
 bar-diverging-likert: Likert Scale Diverging Bar Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-26
+Quality: pending | Updated: 2026-12-26
 """
 
 import importlib.util
