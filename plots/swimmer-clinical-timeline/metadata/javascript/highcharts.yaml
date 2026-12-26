@@ -2,11 +2,11 @@ library: highcharts
 language: javascript
 specification_id: swimmer-clinical-timeline
 created: '2026-08-24T10:11:51Z'
-updated: '2026-12-15T03:47:47Z'
+updated: '2026-12-26T01:22:57Z'
 generated_by: claude-sonnet
-workflow_run: 49457068164
+workflow_run: 51876371853
 issue: 4670
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/javascript/highcharts/plot-dark.png
@@ -15,35 +15,37 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-c
 quality_score: 88
 review:
   strengths:
-  - 'Correct swimmer structure: one inverted column per patient, each centered on
-    its own patient row (plotOptions.column.grouping: false), sorted by duration with
-    the longest at the bottom, weeks from zero on the time axis'
-  - 'Every event type has its own color and shape: amber triangles, cyan stars, red
-    diamonds, gray squares and ink arrows, all clearly separable from both arm fills
-    in both themes'
-  - Custom star and arrow marker shapes registered on Highcharts.SVGRenderer.prototype.symbols
+  - 'Correct swimmer structure: one inverted column per patient centered on its row
+    (plotOptions.column.grouping: false), sorted by duration with the longest at the
+    bottom, weeks from zero'
+  - Each event type has its own color and shape (cyan stars, amber triangles, red
+    diamonds, ink crosses, ink arrows), outlined in the page color so they read on
+    every donor fill in both themes
+  - Custom star, arrow and cross marker shapes registered on Highcharts.SVGRenderer.prototype.symbols
     and used as ordinary scatter marker symbols
-  - Ongoing patients carry an arrow at the bar end that flips ink between themes and
-    reads clearly in both
+  - Ongoing patients end in an arrow and deaths in a cross, so finished and still-followed
+    bars are told apart at a glance
   - Theme-adaptive chrome throughout; subtle zebra xAxis.plotBands aid scanning across
-    25 rows; a data-derived cohort-median plotLine gives a reference point
-  - Hover tooltips with patient and week values in the HTML output
+    24 rows; time ticks every 5 weeks under their gridlines
+  - Hover tooltips with patient and week values, and legend clicks that toggle event
+    types while keeping donor bars drawn, in the HTML output
   weaknesses:
   - 'Suggestion: the patient-ID tick labels at 12px and the legend at 13px could match
     the 14px time-axis ticks for balance.'
-  - 'Suggestion: the arm legend keys render as circles while the arms are bars; a
-    rectangle legend symbol for the column series would echo the marks more directly.'
+  - 'Suggestion: the donor legend keys render as circles while the donor groups are
+    bars; a rectangle legend symbol for the column series would echo the marks more
+    directly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 with faint alternating row bands.
-      Chrome: bold dark title 'swimmer-clinical-timeline · javascript · highcharts · anyplot.ai', gray subtitle 'Phase II oncology trial · 25 patients · 2 treatment arms', y axis 'Patient ID' with PT-xxx labels, x axis 'Time on Study (weeks)' 0-62 by 2, dashed 'Cohort median: 38 wk' line with italic label, legend below. All readable.
-      Data: 25 horizontal bars, each centered on its patient row; shortest (PT-019, 8 wk) at top, longest (PT-012, 58 wk) at bottom; Arm A #009E73, Arm B purple (Imprint position 2). Amber triangles (partial response), cyan stars (complete response), red diamonds (progressive disease), gray squares (adverse event), black arrows (ongoing) sit on the bar centerlines at their event times, outlined in the page color.
+      Chrome: bold dark title 'swimmer-clinical-timeline · javascript · highcharts · anyplot.ai', gray subtitle 'First year after stem cell transplant · 24 patients · 3 donor types', y axis 'Patient ID' with PT-xxx labels, x axis 'Time since transplant (weeks)' 0-50 by 5 under subtle gridlines, one-row legend below. All readable.
+      Data: 24 horizontal bars, shortest (PT-001, 5 wk) at top, longest (PT-002, 51 wk) at bottom; Matched sibling #009E73, Matched unrelated purple, Half-matched relative blue. Cyan stars (engraftment), amber triangles (GVHD) and red diamonds (relapse) sit on the bar centerlines with page-colored outlines; six bars end in black crosses (death), the other 18 in black arrows (still followed at data cutoff). No marker hides another.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with faint row bands.
-      Chrome: title, subtitle, axis titles, ticks, median label and legend in light ink, all readable; no dark-on-dark text.
-      Data: arm and event colors identical to the light render; the ongoing arrows flip to off-white. Cyan stars stand out on both green and purple bars.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text.
+      Data: donor and event colors identical to the light render; the death crosses and ongoing arrows flip to off-white ink and read clearly against the background and the bars.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,47 +57,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 23px, axis titles 16px, ticks 12-14px,
-          legend 13px); all text readable at full size in both themes
+        comment: Sizes set explicitly (title 23px, axis titles 16px, time ticks 14px,
+          patient ticks 12px, legend 13px); all text readable at full size in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the median label sits clear of bars and markers
+        comment: No text collisions; event markers sit on their rows, at least two
+          weeks apart, without hiding each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars 12px for 25 rows; every event marker outlined and distinguishable
-          from both arm fills in both themes; legend glyphs visible
+        comment: 12px bars for 24 rows; every event marker outlined in the page color
+          and clear on all donor fills in both themes; legend glyphs visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Arms and events encoded by color plus shape; no red-green-only signal
+        comment: Donors by color, events by color plus shape; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas, legend below, nothing cut off
+        comment: Drawing fills the 3200x1800 canvas, legend below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time on Study (weeks)'' with unit; ''Patient ID'''
+        comment: '''Time since transplant (weeks)'' with unit; ''Patient ID'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Arm A #009E73, Arm B Imprint position 2; amber/red/cyan/ink event
-          colors from Imprint; backgrounds #FAF8F1/#1A1A17; categorical colors identical
-          across themes'
+        comment: 'Matched sibling #009E73, then Imprint positions 2 and 3; backgrounds
+          #FAF8F1/#1A1A17; categorical colors identical across themes, only ink markers
+          and chrome flip'
     design_excellence:
       score: 11
       max: 20
@@ -105,22 +109,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Custom star/arrow symbols, a weighted title/subtitle hierarchy with
-          letter-spacing, an informative subtitle
+        comment: Raised for custom star/arrow/cross marker shapes and a weighted title/subtitle
+          hierarchy with letter-spacing and a data-derived subtitle
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Zebra row banding at 3.5% aligned with the centered bars; page-colored
-          cutout outlines on event markers
+        comment: Raised for 3.5% zebra row bands aligned with the centered bars and
+          page-colored cutout outlines on every event marker
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Data-derived cohort-median line gives a reference point beyond the
-          Notes
+        comment: Data displayed, sorted as the Notes require; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -130,27 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct swimmer plot: inverted columns with scatter event overlays'
+        comment: 'Swimmer plot: inverted columns with scatter event overlays'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: one centered bar per patient, sorted, distinct event
-          symbols on their rows, ongoing arrows, arm colors and a full legend'
+        comment: 'C1-C5 met: one bar per patient from zero, sorted with the longest
+          at the bottom, distinct event symbols on their rows, ongoing arrows versus
+          death crosses, donor colors with a legend for every symbol'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = weeks from 0, y = patient; markers at their event times
+        comment: Time axis from 0 past the longest bar, ticks every 5 weeks; markers
+          at their event times, no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend covers both arms, all event symbols and the
-          ongoing arrow
+        comment: Mandated title; legend covers every donor, every event symbol and
+          the ongoing arrow
     data_quality:
       score: 15
       max: 15
@@ -160,21 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four event types plus ongoing, both arms, patients with zero
-          to three events
+        comment: Four event types plus ongoing, three donor groups, patients with
+          one to four events, short and long, finished and ongoing bars
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral simulated Phase II oncology trial
+        comment: Neutral invented stem cell transplant cohort with real clinical terms
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 6-58 weeks on study, responses early and progression at end of treatment;
-          no Check values in the Notes
+        comment: '5-51 weeks; checked in the data code and the render: engraftment
+          weeks 2-4, GVHD from week 5, relapse from week 15, events at least 2 weeks
+          apart and before the bar''s end; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -184,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; the symbol functions are library callbacks and the
-          LCG is the allowed seeded generator
+        comment: Top to bottom; the symbol path functions are library callbacks and
+          the LCG is the allowed seeded generator
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,14 +204,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the Highcharts global
+        comment: Only the Highcharts global and the theme tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; core Highcharts has no star/arrow symbol,
-          so the two path functions are needed
+        comment: No dead code; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,27 +225,25 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Inverted column chart with grouping: false and scatter overlays,
-          xAxis.plotBands for banding, yAxis.plotLines with a label, token-styled
-          tooltip'
+        passed: true
+        comment: 'Raised for the inverted column chart with grouping: false and scatter
+          overlays, xAxis.plotBands for banding, a column legendItemClick handler
+          and a token-styled tooltip'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Registers custom marker shapes on Highcharts.SVGRenderer.prototype.symbols
-          and uses them as series marker symbols
+        comment: Raised for custom marker shapes registered on Highcharts.SVGRenderer.prototype.symbols
+          and used as ordinary scatter symbols
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T03:44:37Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T01:19:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - custom-legend
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
@@ -247,6 +251,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
   - edge-highlighting
   - grid-styling
