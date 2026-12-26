@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-time
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/python/bokeh/plot-dark.html
-quality_score: 80
+quality_score: 78
 review:
   strengths:
   - Trailing pandas rolling(20).mean() with dropna makes the average begin once its
@@ -20,28 +20,29 @@ review:
   - 'Clear hierarchy: raw line thin at alpha 0.65, rolling average 7px opaque in contrasting
     #C475FD'
   - Theme tokens threaded through every chrome element; both renders fully readable
-  - Canvas contract and style-guide text sizes met exactly; toolbar disabled for the
-    static render
+  - Auto y-range fits the data, which fills the plot height
   weaknesses:
-  - 'DQ-02 (both): the series is an unnamed ''Stock Price ($)'' with no company or
-    ticker, which reads as generic → name a plausible fictional instrument in the
-    axis or legend label. Likely cause: the PRICE column name.'
-  - 'DQ-03 (both): a stock''s daily closes are drawn on every calendar day including
-    weekends (freq=''D'', 250 days ending in September) → business days (freq=''B'').
-    Likely cause: pd.date_range(..., freq=''D'').'
-  - 'Suggestion: a HoverTool reporting date, price and rolling value would add inspection
-    value in the HTML.'
+  - 'DQ-02 (both): the series is an unnamed ''Stock Price ($)'' with no instrument,
+    which reads as generic → a realistic invented ticker or instrument name in the
+    axis label. Likely cause: the PRICE column name.'
+  - 'DQ-03 (both): a stock''s closes are drawn on all 250 calendar days including
+    weekends, as independent noise of about ±3 around a straight line, so the price
+    snaps back every day with moves up to about 5% → business days and a cumulative
+    random walk of daily returns. Likely cause: pd.date_range(..., freq=''D'') and
+    np.linspace(...) + rng.normal(0, 3, n_days).'
+  - 'Suggestion: a HoverTool limited to the two line renderers, reporting date, price
+    and rolling value, would add inspection value in the HTML.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800, no toolbar.
-      Chrome: bold title 'line-timeseries-rolling · python · bokeh · anyplot.ai' top-left (~55% width), italic axis titles 'Date' and 'Stock Price ($)', tick labels Jan-Sep 2024 and 95-130 in INK_SOFT, subtle grid on both axes, legend top-left on an elevated box. All readable.
-      Data: thin semi-transparent #009E73 raw line (250 noisy daily points trending 100->120), thick #C475FD 20-day trailing rolling average starting about 20 Jan.
+      Chrome: bold title 'line-timeseries-rolling · python · bokeh · anyplot.ai' top-left (~55% width), italic axis titles 'Date' and 'Stock Price ($)', ticks Jan-Sep 2024 and 95-130 in soft ink, subtle grid on both axes, elevated legend box top-left. All readable.
+      Data: thin semi-transparent #009E73 raw line (250 daily points jumping about ±3 around a line rising from 100 to 120), thick #C475FD 20-day rolling average starting about 20 January. The data fills the plot height.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and ticks in light ink, legend box #242420 with light labels, grid subtle but visible. No dark-on-dark text.
-      Data: same #009E73 and #C475FD as the light render; raw line recedes but stays visible.
+      Data: same #009E73 and #C475FD as the light render; the raw line recedes but stays visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,14 +54,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 50pt, axis titles 42pt, ticks/legend 34pt);
-          readable in both themes
+        comment: All sizes explicit (title 50pt, axis titles 42pt, ticks and legend
+          34pt); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in the empty upper-left region
+        comment: No text collisions; the legend sits over the low January values
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -73,14 +74,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple differ in hue, lightness and line weight
+        comment: Green against purple differs in hue, lightness and line weight; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills most of the canvas, balanced margins, nothing
-          cut off
+        comment: Plot fills the canvas; auto y-range fits the data; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,7 +93,7 @@ review:
         max: 2
         passed: true
         comment: '#009E73 first, #C475FD second; #FAF8F1 / #1A1A17 backgrounds; chrome
-          theme-correct'
+          theme-correct in both renders'
     design_excellence:
       score: 8
       max: 20
@@ -109,14 +109,14 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: 'Outline removed, subtle grid: baseline, nothing beyond'
+        comment: 'Outline removed, subtle grid: the baseline, nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Line-weight hierarchy is what the Notes prescribe; no emphasis chosen
-          beyond it
+        comment: The line-weight hierarchy is what the Notes prescribe; no emphasis
+          chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -126,22 +126,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Time series with rolling-average overlay
+        comment: Time series with a rolling-average overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'C1-C5 met: semi-transparent raw line, prominent contrasting average,
-          trailing window starts at day 20, legend with window size, grid on both
-          axes'
+          trailing window starting on day 20, legend naming the 20-day window, grid
+          on both axes'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, price on y, trailing window keeps the average at its own
-          dates
+        comment: Date on x, close on y; the trailing window keeps the average at its
+          own dates; no displaced marks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -149,7 +149,7 @@ review:
         passed: true
         comment: Mandated title format; legend 'Raw Data' / 'Rolling Average (20-day)'
     data_quality:
-      score: 13
+      score: 11
       max: 15
       items:
       - id: DQ-01
@@ -157,21 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Noise, trend, smoothing and the shorter rolling line all shown
+        comment: Noise, trend, smoothing lag and the shorter rolling line all shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 3
         max: 5
         passed: false
         comment: 'Plausible but generic: an unnamed ''Stock Price ($)'' (defect line)'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 2
         max: 4
         passed: false
         comment: 'Checked: rolling starts on 2024-01-20 (window 20, line 44), price
-          range 95-129. Daily calendar dates include weekends for a stock (defect
-          line)'
+          range 95-129. Daily closes on every calendar day including weekends, drawn
+          as independent noise around a straight line (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -199,7 +199,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: pandas rolling().mean(); dropna for the window; no hand-rolled algorithm
+        comment: pandas rolling().mean() and dropna; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,8 +215,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Correct ColumnDataSource + figure.line usage, nothing beyond the
-          library prompt
+        comment: ColumnDataSource + figure.line with legend_label, nothing beyond
+          the library prompt
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -225,8 +225,16 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
   rendered_at: '2026-11-21T10:04:31Z'
+  last_kept:
+    pr: 24609
+    code: regression
+    note: '#24609 was kept because the review found it worse than the live version
+      here: y_range padded to 1.22x the maximum leaves the top half of the plot empty
+      and squeezes the series into under half the plot height; the predecessor''s
+      data filled the plot (plot area above 121, both ren. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - selenium
