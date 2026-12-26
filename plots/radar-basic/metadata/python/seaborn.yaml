@@ -12,36 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 83
 review:
   strengths:
   - 'Tidy long-form table handed to sns.lineplot with hue, palette, sort=False and
-    estimator=None on polar axes: seaborn draws the closed outlines and vertex markers
+    estimator=None on polar axes: seaborn draws the closed outlines and corner dots
     and builds the legend'
-  - Ring value labels sit in the gap between the Price and Quality spokes on a page-colored
-    halo and are drawn above the polygon edges, so every value stays readable
-  - Closed translucent polygons (alpha 0.25) with 3 px outlines keep both series visible
-    through each other in both themes
-  - Theme tokens threaded through every text, grid and legend element; data colors
-    identical across renders
+  - Ring values sit in the gap between the Price and Quality spokes on a page-colored
+    halo, drawn above the outlines, so every value stays readable
+  - Translucent fills (alpha 0.25) with 3 px outlines keep both series visible through
+    each other in both themes
+  - The radar fills the square canvas; theme tokens reach every text, grid and legend
+    element
   weaknesses:
+  - 'SC-02, VQ-06 (both): no title, subtitle or scale title names what kind of number
+    the 0-100 values are (mean score, rating), so the rings show only a range → a
+    subtitle naming the kind of number and the scale, for example ''mean score from
+    0 (worst) to 100 (best)''. Likely cause: only the mandated ax.set_title is set,
+    no subtitle or scale title.'
   - 'Suggestion: a smaller pad on the ring value halos would cut a shorter gap into
     the Budget Model''s Price-Quality edge under the 60 label.'
+  - 'Suggestion: ''Price'' with Budget at 90 leaves open whether high means cheap;
+    ''Low price'' would make the high end clear, as the spec''s Data section suggests.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title "radar-basic · python · seaborn · anyplot.ai" dark, centered at the top; six attribute labels (Price, Quality, Durability, Usability, Design, Warranty) dark at the spoke ends, padded clear of the outer ring; ring values 20-100 in soft gray in the Price-Quality gap on page-colored halos, drawn above the polygon edges; legend "Product" top right on an elevated cream box with line-plus-marker glyphs. All readable.
-      Data: Budget Model #009E73 and Premium Model #C475FD, closed polygons with alpha 0.25 fills, 3 px outlines and vertex markers outlined in the page color.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "radar-basic · python · seaborn · anyplot.ai" in dark ink at the top; six spoke names (Price at the top, then clockwise Quality, Durability, Usability, Design, Warranty) in dark ink outside the outer ring; ring values 20-100 in soft gray on page-colored halos in the Price-Quality gap, drawn above the outlines; legend "Product" in the top-right corner on a cream box with line-plus-dot glyphs. All text readable; no text names what the 0-100 values are.
+      Data: Budget Model in #009E73, Premium Model in #C475FD; closed straight-sided polygons with 3 px outlines, 10 pt corner dots edged in the page color, alpha 0.25 fills; Budget leads on Price, Premium elsewhere.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, attribute labels and legend text in light ink; ring values light gray on dark halos; rings and spokes subtle but visible. No dark-on-dark text.
-      Data: same #009E73 and #C475FD as the light render; fills darker through alpha on the dark page; marker edges dark.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, spoke names and legend text in light ink; ring values light gray on dark halos; rings and spokes subtle but visible. No dark-on-dark text.
+      Data: same #009E73 and #C475FD as the light render; fills darker on the dark page; corner dots edged in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -49,53 +56,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 14 pt, spoke labels 13 pt, ring values 10 pt, legend 11 pt;
-          all readable in both themes
+        comment: Title 14 pt, spoke labels 13 pt, legend 11 pt, ring values 10 pt,
+          all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Ring value labels drawn above the polygon edges on a page-colored
-          halo (set_axisbelow(False)); no text collides with text or is crossed by
-          a line
+        comment: No text collides with text; ring values drawn above the outlines
+          on halos, so the 60 label stays readable where the Budget outline passes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px outlines and 10 pt vertex markers with page-colored edges, prominent
-          for 6 vertices per series; legend glyphs show line plus marker, visible
+        comment: 3 px outlines and 10 pt corner dots with page-colored edges suit
+          6 corners per series; legend glyphs show line plus dot in the series colors
           in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/violet pair differs in hue and lightness; no red-green signal
+        comment: Green and violet differ in hue and lightness; translucent fills keep
+          both outlines visible; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; the radar fills it with room for title and
-          legend; nothing cut off
+        comment: Square canvas, radar fills it, legend tucked in the top-right corner
+          beside the title; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Each spoke labeled with a readable attribute name; legend titled
-          Product
+        passed: false
+        comment: Spokes named and legend titled, but no text names what kind of number
+          the 0-100 values are (defect line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Budget #009E73 first, Premium #C475FD second; backgrounds #FAF8F1
-          / #1A1A17; chrome flips, data colors identical'
+        comment: 'First series #009E73, second #C475FD (Imprint order); backgrounds
+          #FAF8F1 / #1A1A17; chrome flips, data colors identical'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -107,12 +114,12 @@ review:
           nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: ring values placed in the gap between two spokes
-          with a page-colored halo and raised above the data lines, vertex markers
-          outlined in the page color, spoke labels padded clear of the outer ring'
+        comment: 'Beyond baseline: ring values in the gap between two spokes on a
+          page-colored halo, drawn above the outlines, corner dots outlined in the
+          page color, spoke labels padded clear of the outer ring'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -120,7 +127,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -128,28 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Pure radar chart; spokes and rings only, no extra layers or panels
+        comment: 'Pure radar chart: one set of spokes, two polygons, no reference
+          or callout layer'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Translucent fills alpha 0.25, rings at 20-100 with values, labels
-          at outer edge, legend, closed polygons; C1-C5 all met
+        passed: false
+        comment: Rings, values, names outside the outer ring, legend, light fills,
+          top start and clockwise order met; no title, subtitle or scale title names
+          the kind of number (C3, Notes bullet 1; defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices on the spokes at their values on a shared 0-100 scale; straight
-          edges, no smoothing
+        comment: Corners on the spokes at their values, straight sides, closed; rings
+          at round steps from the scale minimum
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend title Product and entries Budget
-          Model / Premium Model match the series
+        comment: Mandated title; legend 'Product' with both series names
     data_quality:
       score: 15
       max: 15
@@ -159,22 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two series with crossing strengths (Budget wins Price, Premium wins
-          elsewhere) show overlap and contrast of shapes
+        comment: Two crossing profiles that use most of the scale, each strong where
+          the other is weak
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible budget-vs-premium product comparison with real
-          attribute names
+        comment: Neutral, plausible budget-vs-premium product comparison
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '0-100 scores as the spec recommends; checked: Budget Price 90 and
-          Premium Price 45 read off the rings; no check values in the spec'
+        comment: 'Checked: Budget Price 90 sits halfway between rings 80 and 100;
+          Premium Price 45 just past ring 40; no check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -184,13 +191,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, zones in order, no functions or classes
+        comment: Flat script in zone order, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Deterministic hard-coded table
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -209,7 +216,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no bbox_inches tight, current API
+        comment: Saves plot-{THEME}.png at 2400x2400, no bbox_inches='tight', current
+          API
     library_mastery:
       score: 6
       max: 10
@@ -219,9 +227,9 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Tidy long-form table melted from the wide df and handed to sns.lineplot(hue=,
-          palette=, sort=False, estimator=None) on polar axes, so seaborn maps the
-          series to colors and builds the legend
+        comment: Wide table melted to tidy long form and handed to sns.lineplot(hue=,
+          hue_order=, palette=, sort=False, estimator=None) on polar axes, so seaborn
+          maps series to colors and builds the legend
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -231,8 +239,16 @@ review:
           generic usage
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
   rendered_at: '2026-12-02T12:40:41Z'
+  last_kept:
+    pr: 24437
+    code: regression
+    note: '#24437 was kept because the review found it worse than the live version
+      here: The radar is drawn smaller: the outer ring shrank from about 1640 px to
+      about 1380 px across, leaving wider empty side margins and bands around the
+      top and bottom spoke labels (whole drawing, both ren. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
