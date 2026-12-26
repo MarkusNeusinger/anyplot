@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-basic: Basic Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 77/100 | Updated: 2026-11-27
@@ -44,6 +44,9 @@ SEQ_FIELDS = (
 CATEGORY = "Content Category"  # role: y
 MONTH = "Month"  # role: x
 VISITS = "Visits (k)"  # role: value
+
+# The two inks used for in-cell numbers
+LIGHT_DARK_INK = ("#1A1A17", "#F0EFE8")
 
 
 def ramp_color(stops, t):
@@ -107,7 +110,10 @@ custom_style = _Style(
     legend_font_size=44,
     value_font_size=36,
     font_family="sans-serif",
+    opacity="1",
+    opacity_hover="1",
 )
+
 
 chart = _pygal.HorizontalStackedBar(
     width=2400,
@@ -126,8 +132,11 @@ chart = _pygal.HorizontalStackedBar(
     margin_right=450,
     range=(0, len(months)),
     spacing=0,
-    rounded_bars=1,
+    css=["file://style.css", "file://graph.css", f"inline:.rect {{ stroke: {PAGE_BG}; stroke-width: 4px; }}"],
 )
+# No margin around a bar, so the page-colored stroke is the only separator between cells
+chart._series_margin = 0
+chart._serie_margin = 0
 chart.x_labels = categories
 
 for month in months:
@@ -147,14 +156,20 @@ for month in months:
 svg = chart.render(is_unicode=True)
 
 
-def text_color_on(hex_color):
-    """Ink or white, whichever has the higher contrast against the cell color."""
-    if hex_color == "none":
-        return INK
+def luminance(hex_color):
+    """WCAG relative luminance of a #RRGGBB color."""
     r, g, b = (int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5))
     lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
-    lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
-    return "#F0EFE8" if 1.05 / (lum + 0.05) > (lum + 0.05) / 0.0607 else "#1A1A17"
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def text_color_on(hex_color):
+    """The dark or the light ink, whichever has the higher WCAG contrast against the cell color."""
+    if hex_color == "none":
+        return INK
+    lum = luminance(hex_color)
+    contrast = {ink: (max(lum, luminance(ink)) + 0.05) / (min(lum, luminance(ink)) + 0.05) for ink in LIGHT_DARK_INK}
+    return max(contrast, key=contrast.get)
 
 
 # Post-process SVG: per-cell text color chosen by cell darkness
@@ -190,34 +205,36 @@ if overlay_match:
 # Inject month headers, axis titles and colorbar before </svg>
 W = 2400
 
+# Cell geometry read from the drawn bars, so headers and colorbar line up with the cells exactly
 transform_match = re.search(r"translate\(([^,]+),\s*([^)]+)\)", svg)
-grid_left = float(transform_match.group(1)) if transform_match else 400
-grid_top = float(transform_match.group(2)) if transform_match else 200
-
-bg_rects = re.findall(r'<rect[^>]*width="([^"]+)"[^>]*height="([^"]+)"[^>]*class="background"', svg)
-plot_w, plot_h = (float(bg_rects[1][0]), float(bg_rects[1][1])) if len(bg_rects) >= 2 else (1720.0, 2100.0)
-grid_right = grid_left + plot_w
-grid_bottom = grid_top + plot_h
-cell_w = plot_w / len(months)
+origin_x, origin_y = float(transform_match.group(1)), float(transform_match.group(2))
+cells = [
+    tuple(float(v) for v in m)
+    for m in re.findall(
+        r'<rect x="([^"]+)" y="([^"]+)" rx="[^"]+" ry="[^"]+" width="([^"]+)" height="([^"]+)" class="rect', svg
+    )
+]
+grid_left = origin_x + min(c[0] for c in cells)
+grid_right = origin_x + max(c[0] + c[2] for c in cells)
+grid_top = origin_y + min(c[1] for c in cells)
+grid_bottom = origin_y + max(c[1] + c[3] for c in cells)
+plot_h = grid_bottom - grid_top
+cell_w = (grid_right - grid_left) / len(months)
 
 extra = [
-    f'<text x="{W / 2:.0f}" y="{grid_top - 55:.0f}" text-anchor="middle" fill="{INK_SOFT}" '
-    f'style="font-size:30px;font-family:sans-serif">'
-    f"Monthly website traffic (thousands of visits) by content category</text>"
+    f'<text x="{W / 2:.0f}" y="{grid_top - 150:.0f}" text-anchor="middle" fill="{INK_SOFT}" '
+    f'style="font-size:34px;font-family:sans-serif">'
+    f"Monthly website traffic (thousands of visits) by content category</text>",
+    f'<text x="{(grid_left + grid_right) / 2:.0f}" y="{grid_top - 85:.0f}" text-anchor="middle" fill="{INK}" '
+    f'style="font-size:40px;font-weight:bold;font-family:sans-serif">{MONTH}</text>',
 ]
 
 for col_j, mn in enumerate(months):
     mx = grid_left + col_j * cell_w + cell_w / 2
     extra.append(
-        f'<text x="{mx:.0f}" y="{grid_top - 18:.0f}" text-anchor="middle" fill="{INK}" '
-        f'style="font-size:32px;font-weight:600;font-family:sans-serif">{mn}</text>'
+        f'<text x="{mx:.0f}" y="{grid_top - 20:.0f}" text-anchor="middle" fill="{INK}" '
+        f'style="font-size:44px;font-family:sans-serif">{mn}</text>'
     )
-
-extra.append(
-    f'<text x="{(grid_left + grid_right) / 2:.0f}" y="{grid_bottom + 52:.0f}" '
-    f'text-anchor="middle" fill="{INK}" '
-    f'style="font-size:40px;font-weight:bold;font-family:sans-serif">{MONTH}</text>'
-)
 
 mid_y = (grid_top + grid_bottom) / 2
 extra.append(
@@ -230,8 +247,8 @@ extra.append(
 N_CB = 60
 cb_x = grid_right + 50
 cb_w = 36
-cb_top = grid_top + 18
-cb_h = plot_h - 36
+cb_top = grid_top
+cb_h = plot_h
 for s in range(N_CB):
     sy = cb_top + cb_h * s / N_CB
     extra.append(
@@ -242,15 +259,15 @@ extra.append(
     f'<rect x="{cb_x:.0f}" y="{cb_top:.0f}" width="{cb_w}" height="{cb_h:.0f}" '
     f'fill="none" stroke="{INK_MUTED}" stroke-width="1.5"/>'
 )
-for frac, label_val in [(0.0, vmax), (0.5, (vmin + vmax) / 2), (1.0, vmin)]:
-    ty = cb_top + cb_h * frac
+for label_val in range(math.ceil(vmin / 20) * 20, math.floor(vmax / 20) * 20 + 1, 20):
+    ty = cb_top + cb_h * (vmax - label_val) / span
     extra.append(
-        f'<text x="{cb_x + cb_w + 10:.0f}" y="{ty + 12:.0f}" fill="{INK_SOFT}" '
-        f'style="font-size:34px;font-family:sans-serif">{label_val:.0f}</text>'
+        f'<text x="{cb_x + cb_w + 12:.0f}" y="{ty + 15:.0f}" fill="{INK_SOFT}" '
+        f'style="font-size:44px;font-family:sans-serif">{label_val}</text>'
     )
 extra.append(
-    f'<text x="{cb_x + cb_w / 2:.0f}" y="{cb_top - 40:.0f}" text-anchor="middle" '
-    f'fill="{INK}" style="font-size:30px;font-weight:bold;font-family:sans-serif">{VISITS}</text>'
+    f'<text x="{cb_x:.0f}" y="{cb_top - 30:.0f}" text-anchor="start" '
+    f'fill="{INK}" style="font-size:36px;font-weight:bold;font-family:sans-serif">{VISITS}</text>'
 )
 
 svg = svg.replace("</svg>", "\n".join(extra) + "\n</svg>")
@@ -262,7 +279,9 @@ with open(f"plot-{THEME}.html", "w", encoding="utf-8") as fout:
     fout.write(
         f'<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n'
         f"<title>heatmap-basic - python - pygal - anyplot.ai</title>\n"
-        f"<style>body{{margin:0;display:flex;justify-content:center;align-items:center;"
-        f"min-height:100vh;background:{PAGE_BG};}}.chart{{max-width:100%;height:auto;}}</style>\n"
-        f'</head>\n<body>\n<figure class="chart">\n{chart.render(is_unicode=True)}\n</figure>\n</body>\n</html>\n'
+        f"<style>html,body{{margin:0;height:100%;background:{PAGE_BG};}}"
+        f"body{{display:flex;justify-content:center;align-items:center;}}"
+        f".chart{{margin:0;width:min(100vw,100vh);height:min(100vw,100vh);}}"
+        f".chart svg{{width:100%;height:100%;display:block;}}</style>\n"
+        f'</head>\n<body>\n<figure class="chart">\n{svg}\n</figure>\n</body>\n</html>\n'
     )
