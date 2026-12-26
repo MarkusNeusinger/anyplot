@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-weighted: Weighted Network Graph with Edge Thickness
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-26
@@ -138,7 +138,7 @@ for trial in range(LAYOUT_TRIALS):
         disp = (delta / dist[:, :, None] * (k * k / dist * 1.5)[:, :, None]).sum(axis=1)
         edge_delta = cand[src_idx] - cand[tgt_idx]
         edge_dist = np.maximum(np.linalg.norm(edge_delta, axis=1), 0.01)
-        pull = (edge_delta / edge_dist[:, None]) * (edge_dist**2 / k * (0.8 + weights / hi))[:, None]
+        pull = (edge_delta / edge_dist[:, None]) * (edge_dist**2 / k * (0.4 + 3 * weights / hi))[:, None]
         np.subtract.at(disp, src_idx, pull)
         np.add.at(disp, tgt_idx, pull)
         disp_norm = np.maximum(np.linalg.norm(disp, axis=1), 0.01)
@@ -166,11 +166,11 @@ for trial in range(LAYOUT_TRIALS):
         ab[None, :, 0] * eb[..., 1] - ab[None, :, 1] * eb[..., 0]
     )
     crossings = ((s1 < 0) & (s2 < 0) & ~shares_end).sum() // 2
-    cost = 1000 * (behind + touching) + crossings
+    # Strong ties should be short: weight-averaged edge length, in 1/100 of the plot width
+    long_ties = (weights / hi * np.linalg.norm(ab, axis=1)).sum() / weights.size / PLOT_W * 100
+    cost = 1000 * (behind + touching) + crossings + long_ties
     if cost < best_cost:
         best_cost, pos = cost, cand.copy()
-    if best_cost < 1000 + 6:
-        break
 
 # pygal's y axis points up, the layout above counts pixels down
 pos[:, 1] = PLOT_H - pos[:, 1]
