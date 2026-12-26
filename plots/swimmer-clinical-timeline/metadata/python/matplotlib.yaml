@@ -2,52 +2,47 @@ library: matplotlib
 language: python
 specification_id: swimmer-clinical-timeline
 created: '2026-03-13T22:04:29Z'
-updated: '2026-12-04T10:20:37Z'
+updated: '2026-12-26T01:13:05Z'
 generated_by: claude-sonnet
-workflow_run: 47314188787
+workflow_run: 51874965495
 issue: 4670
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - patheffects.withStroke halos in the page color keep every event marker legible
-    against both arm colors and neighbouring markers
-  - Rounded FancyBboxPatch bars sorted by duration with the longest at the top, arm
-    color coding and arm-colored ongoing arrows read at a glance
-  - Legend glyphs sized from each event marker's own area, so every legend symbol
-    matches the marks it explains
+    against all three subtype colors in both themes
+  - Ongoing legend key drawn through HandlerPatch as the same shaft-and-head FancyArrowPatch
+    that ends the ongoing bars
+  - Event colors chosen from Imprint positions 4-6 plus ink so no event marker shares
+    a hue with a subtype bar
+  - Rounded FancyBboxPatch bars sorted by duration with the longest at the top, subtype
+    color coding and per-bar arrows read at a glance
+  - 'Clinically ordered invented data: responses at scan months, relapses at least
+    two months later, deaths at bar ends, no relapse among ongoing patients'
   - 'Theme tokens threaded through every chrome element: both renders readable, data
     colors identical'
-  - One tidy event-level df read through column constants with spec role tags; arm
-    colors and event styles derive from df, with a fallback style for unknown event
-    types
   weaknesses:
-  - 'DQ-03 (both): the dashed ''Data cutoff'' line sits at one time on study (about
-    47 weeks, max duration + 0.5), while the six ongoing patients, on treatment at
-    cutoff, end between about 13 and 42 weeks; on a time-on-study axis each patient
-    reaches the cutoff at their own duration, so the line misstates when cutoff happened
-    -> remove the line and its note (the ongoing arrows already mark cutoff). Likely
-    cause: ax.axvline(x=max_dur + 0.5) with the ''Data cutoff'' ax.text.'
   - 'Suggestion: draw the events with one ax.scatter call per event type instead of
-    one per point.'
-  - 'Suggestion: give the Ongoing legend glyph the arrow shape of the plotted -|>
-    marks so it reads as the same symbol.'
+    one call per point.'
+  - 'Suggestion: the optional median time on study could be added with a Kaplan-Meier
+    label, as the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'swimmer-clinical-timeline · python · matplotlib · anyplot.ai' at the top, x label 'Time on Study (weeks)', y label 'Patient', 25 monospace patient-ID ticks and x ticks 0-40 in dark ink; legend on an elevated frame in the lower right; dashed grey 'Data cutoff' line with a rotated italic note near the right edge; all text readable.
-      Data: 25 rounded horizontal bars sorted by duration (PT-012 longest at top, PT-011 shortest at bottom), Arm A in #009E73, Arm B in lavender #C475FD; ochre triangles (partial response), blue stars (complete response), red diamonds (progressive disease), amber X (adverse event), each with a page-colored halo; arm-colored arrows on six ongoing bars.
+      Chrome: title 'swimmer-clinical-timeline · python · matplotlib · anyplot.ai' at the top, x label 'Time on study after the cell infusion (months)', y label 'Patient', 25 monospace patient-ID ticks and x ticks 0-30 every 5 in dark ink; legend on an elevated frame in the lower right; all text readable.
+      Data: 25 rounded horizontal bars sorted by duration (PT-008 longest at top, PT-016 shortest at bottom); Mantle cell #009E73, Large B-cell lavender #C475FD, Follicular blue #4467A3; ochre triangles (partial response), cyan stars (complete response), red diamonds (relapse), near-black X (death) at bar ends, each with a page-colored halo; subtype-colored arrows end the 14 ongoing bars; no common cutoff line; legend key for ongoing is the same arrow.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis labels, ticks and legend text in light ink; legend frame #242420; cutoff note light grey; no dark-on-dark text.
-      Data: bar and marker colors identical to the light render; marker halos in the dark page color; brand green clearly visible.
+      Chrome: title, axis labels, ticks and legend text in light ink; legend frame #242420; no dark-on-dark text.
+      Data: bar and event colors identical to the light render; the death X flips to light ink as a chrome-like token and stays visible; halos in the dark page color; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,49 +54,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 12, axis titles 10, ticks/legend/cutoff
-          note 8, monospace patient IDs 8); readable in both themes
+        comment: All sizes explicit (title 12, axis titles 10, ticks and legend 8,
+          monospace patient IDs 8); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in the empty lower-right corner clear
-          of bars; close markers on PT-019/PT-025 are permitted by C6
+        comment: No text collisions; PR at month 1 and CR at month 3 or 6 sit apart,
+          death X at bar ends clear of other marks; legend in the empty lower right
+          clear of every bar and marker
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, page-halo event markers and ongoing arrows clearly visible
-          in both themes; legend glyphs sized from each marker's area
+        comment: Bars, haloed event markers and ongoing arrows clearly visible in
+          both themes; legend glyphs sized from each mark's area and the ongoing key
+          is the same shaft-and-head arrow
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Event types carry shape and color redundantly; green vs lavender
-          arms are CVD-distinct
+        comment: Event types carry shape and color redundantly; green, lavender and
+          blue subtypes are CVD-distinct; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Drawing fills the 3200x1800 canvas; balanced margins; nothing cut
-          off
+        comment: Drawing fills the 3200x1800 canvas with balanced margins; x range
+          to 1.1x max leaves room for the arrows; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time on Study (weeks)'' with unit; ''Patient'' on y'
+        comment: '''Time on study after the cell infusion (months)'' with unit; ''Patient''
+          on y'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Arm A #009E73, Arm B #C475FD (Imprint positions 1-2); event markers
-          from Imprint plus the amber anchor for adverse events; backgrounds #FAF8F1/#1A1A17,
+        comment: 'Subtypes in Imprint positions 1-3 (#009E73, #C475FD, #4467A3); events
+          from Imprint positions 4-6 plus ink for death; backgrounds #FAF8F1/#1A1A17,
           chrome flips correctly'
     design_excellence:
       score: 11
@@ -112,22 +110,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: rounded bar ends via FancyBboxPatch, monospace
-          patient IDs aligned as a column, page-colored halo on every event marker'
+        comment: 'Beyond baseline: rounded FancyBboxPatch bar ends, monospace patient
+          IDs aligned as a column, page-colored halo on every event marker'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Halo strokes separate markers from bars and each other, elevated
-          legend frame, x-only grid at alpha 0.12 chosen for a horizontal-bar chart
+        comment: Halo strokes separate markers from bars, elevated legend frame, x-only
+          grid at alpha 0.12 chosen for horizontal bars, arrow length scaled to the
+          axis
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Sorting and arm color are what the Notes ask for; no hierarchy chosen
-          beyond that
+        comment: Sorting and subtype color are what the Notes ask for; no hierarchy
+          chosen beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -143,25 +142,26 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Sorted bars (longest at top), distinct markers per event type, ongoing
-          arrows, legend for arms/events/ongoing, time axis with unit, patient IDs
-          on y, arm color coding: all Notes and C1-C5 met'
+        comment: 'All Notes and C1-C5 met: sorted bars (longest at top), distinct
+          marker per event type, per-bar ongoing arrows with no common cutoff line,
+          legend for subtypes, events and ongoing, x title with unit, patient IDs
+          on y'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Bars from 0 to duration, markers at their event times, no displacement;
-          x axis from 0 with ticks every 10 weeks
+          x from 0 with ticks every 5 months
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend covers both arms, all four event
-          types and Ongoing
+        comment: Title in the mandated format; legend covers three subtypes, four
+          event types and the ongoing arrow with reader text
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -169,24 +169,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two arms, four event types, six ongoing patients, patients with zero
-          to four events, wide duration range
+        comment: Three subtypes, four event types, 14 ongoing patients, patients with
+          one to four events, durations 1.5-31 months
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated Phase II oncology trial with PT-### IDs and two arms, the
-          spec's own example; neutral
+        comment: Invented lymphoma cell-therapy study with large B-cell, mantle cell
+          and follicular subtypes; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: 25 patients, 4-48 weeks on study, responses before progression,
-          progression only on non-ongoing patients (lines 56-67); no Check values
-          in the spec. The ''Data cutoff'' line at one time on study contradicts the
-          ongoing bars (defect line)'
+        passed: true
+        comment: 'Checked (lines 49-73): no response before month 1, PR before CR,
+          relapse at least 2 months after the last response in all seven relapsing
+          patients, death at bar end in eight, no relapse among the 14 ongoing; no
+          Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -196,14 +196,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> constants -> Data -> Plot -> Save at the top level; only
-          a sort-key lambda
+        comment: Imports -> constants -> Data -> Plot -> Save at top level; arrow_key
+          is a legend handler callback the HandlerPatch API asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic hard-coded cohort
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -221,7 +221,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API, no bbox_inches='tight'
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
       score: 7
       max: 10
@@ -232,18 +232,18 @@ review:
         max: 5
         passed: false
         comment: ax.* API, add_patch of FancyBboxPatch bars, annotate with arrowprops
-          for ongoing arrows, handle-built legend (+1 over default)
+          for ongoing arrows, handle-built legend with handler_map (+1)
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: matplotlib.patheffects.withStroke halos and FancyBboxPatch rounded
-          boxes are distinctively matplotlib
+        comment: patheffects.withStroke halos, HandlerPatch(patch_func=...) legend
+          key drawing a FancyArrowPatch, FancyBboxPatch rounded bars (+2)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-04T10:17:27Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-26T01:08:43Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -252,10 +252,9 @@ impl_tags:
   - custom-legend
   - manual-ticks
   patterns:
-  - data-generation
   - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting
+  - alpha-blending
   - grid-styling
