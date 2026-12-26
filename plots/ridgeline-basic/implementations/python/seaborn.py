@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -25,10 +25,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 TASK = "Task"  # role: group
-REACTION_TIME = "Reaction Time (ms)"  # role: value
+REACTION_TIME = "Completion Time (ms)"  # role: value
 
-# Data: UI task reaction times, ordered by rising interaction complexity.
-# Replace this block with your own table, for example df = pd.read_csv("reaction_times.csv")
+# Data: UI task completion times, ordered by rising interaction complexity.
+# Replace this block with your own table, for example df = pd.read_csv("completion_times.csv")
 np.random.seed(42)
 tasks = [
     "Single Tap",
@@ -79,27 +79,31 @@ sns.set_theme(
 # FacetGrid ridgeline layout (simplest task at top -> most complex task at bottom)
 g = sns.FacetGrid(df, row=TASK, hue=TASK, aspect=15, height=0.6, palette=palette, row_order=groups, hue_order=groups)
 
-# Filled density curves
-g.map(sns.kdeplot, REACTION_TIME, bw_adjust=0.8, clip_on=False, fill=True, alpha=0.85, linewidth=2.5)
+# Thin baseline under each ridge
+g.map(plt.axhline, y=0, linewidth=0.8, linestyle="-", color=INK_SOFT, clip_on=False, zorder=1)
 
-# Outline in ELEVATED_BG creates visible separation between overlapping ridges on both themes
-g.map(sns.kdeplot, REACTION_TIME, bw_adjust=0.8, clip_on=False, color=ELEVATED_BG, linewidth=3)
-
-# Baseline
-g.map(plt.axhline, y=0, linewidth=2, linestyle="-", color=INK_SOFT, clip_on=False)
+# Solid ridges with a thin page-colored outline; cut=0 ends each density at its data
+g.map(
+    sns.kdeplot, REACTION_TIME, bw_adjust=0.8, cut=0, clip_on=False, fill=True, alpha=1, linewidth=1, edgecolor=PAGE_BG
+)
 
 
 def label(x, color, label):
     ax = plt.gca()
     ax.text(
-        -0.02, 0.38, label, fontsize=12, fontweight="bold", color=color, ha="right", va="center", transform=ax.transAxes
+        -0.015, 0.0, label, fontsize=12, fontweight="bold", color=color, ha="right", va="bottom", transform=ax.transAxes
     )
 
 
 g.map(label, REACTION_TIME)
 
-# Overlap and cleanup
-g.figure.subplots_adjust(hspace=-0.5)
+# Value axis from 0 to just past the longest time; ridge height set so the tallest rises 2.8 spacings
+g.set(xlim=(0, df[REACTION_TIME].max() * 1.03))
+peak = max(ax.dataLim.y1 for ax in g.axes.flat)
+g.set(ylim=(0, peak * 1.04))
+RISE = 2.8
+hspace = peak / (peak * 1.04) / RISE - 1
+g.figure.subplots_adjust(hspace=hspace, left=0.25, right=0.97, top=0.88, bottom=0.14)
 g.set_titles("")
 g.set(yticks=[], ylabel="")
 g.despine(bottom=True, left=True)
@@ -109,6 +113,6 @@ g.axes[-1, 0].tick_params(axis="x", labelsize=9, colors=INK_SOFT)
 
 g.figure.set_size_inches(8, 4.5)
 g.figure.patch.set_facecolor(PAGE_BG)
-g.figure.suptitle("ridgeline-basic · python · seaborn · anyplot.ai", fontsize=13, y=0.98, fontweight="bold", color=INK)
+g.figure.suptitle("ridgeline-basic · python · seaborn · anyplot.ai", fontsize=13, y=0.96, fontweight="bold", color=INK)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
