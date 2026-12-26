@@ -389,7 +389,7 @@ Highcharts.chart(
       style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
     },
     subtitle: {
-      text: `Line thickness and darkness = ${WEIGHT.toLowerCase()} (both ways together); node size = sum of commuters on a village's links`,
+      text: `Line thickness and opacity = ${WEIGHT.toLowerCase()} (both ways together); node size = sum of commuters on a village's links`,
       style: { color: t.inkSoft, fontSize: "14px" },
     },
     xAxis: { visible: false, min: 0, max: PW, startOnTick: false, endOnTick: false },
