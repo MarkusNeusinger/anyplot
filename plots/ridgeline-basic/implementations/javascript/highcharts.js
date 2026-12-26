@@ -7,8 +7,8 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const MONTH = "Month"; // role: group
-const TEMPERATURE = "Temperature (°C)"; // role: value
+const ACTIVITY = "Activity"; // role: group
+const TIME = "Time of day (h)"; // role: value
 
 // Data: replace this block with your own records, one object per row
 // deterministic LCG (Numerical Recipes constants) — no seeded RNG in the browser
@@ -22,24 +22,52 @@ function nextNormal() {
   const u2 = nextUniform();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const monthlyMeanC = [2, 3, 7, 12, 17, 21, 24, 23, 19, 13, 7, 3];
-const monthlyStdC = [4.2, 4.0, 3.6, 3.2, 2.8, 2.5, 2.3, 2.4, 2.7, 3.1, 3.6, 4.1];
-const data = monthNames.flatMap((name, i) =>
-  Array.from({ length: 200 }, () => ({
-    [MONTH]: name,
-    [TEMPERATURE]: monthlyMeanC[i] + monthlyStdC[i] * nextNormal(),
-  }))
+// Invented survey: when people start each activity; peaks are [mean, sd, weight] in hours,
+// tail is the mean of an exponential delay that gives most activities a late tail
+const activities = [
+  { name: "Getting up", peaks: [[6.5, 0.4, 1]], tail: 0.5, n: 290 },
+  { name: "Sport", peaks: [[8, 0.5, 0.4], [20, 0.8, 0.6]], tail: 0, n: 130 },
+  { name: "Breakfast", peaks: [[7.5, 0.4, 1]], tail: 0.4, n: 270 },
+  { name: "Way to work", peaks: [[8, 0.4, 1]], tail: 0.35, n: 250 },
+  { name: "Coffee break", peaks: [[10, 0.5, 1]], tail: 0.6, n: 200 },
+  { name: "Groceries", peaks: [[10.5, 0.7, 0.45], [15.5, 0.9, 0.55]], tail: 0.7, n: 180 },
+  { name: "Lunch", peaks: [[12.5, 0.45, 1]], tail: 0.5, n: 260 },
+  { name: "Way home", peaks: [[17, 0.6, 1]], tail: 0.5, n: 230 },
+  { name: "Evening meal", peaks: [[18.5, 0.5, 1]], tail: 0.45, n: 270 },
+  { name: "Television", peaks: [[21, 0.7, 1]], tail: 0.25, n: 220 },
+];
+function drawHour(act) {
+  let pick = nextUniform();
+  let peak = act.peaks[act.peaks.length - 1];
+  for (const p of act.peaks) {
+    if (pick < p[2]) { peak = p; break; }
+    pick -= p[2];
+  }
+  while (true) {
+    const tail = act.tail * -Math.log(Math.max(nextUniform(), 1e-9));
+    const hour = peak[0] + peak[1] * nextNormal() + tail;
+    if (hour >= 0 && hour <= 23.9) return Math.round(hour * 100) / 100;
+  }
+}
+const data = activities.flatMap((act) =>
+  Array.from({ length: act.n }, () => ({ [ACTIVITY]: act.name, [TIME]: drawHour(act) }))
 );
 
 // Plot: reads only data and the constants above
-const months = [...new Set(data.map((d) => d[MONTH]))];
-const monthlySamples = months.map((m) =>
-  data.filter((d) => d[MONTH] === m).map((d) => d[TEMPERATURE])
-);
+function median(values) {
+  const s = values.slice().sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+const rows = data.filter((d) => d[TIME] != null && d[ACTIVITY] != null);
+const groups = [...new Set(rows.map((d) => d[ACTIVITY]))]
+  .map((name) => {
+    const values = rows.filter((d) => d[ACTIVITY] === name).map((d) => d[TIME]);
+    return { name, values, median: median(values) };
+  })
+  .sort((a, b) => a.median - b.median); // earliest median on top
 
-// Gaussian KDE, evaluated on a shared temperature grid
+// Gaussian KDE with one bandwidth for all groups, so heights share one density scale
 function gaussianKDE(samples, xGrid, bandwidth) {
   const norm = 1 / (samples.length * bandwidth * Math.sqrt(2 * Math.PI));
   return xGrid.map((x) => {
@@ -52,26 +80,27 @@ function gaussianKDE(samples, xGrid, bandwidth) {
   });
 }
 
-const allSamples = monthlySamples.flat();
-const xMin = Math.floor(Math.min(...allSamples) - 3);
-const xMax = Math.ceil(Math.max(...allSamples) + 3);
-const gridPoints = 140;
-const xGrid = Array.from({ length: gridPoints },
-  (_, i) => xMin + (i / (gridPoints - 1)) * (xMax - xMin));
-
-// Silverman's rule of thumb per group keeps each ridge appropriately smooth
-function sampleStd(values) {
-  const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  return Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / (values.length - 1));
-}
-const bandwidths = monthlySamples.map((s) => 1.06 * sampleStd(s) * Math.pow(s.length, -0.2));
-
-// Stack ridges: one baseline offset per month, peaks scaled to overlap
+const allValues = rows.map((d) => d[TIME]);
+const lowest = Math.min(...allValues);
+const highest = Math.max(...allValues);
+const bandwidth = 0.02 * Math.max(highest - lowest, 1e-9);
+const tallestSpacings = 2.4; // height of the tallest ridge, in baseline spacings
 const rowStep = 1;
-const ridgeHeight = 1.7; // ~65-70% overlap into the row(s) above
-const offsets = months.map((_, i) => i * rowStep);
 
-// Ordered groups run through one Imprint ramp (marks stops), starting at brand green
+// Each ridge runs from its own lowest to its own highest value
+const densities = groups.map((g) => {
+  const lo = Math.min(...g.values);
+  const hi = Math.max(lo + 0.01, ...g.values);
+  const steps = 160;
+  const xs = Array.from({ length: steps }, (_, j) => lo + (j / (steps - 1)) * (hi - lo));
+  return { xs, ys: gaussianKDE(g.values, xs, bandwidth) };
+});
+const densityScale = tallestSpacings / Math.max(...densities.flatMap((d) => d.ys));
+const tops = densities.map((d, i) => i * rowStep - Math.max(...d.ys) * densityScale);
+const offsets = groups.map((_, i) => i * rowStep);
+
+// A ridge's color follows its median time of day along one Imprint ramp (marks stops),
+// starting at brand green, so an activity keeps its color in any table
 const rampStart = t.seqMarks.findIndex((s) => s[1].toLowerCase() === t.palette[0].toLowerCase());
 const ramp = t.seqMarks.slice(rampStart);
 function rampColor(frac) {
@@ -82,26 +111,26 @@ function rampColor(frac) {
   const f = (pos - ramp[k][0]) / (ramp[k + 1][0] - ramp[k][0]);
   return Highcharts.color(ramp[k][1]).tweenTo(Highcharts.color(ramp[k + 1][1]), f);
 }
-const ridgeColors = months.map((_, i) => rampColor(i / (months.length - 1)));
 
-const series = months.map((month, i) => {
-  const density = gaussianKDE(monthlySamples[i], xGrid, bandwidths[i]);
-  const peak = Math.max(...density);
-  const offset = offsets[i];
+// Lower ridges lie in front of the ones above: opaque fill, outline in the page color
+const series = groups.map((g, i) => {
+  const color = rampColor(Math.min(g.median / 24, 1));
   return {
-    name: month,
-    color: ridgeColors[i],
-    fillColor: ridgeColors[i],
-    fillOpacity: 0.92,
-    lineWidth: 2,
-    threshold: offset,
-    data: xGrid.map((x, j) => [x, offset - (density[j] / peak) * ridgeHeight]),
+    name: g.name,
+    color: t.pageBg,
+    fillColor: color,
+    fillOpacity: 1,
+    lineWidth: 3,
+    threshold: offsets[i],
+    zIndex: i,
+    data: densities[i].xs.map((x, j) => [x, offsets[i] - densities[i].ys[j] * densityScale]),
   };
 });
 
-// Render back-to-front (last month first) so each ridge's peak tucks
-// behind the ridge in the row above it, matching top-down chronological order.
-const orderedSeries = series.slice().reverse();
+// Time axis in hours, labelled every 2 h, never past 24:00
+const xMin = Math.max(0, Math.floor(lowest / 2) * 2);
+const xMax = Math.min(24, Math.ceil(highest / 2) * 2);
+const xTicks = Array.from({ length: Math.floor((xMax - xMin) / 2) + 1 }, (_, k) => xMin + 2 * k);
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -118,29 +147,36 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    title: { text: TEMPERATURE, style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: TIME, style: { color: t.inkSoft, fontSize: "16px" } },
     min: xMin,
     max: xMax,
+    tickPositions: xTicks,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     gridLineWidth: 1,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
+    labels: {
+      style: { color: t.inkSoft, fontSize: "14px" },
+      formatter() {
+        return String(this.value).padStart(2, "0") + ":00";
+      },
+    },
   },
   yAxis: {
-    title: { text: null },
+    title: { text: ACTIVITY, style: { color: t.inkSoft, fontSize: "16px" } },
     reversed: true,
-    min: -ridgeHeight,
-    max: offsets[offsets.length - 1] + rowStep,
+    min: Math.min(...tops) - 0.1,
+    max: offsets[offsets.length - 1] + 0.2,
     startOnTick: false,
     endOnTick: false,
     tickPositions: offsets,
-    gridLineWidth: 0,
+    gridLineColor: t.grid,
+    gridLineWidth: 1,
     lineWidth: 0,
     labels: {
       style: { color: t.inkSoft, fontSize: "14px" },
       formatter() {
-        return months[Math.round(this.value / rowStep)];
+        return groups[Math.round(this.value / rowStep)].name;
       },
     },
   },
@@ -153,5 +189,5 @@ Highcharts.chart("container", {
     },
     area: { threshold: undefined },
   },
-  series: orderedSeries,
+  series,
 });
