@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: heatmap-clustered
 created: '2025-12-26T15:25:12Z'
-updated: '2026-12-19T06:27:47Z'
+updated: '2026-12-26T06:03:32Z'
 generated_by: claude-sonnet
-workflow_run: 50453731368
+workflow_run: 51905657797
 issue: 2021
 language_version: 3.14.11
 library_version: 7.1.0
@@ -16,31 +16,36 @@ quality_score: 88
 review:
   strengths:
   - Both dendrograms are drawn from scipy's dendrogram coordinates mapped onto cell
-    indexes, so every leaf lines up with its row or column and the tumor/normal split
-    reads at a glance
-  - imprint_div with a theme-adaptive midpoint, zmid=0 and symmetric limits, plus
-    1 px page-colored cell gaps that keep near-zero cells separable in the dark render
-  - Pathway strip built from the row_group column, aligned row by row and explained
-    by a legend titled Pathway, so the reader sees which pathways the clustering recovers
-    (MYC joins the cell-cycle block)
-  - Rich hovertemplate with customdata (gene, sample, z-score; pathway on the strip)
-    for the HTML view
+    indexes, so every leaf lines up with its row or column, and the thin width-1 lines
+    keep each low bracket distinct in both themes
+  - Measures are z-scored per measure before clustering and coloring, and the color
+    bar title 'Sensor reading (z-score per measure)' states exactly that, with ticks
+    -2 to 2 at step 1
+  - imprint_div fields ramp with a theme-adaptive midpoint, zmid=0 and symmetric limits,
+    plus 1 px page-colored cell gaps that keep near-zero cells separable in the dark
+    render
+  - Section strip built from the row_group column, aligned row by row, explained by
+    a legend titled Section, and colored with Imprint hues that stay clear of the
+    cells' red and blue poles
+  - Rich hovertemplate with customdata (pump, measure, z-score; section on the strip)
+    for the HTML view, with legend clicks disabled so the strip cannot be hidden
   weaknesses:
-  - 'Suggestion: the Gene axis title sits closer to the colorbar than to the gene
-    labels; a standoff or a left-side placement would tie it to its labels.'
-  - 'Suggestion: the low merges inside the cell-cycle block crowd into about 30 px
-    of the row dendrogram; a square-root distance axis would spread them.'
+  - 'Suggestion: a missing cell would render transparent, in the page color that is
+    also the zero color; an extra gray heatmap layer for NaN cells with a legend entry
+    would keep gaps recognizable when the template takes real data.'
+  - 'Suggestion: the half-height color bar leaves the lower right corner empty; a
+    slightly longer bar would balance the right column.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across paper and plot.
-      Chrome: centered title "heatmap-clustered · python · plotly · anyplot.ai" in dark ink; sample labels rotated -45° below with axis title Sample, gene labels on the right with axis title Gene; colorbar titled "Expression (z-score)" with ticks -2, 0, 2; framed legend titled Pathway (Immune response, Metabolism, Cancer-related, Cell cycle) top right. All readable.
-      Data: 20x12 matrix in red (#AE3030) to off-white to blue (#4467A3); column dendrogram splits N1/N2 from T1/T2, row dendrogram on the left in dark gray; pathway strip in #009E73, #C475FD, #4467A3, #BD8233 matching the legend swatches; first series #009E73.
+      Background: warm off-white #FAF8F1 across paper and plot areas.
+      Chrome: centered title "heatmap-clustered · python · plotly · anyplot.ai" in dark ink; measure labels rotated -45° below the matrix with axis title Measure; pump labels P-403 ... P-304 on the right with the rotated title Pump right beside them; color bar titled "Sensor reading (z-score per measure)" on two lines with ticks -2, -1, 0, 1, 2; framed legend titled Section (Boiler feed, Cooling loop, Intake, Wastewater) top right. All text readable.
+      Data: 24x12 matrix in matte red (#AE3030) through off-white to blue (#4467A3), 1 px gaps; thin dark-gray column dendrogram above and row dendrogram on the left, leaves aligned with their cells; Section strip in #009E73, #C475FD, #BD8233, #2ABCCD matching the legend swatches, first series #009E73. Intake, Cooling loop and Boiler feed rows form blocks; the Wastewater block sits at the top and the misfit pumps form their own cluster.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and legend title in light ink, tick labels light gray; legend box on elevated #242420 with a light border. No dark-on-dark text.
-      Data: strip and legend colors identical to the light render; the diverging midpoint follows the page, so near-zero cells go near-black, separated by 1 px gaps; dendrogram lines light gray and clearly visible.
+      Chrome: title, axis titles, color bar title and legend title in light ink, tick and legend labels in light gray; legend box on elevated #242420 with a light border. No dark-on-dark text.
+      Data: strip and legend colors identical to the light render; the diverging midpoint follows the page, so near-zero cells go near-black, separated by 1 px gaps; red and blue cells read clearly; dendrogram lines light gray, thin and clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,50 +57,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, axis titles 12, ticks 10 at scale 4); every
-          label reads in both themes, light on dark and dark on light
+        comment: 'Sizes set explicitly (title 16, axis and color bar titles 12, ticks
+          and legend 10 at scale 4); every label reads in both themes, dark ink on
+          #FAF8F1 and light ink on #1A1A17'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Rotated sample labels, gene labels, Gene title, legend and colorbar
-          all clear of each other and of the cells
+        comment: Rotated measure labels, pump labels, the Pump title, legend and color
+          bar all clear of each other and of the cells
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dendrogram lines at width 2 in INK_SOFT visible on both backgrounds;
-          legend swatches match the strip
+        comment: Dendrogram lines at width 1 (4 px) in INK_SOFT are thin yet visible
+          on both pages, and every bracket of the low row merges stays distinct; legend
+          swatches match the strip
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red to blue diverging ramp is CVD-safe; strip uses distinct Imprint
-          hues
+        comment: Red to blue diverging ramp is CVD-safe; strip hues (green, lavender,
+          ochre, cyan) are distinct and avoid the cells' blue and red poles
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, matrix dominates, dendrograms take a smaller
-          share, nothing clipped
+        comment: 2400x2400 square canvas (no gate file); matrix dominates, dendrograms
+          take a smaller share, right column holds legend and color bar, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Sample, Gene and Expression (z-score) are reader text with the unit
+        comment: Measure, Pump and 'Sensor reading (z-score per measure)' are reader
+          text; the value carries its standardization
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div (#AE3030 - page - #4467A3) with a theme-adaptive midpoint;
-          strip in canonical Imprint order starting at #009E73; backgrounds #FAF8F1
-          / #1A1A17'
+        comment: 'imprint_div fields stops (#AE3030 - page - #4467A3) with zmid=0
+          and symmetric limits; strip from Imprint starting at #009E73; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 12
       max: 20
@@ -105,24 +113,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Right-hand column stacks the framed legend above a half-height colorbar
-          with a two-line title; gene labels on the right keep the row dendrogram
-          flush with the strip
+        comment: Right-hand column stacks the framed legend above a half-height color
+          bar with a two-line title; strip colors chosen to stay clear of the diverging
+          poles
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: 1 px page-colored cell gaps keep near-zero cells separable in the
-          dark render; dendrogram axes cropped exactly to the cell range so leaves
-          meet their cells
+        comment: 1 px page-colored cell gaps keep near-zero cells separable on dark;
+          dendrogram axes cropped to the cell range so leaves meet their cells; pump
+          labels on the right keep the row tree flush with the strip
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Data built so the tumor/normal split dominates the column tree and
-          the immune block inverts it; no further focal point
+        comment: Data built with graded fit, so the four sections are recovered as
+          blocks and the misfit pumps (P-106, P-206, P-405, P-406, P-306) gather in
+          a cluster of their own; no further focal point
     spec_compliance:
       score: 15
       max: 15
@@ -132,30 +141,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Clustermap with row and column dendrograms
+        comment: Clustermap with row and column dendrograms and a row-group strip
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Both dendrograms aligned leaf by leaf (C1), Ward/Euclidean reordering
-          (C2), diverging map centered on zero with colorbar (C3), distinct merge
-          heights (C4), Pathway strip from the row_group column aligned per row and
-          explained by a legend (C5)
+        comment: C1 both dendrograms aligned leaf by leaf; C2 Ward/Euclidean reordering
+          of both sides; C3 diverging map centered on zero, color bar titled with
+          'z-score per measure'; C4 joints to scale in thin lines; C5 Section strip
+          from row_group aligned per row with a legend; measures brought to one scale
+          before clustering
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Every cell at its row and column; scipy leaf coordinates mapped (x-5)/10
-          onto cell indexes; symmetric color limits
+          onto cell indexes; color bar ticks -2..2 at step 1 span the range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title heatmap-clustered · python · plotly · anyplot.ai; legend titled
-          Pathway with the four pathway names
+          Section with the four section names
     data_quality:
       score: 15
       max: 15
@@ -165,22 +175,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clear blocks emerge after reordering; dendrograms show distinct merge
-          heights; samples split tumor vs normal
+        comment: Section blocks emerge after reordering, merge heights vary, column
+          tree groups related measures, misfit rows present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real gene symbols (CDK1, GAPDH, IL6, TP53 ...) across tumor and normal
-          replicates; neutral
+        comment: Invented plant pumps (P-101..P-406) in four sections with real sensor
+          measures; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: z-scores within about ±3.5, symmetric zmin/zmax around zmid=0; 20x12
-          inside the spec's size range; no Check values in the Notes
+        comment: 'Checked: z-scores computed per measure (line 61, mean 0, std 1 per
+          column), clustering runs on those values, limits about ±2.7 symmetric around
+          zmid=0; 24x12 inside the size range; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -196,7 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -208,7 +219,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy linkage/dendrogram compute the clustering; no hand-rolled algorithm
+        comment: scipy linkage/dendrogram compute the clustering; nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,18 +236,19 @@ review:
         max: 5
         passed: true
         comment: make_subplots grid with column_widths/row_heights and None cells;
-          go.Heatmap with zmid, xgap/ygap
+          go.Heatmap with zmid and xgap/ygap; reversed axis range for the leftward
+          row tree
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: hovertemplate with customdata naming gene, sample and value, and
-          pathway on the strip; legendgrouptitle for the strip legend
+        comment: hovertemplate with customdata naming pump, measure and value (section
+          on the strip); legendgrouptitle; itemclick disabled
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-19T06:24:29Z'
+  rendered_at: '2026-12-26T05:58:23Z'
 impl_tags:
   dependencies:
   - scipy
@@ -246,12 +258,12 @@ impl_tags:
   - custom-legend
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
-  - long-to-wide
   dataprep:
   - hierarchical-clustering
+  - normalization
   styling:
-  - custom-colormap
-  - minimal-chrome
+  - publication-ready

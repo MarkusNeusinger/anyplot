@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: heatmap-clustered
 created: '2025-12-26T15:21:35Z'
-updated: '2026-12-19T06:25:09Z'
+updated: '2026-12-26T05:59:58Z'
 generated_by: claude-sonnet
-workflow_run: 50453443719
+workflow_run: 51905450058
 issue: 2021
 language_version: 3.14.11
 library_version: 0.13.2
@@ -12,39 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - One sns.clustermap call fed with precomputed Ward/Euclidean row_linkage and col_linkage
-    draws both dendrograms, the reordering and the colorbar; Immune, Metabolic and
-    Signaling rows and Control/Treatment columns fall into clean blocks with every
-    label at its own row or column
-  - Long table pivoted with dropna=False and the clustering computed on a row-mean-imputed
-    copy, so missing cells stay uncolored in the grid while still ordering correctly,
-    as the spec's Notes ask
-  - imprint_div fields ramp centered on zero with symmetric limits from the data's
-    absolute maximum, so 0 sits exactly at the page-colored midpoint in both themes
+    draws both dendrograms, the reordering and the colorbar, every label at its own
+    row or column
+  - 'Values standardized per gene in the data code (mean 0, SD 1 in every row) and
+    the colorbar title says so: ''Expression (z-score per gene)'', so no block of
+    rows is paler than the rest'
+  - The one missing LDHA cell draws in a neutral gray via cmap.set_bad with a 'Missing
+    value' legend entry, while the clustering uses a row-mean-imputed copy for the
+    ordering only
+  - imprint_div fields ramp centered on zero with symmetric limits, red high as gene
+    expression expects; the horizontal colorbar with integer ticks -2..2 sits in the
+    empty corner
   - Row and column color strips use Imprint hues that skip the ramp's poles, align
-    cell by cell and are explained by two figure legends (Gene group, Condition)
-  - tree_kws in INK_SOFT keeps the dendrogram branches visible on both backgrounds
-    while dendrogram_ratio keeps them a minor share of the figure
-  - Realistic, neutral gene-expression scenario with real gene symbols; seeded and
-    reproducible
+    cell by cell and are explained by figure legends
+  - Thin INK_SOFT tree lines visible on both backgrounds; graded similarity with a
+    few genes (IFNG, SRC) and samples (Trt-4, Ctrl-7) outside their block makes the
+    clustering do visible work
   weaknesses:
-  - 'Suggestion: the tight lower merges of the row dendrogram crowd against the color
-    strip; a slightly larger row dendrogram_ratio would spread the within-group merge
-    heights.'
+  - 'Suggestion: the horizontal colorbar is short, so its ''−2'' and ''−1'' tick labels
+    sit close together; a slightly wider bar would give them more air.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the 2400x2400 canvas.
-      Chrome: title 'heatmap-clustered · python · seaborn · anyplot.ai' centered at top in dark ink (~70 % width); axis titles Samples (bottom) and Genes (right); 30 gene labels at right, 20 rotated sample labels below; colorbar 'Expression (z-score)' top-left with ticks -2.5, 0.0, 2.5 at a size matching the other tick text; legends Gene group (Immune/Metabolic/Signaling) bottom-left and Condition (Control/Treatment) bottom-right. All text dark on light and readable.
-      Data: 30x20 heatmap in the imprint_div fields ramp (blue #4467A3 low, page midpoint, red #AE3030 high) with page-colored hairline cell borders; column dendrogram splits Trt-* from Ctrl-*, row dendrogram splits Immune, Metabolic and Signaling; row strip #009E73 / #C475FD / #BD8233, column strip #954477 (Treatment) / #2ABCCD (Control); dendrogram lines INK_SOFT grey. Immune red in Treatment, Metabolic red in Control, Signaling mixed.
+      Chrome: title 'heatmap-clustered · python · seaborn · anyplot.ai' centered at top in dark ink (~70 % width); axis titles Samples (bottom) and Genes (right); 30 gene labels at right, 20 rotated sample labels below; horizontal colorbar 'Expression (z-score per gene)' top-left with ticks -2..2; legends Gene group (Immune/Metabolic/Signaling), Missing value and Condition (Control/Treatment) along the bottom. All text dark on light and readable.
+      Data: 30x20 heatmap in the imprint_div fields ramp (blue #4467A3 low, page midpoint, red #AE3030 high) with page-colored hairline borders; the column dendrogram splits Control from Treatment with Trt-4 and Ctrl-7 crossing over; the row dendrogram separates Metabolic (red in Control) from Immune (red in Treatment) and Signaling (batch pattern), with IFNG among Metabolic and SRC among Immune; the missing LDHA cell is gray. Row strip #009E73 / #C475FD / #BD8233, column strip #2ABCCD / #954477; thin INK_SOFT dendrogram lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels, colorbar title/ticks and legend text in light ink and readable; no dark-on-dark text; dendrogram lines light grey and clearly visible.
-      Data: strip colors identical to the light render; the ramp uses the dark fields midpoint so near-zero cells read near the page color, poles unchanged; brand green #009E73 strip clearly visible.
+      Chrome: title, axis titles, tick labels, colorbar title and ticks and legend text in light ink and readable; no dark-on-dark text; dendrogram lines light grey and visible.
+      Data: strip colors identical to the light render; the ramp uses the dark page midpoint so near-zero cells read near the page color; gray missing cell clearly distinct; brand green strip visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,15 +57,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; colorbar ticks now 8 pt and its
-          title 9 pt, gene and sample labels legible at full size
+        comment: Every size set explicitly; gene and sample labels at 7 pt and the
+          legend text read clearly at full size beside 10 pt axis titles in both themes;
+          title about 70 % of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: colorbar sits clear of the column dendrogram, legends
-          clear of the sample labels'
+        comment: 'No collisions: colorbar sits in the empty corner clear of the column
+          dendrogram, legends clear of the sample labels'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -83,48 +85,48 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400, matrix dominates, nothing clipped, title about 70 % of
-          the width
+        comment: 2400x2400, the matrix dominates, nothing clipped, dendrograms a minor
+          share
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Samples, Genes, Expression (z-score)
+        comment: Samples, Genes and a descriptive colorbar title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields stops with the page-colored midpoint per theme
-          (mapping turned so red is high, as allowed); Imprint strip colors led by
-          #009E73; correct backgrounds and chrome'
+        comment: 'imprint_div fields stops with the page midpoint per theme, turned
+          so red is high as the spec allows for gene expression; Imprint strip colors
+          led by #009E73; correct backgrounds and chrome'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Annotation hues chosen to skip the ramp's red and blue poles; colorbar
-          tucked into the empty dendrogram corner with a left-aligned title; split
-          bottom legends
+        passed: false
+        comment: 'Beyond the baseline: annotation hues chosen to skip the ramp''s
+          red and blue poles, colorbar tucked into the empty dendrogram corner with
+          a left-aligned title, legends split along the bottom edge'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Page-colored hairline cell borders, short tick marks, tuned dendrogram
-          and strip ratios
+        passed: false
+        comment: 'Beyond the baseline: page-colored hairline cell borders, short tick
+          marks, tuned dendrogram and strip ratios'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Data designed so Immune and Metabolic genes respond in opposite directions
-          to treatment, giving a checkerboard focal pattern the two strips confirm
+          to treatment, a checkerboard focal pattern the two strips confirm
     spec_compliance:
       score: 15
       max: 15
@@ -140,9 +142,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Both dendrograms, reordering, zero-centered diverging ramp, colorbar,
-          row_group strip with legend, missing cells left uncolored with imputation
-          for ordering only: C1-C5 all met'
+        comment: 'C1-C5 met: both dendrograms, reordering, zero-centered diverging
+          ramp with ''Expression (z-score per gene)'' title, gene-group strip with
+          legend; the missing LDHA cell draws gray with a legend entry and is imputed
+          for ordering only'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -177,7 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: z-scores within about +-2.7; spec has no Check values
+        comment: Every row has mean 0 and SD 1 (standardized in the data code, line
+          80); values within about +-2.6; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -187,13 +191,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script, no functions or classes; the strip loop is inline
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Seeded random generator
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -205,8 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy linkage on an imputed copy is needed so NaN cells stay blank
-          in the grid; no fake UI
+        comment: scipy linkage on an imputed copy is needed so missing cells keep
+          their own color in the grid; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,19 +225,19 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: clustermap with precomputed row_linkage/col_linkage, row_colors/col_colors
-          Series, cbar_pos and the ClusterGrid axes (ax_heatmap, cax, ax_row_colors)
+        passed: false
+        comment: clustermap fed with precomputed row_linkage/col_linkage, row_colors/col_colors
+          Series, cbar_pos/cbar_kws and the ClusterGrid axes (ax_heatmap, cax, ax_row_colors)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: clustermap's tree_kws, dendrogram_ratio and colors_ratio are seaborn-specific
+        passed: false
+        comment: clustermap-specific tree_kws, dendrogram_ratio and colors_ratio
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-19T06:21:28Z'
+  rendered_at: '2026-12-26T05:56:00Z'
 impl_tags:
   dependencies:
   - scipy
@@ -243,8 +247,11 @@ impl_tags:
   patterns:
   - data-generation
   - long-to-wide
+  - iteration-over-groups
   dataprep:
   - hierarchical-clustering
+  - normalization
   styling:
-  - custom-colormap
   - publication-ready
+  - custom-colormap
+  - edge-highlighting
