@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 raincloud-basic: Basic Raincloud Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-26
@@ -63,7 +63,11 @@ palette = IMPRINT_PALETTE[:n_groups]
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
-# Cloud — half-violin, clipped to the upper half above each category baseline
+# Cloud — half-violin whose flat edge sits just above the box. The tails run a little past the
+# outermost scores so the cloud thins out to almost nothing there; they are cut at 99 (the
+# scale tops out at 100).
+BOX_HALF = 0.07
+CLOUD_BASE = BOX_HALF + 0.015
 sns.violinplot(
     data=df,
     x=SCORE,
@@ -72,12 +76,13 @@ sns.violinplot(
     palette=palette,
     order=order,
     hue_order=order,
-    cut=0,
+    cut=1.2,
     inner=None,
     density_norm="width",
     width=0.8,
-    linewidth=0.6,
-    bw_adjust=0.6,
+    linewidth=0,
+    bw_adjust=0.8,
+    saturation=1,
     ax=ax,
     legend=False,
 )
@@ -85,7 +90,8 @@ n_violin_collections = len(ax.collections)
 for i, collection in enumerate(ax.collections):
     for path in collection.get_paths():
         v = path.vertices
-        v[v[:, 1] < i, 1] = i
+        v[v[:, 1] < i + CLOUD_BASE, 1] = i + CLOUD_BASE
+        v[:, 0] = np.minimum(v[:, 0], 99)
 
 # Rain — jittered strip points, shifted below the baseline
 sns.stripplot(
@@ -110,23 +116,20 @@ for collection in ax.collections[n_violin_collections:]:
     collection.set_offsets(offsets)
     collection.set_zorder(2)
 
-# Box plot — outlined boxes on the baseline; palette colours the outline,
-# whiskers, caps, and median in one stroke (no fragile post-hoc recolouring).
+# Box plot — page-colored fill with main-text-colored box, median, whiskers and caps
 sns.boxplot(
     data=df,
     x=SCORE,
     y=METHOD,
-    hue=METHOD,
-    palette=palette,
     order=order,
-    hue_order=order,
-    fill=False,
-    width=0.14,
+    color=PAGE_BG,
+    linecolor=INK,
+    fill=True,
+    width=2 * BOX_HALF,
     showfliers=False,
     linewidth=1.4,
-    medianprops={"linewidth": 2.0, "solid_capstyle": "butt"},
+    medianprops={"linewidth": 2.2, "solid_capstyle": "butt"},
     ax=ax,
-    legend=False,
     zorder=4,
 )
 
