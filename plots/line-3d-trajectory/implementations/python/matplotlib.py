@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-3d-trajectory: 3D Line Plot for Trajectory Visualization
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-26
+Quality: 87/100 | Updated: 2026-12-26
 """
 
 import os
@@ -9,7 +9,6 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.cm import ScalarMappable
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.ticker import MaxNLocator
 from mpl_toolkits.mplot3d.art3d import Line3DCollection
@@ -21,6 +20,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 RULE = "#B8B6A8" if THEME == "light" else "#4A4A44"
+GRID = "#E3E1D9" if THEME == "light" else "#34342F"  # INK at about 12 % over the page
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -47,7 +47,13 @@ seconds = np.arange(1440) + 0.5
 descent_pitch = np.radians(13.4)
 spiral_end = 2.5 * 2 * np.pi * RADIUS / (SPEED * np.cos(descent_pitch))
 level_end = spiral_end + 191.9
-smooth = lambda u: np.clip(u, 0, 1) ** 2 * (3 - 2 * np.clip(u, 0, 1))  # noqa: E731
+
+
+def smooth(u):
+    u = np.clip(u, 0, 1)
+    return u**2 * (3 - 2 * u)
+
+
 pitch = descent_pitch * (1 - smooth((seconds - spiral_end) / 40))
 pitch -= np.radians(12.1) * smooth((seconds - level_end) / 60) * (1 - smooth((seconds - 1380) / 60))
 turn = np.where(seconds < spiral_end, SPEED * np.cos(pitch) / RADIUS, 0.0)
@@ -71,6 +77,7 @@ title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 spans = [max(df[c].max() - df[c].min(), 1) for c in (EAST, NORTH, DEPTH)]
 depth_limit = max(np.ceil(df[DEPTH].max() / 5) * 5, 1)
 
+plt.rcParams.update({"grid.color": GRID, "grid.linewidth": 0.5})
 fig = plt.figure(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax = fig.add_subplot(111, projection="3d", computed_zorder=False)
 ax.set_facecolor(PAGE_BG)
@@ -78,19 +85,21 @@ ax.set_box_aspect((spans[0], spans[1], depth_limit), zoom=1.15)
 ax.view_init(elev=24, azim=-62)
 
 # Panes in the page color, faint grid, readable axis lines
+ax.grid(True)
 for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
     axis.set_pane_color(PAGE_BG)
     axis.pane.set_edgecolor(RULE)
     axis.line.set_color(INK_SOFT)
     axis.line.set_linewidth(1.2)
-    axis._axinfo["grid"].update(color=INK, linewidth=0.5, alpha=0.12)
     axis.set_major_locator(MaxNLocator(nbins=5))
 
 # The path, colored by time with the marks ramp
 points = df[[EAST, NORTH, DEPTH]].to_numpy()
 segments = np.stack([points[:-1], points[1:]], axis=1)
 norm = Normalize(df[TIME].min(), df[TIME].max())
-line = Line3DCollection(segments, cmap=imprint_seq, norm=norm, linewidth=2.2, zorder=5)
+line = Line3DCollection(
+    segments, cmap=imprint_seq, norm=norm, linewidth=2.2, zorder=5, capstyle="round", joinstyle="round"
+)
 line.set_array(df[TIME].to_numpy()[:-1])
 if len(segments) > 0:
     ax.add_collection3d(line)
@@ -116,7 +125,7 @@ ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.tick_params(axis="z", labelsize=8, colors=INK_SOFT)
 
 cbar_ax = fig.add_axes((0.925, 0.25, 0.014, 0.5))
-cbar = fig.colorbar(ScalarMappable(norm=norm, cmap=imprint_seq), cax=cbar_ax)
+cbar = fig.colorbar(line, cax=cbar_ax)
 cbar.set_label(TIME, fontsize=10, color=INK)
 cbar.ax.yaxis.set_major_locator(MaxNLocator(nbins=5, steps=[1, 2, 3, 6, 10]))
 cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)

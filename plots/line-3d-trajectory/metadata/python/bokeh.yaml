@@ -12,47 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 79
 review:
   strengths:
-  - 'A real oblique 3D view (elevation 20°, azimuth 55°) built from a projection matrix:
-    the X and Y floor edges and the vertical Z edge are drawn with ticks in the original
-    units, and tick labels and axis titles point away from the data onto empty canvas'
-  - The 2,000-point Lorenz trajectory is drawn as sequential segments colored by time
-    through a LinearColorMapper on the imprint_seq ramp (green to blue), with a ColorBar
-    titled 'Time (s)'; both lobes and the initial transient read clearly as smooth
-    curves
-  - 'Library-native interactivity: an invisible scatter layer with hover_fill_color
-    and a HoverTool reports time, x, y and z in original units in the HTML version'
-  - Theme tokens are threaded through every element (title, axis lines, ticks, labels,
-    color bar); both renders are fully legible and the data colors are identical between
-    themes
+  - A real oblique 3D view built from a projection matrix, with ticks in original
+    units and outward-facing labels
+  - 2,000-point Lorenz trajectory drawn as segments colored by time through a LinearColorMapper
+    with a ColorBar
+  - 'Library-native interactivity: invisible hover scatter with a HoverTool reporting
+    time, x, y and z'
+  - Theme tokens threaded through all chrome; both renders legible
   weaknesses:
+  - 'SC-02 (both): no box, floor or walls place the path in space; three bare axis
+    lines leave the depth unreadable on the still picture (C3) → a faint floor and
+    back walls with a grid fainter than the line. Likely cause: only three p.line
+    axes drawn.'
+  - 'SC-02 (both): the time-gradient line is drawn at alpha 0.85 although the Notes
+    keep a gradient line opaque to match its color bar → line_alpha 1.0. Likely cause:
+    p.segment(line_alpha=0.85).'
   - 'VQ-05 (both): the hidden 2D axes still draw a dashed screen-space grid and an
-    outline frame across the plot area; those lines correspond to none of the three
-    drawn 3D axes and read as false reference lines behind the projection → remove
-    the grid and the frame. Likely cause: p.xgrid/p.ygrid grid_line_color = INK and
-    p.outline_line_color = INK_SOFT kept after p.xaxis/p.yaxis.visible = False.'
-  - 'VQ-03 (both): the trajectory is drawn at line_width=4 with alpha 0.85 on the
-    3200 px canvas, so the strands thin to hairlines in the 400 px thumbnail → about
-    6 px (+2 px), keeping the alpha so close loops stay traceable. Likely cause: p.segment(line_width=4).'
-  - 'Suggestion: solve_ivp from scipy.integrate with a dense t_eval would replace
-    the hand-written Euler loop and give a more accurate trajectory.'
+    outline frame across the plot area; those lines match none of the 3D axes and
+    read as false reference lines → remove grid and frame. Likely cause: p.xgrid/p.ygrid
+    grid_line_color = INK and p.outline_line_color = INK_SOFT kept after hiding the
+    axes.'
+  - 'VQ-07 (both): the ramp runs #009E73 -> #4467A3 and the dark render reuses it
+    → the Imprint continuous ramp for marks with each theme''s own stops. Likely cause:
+    IMPRINT_SEQ256 built from _lerp_hex(''#009E73'', ''#4467A3'').'
+  - 'VQ-06 (both): the color bar title ''Time (s)'' gives the dimensionless Lorenz
+    time a unit the data does not have → ''Time''. Likely cause: TIME = ''Time (s)''.'
+  - 'Suggestion: a slightly thicker line would give the outer transient more presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, with a faint dashed screen-space grid and a thin grey outline frame left over from the hidden 2D axes.
-      Chrome: bold title "Lorenz Attractor · line-3d-trajectory · python · bokeh · anyplot.ai" top left at about 65 % of the width; drawn 3D axes in dark grey: Y (state) along the left floor edge (ticks 20, 0, -20), X (state) along the right floor edge (ticks -10, 0, 10, 20), Z (state) vertical on the right (ticks 0, 20, 40), with bold axis titles. The color bar on the right runs 0-10 with the italic title "Time (s)". All text is dark and readable.
-      Data: one continuous Lorenz trajectory of 2,000 points: the outer green transient spirals into the two lobes, and the color shifts along the path from brand green #009E73 (t=0) to blue #4467A3 (t=10). Lines are about 4 px with slight transparency; the loops are individually traceable.
+      Background: warm off-white #FAF8F1 with a faint dashed screen-space grid and a grey outline frame left from the hidden 2D axes.
+      Chrome: bold title 'Lorenz Attractor · line-3d-trajectory · python · bokeh · anyplot.ai'; drawn axes Y (state) along the left floor edge, X (state) along the right floor edge, Z (state) vertical on the right; color bar 0-10 titled Time (s). All text dark and readable.
+      Data: one 2,000-point Lorenz trajectory, about 4 px at alpha 0.85, colored by time from #009E73 to #4467A3; outer transient spirals into the two overlapping lobes. No floor, walls or box.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 with the same faint dashed grid and outline frame.
-      Chrome: title and axis titles in light ink, tick labels and axis lines in light grey (INK_SOFT), color bar labels light; no dark-on-dark text anywhere.
-      Data: the trajectory colors are identical to the light render (green to blue imprint_seq); only the chrome flipped.
+      Background: warm near-black #1A1A17 with the same dashed grid and frame.
+      Chrome: title, axis titles and ticks in light ink; no dark-on-dark text.
+      Data: the same green-to-blue ramp as the light render (no dark stops).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -60,75 +63,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis titles 40pt, ticks 30pt, color bar 34-42pt; all
-          readable in both themes
+        comment: Title 50pt, axis titles 40pt, ticks 30pt, color bar 34-42pt; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels sit outward from the axes, clear
-          of the path
+        comment: No text collisions; tick labels sit outward from the axes
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 4 px lines thin to hairlines in the thumbnail (defect line)
+        passed: true
+        comment: 4 px lines visible at full size; loops traceable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential ramp, CVD-safe, good contrast in both themes
+        comment: Green-to-blue ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: A leftover screen-space grid and outline frame from the hidden 2D
-          axes (defect line); 3200x1800 canvas, nothing clipped
+        comment: Leftover dashed screen-space grid and outline frame from the hidden
+          2D axes read as false reference lines (defect line)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: X/Y/Z (state) and Time (s) are descriptive
+        passed: false
+        comment: The color bar title Time (s) gives the dimensionless Lorenz time
+          a unit it does not have (defect line); X/Y/Z (state) names stay
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq ramp #009E73 -> #4467A3; correct backgrounds in both
-          themes'
+        passed: false
+        comment: 'Ramp #009E73 -> #4467A3 is not the Imprint marks ramp, and the dark
+          render reuses the light stops (defect line)'
     design_excellence:
-      score: 10
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Custom 3D axis frame with nice-number ticks in original units and
-          outward-facing labels, a clear typographic hierarchy (bold axis titles over
-          lighter ticks)
+        comment: The style-guide baseline with drawn 3D axes; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Ticks and labels placed perpendicular to each axis on the side away
-          from the data, Z axis at the far X edge clear of the path, round line caps;
-          held back by the leftover grid
+        comment: Outward tick labels; held back by the leftover grid and frame
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Time gradient as the Notes suggest; no further hierarchy chosen
+        comment: Time gradient as the Notes suggest; no further hierarchy
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -139,25 +138,23 @@ review:
         comment: 3D line trajectory in an oblique projection
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Continuous sequential line, all three axes labeled at an oblique
-          angle, time gradient with a named color bar, width and alpha for overlapping
-          strands
+        passed: false
+        comment: No box, floor or walls place the path in depth (C3), and the gradient
+          line is drawn at alpha 0.85 although the Notes keep it opaque (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every point projected from its x, y, z values; ticks in original
-          units
+        comment: Every point projected from its x, y, z; ticks in original units
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title with a descriptive prefix; color bar titled Time (s)
+        comment: Correct title with prefix; color bar titled
     data_quality:
       score: 15
       max: 15
@@ -167,20 +164,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Smooth curves, crossing and tightly wound loops, the time progression
+        comment: Transient spiral, two lobes, tightly wound loops
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Lorenz attractor, the spec's own example, neutral
+        comment: Lorenz attractor, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Standard sigma=10, rho=28, beta=8/3; x about -20..20, z 0..50 as
-          expected for the attractor; t 0-10 s
+          expected
     code_quality:
       score: 10
       max: 10
@@ -190,8 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; _lerp_hex is the helper the bokeh library prompt prescribes
-          for imprint_seq
+        comment: Linear script with a short color helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,21 +199,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used, Range1d included
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Projection and tick placement are needed because bokeh has no 3D;
-          no fake UI
+        comment: Projection needed because bokeh has no 3D; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium per the
-          library prompt
+        comment: Saves plot-{THEME}.html and .png via Selenium
     library_mastery:
       score: 6
       max: 10
@@ -227,19 +221,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: ColumnDataSource throughout, segment glyph with a field transform
-          through LinearColorMapper, ColorBar, LabelSet for ticks
+        comment: ColumnDataSource, segment with LinearColorMapper field transform,
+          ColorBar, LabelSet
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Invisible hover scatter with hover_fill_color plus a HoverTool showing
-          original x/y/z/time
+        comment: Invisible hover scatter with hover_fill_color and a HoverTool
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-3b9198ae16
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
   rendered_at: '2026-11-09T12:05:38Z'
+  last_kept:
+    pr: 24315
+    code: regression
+    note: '#24315 was kept because the review found it worse than the live version
+      here: Width tick labels 60 and 40 now sit on the side wall''s grid lines and
+      the helix runs through the 60; the predecessor''s tick labels were all clear
+      (Width axis at the right edge of the box, both renders. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - selenium
