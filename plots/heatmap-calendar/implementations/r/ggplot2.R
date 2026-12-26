@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' heatmap-calendar: Basic Calendar Heatmap
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 89/100 | Updated: 2026-12-06
+#' Quality: 88/100 | Updated: 2026-12-26
 
 library(ggplot2)
 library(dplyr)
@@ -26,110 +26,88 @@ SEQ_FIELDS <- if (THEME == "light") {
 }
 
 # Columns: set these to your table's column names
-DATE    <- "Date"             # role: date
-COMMITS <- "Commits (count)"  # role: value
+DATE   <- "Date"                         # role: date
+POLLEN <- "Grass pollen (grains per m³)" # role: value
 
-# Data: replace this block with your own table, for example df <- read.csv("commits.csv", check.names = FALSE)
+# Data: replace this block with your own table, for example df <- read.csv("pollen.csv", check.names = FALSE)
 set.seed(42)
 dates <- seq(as.Date("2025-01-01"), as.Date("2025-12-31"), by = "day")
-n <- length(dates)
-weekday_num <- as.integer(format(dates, "%u")) # 1 = Mon ... 7 = Sun
-seasonal_wave <- 1 + 0.5 * sin(2 * pi * seq_len(n) / n) # busier toward year-end
-base_lambda <- ifelse(weekday_num %in% 6:7, 1.2, 6.0) * seasonal_wave
-commits <- rpois(n, lambda = base_lambda)
-# A handful of days have no recorded activity (tracker offline)
-commits[sample.int(n, size = round(0.03 * n))] <- NA_integer_
+doy <- as.integer(format(dates, "%j"))
+month_num <- as.integer(format(dates, "%m"))
+# Season peaks in early June and fades toward April and September; none from October to March
+season <- 125 * exp(-0.5 * ((doy - 155) / 30)^2)
+rainy <- runif(length(dates)) < 0.28 # rain washes pollen out of the air
+pollen <- season * rlnorm(length(dates), sdlog = 0.3) * ifelse(rainy, 0.12, 1)
+pollen <- as.integer(pmin(200, round(pollen)))
+pollen[month_num >= 10 | month_num <= 3] <- 0L
+# Two gaps of 3 and 4 days when the sampler was offline
+pollen[dates %in% (as.Date("2025-05-12") + 0:2)] <- NA_integer_
+pollen[dates %in% (as.Date("2025-07-21") + 0:3)] <- NA_integer_
 df <- tibble::tibble(
-  !!DATE    := dates,
-  !!COMMITS := commits
+  !!DATE   := dates,
+  !!POLLEN := pollen
 )
 
 # Plot: reads only df and the constants above
-# Calendar position of each day: weekday row, week-in-month column, month facet
+# Calendar position of each day: weekday row, week-in-month column, one block per month
 day_labels <- c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+bin_labels <- c("0", "1–9", "10–29", "30–49", "50–149", "150+", "no data")
+month_key  <- sort(unique(format(df[[DATE]], "%Y-%m")))
 cal <- tibble(
   date = df[[DATE]],
-  commits = df[[COMMITS]],
-  month_label = factor(format(df[[DATE]], "%b"), levels = month.abb),
+  value = df[[POLLEN]],
+  block = factor(format(df[[DATE]], "%Y-%m"), levels = month_key,
+                 labels = format(as.Date(paste0(month_key, "-01")), "%b %Y")),
   day_of_month = as.integer(format(df[[DATE]], "%d")),
   weekday_num = as.integer(format(df[[DATE]], "%u"))
 ) %>%
   mutate(
     day_label = factor(day_labels[weekday_num], levels = rev(day_labels)),
-    week_in_month = (day_of_month - 1 + (weekday_num - day_of_month) %% 7) %/% 7 + 1
+    week_in_month = (day_of_month - 1 + (weekday_num - day_of_month) %% 7) %/% 7 + 1,
+    bin = cut(value, breaks = c(-Inf, 0, 9, 29, 49, 149, Inf), labels = bin_labels[1:6]),
+    bin = factor(ifelse(is.na(value), "no data", as.character(bin)), levels = bin_labels)
   )
+n_weeks <- max(cal$week_in_month)
 
-# Peak-activity callout: busiest month + single-day high
-month_totals <- cal %>%
-  group_by(month_label) %>%
-  summarise(total = sum(commits, na.rm = TRUE), .groups = "drop")
-peak_month_row <- month_totals %>% slice_max(total, n = 1, with_ties = FALSE)
-peak_month     <- peak_month_row$month_label
-peak_panel     <- tibble(month_label = peak_month)
-
-peak_day <- cal %>%
-  filter(!is.na(commits)) %>%
-  slice_max(commits, n = 1, with_ties = FALSE)
-
-subtitle_str <- sprintf(
-  "Busiest month: %s (%d commits) · single-day high: %d on %s",
-  peak_month, peak_month_row$total, peak_day$commits, format(peak_day$date, "%b %d")
-)
+# Five even steps of the Imprint fields ramp; zero gets a pale neutral, missing days an outline only
+ZERO_FILL <- if (THEME == "light") "#E4E1D5" else "#3A3935"
+steps <- scales::gradient_n_pal(SEQ_FIELDS$colours, SEQ_FIELDS$values)(seq(0, 1, length.out = 5))
+bin_fill   <- setNames(c(ZERO_FILL, steps, "transparent"), bin_labels)
+bin_border <- setNames(c(rep("transparent", 6), INK_MUTED), bin_labels)
 
 title_str <- "heatmap-calendar · r · ggplot2 · anyplot.ai"
 
-p <- ggplot(cal, aes(x = week_in_month, y = day_label, fill = commits)) +
-  geom_rect(
-    data = peak_panel, aes(xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf),
-    inherit.aes = FALSE, fill = IMPRINT_PALETTE[1], alpha = 0.10
-  ) +
-  geom_tile(
-    data = \(d) filter(d, !is.na(commits)),
-    color = PAGE_BG, linewidth = 0.9, width = 0.85, height = 0.8
-  ) +
-  geom_tile(
-    data = \(d) filter(d, is.na(commits)), aes(color = "No data"),
-    fill = INK_MUTED, linewidth = 0.9, width = 0.85, height = 0.8
-  ) +
-  geom_tile(
-    data = peak_day, aes(x = week_in_month, y = day_label),
-    inherit.aes = FALSE, fill = NA, color = INK, linewidth = 1.1,
-    width = 0.85, height = 0.8
-  ) +
-  scale_fill_gradientn(
-    colours = SEQ_FIELDS$colours, values = SEQ_FIELDS$values,
-    name = COMMITS, guide = guide_colorbar(
-      order = 1, ticks = FALSE,
-      theme = theme(legend.key.width = unit(14, "lines"), legend.key.height = unit(0.6, "lines"))
-    )
-  ) +
-  # Missing days: the tile border is the page colour, the key shows the grey fill
-  scale_color_manual(values = c("No data" = PAGE_BG), name = NULL,
-                     guide = guide_legend(
-                       order = 2,
-                       theme = theme(legend.key.width = unit(1.2, "lines"), legend.key.height = unit(1.2, "lines"))
-                     )) +
-  scale_x_continuous(breaks = NULL) +
-  facet_wrap(~month_label, ncol = 4) +
-  labs(title = title_str, subtitle = subtitle_str, x = NULL, y = NULL) +
+p <- ggplot(cal, aes(x = week_in_month, y = day_label, fill = bin, colour = bin)) +
+  geom_tile(width = 0.9, height = 0.9, linewidth = 0.45) +
+  scale_fill_manual(values = bin_fill, limits = bin_labels, drop = FALSE, name = POLLEN) +
+  scale_colour_manual(values = bin_border, limits = bin_labels, drop = FALSE, name = POLLEN) +
+  scale_x_continuous(breaks = NULL, limits = c(0.5, n_weeks + 0.5), expand = expansion(0)) +
+  scale_y_discrete(drop = FALSE, expand = expansion(add = 0.5)) +
+  guides(fill = guide_legend(nrow = 1, byrow = TRUE),
+         colour = guide_legend(nrow = 1, byrow = TRUE)) +
+  facet_wrap(~block, ncol = 4) +
+  labs(title = title_str, x = NULL, y = NULL) +
   theme_minimal(base_size = 8) +
   theme(
-    aspect.ratio      = 7 / 6,
+    aspect.ratio      = 7 / n_weeks,
     plot.background   = element_rect(fill = PAGE_BG, color = PAGE_BG),
     panel.background  = element_rect(fill = PAGE_BG, color = NA),
     panel.grid        = element_blank(),
-    panel.spacing     = unit(1.1, "lines"),
+    panel.spacing.x   = unit(0.5, "lines"),
+    panel.spacing.y   = unit(0.6, "lines"),
     axis.ticks        = element_blank(),
     axis.text.y       = element_text(color = INK_SOFT, size = 8),
     strip.background  = element_rect(fill = ELEVATED_BG, color = NA),
-    strip.text        = element_text(color = INK, size = 9, face = "bold"),
+    strip.text        = element_text(color = INK, size = 10, face = "bold"),
     plot.title        = element_text(color = INK, size = 13, face = "bold", hjust = 0),
-    plot.subtitle     = element_text(color = INK_SOFT, size = 8.5, hjust = 0,
-                                      margin = margin(t = 2, b = 8)),
     legend.position   = "bottom",
+    legend.title.position = "top",
     legend.background = element_rect(fill = PAGE_BG, color = NA),
-    legend.text       = element_text(color = INK_SOFT, size = 8),
-    legend.title      = element_text(color = INK, size = 10),    plot.margin       = margin(t = 12, r = 16, b = 10, l = 10)
+    legend.text       = element_text(color = INK_SOFT, size = 9),
+    legend.title      = element_text(color = INK, size = 10),
+    legend.key.size   = unit(1.2, "lines"),
+    legend.key.spacing.x = unit(0.6, "lines"),
+    plot.margin       = margin(t = 8, r = 8, b = 6, l = 6)
   )
 
 # Save

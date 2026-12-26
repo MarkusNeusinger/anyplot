@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: heatmap-calendar
 created: '2026-07-23T22:03:59Z'
-updated: '2026-12-06T15:10:47Z'
+updated: '2026-12-26T10:41:04Z'
 generated_by: claude-sonnet
-workflow_run: 47664630842
+workflow_run: 51935155915
 issue: 1010
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,35 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - 'Calendar layout built with geom_tile + facet_wrap: weekday rows Mon-Sun, week
-    columns aligned so day 1 lands on its weekday, one labelled section per month'
-  - 'Imprint fields ramp with per-theme stops via scale_fill_gradientn(values = ...):
-    light-to-dark on the light page, dark-to-bright on the dark page'
-  - Missing days drawn as a neutral grey layer with its own 'No data' legend key,
-    clearly apart from the low-value cells in both themes
-  - 'Own focal point: busiest month tinted with a facet-keyed geom_rect, single-day
-    high outlined, both named in the subtitle'
-  - Theme-adaptive chrome correct in both renders; reproducible data with weekday
-    rhythm, seasonal swing and tracker gaps
+  - 'Calendar built with geom_tile + facet_wrap: named weekday rows, Monday-start
+    week columns, one ''Mon YYYY'' block per month, so every tile traces to its date'
+  - Nearly square, equal tiles (width = height = 0.9, aspect.ratio = 7 / n_weeks)
+    read as a calendar, not as bars
+  - Pollen classes in five even steps of the Imprint fields ramp with per-theme stops,
+    zero as a pale neutral and missing days as outlined empty tiles, all named in
+    one merged key
+  - Fill and colour scales share name and limits, so ggplot2 merges them into a single
+    key with drop = FALSE keeping every class
+  - Theme-adaptive chrome correct in both renders; seeded data with a clear season,
+    rainy-day dips and two sampler gaps
   weaknesses:
-  - 'Suggestion: the page-coloured tile borders draw visible seams across the May
-    highlight wash; a borderless tile inside the wash would keep the tint continuous.'
-  - 'Suggestion: the year (2025) appears nowhere on the chart; naming it in the subtitle
-    would anchor the dates.'
+  - 'Suggestion: the dark render''s ''1–9'' olive and ''0'' grey are close in lightness;
+    a slightly lighter first ramp step would separate the lowest class from zero more
+    clearly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; month strips on the slightly brighter elevated tone.
-      Chrome: bold dark title 'heatmap-calendar · r · ggplot2 · anyplot.ai', soft-ink subtitle 'Busiest month: May (208 commits) · single-day high: 15 on Mar 03', 12 month facets (3x4) with bold strip labels, Mon-Sun weekday labels on each facet row, bottom colorbar 'Commits (count)' 0/5/10/15 plus a grey 'No data' key to its right. All readable.
-      Data: day tiles on the imprint_seq fields ramp, pale mint (low, weekends) -> brand green #009E73 -> deep blue -> dark violet (high); grey #6B6A63 cells for missing days; May panel tinted green, Mar 03 tile outlined in dark ink.
+      Background: warm off-white #FAF8F1; month headers on the slightly brighter ELEVATED_BG band.
+      Chrome: bold dark title 'heatmap-calendar · r · ggplot2 · anyplot.ai', 12 month blocks (3x4) headed 'Jan 2025'..'Dec 2025' in bold, Mon-Sun weekday labels at each row, a one-row key below titled 'Grass pollen (grains per m³)' with 0, 1–9, 10–29, 30–49, 50–149, 150+ and an outlined 'no data' swatch. All readable.
+      Data: near-square tiles; October to March all pale neutral zero tiles; April to September on the imprint_seq fields ramp (mint -> brand green -> teal -> deep blue -> violet), darkest in late May and June, mint on rainy days; May 12-14 and Jul 21-24 drawn as outlined empty tiles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; month strips on #242420.
-      Chrome: title, subtitle, strip labels, weekday labels, colorbar text and 'No data' label in light ink, all readable; no dark-on-dark text.
-      Data: the ramp takes the dark fields stops, dark olive (low) -> brand green -> pale blue (high); missing days and their key in light grey #A8A79F; May tint and a cream outline on Mar 03 visible.
+      Background: warm near-black #1A1A17; headers on #242420.
+      Chrome: title, month headers, weekday labels, key title and entries in light ink, all readable; no dark-on-dark text.
+      Data: same layout; zero tiles dark grey #3A3935, the ramp takes the dark fields stops (olive -> green -> brand green -> pale teal -> lavender); missing days outlined in light grey around empty tiles, matching the key.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,50 +52,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 13 pt bold, strip labels 9 pt bold, weekday and legend text
-          8 pt, legend title 10 pt, all explicit and readable in both themes
+        comment: Title 13 pt bold, month headers 10 pt bold, weekday labels 8 pt,
+          legend 9/10 pt, all explicit and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tiles, strips, subtitle and legend stay clear
-          of each other
+        comment: 'No collisions: headers, weekday labels, tiles and the key row stay
+          apart'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tiles fill 0.85 x 0.8 of each cell and read clearly in all 12 panels;
-          the colorbar and the 'No data' key read in both themes
+        comment: Large near-square tiles with even gaps; every key swatch, including
+          the outlined 'no data' tile, is visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: The Imprint fields ramp varies strongly in lightness (mint to violet
-          light, olive to pale blue dark); no red-green signal
+        comment: Neighbouring steps read as distinct colors in both themes (mint/green/teal/blue/violet
+          light; olive/green/green/teal-grey/lavender dark); zero is a neutral grey;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The square 2400x2400 canvas suits the 3x4 month grid; balanced margins,
-          nothing cut off; the canvas gate passed
+        comment: Square 2400x2400 canvas filled by the 3x4 month grid and the key;
+          nothing cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Legend title 'Commits (count)' carries the unit; weekday labels and
-          month strips name the axes, so no axis titles are needed
+        comment: Key title 'Grass pollen (grains per m³)' carries the unit; weekday
+          rows and month headers need no axis titles
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops per theme via scale_fill_gradientn(values
-          = ...); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Five even steps of the imprint_seq fields ramp with the theme''s
+          stops; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -105,23 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: bold month strips on ELEVATED_BG bands and
-          a soft-ink subtitle under the bold title give a three-level type hierarchy'
+        comment: 'Beyond the baseline: bold ''Mon YYYY'' headers on ELEVATED_BG bands,
+          a one-row key titled above with even spacing: a clear three-level hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: true
-        comment: Page-coloured tile borders give a gapped, GitHub-like cell grid with
-          aspect.ratio = 7/6 per panel and a tick-free colorbar; the borders still
-          seam the May wash
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Own focal point beyond the Notes: the busiest month (May) tinted,
-          the single-day high (Mar 03) outlined, and the subtitle naming both'
+        comment: Equal square tiles with uniform gaps, no grid at all, and the outlined
+          empty 'no data' tile echoed exactly by its key swatch
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Pollen classes with a neutral zero make the off-season recede and
+          the late-May/June peak stand out, a hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -131,28 +131,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Calendar heatmap: weekday rows, week columns, one section per month'
+        comment: 'Calendar heatmap: weekday rows, Monday-start week columns, one block
+          per month'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Weekday labels Mon-Sun (C1), month section headers (C2), light-to-dark
-          sequential ramp with a colorbar (C3), neutral missing-day cells (C4)
+        comment: Named weekday rows and square tiles (C1), month+year headers (C2),
+          sequential ramp with a readable key (C3), missing days as outlined empty
+          tiles named 'no data' and zero named '0' (C4), a clear season (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = week in month, y = weekday, fill = commits, one facet per month;
-          every day at its own date; colorbar ticks 0/5/10/15
+        comment: x = week in month (Monday start, also mid-week starts such as Jan
+          1 on Wed), y = weekday, fill = pollen class; every day at its own date;
+          key bins name value ranges
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'heatmap-calendar · r · ggplot2 · anyplot.ai' is correct; the
-          colorbar is labelled and the grey missing-day cells have a 'No data' key
+        comment: Title 'heatmap-calendar · r · ggplot2 · anyplot.ai' correct; fill
+          and outline scales merge into one key with readable entries
     data_quality:
       score: 15
       max: 15
@@ -162,21 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: A full year with weekday/weekend rhythm, a seasonal swing, missing
-          days and stepped month boundaries
+        comment: Full year with a season, rainy-day dips, an off-season of zeros and
+          two gaps of missing days
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Daily commit counts of a developer: neutral and plausible'
+        comment: 'Grass pollen at an invented station: neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Poisson counts 0-15 per day with lower weekends, plausible for one
-          developer; the spec has no Check values
+        comment: '0-200 grains per m³, peak around early June, none October-March:
+          plausible; the spec has no Check values; gap dates (May 12-14, Jul 21-24)
+          verified in the render'
     code_quality:
       score: 10
       max: 10
@@ -186,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> data -> plot -> save, no functions
+        comment: Imports -> tokens -> columns -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,23 +202,23 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, tibble, ragg are all used
+        comment: ggplot2, dplyr, tibble, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: The week-in-month arithmetic and peak summaries are compact; nothing
+        comment: cut() bins the values, one formula gives the week in month; nothing
           a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg; the colorbar is sized through guide_colorbar(theme
-          = theme(...)), the ggplot2 4 API
+        comment: Saves plot-{THEME}.png via ragg at 6x6 in, 400 dpi; current API (legend.title.position,
+          legend.key.spacing.x)
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -222,31 +226,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic geom_tile + facet_wrap + scale_fill_gradientn, layers with
-          their own data (data = \(d) filter(...) functions) and inherit.aes = FALSE
+        comment: Idiomatic geom_tile + facet_wrap + scale_fill_manual/scale_colour_manual
+          with limits and drop = FALSE to keep every key entry
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'A geom_rect with -Inf/Inf bounds on a one-row data frame keyed by
-          the facet variable tints exactly one facet panel: a ggplot2 grammar idiom'
+        passed: false
+        comment: Fill and colour scales with the same name and limits merge into one
+          guide, so the outlined 'no data' key is drawn by the grammar, not by hand
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T15:07:57Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-26T10:36:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
-  - colorbar
   - layer-composition
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep:
+  - binning
   - time-series
   styling:
-  - custom-colormap
+  - minimal-chrome
   - edge-highlighting
-  - alpha-blending
