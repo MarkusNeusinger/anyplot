@@ -2,56 +2,60 @@ library: matplotlib
 language: python
 specification_id: line-3d-trajectory
 created: '2026-05-16T08:48:14Z'
-updated: '2026-11-23T02:37:38Z'
+updated: '2026-12-26T08:39:31Z'
 generated_by: claude-sonnet
-workflow_run: 45100705418
+workflow_run: 51922018758
 issue: 3182
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 85
 review:
   strengths:
-  - Saves the canonical 3200x1800 canvas with default bbox, so nothing is clipped
-  - 1000-point helix renders as a smooth continuous curve with alpha 0.8 keeping crossing
-    strands traceable
-  - 'Theme tokens threaded through title, axis labels and ticks; Imprint #009E73 identical
-    in both renders'
-  - 'Adaptable structure: Data block with column constants feeding df, axis labels
-    set from the constants'
+  - Line3DCollection colors the path by time with the theme's SEQ_MARKS stops, opaque,
+    with a color bar named 'Time (min)'
+  - set_box_aspect from the real spans keeps East, North and Depth on one scale, and
+    the inverted z axis counts depth downward from the surface
+  - Panes in the page color with RULE edges place the path in a box that reads in
+    depth in both themes
+  - Small named Start and End marks show the direction of the dive, labels clear of
+    the line
+  - Data block with column constants feeds df; labels and the color bar title come
+    from the constants
   weaknesses:
-  - 'VQ-07 (dark): the 3D panes keep matplotlib''s default light-grey pane fill, which
-    composites to a mid-grey #80807E slab behind the helix on the #1A1A17 page → theme-adaptive
-    panes (PAGE_BG or ELEVATED_BG #242420 in dark, #FFFDF6/PAGE_BG in light) with
-    pane edges in the RULE token. Likely cause: ax.xaxis/yaxis/zaxis.set_pane_color
-    never set.'
-  - 'VQ-05 (both): the 3D box fills only about 55 % of the 3200 px width, leaving
-    empty bands of ~700 px on each side → about 70-80 % of the width (+15 to +25 %).
-    Likely cause: default 3D box aspect and zoom; set ax.set_box_aspect(None, zoom=1.2)
-    or widen the x/y box aspect.'
-  - 'VQ-06 (both): the axes are titled bare ''X'', ''Y'' and ''Z'' with no units or
-    meaning → descriptive titles with units (e.g. ''East (m)'', ''North (m)'', ''Altitude
-    (m)''). Likely cause: column constants X/Y/Z set to single letters.'
-  - 'Suggestion: a color gradient along the line in imprint_seq with a color bar naming
-    time would show the sequence direction, as the Notes suggest.'
+  - 'SC-02, DE-02 (both): the 3D grid draws at full ink contrast (near-black on light,
+    near-white on dark), as strong in tone as the path and stronger than the pane
+    edges, so it is not fainter than the line (C3) → grid at about 12-15 % opacity,
+    clearly below the path. Likely cause: the alpha set through axis._axinfo[''grid'']
+    (line 86) does not reach the drawn gridlines; set it through the public ax.grid(alpha=0.15,
+    color=INK) or a pre-blended grid color.'
+  - 'VQ-03 (both): the butt-capped segments of the Line3DCollection leave a visible
+    hatched striation along the whole path → a smooth continuous stroke (−striation).
+    Likely cause: Line3DCollection default capstyle; set capstyle=''round'' (and joinstyle=''round'').'
+  - 'CQ-04 (code): line 50 keeps a lambda under a lint suppression and line 119 builds
+    a second ScalarMappable for the color bar while the Line3DCollection is already
+    the mappable → a plain def for smooth and fig.colorbar(line, cax=cbar_ax). Likely
+    cause: lambda assignment and a separate mappable.'
+  - 'LM-01 (code): grid styling reaches into the private axis._axinfo dict (line 86)
+    → the public ax.grid / rcParams route. Likely cause: private-attribute styling.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page, default light-grey 3D panes, grey grid
-      Chrome: title 'line-3d-trajectory · python · matplotlib · anyplot.ai' dark, ~52% of width; X/Y/Z labels and ticks dark and readable; nothing clipped; canvas 3200x1800
-      Data: one #009E73 helix, 4 turns, radius 10, z 0-4, linewidth 2, alpha 0.8, default oblique view
+      Background: warm off-white #FAF8F1 page; the 3D panes are in the same page color with light RULE edges
+      Chrome: title 'Sea Turtle Dive · line-3d-trajectory · python · matplotlib · anyplot.ai' dark, about 64 % of the width, clear of the top edge; axis titles East (m), North (m), Depth (m) and the color bar title Time (min) dark; ticks in INK_SOFT, five round values per axis; depth runs 0 at the top to about 95 at the bottom. The grid draws as near-black thin lines, not faint
+      Data: one opaque path colored by time with the light marks ramp (#009E73 green at the start through deep blue to dark violet at the end): a descent spiral of 2.5 loops at the right, a long level swim to the left, a rising bend up to the surface; black Start and End dots with labels above them; segment caps leave a slight hatched texture
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; the 3D panes render mid-grey (#80807E)
-      Chrome: title and labels in #F0EFE8, ticks in #B8B7B0, all readable; no dark-on-dark text
-      Data: identical #009E73 helix, readable against the grey panes
+      Background: warm near-black #1A1A17 page and panes; pane edges in #4A4A44
+      Chrome: title, axis titles and color bar title in light ink, ticks #B8B7B0; no dark-on-dark text. The grid draws as near-white thin lines at full contrast
+      Data: same path with the dark marks ramp (olive, brand green #009E73, pale blue) as the theme's own stops; Start/End dots in light ink; all marks readable
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -59,75 +63,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis labels 10 pt, ticks 8 pt (style-guide sizes), readable
-          in both themes
+        comment: Title 12 pt (scaled for the prefix), axis and color bar titles 10
+          pt, ticks 8 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; x tick labels sit close but with visible gaps
+        comment: Start/End labels, tick labels and axis titles all clear of each other
+          and of the path
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 1000-point helix at linewidth 2, alpha 0.8 reads as a clear continuous
-          line in both themes
+        passed: false
+        comment: Path at 2.2 pt reads clearly in both themes, but the butt-capped
+          segments of the Line3DCollection show as a hatched striation along the line
+          (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series with good contrast on both surfaces; no red-green
-          signal
+        comment: Marks ramp changes in lightness and hue; every color keeps 3:1 on
+          its page; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 3200x1800 canvas correct, nothing clipped, but the 3D cube uses only
-          ~55% of the width, leaving wide empty side bands (defect line)
+        passed: true
+        comment: Box spans most of the canvas width with the color bar beside it;
+          nothing cut off; title clear of the top edge
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Title correct, but the axes are titled bare 'X', 'Y', 'Z' with no
-          units or meaning (defect line)
+        passed: true
+        comment: 'East (m), North (m), Depth (m), Time (min): quantities with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Line is #009E73 and page backgrounds are correct, but the 3D panes
-          keep matplotlib''s default light-grey fill, which renders as a mid-grey
-          #80807E slab on the dark render (defect line)'
+        passed: true
+        comment: 'SEQ_MARKS stops per theme exactly as the style guide lists; page
+          backgrounds and panes #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens and explicit font sizes, nothing
-          beyond'
+        comment: Depth axis counted downward from the surface (the oceanographic convention),
+          descriptive title prefix, a slim color bar placed in the free right band
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Default 3D grid and panes; no refinement beyond the baseline
+        comment: Panes in the page color with RULE edges and a box aspect from the
+          real spans; the grid, however, is not faint (defect line)
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Helix displayed plainly; no hierarchy or focal point chosen
+        comment: 'The dive reads as a story: descent spiral, level swim, ascending
+          bend, with the time ramp leading from start to end'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -135,28 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D line plot, single trajectory, no unasked encodings
+        comment: 3D line plot of one path
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: C1 continuous smooth line in sequence order met; C2 three labelled
-          axes from the default oblique view met; C5 line width and alpha keep crossing
-          strands traceable; C3/C4 not used (conditional)
+        passed: false
+        comment: 'C1, C2, C4, C5 met; Notes on order, shared scale, gradient, opaque
+          line and named start/end marks met; C3 missed in part: the grid draws at
+          full ink contrast, not fainter than the line (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x, y, z mapped to their columns; axes cover the full data range
+        comment: x/y/z mapped to East/North/Depth, limits from the data, one scale
+          via set_box_aspect from the spans; color bar ticks 0-24 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-3d-trajectory · python · matplotlib · anyplot.ai' correct;
-          single series, legend N/A
+        comment: Title 'Sea Turtle Dive · line-3d-trajectory · python · matplotlib
+          · anyplot.ai'; color bar named 'Time (min)'
     data_quality:
       score: 15
       max: 15
@@ -166,23 +173,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows a continuous 3D path with crossing projected loops and vertical
-          progression
+        comment: Path uses all three dimensions, returns over itself in the spiral
+          and turns back in the ascent
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Parametric helix is the spec's own example; neutral
+        comment: 'Sea turtle dive at 0.7 m/s to about 90 m: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Radius 10, 4 turns, z 0-4: checked against the axes and the data
-          code (z = t/2π over 8π)'
+        comment: 'Checked from the code: 1,441 points at 0.7 m/s step; 2.5 circles
+          of 24 m radius at 13.4 deg pitch give 553.7 s and about 89.8 m depth, so
+          the level near 90 m falls out of the computation; axes read East about 50-320,
+          North 90-210 ticks, Depth 0-95, Time 0-24 min'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -190,58 +199,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear six-zone flow, Data block and column constants present, no
-          functions
+        comment: Imports, tokens, constants, Data, Plot, Save top to bottom; the smooth
+          helper is a short math helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic linspace data
+        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, numpy, pandas all used
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity, no dead code
+        passed: false
+        comment: A lambda kept with a lint suppression (line 50) and a second ScalarMappable
+          built for the color bar (line 119) where the Line3DCollection is already
+          the mappable (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi 400 with default bbox; current API
+        comment: plot-{THEME}.png at dpi 400, default bbox
     library_mastery:
-      score: 4
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: Line3DCollection with cmap/norm/set_array, view_init, set_box_aspect
+          from the spans, set_pane_color, inverted zlim; the grid styling goes through
+          the private _axinfo dict
+      - id: LM-02
+        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Standard projection='3d' Axes API; no idiom beyond the default
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
-        max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Per-segment gradient via Line3DCollection, set_box_aspect with zoom,
+          computed_zorder=False to keep the marks on top
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
-  rendered_at: '2026-11-23T02:33:33Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-26T08:34:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
+  - colorbar
+  - annotations
   patterns:
   - data-generation
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - cumulative-sum
   styling:
-  - alpha-blending
+  - custom-colormap
+  - grid-styling
+  - edge-highlighting
