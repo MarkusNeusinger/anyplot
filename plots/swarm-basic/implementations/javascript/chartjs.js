@@ -1,7 +1,7 @@
 // anyplot.ai
 // swarm-basic: Basic Swarm Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -121,6 +121,13 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     plugins: {
+      tooltip: {
+        filter: (item) => item.parsed.y != null,
+        callbacks: {
+          title: () => "",
+          label: (item) => `${item.dataset.label}: ${item.parsed.y.toFixed(1)} ms`,
+        },
+      },
       title: {
         display: true,
         text: "swarm-basic · javascript · chartjs · anyplot.ai",
