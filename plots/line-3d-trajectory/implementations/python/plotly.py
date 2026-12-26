@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-3d-trajectory: 3D Line Plot for Trajectory Visualization
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-26
@@ -9,6 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
@@ -19,8 +20,12 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.18)" if THEME == "light" else "rgba(240,239,232,0.18)"
 
-# Imprint palette: all eight positions, one per trajectory in order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint marks ramp (lines on the page): ordered energy levels take steps of one ramp
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 # Columns: set these to your table's column names
 ENERGY = "Proton energy"  # role: color
@@ -61,8 +66,10 @@ df = pd.concat(frames, ignore_index=True)
 title = "Protons in a Magnetic Field · line-3d-trajectory · python · plotly · anyplot.ai"
 title_size = round(16 * 67 / len(title)) if len(title) > 67 else 16
 
+groups = df.groupby(ENERGY, sort=False)
+steps = sample_colorscale(SEQ_MARKS, np.linspace(0, 1, groups.ngroups))
 fig = go.Figure()
-for i, (name, rows) in enumerate(df.groupby(ENERGY, sort=False)):
+for i, (name, rows) in enumerate(groups):
     fig.add_trace(
         go.Scatter3d(
             x=rows[X],
@@ -70,7 +77,7 @@ for i, (name, rows) in enumerate(df.groupby(ENERGY, sort=False)):
             z=rows[Z],
             mode="lines",
             name=str(name),
-            line={"color": IMPRINT_PALETTE[i], "width": 4},
+            line={"color": steps[i], "width": 4},
             hovertemplate=(f"{name}<br>{X}: %{{x:.2f}}<br>{Y}: %{{y:.2f}}<br>{Z}: %{{z:.2f}}<extra></extra>"),
         )
     )
@@ -97,7 +104,7 @@ fig.update_scenes(
     xaxis_backgroundcolor=PAGE_BG,
     yaxis_backgroundcolor=PAGE_BG,
     zaxis_backgroundcolor=PAGE_BG,
-    camera={"eye": {"x": 1.15, "y": 1.6, "z": 0.95}, "center": {"x": 0, "y": 0, "z": -0.3}},
+    camera={"eye": {"x": 1.05, "y": 1.45, "z": 0.85}, "center": {"x": 0, "y": 0, "z": -0.3}},
     aspectmode="data",
 )
 
