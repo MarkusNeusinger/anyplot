@@ -1,6 +1,7 @@
 #' anyplot.ai
 #' heatmap-calendar: Basic Calendar Heatmap
 #' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 88/100 | Updated: 2026-12-26
 
 library(ggplot2)
 library(dplyr)
