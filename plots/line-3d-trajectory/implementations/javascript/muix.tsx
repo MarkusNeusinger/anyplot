@@ -23,6 +23,9 @@ const SIN_EL = Math.sin(ELEV_RAD);
 // Half-extents of the drawn box per axis (x, y, z): a flatter box fits the landscape canvas
 const BOX = [1, 1, 0.52];
 const PAD_SHARE = 0.05;
+// Shared-start callout: the leader ends 80 px from the dot, up and to the right; the label sits clear beyond its tip
+const CALLOUT_DX = 70;
+const CALLOUT_DY = 40;
 
 // Columns: set these to your data's column names
 const X = "Convection rate (X)"; // role: x
@@ -153,10 +156,7 @@ const DOM_X1 = SX_MAX + PAD;
 const DOM_Y0 = SY_MIN - PAD;
 const DOM_Y1 = SY_MAX + PAD;
 
-const AXIS_TITLES = COLS.map((c, k) => {
-  const [lo, hi] = [ranges[k].min, ranges[k].max].map((v) => (v > 0 ? `+${v.toFixed(0)}` : v.toFixed(0)));
-  return `${c} [${lo} to ${hi}]`;
-});
+const AXIS_TITLES: string[] = [...COLS];
 
 const gizmoAxes = ["X", "Y", "Z"].map((label, k) => {
   const unit: [number, number, number] = [0, 0, 0];
@@ -237,6 +237,31 @@ function FrameLayer() {
   });
   const zTitle = { x: zBottom.x - 66, y: (zBottom.y + zTop.y) / 2 };
 
+  // Grid lines at the tick values: on the floor along both axes, on each far wall along its axis and Z
+  const seg = (a: [number, number, number], b: [number, number, number]) => {
+    const p = px(project(a));
+    const q = px(project(b));
+    return { x1: p.x, y1: p.y, x2: q.x, y2: q.y };
+  };
+  const gridSegs: Array<ReturnType<typeof seg>> = [];
+  TICKS[0].forEach((v) => gridSegs.push(seg([norm(0, v), -1, -1], [norm(0, v), 1, -1])));
+  TICKS[1].forEach((v) => gridSegs.push(seg([-1, norm(1, v), -1], [1, norm(1, v), -1])));
+  [leftC, rightC].forEach((c) => {
+    const k = c.a !== far.a ? 0 : 1; // the horizontal axis that varies along this wall
+    TICKS[k].forEach((v) => {
+      const lo: [number, number, number] = [far.a, far.b, -1];
+      const hi: [number, number, number] = [far.a, far.b, 1];
+      lo[k] = norm(k, v);
+      hi[k] = norm(k, v);
+      gridSegs.push(seg(lo, hi));
+    });
+    TICKS[2].forEach((v) => {
+      const from: [number, number, number] = [c.a, c.b, norm(2, v)];
+      const to: [number, number, number] = [far.a, far.b, norm(2, v)];
+      gridSegs.push(seg(from, to));
+    });
+  });
+
   return (
     <g>
       {/* Floor and the two back walls as a light reference frame */}
@@ -257,6 +282,10 @@ function FrameLayer() {
           strokeWidth={1.2}
           strokeDasharray="4 4"
         />
+      ))}
+
+      {gridSegs.map((s, i) => (
+        <line key={`grid-${i}`} {...s} stroke={t.grid} strokeWidth={1} strokeOpacity={0.5} />
       ))}
 
       {/* Labeled outer axis edges */}
@@ -368,16 +397,23 @@ function MarkersLayer() {
       {/* Start marker and conditional shared-start callout */}
       {startsClose ? (
         <g>
-          <line x1={starts[0].x} y1={starts[0].y - 8} x2={starts[0].x} y2={starts[0].y - 288} stroke={t.inkSoft} strokeWidth={1.2} />
+          <line
+            x1={starts[0].x + 6}
+            y1={starts[0].y - 3.5}
+            x2={starts[0].x + CALLOUT_DX}
+            y2={starts[0].y - CALLOUT_DY}
+            stroke={t.inkSoft}
+            strokeWidth={1.2}
+          />
           <circle cx={starts[0].x} cy={starts[0].y} r={6.5} fill={t.ink} stroke={t.pageBg} strokeWidth={1.5} />
           <text
-            x={starts[0].x}
-            y={starts[0].y - 300}
+            x={starts[0].x + CALLOUT_DX + 36}
+            y={starts[0].y - CALLOUT_DY - 18}
             fill={t.ink}
             fontSize={14}
             fontWeight={600}
             fontFamily={MONO}
-            textAnchor="middle"
+            textAnchor="start"
           >
             Shared start
           </text>
@@ -532,7 +568,7 @@ export default function Chart() {
           xAxisId: `x-${i}`,
           data: traj.points.map((p) => p.sy),
           color: traj.color,
-          curve: "linear" as const,
+          curve: "catmullRom" as const,
           showMark: false,
         }))}
         xAxis={projectedTrajectories.map((traj, i) => ({
