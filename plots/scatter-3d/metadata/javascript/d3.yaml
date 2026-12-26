@@ -2,49 +2,47 @@ library: d3
 language: javascript
 specification_id: scatter-3d
 created: '2026-09-10T00:09:31Z'
-updated: '2026-12-13T13:27:54Z'
+updated: '2026-12-26T11:07:38Z'
 generated_by: claude-sonnet
-workflow_run: 49114764088
+workflow_run: 51937994962
 issue: 1945
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - Box edges of the projected cube drawn as faint dashed lines in the grid token
-    give the 3D frame and depth the spec asks for in both themes
-  - Depth cueing through marker radius (6-11 px) and opacity (0.55-0.92) with painter's-algorithm
-    ordering makes near and far readable
-  - Screen scales framed from d3.extent of the eight projected cube corners keep the
-    view data-independent and fill the canvas
-  - Tick labels drawn in their own group raised above the points with a page-colored
-    paint-order halo, so every tick stays readable over the data
-  - Steep axis title placed beyond the axis end so the vertical Frequency line never
-    crosses it
-  - Realistic, neutral RFM customer-segmentation data with three clusters separated
-    in different dimensions, axes labeled with units
+  - Axonometric projection framed from the eight cube corners keeps the view data-independent
+    and fills the canvas
+  - Floor and two far walls carry a faint grid at exactly the tick values; the far
+    walls are picked from the projection and near box edges are left out, so the points
+    stand in an open box
+  - 'Two depth cues beside the box: color for heart rate with a matching opaque color
+    bar, and size for nearness explained by ''Larger = nearer''; points painted far
+    to near'
+  - A curved, saturating sheet of running intervals uses all three dimensions, with
+    units on every axis
+  - Native SVG <title> per point gives rounded hover readouts with units in the HTML
   weaknesses:
-  - 'SC-02 (code): the Notes call interactive rotation essential where the library
-    supports it; d3 does (d3.drag), but the HTML shows the same fixed view → a drag
-    handler that updates yaw and pitch and re-projects the points, box and axes. Likely
-    cause: yaw and pitch are fixed constants with no d3.drag behavior.'
-  - 'Suggestion: a <title> element per point would give native hover readouts of the
-    three RFM values in the HTML.'
+  - 'CQ-01 (code): lines 131-161 `function placeAxis(...)` holds each axis''s whole
+    tick-label and title drawing and is called once per axis → write the drawing out
+    in the body of a loop over the three axes. Likely cause: a per-axis drawing function.'
+  - 'Suggestion: a d3.drag handler that updates yaw and pitch would let the HTML view
+    turn, which the Notes welcome.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Bold dark title "Customer Segments in 3D Feature Space · scatter-3d · javascript · d3 · anyplot.ai" centered at the top. Three solid axis lines meet at the front-bottom corner of a projected cube whose other nine edges are faint dashed lines. Bold dark axis titles "Frequency (orders/yr)" (above the top end of the vertical axis, fully clear of the line), "Recency (days)" (right) and "Monetary ($ avg order)" (bottom left). inkSoft tick labels 5-25, 50/100/150 and $50-$200; the Recency "100" label sits above the At Risk markers with a page-colored halo. Rounded elevated legend card upper right with Champions / At Risk / New Customers.
-      Data: Large green (#009E73) Champions cluster upper left at full opacity, small blue New Customers cluster at the origin, lavender At Risk cluster along the Recency axis at the right; markers scale in size/opacity with depth and have a thin page-colored outline.
+      Chrome: Bold dark title "Running Intervals · scatter-3d · javascript · d3 · anyplot.ai" centered at the top. Open box of a floor and two far walls with a faint grey grid at the tick values; no near box edges. Bold dark axis titles "Speed (km/h)" (front-left floor edge, ticks 8-18), "Slope (%)" (front-right floor edge, ticks -4 to 10) and the rotated "Heart rate (beats per minute)" at the left (ticks 120-180). Color bar at the right titled "Heart rate (beats per minute)" with 110/140/160/185 and "Larger = nearer" below it.
+      Data: 200 opaque points with a thin page-colored outline forming a curved sheet rising from green (#009E73, low heart rate, front-left bottom) through teal and blue to deep navy (high, back-right top); near points are larger and painted over far ones.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title and axis titles in light ink, tick labels in light grey with a dark halo, axis lines light, dashed box edges subtle but visible, legend card on the dark elevated background with a visible border. No dark-on-dark text.
-      Data: Same positions and identical green / lavender / blue categorical colors as the light render; only chrome flipped. Blue New Customers markers are dimmer on dark but visible.
+      Chrome: Title, axis titles and bar title in light ink, ticks in light grey, grid faint grey but visible; no dark-on-dark text.
+      Data: Same positions and sizes; the continuous ramp uses the dark marks stops (olive low end through #009E73 and teal to pale lavender-blue at the top), matching the dark color bar. Points outlined in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,52 +54,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (title ~18px after length scaling, axis titles
-          18px bold, ticks and legend 15px); every text element readable in both themes
+        comment: Explicit px sizes (title 26px, axis titles 20px bold, ticks and color
+          bar 17px); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Frequency title now sits beyond the axis end, clear of the line;
-          tick labels raised above the points with a page-colored halo; no text collisions
+        comment: All tick labels and titles sit outside the box, clear of the points
+          and lines; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 180 points at 5-11px with depth-scaled opacity and a thin page-colored
-          outline; legend glyphs match the marks in both themes
+        comment: 200 opaque points at 6-13px with a thin page-colored outline, drawn
+          far to near; color bar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are well separated, no red-green signal;
-          clusters also separated by position
+        comment: Sequential marks ramp, lightness-ordered and CVD-safe; height also
+          read from position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The projected cube fills the canvas width and height; nothing cut
-          off; title well proportioned
+        comment: Box framed from the cube corners fills the canvas with the color
+          bar at the right; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Recency (days), Frequency (orders/yr), Monetary ($ avg order): descriptive
+        comment: 'Speed (km/h), Slope (%), Heart rate (beats per minute): descriptive
           with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint canonical order, identical data colors
-          across themes, #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'Gradient uses t.seqMarks with the theme''s stops, points opaque
+          to match the bar; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -109,25 +107,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Depth cueing through marker radius and opacity, clear type hierarchy
-          (bold ink titles over inkSoft ticks), elevated rounded legend card
+        comment: Clear hierarchy (bold ink axis titles, inkSoft ticks), two-line color
+          bar title with a quiet nearness note beneath
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: false
-        comment: Faint dashed back-box edges in the grid token, small tick dots instead
-          of tick lines, tick labels offset perpendicular to each axis away from the
-          tripod
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Champions chosen as the focal cluster at full size/opacity while
-          the other two segments are de-emphasized to 0.82
+        comment: Floor and wall grids drawn exactly at the tick values, far walls
+          chosen from the projection, near box edges left out
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; no focal point chosen beyond what the request prescribed
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,29 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D scatter in an axonometric projection
+        comment: 3D scatter in an axonometric projection, one marker per interval
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: C1-C4 met (labeled axes with units, oblique view, box edges + translucency,
-          group colors with legend); the Notes' interactive rotation is missing from
-          the HTML although d3 supports it (defect line)
+        passed: true
+        comment: 'C1-C4 met: three labeled axes with units and several ticks, oblique
+          view from above with heart rate up the page, box of floor and two far walls
+          with a faint grid, nearer points on top, color for height with a named bar
+          and size for nearness explained'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each point projected from its exact normalized x/y/z; axes span the
-          data extent with readable ticks; no displacement
+        comment: Each point projected from its exact normalized values; axes span
+          the data with readable round ticks; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + 'scatter-3d · javascript · d3 · anyplot.ai';
-          legend names the three segments
+        comment: '''Running Intervals · scatter-3d · javascript · d3 · anyplot.ai'';
+          color bar titled like the z axis with values at both ends'
     data_quality:
       score: 15
       max: 15
@@ -167,32 +164,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three clusters separated in different dimensions, so depth and all
-          three axes matter
+        comment: A curved sheet that rises with both speed and slope and levels off
+          uses all three dimensions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral RFM customer segmentation with real segment names
+        comment: Neutral running-interval data with plausible variables
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Recency ~1-190 days, ~1-25 orders/yr, ~$25-260 average order: plausible
-          e-commerce values; the spec has no Check values'
+        comment: 'Speed 8-18 km/h, slope -4 to 10 %, heart rate 110-185 bpm: plausible;
+          the spec has no Check values'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Top to bottom; only short helpers (mulberry32, gaussian, project)
-          above first use
+        passed: false
+        comment: placeAxis() (lines 131-161) holds each axis's whole label drawing
+          (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,9 +213,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Single svg in #container sized from ANYPLOT_SIZE, no animation'
+        comment: 'One svg in #container sized from ANYPLOT_SIZE, no animation'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -226,33 +223,31 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Screen scales framed from d3.extent of the projected cube corners,
-          scale.ticks() driving hand-placed 3D ticks, selection.join for the points,
-          selection.raise() and a paint-order halo to keep ticks above data
+        comment: selection.join for the points, d3.ticks for the 3D grid, d3.least/d3.greatest
+          to choose far walls, a piecewise clamped scaleLinear over the token stops
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: No d3-specific feature beyond the basics; the HTML has no tooltips
-          or drag
+        comment: Native SVG <title> hover readouts per point in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T13:24:20Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-26T11:03:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
-  - custom-legend
-  - manual-ticks
+  - colorbar
+  - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - alpha-blending
+  - custom-colormap
   - edge-highlighting
   - grid-styling
