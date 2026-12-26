@@ -2,43 +2,42 @@ library: bokeh
 language: python
 specification_id: rose-basic
 created: '2025-12-23T19:43:12Z'
-updated: '2026-12-02T14:14:29Z'
+updated: '2026-12-26T06:36:51Z'
 generated_by: claude-sonnet
-workflow_run: 46898261903
+workflow_run: 51909267637
 issue: 1003
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/bokeh/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - Wedges built from one ColumnDataSource with p.wedge, radius proportional to value
-    on a zero-based scale; Jan centered at 12 o'clock in natural month order
-  - Rings at round 20–100 mm values drawn as true circles with match_aspect=True,
-    so each ring sits exactly at the wedge radius it labels
-  - 'Theme tokens threaded through all chrome: page-colored wedge separators, INK
-    month labels, INK_SOFT scale labels — readable in both renders'
-  - HoverTool on the wedge renderer with hover_fill_alpha / hover_line_color gives
-    month and rainfall in the HTML output
+  - 'One ColumnDataSource drives p.wedge: 24 equal wedges from the center, radius
+    proportional to rides on a zero-based scale, 00 centered at 12 o''clock and running
+    clockwise'
+  - Ring labels sit on their rings in the quiet 02–03 sector with page-colored backgrounds,
+    so they never touch a wedge's outer edge
+  - Subtitle 'Bicycle rides counted in each hour of a workday' names what the value
+    counts; INK/INK_SOFT tokens keep all chrome readable in both themes
+  - 'HoverTool with an HTML template shows ''Hour 08: 540 rides'' in the HTML output,
+    with a hover outline on the wedge'
   weaknesses:
-  - 'Suggestion: draw the twelve month labels and the five scale labels each as one
-    p.text glyph fed from arrays instead of one call per label.'
-  - 'Suggestion: set the ring value labels along one spoke just right of 12 o''clock
-    so each sits on its ring rather than in a detached column.'
+  - 'Suggestion: a slightly heavier ring line (alpha about 0.3) would keep the rings
+    as visible on the dark page as on the light one.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square canvas
-      Chrome: title 'rose-basic · python · bokeh · anyplot.ai' centered at top in dark ink; twelve month labels (Jan at top, clockwise) in dark ink outside the rose; dashed ring labels 20/40/60/80/100 mm in soft grey in a column at the right; all readable
-      Data: 12 equal-angle wedges in brand green #009E73, alpha rising with rainfall (Dec 90 mm darkest and longest, Jul 15 mm a pale sliver), thin page-colored separators; rings are true circles; faint spokes at the wedge centers
+      Chrome: title 'rose-basic · python · bokeh · anyplot.ai' and subtitle 'Bicycle rides counted in each hour of a workday' centered at top; hour labels 00–23 in dark ink around the rose, 00 at the top, clockwise; ring labels 200/400/600 in soft grey on their rings between 02 and 03; all readable
+      Data: 24 equal wedges in one opaque #009E73 with thin page-colored separators; peaks at 08 (~540) and 17 (~560), slivers 00–04; solid faint rings behind the wedges, no spokes
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, month labels in light ink, scale labels in light grey; rings and spokes faint but visible; no dark-on-dark text
-      Data: same brand green #009E73 and same alphas as the light render (low-alpha wedges read darker on the dark page, as expected); separators in the page color
+      Chrome: title, subtitle and hour labels in light ink, ring labels in light grey; rings faint but visible; no dark-on-dark text
+      Data: identical #009E73 wedges, separators in the dark page color
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,73 +49,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, month labels 42pt, scale labels 34pt set explicitly;
+        comment: Title 50pt, subtitle and hour labels 38pt, ring labels 34pt set explicitly;
           all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; month labels sit clear outside the outermost
-          ring; scale column right of the rose
+        comment: Ring labels sit in the quiet 02–03 sector on page-colored backgrounds;
+          hour labels clear outside the outer ring
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 wedges clearly visible, thin page-colored separators; smallest
-          (Jul) wedge still readable
+        comment: 24 opaque wedges with thin page-colored separators; night slivers
+          are expected (spec permission)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue, value also carried by radius; no red-green signal
+        comment: Single opaque hue, value carried by radius; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Rose, labels and scale column span the canvas width; nothing cut
-          off
+        comment: Rose with its hour labels fills the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Ring labels carry the unit (mm); month names as category labels
+        comment: Subtitle names what the value counts (bicycle rides per hour); hour
+          labels 00–23
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand #009E73 with value-driven alpha (single color, varying saturation,
-          as the Notes allow); #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'One opaque #009E73 for all wedges; #FAF8F1 / #1A1A17 backgrounds,
+          chrome flips correctly'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: monochrome brand green, INK/INK_SOFT hierarchy;
-          nothing beyond'
+        passed: false
+        comment: Title/subtitle hierarchy in INK and INK_SOFT, ring labels knocked
+          out of the rings with page-colored backgrounds
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Page-colored wedge separators, dashed rings lighter than wedges,
-          spokes stopping short of the month labels, scale kept in a clean column
-          off the data
+        passed: false
+        comment: Ring labels placed in the near-empty 02–03 night sector so they never
+          meet a wedge edge; solid faint rings without spokes behind opaque wedges
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed; no focal point chosen beyond the Notes
+        comment: Commute data chosen so the twin 08/17 peaks against quiet nights
+          read at once; the subtitle frames the measure
     spec_compliance:
       score: 15
       max: 15
@@ -126,30 +125,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct rose chart, equal-angle wedges, radius proportional to value,
-          no unasked layers
+        comment: Rose chart with equal-angle wedges from the center, radius proportional
+          to value; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 met: equal wedges filling the circle, Jan at top in month
-          order, rings with value labels, single color scheme with separators, single
-          value per category'
+        comment: 'C1–C5 met: 24 equal wedges, 00 centered at top clockwise, rings
+          200/400/600 with labels at the rings, subtitle names the measure, single
+          color with separators, single value per hour'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radial scale from zero, rings at round 20–100 mm, true circles (match_aspect)
-          matching the wedge radii
+        comment: Zero-based radial scale to 600 with rings at round 200 steps; checked
+          12 h (280) at 0.47 of the outer ring
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; single series needs no legend
-          (N/A)
+        comment: Mandated title format; single color needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -159,22 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full cycle with a clear wet-winter/dry-summer pattern; dominant and
-          sliver wedges
+        comment: Full 24-hour cycle with a clear high, clear low and how midnight
+          joins 23
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly rainfall, plausible Mediterranean-type seasonal profile,
-          neutral
+        comment: Plausible invented bicycle counter on a workday, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15–90 mm monthly totals are sensible; checked wedge radii against
-          rings (e.g. Apr 45 mm, Jul 15 mm)
+        comment: 'Checked in code and render: peaks 540 at 08 and 560 at 17, 15–30
+          an hour 00–04, total 5,095 rides'
     code_quality:
       score: 10
       max: 10
@@ -202,7 +199,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Label glyphs fed from arrays in one p.text call each; appropriate
+          complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -210,37 +208,38 @@ review:
         passed: true
         comment: Saves plot-{THEME}.html and plot-{THEME}.png, current Bokeh 3 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: ColumnDataSource-driven p.wedge with column radius/alpha, native
-          p.circle rings in data units with match_aspect=True
+        passed: false
+        comment: ColumnDataSource built with df.assign drives p.wedge with column
+          radius; rings as p.circle in data units with match_aspect=True
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: HoverTool bound to the wedge renderer with hover_fill_alpha / hover_line_color
-          glyph states; column-driven fill_alpha
+        passed: false
+        comment: HoverTool with a custom HTML tooltip template bound to the wedge
+          renderer plus a hover_line_color glyph state in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T14:10:46Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-26T06:33:04Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
-  - data-generation
-  dataprep: []
+  - columndatasource
+  dataprep:
+  - normalization
   styling:
   - minimal-chrome
-  - alpha-blending
+  - edge-highlighting

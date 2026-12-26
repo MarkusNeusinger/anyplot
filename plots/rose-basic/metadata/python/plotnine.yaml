@@ -2,11 +2,11 @@ library: plotnine
 language: python
 specification_id: rose-basic
 created: '2025-12-23T19:59:11Z'
-updated: '2026-12-02T14:16:23Z'
+updated: '2026-12-26T06:36:00Z'
 generated_by: claude-sonnet
-workflow_run: 46899033279
+workflow_run: 51909164133
 issue: 1003
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/python/plotnine/plot-dark.png
@@ -15,33 +15,29 @@ preview_html_dark: null
 quality_score: 85
 review:
   strengths:
-  - Radius is proportional to rainfall (value × cos/sin) on a radial scale from zero,
-    as the Notes ask; the 12 equal 30° wedges tile the circle with clean page-colored
-    separators exactly on the sector boundaries
-  - Natural Jan→Dec clockwise order starting at 12 o'clock, each month labeled in
-    bold at its wedge
-  - Single Imprint brand green with scale_alpha_continuous varying saturation by value,
-    the single-color option the Notes allow
-  - Radial value labels 20–100 sit in page-colored geom_label halos, so they stay
-    legible over the wedges in both themes
-  - 'Fully theme-adaptive chrome: separators, labels, halos, rings and spokes follow
-    PAGE_BG / INK tokens'
-  - Radial scale derived from the data (ring_max, rings, limit), so the layout follows
-    the table
+  - Radius proportional to the count from a zero center, with equal 30° wedges tiling
+    the circle and zero months keeping their labels and empty sectors
+  - Opaque wedges in the imprint_seq marks stops for each theme through scale_fill_gradientn
+    with stop positions, dark-to-violet on light and olive-to-pale-blue on dark
+  - coord_fixed(ratio=1) with expand=(0, 0) limits keeps the rings true circles and
+    fits the outer ring to about 80 % of the canvas width
+  - Ring labels sit in page-colored halos on the Dec/Jan boundary, beside the wedges,
+    and the radial step is derived from the data
+  - Jan starts at 12 o'clock and runs clockwise, each month labeled in bold outside
+    the outer ring
   weaknesses:
-  - 'Suggestion: add ''mm'' to the outermost radial value label so the scale carries
-    its unit without the title.'
+  - 'Suggestion: drop the unused INK_MUTED token, which no layer reads.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Monthly Rainfall (mm) · rose-basic · python · plotnine · anyplot.ai' in dark ink, centered at about 76 % of the width, no clipping; bold dark month labels Jan–Dec ring the chart at moderate size; value labels 20–100 in soft gray inside small off-white halo boxes along the 12 o'clock spoke; dashed ring gridlines and spokes subtle.
-      Data: 12 equal wedges in #009E73 with alpha rising with rainfall (Nov 95 mm darkest, Apr 48 mm lightest), separated by thin off-white gaps exactly on the sector boundaries; no overlapping slivers.
+      Chrome: title 'Barn Swallows Counted by Month · rose-basic · python · plotnine · anyplot.ai' in dark ink, centered at about 90 % of the width, no clipping; bold dark month labels Jan-Dec outside the outer ring; ring labels 200-1,000 in soft gray inside page-colored halos on the 12 o'clock boundary between Dec and Jan; solid gray rings at 200-step and faint spokes, visible but behind the wedges.
+      Data: opaque wedges in the light imprint_seq marks ramp: Mar sliver brand green, Apr-Jul and Oct teal to deep blue, Aug and Sep dark violet; Nov-Feb empty sectors with labels; hairline page-colored separators. Outer ring spans about 80 % of the width.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and month labels in light ink, value labels light gray in dark halo boxes, grid and spokes subtle; no dark-on-dark text.
-      Data: same #009E73 hue and alpha mapping as the light render (low-alpha wedges read darker on the dark page, as alpha blending does); separators flip to the dark page color; Apr/May wedges darkest but clearly distinct from the page.
+      Chrome: title and month labels in light ink, ring labels light gray in dark halos, rings and spokes subtle gray; no dark-on-dark text.
+      Data: same wedges and geometry with the dark marks ramp (continuous ramp, its own stops per theme): Mar olive, Apr-Jul and Oct green to teal, Aug and Sep pale blue standing out; all wedges clearly distinct from the page; separators flip to the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,51 +49,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, bold month labels and haloed value labels explicitly sized
+        comment: Title, bold month labels and haloed ring labels explicitly sized
           and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; value labels sit in page-colored halos over the
-          wedge gap, legible against the marks
+        comment: Ring labels sit in the empty Dec/Jan boundary; no text collides with
+          text or wedges
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 12 wedges visible in both themes, clean separators, no stray
-          slivers
+        comment: All wedges opaque and visible in both themes, hairline page-colored
+          separators; the March sliver is a permitted sliver
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue; value carried by radius, alpha redundant; no red-green
-          signal
+        comment: Value carried by radius, ramp redundant and lightness-monotone; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, rose centered with labels outside, nothing
-          clipped; month labels proportionate to the title
+        comment: Square 2400x2400; outer ring spans about 80 % of the width, month
+          labels outside, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title states variable and unit; month names are reader text
+        comment: Title names what is counted (Barn Swallows Counted by Month); month
+          names are reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series in #009E73 in both themes; backgrounds #FAF8F1 / #1A1A17;
-          chrome theme-adaptive'
+        comment: 'imprint_seq marks stops per theme via scale_fill_gradientn values;
+          backgrounds #FAF8F1 / #1A1A17; chrome theme-adaptive'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -105,22 +102,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Typographic hierarchy chosen: bold INK month labels vs soft haloed
-          value labels and a lighter title'
+        comment: 'Typographic hierarchy chosen: bold INK month labels against small
+          soft ring labels in page-colored halos and a lighter title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored wedge gaps on the sector boundaries, faint spokes and
-          dashed rings tuned beneath translucent wedges
+        comment: Solid rings at alpha 0.3 with spokes at 0.12 tuned beneath opaque
+          wedges; hairline separators; rose fitted to the canvas with expand=(0,0)
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Alpha rising with rainfall makes the Oct–Nov wet peak the focal point
-          against the pale spring
+        comment: The ramp follows the value as the Notes allow; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -130,28 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct rose chart: equal-angle wedges, radius proportional to value;
-          no unasked layers'
+        comment: Rose chart with equal-angle wedges from the center; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 met: wedges tile the circle, Jan at top in month order, radial
-          gridlines with value labels, single hue with separators, single series'
+        comment: 'C1-C5 met: wedges tile the circle with no hole, Jan starts at 12
+          o''clock clockwise, zero months keep labels and empty sectors, ring labels
+          beside the wedges, single ramp with separators, single series'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Month to angle, rainfall to radius from zero; rings 20–100 readable
+        comment: Radius = count from zero; rings 200-1,000 readable; marks at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in required format with descriptive prefix; single series,
-          legend N/A
+        comment: Title in the required format with a descriptive prefix; ramp needs
+          no key per the Notes
     data_quality:
       score: 15
       max: 15
@@ -161,20 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 months, 48–95 mm range shows a clear seasonal cycle
+        comment: 12 months with a clear peak (Aug 970), a sliver (Mar 40) and empty
+          zero sectors
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible monthly rainfall
+        comment: 'Barn swallows counted at a station: neutral and plausible migration
+          cycle'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Monthly totals 48–95 mm plausible for a temperate climate; no Check
-          values in the spec
+        comment: 'Checked the yearly total in the data: 4,000; values match the change
+          request; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -184,8 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, tokens, column constants, data, derived tables, plot, save;
-          no functions or classes
+        comment: Imports, tokens, columns, data, derived tables, plot, save; no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,8 +203,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Manual polar geometry needed since plotnine has no coord_polar; no
-          fake UI
+        comment: Manual polar geometry is needed since plotnine has no coord_polar;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -212,37 +212,39 @@ review:
         passed: true
         comment: plot.save(f'plot-{THEME}.png', dpi=400, 6x6 in)
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: 'Layered geom_path/geom_polygon/geom_label with aes(group=...) and
-          scale_alpha_continuous: default grammar use'
+        passed: true
+        comment: Layered geoms with aes(group=...), coord_fixed(ratio=1) for true
+          circles and scale limits with expand=(0, 0) to fit the rose to the panel
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Nothing beyond what the library prompt mandates (scale_fill_gradientn
+          with values is the mandated ramp form)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T14:12:48Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-26T06:31:57Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - layer-composition
-  - manual-ticks
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
+  - matrix-construction
   dataprep: []
   styling:
-  - alpha-blending
+  - custom-colormap
   - minimal-chrome
   - grid-styling
