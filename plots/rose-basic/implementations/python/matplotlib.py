@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 rose-basic: Basic Rose Chart
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-26
@@ -43,9 +43,13 @@ values = df[SPECIES].to_numpy(dtype=float)
 n_categories = len(categories)
 angles = np.linspace(0, 2 * np.pi, n_categories, endpoint=False)
 
-# Square canvas (2400x2400 px at 400 dpi); the polar axes take almost all of it
+# Square canvas (2400x2400 px at 400 dpi). The axes reach a little past the outer ring so that ring is
+# drawn like the others; the ring itself spans ~78 % of the width, leaving room for the month names above and below
+RING_SPAN = 0.78
+LIMIT_PAD = 1.04
 fig = plt.figure(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
-ax = fig.add_axes([0.08, 0.015, 0.84, 0.84], projection="polar", facecolor=PAGE_BG)
+half = RING_SPAN * LIMIT_PAD / 2
+ax = fig.add_axes([0.5 - half, 0.465 - half, 2 * half, 2 * half], projection="polar", facecolor=PAGE_BG)
 
 # Orientation - set BEFORE plotting
 ax.set_theta_zero_location("N")  # 12 o'clock start
@@ -60,7 +64,7 @@ ax.bar(angles, np.nan_to_num(values), width=width, bottom=0, color=BRAND, edgeco
 ring_step = 40
 outer = ring_step * np.ceil(np.nanmax(values) / ring_step)
 rings = np.arange(ring_step, outer + 1, ring_step)
-ax.set_ylim(0, outer)
+ax.set_ylim(0, outer * LIMIT_PAD)
 ax.set_yticks(rings)
 ax.yaxis.grid(True, color=INK, alpha=0.14, linestyle="-", linewidth=1)
 ax.xaxis.grid(False)
