@@ -286,14 +286,14 @@ for (const [label, az, rr] of cardinals) {
 // --- Legend (top-left corner, on an elevated panel) -------------------------
 const legendItems = [
   ...sets.map((s) => ({ label: s.name, color: s.color, kind: "plane" })),
-  { label: "Pole density, every 3× uniform", color: t.inkSoft, kind: "contour" },
+  { label: "Kernel density, every 3× uniform", color: t.inkSoft, kind: "contour" },
 ];
 const legend = svg.append("g").attr("transform", "translate(44, 138)");
 legend
   .append("rect")
   .attr("x", -20)
   .attr("y", -26)
-  .attr("width", 340)
+  .attr("width", 380)
   .attr("height", legendItems.length * 40 + 8)
   .attr("rx", 10)
   .attr("fill", t.elevatedBg)
