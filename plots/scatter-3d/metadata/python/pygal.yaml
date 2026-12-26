@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: scatter-3d
 created: '2026-05-08T22:44:49Z'
-updated: '2026-12-26T11:03:56Z'
+updated: '2026-12-26T11:11:15Z'
 generated_by: claude-sonnet
-workflow_run: 51937367065
+workflow_run: 51938675652
 issue: 1945
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-3d/python/pygal/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
   - 'A true 3D scatter in a library without 3D support: an orthographic projection
@@ -23,31 +23,26 @@ review:
     under every apple'
   - The three varieties form thin slanted layers that stand edge-on in this view and
     lie clearly apart, named in a legend with Imprint green, purple and blue
-  - Round tick steps per axis (sugar 10-16 by 2, acidity by 3, firmness 4-9 by 1)
-    and unit-bearing axis titles
-  - Per-point formatters give each apple a tooltip with variety and three quantities,
-    and pygal's css option makes grid, shadows and labels ignore the pointer
+  - Round tick steps on every axis, unit-bearing axis titles, and corner labels that
+    lean along their own edges so every axis shows both ends
+  - Per-point formatters give each apple a tooltip with its three quantities, and
+    the css option makes grid, shadows and labels ignore the pointer
   - Theme tokens threaded through Style and inline CSS; both renders read cleanly
     with identical data colours
   weaknesses:
-  - 'SC-03 (both): the acidity axis has tick labels 12, 9 and 6 but none at its 3
-    g/L end, and the shared front-corner label 10 sits where the sugar and acidity
-    tick rows converge → label the acidity low end on its own edge (or offset the
-    corner labels so each axis shows both ends). Likely cause: the `if g != fy` skip
-    in the acidity tick loop (line 141).'
   - 'Suggestion: centre the legend under the box; with legend_at_bottom_columns=4
     the three entries hug the left edge while the box is centred.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the 2400x2400 square canvas.
-      Chrome: title "Apple Varieties · scatter-3d · python · pygal · anyplot.ai" in dark ink at the top, well clear of the box. An oblique 3D box centred between title and legend: solid grey box edges, dashed grey pane grids on the two back walls and the floor. Firmness ticks 4-9 up the left vertical with the two-line title "Firmness (kg/cm²)"; acidity ticks 12/9/6 along the left floor edge with "Acidity (g/L)"; sugar ticks 10/12/14/16 along the right floor edge with "Sugar (°Brix)". All dark and readable; legend bottom-left (Amberley, Northcote, Silverhill).
-      Data: 120 markers in three thin slanted bands - Silverhill #4467A3 left, Northcote #C475FD centre, Amberley #009E73 right - descending in firmness towards the front-right; a faint gray floor shadow under every apple; first group #009E73.
+      Chrome: title "Apple Varieties · scatter-3d · python · pygal · anyplot.ai" in dark ink at the top. Oblique 3D box with solid grey edges and dashed grey pane grids on the two back walls and the floor. Firmness ticks 4-9 up the left vertical with the two-line title "Firmness (kg/cm²)"; acidity ticks 12/9/6/3 along the left floor edge with "Acidity (g/L)"; sugar ticks 10/12/14/16 along the right floor edge with "Sugar (°Brix)". At the front corner "3" leans left and "10" leans right, so each axis shows both ends. All text dark and readable; legend at bottom left (Amberley, Northcote, Silverhill).
+      Data: 120 markers in three thin slanted layers - Silverhill #4467A3 left, Northcote #C475FD centre, Amberley #009E73 right - with a faint gray floor shadow under every apple; first group #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, tick values, axis titles and legend in light ink and fully readable; box edges and dashed grids in light grey, subtle but visible; no dark-on-dark text.
-      Data: identical green, purple and blue markers and positions as the light render; the floor shadows switch to a dark gray that stays faint but visible. Brand green reads well.
+      Chrome: title, tick values (including the front-corner 3 and 10), axis titles and legend in light ink, fully readable; box edges and dashed grids light grey, subtle but visible; no dark-on-dark text.
+      Data: same green, purple and blue markers at the same positions as the light render; floor shadows in a dark gray that stays faint but visible. Brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,8 +61,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides with lines, points or other text; the frame stays
-          well below the title
+        comment: No text collides with lines, points or other text; the front-corner
+          3 and 10 sit apart, each leaning along its own edge
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -80,7 +75,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green, purple and blue are CVD-separable and the groups are also
+        comment: Green, purple and blue are CVD-separable and the groups also lie
           apart in space
       - id: VQ-05
         name: Layout & Canvas
@@ -88,22 +83,21 @@ review:
         max: 4
         passed: true
         comment: Square 2400x2400; the box is centred between title and legend and
-          uses the canvas with nothing cut off
+          uses the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Sugar (°Brix), Acidity (g/L), Firmness (kg/cm²): quantities with
-          units'
+        comment: 'Sugar (°Brix), Acidity (g/L), Firmness (kg/cm²): named quantities
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in canonical order, first group #009E73; backgrounds
-          #FAF8F1 / #1A1A17; data colours identical across themes, only chrome and
-          the gray shadow tone flip'
+        comment: 'Imprint green, purple, blue in canonical order; #FAF8F1 / #1A1A17
+          backgrounds; chrome theme-correct in both renders'
     design_excellence:
       score: 12
       max: 20
@@ -112,28 +106,27 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Raised: a deliberate chrome hierarchy - solid INK_SOFT box edges
-          over dashed INK_MUTED pane grids, a separate muted SHADOW tone for the floor
-          drops, and the z title stacked in two lines beside its axis'
+        passed: false
+        comment: 'Raised: a clear hierarchy of solid box edges over dashed pane grids
+          over faint shadows, and a two-line firmness title that keeps the left margin
+          compact'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: 'Raised: back walls chosen from projected depth so the grids sit
-          behind the cloud, round tick steps per axis, the duplicate front-corner
-          tick suppressed, and points drawn far-first'
+        passed: false
+        comment: 'Raised: back walls picked from projected depth so the grid never
+          sits in front of the points, and corner tick labels leaned along their own
+          edges'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: 'Raised: the viewpoint is chosen so the three variety layers stand
-          edge-on and read as three separate bands, with their floor shadows mixing
-          to show they overlap in two quantities'
+        passed: false
+        comment: 'Raised: the viewpoint is chosen so the three thin layers stand edge-on
+          and separate, which no pair of quantities shows'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,7 +134,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A true 3D scatter by orthographic projection inside a box frame
+        comment: 'A 3D scatter: one marker per apple projected from x, y, z into an
+          oblique box'
       - id: SC-02
         name: Required Features
         score: 4
@@ -149,16 +143,15 @@ review:
         passed: true
         comment: C1 three named axes with units and several ticks; C2 oblique view
           from above, firmness up the page; C3 box with back walls and floor, grid
-          fainter than points, floor shadow as the extra cue; C4 groups coloured with
+          fainter than points, floor shadow as extra cue; C4 groups coloured with
           a legend; HTML tooltips per apple
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
+        passed: true
         comment: Every marker is the projection of its own x, y, z; round ticks end
-          to end on sugar and firmness, but the acidity axis has no label at its 3
-          g/L end (defect line)
+          to end on all three axes, including acidity 3 at the front corner
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -235,27 +228,25 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Raised: pygal.XY with value dicts carrying per-point formatters,
-          allow_interruptions to carry the whole grid as one series, Style-driven
-          colours'
+          allow_interruptions for the whole grid as one series, Style-driven colours'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'Raised: per-series stroke_style dasharray, print_labels for in-plot
-          axis text, and pygal''s css option with pointer-events so only the apples
-          answer the hover in the HTML'
+          axis text, and the css option with pointer-events so only the apples answer
+          the hover in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
-  rendered_at: '2026-12-26T10:59:33Z'
+  rendered_at: '2026-12-26T11:08:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
-  - manual-ticks
   - annotations
   - layer-composition
   - hover-tooltips
