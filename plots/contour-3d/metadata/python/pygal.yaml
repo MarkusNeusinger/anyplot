@@ -2,56 +2,60 @@ library: pygal
 language: python
 specification_id: contour-3d
 created: '2026-05-16T12:48:50Z'
-updated: '2026-11-22T01:28:33Z'
+updated: '2026-12-26T16:54:43Z'
 generated_by: claude-sonnet
-workflow_run: 44970737687
+workflow_run: 51977474238
 issue: 3230
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 81
 review:
   strengths:
-  - Lifts each level curve to its own z height in a hand-built oblique projection,
-    with thin faded base-plane contours lying directly below at the same levels
-  - 'imprint_seq ramp (#009E73 -> #4467A3) tied to height, repeated in a banded colorbar
-    titled Height z, identical in both themes'
-  - Uses pygal's inline CSS injection to set per-series stroke width and opacity,
-    giving lifted curves clear weight over the base projection
+  - Lifts each level curve to its own z height in an oblique projection, with thin
+    faded base-plane copies lying directly below at the same levels
+  - Banded colorbar titled 'Height z' repeats the per-level colours and covers the
+    level range
+  - Uses pygal's css=['inline:...'] injection to set per-series stroke width and opacity,
+    giving the lifted curves clear weight over the base projection
+  - Axis names and both end ticks sit on the outer side of their own base edges, right-handed
+    (x left->front, y front->right), with the z ticks clear of the axis line
   - 'Chrome threaded through theme tokens: all text readable on #FAF8F1 and #1A1A17'
   weaknesses:
-  - 'VQ-02 (both): the z-axis line runs through the ''1.1'' tick label at the top
-    of the z axis → clear the label from the axis by at least 10 px to the left. Likely
-    cause: the z tick label anchor offset of -0.075 in project units.'
-  - 'VQ-05 (both): the colorbar tick labels sit about 160 px right of the bar, detached
-    from it, and the x and y axes carry only one tick each (''-3'', ''3'') whose axis
-    is ambiguous → labels within about 30 px of the bar, and both ends ticked on each
-    axis. Likely cause: the bar_u + 0.1 label offset and the single far-end tick per
-    axis.'
-  - 'DQ-02 (both): the surface is an abstract function with labels ''X coordinate'',
-    ''Y coordinate'', ''Height z'' → a named domain such as terrain elevation in metres
-    over east/north distance in km. Likely cause: the column-name constants X, Y,
-    Z.'
-  - 'CQ-01 (code): four helper functions (lerp_hex, project, trace, pts) break the
-    flat Imports → Data → Plot → Save structure → inline pts as a list comprehension
-    and the colour ramp as one expression. Likely cause: helper defs at lines 55,
-    69, 78, 118.'
-  - 'Suggestion: a translucent marker or label on the summit ring would give the view
-    a focal point.'
+  - 'VQ-05 (both): the colorbar tick labels start about 160 px right of the bar with
+    no tick marks, floating apart from the bands they name → labels within about 30
+    px of the bar (about −130 px). Likely cause: the bar_u + 0.1 label offset.'
+  - 'VQ-07 (both): the level curves and colorbar use the legacy two-stop ramp #009E73
+    → #4467A3, identical in both themes, instead of imprint_seq''s marks stops (light
+    #009E73 → #024582 → #351E45; dark #6F7E20 → #009E73 → #CDD9FF), so the three lowest
+    greens read nearly alike → sample SEQ_MARKS of the render''s theme per level.
+    Likely cause: lerp_hex(IMPRINT_PALETTE[0], IMPRINT_PALETTE[2], …) in place of
+    ramp_color(SEQ_MARKS, t).'
+  - 'SC-03 (both): ticks sit only at the extremes: x and y show -3 and 3 without 0,
+    and the z axis shows only the data extremes -0.29 and 1.1, so no height can be
+    read off it at a round value → add 0 at the middle of each base edge and round
+    z ticks (0, 0.5, 1). Likely cause: the tick loops over the two edge ends and (z_lo,
+    z_hi).'
+  - 'DQ-02 (both): the axes read ''X coordinate'', ''Y coordinate'' and ''Height z'',
+    generic names with no quantity or unit → name a quantity, for example an electric
+    potential in V over x and y in cm. Likely cause: the column-name constants X,
+    Y, Z.'
+  - 'Suggestion: tick marks on the colorbar would tie each level label to its band
+    edge.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title 'contour-3d · python · pygal · anyplot.ai' top centre in dark ink; oblique x-y box drawn in muted grey with axis titles 'X coordinate', 'Y coordinate', z axis at the left corner titled 'Height z' with ticks -0.29 and 1.1; x/y ticks '-3' and '3'; banded colorbar on the right titled 'Height z' with labels -0.11 ... 0.96. All readable; the '1.1' label is crossed by the z-axis line
-      Data: seven level curves lifted to their heights in a green (#009E73) to blue (#4467A3) ramp, thick, stacking into a cone at the central peak with secondary rings over the bumps; thin 45 % opacity copies lie flat on the base plane
+      Chrome: title 'contour-3d · python · pygal · anyplot.ai' top centre in dark ink; oblique x-y box in muted grey; 'X coordinate' below the left->front edge with ticks -3 (left corner) and 3 (front corner); 'Y coordinate' below the front->right edge with ticks -3 (front) and 3 (right); vertical z axis at the left corner titled 'Height z' with ticks -0.29 and 1.1, '1.1' clear left of the axis; banded colorbar on the right titled 'Height z', labels -0.11 ... 0.96 about 160 px right of the bar. All text readable
+      Data: seven level curves lifted to their heights in a green #009E73 to blue #4467A3 ramp, thick, stacking into a cone at the central peak with rings over secondary bumps; thin 45 % copies lie flat on the base plane directly below
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles, ticks and colorbar labels in light ink; box and z axis in light grey; no dark-on-dark text
-      Data: identical curve and colorbar colours to the light render; base-plane contours dimmer but visible; brand green reads well
+      Chrome: title, axis names, ticks and colorbar labels in light ink; frame and z axis light grey; no dark-on-dark text
+      Data: curve and colorbar colours identical to the light render (the ramp does not switch to the dark marks stops); base-plane contours dim but visible; brand green reads well
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,15 +67,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Style-guide pygal sizes (title 66, labels 56, ticks/values 44-48);
-          all text readable in both themes
+        comment: Style-guide pygal sizes (title 66, labels 44-48); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The '1.1' z tick label is crossed by the z-axis line (defect line);
-          crossing lifted curves are inherent to the 3D view (C6)
+        passed: true
+        comment: No text collisions; '1.1' sits clear left of the z axis, '-0.29'
+          tight beside the base corner but clear; crossing lifted curves are inherent
+          (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -84,29 +89,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp, no red-green signal, adequate contrast on both
-          surfaces
+        comment: Green-to-blue, no red-green signal, adequate contrast on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: 3200x1800, nothing clipped; colorbar tick labels float detached from
-          the bar and x/y axes carry one tick each (defect line)
+        comment: 3200x1800, nothing clipped; colorbar tick labels float about 160
+          px right of the bar (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X coordinate / Y coordinate / Height z, readable text; abstract function
-          has no units
+        comment: Axis names and colorbar title are readable text; the abstract function
+          carries no unit
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq #009E73 -> #4467A3 per level, correct backgrounds, data
-          colors identical across themes'
+        passed: false
+        comment: 'Correct backgrounds, but the curves use the legacy two-stop #009E73->#4467A3
+          ramp in both themes instead of the theme''s imprint_seq marks stops (defect
+          line)'
     design_excellence:
       score: 10
       max: 20
@@ -116,23 +121,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Hand-built oblique projection with a deliberate weight hierarchy:
-          thick lifted curves over thin 45 % opacity base contours, banded colorbar'
+        comment: 'Deliberate weight hierarchy: thick opaque lifted curves over thin
+          45 % base-plane copies, banded colorbar'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Box drawn as a quiet INK_MUTED frame, no grid, labels placed outward
-          from the box centre
+        comment: Quiet INK_MUTED frame, no grid, axis labels placed outward from the
+          box
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the colormap
+        comment: Data displayed; no focal point chosen beyond the colormap
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -146,24 +151,26 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Regular levels (C2), base-plane projection directly below at same
-          levels (C3), imprint_seq colorbar naming Height z (C4), peaks in view (C5);
-          rotation N/A for pygal
+        comment: Regular levels (C2), base-plane copies directly below at the same
+          levels (C3), colorbar naming Height z (C4), peak in view (C5), axis names
+          on their own edges and right-handed (x left->front, y front->right); rotation
+          N/A for a static pygal PNG
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Marching-squares curves at their data values; full -3..3 grid shown
+        passed: false
+        comment: 'Curves at their data values; ticks only at the extremes: x/y show
+          -3 and 3 without 0, z only the data extremes -0.29 and 1.1 (defect line)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'contour-3d · python · pygal · anyplot.ai'; colorbar titled;
-          no legend needed
+        comment: Title 'contour-3d · python · pygal · anyplot.ai'; colorbar titled
+          'Height z'; no legend needed
     data_quality:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -174,34 +181,35 @@ review:
         comment: Central peak, secondary bumps and dips, lifted and projected contours
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Abstract Gaussian-plus-sine function labelled X coordinate / Y coordinate
-          / Height z (defect line)
+        comment: Abstract Gaussian-plus-sine function labelled 'X coordinate' / 'Y
+          coordinate' / 'Height z' (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 48x48 grid within the spec's 30-50; z range -0.29 to 1.1 read off
-          the z axis matches the function
+        comment: 48x48 grid within 30-50; z range -0.29 to 1.1 read off the z axis
+          matches exp(0)+0.3·sin·cos extremes; levels evenly spaced
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Four helper functions lerp_hex, project, trace, pts (defect line)
+        passed: true
+        comment: Reads top to bottom; lerp_hex, project, trace and pts are math/layout
+          helpers above first use, not deducted
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic function
+        comment: Deterministic function, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -213,8 +221,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Complexity serves the projection pygal lacks; no listed call computes
-          contour polylines outside matplotlib plotting
+        comment: Marching squares serves a projection pygal lacks; no available non-plotting
+          call computes contour polylines
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,33 +238,31 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: pygal.XY with Style tokens; XY used as a free canvas
+        comment: pygal.XY series carry every curve; XY used as a free canvas, invisible
+          series anchor text
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: pygal's css=['inline:...'] injection sets per-series stroke width/opacity,
-          print_labels anchors text
+        comment: css=['inline:...'] injection sets per-series stroke width/opacity;
+          print_labels carries axis text
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-22T01:24:04Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T16:49:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
   - annotations
-  - layer-composition
-  - html-export
+  - manual-ticks
   patterns:
   - data-generation
-  - long-to-wide
-  - matrix-construction
+  - iteration-over-groups
   dataprep:
-  - normalization
+  - interpolation
   styling:
   - custom-colormap
   - alpha-blending
-  - minimal-chrome
