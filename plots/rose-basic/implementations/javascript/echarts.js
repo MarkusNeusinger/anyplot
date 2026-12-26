@@ -1,50 +1,55 @@
 // anyplot.ai
 // rose-basic: Basic Rose Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-16
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2026-12-26
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const MONTH = "Month"; // role: category
-const RAINFALL = "Rainfall (mm)"; // role: value
+const HOUR = "Hour of day"; // role: category
+const CALLS = "Calls"; // role: value
 
-// Data: average monthly rainfall for a humid-subtropical coastal city, Jan at
-// the top running clockwise, with a Jun-Aug wet season.
+// Data: calls to an invented city's emergency number in one month, by hour of the day
+// (about 9,700 in all): quiet before dawn, a morning climb and a long plateau until 18.
 const data = [
-  { [MONTH]: "Jan", [RAINFALL]: 62 },
-  { [MONTH]: "Feb", [RAINFALL]: 58 },
-  { [MONTH]: "Mar", [RAINFALL]: 71 },
-  { [MONTH]: "Apr", [RAINFALL]: 85 },
-  { [MONTH]: "May", [RAINFALL]: 98 },
-  { [MONTH]: "Jun", [RAINFALL]: 112 },
-  { [MONTH]: "Jul", [RAINFALL]: 125 },
-  { [MONTH]: "Aug", [RAINFALL]: 118 },
-  { [MONTH]: "Sep", [RAINFALL]: 95 },
-  { [MONTH]: "Oct", [RAINFALL]: 82 },
-  { [MONTH]: "Nov", [RAINFALL]: 70 },
-  { [MONTH]: "Dec", [RAINFALL]: 65 },
+  { [HOUR]: 0, [CALLS]: 270 },
+  { [HOUR]: 1, [CALLS]: 210 },
+  { [HOUR]: 2, [CALLS]: 170 },
+  { [HOUR]: 3, [CALLS]: 145 },
+  { [HOUR]: 4, [CALLS]: 130 },
+  { [HOUR]: 5, [CALLS]: 150 },
+  { [HOUR]: 6, [CALLS]: 240 },
+  { [HOUR]: 7, [CALLS]: 370 },
+  { [HOUR]: 8, [CALLS]: 470 },
+  { [HOUR]: 9, [CALLS]: 510 },
+  { [HOUR]: 10, [CALLS]: 530 },
+  { [HOUR]: 11, [CALLS]: 540 },
+  { [HOUR]: 12, [CALLS]: 560 },
+  { [HOUR]: 13, [CALLS]: 550 },
+  { [HOUR]: 14, [CALLS]: 565 },
+  { [HOUR]: 15, [CALLS]: 575 },
+  { [HOUR]: 16, [CALLS]: 580 },
+  { [HOUR]: 17, [CALLS]: 590 },
+  { [HOUR]: 18, [CALLS]: 570 },
+  { [HOUR]: 19, [CALLS]: 490 },
+  { [HOUR]: 20, [CALLS]: 430 },
+  { [HOUR]: 21, [CALLS]: 380 },
+  { [HOUR]: 22, [CALLS]: 340 },
+  { [HOUR]: 23, [CALLS]: 320 },
 ];
 
 // Plot: reads only data and the constants above
-const values = data.map((d) => d[RAINFALL]).filter((v) => v != null);
-const lo = Math.min(...values);
-const hi = Math.max(...values);
-// Radial scale: gridlines every 30 mm, up to the first multiple of 30 at or above the maximum
-const radialMax = Math.ceil(hi / 30) * 30;
-
-// Imprint sequential ramp (marks stops), sampled at 256 even steps for visualMap
-const rampAt = (stops, v) => {
-  if (!Number.isFinite(v)) return "transparent";
-  const x = Math.min(1, Math.max(0, v));
-  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
-  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
-  const f = (x - p0) / (p1 - p0);
-  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
-  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
-};
-const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, k / 255));
+const n = data.length;
+const values = data.map((d) => d[CALLS]);
+const hi = Math.max(...values.filter((v) => v != null));
+// Rings every 200 calls, up to the first multiple at or above the maximum
+const step = 200;
+const radialMax = Math.ceil(hi / step) * step;
+const rings = Array.from({ length: radialMax / step }, (_, k) => (k + 1) * step);
+// Ring numbers sit on the boundary between the wedges of hours 4 and 5, where the wedges are low
+const labelAt = 4.5;
+const pad = (h) => String(h % 24).padStart(2, "0");
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -55,61 +60,42 @@ chart.setOption({
   backgroundColor: "transparent",
   title: {
     text: title,
-    subtext: "Average monthly rainfall (mm) · humid-subtropical coastal city",
+    subtext: "Calls to a city's emergency number in one month, by hour of the day",
     left: "center",
     top: 24,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
     subtextStyle: { color: t.inkSoft, fontSize: 14, fontWeight: 400 },
   },
   tooltip: {
-    formatter: (p) => `${p.name}: ${p.value} mm`,
+    trigger: "item",
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 14 },
+    formatter: (p) => (p.seriesType === "bar" ? `${pad(data[p.dataIndex][HOUR])}:00 to ${pad(data[p.dataIndex][HOUR] + 1)}:00 · ${p.value} calls` : ""),
   },
   polar: {
-    center: ["50%", "52%"],
-    radius: ["0%", "72%"],
+    center: ["50%", "53%"],
+    radius: ["0%", "80%"],
   },
   angleAxis: {
     type: "category",
-    data: data.map((d) => d[MONTH]),
-    startAngle: 90,
+    data: data.map((d) => String(d[HOUR])),
+    startAngle: 90 + 180 / n,
     clockwise: true,
     axisLine: { show: false },
     axisTick: { show: false },
-    axisLabel: { color: t.inkSoft, fontSize: 16 },
+    axisLabel: { color: t.inkSoft, fontSize: 16, interval: 0, margin: 40 },
     splitLine: { show: false },
   },
   radiusAxis: {
     type: "value",
     min: 0,
     max: radialMax,
-    interval: 30,
-    z: 10,
+    interval: step,
     axisLine: { show: false },
     axisTick: { show: false },
-    axisLabel: {
-      color: t.inkSoft,
-      fontSize: 12,
-      formatter: "{value} mm",
-      backgroundColor: t.pageBg,
-      padding: [2, 4],
-      borderRadius: 2,
-    },
+    axisLabel: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
-  },
-  visualMap: {
-    type: "continuous",
-    min: lo,
-    max: hi,
-    dimension: 0,
-    seriesIndex: 0,
-    orient: "horizontal",
-    left: "center",
-    bottom: 30,
-    itemWidth: 16,
-    itemHeight: 220,
-    text: [`${hi} mm`, `${lo} mm`],
-    textStyle: { color: t.inkSoft, fontSize: 13 },
-    inRange: { color: ramp },
   },
   series: [
     {
@@ -117,13 +103,32 @@ chart.setOption({
       coordinateSystem: "polar",
       z: 2,
       data: values,
-      barCategoryGap: "8%",
+      barCategoryGap: "6%",
       itemStyle: {
+        color: t.palette[0],
         borderColor: t.pageBg,
         borderWidth: 2,
-        borderRadius: 4,
+        borderRadius: 3,
       },
       emphasis: { itemStyle: { borderColor: t.ink, borderWidth: 2 } },
+    },
+    {
+      type: "scatter",
+      coordinateSystem: "polar",
+      z: 10,
+      silent: true,
+      symbolSize: 0,
+      data: rings.map((r) => [r, labelAt]),
+      label: {
+        show: true,
+        position: "inside",
+        formatter: (p) => String(p.value[0]),
+        color: t.inkSoft,
+        fontSize: 16,
+        backgroundColor: t.pageBg,
+        padding: [2, 5],
+        borderRadius: 3,
+      },
     },
   ],
 });
