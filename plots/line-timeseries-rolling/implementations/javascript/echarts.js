@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-timeseries-rolling: Time Series with Rolling Average Overlay
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -36,6 +36,8 @@ const data = temps.map((temp, i) => ({
 
 // Plot: reads only data and the constants above
 const points = (column) => data.filter((d) => d[DATE] != null).map((d) => [new Date(d[DATE]).getTime(), d[column]]);
+const rawOpacity = window.ANYPLOT_THEME === "dark" ? 0.75 : 0.35;
+const UNIT = "°C";
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -57,7 +59,17 @@ chart.setOption({
     itemWidth: 24,
     itemHeight: 3,
   },
-  tooltip: { trigger: "axis" },
+  tooltip: {
+    trigger: "axis",
+    formatter: (items) => {
+      const when = new Date(items[0].value[0]).toISOString().slice(0, 16).replace("T", " ");
+      const rows = items.map((it) => {
+        const v = it.value[1];
+        return `${it.marker} ${it.seriesName}: <b>${v == null ? "–" : `${v.toFixed(1)} ${UNIT}`}</b>`;
+      });
+      return [`${when} UTC`, ...rows].join("<br/>");
+    },
+  },
   dataZoom: [
     { type: "inside", xAxisIndex: 0 },
     {
@@ -102,8 +114,8 @@ chart.setOption({
       type: "line",
       data: points(VALUE),
       showSymbol: false,
-      itemStyle: { color: t.palette[0], opacity: 0.35 },
-      lineStyle: { width: 1.5, color: t.palette[0], opacity: 0.35 },
+      itemStyle: { color: t.palette[0], opacity: rawOpacity },
+      lineStyle: { width: 1.5, color: t.palette[0], opacity: rawOpacity },
       z: 1,
     },
     {
