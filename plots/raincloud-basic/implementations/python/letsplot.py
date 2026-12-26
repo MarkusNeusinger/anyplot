@@ -1,7 +1,7 @@
 """ anyplot.ai
 raincloud-basic: Basic Raincloud Plot
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-26
+Quality: 86/100 | Updated: 2026-12-26
 """
 
 import os
@@ -50,13 +50,13 @@ REACTION_TIME = "Reaction Time (ms)"  # role: value
 
 # Data: reaction times (ms) for three experimental conditions
 np.random.seed(42)
-control = np.random.normal(450, 60, 80)
-treatment_a = np.random.normal(380, 50, 80)
-treatment_b = np.concatenate([np.random.normal(300, 30, 50), np.random.normal(540, 35, 30)])
+incongruent = np.random.normal(450, 60, 80)
+congruent = np.random.normal(380, 50, 80)
+dual_task = np.concatenate([np.random.normal(300, 30, 50), np.random.normal(540, 35, 30)])
 df = pd.DataFrame(
     {
-        CONDITION: ["Control"] * len(control) + ["Treatment A"] * len(treatment_a) + ["Treatment B"] * len(treatment_b),
-        REACTION_TIME: np.concatenate([control, treatment_a, treatment_b]),
+        CONDITION: ["Incongruent"] * len(incongruent) + ["Congruent"] * len(congruent) + ["Dual task"] * len(dual_task),
+        REACTION_TIME: np.concatenate([incongruent, congruent, dual_task]),
     }
 )
 
