@@ -21,10 +21,11 @@ A pulmonary function test visualization that plots airflow rate (L/s) against lu
 - `flow_predicted_inspiratory` (float) - Predicted normal inspiratory flow values
 - Size: ~100-200 points per limb for smooth curves
 - Example: Spirometry test data with measured and predicted normal flow-volume curves
+- In synthetic data, FEV1 follows from the expiratory limb: the time passed is the sum of each volume step divided by its flow, and FEV1 is the volume reached after one second, so a low FEV1/FVC goes with a scooped limb
 
 ## Notes
 
-- The expiratory limb (upper portion) should show a sharp rise to PEF followed by a decline that is roughly linear in a normal loop and scooped (bowed toward the volume axis) in obstruction
+- The expiratory limb (upper portion) should show a sharp rise to PEF, usually reached within the first fifth of the exhaled volume, followed by a decline that is roughly linear in a normal loop and scooped (bowed toward the volume axis) in obstruction
 - The inspiratory limb (lower portion) should appear as a more symmetric, U-shaped curve below the zero flow line
 - Mark Peak Expiratory Flow (PEF) with a labeled point or annotation
 - Annotate key clinical values: FEV1, FVC, and PEF with their numeric values (use a text box or legend)
