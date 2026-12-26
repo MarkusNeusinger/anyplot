@@ -13,7 +13,7 @@ A SHAP (SHapley Additive exPlanations) summary plot displaying the distribution 
 ## Data
 
 - `shap_values` (numeric) - the SHAP value of one sample for one feature; one row per sample and feature
-- `feature_values` (numeric) - the original value of that feature in that sample, for coloring
+- `feature_values` (numeric) - the original value of that feature in that sample, in its own unit and possible range (no negative ages, only 0 and 1 for a yes/no feature), for coloring within its feature
 - `feature_names` (categorical) - the feature the row belongs to, for the y-axis labels
 - Size: 100-1000 samples recommended for clear distributions
 - Example: SHAP values from shap.TreeExplainer on XGBoost/LightGBM model
@@ -25,6 +25,8 @@ A SHAP (SHapley Additive exPlanations) summary plot displaying the distribution 
 - Add vertical line at x=0 to clearly separate positive and negative impacts
 - Consider jittering points vertically to reduce overlap
 - For many features, show only top 10-20 most important
+- In invented data, let each SHAP value depend on its feature's value, so that the colors show the direction of the effect
+- Where a page shows hover text, let it name the feature, its SHAP value, and the original feature value in its own unit, not a scaled number
 
 ## What a good version looks like
 
