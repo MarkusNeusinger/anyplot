@@ -33,7 +33,7 @@ const PATTERNS = [
   [1,1,4,1,1,3], [1,1,4,3,1,1], [4,1,1,1,1,3], [4,1,1,3,1,1], [1,1,3,1,4,1],
   [1,1,4,1,3,1], [3,1,1,1,4,1], [4,1,1,1,3,1],
 ];
-const START_B = [2, 1, 1, 4, 1, 2];
+const START_B = [2, 1, 1, 2, 1, 4];
 const START_B_VALUE = 104;
 const STOP = [2, 3, 3, 1, 1, 1, 2];
 const QUIET_MODULES = 10; // >=10x per the Code 128 spec's minimum quiet-zone width
