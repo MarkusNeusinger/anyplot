@@ -21,7 +21,7 @@ A 5x5 grid heatmap plotting risk likelihood against consequence severity, used t
 
 ## Notes
 
-- Color the background cells by risk level: green for Low, yellow for Medium, orange for High, red for Critical. Shades inside a level may follow the risk score (likelihood x impact), as long as every cell is still recognized as its own level
+- Color the background cells by risk level: green for Low, yellow for Medium, orange for High, red for Critical. Shades inside a level may follow the risk score (likelihood x impact), as long as each cell's color still shows which level it belongs to
 - Axis labels should use descriptive terms: Likelihood axis (Rare, Unlikely, Possible, Likely, Almost Certain), Impact axis (Negligible, Minor, Moderate, Major, Catastrophic)
 - Risk items should be plotted as labeled markers with slight jitter to avoid overlapping when multiple risks share the same cell
 - Include zone labels or a legend indicating risk levels: Low (1-4), Medium (5-9), High (10-16), Critical (20-25)
@@ -30,7 +30,7 @@ A 5x5 grid heatmap plotting risk likelihood against consequence severity, used t
 ## What a good version looks like
 
 - A good version shows: the 5x5 grid of likelihood against impact with every cell delineated by grid lines, as the Notes ask, and both axes labeled with the descriptive terms the Notes list, in order from the lowest rating to the highest.
-- A good version shows: cell backgrounds in green, yellow, orange and red that follow the risk score, the product of likelihood and impact, as the Notes ask, so the lowest-score corner is green, the opposite corner red, and the step from one risk level to the next is seen in the colors.
+- A good version shows: cell backgrounds colored by risk level, as the Notes ask, green for Low, yellow for Medium, orange for High, red for Critical, flat or shaded by score inside a level, so the lowest-score corner is green, the opposite corner red, and the step from one risk level to the next is seen in the colors.
 - A good version shows: zone labels or a legend naming the risk levels (Low, Medium, High, Critical), as the Notes ask, agreeing with the cell colors.
 - A good version shows: each risk item as a labeled marker inside the cell of its likelihood and impact, readable against the cell color in both themes; markers that share a cell are jittered slightly, as the Notes ask, and never leave that cell.
 - A good version shows: marker color or shape, if it encodes the optional category, explained by legend entries of its own.

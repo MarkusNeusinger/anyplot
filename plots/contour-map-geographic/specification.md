@@ -21,9 +21,9 @@ A contour map overlays isolines (lines of equal value) onto a geographic basemap
 
 ## Notes
 
-- Overlay smooth contour lines on a geographic basemap (coastlines, borders, or terrain) with the real outlines at their real coordinates; they may be simplified, never invented, and a named place lies on the right side of them
-- A field that exists only at sea, such as water temperature, stops at the coast, and land elevation doesn't continue into the sea
-- The map isn't stretched sideways: a degree of longitude is drawn no longer than a degree of latitude, as in the usual map projections
+- Overlay smooth contour lines on a geographic basemap (coastlines, borders, or terrain) with the real outlines at their real coordinates; they may be simplified, never invented, so that no inland city lies in the sea and no place across the wrong border
+- A field that exists only at sea, such as water temperature, stops at the coast, and contours of land elevation stop there too, unless the data also hold the depth of the sea
+- The map isn't stretched sideways: in the middle of the map, a degree of longitude is drawn no longer than a degree of latitude, as in the usual map projections
 - Label contour lines with values at appropriate intervals
 - Support both line-only contours and optional filled contours between levels
 - Use a sequential colormap (elevation, for example), or a diverging one where the field has a meaningful midpoint (temperature around 0 °C, or an anomaly around zero)

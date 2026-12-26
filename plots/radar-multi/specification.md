@@ -9,7 +9,7 @@ A multi-series radar chart overlays multiple data polygons on shared axes radiat
 - Product feature comparison showing how competing products score across attributes like quality, durability, and support
 - Comparing the sensory profile of several foods or drinks, with the mean intensity a tasting panel gave each attribute
 - Comparing neighborhoods, schools or parks across the criteria of one survey
-- Business competitor analysis across key performance indicators such as customer satisfaction, delivery time and innovation, rated on one scale
+- Business competitor analysis across key performance indicators such as customer satisfaction, delivery speed and innovation, rated on one scale
 
 ## Data
 
@@ -25,7 +25,7 @@ A multi-series radar chart overlays multiple data polygons on shared axes radiat
 - Include a legend identifying each series by color
 - Add gridlines at regular intervals (e.g., 20, 40, 60, 80, 100) for value reference, each value on or right beside its own ring, so that nobody reads it as the value of the next one
 - Label each axis clearly at the outer edge
-- In example data that rates products or places, a high value is good on every axis, and the names say so: "Value for money" rather than "Price"
+- In example data that rates products, places, teams or companies, a high value is good on every axis, and the names say so: "Value for money" rather than "Price"
 - Close each polygon by connecting the last point back to the first
 
 ## What a good version looks like
@@ -34,5 +34,5 @@ A multi-series radar chart overlays multiple data polygons on shared axes radiat
 - A good version shows: one polygon per series, its vertices on the spokes at that series' values, closed by joining the last point back to the first, as the Notes ask, and never smoothed past its vertices.
 - A good version shows: every outline readable all the way around where polygons overlap, as the Notes ask. Fills are optional; where they are drawn, they are light enough that the outlines, the gridlines and their values can be made out through them.
 - A good version shows: a distinct, contrasting color per series, distinguishable in both themes, and a legend naming each series by its color, as the Notes ask.
-- A good version shows: gridlines at regular value intervals, as the Notes ask, drawn as rings or polygons lighter than the data, with every printed value nearer to its own ring than to any other, and no ring beyond the end of the scale.
+- A good version shows: gridlines at regular value intervals, as the Notes ask, drawn as rings or polygons lighter than the data, with their values printed, each nearer to its own ring than to any other, and no further ring beyond the last value of the scale.
 - Expected, not a defect: overlapping polygons and crossing outlines, vertices that nearly coincide where series score alike, a polygon lying wholly inside another, and shapes and enclosed areas that depend on the order of the axes.

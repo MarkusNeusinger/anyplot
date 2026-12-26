@@ -27,13 +27,13 @@ A PCA biplot simultaneously displays both observation scores (as points) and var
 - Scale loadings appropriately so arrows are visible alongside score points (often requires separate scaling)
 - Include axis labels showing component name and variance explained percentage (e.g., "PC1 (45.2%)")
 - One unit of PC1 is as long on the canvas as one unit of PC2, so that arrow lengths and the angles between arrows can be read
-- Consider adding a unit circle as reference for loading magnitudes when using correlation biplot scaling, where each arrow ends at the correlations of its variable with the two components; around other loadings the circle misleads
+- Consider adding a unit circle as reference for loading magnitudes when using correlation biplot scaling, where each arrow shows its variable's correlations with the two components; a factor that enlarges the arrows enlarges the circle too, and around other loadings the circle misleads
 
 ## What a good version looks like
 
 - A good version shows: observation scores as points at their PC1 and PC2 coordinates, as the Notes ask, never jittered or displaced, and, where they are colored by group as the Notes allow, a legend naming the groups.
 - A good version shows: one arrow per original variable starting at the origin, as the Notes ask, its direction and relative length following that variable's loadings on the two components, on axes with the same length per unit.
 - A good version shows: each arrow labeled with its variable name, as the Notes ask, the name set along or at the tip of its own arrow so it is attributable to that arrow even where arrows point the same way.
-- A good version shows: loadings scaled so the arrows are visible alongside the score points, as the Notes ask, by one common factor for all arrows, neither shrunk to a knot at the origin nor running out of the plot; the unit circle, if drawn, is round, centered on the origin and set around correlation arrows.
+- A good version shows: loadings scaled so the arrows are visible alongside the score points, as the Notes ask, by one common factor for all arrows, neither shrunk to a knot at the origin nor running out of the plot; the unit circle, if drawn, is round, centered on the origin and as the Notes describe it.
 - A good version shows: axis labels naming each component with its percentage of variance explained, as the Notes ask.
 - Expected, not a defect: arrows of very different lengths, arrows bunched together for correlated variables or opposed for negatively correlated ones, arrows and scores on different scales, groups that overlap, and points spread wider along the first component than the second.

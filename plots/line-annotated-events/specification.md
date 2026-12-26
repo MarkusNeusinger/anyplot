@@ -32,7 +32,7 @@ A line plot with annotations at key points marking important events or milestone
 
 - A good version shows: one data line joining the values in time order, with every event marked by a vertical line at its own event date, as the Notes ask.
 - A good version shows: event markers visually distinct from the data line, in a different color or a dashed style, visible in both themes without overpowering the line they annotate.
-- A good version shows: a text label for every event, placed beside its marker so it is unambiguous which line it names, readable in both themes, and not covering the data line, another label or another event's marker.
+- A good version shows: a text label for every event, placed beside its marker so it is unambiguous which line it names, readable in both themes, and not covering the data line or another label; where a label has to cross a neighboring event's line, that line doesn't run through its letters.
 - A good version shows: labels in a dense cluster of events kept apart, for example by the rotation or alternating heights the Notes suggest, rather than dropped or stacked on one another.
 - A good version shows: a subtle legend or key for the event types, where more than one type is drawn.
 - Expected, not a defect: unevenly spaced events, including several close together, labels at differing heights, and an event that coincides with no visible change in the series.
