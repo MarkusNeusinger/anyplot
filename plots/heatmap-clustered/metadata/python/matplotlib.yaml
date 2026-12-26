@@ -12,34 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 84
 review:
   strengths:
   - 'Clustermap layout built with a 2x2 gridspec: column and row dendrograms line
-    up leaf for leaf with the 12 sample columns and 15 gene rows, the row axis inverted
-    so it reads top-down like the imshow rows'
-  - Ward/Euclidean linkage from scipy reorders rows and columns, revealing a clear
-    tumour vs normal split and separate cell-cycle, metabolism and immune gene blocks
-  - Imprint diverging fields ramp centred on zero with symmetric limits, and a colorbar
-    spanning exactly the heatmap height
+    up leaf for leaf with the 12 sample columns and 15 gene rows'
+  - Ward/Euclidean linkage from scipy reorders rows and columns, revealing a tumour
+    vs normal split and separate gene blocks
+  - Imprint diverging fields ramp centred on zero with symmetric limits and a color
+    bar spanning exactly the matrix height
   - Page-colored cell gaps via a minor-tick grid and gene labels on the right with
-    yaxis.tick_right(); all chrome threaded through INK/INK_SOFT/PAGE_BG so both themes
-    read cleanly
+    yaxis.tick_right(); all chrome threaded through theme tokens
   weaknesses:
-  - 'Suggestion: the lowest merges in the immune-gene branch of the row dendrogram
-    crowd into a few pixels; a slightly wider row-dendrogram column (width_ratios)
-    would spread their heights.'
+  - 'SC-02 (both): high expression is drawn in blue and low in red, while the Notes
+    ask that the high end of a diverging map takes the color the field expects, red
+    for high gene expression → reverse the ramp so +2.8 is #AE3030 and -2.8 is #4467A3.
+    Likely cause: imprint_div built as [''#AE3030'', PAGE_BG, ''#4467A3''] (line 23).'
+  - 'DQ-03 (both): the color bar says z-score, but the rows are never standardized:
+    cell-cycle rows spread about 1.8, metabolism rows about 0.8, so the metabolism
+    block is visibly paler → z-score each gene row in the code and title the bar ''Expression
+    (z-score per gene)''. Likely cause: values built from randn*0.5 plus block offsets
+    (lines 50-58) without per-row standardization.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the square 2400x2400 canvas.
-      Chrome: centred title "heatmap-clustered · python · matplotlib · anyplot.ai" in dark ink at about 72 % of the width; 15 gene labels (IL6 ... ENO1) on the right and 12 rotated sample labels (N1_B ... T1_B) below in dark grey; colorbar right with ticks -2..2 and label "Expression (z-score)". All readable.
-      Data: 15x12 heatmap in the Imprint diverging fields ramp (matte red -> cream -> blue) with cream gaps between cells; column dendrogram on top and row dendrogram on the left in thin dark-grey lines, leaves aligned with columns/rows. Normal (N) and tumour (T) samples split; cell-cycle genes form a strong red/blue block, metabolism and immune genes their own blocks. Continuous data, no categorical series.
+      Chrome: centred title "heatmap-clustered · python · matplotlib · anyplot.ai" in dark ink; 15 gene labels on the right, 12 rotated sample labels below; color bar right with ticks -2..2 and title "Expression (z-score)". All readable.
+      Data: 15x12 matrix on the Imprint diverging fields ramp (matte red low -> page -> blue high) with page-colored gaps; column and row dendrograms in thin dark-grey lines, leaves aligned. Normal and tumour samples split; cell-cycle genes form a strong red/blue block, metabolism genes a paler one, immune genes their own block.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and colorbar label in light ink, tick labels in light grey #B8B7B0; no dark-on-dark text.
-      Data: same red and blue poles with the ramp midpoint flipped to the dark page (fields stops); near-zero cells recede into the page by design; cell gaps in the page color; dendrogram lines light grey and clearly visible.
+      Chrome: title and color bar title in light ink, ticks light grey; no dark-on-dark text.
+      Data: same red and blue poles with the midpoint on the dark page; near-zero cells recede into the page; dendrogram lines light grey and visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,15 +55,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, colorbar label 10 pt, ticks 8 pt, all set explicitly;
-          every label readable in both themes
+        comment: Title 12 pt, color bar label 10 pt, ticks 8 pt, set explicitly; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rotated sample labels clear each other and the
-          gene labels
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -72,30 +75,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging ramp is CVD-safe; no red-green signal
+        comment: Red-blue diverging ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas used well; dendrograms take a smaller share
-          than the matrix; nothing overflows
+        comment: Square canvas used well; dendrograms smaller than the matrix; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar titled 'Expression (z-score)'; categorical tick labels are
-          self-describing gene and sample names
+        comment: Color bar titled 'Expression (z-score)'; gene and sample names self-describing
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields ramp (#AE3030 - page color - #4467A3) centred
-          at 0; backgrounds #FAF8F1 / #1A1A17 correct'
+        comment: 'imprint_div fields ramp (#AE3030 - page - #4467A3), backgrounds
+          correct in both themes'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -104,24 +106,22 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: clustermap composition with gene labels on the
-          right, colorbar matched to the heatmap height, restrained INK_SOFT dendrogram
-          strokes'
+          right and color bar matched to the matrix height'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: page-colored cell gaps from a minor-tick grid,
-          tight 0.01 gridspec spacing aligning dendrogram leaves to cells'
+        comment: 'Beyond baseline: page-colored cell gaps via a minor-tick grid'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no focal point chosen beyond what the clustering
-          shows
+        comment: Data displayed; blocks come from the required clustering, no focal
+          point chosen beyond it
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -129,29 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Clustered heatmap with dendrograms on rows and columns
+        comment: Clustered heatmap with row and column dendrograms
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Both dendrograms, reordering, diverging map centred on zero, colorbar;
-          row_group not in the data so no strip needed
+        passed: false
+        comment: Both dendrograms, reordering, diverging map centred on zero, color
+          bar; but high expression is drawn blue, against the Notes' red for high
+          gene expression (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every label at its reordered row/column; dendrogram leaves aligned
-          with cells; symmetric vmin/vmax
+        comment: Labels at their reordered rows/columns, symmetric limits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; colorbar serves as the legend
+        comment: Mandated title; color bar serves as the key
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -159,21 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clusters at several levels (tumour vs normal, three gene groups)
-          plus mixed immune rows
+        comment: Tumour/normal split and three gene blocks, mixed immune rows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real gene symbols with tumour/normal samples; neutral content
+        comment: Real gene symbols with tumour/normal samples; neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: z-scores within about +-2.8, plausible for standardized expression;
-          spec has no Check values
+        passed: false
+        comment: 'Labelled z-score, but rows are never standardized: cell-cycle rows
+          spread about 1.8, metabolism rows about 0.8 (lines 50-58), so the metabolism
+          block is paler (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -183,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script Imports -> Data -> Plot -> Save, no functions
+        comment: Flat script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,13 +201,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy linkage/dendrogram used directly; no hand-rolled clustering
+        comment: scipy linkage/dendrogram used directly
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with current API
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
       score: 6
       max: 10
@@ -217,19 +217,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Gridspec layout, imshow, fig.colorbar with a dedicated cax, scipy
-          dendrogram drawn into matplotlib axes
+        comment: Gridspec, imshow, fig.colorbar with a dedicated cax, scipy dendrogram
+          drawn into matplotlib axes
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Minor-tick grid for cell gaps and yaxis.tick_right() for clustermap
-          labels
+        comment: Minor-tick grid for cell gaps and yaxis.tick_right()
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
   rendered_at: '2026-12-19T06:16:55Z'
+  last_kept:
+    pr: 24226
+    code: regression
+    note: '#24226 was kept because the review found it worse than the live version
+      here: The color bar lost its title: the predecessor named the quantity (''Expression
+      (z-score)''), the new title ''Birds counted (log scale)'' falls entirely off
+      the right canvas edge (color bar at the right ed. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies:
   - scipy
