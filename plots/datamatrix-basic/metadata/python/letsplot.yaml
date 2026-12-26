@@ -2,43 +2,38 @@ library: letsplot
 language: python
 specification_id: datamatrix-basic
 created: '2026-01-16T06:52:05Z'
-updated: '2026-11-26T02:46:53Z'
+updated: '2026-12-26T13:59:58Z'
 generated_by: claude-sonnet
-workflow_run: 45744144523
+workflow_run: 51957179552
 issue: 3811
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - Square canvas painted edge to edge in the page color through gggrid, with the
-    symbol framed by a one-module white quiet zone
-  - theme_void + coord_fixed keeps modules square and removes all non-symbol chrome,
+  - 'Real ISO/IEC 16022 ECC 200 encoding computed in the file: ASCII codewords, pads,
+    Reed-Solomon over GF(256) and the Annex F diagonal placement, so a reader returns
+    MED-SN:A7B2C9D1'
+  - 'Correct symbol structure: unbroken finder L meeting in the lower left, clock
+    pattern in phase with a white upper right corner, one-module white quiet zone'
+  - theme_void + coord_fixed keep the modules square and remove all non-symbol chrome,
     as the spec permits
   - layer_tooltips() exposes each module's structural region and the encoded content
     in the HTML output
-  - Deterministic data region seeded from the content with numpy's Generator API
+  - gggrid paints the whole square canvas in the page color, with theme-adaptive title
+    and subtitle tokens
   weaknesses:
-  - 'SC-02 (both): the clock pattern is out of phase: the top row ends with two black
-    modules (columns 12 and 13) and the bottom-right corner of the finder row is white,
-    so the bottom finder edge stops one module short → the right column alternates
-    white at the top and black at the bottom, joining the solid bottom row. Likely
-    cause: matrix[:, -1] = clock, indexed from the top row, overwrites the corners;
-    index the right column from the bottom (clock[::-1]).'
-  - 'DQ-03 (both): a 14x14 ECC 200 symbol holds 8 data codewords, but ''MED-SN:A7B2C9D1''
-    needs about 15 → an 18x18 symbol (+4 modules per side) or content of at most about
-    6 characters. Likely cause: SIZE = 14 fixed independently of CONTENT.'
-  - 'Suggestion: encode the content for real with pylibdmtx, which the spec recommends,
-    so the module pattern follows the symbology.'
+  - 'Suggestion: derive SIZE, N_DATA and N_ECC from the content length with the ECC
+    200 symbol-size table, so another CONTENT picks its symbol size automatically.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 2400x2400 canvas
-      Chrome: bold title 'datamatrix-basic · python · letsplot · anyplot.ai' in dark ink, subtitle 'Encoded: MED-SN:A7B2C9D1 · 14×14 ECC 200 · ISO/IEC 16022' in soft ink; no axes; all readable
-      Data: 14x14 black-on-white Data Matrix on a white tile with a one-module quiet zone; solid left finder column; bottom finder row stops one module short (bottom-right white); top row alternates but ends with two blacks; random-looking data region
+      Chrome: bold title 'datamatrix-basic · python · letsplot · anyplot.ai' in dark ink, subtitle 'Encoded: MED-SN:A7B2C9D1 · 18×18 ECC 200 · ISO/IEC 16022' in soft ink; no axes; all readable
+      Data: 18x18 black-on-white Data Matrix on a white tile with a one-module quiet zone; solid left finder column and solid bottom finder row meeting in the lower left and running into the lower right corner; top row alternates from black at the left to white at the upper right, right column alternates from black at the bottom to white at the top; noise-like data region
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -56,21 +51,20 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt bold and subtitle 12 pt (scale 4), readable in both themes
+        comment: Title 16 pt bold and subtitle 12 pt (scale 4) in INK / INK_SOFT,
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with anything; title and subtitle sit clear above
-          the quiet zone
+        comment: Title and subtitle sit clear above the quiet zone; nothing collides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 14x14 modules, each about 125 px, crisp and clearly visible in both
-          themes
+        comment: 18x18 modules, crisp, clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,22 +76,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas painted edge to edge in the page color via
-          gggrid; symbol fills it with balanced margins
+        comment: Square 2400x2400 canvas painted in the page color via gggrid; symbol
+          fills it with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for data axes (theme_void, permitted by the spec); mandated title
-          plus a descriptive subtitle
+        comment: N/A for data axes (theme_void, permitted by C6); mandated title plus
+          a descriptive subtitle
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Page #FAF8F1 / #1A1A17 across the whole canvas; black-on-white symbol
-          as the spec requires; theme-adaptive text tokens'
+        comment: 'Page #FAF8F1 / #1A1A17; black-on-white symbol as the spec requires;
+          theme-adaptive text tokens'
     design_excellence:
       score: 8
       max: 20
@@ -113,17 +107,17 @@ review:
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: No chrome besides title and subtitle, as the spec permits; nothing
           refined beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: The symbol is shown; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,15 +125,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct single Data Matrix symbol, no tinted regions or extra layers
+        comment: A single Data Matrix symbol, no tinted regions or extra layers (C5)
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Finder L, quiet zone and black-on-white present, but the clock phase
-          is wrong: the top row ends with two black modules and the bottom-right corner
-          of the finder row is white (C1, C2; defect line)'
+        passed: true
+        comment: 'All Notes bullets and C1–C5 met: unbroken finder L meeting in the
+          lower left, clock alternating from the black finder corners with a white
+          upper right corner, quiet zone, black on white'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -154,7 +148,7 @@ review:
         comment: Title exactly 'datamatrix-basic · python · letsplot · anyplot.ai';
           legend N/A (hidden, permitted by C6)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -162,7 +156,10 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Finder, clock, data region and quiet zone all present
+        comment: 'Finder, clock, data region and quiet zone all present; the data
+          region is the real ECC 200 encoding: recomputed codewords 78 70 69 46 84
+          79 59 66 56 67 51 68 58 69 50, pads 129 133 28, ECC 32 140 214 47 106 0
+          50 185 20 57 91 116 65 62, row 2 101101101001011101'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,12 +168,12 @@ review:
         comment: Medical device serial number, a use case the spec names; neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked capacity: 14x14 ECC 200 holds 8 data codewords, but the
-          15-character content ''MED-SN:A7B2C9D1'' needs about 15 (an 18x18 symbol)
-          (defect line)'
+        passed: true
+        comment: 'Checked capacity: 18x18 ECC 200 holds 18 data + 14 ECC codewords,
+          the 15-character ASCII content plus 3 pads fits exactly; Reed-Solomon over
+          GF(256)/0x12D with roots 2^1..2^14 recomputed and matching'
     code_quality:
       score: 10
       max: 10
@@ -186,13 +183,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script; put/utah/corner are short helpers in the Data block
+          above their first use, computing the module placement (no drawing)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded from the content, deterministic
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -204,8 +202,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.pad and rng.integers fill the matrix in single calls; appropriate
-          complexity
+        comment: No installed package encodes Data Matrix (pylibdmtx/treepoem are
+          not available), so the written-out Reed-Solomon and Annex F placement are
+          allowed; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,17 +228,17 @@ review:
         score: 2
         max: 5
         passed: true
-        comment: layer_tooltips() exposes the structural region and encoded content
-          on hover in the HTML output
+        comment: layer_tooltips() exposes each module's structural region and the
+          encoded content on hover in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-e1c896f739.lib-b1ddd71c61
-  rendered_at: '2026-11-26T02:43:38Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-26T13:56:01Z'
 impl_tags:
   dependencies: []
   techniques:
-  - html-export
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
