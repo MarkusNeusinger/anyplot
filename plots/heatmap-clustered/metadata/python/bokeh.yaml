@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: heatmap-clustered
 created: '2025-12-26T15:43:08Z'
-updated: '2026-12-19T06:32:00Z'
+updated: '2026-12-26T06:11:45Z'
 generated_by: claude-sonnet
-workflow_run: 50454021523
+workflow_run: 51906613723
 issue: 2021
 language_version: 3.14.11
 library_version: 3.10.2
@@ -15,32 +15,34 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 quality_score: 87
 review:
   strengths:
-  - Dendrogram leaves sit exactly on the cell centers because the dendrogram figures
-    share the heatmap's Range1d objects and scipy's 10k+5 coordinates are converted
-  - Ward/Euclidean clustering via scipy.cluster.hierarchy reorders both axes; the
-    tumor/normal split and the gene-family blocks emerge clearly
-  - The Data block is one long table (gene, sample, value) pivoted in the plot, and
-    missing cells stay uncolored via LinearColorMapper nan_color while clustering
-    imputes them
-  - The imprint_div fields ramp with symmetric data-derived limits is correct in both
-    themes
-  - HoverTool exposes gene, sample and value per cell in the HTML output
+  - 'Dendrogram leaves sit exactly on the cell centers: the dendrogram figures share
+    the heatmap''s Range1d objects and scipy''s 10k+5 coordinates are converted'
+  - Ward/Euclidean clustering reorders both axes, and the kind strip shows at a glance
+    that the clusters follow the cheese kinds while the unclassified cheeses fall
+    between them
+  - Values are z-scored per attribute in the data step and the color bar title says
+    so, so the imprint_div fields ramp is centered and equally strong on both sides
+  - Kind strip touches the row tree and the matrix and is explained by a Legend built
+    from LegendItems in the empty corner, at the 34 pt legend reference
+  - HoverTool with an HTML template on the cell renderer shows cheese, kind, attribute
+    and score in the HTML output
   weaknesses:
-  - 'Suggestion: the Gene axis title reads top-to-bottom while the color bar title
-    reads bottom-to-top; one orientation for both would read more calmly.'
-  - 'Suggestion: the row dendrogram''s leaf ends stop about 70 px short of the matrix;
-    closing that gap would tie the tree to its rows more tightly.'
+  - 'Suggestion: nan_color is the page color, which is also the color of zero on the
+    fields ramp; a gray or hatched missing-cell color with a legend entry would keep
+    a missing cell recognizable in data that has gaps.'
+  - 'Suggestion: the color bar ticks print a hyphen (''-3''); a true minus sign would
+    read more cleanly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas
-      Chrome: centered dark-ink title band; gene tick labels on the right with a rotated "Gene" title; 45-degree sample labels with a "Sample" title; color bar "Expression (z-score)" with ticks -3..3; all readable, nothing clipped
-      Data: 20x15 cells in the Imprint diverging fields ramp (#AE3030 -> page midpoint -> #4467A3) with page-colored gaps; soft-ink column dendrogram on top splitting normal vs tumor samples, root-left row dendrogram splitting immune, metabolism/cancer and cell-cycle genes; leaves aligned with the cell centers
+      Chrome: centered dark-ink title; cheese names on the right with a rotated 'Cheese' title; 45-degree attribute labels with an 'Attribute' title; color bar column at the right titled 'Panel score (z-score per attribute)' in four lines above the bar, ticks -3..3; kind legend (italic 'Kind', Fresh, White rind, Washed rind, Hard, No kind) at 34 pt in the top-left corner above the row tree; all readable, nothing clipped
+      Data: 24x12 cells in the Imprint diverging fields ramp (#AE3030 low -> page -> #4467A3 high) with page-colored gaps; kind strip between row tree and matrix in #009E73, #C475FD, #BD8233, #2ABCCD and a muted gray for No kind; soft-ink column dendrogram on top with leaves on the column centers and a root-left row dendrogram whose leaves touch the strip; rows group into Hard, Washed rind, White rind and Fresh blocks with the unclassified cheeses between them
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and axis titles in #F0EFE8, tick labels and dendrogram lines in #B8B7B0; no dark-on-dark text
-      Data: same red and blue poles as light; the ramp midpoint switches to #1A1A17 as the fields ramp prescribes, so near-zero cells are near-page tones; blocks equally readable
+      Chrome: title, axis titles, legend title and color bar title in light ink; tick labels, legend labels and dendrogram lines in #B8B7B0; no dark-on-dark text
+      Data: kind strip colors identical to light (the No kind gray switches to its dark muted token); the diverging ramp uses the dark page as midpoint, so near-zero cells are near-page tones while the red and blue poles stay the same
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,49 +54,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: 34 pt gene ticks, 30 pt rotated sample ticks, 42
-          pt axis titles, 30 pt color bar text; all readable in both themes'
+        comment: 'Explicit sizes: 34 pt cheese names, legend and color bar title,
+          30 pt rotated attributes, 42 pt axis titles, 50 pt title; readable in both
+          themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Rotated sample labels keep gaps; the Gene title sits clear of the
-          gene labels and the color bar title; no collisions
+        comment: Rotated attribute labels keep gaps; the Cheese title clears the names
+          and the color bar; legend clear of the column tree; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells with page-colored gaps, 3 px dendrogram lines and the color
-          bar visible in both themes
+        comment: 24x12 cells with page-colored gaps, 3 px dendrogram lines in soft
+          ink, kind strip and 40 px legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging ramp is CVD-safe; the sign is carried by hue and
-          lightness
+        comment: Red/blue imprint_div ramp is CVD-safe; the kind strip skips the blue
+          and red palette entries so it never reads as a value
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, the matrix dominates, dendrogram bands smaller
-          than the matrix, nothing clipped
+        comment: 'Square 2400x2400 canvas: legend in the corner above the row tree,
+          matrix dominant, color bar column at the right; nothing cut off'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Sample, Gene and Expression (z-score) are reader text with the unit
+        comment: Attribute, Cheese and 'Panel score (z-score per attribute)' are reader
+          text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields ramp (#AE3030 -> page color -> #4467A3) sampled
-          with ramp_color; correct page backgrounds in both renders'
+        comment: 'imprint_div fields ramp (#AE3030 -> page color -> #4467A3) with
+          the theme''s page midpoint; kind strip in Imprint colors starting at #009E73;
+          #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -104,23 +109,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clustermap composition decided for the chart: root-left row dendrogram,
-          gene labels on the right of the matrix, color bar outside the label column,
-          centered title band'
+        comment: 'Clustermap composition decided for the chart: kind legend in the
+          otherwise empty corner, names on the right, color bar title wrapped above
+          the bar in its own column'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Page-colored cell gaps, axis-free dendrogram panels whose leaves
-          line up with the cell centers, no ticks or axis lines on the matrix
+        comment: Page-colored cell gaps that also separate the strip cells, row tree
+          touching the strip with no gap, axis-free dendrogram panels on the cell
+          centers
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Blocks come from the clustering itself; no hierarchy chosen beyond
-          the Notes
+        passed: true
+        comment: Kind strip colors chosen away from the value ramp's blue and red,
+          and the graded-fit data lets the strip show clusters following kinds with
+          the unclassified cheeses between them
     spec_compliance:
       score: 15
       max: 15
@@ -136,23 +143,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Both dendrograms, Ward/Euclidean reordering, diverging map centered
-          on zero, color bar; NaN cells stay uncolored (nan_color) and are row-mean
-          imputed for clustering only; no row_group column given, so no strip is due
-          (C1-C4 met)
+        comment: Both dendrograms (C1), Ward/Euclidean reordering of both axes (C2),
+          color bar titled with the z-score basis (C3), scaled dendrograms (C4), row_group
+          strip with legend (C5); missing cells imputed for clustering only
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: scipy's 10k+5 leaf coordinates are mapped onto the cell centers;
-          every label at its own row/column; color bar ticks at round values -3..3
+        comment: scipy's 10k+5 leaf coordinates mapped onto the cell centers via shared
+          Range1d; every name at its own row/column; color bar ticks -3..3 symmetric
+          around zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; color bar titled Expression (z-score)
+        comment: Mandated title; Kind legend; color bar title names the quantity and
+          the standardization
     data_quality:
       score: 15
       max: 15
@@ -162,21 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Distinct tumor/normal column split and gene-family row clusters with
-          varied merge heights and signed values
+        comment: Four kinds plus unclassified cheeses, graded fit, varied merge heights,
+          values on both sides of zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real gene symbols (CDK1, GAPDH, IL6, TP53) and tumor vs normal samples
+        comment: Invented farm cheeses rated on real sensory attributes; plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; checked z-scores lie within +/-3 and
-          the color limits are symmetric (ceil of max |value| = 3, line 105)
+        comment: No Check values in the spec; each attribute is z-scored over all
+          cheeses in the data step, so the -3..3 limit (ceil of max |z|) fits
     code_quality:
       score: 10
       max: 10
@@ -186,14 +195,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script top to bottom; only the short ramp_color helper the library
-          prompt gives
+        comment: Flat script top to bottom; only the short ramp_color helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(3)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -205,15 +213,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy linkage/dendrogram compute the clustering; long table pivoted
-          with pandas
+        comment: scipy linkage/dendrogram compute the clustering; pivot_table handles
+          repeated cells; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html via save() and plot-{THEME}.png via Selenium screenshot,
-          Bokeh 3 API
+        comment: plot-{THEME}.html via save() and plot-{THEME}.png via Selenium; Bokeh
+          3 API
     library_mastery:
       score: 6
       max: 10
@@ -223,38 +231,39 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource from the long table, LinearColorMapper field transform
-          with nan_color, ColorBar layout, FixedTicker with major_label_overrides,
-          shared Range1d objects across gridded figures
+        comment: ColumnDataSource from the long table, LinearColorMapper field transform,
+          ColorBar, FixedTicker with major_label_overrides, Range1d shared across
+          gridded figures, Legend built from LegendItems
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: HoverTool on the cell glyphs reads gene, sample and formatted value
-          in the HTML; shared Range1d links the dendrogram panels to the matrix
+        passed: false
+        comment: HoverTool with an HTML template restricted to the cell renderer in
+          the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d1e55bc6e3
-  rendered_at: '2026-12-19T06:28:40Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-26T06:08:21Z'
 impl_tags:
   dependencies:
   - scipy
   - selenium
   techniques:
   - colorbar
+  - custom-legend
   - hover-tooltips
   - html-export
-  - layer-composition
+  - subplots
   - manual-ticks
-  - custom-colormap
   patterns:
   - data-generation
-  - columndatasource
-  - explicit-figure
+  - wide-to-long
   - long-to-wide
+  - columndatasource
   dataprep:
   - hierarchical-clustering
+  - normalization
   styling:
-  - publication-ready
-  - minimal-chrome
+  - custom-colormap
+  - edge-highlighting
