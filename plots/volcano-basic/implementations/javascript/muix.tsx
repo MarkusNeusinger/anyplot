@@ -1,7 +1,7 @@
 // anyplot.ai
 // volcano-basic: Volcano Plot for Statistical Significance
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2026-12-26
+// Quality: pending | Updated: 2026-12-26
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 
