@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 87/100 | Updated: 2026-12-26
@@ -32,7 +32,6 @@ PAD_PX = 10
 TITLE_PX = 34  # height the title block takes out of the fitted chart
 VIEW_W = CANVAS_PX - 2 * PAD_PX  # plot area size after the fit
 VIEW_H = VIEW_W - TITLE_PX
-VIEW_PX = VIEW_H  # one data unit spans the same pixels on x and y
 LABEL_FONT, LABEL_CHAR_PX, LABEL_PAD_PX = 11, 7.0, 3  # mean-label text size and its box estimate
 
 # Columns: set these to your table's column names
