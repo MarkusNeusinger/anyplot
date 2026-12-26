@@ -1,7 +1,7 @@
 // anyplot.ai
 // stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -247,7 +247,14 @@ featureTypes.forEach((type, idx) => {
     type: "scatter",
     id: poleId,
     name: type,
-    data: planes.map((d) => poleXY(d[DIP_DIRECTION], d[DIP])),
+    data: planes.map((d) => {
+      const [x, y] = poleXY(d[DIP_DIRECTION], d[DIP]);
+      return {
+        x,
+        y,
+        custom: { label: `${type}, strike ${Math.round(d[STRIKE]) % 360}°, dip ${Math.round(d[DIP])}°` },
+      };
+    }),
     color: t.palette[idx % t.palette.length],
     marker: {
       symbol: SYMBOLS[idx % SYMBOLS.length],
@@ -284,7 +291,7 @@ featureTypes.forEach((type, idx) => {
 // graticule and great circles, beneath the pole markers).
 series.push({
   type: "line",
-  name: "Kamb density",
+  name: "Pole density 2σ, 4σ, 6σ, 8σ",
   data: contourData,
   color: t.inkSoft,
   opacity: 0.6,
@@ -309,7 +316,7 @@ series.push({
     style: { color: t.ink, fontSize: "16px", fontWeight: "600", textOutline: "none" },
   },
   data: [
-    { x: 0, y: 1.12, dataLabels: { format: "N" } },
+    { x: 0, y: 1.05, dataLabels: { format: "N" } },
     { x: 1.13, y: 0, dataLabels: { format: "E" } },
     { x: 0, y: -1.13, dataLabels: { format: "S" } },
     { x: -1.13, y: 0, dataLabels: { format: "W" } },
@@ -324,11 +331,12 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    // Symmetric margins make the plot box square (1060×1060) so the net is round.
-    marginTop: 56,
+    // These margins make the plot box square (1040×1040) so the net is round;
+    // the extra top margin keeps the N label clear of the subtitle.
+    marginTop: 76,
     marginBottom: 84,
-    marginLeft: 70,
-    marginRight: 70,
+    marginLeft: 80,
+    marginRight: 80,
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -337,7 +345,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Lower-hemisphere Schmidt net — poles, great circles & Kamb density contours",
+    text: "Lower-hemisphere Schmidt net — poles of all 97 planes, great circles of 26 of them & pole density contours",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -361,6 +369,12 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
     symbolRadius: 6,
+  },
+  tooltip: {
+    useHTML: false,
+    formatter() {
+      return this.point.options.custom ? this.point.options.custom.label : false;
+    },
   },
   plotOptions: {
     series: { animation: false, states: { inactive: { opacity: 1 } } },

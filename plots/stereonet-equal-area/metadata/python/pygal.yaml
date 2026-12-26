@@ -2,50 +2,44 @@ library: pygal
 language: python
 specification_id: stereonet-equal-area
 created: '2026-03-15T22:58:45Z'
-updated: '2026-12-01T13:09:05Z'
+updated: '2026-12-26T17:36:11Z'
 generated_by: claude-sonnet
-workflow_run: 46652076539
+workflow_run: 51982607916
 issue: 4576
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - 'Correct lower-hemisphere equal-area math: great circles bow toward the dip direction,
+  - 'Correct lower-hemisphere equal-area math: great circles bow toward the dip direction
     and poles sit opposite it (bedding poles NW near center, sub-vertical joint poles
     on the west rim)'
   - Round, undistorted primitive with 10-degree ticks (longer every 30 deg) and N/E/S/W
     letters, North at top
-  - pygal.XY with allow_interruptions carries all contour, grid and tick segments
-    as single None-separated series
-  - Deliberate weight hierarchy (bedding thickest arcs and largest poles) and a dotted
-    net grid that recedes in both themes
-  - 'Adaptable structure: tidy df with role constants, feature types and colors derived
-    from the data'
+  - Line widths set through pygal's own css config, so the 3/4/6 px hierarchy of arcs,
+    contours and frame survives the .reactive 1 px rule
+  - Density contours in neutral ink under their true name 'Kernel density', ending
+    cleanly at the rim
+  - Per-point HTML tooltips name each pole's type, strike and dip through the value
+    dict's label
   weaknesses:
-  - 'SC-02 (both): the ''Pole density'' contours are a Gaussian-kernel density (sigma
-    0.12 of the net radius) drawn at 25/50/75/90 % of the peak, not the Kamb contours
-    the Notes ask for → count poles inside a Kamb counting circle sized for an expected
-    count of 3 sigma and contour at multiples of sigma (2, 4, 6 sigma). Likely cause:
-    the SIGMA Gaussian loop (lines 113-115) and LEVEL_SHARES (line 35).'
-  - 'Suggestion: the outer contour of the joint cluster is clipped radially onto the
-    primitive and shows a stepped edge along the west rim; masking the density smoothly
-    toward r=1 would give a clean edge.'
+  - 'Suggestion: the legend entry could name the contour levels too, for example ''Kernel
+    density, 25/50/75/90 % of peak''.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'stereonet-equal-area · python · pygal · anyplot.ai' in dark ink at top (~85 % width, fine). Round primitive circle in ink with ticks every 10 deg (longer at 30 deg), N/E/S/W drawn as stroked letters outside the rim, North at top. Dotted grey net grid (30/60 deg small circles, diameters every 30 deg) recedes. Bottom legend: Bedding, Faults, Joints, Pole density - all readable.
-      Data: Bedding #009E73 great circles NE-SW bowed SE, poles clustered NW near center; Faults #C475FD arcs WNW-ESE bowed SSW, poles NE at ~0.75 radius; Joints #4467A3 near-straight N-S arcs, poles at the west rim; red #AE3030 contour rings around each pole cluster.
+      Chrome: title 'stereonet-equal-area · python · pygal · anyplot.ai' in dark ink (~83 % width). Primitive circle, ticks every 10 deg (longer at 30 deg) and stroked N/E/S/W letters in 6 px dark ink, North at top. Dotted grey net grid (30/60 deg small circles, diameters every 30 deg) recedes. Bottom legend: Bedding, Faults, Joints, Kernel density - all readable.
+      Data: Bedding #009E73 arcs NE-SW bowed SE with poles clustered NW near the center; Faults #C475FD arcs WNW-ESE bowed SSW, poles NNE at ~0.75 r; Joints #4467A3 near-straight NNW-SSE arcs, poles at the west rim. Grey 4 px kernel-density contours: three rings round bedding, one round faults, two round joints, the outer one ending at the rim.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, legend text, letters, primitive and ticks in light ink - all readable, no dark-on-dark. Dotted grid subtle but visible.
-      Data: categorical colors identical to the light render (green, lavender, blue); brand green clearly visible; red contours dimmer but visible.
+      Data: categorical colors identical to the light render; brand green clearly visible; contours in light grey ink, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,8 +51,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title (66), legend (44) and the stroked N/E/S/W letters are readable
-          in both themes
+        comment: Title 66, legend 44, stroked N/E/S/W letters readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -70,22 +63,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Poles sized 16/12/9 px for 15-25 points per set; arcs and contours
-          visible in both themes
+        comment: Great circles 3 px, contours 4 px, primitive and letters 6 px; poles
+          9-16 px for 15-25 points per set; all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue are CVD-distinct; red is used only for contour
-          lines, a different mark type
+        comment: Green/lavender/blue are CVD-distinct; contours in a neutral ink
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 (gate passed); round net centered with even 120
-          px side margins; nothing clipped
+        comment: Square 2400x2400 (gate passed); round net centered, legend below;
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,32 +92,32 @@ review:
         comment: 'Bedding = #009E73 first, Imprint order for the rest; #FAF8F1 / #1A1A17
           backgrounds; categorical colors identical across themes'
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Beyond baseline: a chosen weight hierarchy (bedding arcs 3.0 px
-          / poles 16 px down to joints 1.6 px / 9 px)'
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond baseline: long ticks every 30 deg vs short every 10 deg,
-          and a dotted net grid that recedes behind the data'
+        passed: false
+        comment: 'Beyond baseline: long ticks every 30 deg against short ticks every
+          10 deg, and a dotted net grid chosen to recede behind the data'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: The bedding set is made the focal layer via the stroke/marker hierarchy;
-          contours mark the pole concentrations
+        passed: false
+        comment: Pole size steps (16/12.5/9 px) are the only hierarchy; no focal point
+          chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,26 +128,27 @@ review:
         comment: Correct lower-hemisphere Schmidt equal-area stereonet
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Contours are a Gaussian-kernel density at peak-share levels, not
-          Kamb contours (defect line); all other Notes/C bullets met
+        comment: 'All Notes met: Schmidt lower hemisphere, great circles + poles,
+          N label + 10 deg ticks, legend by type, neutral contours named by their
+          true method (''Kernel density''), subtle grid'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Great circles bow toward dip direction; poles at trend dip_direction+180,
-          r = sqrt(2) sin(dip/2) - checked against bedding (NW, near center), faults
-          (NE), joints (W rim)
+        comment: 'Great circles bow toward dip direction; poles at trend dip_direction+180,
+          r = sqrt(2) sin(dip/2): bedding NW near center, faults NNE ~0.75 r, joints
+          at the W rim'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend keys Bedding/Faults/Joints/Pole density
-          match the marks
+        comment: Title format correct; legend keys match the feature colors of arcs
+          and poles
     data_quality:
       score: 15
       max: 15
@@ -165,8 +158,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Great circles, poles, density contours, three feature types, steep
-          and gentle planes
+        comment: Great circles, poles, density contours, three feature types, gentle
+          and steep planes
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,8 +171,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Strike 0-360, dips 5-89 deg; gentle bedding poles near center and
-          sub-vertical joint poles at the rim as expected
+        comment: 'Checked: bedding 40/30 -> poles trend ~310, r ~0.37; faults 120/65
+          -> poles ~030, r ~0.76; joints 350/80 -> poles ~260, r ~0.91 - all match
+          the render'
     code_quality:
       score: 10
       max: 10
@@ -189,8 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; clip_to_circle and contour_segments are short math
-          helpers, no deduction
+        comment: Top to bottom; clip_to_circle and contour_segments are math helpers,
+          no deduction
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,33 +218,35 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: pygal.XY with per-series stroke_style, dots_size, title=None legend
-          suppression and a full Style
+        passed: false
+        comment: pygal.XY with dict values carrying per-point labels, per-series stroke_style/dots_size/formatter,
+          title=None legend suppression, pygal's css config for line widths, full
+          Style
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: allow_interruptions with None separators stitches all contour, grid
-          and tick segments into single series
+        comment: Per-point tooltip labels ('Bedding, strike 41°, dip 28°') via the
+          value dict + formatter in the HTML; allow_interruptions stitches segments
+          into single series
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-01T13:05:05Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T17:32:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - custom-legend
-  - html-export
   - hover-tooltips
+  - html-export
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
-  - coordinate-transform
   styling:
-  - publication-ready
+  - minimal-chrome
+  - grid-styling
   - alpha-blending
