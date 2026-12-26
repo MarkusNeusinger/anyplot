@@ -124,7 +124,7 @@ ax = Axis(
 )
 hidespines!(ax)
 hidedecorations!(ax)
-limits!(ax, -1.55, 1.55, -1.5, 1.2)
+limits!(ax, -1.27, 1.27, -1.40, 1.16)
 
 # Ribbons: one per edge, tinted by its source module. Drawn grouped by source
 # module (hue family) so overlapping regions blend within a family rather
@@ -169,7 +169,7 @@ for i in 1:n
 end
 
 # Footnote: clarify the encoding without faking interactivity.
-text!(ax, 0.0, -1.42;
+text!(ax, 0.0, -1.37;
     text = "Ribbon width: $(lowercase(VALUE)) · inner bar: $(lowercase(TRACK)), full bar = $max_degree",
     align = (:center, :bottom), color = INK_SOFT, fontsize = 16)
 
