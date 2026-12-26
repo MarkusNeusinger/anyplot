@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-basic: Basic Polar Chart
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-02
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-26
 """
 
 import os
@@ -24,78 +24,83 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-CYCLE = 24  # theta is the hour of the day, one full turn per 24 hours
-LABEL_STEP = 3  # an angular label every 3 hours
-RING_COUNT = 4  # about this many rings, each labelled at a round value of the radius
-CENTER_OFFSET = 5  # radius units kept free at the center so low values are not squeezed into it
+RING_COUNT = 4  # about this many rings, each labelled at a round distance
+ANGLE_LABEL_STEP = 45  # an angular label every 45 degrees
+RING_LABEL_ANGLE = 15  # ring numbers stand on this ray: it runs through the door gap, clear of the wall points
+ROOM = {"left": -1.9, "right": 2.2, "back": -1.3, "front": 2.4}  # invented room, robot at the origin (m)
+DOOR = (0.3, 1.0)  # door gap in the front wall, x range (m)
+BEHIND_DOOR = 3.5  # wall behind the door, y (m)
 
 # Columns: set these to your table's column names
-THETA = "Hour of day"  # role: theta
-RADIUS = "Temperature (°C)"  # role: radius
+THETA = "Angle (°)"  # role: theta
+RADIUS = "Distance (m)"  # role: radius
 
-# Data: replace this block with your own table, for example df = pd.read_csv("temperature.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("scan.csv")
 np.random.seed(42)
-hours = np.arange(24)
-df = pd.DataFrame({THETA: hours, RADIUS: 15 + 10 * np.sin((hours - 9) * np.pi / 12) + np.random.randn(24) * 1.5})
+angles = np.arange(0, 360, 5)  # 0 deg is the robot's front, angles grow clockwise
+dx, dy = np.sin(np.deg2rad(angles)), np.cos(np.deg2rad(angles))
+with np.errstate(divide="ignore", invalid="ignore"):
+    t_x = np.where(dx > 0, ROOM["right"] / dx, np.where(dx < 0, ROOM["left"] / dx, np.inf))
+    t_y = np.where(dy > 0, ROOM["front"] / dy, np.where(dy < 0, ROOM["back"] / dy, np.inf))
+    through_door = (t_y < t_x) & (dy > 0) & (np.abs(t_y * dx) > DOOR[0]) & (np.abs(t_y * dx) < DOOR[1])
+    wall_behind = np.where(dy > 0, BEHIND_DOOR / dy, np.inf)
+distance = np.where(through_door, wall_behind, np.minimum(t_x, t_y)) + np.random.randn(len(angles)) * 0.015
+df = pd.DataFrame({THETA: angles, RADIUS: distance})
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 theta_field = THETA.translate(ESCAPE)
 radius_field = RADIUS.translate(ESCAPE)
 
-# Polar to Cartesian: the first hour points up and the angle grows clockwise
-low = df[RADIUS].min()
+# Polar to Cartesian: the first angle points up and the angle grows clockwise; the center is 0
+CYCLE = 360
 df = df.sort_values(THETA)
 angle = np.pi / 2 - 2 * np.pi * df[THETA] / CYCLE
-r = df[RADIUS] - low + CENTER_OFFSET
-points_df = df.assign(x=r * np.cos(angle), y=r * np.sin(angle))
-path_df = pd.concat([points_df, points_df.iloc[[0]]], ignore_index=True)  # close the loop
-path_df["order"] = np.arange(len(path_df))
+points_df = df.assign(x=df[RADIUS] * np.cos(angle), y=df[RADIUS] * np.sin(angle))
 
-# Concentric radial gridlines
-max_radius = r.max() + 2
-raw_step = (df[RADIUS].max() - low) / RING_COUNT
+# Concentric radial gridlines at a round step, the last one beyond the largest distance
+raw_step = df[RADIUS].max() / RING_COUNT
 magnitude = 10 ** np.floor(np.log10(raw_step))
 ring_step = magnitude * min([1, 2, 5, 10], key=lambda m: abs(m - raw_step / magnitude))  # a round step
-grid_values = np.arange(np.ceil(low / ring_step), np.floor(df[RADIUS].max() / ring_step) + 1) * ring_step
-grid_radii = grid_values - low + CENTER_OFFSET
-turn = np.linspace(0, 2 * np.pi, 101)
+grid_values = np.arange(1, np.ceil(df[RADIUS].max() / ring_step) + 1) * ring_step
+max_radius = grid_values.max()
+turn = np.linspace(0, 2 * np.pi, 181)
 grid_df = pd.DataFrame(
     [
         {"x": g * np.cos(t), "y": g * np.sin(t), "ring": i, "order": j}
-        for i, g in enumerate(grid_radii)
+        for i, g in enumerate(grid_values)
         for j, t in enumerate(turn)
     ]
 )
 
-# Angular spokes and labels at regular hour steps
-label_hours = np.arange(0, CYCLE, LABEL_STEP)
-label_angle = np.pi / 2 - 2 * np.pi * label_hours / CYCLE
-label_radius = max_radius + 4
+# Angular spokes and labels at regular steps
+label_degrees = np.arange(0, CYCLE, ANGLE_LABEL_STEP)
+label_angle = np.pi / 2 - 2 * np.pi * label_degrees / CYCLE
+label_radius = max_radius * 1.1
 spoke_df = pd.DataFrame(
     {"xend": max_radius * np.cos(label_angle), "yend": max_radius * np.sin(label_angle), "x": 0.0, "y": 0.0}
 )
 label_df = pd.DataFrame(
     {
-        "label": [f"{h:02d}:00" for h in label_hours],
+        "label": [f"{d}°" for d in label_degrees],
         "x": label_radius * np.cos(label_angle),
         "y": label_radius * np.sin(label_angle),
     }
 )
 
-# Radial scale labels: every ring, along one ray in the lower left where the path stays on the outer rings
-ring_angle = np.deg2rad(-150)
+# Radial scale labels: every ring, each number right beside its ring along one ray
+ring_angle = np.pi / 2 - np.deg2rad(RING_LABEL_ANGLE)
 ring_df = pd.DataFrame(
     {
-        "label": [f"{v:g}°C" for v in grid_values],
-        "x": grid_radii * np.cos(ring_angle),
-        "y": grid_radii * np.sin(ring_angle),
+        "label": [f"{v:g} m" for v in grid_values],
+        "x": grid_values * np.cos(ring_angle),
+        "y": grid_values * np.sin(ring_angle),
     }
 )
 
 # Shared square domain; the x-domain is widened by the view's aspect so circles stay round
-outer_extent = label_radius + 3
-VIEW_ASPECT = 1.07
+outer_extent = label_radius * 1.08
+VIEW_ASPECT = 1.0304
 X_SCALE = alt.Scale(domain=[-outer_extent * VIEW_ASPECT, outer_extent * VIEW_ASPECT])
 Y_SCALE = alt.Scale(domain=[-outer_extent, outer_extent])
 X = alt.X("x:Q", axis=None, scale=X_SCALE)
@@ -106,7 +111,7 @@ hover = alt.selection_point(on="pointerover", nearest=True, fields=[THETA], empt
 
 circles = (
     alt.Chart(grid_df)
-    .mark_line(strokeWidth=1.2, opacity=0.25, color=INK_SOFT, strokeDash=[4, 4])
+    .mark_line(strokeWidth=1.2, opacity=0.25, color=INK_SOFT)
     .encode(x=X, y=Y, detail="ring:N", order="order:O")
 )
 spokes = (
@@ -116,37 +121,38 @@ spokes = (
 )
 labels = alt.Chart(label_df).mark_text(fontSize=16, fontWeight="bold", color=INK).encode(x=X, y=Y, text="label:N")
 ring_labels = (
-    alt.Chart(ring_df).mark_text(fontSize=13, fontStyle="italic", color=INK_MUTED).encode(x=X, y=Y, text="label:N")
-)
-line = (
-    alt.Chart(path_df)
-    .mark_line(strokeWidth=3.5, color=IMPRINT_PALETTE[0], opacity=0.85)
-    .encode(x=X, y=Y, order="order:O")
+    alt.Chart(ring_df)
+    .mark_text(fontSize=14, fontStyle="italic", color=INK_MUTED, align="left", dx=6, dy=-8)
+    .encode(x=X, y=Y, text="label:N")
 )
 points = (
     alt.Chart(points_df)
-    .mark_point(filled=True, size=200, opacity=0.95, color=IMPRINT_PALETTE[0], stroke=PAGE_BG, strokeWidth=1.2)
+    .mark_point(filled=True, size=30, opacity=0.95, color=IMPRINT_PALETTE[0], stroke=PAGE_BG, strokeWidth=0.6)
     .encode(
         x=X,
         y=Y,
-        size=alt.condition(hover, alt.value(400), alt.value(200)),
+        size=alt.condition(hover, alt.value(120), alt.value(30)),
         tooltip=[
-            alt.Tooltip(theta_field, type="quantitative", title=THETA),
-            alt.Tooltip(radius_field, type="quantitative", title=RADIUS, format=".1f"),
+            alt.Tooltip(theta_field, type="quantitative", title=THETA, format=".0f"),
+            alt.Tooltip(radius_field, type="quantitative", title=RADIUS, format=".2f"),
         ],
     )
     .add_params(hover)
 )
 
 chart = (
-    alt.layer(circles, spokes, line, points, labels, ring_labels)
+    alt.layer(circles, spokes, points, labels, ring_labels)
     .properties(
         background=PAGE_BG,
         width=600,
         height=600,
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         padding=10,
-        title=alt.Title(text="polar-basic · python · altair · anyplot.ai", fontSize=18, anchor="middle"),
+        title=alt.Title(
+            text="Robot Laser Scan, Distance (m) · polar-basic · python · altair · anyplot.ai",
+            fontSize=13,
+            anchor="middle",
+        ),
     )
     .configure_view(strokeWidth=0, fill=PAGE_BG)
     .configure_title(color=INK)
