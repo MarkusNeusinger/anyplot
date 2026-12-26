@@ -8,12 +8,13 @@ const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
 // Columns: set these to your table's column names
-const GENE = "Gene"; // role: y
-const SAMPLE = "Sample"; // role: x
-const EXPRESSION = "Expression (z-score)"; // role: value
+const SAMPLE = "Sample"; // role: y
+const PROPERTY = "Property"; // role: x
+const LEVEL = "Level (z-score per property)"; // role: value
+const LAND_USE = "Land use"; // role: row_group
 
-// Data: replace this block with your own long table, one record per gene and sample
-// (gene-expression z-scores; genes fall into 4 co-expression modules)
+// Data: replace this block with your own long table, one record per sample and property
+// (24 invented soil samples by 12 properties, each property standardized over all samples)
 const data = (() => {
   // Fixed-seed LCG: the browser has no seeded RNG
   let state = 42;
@@ -22,42 +23,74 @@ const data = (() => {
     return (state - 1) / 2147483646;
   };
   const randomNormal = () => Math.sqrt(-2 * Math.log(rng())) * Math.cos(2 * Math.PI * rng());
-  const groups = ["Control", "Low-Dose", "High-Dose"];
-  const replicatesPerGroup = 4;
-  const modules = [
-    { genes: ["CDKN1A", "GADD45A", "MDM2", "BAX", "SESN1"], effect: [1.8, -1.5, 0.2] },
-    { genes: ["MYC", "CCND1", "E2F1", "PCNA", "MKI67"], effect: [-1.6, 1.7, 0.3] },
-    { genes: ["HSPA1A", "DNAJB1", "HSPH1", "HMOX1"], effect: [0.1, -1.8, 1.6] },
-    { genes: ["IL6", "CXCL8", "TNF", "PTGS2"], effect: [-1.9, -0.2, 1.8] },
+  // Four hidden gradients: organic matter, sandiness, wetness, fertilizer input
+  const properties = [
+    { name: "pH", load: [-0.4, 0, -0.5, 0.7] },
+    { name: "Sand", load: [0, 1, -0.3, 0] },
+    { name: "Silt", load: [0, -0.4, 0.3, 0] },
+    { name: "Clay", load: [0.1, -0.8, 0.4, 0] },
+    { name: "Organic carbon", load: [1, 0, 0.4, -0.3] },
+    { name: "Nitrogen", load: [0.8, 0, 0.2, 0.5] },
+    { name: "Phosphorus", load: [0.2, 0, 0, 0.9] },
+    { name: "Potassium", load: [0, -0.4, 0, 0.7] },
+    { name: "Moisture", load: [0.4, -0.6, 1, 0] },
+    { name: "Bulk density", load: [-0.8, 0.4, -0.5, 0.2] },
+    { name: "CEC", load: [0.6, -0.5, 0.2, 0.3] },
+    { name: "Salinity", load: [0, 0, 0.5, 0.6] },
   ];
+  const landUseMean = {
+    Forest: [1.1, -0.2, -0.4, -0.9],
+    Grassland: [0.2, 0.7, -0.6, 0],
+    Cropland: [-0.9, 0.3, -0.5, 1.2],
+    Wetland: [0.7, -0.9, 1.5, -0.2],
+  };
+  const landUses = [
+    "Forest", "Grassland", "Cropland", "Wetland", "Cropland", "Forest",
+    "Wetland", "Grassland", "Forest", "Cropland", "Grassland", "Forest",
+    "Wetland", "Cropland", "Grassland", "Forest", "Cropland", "Wetland",
+    "Grassland", "Forest", "Cropland", "Wetland", "Grassland", "Forest",
+  ];
+  const strays = new Set([5, 13, 20]); // samples that follow no land-use pattern
+  const raw = landUses.map((use, i) => {
+    const scores = landUseMean[use].map((m) =>
+      strays.has(i) ? 2 * randomNormal() : m + 0.6 * randomNormal()
+    );
+    return properties.map(
+      (p) => d3.sum(p.load, (w, k) => w * scores[k]) + 0.5 * randomNormal()
+    );
+  });
   const records = [];
-  modules.forEach((mod) => {
-    for (const gene of mod.genes) {
-      groups.forEach((group, gi) => {
-        for (let r = 1; r <= replicatesPerGroup; r++) {
-          records.push({
-            [GENE]: gene,
-            [SAMPLE]: `${group}-${r}`,
-            [EXPRESSION]: mod.effect[gi] + randomNormal() * 0.4,
-          });
-        }
+  properties.forEach((p, j) => {
+    const column = raw.map((row) => row[j]);
+    const mean = d3.mean(column);
+    const sd = d3.deviation(column);
+    landUses.forEach((use, i) => {
+      records.push({
+        [SAMPLE]: `Site ${String(i + 1).padStart(2, "0")}`,
+        [PROPERTY]: p.name,
+        [LEVEL]: (column[i] - mean) / sd,
+        [LAND_USE]: use,
       });
-    }
+    });
   });
   return records;
 })();
 
 // Plot: reads only data and the constants above
-// --- Pivot the long table into a grid (a missing cell stays null) ---------
-const rowLabels = Array.from(new Set(data.map((d) => d[GENE])));
-const columnLabels = Array.from(new Set(data.map((d) => d[SAMPLE])));
-const cellIndex = d3.index(
+// --- Pivot the long table into a grid (a missing cell stays null, a repeat is averaged)
+const rowLabels = Array.from(new Set(data.map((d) => d[SAMPLE])));
+const columnLabels = Array.from(new Set(data.map((d) => d[PROPERTY])));
+const cellValue = d3.rollup(
   data,
-  (d) => d[GENE],
-  (d) => d[SAMPLE]
+  (v) => d3.mean(v, (d) => d[LEVEL]),
+  (d) => d[SAMPLE],
+  (d) => d[PROPERTY]
 );
-const matrix = rowLabels.map((g) =>
-  columnLabels.map((s) => cellIndex.get(g)?.get(s)?.[EXPRESSION] ?? null)
+const matrix = rowLabels.map((s) => columnLabels.map((p) => cellValue.get(s)?.get(p) ?? null));
+const landUseOf = d3.rollup(
+  data,
+  (v) => v[0][LAND_USE],
+  (d) => d[SAMPLE]
 );
 
 function transpose(m) {
@@ -111,45 +144,33 @@ function averageLinkageCluster(vectors) {
   return active[0];
 }
 
-// Assigns each node a leaf-order position `u` and a merge-height `v`, and
-// records the left-to-right leaf visitation order (no branch crossings).
-function assignPositions(node, leafOrder) {
-  if (!node.children) {
-    node.u = leafOrder.length;
-    node.v = 0;
-    leafOrder.push(node.indices[0]);
-    return;
-  }
-  assignPositions(node.children[0], leafOrder);
-  assignPositions(node.children[1], leafOrder);
-  node.u = (node.children[0].u + node.children[1].u) / 2;
-  node.v = node.height;
+// A merge below a tenth of the tree's height draws no joint: its leaves hang
+// from the next joint up. Leaves take positions 0..n-1 in the leaf order.
+function dendrogramLayout(vectors) {
+  const tree = averageLinkageCluster(vectors);
+  const cut = 0.1 * tree.height;
+  const root = d3.hierarchy(tree, (n) =>
+    n.children?.flatMap((c) =>
+      c.children && c.height < cut ? d3.hierarchy(c, (m) => m.children).leaves().map((l) => l.data) : [c]
+    )
+  );
+  const leaves = root.leaves();
+  leaves.forEach((leaf, i) => {
+    leaf.u = i;
+    leaf.v = 0;
+  });
+  root.eachAfter((node) => {
+    if (!node.children) return;
+    node.u = d3.mean(node.children, (c) => c.u);
+    node.v = node.data.height;
+  });
+  return { root, order: leaves.map((l) => l.data.indices[0]) };
 }
 
-// Elbow-style dendrogram links in abstract (u = leaf position, v = height) space.
-function collectSegments(node, segments) {
-  if (!node.children) return;
-  const [c0, c1] = node.children;
-  segments.push({ u1: c0.u, v1: c0.v, u2: c0.u, v2: node.v });
-  segments.push({ u1: c1.u, v1: c1.v, u2: c1.u, v2: node.v });
-  segments.push({ u1: c0.u, v1: node.v, u2: c1.u, v2: node.v });
-  collectSegments(c0, segments);
-  collectSegments(c1, segments);
-}
-
-const rowTree = averageLinkageCluster(matrix);
-const rowOrder = [];
-assignPositions(rowTree, rowOrder);
-const rowSegments = [];
-collectSegments(rowTree, rowSegments);
-const rowMaxHeight = rowTree.v;
-
-const colTree = averageLinkageCluster(transpose(matrix));
-const colOrder = [];
-assignPositions(colTree, colOrder);
-const colSegments = [];
-collectSegments(colTree, colSegments);
-const colMaxHeight = colTree.v;
+const rowLayout = dendrogramLayout(matrix);
+const colLayout = dendrogramLayout(transpose(matrix));
+const rowOrder = rowLayout.order;
+const colOrder = colLayout.order;
 
 const orderedRowLabels = rowOrder.map((i) => rowLabels[i]);
 const orderedColLabels = colOrder.map((i) => columnLabels[i]);
@@ -157,23 +178,23 @@ const orderedMatrix = rowOrder.map((ri) => colOrder.map((ci) => matrix[ri][ci]))
 
 // --- Layout -------------------------------------------------------------
 const marginLeft = 20;
-const rowDendroWidth = 130;
-const rowLabelWidth = 120;
-const gapLeft = 8;
-const gapRight = 20;
-const colorbarWidth = 34;
-const colorbarAxisWidth = 60;
-const marginRight = 26;
+const rowDendroWidth = 100;
+const stripWidth = 18;
+const rowNameWidth = 62;
+const colorbarWidth = 26;
+const colorbarAxisWidth = 36;
+const colorbarTitleWidth = 26;
+const marginRight = 14;
 
-const marginTop = 74;
-const colDendroHeight = 130;
-const gapTop = 6;
+const marginTop = 66;
+const colDendroHeight = 100;
+const gapTop = 4;
 const colLabelHeight = 110;
-const marginBottom = 26;
+const marginBottom = 14;
 
-const heatmapX = marginLeft + rowDendroWidth + rowLabelWidth + gapLeft;
+const heatmapX = marginLeft + rowDendroWidth + stripWidth;
 const heatmapWidth =
-  width - heatmapX - gapRight - colorbarWidth - colorbarAxisWidth - marginRight;
+  width - heatmapX - 8 - rowNameWidth - 14 - colorbarWidth - colorbarAxisWidth - colorbarTitleWidth - marginRight;
 const heatmapY = marginTop + colDendroHeight + gapTop;
 const heatmapHeight = height - heatmapY - colLabelHeight - marginBottom;
 
@@ -188,16 +209,25 @@ const colLeafScale = d3
   .scaleLinear()
   .domain([0, colOrder.length - 1])
   .range([xCell.bandwidth() / 2, heatmapWidth - xCell.bandwidth() / 2]);
-const rowHeightScale = d3.scaleLinear().domain([0, rowMaxHeight]).range([rowDendroWidth, 0]);
-const colHeightScale = d3.scaleLinear().domain([0, colMaxHeight]).range([colDendroHeight, 0]);
+const rowHeightScale = d3.scaleLinear().domain([0, rowLayout.root.v]).range([rowDendroWidth, 0]);
+const colHeightScale = d3.scaleLinear().domain([0, colLayout.root.v]).range([colDendroHeight, 0]);
 
-// Diverging Imprint ramp for fields, its midpoint on zero
-const maxAbs = d3.max(data, (d) => (d[EXPRESSION] == null ? null : Math.abs(d[EXPRESSION])));
+// Diverging Imprint ramp for fields, its midpoint on zero, ticks from -3 to 3 at least
+const maxAbs = d3.max(data, (d) => (d[LEVEL] == null ? null : Math.abs(d[LEVEL])));
+const limit = Math.max(3, Math.ceil(maxAbs));
 const colorScale = d3
   .scaleLinear()
-  .domain([-maxAbs, 0, maxAbs])
+  .domain([-limit, 0, limit])
   .range(t.divFields.map(([, c]) => c))
   .clamp(true);
+
+// Land use takes its own Imprint colors; other groups follow the palette order
+const landUseNames = Array.from(new Set(data.map((d) => d[LAND_USE])));
+const landUseColors = { Forest: t.palette[0], Grassland: t.palette[1], Cropland: t.palette[3], Wetland: t.palette[5] };
+const landUseColor = d3
+  .scaleOrdinal()
+  .domain(landUseNames)
+  .range(landUseNames.map((n, i) => landUseColors[n] ?? t.palette[i % t.palette.length]));
 
 // --- SVG mount ----------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -205,77 +235,102 @@ const svg = d3.select("#container").append("svg").attr("width", width).attr("hei
 svg
   .append("text")
   .attr("x", width / 2)
-  .attr("y", 44)
+  .attr("y", 40)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
   .style("font-size", "26px")
   .style("font-weight", "600")
   .text("heatmap-clustered · javascript · d3 · anyplot.ai");
 
-// --- Row dendrogram (left of the heatmap) --------------------------------
-const rowDendro = svg
+// --- Dendrograms: one elbow path per link, thin lines ----------------------
+const elbow = (link, point) => {
+  const { source: p, target: c } = link;
+  return `M${point(c.u, c.v)}L${point(c.u, p.v)}L${point(p.u, p.v)}`;
+};
+svg
   .append("g")
-  .attr("transform", `translate(${marginLeft},${heatmapY})`);
-rowDendro
-  .selectAll("line")
-  .data(rowSegments)
-  .join("line")
-  .attr("x1", (d) => rowHeightScale(d.v1))
-  .attr("y1", (d) => rowLeafScale(d.u1))
-  .attr("x2", (d) => rowHeightScale(d.v2))
-  .attr("y2", (d) => rowLeafScale(d.u2))
+  .attr("transform", `translate(${marginLeft},${heatmapY})`)
+  .selectAll("path")
+  .data(rowLayout.root.links())
+  .join("path")
+  .attr("d", (d) => elbow(d, (u, v) => `${rowHeightScale(v)},${rowLeafScale(u)}`))
+  .attr("fill", "none")
   .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 2)
-  .attr("fill", "none");
-
-// --- Column dendrogram (above the heatmap) -------------------------------
-const colDendro = svg
+  .attr("stroke-width", 1.2);
+svg
   .append("g")
-  .attr("transform", `translate(${heatmapX},${marginTop})`);
-colDendro
-  .selectAll("line")
-  .data(colSegments)
-  .join("line")
-  .attr("x1", (d) => colLeafScale(d.u1))
-  .attr("y1", (d) => colHeightScale(d.v1))
-  .attr("x2", (d) => colLeafScale(d.u2))
-  .attr("y2", (d) => colHeightScale(d.v2))
+  .attr("transform", `translate(${heatmapX},${marginTop})`)
+  .selectAll("path")
+  .data(colLayout.root.links())
+  .join("path")
+  .attr("d", (d) => elbow(d, (u, v) => `${colLeafScale(u)},${colHeightScale(v)}`))
+  .attr("fill", "none")
   .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 2)
-  .attr("fill", "none");
+  .attr("stroke-width", 1.2);
 
-// --- Row labels -----------------------------------------------------------
-const rowLabelG = svg
+// --- Land-use strip, touching the matrix on the left -----------------------
+svg
   .append("g")
-  .attr("transform", `translate(${marginLeft + rowDendroWidth},${heatmapY})`);
-rowLabelG
+  .attr("transform", `translate(${heatmapX - stripWidth},${heatmapY})`)
+  .selectAll("rect")
+  .data(orderedRowLabels)
+  .join("rect")
+  .attr("y", (_, i) => yCell(i))
+  .attr("width", stripWidth)
+  .attr("height", yCell.bandwidth())
+  .attr("fill", (s) => landUseColor(landUseOf.get(s)));
+
+// --- Legend above the row dendrogram ---------------------------------------
+const legend = svg.append("g").attr("transform", `translate(${marginLeft},${marginTop + 10})`);
+legend
+  .append("text")
+  .attr("fill", t.ink)
+  .style("font-size", "14px")
+  .style("font-weight", "600")
+  .text(LAND_USE);
+const legendRows = legend
+  .selectAll("g")
+  .data(landUseNames)
+  .join("g")
+  .attr("transform", (_, i) => `translate(0,${14 + i * 22})`);
+legendRows
+  .append("rect")
+  .attr("width", 16)
+  .attr("height", 16)
+  .attr("fill", (n) => landUseColor(n));
+legendRows
+  .append("text")
+  .attr("x", 22)
+  .attr("y", 8)
+  .attr("dy", "0.35em")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "14px")
+  .text((n) => n);
+
+// --- Row names (right of the matrix) and column names (below) --------------
+svg
+  .append("g")
+  .attr("transform", `translate(${heatmapX + heatmapWidth + 8},${heatmapY})`)
   .selectAll("text")
   .data(orderedRowLabels)
   .join("text")
-  .attr("x", rowLabelWidth - 10)
   .attr("y", (_, i) => yCell(i) + yCell.bandwidth() / 2)
-  .attr("dy", "0.32em")
-  .attr("text-anchor", "end")
+  .attr("dy", "0.35em")
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .text((d) => d);
 
-// --- Column labels ----------------------------------------------------------
-const colLabelG = svg
+svg
   .append("g")
-  .attr("transform", `translate(${heatmapX},${heatmapY + heatmapHeight + 10})`);
-colLabelG
+  .attr("transform", `translate(${heatmapX},${heatmapY + heatmapHeight + 10})`)
   .selectAll("text")
   .data(orderedColLabels)
   .join("text")
-  .attr(
-    "transform",
-    (_, j) => `translate(${xCell(j) + xCell.bandwidth() / 2},0) rotate(-40)`
-  )
+  .attr("transform", (_, j) => `translate(${xCell(j) + xCell.bandwidth() / 2},0) rotate(-40)`)
   .attr("text-anchor", "end")
   .attr("dy", "0.32em")
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .text((d) => d);
 
 // --- Heatmap cells (a missing value stays an uncolored cell) ----------------
@@ -286,7 +341,7 @@ orderedMatrix.forEach((row, i) => {
     if (value != null) cells.push({ i, j, value });
   });
 });
-heatmapG
+const cellRects = heatmapG
   .selectAll("rect")
   .data(cells)
   .join("rect")
@@ -298,17 +353,15 @@ heatmapG
 
 heatmapG
   .append("rect")
-  .attr("x", 0)
-  .attr("y", 0)
   .attr("width", heatmapWidth)
   .attr("height", heatmapHeight)
   .attr("fill", "none")
   .attr("stroke", t.inkSoft)
-  .attr("stroke-width", 1);
+  .attr("stroke-width", 1)
+  .attr("pointer-events", "none");
 
 // --- Colorbar legend --------------------------------------------------------
-const colorbarX = heatmapX + heatmapWidth + gapRight;
-const colorbarSteps = d3.range(0, 1.001, 0.1);
+const colorbarX = heatmapX + heatmapWidth + 8 + rowNameWidth + 14;
 svg
   .append("linearGradient")
   .attr("id", "imprint-div-gradient")
@@ -317,10 +370,10 @@ svg
   .attr("y1", "1")
   .attr("y2", "0")
   .selectAll("stop")
-  .data(colorbarSteps)
+  .data(d3.range(0, 1.001, 0.1))
   .join("stop")
   .attr("offset", (d) => `${d * 100}%`)
-  .attr("stop-color", (d) => colorScale(-maxAbs + d * 2 * maxAbs));
+  .attr("stop-color", (d) => colorScale(-limit + d * 2 * limit));
 
 svg
   .append("rect")
@@ -332,12 +385,12 @@ svg
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1);
 
-const colorbarScale = d3.scaleLinear().domain([-maxAbs, maxAbs]).range([heatmapHeight, 0]);
+const colorbarScale = d3.scaleLinear().domain([-limit, limit]).range([heatmapHeight, 0]);
 const colorbarAxis = svg
   .append("g")
   .attr("transform", `translate(${colorbarX + colorbarWidth},${heatmapY})`)
-  .call(d3.axisRight(colorbarScale).ticks(5).tickSize(6));
-colorbarAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "13px");
+  .call(d3.axisRight(colorbarScale).ticks(6).tickSize(6));
+colorbarAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
 colorbarAxis.selectAll("line").attr("stroke", t.grid);
 colorbarAxis.select(".domain").attr("stroke", t.inkSoft);
 
@@ -345,9 +398,39 @@ svg
   .append("text")
   .attr(
     "transform",
-    `translate(${colorbarX + colorbarWidth + colorbarAxisWidth - 6},${heatmapY + heatmapHeight / 2}) rotate(90)`
+    `translate(${colorbarX + colorbarWidth + colorbarAxisWidth + 22},${heatmapY + heatmapHeight / 2}) rotate(90)`
   )
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "14px")
-  .text(EXPRESSION);
+  .style("font-size", "16px")
+  .text(LEVEL);
+
+// --- Hover text: sample, property, bar title and value, at the names' size ---
+const tip = svg.append("g").attr("pointer-events", "none").style("display", "none");
+const tipBox = tip
+  .append("rect")
+  .attr("fill", t.elevatedBg)
+  .attr("stroke", t.inkSoft)
+  .attr("rx", 4);
+const tipText = tip.append("text").attr("fill", t.ink).style("font-size", "14px");
+cellRects
+  .on("mousemove", (event, d) => {
+    const lines = [
+      `${SAMPLE}: ${orderedRowLabels[d.i]}`,
+      `${PROPERTY}: ${orderedColLabels[d.j]}`,
+      `${LEVEL}: ${d3.format(".2f")(d.value)}`,
+    ];
+    tipText
+      .selectAll("tspan")
+      .data(lines)
+      .join("tspan")
+      .attr("x", 10)
+      .attr("y", (_, k) => 22 + k * 20)
+      .text((s) => s);
+    const box = tipText.node().getBBox();
+    tipBox.attr("x", 0).attr("y", 0).attr("width", box.width + 20).attr("height", box.height + 12);
+    const [px, py] = d3.pointer(event, svg.node());
+    const tx = Math.min(px + 14, width - box.width - 24);
+    tip.attr("transform", `translate(${tx},${py + 14})`).style("display", null);
+  })
+  .on("mouseleave", () => tip.style("display", "none"));
