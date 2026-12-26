@@ -2,51 +2,48 @@ library: pygal
 language: python
 specification_id: swimmer-clinical-timeline
 created: '2026-03-13T22:05:00Z'
-updated: '2026-12-04T10:28:27Z'
+updated: '2026-12-26T01:06:31Z'
 generated_by: claude-sonnet
-workflow_run: 47315272327
+workflow_run: 51873951594
 issue: 4670
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - 'Full swimmer-plot vocabulary: duration-sorted horizontal bars with the longest
-    at top, triangle/star/diamond/square event symbols at their event times, arm-colored
-    ongoing arrows and a two-row legend for arms, events and ongoing'
-  - Patients censored at the 60-week data cutoff (PT-002, PT-008, PT-012) carry the
-    ongoing arrow, so no bar that reaches the cutoff reads as a completed course
-  - Event markers carry a page-colored outline, so they separate from both arm fills
-    in both themes
+  - 'Full swimmer vocabulary: duration-sorted horizontal bars with the longest at
+    top, star/diamond/triangle/square event marks at their months, bar-colored ongoing
+    arrows on the 16 patients still on the drug, and a two-row legend for age bands,
+    events and the ongoing arrow'
+  - 'Age bands treated as ordered categories: three even steps of the imprint_seq
+    marks ramp with each theme''s own stops, so the order reads in both renders'
+  - Every mark carries a page-colored outline and sits at least a month from its neighbours,
+    so no event hides another in any row
+  - Legend glyphs are drawn with the same marker function and size as the plot marks,
+    in centered rows with even gaps
+  - Per-value dicts in chart.add() give every bar its age color and a tooltip label,
+    and each injected mark names patient, event and month on hover in the HTML
   - 'Theme-correct chrome in both renders: #FAF8F1 / #1A1A17 backgrounds, INK text,
-    INK_MUTED grid set through guide_stroke_color so it stays visible on the dark
-    page'
-  - Per-value dicts in chart.add() give every bar its arm color and a tooltip label
-    (patient, weeks, arm) in the interactive HTML
-  - The data block is the tidy long form the spec's Data section describes (one row
-    per event, event_type / event_time columns), so a user's event table drops in
-    directly
+    INK_MUTED grid'
   weaknesses:
-  - 'Suggestion: the arm swatches (26x18) and the text-glyph event symbols in the
-    legend are small beside their 44 px labels; sizing them like the plot markers
-    would tie the legend to the marks.'
-  - 'Suggestion: the two legend rows sit at the very bottom edge with a wide empty
-    band above them; moving them up under the x-axis title would balance the layout.'
+  - 'Suggestion: the band between the x-axis title and the legend rows is wider than
+    the gap the legend needs; a smaller margin_bottom would give the 24 rows a little
+    more height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'swimmer-clinical-timeline · python · pygal · anyplot.ai' dark and centered; x title 'Time on treatment (weeks)', rotated y title 'Patient ID'; PT-xxx tick labels and 0-60 ticks dark and readable; dashed INK_MUTED grid subtle but visible; two-row legend at the bottom (Arm A (Combo), Arm B (Mono); Partial Response, Complete Response, Progressive Disease, Adverse Event, Ongoing) readable.
-      Data: 25 bars sorted longest at top, Arm A #009E73, Arm B #C475FD; blue triangles, ochre stars, red diamonds, cyan squares with off-white outlines inside their bars; arm-green ongoing arrows at the ends of PT-002, PT-008, PT-012 (censored at 60 wk) and PT-009.
+      Chrome: title 'Childhood Epilepsy · swimmer-clinical-timeline · python · pygal · anyplot.ai' dark and centered; x title 'Time on the new drug (months)', rotated y title 'Patient ID'; EP-xx tick labels and 0-20 month ticks dark and readable; dotted INK_MUTED grid subtle but visible; two centered legend rows (three age bands; First seizure-free month, Dose change, Relapse, Stopped, Still on the drug) readable.
+      Data: 24 bars sorted longest at top, colored by age band in three ramp steps (#009E73 green, deep blue, #351E45 violet); cyan stars, ochre diamonds, red triangles and rose squares with off-white outlines inside their rows; bar-colored arrows at the ends of the 16 ongoing bars (EP-19 and EP-22 at 20 months), rose squares at the ends of the 8 stopped bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks and legend in light text, all readable; grid visible; no dark-on-dark text.
-      Data: arm and event colors identical to the light render (bar fills read deeper through pygal's fill opacity on the dark page); markers outlined in the dark page color; all four ongoing arrows visible.
+      Data: event colors identical to the light render; the age-band ramp takes the dark stops (olive, teal, pale lavender) as the ordered-category rule asks; marks outlined in the dark page color stay clear on every bar; all ongoing arrows visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,50 +55,55 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, tick labels 52, axis titles 52, legend 44; all text readable
-          in both themes
+        comment: Title sized to its length (about 58 px), tick labels and axis titles
+          52 px, legend 44 px; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; markers close together in one row (PT-015, PT-023,
-          PT-024) are permitted by the spec's Expected-not-a-defect bullet
+        comment: No text collisions; event marks sit at least a month apart and none
+          covers another (C6 permits close marks anyway)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 25 bars, outlined event markers (half-size 18 px) and ongoing arrows
-          visible in both themes; legend swatches and symbols visible and matching
-          the marks
+        comment: 24 bars, outlined event marks (half-size 22) and ongoing arrows clearly
+          visible in both themes; legend glyphs at the marks' own size and colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Events encoded by shape plus color; green vs lavender arms are CVD-safe
+        comment: Events coded by shape and color; age bands in three ramp steps distinguishable
+          in both themes; page-colored outlines keep the cyan stars apart from the
+          teal bars on dark
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, the chart fills the canvas, nothing cut off
+        comment: 3200x1800, the chart fills the canvas with its two-row legend centered;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X title 'Time on treatment (weeks)' with unit, y title 'Patient ID'
+        comment: X title 'Time on the new drug (months)' with unit, y title 'Patient
+          ID'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Arms #009E73 / #C475FD, events Imprint positions 3-6, identical
+        comment: 'Age bands are ordered categories, drawn in three even steps of the
+          imprint_seq marks ramp with the theme''s stops (light #009E73 to #351E45,
+          dark #6F7E20 to #CDD9FF); event colors are Imprint positions 4-7, identical
           in both themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -109,15 +111,16 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
-          nothing beyond it'
+        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes,
+          title font scaled to its length; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Page-colored outlines lift event markers off both bar fills in both
-          themes; rounded bars
+        comment: Page-colored outlines lift every mark off the bar and its neighbours,
+          and the legend glyphs are drawn at the plot marks' size in centered rows
+          with even gaps
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -139,22 +142,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: sorted bars, distinct symbol per event at its time, ongoing
-          arrows, arm colors, legend for arms, events and ongoing'
+        comment: 'C1-C5 met: bars from 0 on a shared month axis, sorted longest at
+          top, a distinct symbol per event at its month, arrows on the 16 ongoing
+          bars, bars colored by age group, legend for groups, events and ongoing'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from 0 to duration on a shared 0-60 wk axis; markers at their
-          event times, none displaced
+        comment: Bars from 0 to duration on a 0-22 month axis (room for the arrowheads),
+          ticks every 2 months; marks at their event months, none displaced
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend explains both arms, four event symbols and
-          the ongoing arrow
+        comment: Title 'Childhood Epilepsy · swimmer-clinical-timeline · python ·
+          pygal · anyplot.ai'; legend explains the three age bands, four event symbols
+          and the ongoing arrow
     data_quality:
       score: 15
       max: 15
@@ -164,22 +169,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two arms, all four event types, multi-event patients, four ongoing
-          patients, patients without events
+        comment: Three groups, four event types, stopped and ongoing patients, ongoing
+          patients without a seizure-free month, several events per patient
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated Phase II oncology trial, 25 patients, Combo vs Mono arms
+        comment: Invented add-on drug study in 24 children with severe epilepsy, grouped
+          by age band; plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the Notes; durations 4-60 wk, event times inside
-          each bar (checked PT-005, PT-007, PT-011, PT-022 on the axis); the three
-          bars at the 60 wk cutoff carry the ongoing arrow
+        comment: 'No Check values in the Notes; checked: seizure-free months 2-8,
+          every relapse after the seizure-free month, the stopped bars end 1-2 months
+          after relapse (EP-13 14 to 15, EP-02 11 to 12), the two 20-month bars at
+          the cutoff carry arrows, marks at least a month apart'
     code_quality:
       score: 10
       max: 10
@@ -189,13 +196,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, data, plot, save top to bottom; one short star_points helper
+        comment: Imports, data, plot, save top to bottom; ramp_color is the helper
+          the library prompt asks for, marker() is a short helper for one repeated
+          mark
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(7)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -207,7 +216,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI; the ramp is interpolated as the
+          pygal prompt prescribes
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,29 +233,28 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: HorizontalBar with Style tokens and range draws the bars; event markers
-          and legend written into the rendered SVG earn nothing
+        comment: HorizontalBar with Style tokens, range and x_labels draws the bars;
+          event marks and legend written into the rendered SVG earn nothing
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-value dicts in chart.add() carry each bar's arm color and a tooltip
-          label (patient, weeks, arm) in the HTML
+        comment: Per-value dicts in chart.add() carry each bar's age color and a tooltip
+          label (patient, months, age group) in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-04T10:25:30Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T01:01:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - annotations
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - edge-highlighting
