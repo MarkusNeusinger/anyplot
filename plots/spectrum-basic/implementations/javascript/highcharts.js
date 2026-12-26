@@ -1,60 +1,68 @@
 // anyplot.ai
 // spectrum-basic: Frequency Spectrum Plot
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const FREQUENCY = "Frequency (Hz)"; // role: frequency
-const AMPLITUDE = "Amplitude (dB)"; // role: amplitude
+const FREQUENCY = "Frequency (kHz)"; // role: frequency
+const POWER = "Received power (dBm)"; // role: amplitude
 
-// Data: simulated FFT magnitude spectrum of a sustained A4 note (440 Hz)
-// with decaying harmonics on a noisy broadband floor, one record per bin
+// Data: invented AM radio station on 999 kHz, one received spectrum record in
+// 0.02 kHz bins: a narrow carrier, speech sidebands mirrored on both sides
+// (-70 dBm falling to -100 dBm, ending 4.5 kHz away) and a -110 dBm floor
 let seed = 42;
 function nextRandom() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 4294967296;
 }
-const harmonics = [440, 880, 1320, 1760, 2200];
-const harmonicDb = [-5, -15, -22, -28, -33];
-const noiseFloorDb = -70;
-const peakWidthOctaves = 0.04;
-const nBins = 300;
+const carrierKhz = 999;
+const carrierDbm = -35;
+const carrierWidthKhz = 0.03;
+const sidebandStartDbm = -70;
+const sidebandEndDbm = -100;
+const sidebandReachKhz = 4.5;
+const floorDbm = -110;
+const binKhz = 0.02;
+const startKhz = 985;
+const nBins = 1401;
 const data = Array.from({ length: nBins }, (_, i) => {
-  const frequency = 20 * Math.pow(1000, i / (nBins - 1));
-  let amplitude = noiseFloorDb + (nextRandom() - 0.5) * 3;
-  harmonics.forEach((f0, k) => {
-    const octaveDist = Math.log2(frequency / f0);
-    amplitude +=
-      (harmonicDb[k] - noiseFloorDb) *
-      Math.exp(-(octaveDist * octaveDist) / (2 * peakWidthOctaves * peakWidthOctaves));
-  });
-  return { [FREQUENCY]: frequency, [AMPLITUDE]: amplitude };
+  const frequency = Math.round((startKhz + i * binKhz) * 100) / 100;
+  const offset = Math.abs(frequency - carrierKhz);
+  const floor = floorDbm + (nextRandom() - 0.5) * 3;
+  const carrier = carrierDbm - 0.5 * Math.pow(offset / carrierWidthKhz, 2) * 4.34;
+  const sideband =
+    offset <= sidebandReachKhz && offset > 0.1
+      ? sidebandStartDbm +
+        ((sidebandEndDbm - sidebandStartDbm) * offset) / sidebandReachKhz +
+        (nextRandom() - 0.5) * 6
+      : -Infinity;
+  return { [FREQUENCY]: frequency, [POWER]: Math.max(floor, sideband, carrier) };
 });
 
 // Plot: reads only data and the constants above
-const rows = data.filter((d) => d[FREQUENCY] != null && d[FREQUENCY] > 0);
+const rows = data.filter((d) => d[FREQUENCY] != null && d[POWER] != null);
 const freqs = rows.map((d) => d[FREQUENCY]);
-const amps = rows.map((d) => d[AMPLITUDE]);
-const known = amps.filter((v) => v != null);
-const yMin = Math.floor(Math.min(...known) / 5) * 5;
-const yMax = Math.ceil(Math.max(...known) / 5) * 5 + 5;
+const powers = rows.map((d) => d[POWER]);
+const yMin = Math.floor(Math.min(...powers) / 10) * 10;
+const yMax = Math.ceil(Math.max(...powers) / 10) * 10;
+const minus = (v) => String(v).replace("-", "−");
 
-// Highlight the dominant peak (the fundamental) with a marker and a label
-const peakIndex = amps.indexOf(Math.max(...known));
-const points = rows.map((d) => [d[FREQUENCY], d[AMPLITUDE]]);
+// Mark the carrier, the dominant peak, with its frequency beside it
+const peakIndex = powers.indexOf(Math.max(...powers));
+const points = rows.map((d) => [d[FREQUENCY], d[POWER]]);
 points[peakIndex] = {
   x: freqs[peakIndex],
-  y: amps[peakIndex],
+  y: powers[peakIndex],
   marker: { enabled: true, radius: 4, fillColor: t.palette[0], lineColor: t.pageBg, lineWidth: 2 },
   dataLabels: {
     enabled: true,
-    format: `Fundamental (${Math.round(freqs[peakIndex] / 10) * 10} Hz)`,
+    format: `${freqs[peakIndex].toFixed(0)} kHz`,
     align: "left",
     x: 12,
     y: 2,
-    style: { color: t.ink, fontSize: "13px", fontWeight: "600", textOutline: "none" },
+    style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
   },
 };
 
@@ -65,34 +73,55 @@ Highcharts.chart("container", {
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
+    spacingTop: 16,
+    spacingRight: 28,
+    spacingBottom: 12,
+    spacingLeft: 12,
   },
   credits: { enabled: false },
+  lang: { thousandsSep: "," },
   colors: t.palette,
   title: {
-    text: "spectrum-basic · javascript · highcharts · anyplot.ai",
+    text: "AM Radio Station on 999 kHz · spectrum-basic · javascript · highcharts · anyplot.ai",
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   xAxis: {
-    type: "logarithmic",
+    type: "linear",
     min: Math.min(...freqs),
     max: Math.max(...freqs),
+    tickInterval: 4,
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
-    gridLineColor: t.grid,
+    tickLength: 6,
+    gridLineWidth: 0,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     title: { text: FREQUENCY, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
     min: yMin,
     max: yMax,
+    tickInterval: 10,
     gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: AMPLITUDE, style: { color: t.inkSoft, fontSize: "16px" } },
+    labels: {
+      formatter() {
+        return minus(this.value);
+      },
+      style: { color: t.inkSoft, fontSize: "14px" },
+    },
+    title: { text: POWER, style: { color: t.inkSoft, fontSize: "16px" } },
   },
   legend: { enabled: false },
+  tooltip: {
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    style: { color: t.ink, fontSize: "14px" },
+    formatter() {
+      return `${this.x.toFixed(0)} kHz<br/>${minus(this.y.toFixed(1))} dBm`;
+    },
+  },
   plotOptions: {
     series: { animation: false, marker: { enabled: false }, dataLabels: { enabled: false } },
-    area: { threshold: yMin, fillOpacity: 0.15, lineWidth: 2.5 },
+    area: { threshold: yMin, fillOpacity: 0.15, lineWidth: 1.5 },
   },
-  series: [{ name: AMPLITUDE, data: points }],
+  series: [{ name: POWER, data: points }],
 });
