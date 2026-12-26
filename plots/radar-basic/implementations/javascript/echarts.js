@@ -1,7 +1,7 @@
 // anyplot.ai
 // radar-basic: Basic Radar Chart
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Quality: pending | Updated: 2026-12-14
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
