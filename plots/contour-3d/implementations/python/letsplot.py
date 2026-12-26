@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-3d: 3D Contour Plot
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-26
@@ -85,7 +85,7 @@ zg = surface.to_numpy(float)[np.ix_(rows, cols)]
 x_lo, x_hi, y_lo, y_hi = xs.min(), xs.max(), ys.min(), ys.max()
 z_lo, z_hi = np.nanmin(zg), np.nanmax(zg)
 z_span = max(abs(z_lo), abs(z_hi))  # the diverging ramp is centred on 0
-z_stretch = 0.65 * (x_hi - x_lo) / (z_hi - z_lo)  # height of the z axis: 65 % of the base width
+z_stretch = 1.0 * (x_hi - x_lo) / (z_hi - z_lo)  # height of the z axis: as tall as the base is wide
 levels = np.linspace(z_lo, z_hi, CONTOUR_LEVELS + 2)[1:-1]
 
 
@@ -129,10 +129,10 @@ for i, j in cells:
     cz = [zg[i, j], zg[i, j + 1], zg[i + 1, j + 1], zg[i + 1, j]]
     if not np.isfinite(cz).all():
         continue
-    ramp_hex = ramp_color(DIV_FIELDS, (np.mean(cz) + z_span) / (2 * z_span))
+    ramp_hex = ramp_color(DIV_FIELDS, (np.mean(cz) + z_span) / (2 * z_span))  # edge matches the cell fill
     piece += 1
     for px, py, pz in zip(cx, cy, cz, strict=True):
-        records.append((piece, px, py, pz, np.mean(cx), np.mean(cy), np.mean(cz), ramp_hex, 0.0, 1.0, 0))
+        records.append((piece, px, py, pz, np.mean(cx), np.mean(cy), np.mean(cz), ramp_hex, 0.4, 1.0, 0))
     for level in levels[(levels > min(cz)) & (levels <= max(cz))]:
         cuts = []
         for a, b in zip(range(4), (1, 2, 3, 0), strict=True):
@@ -142,7 +142,7 @@ for i, j in cells:
         for (ax, ay), (bx, by) in zip(cuts[::2], cuts[1::2], strict=True):
             piece += 1
             for px, py, sliver in ((ax, ay, 0), (bx, by, 0), (bx, by, SLIVER), (ax, ay, SLIVER)):
-                records.append((piece, px, py, level, (ax + bx) / 2, (ay + by) / 2, level, INK, 0.5, 0.0, sliver))
+                records.append((piece, px, py, level, (ax + bx) / 2, (ay + by) / 2, level, INK, 0.5, 1.0, sliver))
 
 mesh = pd.DataFrame(
     records, columns=["piece", "wx", "wy", "wz", X_COORD, Y_COORD, HEIGHT, "edge", "edge_size", "fill_alpha", "sliver"]
@@ -196,8 +196,6 @@ all_x = np.concatenate([mesh[SX], axis_segments[SX], axis_segments["end_x"], nam
 all_y = np.concatenate([mesh[SY], axis_segments[SY], axis_segments["end_y"], names[SY], tick_text[SY]])
 x_view, y_view = (all_x.min() - pad, all_x.max() + pad), (all_y.min() - pad, all_y.max() + pad)
 
-div_colors = [ramp_color(DIV_FIELDS, k / 255) for k in range(256)]
-
 hover = (
     layer_tooltips().title("Hover").line(f"x|@{{{X_COORD}}}").line(f"y|@{{{Y_COORD}}}").line(f"height|@{{{HEIGHT}}}")
 )
@@ -222,7 +220,10 @@ plot = (
     + scale_size_identity()
     + scale_alpha_identity()
     + scale_fill_gradientn(
-        colors=div_colors, limits=(-z_span, z_span), name=HEIGHT, guide=guide_colorbar(barwidth=260, barheight=14)
+        colors=[hex_ for _, hex_ in DIV_FIELDS],
+        limits=(-z_span, z_span),
+        name=HEIGHT,
+        guide=guide_colorbar(barwidth=260, barheight=14),
     )
     + coord_fixed(ratio=1, xlim=x_view, ylim=y_view)
     + labs(title="contour-3d · python · letsplot · anyplot.ai")
