@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: upset-basic
 created: '2026-05-13T20:51:40Z'
-updated: '2026-12-26T12:57:11Z'
+updated: '2026-12-26T13:04:51Z'
 generated_by: claude-sonnet
-workflow_run: 51950280821
+workflow_run: 51951048431
 issue: 5250
 language_version: 3.14.11
 library_version: 0.15.9
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/upset-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/upset-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 83
 review:
   strengths:
   - 'Complete basic UpSet layout: dot matrix, intersection bars and set-size bars
@@ -23,63 +23,58 @@ review:
     ones in both themes
   - Intersection counts computed with pandas groupby on all set columns, so each bar
     counts exactly one combination
+  - Both bar panels titled with their unit, and all value text at the 8 pt reference
+    size
   weaknesses:
-  - 'VQ-01 (both): the intersection count labels and the set-size numbers are set
-    at 6 pt, below the 8 pt tick-label reference, and read small beside the 14 pt
-    title although they are the plot''s only value read-out → 8 pt (+2 pt). Likely
-    cause: geom_text(size=6) for count_labels and set_size_labels.'
-  - 'VQ-06 (both): the bar header reads ''Intersection Size'' with no unit and the
-    set-size bars carry no title, so their meaning is left to the reader → ''Intersection
-    size (genes)'' and a ''Set size (genes)'' header over the left bars. Likely cause:
-    only one header text layer.'
-  - 'Suggestion: a narrower gap between the set-size bars and the set names would
-    tie the left panel to the matrix.'
+  - 'Suggestion: the connecting lines run underneath the muted dots, so a column spanning
+    several rows reads as a broken line; drawing the segment layer above the muted
+    dots would keep it continuous.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'upset-basic · python · plotnine · anyplot.ai' in dark ink centred at the top; 'Intersection Size' header and count labels (88 ... 16) in soft dark ink; set names in full ink; set sizes 294-138 in muted ink - all readable, count labels and set sizes small (6 pt).
-      Data: 14 solid #009E73 intersection bars sorted 88 to 16, all one shade; dot matrix with filled green dots joined by green lines, light-gray muted dots for non-members; gray outlined set-size bars on the left.
+      Chrome: title 'upset-basic · python · plotnine · anyplot.ai' in dark ink centred at the top; header 'Intersection size (genes)' over the bars and 'Set size (genes)' over the left bars in soft ink; count labels 88..16, set names and set sizes 294..138 at 8 pt - all readable.
+      Data: 14 solid #009E73 intersection bars sorted 88 to 16; dot matrix with filled green dots joined by green lines, light-gray muted dots for non-members; gray outlined set-size bars on the left aligned with the matrix rows.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, header, counts, set names and set sizes in light ink - all readable, no dark-on-dark.
+      Chrome: title, headers, counts, set names and set sizes in light ink - all readable, no dark-on-dark.
       Data: the same #009E73 for bars, dots and lines as the light render; muted dots #3D3D38 present and distinct from active dots; set-size bars lighter gray with a light outline.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Title 14 pt, header 7 pt and set names 6.5 pt read well, but the
-          count labels and set sizes are set at 6 pt, below the 8 pt tick-label reference,
-          and read small beside the title (defect line); all text is theme-correct
-          in both renders
+        passed: true
+        comment: Title 14 pt; set names, count labels, set sizes and both headers
+          at 8 pt, the tick-label reference; all theme-correct and readable in both
+          renders
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; set names clear of the set-size bars and the
-          matrix
+        comment: No text collisions; set names, set-size numbers and headers clear
+          of bars and matrix in both renders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, active dots (4.2), connecting lines (1.4) and muted dots clearly
-          visible in both themes
+        comment: Bars, active dots (size 4.2), connecting lines (1.4) and muted dots
+          clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Active vs muted dots differ in hue and lightness; no red-green signal
+        comment: Active vs muted dots differ in hue and lightness; single-hue data,
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -89,20 +84,21 @@ review:
           layout's own; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: '''Intersection Size'' header is descriptive but carries no unit,
-          and the set-size bars have no title at all (defect line)'
+        passed: true
+        comment: Headers 'Intersection size (genes)' and 'Set size (genes)' name both
+          bar panels with their unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 for all data marks; muted dots and set bars from
-          theme tokens; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
+        comment: 'Imprint #009E73 for every data mark; muted dots and set bars from
+          theme tokens; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct in both
+          renders'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -110,15 +106,16 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Theme tokens, explicit sizes and an ink hierarchy for names, counts
-          and sizes: the style-guide baseline, nothing clearly beyond it'
+        comment: 'Theme tokens, explicit sizes and an ink hierarchy (INK names, INK_SOFT
+          counts, INK_MUTED set sizes): the style-guide baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: 'theme_void with aligned panels: the baseline; the wide gap between
-          set bars and set names shows no further refinement'
+        comment: 'theme_void with direct count labels in place of axes and grid, and
+          the set-size panel tied to the matrix rows: one step beyond the spine/grid
+          baseline'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -149,14 +146,14 @@ review:
         max: 3
         passed: true
         comment: Each column counts exactly one combination (groupby on all set columns);
-          bars from a common baseline proportional to counts, with count labels
+          bars from a common baseline, proportional, with count labels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'upset-basic · python · plotnine · anyplot.ai' correct; single
-          bar color needs no key
+        comment: Title 'upset-basic · python · plotnine · anyplot.ai' correct; a single
+          bar colour needs no key
     data_quality:
       score: 15
       max: 15
@@ -173,15 +170,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genomic assay sets (RNA-seq, ChIP-seq, ATAC-seq, Proteomics), neutral
-          and realistic
+        comment: 'Genomic assay sets (RNA-seq A/B, ChIP-seq, ATAC-seq, Proteomics)
+          over 600 genes: realistic and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: set sizes 294/252/185/161/138 match probabilities 0.45..0.20
-          of 600 genes plus top-ups; no Check values in the spec'
+        comment: 'Checked: set sizes 294/252/185/161/138 follow probabilities 0.45..0.20
+          of 600 genes plus top-ups of empty rows; counts 88..16 plausible; no Check
+          values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -209,13 +207,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: pandas groupby(...).size() for intersection counts; appropriate complexity
+        comment: pandas groupby(SET_COLUMNS).size() for intersection counts; appropriate
+          complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 8x4.5 in, dpi=400; current API
+        comment: Saves plot-{THEME}.png at 8x4.5 in, dpi=400; current plotnine 0.15
+          API
     library_mastery:
       score: 4
       max: 10
@@ -225,8 +225,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Layered grammar of geoms on hand-computed coordinates; correct but
-          default
+        comment: Layered grammar of geom_rect/geom_segment/geom_point/geom_text on
+          computed coordinates; correct but default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -236,15 +236,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-26T12:53:47Z'
+  rendered_at: '2026-12-26T13:01:23Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   patterns:
   - data-generation
-  dataprep:
   - groupby-aggregation
+  dataprep: []
   styling:
   - minimal-chrome
