@@ -2,49 +2,48 @@ library: pygal
 language: python
 specification_id: polar-basic
 created: '2025-12-23T19:43:04Z'
-updated: '2026-12-02T13:24:43Z'
+updated: '2026-12-26T10:03:03Z'
 generated_by: claude-sonnet
-workflow_run: 46890138553
+workflow_run: 51931095956
 issue: 800
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 87
 review:
   strengths:
-  - 'Correct polar mapping through pygal.Radar: 24 hourly spokes, hour as angle, temperature
-    as radius, every vertex at its own value with 9 px dots well sized for the sparse
-    series'
-  - Theme tokens threaded through the Style, including guide_stroke_color and major_guide_stroke_color
-    from INK_MUTED, so the dashed radial rings stay visible but lighter than the data
-    on both pages
-  - Style(opacity='0.25') keeps the fill light enough that the radial rings and the
-    radial labels 4 and 0 read through the polygon in both themes
-  - Angular labels at the four quarter turns (00:00, 06:00, 12:00, 18:00), starting
-    at the top as the spec suggests for time-based data
-  - inner_radius=0.1 and a 0–24 radial scale spread the 7–23 °C values over the radius
-    instead of squeezing them into the center
-  - Clean top-to-bottom script with column constants, one tidy DataFrame and plot-{THEME}.png/.html
-    output; the HTML keeps pygal's native value tooltips
+  - 'Round rings at 5, 10 and 15 m: a 360-slot one-degree category grid turns pygal''s
+    polygonal Radar web into circles, with the 24 readings on it clockwise from north'
+  - 'Two-level grid set through pygal''s css option: faint solid spokes every 15°
+    and dotted rings, both clearly fainter than the 5 px brand-green line in both
+    themes'
+  - Upright compass letters N to NW every 45° via x_labels_major and show_minor_x_labels=False,
+    with show_only_major_dots putting markers exactly at the readings
+  - Per-value dicts carry label and formatter, so the HTML tooltip shows the bearing
+    and the reach in metres natively
+  - Zero center with data reaching 14 of 15 m, so the outline uses most of the radius
+    and the wind skew reads at a glance
   weaknesses:
-  - 'Suggestion: pygal''s Radar runs counter-clockwise (06:00 on the left); reversing
-    the hour order would read like a clock face.'
-  - 'Suggestion: the side labels 06:00 and 18:00 are rotated 90°; horizontal side
-    labels would read without a head tilt.'
+  - 'CQ-04 (code): lines 51-56 write out a linear interpolation between the readings
+    with nested loops → compute the in-between slots with np.interp(np.arange(n_grid),
+    known, values, period=n_grid) (−5 lines). Likely cause: the gap-filling loop over
+    zip(known, known[1:] + ...).'
+  - 'Suggestion: shift the ring numbers a few pixels left and up so ''10'' and ''15''
+    no longer touch the north spoke and sit on their ring line.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square canvas.
-      Chrome: two-line title "Temperature (°C) by hour · polar-basic · python · pygal · anyplot.ai" in dark ink, about 82 % of the width, fully readable. Angular labels 00:00 (top), 06:00 (left, rotated), 12:00 (bottom), 18:00 (right, rotated) in dark ink. Radial labels 0/4/8/12/16/20 on the vertical spoke at one size; 4 and 0 sit under the light fill and stay dark and readable. 24 thin solid spokes and dashed concentric rings in muted ink, visible but lighter than the data, also inside the polygon.
-      Data: one radar polygon in Imprint brand green #009E73 with a light translucent fill and 9 px vertex dots at all 24 hours; a smooth daily cycle from about 7 °C near 00:00 to about 23 °C at 12:00.
+      Chrome: one-line title "Sprinkler Reach in Wind (m) · polar-basic · python · pygal · anyplot.ai" in dark ink, about 77 % of the width. Upright compass letters N (top), NE, E, SE, S, SW, W, NW clockwise every 45°. Ring labels 5, 10, 15 in dark ink just above their rings at north, left of the north spoke (touching it). 24 faint solid grey spokes every 15° and three dotted, round grey rings; the 15 ring is the rim. All readable.
+      Data: one closed #009E73 line with 9 px dots at 24 readings; about 8 m in the NW rising smoothly to about 14 m in the SE; center at zero.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, angular labels and radial labels in light ink; no dark-on-dark text. Spokes in light muted grey and dashed rings in muted grey, visible on the dark page and through the fill. Radial labels 4 and 0 under the fill read pale grey-green, still clearly legible.
-      Data: same #009E73 outline and dots as the light render, identical shape; the fill is the same green at low opacity, so it reads dark green on the dark page; only chrome flipped.
+      Chrome: title, compass letters and ring labels in light ink; spokes and dotted rings in light muted grey, visible and fainter than the line; no dark-on-dark text.
+      Data: identical #009E73 line and dots, same shape; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,70 +55,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text at consistent sizes and readable in both themes; the light
-          fill (opacity 0.25) keeps the radial labels 4 and 0 at near-full contrast
+        comment: Explicit sizes (title 44, ring/compass labels 56); all text reads
+          clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; title, angular and radial labels all clear
+        comment: No text overlaps other text; ring labels sit against their ring and
+          the north spoke but stay fully readable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 9 px dots suit 24 sparse points; outline and fill clearly visible
+        comment: 5 px line and 9 px dots at the 24 readings suit the sparse series
           in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single series, strong contrast on both pages, no red-green signal
+        comment: Single green series with strong contrast on both pages; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle fills the square 2400x2400 canvas; nothing clipped; canvas
+        comment: The circle fills the square 2400x2400 canvas; nothing clipped; canvas
           gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title names the quantity with unit (Temperature (°C)) and the angle
-          (by hour)
+        comment: 'Title names what the radius measures with its unit: Sprinkler Reach
+          in Wind (m); compass labels name the angle'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 as the only series, #FAF8F1 / #1A1A17 pages, grid from INK_MUTED
-          in both themes'
+        comment: '#009E73 for the only series, #FAF8F1 / #1A1A17 pages, grid from
+          INK_MUTED in both themes'
     design_excellence:
-      score: 8
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline, nothing beyond it
+        comment: 'Beyond baseline: upright compass letters at 45° steps with unlabeled
+          15° spokes, a quiet one-line title smaller than the scale labels so the
+          circle leads'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: Grid rules met, nothing beyond
+        passed: true
+        comment: 'Beyond baseline: a two-level grid chosen for this chart via inline
+          CSS (faint solid spokes at 0.45 opacity, dotted round rings at 0.8), only
+          three rings, and ring labels placed in the north where the line runs between
+          rings'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        passed: true
+        comment: The wind-skewed outline aligned to compass directions makes the NW-to-SE
+          stretch the focal read without any added layer
     spec_compliance:
       score: 15
       max: 15
@@ -129,23 +136,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar (radar) chart, angle and radius only, no unasked layers
+        comment: Polar line chart, angle and radius only, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 every hour at its own angle and radius, C2 dashed rings visible
-          in both themes and lighter than the data, C3 quarter-turn labels starting
-          at the top, C4 0–24 scale with inner_radius spreads the data, C5 one color
-          and no callouts — all met
+        comment: 'C1 24 readings at their own bearing and reach, closed line; C2 round
+          rings 5/10/15, fainter than the data, labelled, title names the measure;
+          C3 compass labels clockwise from north; C4 zero center, data to 14 of 15;
+          C5 one color, no extras: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Hour → angle, temperature → radius, all 24 points at their values,
-          radial axis from 0 with readable ticks every 4 °C
+        comment: Bearing -> angle (clockwise from north), reach -> radius from zero;
+          dots at the 24 values, links linear in radius along the angle (permitted
+          bowed links), no overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,23 +170,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clear daily cycle with a lopsided outline; every aspect of a basic
-          polar chart shown
+        comment: Closed full-turn outline with a clear lopsided maximum; every aspect
+          of a basic polar chart shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral hourly temperature with a smooth hour-to-hour progression
+        comment: 'Invented field sprinkler in a light wind: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Daily range of about 7–23 °C is plausible; no Check values in the
-          Notes
+        comment: 8-14 m reach is plausible for a field sprinkler; checked 315° ->
+          8.0 m, 135° -> 14.0 m, 150° -> 13.6 m from the formula; no Check values
+          in the Notes
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -186,13 +195,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save, no functions
+        comment: Imports -> Data -> Plot -> Save, no functions; the inline lambda
+          formatter is an API argument
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic formula, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -201,10 +211,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Concise; no hand-rolled computation
+        passed: false
+        comment: Lines 51-56 write out a linear interpolation that np.interp(...,
+          period=n_grid) computes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -212,7 +223,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html, current pygal 3 API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -220,28 +231,35 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: pygal.Radar with a Style, x_labels and chart.add — the high-level
-          API the library prompt describes
+        comment: pygal.Radar with Style, x_labels and chart.add; the 360-slot grid
+          to round the rings is a workaround, not the high-level path
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 3
         max: 5
-        passed: false
-        comment: Native value tooltips in the HTML; nothing beyond what the library
-          prompt mandates
+        passed: true
+        comment: 'Beyond the prompt: x_labels_major with show_only_major_dots and
+          show_minor_x_labels, per-value dicts with label and formatter for native
+          tooltips, inline CSS injected through the css option'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-02T13:21:18Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T09:58:48Z'
+  last_kept:
+    pr: 24370
+    code: no_visible_improvement
+    note: '#24370 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
-  - alpha-blending
-  - grid-styling
+  - publication-ready

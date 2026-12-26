@@ -2,25 +2,26 @@ library: highcharts
 language: javascript
 specification_id: polar-basic
 created: '2026-07-24T23:55:46Z'
-updated: '2026-12-15T01:28:11Z'
+updated: '2026-12-26T10:07:05Z'
 generated_by: claude-sonnet
-workflow_run: 49437342888
+workflow_run: 51931514341
 issue: 800
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
+  - Ring numbers at 14px stand centred on their rings in the sparse 12-3 AM sector
+    on rounded page-colored backings, with the italic 'Visits' unit after the outermost
+    one
   - 'The library draws the data: a closed Highcharts line series with 24 markers sits
     on every hour''s angle and radius, read clockwise from midnight at the top'
   - Rings and spokes share the grid token, so the whole polar frame recedes behind
     the green outline in both themes
-  - Radial scale labelled along the 12 AM spoke with ring numbers aligned to their
-    rings and an italic 'Visits' unit cue
   - Ring levels, maximum and spoke positions are derived from the data instead of
     hardcoded
   - 'Both renders theme-correct: identical #009E73 series, #FAF8F1 / #1A1A17 backgrounds,
@@ -28,56 +29,53 @@ review:
   - Native Highcharts tooltip in the HTML shows the hour and the actual visit count
     through custom point data
   weaknesses:
-  - 'VQ-01 (both): the ring numbers (12px) and the italic ''Visits'' unit (11px) sit
-    below the 14px tick-label reference and read small beside the 15px hour labels
-    → 14px for the ring numbers and about 13px for the unit (+2 px). Likely cause:
-    the ''Radial scale'' series dataLabels style fontSize ''12px'' and the unit label''s
-    fontSize ''11px''.'
-  - 'Suggestion: an angular title such as ''Hour of day'' would name the angle the
-    hour labels measure.'
-  - 'Suggestion: shift the italic ''Visits'' cue a few px up so the outer ring does
-    not run under it.'
+  - 'SC-02 (both): between the 3 AM and 4 AM markers the 1.5 px page-colored marker
+    rims cut away almost all of the 3 px line, leaving a sliver, so the closed curve
+    reads as broken near the center (C1: markers, rims included, leave it readable
+    as one line) → a continuous line between every pair of markers. Likely cause:
+    marker radius 5 with lineColor t.pageBg and lineWidth 1.5 on vertices only about
+    15 px apart at the low-radius hours; a smaller marker or a rim in the series color
+    keeps the line visible.'
+  - 'Suggestion: an angular title such as ''Hour of day'' would name the quantity
+    the hour labels measure.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "polar-basic · javascript · highcharts · anyplot.ai" centered at top, grey subtitle "Average hourly visits over a 24-hour cycle". Eight bold dark hour labels (12 AM at the top, then 3 AM, 6 AM, ... 9 PM clockwise) outside a large circle that fills the square. Four light grey concentric rings with grey numbers 1,000-4,000 along the 12 AM spoke plus an italic "Visits" cue; eight light grey spokes in the same tone as the rings. All text readable, nothing clipped or overlapping.
-      Data: one closed #009E73 line (3 px) with 24 green markers with a light outline at every hour; overnight trough near the center (2-5 AM), plateau around 2,600-2,950 midday, evening peak at 8 PM just inside the 4,000 ring. No fill.
+      Chrome: bold dark title "polar-basic · javascript · highcharts · anyplot.ai" centred at the top with a grey subtitle "Average hourly visits over a 24-hour cycle". Eight bold dark hour labels (12 AM at the top, 3 AM, 6 AM ... 9 PM clockwise) outside a large circle filling the square. Four light grey rings with grey 14px numbers 1,000-4,000 centred on the rings midway between 12 AM and 3 AM on page-colored backings, the last reading "4,000 Visits" with an italic unit; eight light grey spokes. All text readable, nothing clipped or overlapping.
+      Data: one closed #009E73 3px line with 24 green markers with a light rim at every hour; overnight trough near the center (2-5 AM), where the rims cut the line between the 3 AM and 4 AM markers to a sliver; midday plateau around 2,600-2,950 near the 3,000 ring; evening peak at 8 PM just inside the 4,000 ring. No fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle and hour labels in light ink; ring numbers and "Visits" in soft light grey; rings and spokes faint grey. No dark-on-dark text.
-      Data: same #009E73 line and markers (dark page-colored outline) with the identical shape as the light render; categorical color unchanged.
+      Chrome: title, subtitle and hour labels in light ink; ring numbers and the italic 'Visits' in soft light grey on dark page-colored backings; rings and spokes faint grey but visible. No dark-on-dark text.
+      Data: the same #009E73 line and markers (dark page-colored rims) with an identical shape; categorical color unchanged from the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 22px, subtitle 14px, hour labels 15px bold all read clearly
-          in both themes; the ring numbers (12px) and the italic 'Visits' unit (11px)
-          sit below the 14px tick reference and read small beside the hour labels
-          (defect line)
+        comment: Title 22px, subtitle 14px, hour labels 15px bold, ring numbers and
+          the italic 'Visits' unit 14px; all read clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or with the data line; hour labels clear
-          of the outer ring
+        comment: No text collides with text or the data line; hour labels clear of
+          the outer ring
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24 markers at radius 5 with a page-colored outline and a 3px line,
-          prominent for sparse data in both themes; tight spacing near the center
-          is permitted (C6)
+        comment: 24 markers (radius 5) and a 3 px line are prominent for sparse data
+          in both themes; crowding near the center is permitted (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -97,8 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hour labels in the cycle's own units, ring numbers with an explicit
-          'Visits' unit, subtitle names the measure
+        comment: Hour labels in the cycle's own units, subtitle names the measure
+          (average hourly visits), unit 'Visits' at the outer ring
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -116,15 +114,16 @@ review:
         max: 8
         passed: true
         comment: 'A deliberate three-level type hierarchy beyond the baseline: bold
-          ink hour labels, soft ring numbers, an italic unit cue'
+          ink hour labels, soft ring numbers on rounded page-colored backings, an
+          italic unit folded into the outer ring label'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Spokes and rings share the grid token so the whole frame recedes
-          behind the data; markers carry a page-colored outline that separates them
-          from the line
+        comment: Ring numbers sit centred on their rings in the sparse 12-3 AM sector
+          on page-colored backings, so no ring line runs through the text and no spoke
+          competes with them
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -132,7 +131,7 @@ review:
         passed: false
         comment: Data displayed cleanly; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -144,19 +143,22 @@ review:
           markers; one color, no unasked additions'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Concentric rings lighter than the data (C2), labels every 3 hours
-          with 12 AM at the top for time-based data (C3), linear scale from zero spreading
-          the data (C4), basic variant only (C5)
+        passed: false
+        comment: 'Every reading at its own angle and radius, closed line in hour order
+          (C1 placement met), rings 0-4,000 with value labels and the subtitle naming
+          the measure (C2), hour labels every 3 hours clockwise from 12 AM at the
+          top (C3), zero center (C4), basic variant only (C5); missed: C1''s ''markers,
+          rims included, leave it readable as one line'' between 3 AM and 4 AM, where
+          the page-colored marker rims leave only a sliver of line (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every point at its own angle and radius (C1); 0-4,000 scale with
-          the 3,950 maximum just inside the outer ring; no smoothing
+        comment: Every point at its own angle and radius, no smoothing; 0-4,000 scale
+          with the 3,950 maximum just inside the outer ring; evenly spaced rings
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,14 +174,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 24-hour cycle with overnight trough and evening peak shows angular
-          and radial variation
+        comment: Full 24-hour cycle with an overnight trough near the center and an
+          evening peak shows angular and radial variation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Average website visits by hour: realistic and neutral'
+        comment: 'Average website visits by hour of day: realistic and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -223,38 +225,43 @@ review:
         max: 1
         passed: true
         comment: Highcharts.chart('container', ...) with chart and series animation
-          off, palette.colorScheme pinned; harness owns output
+          off and palette.colorScheme pinned; harness owns the output
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
         comment: 'The library draws the data: a line series with markers holds the
-          projected vertices; rings, spokes and labels are series with dataLabels
-          instead of renderer calls'
+          projected vertices (line 152); with highcharts-more unavailable, rings,
+          spokes and labels are also series with dataLabels instead of renderer calls'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Points carry custom.actualValue and a tooltip formatter written for
-          the hour and visit count the chart shows
+        comment: Points carry custom.actualValue for a tooltip formatter written for
+          the hour and visit count, and states.inactive is disabled so hovering the
+          line does not dim the frame
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T01:24:27Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T10:03:06Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - hover-tooltips
-  - html-export
-  patterns: []
+  - layer-composition
+  - manual-ticks
+  patterns:
+  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
   - edge-highlighting
+  - grid-styling
