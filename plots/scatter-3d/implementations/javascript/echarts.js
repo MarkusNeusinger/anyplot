@@ -20,12 +20,13 @@ const densityRamp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, k /
 
 // Columns: set these to your data's column names
 const SIO2 = "SiO₂ (wt%)"; // role: x
-const FE2O3 = "Fe₂O₃ (wt%)"; // role: y
-const MGO = "MgO (wt%)"; // role: z
+const MGO = "MgO (wt%)"; // role: y
+const K2O = "K₂O (wt%)"; // role: z
 const DENSITY = "Density (g/cm³)"; // role: color
 
 // Data: replace this block with your own records, one object per row.
-// Rock samples in a 3D composition space (three igneous rock groups), density as the 4th variable.
+// 180 invented lava samples of one volcano: as silica rises, MgO falls fast then flattens,
+// K2O rises slowly then fast, and the rock gets lighter.
 const data = (() => {
   let seed = 42;
   const rand = () => {
@@ -37,34 +38,29 @@ const data = (() => {
     const u2 = rand();
     return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   };
-  const clusters = [
-    { n: 40, siO2: 50, fe2O3: 13, mgO: 5, density: 2.95, spread: [3, 0.9, 0.9, 0.05] },
-    { n: 40, siO2: 72, fe2O3: 3, mgO: 1, density: 2.68, spread: [2.5, 0.6, 0.4, 0.03] },
-    { n: 40, siO2: 46, fe2O3: 6, mgO: 13, density: 3.02, spread: [2.5, 0.8, 0.9, 0.04] },
-  ];
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const rows = [];
-  clusters.forEach((c) => {
-    for (let i = 0; i < c.n; i++) {
-      rows.push({
-        [SIO2]: gaussian(c.siO2, c.spread[0]),
-        [FE2O3]: Math.max(0.2, gaussian(c.fe2O3, c.spread[1])),
-        [MGO]: Math.max(0.1, gaussian(c.mgO, c.spread[2])),
-        [DENSITY]: gaussian(c.density, c.spread[3]),
-      });
-    }
-  });
+  for (let i = 0; i < 180; i++) {
+    const s = (i + rand()) / 180; // position along the trend, 0 = primitive, 1 = evolved
+    rows.push({
+      [SIO2]: clamp(45 + 30 * s + gaussian(0, 0.7), 45, 75),
+      [MGO]: clamp(11 * Math.exp(-4.4 * s) + gaussian(0, 0.3), 0.05, 11),
+      [K2O]: clamp(5 * s ** 2.2 + gaussian(0, 0.13), 0.05, 5),
+      [DENSITY]: clamp(3.0 - 0.6 * s + gaussian(0, 0.025), 2.4, 3.0),
+    });
+  }
   return rows;
 })();
 
 // Plot: reads only data and the constants above
-const rows = data.filter((d) => [SIO2, FE2O3, MGO, DENSITY].every((k) => Number.isFinite(d[k])));
+const rows = data.filter((d) => [SIO2, MGO, K2O, DENSITY].every((k) => Number.isFinite(d[k])));
 const column = (key) => rows.map((d) => d[key]);
 
 // Axis domain rounded outward to a tidy tick step
 function niceDomain(values) {
   const lo = Math.min(...values);
   const hi = Math.max(...values);
-  const raw = (hi - lo || Math.abs(hi) || 1) / 4;
+  const raw = (hi - lo || Math.abs(hi) || 1) / 6;
   const pow = 10 ** Math.floor(Math.log10(raw));
   const f = raw / pow;
   const step = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * pow;
@@ -76,8 +72,8 @@ function niceDomain(values) {
   return { lo: start, hi: end, ticks, decimals };
 }
 const domX = niceDomain(column(SIO2));
-const domY = niceDomain(column(FE2O3));
-const domZ = niceDomain(column(MGO));
+const domY = niceDomain(column(MGO));
+const domZ = niceDomain(column(K2O));
 const BOX = 10; // each axis is normalised onto 0..BOX
 const unit = (v, dom) => ((v - dom.lo) / (dom.hi - dom.lo)) * BOX;
 
@@ -87,13 +83,18 @@ function project(nx, ny, nz) {
 }
 
 // Far points first so nearer markers are drawn over them
-const points = rows
+const ordered = rows
   .map((d) => {
-    const [nx, ny, nz] = [unit(d[SIO2], domX), unit(d[FE2O3], domY), unit(d[MGO], domZ)];
-    return { depth: nx + ny + nz, value: [...project(nx, ny, nz), d[DENSITY], d[SIO2], d[FE2O3], d[MGO]] };
+    const [nx, ny, nz] = [unit(d[SIO2], domX), unit(d[MGO], domY), unit(d[K2O], domZ)];
+    return {
+      depth: nx + ny + nz,
+      value: [...project(nx, ny, nz), d[DENSITY], d[SIO2], d[MGO], d[K2O]],
+      shadow: project(nx, 0, nz),
+    };
   })
-  .sort((a, b) => a.depth - b.depth)
-  .map((p) => p.value);
+  .sort((a, b) => a.depth - b.depth);
+const points = ordered.map((p) => p.value);
+const shadows = ordered.map((p) => p.shadow);
 
 // Pane grid on the three back faces (floor, x=0 wall, z=0 wall) at the tick values
 const tx = domX.ticks.map((v) => unit(v, domX));
@@ -138,8 +139,8 @@ const labels = [
   ...domZ.ticks.map((v, i) => tickLabel(domZ, v, [BOX, 0, tz[i]], "bottom", [24, 0])),
   ...domY.ticks.map((v, i) => tickLabel(domY, v, [0, ty[i], BOX], "left", [-4, 0])),
   titleLabel(SIO2, [BOX / 2, 0, BOX], "bottom", [-70, 26]),
-  titleLabel(MGO, [BOX, 0, BOX / 2], "bottom", [70, 26]),
-  titleLabel(FE2O3, [0, BOX, BOX], "top", [0, -24]),
+  titleLabel(K2O, [BOX, 0, BOX / 2], "bottom", [70, 26]),
+  titleLabel(MGO, [0, BOX, BOX], "top", [0, -24]),
 ];
 
 // Frame geometry: lock x and y to one pixels-per-unit scale so the projection angles survive
@@ -161,12 +162,22 @@ const gridLeft = marginLeft + (availW - gridWidth) / 2;
 const gridTop = marginTop + (availH - gridHeight) / 2;
 
 // Title (fontsize scaled to the 67-char baseline)
-const titleText = "Rock Sample Composition · scatter-3d · javascript · echarts · anyplot.ai";
+const titleText = "Lava of One Volcano · scatter-3d · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.max(15, Math.round(22 * Math.min(1, 67 / titleText.length)));
 
+// Colour bar bounds on a 0.1 step, so every 0.1 carries a label
 const densities = column(DENSITY);
-const densityMin = Math.min(...densities);
-const densityMax = Math.max(...densities);
+const densityMin = Math.floor(Math.min(...densities) * 10 + 1e-9) / 10;
+const densityMax = Math.max(Math.ceil(Math.max(...densities) * 10 - 1e-9) / 10, densityMin + 0.1);
+const barWidth = 22;
+const barHeight = 380;
+const barLeft = size.width - 170;
+const barTop = (size.height - barHeight) / 2 + 20;
+const barStrips = Array.from({ length: 150 }, (_, k) => {
+  const lo = densityMin + ((densityMax - densityMin) * k) / 150;
+  const hi = densityMin + ((densityMax - densityMin) * (k + 1)) / 150;
+  return { value: [lo, hi], itemStyle: { color: rampAt(t.seqMarks, ((lo + hi) / 2 - densityMin) / (densityMax - densityMin)) } };
+});
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -182,10 +193,11 @@ chart.setOption({
       textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: "medium" },
     },
     {
-      // colour-bar title: the variable name above the numeric end labels
+      // colour-bar title: the variable name right above the bar
       text: DENSITY,
-      right: 70,
-      top: size.height / 2 - 150,
+      left: barLeft + barWidth / 2,
+      top: barTop - 40,
+      textAlign: "center",
       textStyle: { color: t.ink, fontSize: TITLE_FONT, fontWeight: "medium" },
     },
   ],
@@ -193,11 +205,11 @@ chart.setOption({
     trigger: "item",
     formatter: (params) => {
       if (!Array.isArray(params.data) || params.data.length < 6) return "";
-      const [, , density, siO2, fe2O3, mgO] = params.data;
+      const [, , density, siO2, mgO, k2O] = params.data;
       return (
         `${SIO2}: ${siO2.toFixed(1)}<br/>` +
-        `${FE2O3}: ${fe2O3.toFixed(1)}<br/>` +
         `${MGO}: ${mgO.toFixed(1)}<br/>` +
+        `${K2O}: ${k2O.toFixed(2)}<br/>` +
         `${DENSITY}: ${density.toFixed(2)}`
       );
     },
@@ -207,22 +219,48 @@ chart.setOption({
   },
   visualMap: {
     dimension: 2,
+    seriesId: "samples",
     min: densityMin,
-    max: densityMax > densityMin ? densityMax : densityMin + 1,
+    max: densityMax,
     inRange: { color: densityRamp },
-    orient: "vertical",
-    right: 110,
-    top: "middle",
-    text: [densityMax.toFixed(2), densityMin.toFixed(2)],
-    formatter: (v) => Number(v).toFixed(2),
-    textStyle: { color: t.ink, fontSize: 15 },
-    itemWidth: 18,
-    itemHeight: 180,
+    show: false, // the colour bar is drawn below, so it can carry a label every 0.1
   },
-  grid: { left: gridLeft, top: gridTop, width: gridWidth, height: gridHeight },
-  xAxis: { type: "value", min: xMin, max: xMax, show: false },
-  yAxis: { type: "value", min: yMin, max: yMax, show: false },
+  grid: [
+    { left: gridLeft, top: gridTop, width: gridWidth, height: gridHeight },
+    { left: barLeft, top: barTop, width: barWidth, height: barHeight },
+  ],
+  xAxis: [
+    { type: "value", min: xMin, max: xMax, show: false },
+    { type: "value", gridIndex: 1, min: 0, max: 1, show: false },
+  ],
+  yAxis: [
+    { type: "value", min: yMin, max: yMax, show: false },
+    {
+      type: "value",
+      gridIndex: 1,
+      min: densityMin,
+      max: densityMax,
+      interval: 0.1,
+      position: "right",
+      splitLine: { show: false },
+      axisLine: { show: false },
+      axisTick: { show: true, length: 5, lineStyle: { color: t.inkSoft } },
+      axisLabel: { color: t.ink, fontSize: TICK_FONT, margin: 10, formatter: (v) => Number(v).toFixed(1) },
+    },
+  ],
   series: [
+    {
+      type: "custom",
+      xAxisIndex: 1,
+      yAxisIndex: 1,
+      data: barStrips,
+      silent: true,
+      renderItem: (params, api) => {
+        const [x0, y0] = api.coord([0, api.value(0)]);
+        const [x1, y1] = api.coord([1, api.value(1)]);
+        return { type: "rect", shape: { x: x0, y: y1, width: x1 - x0, height: y0 - y1 + 0.6 }, style: api.style() };
+      },
+    },
     ...gridLines.map((seg) => ({
       type: "line",
       data: seg.coords,
@@ -247,11 +285,21 @@ chart.setOption({
       z: 3,
     },
     {
-      // Rock samples at their projected x, y, z positions, coloured by density
+      // Faint shadow of every sample on the floor: depth reads from its distance to the marker
       type: "scatter",
+      data: shadows,
+      symbolSize: 8,
+      silent: true,
+      itemStyle: { color: t.ink, opacity: 0.2 },
+      z: 3.5,
+    },
+    {
+      // Lava samples at their projected x, y, z positions, coloured by density
+      type: "scatter",
+      id: "samples",
       data: points,
-      symbolSize: 15,
-      itemStyle: { opacity: 0.8, borderColor: t.pageBg, borderWidth: 1 },
+      symbolSize: 9,
+      itemStyle: { opacity: 1, borderColor: t.pageBg, borderWidth: 0.8 },
       z: 4,
     },
   ],
