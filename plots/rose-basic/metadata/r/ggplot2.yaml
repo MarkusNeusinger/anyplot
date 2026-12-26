@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: rose-basic
 created: '2026-07-25T10:28:36Z'
-updated: '2026-12-06T12:12:16Z'
+updated: '2026-12-26T07:04:25Z'
 generated_by: claude-sonnet
-workflow_run: 47647420523
+workflow_run: 51912200230
 issue: 1003
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,40 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rose-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rose-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 88
 review:
   strengths:
-  - 'Correct coxcomb with ggplot2''s grammar: geom_col(width = 1) + coord_polar(theta
-    = ''x''), radius proportional to value on a scale starting at zero'
-  - January centered at 12 o'clock by rotating coord_polar half a wedge, months kept
-    in natural order via factor levels
-  - Theme tokens threaded through every chrome element; page-colored separators tell
-    wedges apart in both themes
+  - 'Modern ggplot2 rose: geom_col(width = 1) on coord_radial(start, end, expand =
+    FALSE), so the 500 ring is the outer edge of the scale and the wedges meet at
+    the center with no hole'
+  - Ring labels drawn with geom_label(fill = PAGE_BG, linewidth = 0) mask the ring
+    line behind each number, placed between NE and ENE where the low wedges leave
+    the rings clear
+  - N centered at 12 o'clock by rotating the coordinate half a wedge (-pi / n_cat),
+    with factor levels keeping the data's compass order clockwise
+  - Page-colored wedge outlines separate neighbours in both themes; theme tokens thread
+    through every chrome element
+  - Subtitle names what the value counts and why opposite wedges match, so the symmetry
+    reads as a property of the data
   weaknesses:
-  - 'VQ-07 (both): wedges are brand green with a translucent alpha ramp from 0.55
-    to 1, a ramp outside imprint_seq that mixes the summer wedges with the page →
-    opaque #009E73 for every wedge, or the SEQ_MARKS ramp drawn opaque. Likely cause:
-    aes(alpha = value) with scale_alpha_continuous(range = c(0.55, 1)).'
-  - 'SC-02 (both): the value labels 0/50/100/150 stand in a detached vertical axis
-    column at the left, not at the rings the Notes ask for → labels on the rings beside
-    the wedges, and no y-axis column. Likely cause: coord_polar''s default axis.text.y.'
-  - 'Suggestion: a title prefix or subtitle could name the city and the period of
-    the rainfall averages.'
+  - 'Suggestion: the ring step (ring_step <- 100) is a typed number; scales::breaks_pretty()
+    or pretty() on the value range would keep five rings when the counts run in thousands.'
+  - 'Suggestion: a few dozen pixels less space between the subtitle and the N label
+    would let the rose grow slightly.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1; square 2400x2400 canvas.
-      Chrome: Title 'rose-basic · r · ggplot2 · anyplot.ai' centered in dark ink; twelve bold month labels, Jan centered at 12 o'clock, clockwise to Dec; value labels 0/50/100/150 and the rotated 'Rainfall (mm)' title in a vertical column at the left, detached from the rings; faint rings and spokes, plus an unlabeled outer circle. All text readable.
-      Data: Twelve equal-angle wedges from a zero center in #009E73 with a value-driven alpha ramp (Dec/Jan opaque, Jun-Aug translucent), separated by thin page-colored outlines.
+      Chrome: Title 'Street Directions in a Grid Town · rose-basic · r · ggplot2 · anyplot.ai' centered in dark ink, about 86 % of the width; subtitle 'Street segments per compass direction, each counted both ways' in soft gray below it. Sixteen bold direction labels N, NNE ... NNW outside the outermost ring, N centered at 12 o'clock, clockwise. Five faint gray rings at 100-500, the 500 ring is the outer circle (about 74 % of the canvas width); ring labels 100/200/300/400/500 sit on their rings between NE and ENE on page-colored boxes that mask the ring line, clear of every wedge. No spokes, no left-hand axis column. All text readable.
+      Data: Sixteen equal-angle opaque #009E73 wedges from a zero center, separated by thin page-colored outlines. E/W (446) and N/S (392) dominate as a cross; the diagonal and intermediate directions are short (NE/SW 34 lowest). Opposite wedges equal.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title and month labels in light ink, value labels and axis title in light gray; gridlines faint but visible. No dark-on-dark text.
-      Data: Same green hue and alpha ramp; the translucent summer wedges darken toward the page but stay visible; separators flip to the dark page color.
+      Chrome: Title and direction labels in light ink, subtitle and ring labels in light gray; rings faint but visible; ring-label boxes take the dark page color. No dark-on-dark text.
+      Data: Same opaque #009E73 wedges as the light render, identical color; separators flip to the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -53,72 +54,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit; 10 pt bold month labels, 8 pt value labels, 10
-          pt 'Rainfall (mm)' axis title; readable in both themes
+        comment: 'All sizes explicit: title 11 pt (scaled for its length), subtitle
+          10 pt, bold 9 pt direction labels, ring labels 3.2 mm (~9 pt); readable
+          in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; wedges separated by thin page-colored outlines
+        comment: Ring labels sit between NE and ENE above the low wedges; direction
+          labels outside the 500 ring; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 12 wedges visible in both themes, including the faded summer
-          wedges
+        comment: All 16 wedges visible, including the 34-count NE/SW slivers; opaque
+          green on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue, value also encoded by radius; CVD-safe
+        comment: Single hue, value encoded by radius; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, the rose fills it with balanced margins; nothing cut
-          off
+        comment: Square canvas, rose about 74 % of the width, balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Rainfall (mm)'' scale title names the measure with its unit'
+        comment: Subtitle names the counted quantity (street segments per compass
+          direction)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Brand green with a translucent value-driven alpha ramp (0.55-1),
-          not an Imprint ramp and not opaque (defect line)
+        passed: true
+        comment: 'Opaque #009E73 for every wedge; correct page colors and theme chrome
+          in both renders'
     design_excellence:
-      score: 8
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline; bold month labels set apart from soft value
-          labels
+        passed: true
+        comment: 'Clear typographic hierarchy: title, soft subtitle, bold direction
+          labels, soft ring labels on page-colored masks'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
+        passed: true
+        comment: Spokes dropped, outer ring is the scale end (no extra circle), ring
+          numbers mask their ring line and sit in the empty NE gap
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data displayed; no hierarchy chosen beyond the spec
+        passed: true
+        comment: Subtitle explains why opposite wedges match, guiding the reader to
+          the grid's cross pattern
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -126,26 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Rose via geom_col(width = 1) + coord_polar; no unasked layers
+        comment: Rose via geom_col(width = 1) + coord_radial; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Value labels sit in a detached vertical axis column at the left,
-          not at the rings as the Notes and C3 ask (defect line); C1, C2, C4, C5 met
+        passed: true
+        comment: 'C1-C5 met: zero center, clockwise from N centered at top, rings
+          with value labels beside the wedges, single color, single series'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radius proportional to value on a scale from 0; breaks 0/50/100/150
+        comment: Radius proportional to value from 0; rings at 100-500 with the max
+          446 inside
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; single series, no legend needed (N/A)
+        comment: Descriptive prefix + mandated title format; single color, no legend
+          needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -155,19 +163,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 12-month cycle with a clear wet-winter/dry-summer pattern
+        comment: Full 16-point compass with a clear high (E/W 446) and low (NE/SW
+          34)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral monthly rainfall for a temperate maritime city
+        comment: Street-orientation rose of an invented grid town, a classic neutral
+          use
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: About 35-160 mm per month, plausible; the spec has no Check values
+        comment: 'Counts 34-446 plausible for a town; opposite directions equal as
+          each segment is counted both ways (checked in data: rep(half_counts, 2));
+          no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -183,13 +195,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42)
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, scales and ragg all used
+        comment: ggplot2, scales (alpha) and ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -201,40 +213,38 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg::agg_png, current API
+        comment: plot-{THEME}.png via ragg::agg_png; current coord_radial API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: Grammar idiom geom_col(width = 1) + coord_polar(start = ...); nothing
-          beyond the defaults
+        passed: true
+        comment: coord_radial(start, end, expand = FALSE) instead of the legacy coord_polar;
+          theme(axis.text.r = element_blank())
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: geom_label with linewidth = 0 and page fill as a ring-line mask,
+          a ggplot2 4 label idiom
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-06T12:09:33Z'
-  last_kept:
-    pr: 24249
-    code: regression
-    note: '#24249 was kept because the review found it worse than the live version
-      here: data scenario replaced on a -basic spec (data and labels of both renders).
-      Keep these as the live version has them.'
+  rendered_at: '2026-12-26T07:00:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  patterns:
-  - data-generation
+  - layer-composition
+  - annotations
+  patterns: []
   dataprep: []
   styling:
-  - alpha-blending
+  - edge-highlighting
+  - grid-styling
+  - minimal-chrome
