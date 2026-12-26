@@ -1,7 +1,7 @@
 """ anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-04
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-26
 """
 
 import os
@@ -32,83 +32,97 @@ SEQ_MARKS = (
 )
 
 # Constants
-OVERLAP = 0.5  # share of a ridge's height that the next ridge climbs into
-RIDGE_SCALE = 0.12  # height of the tallest point of every ridge
-TAIL_SHARE = 0.04  # a ridge ends where its density falls below this share of its peak
+RIDGE_PEAK = 2.6  # height of the tallest ridge, in row spacings
+KDE_BANDWIDTH = 0.3  # smoothing of every density curve (share of the data's spread)
 
 # Columns: set these to your table's column names
-MONTH = "Month"  # role: group
-TEMPERATURE = "Temperature (°C)"  # role: value
+BLOCK = "Departure time"  # role: group
+DELAY = "Train delay (min)"  # role: value
 
-# Data: replace this block with your own table, for example df = pd.read_csv("temperatures.csv")
-np.random.seed(42)
-month_names = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
+# Data: replace this block with your own table, for example df = pd.read_csv("delays.csv")
+rng = np.random.default_rng(7)
+blocks = [
+    "05:00–07:00",
+    "07:00–09:00",
+    "09:00–11:00",
+    "11:00–13:00",
+    "13:00–15:00",
+    "15:00–17:00",
+    "17:00–19:00",
+    "19:00–21:00",
+    "21:00–23:00",
+    "23:00–01:00",
 ]
-base_temps = [-2, 0, 5, 12, 18, 23, 26, 25, 20, 13, 6, 1]
+trains = [140, 250, 170, 110, 150, 200, 280, 190, 120, 90]
+medians = [3.0, 4.6, 3.6, 3.2, 3.8, 4.8, 6.5, 4.2, 3.4, 3.0]
 rows = []
-for i, month in enumerate(month_names):
-    std = 4 if i in [2, 3, 8, 9] else 3
-    rows.append(pd.DataFrame({MONTH: month, TEMPERATURE: np.random.normal(base_temps[i], std, 200)}))
+for block, n, median in zip(blocks, trains, medians, strict=True):
+    delays = rng.gamma(1.15, 1.0, n)
+    delays = np.where(rng.random(n) < 0.08, delays + rng.exponential(3.5, n), delays)
+    delays = delays * median / np.median(delays)
+    rows.append(pd.DataFrame({BLOCK: block, DELAY: delays}))
 df = pd.concat(rows, ignore_index=True)
 
 # Plot
-groups = list(df[MONTH].unique())
-x_lo = np.floor(df[TEMPERATURE].min() - 4)
-x_hi = np.ceil(df[TEMPERATURE].max() + 4)
-x_range = np.linspace(x_lo, x_hi, 400)
+groups = list(df[BLOCK].unique())
 colors = plotly.colors.sample_colorscale(SEQ_MARKS, [i / max(len(groups) - 1, 1) for i in range(len(groups))])
-step = (1 - OVERLAP) * RIDGE_SCALE
-baselines = [idx * step for idx in range(len(groups))]
+
+# One density scale for all ridges: the tallest peak is RIDGE_PEAK row spacings high (spacing = 1)
+curves = []
+for group in groups:
+    delays = df.loc[df[BLOCK] == group, DELAY].dropna()
+    x_curve = np.linspace(0, delays.max(), 2000)
+    curves.append((x_curve, gaussian_kde(delays, bw_method=KDE_BANDWIDTH)(x_curve)))
+scale = RIDGE_PEAK / max(density.max() for _, density in curves)
+
+# First group on top, so baselines count down and lower ridges sit in front
+baselines = [len(groups) - 1 - idx for idx in range(len(groups))]
+y_top = max(baseline + density.max() * scale for baseline, (_, density) in zip(baselines, curves, strict=True))
 
 fig = go.Figure()
 
-# Draw last group first so the first group sits at the bottom and covers the ridge behind it
-for idx in reversed(range(len(groups))):
-    group = groups[idx]
-    density = gaussian_kde(df.loc[df[MONTH] == group, TEMPERATURE].dropna())(x_range)
-    density = density / density.max() * RIDGE_SCALE
-    y_offset = baselines[idx]
+# Draw the top ridge first so every lower ridge covers the one behind it
+for idx, group in enumerate(groups):
+    x_curve, density = curves[idx]
+    y_curve = density * scale + baselines[idx]
+    x_outline = np.concatenate([[0], x_curve, [x_curve[-1]]])
+    y_outline = np.concatenate([[baselines[idx]], y_curve, [baselines[idx]]])
 
-    # End the ridge where its density becomes negligible, so no flat tail runs across neighbours
-    support = np.flatnonzero(density > TAIL_SHARE * RIDGE_SCALE)
-    x_curve = x_range[support[0] : support[-1] + 1]
-    y_curve = density[support[0] : support[-1] + 1] + y_offset
-
-    # Fill: closed polygon with an invisible edge, so only the shaded area shows
+    # Page-colored line just outside the outline, to separate the ridge from the one behind it
     fig.add_trace(
         go.Scatter(
-            x=np.concatenate([[x_curve[0]], x_curve, [x_curve[-1]]]),
-            y=np.concatenate([[y_offset], y_curve, [y_offset]]),
+            x=x_outline,
+            y=y_outline,
+            mode="lines",
+            line={"color": PAGE_BG, "width": 5, "shape": "spline", "smoothing": 0.6, "simplify": False},
+            showlegend=False,
+            hoverinfo="skip",
+        )
+    )
+
+    # Fill: closed polygon with an invisible edge
+    fig.add_trace(
+        go.Scatter(
+            x=x_outline,
+            y=y_outline,
             fill="toself",
             fillcolor=colors[idx],
-            line={"width": 0},
+            line={"width": 0, "simplify": False},
             mode="lines",
             showlegend=False,
             hoverinfo="skip",
         )
     )
 
-    # Outline: the density curve only
+    # Outline: the density curve with its step at 0 and at the longest delay
     fig.add_trace(
         go.Scatter(
-            x=x_curve,
-            y=y_curve,
+            x=x_outline,
+            y=y_outline,
             mode="lines",
-            line={"color": LINE_EDGE, "width": 1.5},
+            line={"color": LINE_EDGE, "width": 1.5, "simplify": False},
             showlegend=False,
-            hovertemplate=f"{group}<br>{TEMPERATURE}: %{{x:.1f}}<extra></extra>",
+            hovertemplate=f"{group}<br>{DELAY}: %{{x:.1f}}<extra></extra>",
         )
     )
 
@@ -122,26 +136,27 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": TEMPERATURE, "font": {"size": 12, "color": INK}},
+        "title": {"text": DELAY, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [x_lo, x_hi],
+        "range": [0, df[DELAY].max() * 1.03],
         "gridcolor": GRID,
         "showgrid": True,
         "zeroline": False,
         "linecolor": INK_SOFT,
     },
     yaxis={
+        "title": {"text": BLOCK, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickvals": baselines,
         "ticktext": groups,
         "showgrid": False,
         "zeroline": False,
-        "range": [-0.15 * RIDGE_SCALE, baselines[-1] + RIDGE_SCALE * 1.1],
+        "range": [-0.3, y_top + 0.3],
     },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
-    margin={"l": 90, "r": 40, "t": 70, "b": 55},
+    margin={"l": 110, "r": 40, "t": 70, "b": 55},
 )
 
 # Save

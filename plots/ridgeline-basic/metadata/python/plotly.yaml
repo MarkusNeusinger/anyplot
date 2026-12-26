@@ -2,41 +2,51 @@ library: plotly
 language: python
 specification_id: ridgeline-basic
 created: '2025-12-23T19:42:37Z'
-updated: '2026-12-04T18:57:56Z'
+updated: '2026-12-26T05:01:08Z'
 generated_by: claude-sonnet
-workflow_run: 47402158693
+workflow_run: 51899217192
 issue: 923
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 82
 review:
   strengths:
-  - Correct ridgeline from go.Scatter fill='toself' traces drawn back to front at
-    ~50 % overlap, each month label at its ridge's baseline
-  - Ordered months in steps of the imprint_seq marks ramp with each theme's own stops,
-    sampled with plotly.colors.sample_colorscale
-  - Ridges end where the density drops below 4 % of the peak, so no flat tail crosses
-    a neighbouring ridge
-  - Theme tokens threaded through every chrome element; both renders readable
-  - Per-ridge hovertemplate gives a month/temperature read-out in the HTML output
+  - Correct ridgeline from go.Scatter fill='toself' traces, top ridge drawn first
+    so each lower ridge lies in front, each time block labelled at its ridge's baseline
+  - One shared density scale with the tallest peak at RIDGE_PEAK row spacings, so
+    the narrow 09:00-11:00 and 23:00-01:00 blocks stand tallest and the wide 17:00-19:00
+    peak hour reads lower
+  - Every ridge starts in a step at the natural limit 0 and runs no further left;
+    curves are drawn as dense linear lines with simplify=False, so they stay smooth
+    and exact
+  - A page-colored line just outside each outline separates every ridge from the one
+    behind it in both themes
+  - Ordered blocks in steps of the imprint_seq marks ramp with each theme's own stops,
+    sampled with plotly.colors.sample_colorscale; theme tokens threaded through all
+    chrome
+  - Per-ridge hovertemplate gives a block/delay read-out in the HTML output
   weaknesses:
-  - 'Suggestion: plotly''s go.Violin(side=''positive'', orientation=''h'') per month
-    is the library''s native ridgeline idiom and would compute the KDE itself.'
+  - 'CQ-04 (code): IMPRINT_PALETTE is defined on line 25 and never used; the ridges
+    take SEQ_MARKS steps → delete the constant. Likely cause: the palette block copied
+    from the library prompt, which says to keep only the ramps the plot uses.'
+  - 'Suggestion: the bulk of every ridge sits in the left eighth of the x-axis because
+    one 15:00-17:00 delay reaches about 95 min; a data set whose longest delays stay
+    nearer 40-60 min would give the shapes more width.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centred title "ridgeline-basic · python · plotly · anyplot.ai" in dark ink; x-axis "Temperature (°C)" with ticks −10…30; twelve month labels January (bottom) to December (top), each level with its ridge's baseline; subtle vertical grid, x-axis line. All text readable.
-      Data: twelve filled KDE ridges at ~50 % overlap, stepping through the imprint_seq light marks ramp from #009E73 (January) via teal and navy #024582 to plum #351E45 (December); thin dark translucent outline on each curve; ridges end cleanly where the density fades, no tail lines crossing neighbours.
+      Chrome: centred title "ridgeline-basic · python · plotly · anyplot.ai" in dark ink; x-axis "Train delay (min)" with ticks 0-80 and a dark axis line; y-axis title "Departure time" and ten block labels 05:00–07:00 (top) to 23:00–01:00 (bottom), each at its ridge's baseline; subtle vertical grid behind the ridges. All text readable.
+      Data: ten filled KDE ridges stepping through the imprint_seq light marks ramp from #009E73 (05:00–07:00) via teal and blue #024582 to dark violet #351E45 (23:00–01:00); each starts in a step at 0, peaks near 2-4 min and tapers into a long thin tail to its longest delay (up to about 95 min for 15:00–17:00); grey outline plus an off-white separator line, lower ridges in front, all peaks in view.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis title, ticks and month labels in light ink; no dark-on-dark text; grid subtle.
-      Data: the same ridges, with the dark stops of the ordered ramp (olive #6F7E20 for January, through #009E73 and teal to pale blue #CDD9FF for December), as ordered categories should; light translucent outlines keep each ridge traceable.
+      Chrome: title, axis titles, ticks and block labels in light ink; light axis line; no dark-on-dark text; grid subtle.
+      Data: the same ridges and shapes with the dark stops of the ordered ramp (olive #6F7E20 at the top, through #009E73 and teal to pale blue #CDD9FF at the bottom), as ordered categories should; the near-black separator line keeps each ridge apart from the one behind it.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -48,8 +58,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 18 pt, axis title 12 pt, ticks 10 pt set explicitly; every
-          label readable in both themes
+        comment: Title 18, axis titles 12, ticks 10 set explicitly; all text reads
+          in both themes, light ink on dark and dark ink on light
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -62,36 +72,37 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Twelve filled ridges with a 1.5 px theme-adaptive outline, clearly
-          visible in both themes
+        comment: Ten filled ridges with a thin theme-adaptive outline and a page-colored
+          separator line, distinct in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue-family sequential steps plus month labels; no red-green
-          signal; good contrast on both pages
+        comment: Ordered ramp steps plus labels on the axis; neighbouring steps read
+          apart in both themes; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); ridges fill the plot area, nothing
-          cut off
+        comment: Canvas gate passed (3200x1800); ridges span the plot height, x-axis
+          runs to the longest delay; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: x-axis 'Temperature (°C)' with unit; y-axis carries month names
+        comment: '''Train delay (min)'' with unit; y-axis title ''Departure time''
+          over the time blocks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ordered months in steps of the imprint_seq marks ramp with each
-          theme''s own stops (light #009E73→#024582→#351E45, dark #6F7E20→#009E73→#CDD9FF);
-          backgrounds #FAF8F1/#1A1A17'
+        comment: 'Ordered time blocks in steps of the imprint_seq marks ramp with
+          each theme''s stops (light #009E73 to #351E45, dark #6F7E20 to #CDD9FF);
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -108,16 +119,15 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Each ridge cropped at 4 % of its peak so no flat tail runs across
-          neighbours, and the fill polygon has no edge, so only the curve is outlined:
-          clean ridge ends beyond the spine/grid baseline'
+        comment: A page-colored line just outside each outline separates every ridge
+          from the one behind it, so the stacked ridges read apart without transparency
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Chronological order with a gradient as the Notes allow; no focal
-          point chosen beyond them
+        comment: Time order with a ramp, as the Notes allow; no focal point chosen
+          beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -127,27 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stacked KDE ridgeline, no unasked layers
+        comment: Stacked KDE ridgeline; no rug, reference lines or highlights
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: ~50 % overlap, even baselines (C1), month labels at their baselines
-          (C2), outlines traceable (C3), chronological order (C4), gradient only (C5)
+        comment: One shared density scale (narrow 09:00-11:00 and 23:00-01:00 ridges
+          stand tallest), tallest peak about 2.5 spacings, lower ridges in front,
+          every peak in view (C3), labels at baselines (C2), even baselines (C1),
+          time order (C4), ramp only (C5), step at the natural limit 0
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = temperature, range derived from the data ±4 °C; one ridge per
-          month at its baseline
+        comment: x = delay from 0 to the longest delay x1.03; marks at their KDE values,
+          drawn as linear lines over 2000 points, no spline overshoot; one ridge per
+          block at its baseline
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; no legend needed, ridges labelled on the y-axis
+        comment: Mandated title; no legend needed, ridges labelled on the y-axis
     data_quality:
       score: 15
       max: 15
@@ -157,23 +170,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 groups × 200 points, shifting centres and different spreads show
-          the seasonal ridge story
+        comment: 'Ten groups of 90-280 values: right skew, long tails, a limit at
+          0, different spreads and peak heights; the 17:00-19:00 peak hour is visibly
+          wider and shifted'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible mid-latitude monthly temperatures, neutral
+        comment: 'Train delays by two-hour departure block: plausible, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Monthly means −2 to 26 °C with 3–4 °C spread; the spec has no Check
-          values
+        comment: Medians 3-6.5 min, tails to about 95 min, all delays >= 0; the spec
+          has no Check values
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -181,13 +195,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → Data → Plot → Save, one loop, no functions
+        comment: Imports, tokens, constants, Data, Plot, Style, Save top to bottom;
+          one loop, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(7)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -196,11 +211,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: scipy gaussian_kde computes the density; plotly.colors.sample_colorscale
-          samples the ramp; no fake UI
+        passed: false
+        comment: IMPRINT_PALETTE (line 25) is defined and never used (defect line);
+          gaussian_kde and sample_colorscale compute what they should
       - id: CQ-05
         name: Output & API
         score: 1
@@ -208,33 +223,33 @@ review:
         passed: true
         comment: write_image plot-{THEME}.png 800x450 scale 4 + write_html plot-{THEME}.html
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: 'go.Scatter fill=''toself'' per ridge: standard plotly route, default
-          level'
+        passed: true
+        comment: 'go.Scatter fill=''toself'' per ridge with tickvals/ticktext: standard
+          plotly route, default level'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Per-ridge hovertemplate with month and temperature read-out in the
-          HTML; plotly.colors.sample_colorscale for the ramp steps
+        comment: Per-ridge hovertemplate and sample_colorscale; nothing beyond the
+          default level
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-04T18:54:23Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-26T04:56:57Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - layer-composition
   - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -242,8 +257,5 @@ impl_tags:
   - iteration-over-groups
   dataprep:
   - kde
-  - normalization
   styling:
-  - custom-colormap
-  - minimal-chrome
-  - grid-styling
+  - edge-highlighting
