@@ -2,28 +2,28 @@ library: plotnine
 language: python
 specification_id: barcode-ean13
 created: '2026-01-19T12:28:34Z'
-updated: '2026-11-26T11:54:47Z'
+updated: '2026-12-26T14:39:25Z'
 generated_by: claude-sonnet
-workflow_run: 45814081591
+workflow_run: 51961938119
 issue: 3808
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Correct EAN-13 encoding of 4006381333931: L/G parity LGLLGG from the first digit
-    4, R codes on the right, start/center/end guards and 9-module quiet zones; module
-    widths checked against the render (first left digit 0 = 3 space, 2 bar, 1 space,
-    1 bar)'
+    4, R codes on the right, start/center/end guards; module widths match the render'
+  - 'Dark theme keeps near-black bars and digits on a #FAF8F1 tile with both quiet
+    zones inside it, so the symbol stays scannable while the page and title still
+    follow the theme'
   - Guard bars extend down to the digit baseline, so the start, center and end guards
-    stand out and frame the two digit groups as the convention asks
+    stand out and frame the two digit groups
   - 'Consecutive modules merged into single fill-only rectangles: sharp, seamless
-    bars whose widths are whole modules, with 1-module bars and spaces of equal width'
-  - Theme tokens flip ink and page cleanly; title and digits readable in both themes
+    bars in whole-module widths'
   - 'Idiomatic grammar layering: an empty ggplot() with geom_rect and geom_text each
     carrying its own data frame, under theme_void and coord_cartesian'
   weaknesses:
@@ -31,15 +31,15 @@ review:
     labels often show, would mark the right quiet zone.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
+      Background: warm off-white #FAF8F1, not pure white; the tile behind the symbol is the same colour, so it does not show.
       Chrome: title 'barcode-ean13 · python · plotnine · anyplot.ai' centred at the top in dark ink at 12 pt, about half the width; no axes, ticks or grid (theme_void), as the spec permits.
-      Data: near-black EAN-13 symbol for 4006381333931 spanning about 13-87 % of the width and 16-91 % of the height. Bars are fill-only, sharp-edged and seamless, in whole-module widths. The start, center and end guards (thin paired bars) reach down to the digit baseline, between the digit groups; the digit bars stop just above the digit row. Thirteen bold monospace digits: '4' in the left quiet zone, '006381' under the left half, '333931' under the right half. Blank quiet zones left and right.
+      Data: near-black EAN-13 symbol for 4006381333931 spanning about 15-86 % of the width and 19-89 % of the height. Bars fill-only, sharp-edged, in whole-module widths. Start, center and end guards (thin paired bars) reach down to the digit baseline; the digit bars stop above the digit row. Thirteen bold monospace digits: '4' in the left quiet zone, '006381' under the left half, '333931' under the right half. Quiet zones of 11 modules on the left and 9 on the right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink #F0EFE8, clearly readable; no dark-on-dark text.
-      Data: identical geometry and digit row in light ink on the dark surface; monochrome symbol, so only the ink flips with the theme (no categorical colours involved). Strong contrast between bars and spaces.
+      Background: warm near-black #1A1A17, not pure black, around a #FAF8F1 tile (about 8-92 % of the width, 16-92 % of the height) that holds the symbol, digits and both quiet zones.
+      Chrome: title in light ink #F0EFE8 on the dark page, clearly readable; no dark-on-dark text.
+      Data: identical geometry to the light render, still near-black bars and digits on the light tile, so a reader can scan it; monochrome, no categorical colours involved.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,31 +51,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt and bold monospace digits readable in both themes
+        comment: Title 12 pt and bold monospace digits (size 14) readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; digits sit clear of the bars
+        comment: No text collisions; digits sit between the long guard bars, clear
+          of the data bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars solid and high-contrast in both themes
+        comment: Solid, sharp-edged, high-contrast bars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome, maximal contrast
+        comment: Monochrome, maximal contrast; no colour carries meaning
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Symbol fills the canvas below the title with balanced margins; 3200x1800
+        comment: Symbol fills the canvas below the title with balanced margins; 3200x1800,
+          no canvas-gate file
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -87,10 +90,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17, ink tokens flip correctly; monochrome
-          symbol needs no categorical colour'
+        comment: 'Page #FAF8F1 / #1A1A17, title ink flips with the theme; monochrome
+          symbol needs no categorical colour; dark render puts the symbol on a #FAF8F1
+          tile, as the spec asks'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -102,11 +106,11 @@ review:
           line, beyond the style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Balanced title/symbol/digit composition meets the baseline; nothing
-          beyond it
+        comment: Runs of modules merged into single fill-only rects, so bars are seamless
+          with no hairline seams between modules
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -129,14 +133,16 @@ review:
         max: 4
         passed: true
         comment: 'All Notes bullets and all ''A good version shows'' bullets met:
-          guards reach between digit groups (C4), sharp whole-module bars (C2, C5),
-          digits with the first outside the left guard (C3)'
+          start/center/end guards (C1), whole-module widths (C2), digits with the
+          first outside the left guard (C3), long guards (C4), dark bars on a light
+          tile in the dark theme with 11-module left and 9-module right quiet zones
+          (C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Module positions follow the encoded bit string
+        comment: Module positions follow the encoded bit string; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -152,20 +158,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both quiet zones, three guards, L/G parity left half, R right half
+        comment: Both quiet zones, three guards, L/G parity on the left half, R codes
+          on the right half
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real German product code 4006381333931 from the spec
+        comment: The spec's German product code 4006381333931
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: check digit computes to 1 (weighted sum 89); first digit
-          4 gives parity LGLLGG; 95 modules plus 9-module quiet zones'
+        comment: 'Checked: weighted sum 20 + 3x23 = 89 gives check digit 1, matching
+          the last digit; first digit 4 gives parity LGLLGG; first left digit 0 (L)
+          reads 3 space, 2 bar, 1 space, 1 bar and second 0 (G) reads 1 space, 1 bar,
+          2 space, 3 bar in the render'
     code_quality:
       score: 10
       max: 10
@@ -175,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Flat script top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,7 +208,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png with the current plotnine 0.15 API
     library_mastery:
       score: 5
       max: 10
@@ -219,13 +228,12 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-4bf8b8efdf
-  rendered_at: '2026-11-26T11:51:56Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-26T14:36:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - patches
   patterns: []
   dataprep: []
   styling:
