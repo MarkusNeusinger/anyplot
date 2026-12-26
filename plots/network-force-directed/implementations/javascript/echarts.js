@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-force-directed: Force-Directed Graph
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -61,19 +61,36 @@ const data = edgeRows.map(([s, tg, sg, tgg]) => ({
 }));
 
 // Plot: reads only data and the constants above
-const edges = data.filter((d) => d[SOURCE] != null && d[TARGET] != null);
-
 // Nodes are the distinct values of source and target; a node's group comes from its first appearance
 const groupOf = new Map();
-const degree = new Map();
-edges.forEach((d) => {
-  [[d[SOURCE], d[SOURCE_GROUP]], [d[TARGET], d[TARGET_GROUP]]].forEach(([name, group]) => {
-    if (!groupOf.has(name)) groupOf.set(name, group);
-    degree.set(name, (degree.get(name) ?? 0) + 1);
-  });
+const neighbours = new Map();
+const addNode = (name, group) => {
+  if (name == null) return;
+  if (!groupOf.has(name)) groupOf.set(name, group);
+  if (!neighbours.has(name)) neighbours.set(name, new Set());
+};
+data.forEach((d) => {
+  addNode(d[SOURCE], d[SOURCE_GROUP]);
+  addNode(d[TARGET], d[TARGET_GROUP]);
 });
+
+// One link per pair of modules, whichever way the rows list it
+const linkKeys = new Set();
+const pairs = [];
+data.forEach((d) => {
+  const [a, b] = [d[SOURCE], d[TARGET]];
+  if (a == null || b == null || a === b) return;
+  const key = JSON.stringify([a, b].sort());
+  if (linkKeys.has(key)) return;
+  linkKeys.add(key);
+  pairs.push([a, b]);
+  neighbours.get(a).add(b);
+  neighbours.get(b).add(a);
+});
+const degree = (name) => neighbours.get(name).size;
 const groups = [...new Set([...groupOf.values()].filter((g) => g != null))];
-const hub = [...degree.entries()].reduce((best, e) => (e[1] > best[1] ? e : best))[0];
+const names = [...groupOf.keys()];
+const radius = (name) => (12 + degree(name) * 4.5) / 2;
 
 // Fixed start positions spread over the mount, so the force layout settles the same way in both themes
 const rand = makeLcg(42);
@@ -83,29 +100,28 @@ const startAt = (group) => {
   const angle = (2 * Math.PI * Math.max(0, groups.indexOf(group))) / groups.length + Math.PI / 4;
   return [
     width / 2 + width * 0.28 * Math.cos(angle) + width * 0.1 * (rand() - 0.5),
-    height / 2 + 40 + height * 0.28 * Math.sin(angle) + height * 0.1 * (rand() - 0.5),
+    height / 2 + height * 0.28 * Math.sin(angle) + height * 0.1 * (rand() - 0.5),
   ];
 };
-const nodes = [...groupOf.keys()].map((name) => {
+const nodes = names.map((name) => {
   const [x, y] = startAt(groupOf.get(name));
-  return { name, x, y };
-}).map(({ name, x, y }) => ({
-  name,
-  value: degree.get(name),
-  category: groups.indexOf(groupOf.get(name)),
-  x,
-  y,
-  symbolSize: 12 + degree.get(name) * 4.5,
-  itemStyle: name === hub ? { borderWidth: 4, borderColor: t.ink } : undefined,
-}));
-const links = edges.map((d) => ({
-  source: d[SOURCE],
-  target: d[TARGET],
-  lineStyle: { color: t.palette[groups.indexOf(groupOf.get(d[SOURCE])) % t.palette.length] },
-}));
+  return {
+    name,
+    x,
+    y,
+    value: degree(name),
+    category: Math.max(0, groups.indexOf(groupOf.get(name))),
+    symbol: "circle",
+    symbolKeepAspect: true,
+    symbolSize: radius(name) * 2,
+  };
+});
+const links = pairs.map(([source, target]) => ({ source, target }));
+
+// Frame: legend under the title, caption at the bottom, the network in between
+const frame = { left: 40, right: 40, top: 120, bottom: 70 };
 
 const chart = echarts.init(document.getElementById("container"));
-
 chart.setOption({
   animation: false,
   color: t.palette,
@@ -121,7 +137,7 @@ chart.setOption({
     left: "center",
     bottom: 22,
     style: {
-      text: "Node size = number of dependencies · color = layer",
+      text: "Line = dependency · node size = number of links · color = layer",
       fill: t.inkSoft,
       fontSize: 16,
     },
@@ -137,43 +153,142 @@ chart.setOption({
     itemHeight: 14,
     itemGap: 32,
   },
+  tooltip: {
+    trigger: "item",
+    formatter: (p) => {
+      if (p.dataType !== "node") return "";
+      const n = p.data.value;
+      return `${p.name} · ${groups[p.data.category]} · ${n} ${n === 1 ? "link" : "links"}`;
+    },
+  },
   series: [
     {
       type: "graph",
       layout: "force",
-      top: 110,
-      bottom: 60,
-      left: 20,
-      right: 20,
+      ...frame,
       data: nodes,
-      links: links,
+      links,
       categories: groups.map((name) => ({ name })),
       roam: false,
       label: {
         show: true,
         position: "right",
+        distance: 4,
         fontSize: 14,
         color: t.inkSoft,
         textBorderColor: t.pageBg,
-        textBorderWidth: 5,
+        textBorderWidth: 4,
       },
-      labelLayout: { hideOverlap: true },
-      lineStyle: {
-        width: 1.5,
-        opacity: 0.5,
-        curveness: 0,
-      },
-      itemStyle: {
-        borderColor: t.pageBg,
-        borderWidth: 2,
-      },
-      emphasis: { scale: false },
+      lineStyle: { width: 1.5, opacity: 0.55, color: t.inkSoft, curveness: 0 },
+      itemStyle: { borderWidth: 0 },
+      emphasis: { scale: false, focus: "adjacency" },
       force: {
         repulsion: 340,
         gravity: 0.28,
         edgeLength: [70, 170],
         layoutAnimation: false,
       },
+    },
+  ],
+});
+
+// Second pass: the settled force layout, stretched to fill the frame between legend and caption
+const placed = chart.getModel().getSeriesByIndex(0).getData();
+const raw = names.map((_, i) => placed.getItemLayout(i));
+const margin = 70;
+const area = {
+  left: frame.left + margin,
+  top: frame.top + margin / 2,
+  right: width - frame.right - margin * 1.6,
+  bottom: height - frame.bottom - margin / 2,
+};
+const span = (k) => [Math.min(...raw.map((p) => p[k])), Math.max(...raw.map((p) => p[k]))];
+const [xs, ys] = [span(0), span(1)];
+const pos = raw.map((p) => [
+  area.left + ((p[0] - xs[0]) / (xs[1] - xs[0] || 1)) * (area.right - area.left),
+  area.top + ((p[1] - ys[0]) / (ys[1] - ys[0] || 1)) * (area.bottom - area.top),
+]);
+const index = new Map(names.map((n, i) => [n, i]));
+
+// Label side: right of the node when free, else the side where no line, node or name is in the way
+const segDist = ([px, py], [ax, ay], [bx, by]) => {
+  const len2 = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
+  const u = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / len2));
+  return Math.hypot(px - ax - u * (bx - ax), py - ay - u * (by - ay));
+};
+// A line never runs behind a node it does not join: push such a node sideways off the line
+for (let round = 0; round < 200; round++) {
+  let moved = false;
+  pairs.forEach(([p, q]) => names.forEach((n, j) => {
+    if (n === p || n === q) return;
+    const [a, b] = [pos[index.get(p)], pos[index.get(q)]];
+    const gap = radius(n) + 14;
+    const d = segDist(pos[j], a, b);
+    if (d >= gap) return;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const side = Math.sign((pos[j][0] - a[0]) * (b[1] - a[1]) - (pos[j][1] - a[1]) * (b[0] - a[0])) || 1;
+    pos[j][0] += (-(b[1] - a[1]) / len) * -side * (gap - d + 1);
+    pos[j][1] += ((b[0] - a[0]) / len) * -side * (gap - d + 1);
+    moved = true;
+  }));
+  if (!moved) break;
+}
+
+const spots = [
+  ["right", 0], ["left", 0], ["top", 0], ["bottom", 0],
+  ["right", -16], ["right", 16], ["left", -16], ["left", 16],
+];
+const labelBox = (i, [sd, dy]) => {
+  const [x, y] = pos[i];
+  const w = names[i].length * 8 + 8;
+  const h = 22;
+  const r = radius(names[i]) + 4;
+  if (sd === "right") return [x + r, y + dy - h / 2, x + r + w, y + dy + h / 2];
+  if (sd === "left") return [x - r - w, y + dy - h / 2, x - r, y + dy + h / 2];
+  if (sd === "top") return [x - w / 2, y - r - h, x + w / 2, y - r];
+  return [x - w / 2, y + r, x + w / 2, y + r + h];
+};
+const hitsBox = (b, a, c) => {
+  // does the segment a-c cross box b? sample along it
+  for (let k = 0; k <= 40; k++) {
+    const px = a[0] + ((c[0] - a[0]) * k) / 40;
+    const py = a[1] + ((c[1] - a[1]) * k) / 40;
+    if (px > b[0] && px < b[2] && py > b[1] && py < b[3]) return true;
+  }
+  return false;
+};
+const boxesMeet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+const taken = [];
+// Cost of putting node i's name at spot sd: lines, nodes, other names and the frame edge in the way
+const labelCost = (i, sd) => {
+  const b = labelBox(i, sd);
+  let c = spots.indexOf(sd) * 0.3;
+  pairs.forEach(([p, q]) => { if (hitsBox(b, pos[index.get(p)], pos[index.get(q)])) c += 4; });
+  names.forEach((n, j) => {
+    const r = radius(n);
+    if (j !== i && boxesMeet(b, [pos[j][0] - r, pos[j][1] - r, pos[j][0] + r, pos[j][1] + r])) c += 6;
+  });
+  taken.forEach((o) => { if (boxesMeet(b, o)) c += 6; });
+  if (b[0] < 0 || b[2] > width || b[3] > height - frame.bottom + 10) c += 6;
+  return c;
+};
+const side = new Array(names.length).fill(spots[0]);
+[...names.keys()]
+  .sort((a, b) => degree(names[b]) - degree(names[a]))
+  .forEach((i) => {
+    side[i] = spots.reduce((best, sd) => (labelCost(i, sd) < labelCost(i, best) ? sd : best), spots[0]);
+    taken.push(labelBox(i, side[i]));
+  });
+
+chart.setOption({
+  series: [
+    {
+      layout: "none",
+      left: area.left,
+      top: area.top,
+      right: width - area.right,
+      bottom: height - area.bottom,
+      data: nodes.map((n, i) => ({ ...n, x: pos[i][0], y: pos[i][1], label: { position: side[i][0], offset: [0, side[i][1]] } })),
     },
   ],
 });
