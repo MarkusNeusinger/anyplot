@@ -70,9 +70,9 @@ d_off  = -(d .+ n_half)
 a_off  =  n_half
 sa_off =  n_half .+ a
 
-# Title with length-aware fontsize
+# Title
 title_str = "Employee Engagement Survey · bar-diverging-likert · julia · makie · anyplot.ai"
-title_fs  = length(title_str) > 67 ? round(Int, 20 * 67 / length(title_str)) : 20
+title_fs  = 23
 
 # Figure
 fig = Figure(
@@ -88,11 +88,11 @@ ax = Axis(
     titlecolor         = INK,
     xlabel             = "← $(DISAGREE)        Response Share (%)        $(AGREE) →",
     xlabelcolor        = INK,
-    xlabelsize         = 14,
+    xlabelsize         = 19,
     xticklabelcolor    = INK_SOFT,
-    xticklabelsize     = 12,
+    xticklabelsize     = 17,
     yticklabelcolor    = INK_SOFT,
-    yticklabelsize     = 12,
+    yticklabelsize     = 19,
     xtickcolor         = INK_SOFT,
     ytickcolor         = :transparent,
     backgroundcolor    = PAGE_BG,
@@ -135,7 +135,7 @@ barplot!(ax,
 vlines!(ax, [0.0]; color = INK_SOFT, linewidth = 2.0, linestyle = :solid)
 
 # Percentage labels inside segments ≥ 8%
-label_fs = 10
+label_fs = 19
 
 for i in 1:n_q
     yi = y_pos[i]
@@ -153,12 +153,15 @@ for i in 1:n_q
                   fontsize = label_fs)
         end
     end
-    # One label for the whole neutral share, set in its right half so the 0 % line stays clear of it
-    text!(ax, n_half[i] / 2, yi;
-          text     = "$(round(Int, n[i]))%",
-          align    = (:center, :center),
-          color    = colorant"#FFFFFF",
-          fontsize = label_fs)
+    # One label for the whole neutral share, set in its right half so the 0 % line stays clear of it;
+    # a share whose right half is too narrow for the number stays unlabeled
+    if n_half[i] >= 5.0
+        text!(ax, n_half[i] / 2, yi;
+              text     = "$(round(Int, n[i]))%",
+              align    = (:center, :center),
+              color    = colorant"#FFFFFF",
+              fontsize = label_fs)
+    end
 end
 
 # x-axis padding to avoid tight right/left margins
@@ -182,12 +185,12 @@ Legend(
     framevisible    = false,
     backgroundcolor = ELEVATED_BG,
     labelcolor      = INK_SOFT,
-    labelsize       = 12,
-    patchsize       = (24, 14),
+    labelsize       = 17,
+    patchsize       = (30, 18),
     tellwidth       = false,
     tellheight      = true,
 )
 
-rowsize!(fig.layout, 2, Fixed(60))
+rowsize!(fig.layout, 2, Fixed(80))
 
 save("plot-$(THEME).png", fig; px_per_unit = 2)
