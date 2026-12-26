@@ -25,7 +25,7 @@ A heatmap with numeric values displayed inside each cell, combining color intens
 - Include a colorbar legend showing the value scale
 - Consider font size relative to cell size for readability
 - Diverging colormap recommended for data with positive/negative values
-- For an invented correlation matrix, compute the coefficients from simulated observations instead of typing or drawing them cell by cell, so that all of them are possible together
+- An invented correlation matrix must be one that data could produce, with coefficients that are possible together (no negative eigenvalue); computing them from simulated observations ensures this, values typed or picked at random one by one need a check
 
 ## What a good version looks like
 

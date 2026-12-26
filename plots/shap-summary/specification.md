@@ -13,7 +13,7 @@ A SHAP (SHapley Additive exPlanations) summary plot displaying the distribution 
 ## Data
 
 - `shap_values` (numeric) - the SHAP value of one sample for one feature; one row per sample and feature
-- `feature_values` (numeric) - the original value of that feature in that sample, in its own unit and possible range (no negative ages, only 0 and 1 for a yes/no feature), for coloring within its feature
+- `feature_values` (numeric) - the original value of that feature in that sample, for coloring; in invented data in the feature's own unit and possible range (no negative ages, only 0 and 1 for a yes-or-no feature)
 - `feature_names` (categorical) - the feature the row belongs to, for the y-axis labels
 - Size: 100-1000 samples recommended for clear distributions
 - Example: SHAP values from shap.TreeExplainer on XGBoost/LightGBM model
@@ -21,17 +21,17 @@ A SHAP (SHapley Additive exPlanations) summary plot displaying the distribution 
 ## Notes
 
 - Sort features by mean absolute SHAP value (most important at top)
-- Use diverging color scale (blue-red) to indicate low-to-high feature values
+- Use diverging color scale (blue-red) to indicate low-to-high feature values, scaled for each feature on its own, because the units differ from row to row
 - Add vertical line at x=0 to clearly separate positive and negative impacts
 - Consider jittering points vertically to reduce overlap
 - For many features, show only top 10-20 most important
-- In invented data, let each SHAP value depend on its feature's value, so that the colors show the direction of the effect
-- Where a page shows hover text, let it name the feature, its SHAP value, and the original feature value in its own unit, not a scaled number
+- In invented data, let each SHAP value depend on its feature's value, so that the colors in a row show how the feature acts: high and low values on opposite sides for a steady effect, on the same side for a U-shaped one
+- Where a page shows hover text, let it name the feature, its SHAP value, and the feature value as it stands in the data, not a rescaled number that only sets the dot color
 
 ## What a good version looks like
 
 - A good version shows: one row per feature shown (all of them, or only the most important ones where there are many, as the Notes allow), labeled with the feature name and sorted by mean absolute SHAP value with the most important feature at the top, as the Notes ask.
 - A good version shows: in every row one dot per sample at its SHAP value on the horizontal axis; vertical spread inside a row, where used as the Notes suggest, is layout only, so dots pile up where SHAP values are dense and stay within their own row.
-- A good version shows: every dot colored by its feature's value on a diverging blue-to-red scale from low to high, as the Notes ask, with a color bar marking the low and the high end, and mid-scale dots still visible against the page in both themes.
+- A good version shows: every dot colored by its feature's value on a diverging blue-to-red scale from the low to the high end of that feature, as the Notes ask, with a color bar marking the low and the high end, and mid-scale dots still visible against the page in both themes.
 - A good version shows: a vertical line at a SHAP value of zero, as the Notes ask, visible in both themes without covering the dots, so positive and negative impacts separate at a glance.
 - Expected, not a defect: rows of very different width, from widely spread top features to tight clumps at zero, dots that overlap where a row is dense, lopsided rows, separate clumps for a binary feature, and both colors mixed on one side of zero.
