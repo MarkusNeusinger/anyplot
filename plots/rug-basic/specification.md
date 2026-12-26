@@ -23,6 +23,7 @@ A rug plot displays individual data points as small tick marks along an axis, ty
 - Tick height should be consistent and small relative to the plot
 - Position along x-axis by default, but can be placed on y-axis
 - Works best as a complement to histograms, density plots, or scatter plots
+- A complement agrees with the ticks: a histogram counts every observation, and a density curve runs out toward zero at both ends and dips over a wide bare gap
 
 ## What a good version looks like
 
