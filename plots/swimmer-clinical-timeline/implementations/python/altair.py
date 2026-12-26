@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-04
@@ -26,117 +26,156 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions, arms take them in order
+# Imprint palette: all eight positions
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Imprint sequential ramp for marks (bars sit on the page), as (position, hex) stops, low to high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
 # Constants — event semantics: color and shape per clinical event type
+DLT, RESPONSE, PROGRESSION, ONGOING = "Dose-limiting side effect", "Partial response", "Progression", "Ongoing"
 EVENT_COLORS = {
-    "Partial Response": "#BD8233",  # Imprint pos 4 — ochre, partial positive
-    "Complete Response": "#2ABCCD",  # Imprint pos 6 — cyan, strong positive
-    "Progressive Disease": "#AE3030",  # Imprint pos 5 — matte red, negative outcome
-    "Ongoing": INK_MUTED,  # theme-adaptive neutral
+    DLT: "#2ABCCD",  # Imprint pos 6 — cyan
+    RESPONSE: "#BD8233",  # Imprint pos 4 — ochre
+    PROGRESSION: "#AE3030",  # Imprint pos 5 — matte red, negative outcome
+    ONGOING: INK_MUTED,  # theme-adaptive neutral
 }
-EVENT_SHAPES = {
-    "Partial Response": "triangle-up",
-    "Complete Response": "cross",
-    "Progressive Disease": "diamond",
-    "Ongoing": "triangle-right",
-}
-ONGOING = "Ongoing"  # event type marking a patient still on treatment at data cutoff
+EVENT_SHAPES = {DLT: "cross", RESPONSE: "triangle-up", PROGRESSION: "diamond", ONGOING: "triangle-right"}
+MARKER_SIZE = 90  # mark area in px²; the arrow is shifted by half its width so it starts at the bar end
+ARROW_DX = 4.5
 
 # Columns: set these to your table's column names
 PATIENT = "Patient"  # role: patient_id
-DURATION = "Time on Study (Weeks)"  # role: duration
-ARM = "Treatment Arm"  # role: group
-EVENT = "Clinical Event"  # role: event_type
-EVENT_TIME = "Event Week"  # role: event_time
+DURATION = "Time on treatment (weeks)"  # role: duration
+DOSE = "Dose level"  # role: group
+EVENT = "Clinical event"  # role: event_type
+EVENT_TIME = "Event week"  # role: event_time
 
 # Data: replace this block with your own table, one row per patient event
 # (a patient without events has one row with empty event columns).
-np.random.seed(42)
-n_patients = 25
-patient_ids = [f"PT-{i + 1:03d}" for i in range(n_patients)]
-patient_arms = np.random.choice(["Arm A (Combo)", "Arm B (Mono)"], n_patients, p=[0.52, 0.48])
-durations = np.sort(np.round(np.random.uniform(4, 48, n_patients), 1))[::-1]
-ongoing_mask = np.random.choice([True, False], n_patients, p=[0.3, 0.7])
-
+# Invented dose-escalation study of a cancer drug: 24 patients, five dose levels, scans at weeks 8, 16, 24, ...
+cohort = [
+    ("10 mg", 24.0, [(PROGRESSION, 24.0)]),
+    ("10 mg", 16.0, [(PROGRESSION, 16.0)]),
+    ("10 mg", 8.0, [(PROGRESSION, 8.0)]),
+    ("20 mg", 38.5, [(RESPONSE, 16.0), (ONGOING, 38.5)]),
+    ("20 mg", 32.0, [(RESPONSE, 16.0), (PROGRESSION, 32.0)]),
+    ("20 mg", 24.0, [(PROGRESSION, 24.0)]),
+    ("20 mg", 16.0, [(PROGRESSION, 16.0)]),
+    ("40 mg", 48.0, [(RESPONSE, 8.0), (PROGRESSION, 48.0)]),
+    ("40 mg", 47.5, [(RESPONSE, 8.0), (ONGOING, 47.5)]),
+    ("40 mg", 40.0, [(RESPONSE, 16.0), (PROGRESSION, 40.0)]),
+    ("40 mg", 24.0, [(DLT, 3.5), (PROGRESSION, 24.0)]),
+    ("40 mg", 6.0, [(DLT, 3.0)]),
+    ("80 mg", 55.0, [(RESPONSE, 8.0), (ONGOING, 55.0)]),
+    ("80 mg", 50.5, [(RESPONSE, 16.0), (ONGOING, 50.5)]),
+    ("80 mg", 40.0, [(RESPONSE, 8.0), (PROGRESSION, 40.0)]),
+    ("80 mg", 32.0, [(RESPONSE, 16.0), (PROGRESSION, 32.0)]),
+    ("80 mg", 16.0, [(PROGRESSION, 16.0)]),
+    ("80 mg", 3.0, [(DLT, 2.0)]),
+    ("120 mg", 53.5, [(RESPONSE, 8.0), (ONGOING, 53.5)]),
+    ("120 mg", 48.0, [(RESPONSE, 16.0), (PROGRESSION, 48.0)]),
+    ("120 mg", 44.5, [(RESPONSE, 8.0), (ONGOING, 44.5)]),
+    ("120 mg", 32.0, [(RESPONSE, 8.0), (PROGRESSION, 32.0)]),
+    ("120 mg", 24.0, [(RESPONSE, 16.0), (PROGRESSION, 24.0)]),
+    ("120 mg", 9.5, [(DLT, 3.5)]),
+]
 rows = []
-for i, pid in enumerate(patient_ids):
-    dur = durations[i]
-    patient_events = []
-    if dur > 8:
-        patient_events.append(("Partial Response", np.round(np.random.uniform(4, min(dur * 0.5, 16)), 1)))
-    if dur > 20 and np.random.random() > 0.5:
-        patient_events.append(("Complete Response", np.round(np.random.uniform(12, min(dur * 0.7, 30)), 1)))
-    if not ongoing_mask[i] and dur > 6:
-        patient_events.append(("Progressive Disease", np.round(dur - np.random.uniform(0, 3), 1)))
-    if ongoing_mask[i]:
-        patient_events.append((ONGOING, dur))
+for i, (dose, dur, patient_events) in enumerate(cohort):
     for event, time in patient_events or [(None, np.nan)]:
-        rows.append({PATIENT: pid, DURATION: dur, ARM: patient_arms[i], EVENT: event, EVENT_TIME: time})
+        rows.append({PATIENT: f"PT-{i + 1:03d}", DURATION: dur, DOSE: dose, EVENT: event, EVENT_TIME: time})
 df = pd.DataFrame(rows)
 
+
 # Plot
+def ramp_color(p, stops):
+    """Hex color at position p (0..1) of a piecewise-linear ramp given as (position, hex) stops."""
+    pos = [s[0] for s in stops]
+    rgb = [[int(s[1][k : k + 2], 16) for k in (1, 3, 5)] for s in stops]
+    return "#" + "".join(f"{round(np.interp(p, pos, [c[j] for c in rgb])):02X}" for j in range(3))
+
+
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-patient_f, duration_f, arm_f = PATIENT.translate(ESCAPE), DURATION.translate(ESCAPE), ARM.translate(ESCAPE)
+patient_f, duration_f, dose_f = PATIENT.translate(ESCAPE), DURATION.translate(ESCAPE), DOSE.translate(ESCAPE)
 event_f, time_f = EVENT.translate(ESCAPE), EVENT_TIME.translate(ESCAPE)
 
 bars_df = df.drop_duplicates(subset=PATIENT)
 events_df = df.dropna(subset=[EVENT])
-sort_order = bars_df.sort_values(DURATION)[PATIENT].tolist()
-arm_domain = sorted(bars_df[ARM].dropna().astype(str).unique())
+doses = list(dict.fromkeys(bars_df[DOSE]))  # the data's order: ascending dose
+dose_colors = [ramp_color(p, SEQ_MARKS) for p in np.linspace(0, 1, len(doses))]
 event_domain = [e for e in EVENT_COLORS if e in set(events_df[EVENT])]
 
-# Interactive arm highlight — click treatment arm in legend to focus
-arm_selection = alt.selection_point(fields=[ARM], bind="legend")
-fade = alt.condition(arm_selection, alt.value(1.0), alt.value(0.25))
+# Row order: one labeled block per dose, each led by an empty row that carries the block label,
+# patients sorted by duration with the longest at the top of the block
+BLOCK = "#"  # a row name that starts with this is a block-label row and shows no tick label
+order, block_rows = [], []
+for dose in doses:
+    members = bars_df[bars_df[DOSE] == dose].sort_values(DURATION, ascending=False)
+    block_rows.append({PATIENT: f"{BLOCK} {dose}", DOSE: f"{dose}  (n = {len(members)})"})
+    order += [block_rows[-1][PATIENT]] + members[PATIENT].tolist()
+blocks_df = pd.DataFrame(block_rows)
 
-# Bars — use fill (not color) so the arm legend stays separate from event color legend
+x_scale = alt.Scale(domain=[0, bars_df[DURATION].max() * 1.04], nice=False)
+y_axis = alt.Axis(
+    labelFontSize=10, tickSize=0, labelExpr=f"substring(datum.value, 0, 1) == '{BLOCK}' ? '' : datum.value"
+)
+
+# Interactive dose highlight — click a dose level in the legend to focus
+dose_selection = alt.selection_point(fields=[DOSE], bind="legend")
+fade = alt.condition(dose_selection, alt.value(1.0), alt.value(0.25))
+
+# Bars: fill (not color) keeps the dose legend separate from the event legend
 bars = (
     alt.Chart(bars_df)
-    .mark_bar(height=12, cornerRadiusEnd=3)
+    .mark_bar(height=9, cornerRadiusEnd=3)
     .encode(
         x=alt.X(
             duration_f,
             type="quantitative",
             title=DURATION,
-            axis=alt.Axis(titleFontSize=12, labelFontSize=10, tickSize=0, grid=True, gridOpacity=0.15, gridColor=INK),
+            scale=x_scale,
+            axis=alt.Axis(
+                titleFontSize=12, labelFontSize=10, tickSize=0, grid=True, gridOpacity=0.15, gridColor=INK, tickCount=12
+            ),
         ),
-        y=alt.Y(patient_f, type="nominal", title=None, sort=sort_order, axis=alt.Axis(labelFontSize=10, tickSize=0)),
+        y=alt.Y(patient_f, type="nominal", title=None, sort=order, axis=y_axis),
         fill=alt.Fill(
-            arm_f,
+            dose_f,
             type="nominal",
-            title=ARM,
-            scale=alt.Scale(domain=arm_domain, range=IMPRINT_PALETTE),
+            title=DOSE,
+            scale=alt.Scale(domain=doses, range=dose_colors),
             legend=alt.Legend(orient="right", symbolSize=120, symbolStrokeWidth=0),
         ),
         opacity=fade,
         tooltip=[
             alt.Tooltip(patient_f, title=PATIENT),
-            alt.Tooltip(arm_f, title=ARM),
+            alt.Tooltip(dose_f, title=DOSE),
             alt.Tooltip(duration_f, type="quantitative", title=DURATION),
         ],
     )
-    .add_params(arm_selection)
+    .add_params(dose_selection)
 )
 
-# Median reference line for population context
-median_dur = float(bars_df[DURATION].median())
-rule_df = pd.DataFrame({"median": [median_dur]})
-median_rule = alt.Chart(rule_df).mark_rule(strokeDash=[6, 4], strokeWidth=1.2, color=INK_SOFT).encode(x="median:Q")
-median_label = (
-    alt.Chart(rule_df)
-    .mark_text(align="left", dx=4, dy=-8, fontSize=9, color=INK_MUTED, fontStyle="italic")
-    .encode(x="median:Q", y=alt.value(0), text=alt.value(f"Median: {median_dur:.0f} wk"))
+# Block labels sit in their own empty rows, left-aligned at time zero, clear of every bar and marker
+block_labels = (
+    alt.Chart(blocks_df)
+    .mark_text(align="left", baseline="middle", dx=2, fontSize=11, fontWeight="bold", color=INK)
+    .encode(x=alt.value(0), y=alt.Y(patient_f, type="nominal", sort=order), text=alt.Text(dose_f, type="nominal"))
 )
 
-# Event markers — shape + color both encode the event type; Vega-Lite merges into one legend
+
+# Event markers: shape and color both encode the event type, so the marker and arrow layers share one legend
+at_bar_end = events_df[EVENT] == ONGOING
 markers = (
-    alt.Chart(events_df)
-    .mark_point(filled=True, size=180, stroke=PAGE_BG, strokeWidth=1.0)
+    alt.Chart(events_df[~at_bar_end])
+    .mark_point(filled=True, size=MARKER_SIZE, stroke=PAGE_BG, strokeWidth=1.0)
     .encode(
-        x=alt.X(time_f, type="quantitative"),
-        y=alt.Y(patient_f, type="nominal", sort=sort_order),
+        x=alt.X(time_f, type="quantitative", scale=x_scale),
+        y=alt.Y(patient_f, type="nominal", sort=order),
         shape=alt.Shape(
             event_f,
             type="nominal",
@@ -160,8 +199,13 @@ markers = (
     )
 )
 
+# The arrow starts at the bar end: shifted by half its width, pointing onward
+arrows = markers.properties(data=events_df[at_bar_end]).mark_point(
+    filled=True, size=MARKER_SIZE, stroke=PAGE_BG, strokeWidth=1.0, dx=ARROW_DX
+)
+
 chart = (
-    (bars + median_rule + median_label + markers)
+    (bars + block_labels + markers + arrows)
     .properties(
         width=800,
         height=450,
