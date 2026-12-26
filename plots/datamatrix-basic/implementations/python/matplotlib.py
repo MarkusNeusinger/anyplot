@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 datamatrix-basic: Basic Data Matrix 2D Barcode
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-26
@@ -18,6 +18,7 @@ del _here
 plt = importlib.import_module("matplotlib.pyplot")
 np = importlib.import_module("numpy")
 Rectangle = importlib.import_module("matplotlib.patches").Rectangle
+ListedColormap = importlib.import_module("matplotlib.colors").ListedColormap
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -34,10 +35,34 @@ QUIET_ZONE = 3  # blank modules around the symbol; the standard asks for at leas
 # Data: 20×20 Data Matrix for electronics component traceability
 CONTENT = "PCB:2026-A3F7"
 SIZE = 20
-rng = np.random.RandomState(sum(ord(c) for c in CONTENT))
 
-# Matrix of modules (1 = black, 0 = white): data modules first, then clock tracks, then the finder on top
-matrix = rng.randint(0, 2, size=(SIZE, SIZE))
+# The 18×18 data region is the ISO/IEC 16022 ECC 200 encoding of CONTENT (1 = black): 11 ASCII codewords
+# (digit pair "20" and "26" packed as 130 + value), pad codewords, 18 Reed-Solomon codewords over GF(256)
+# with polynomial 0x12D, placed on the diagonal "Utah" pattern with the fixed 2×2 in the lower right corner
+DATA_REGION = [
+    "010111110000001001",
+    "000100111011111101",
+    "100010100101010100",
+    "010110000101010110",
+    "101100001000111001",
+    "010011100101110101",
+    "010100001101010000",
+    "100001010011000011",
+    "001111101111011001",
+    "110010101010001000",
+    "100001011010010001",
+    "011001011010111010",
+    "001100011101110001",
+    "111110000000111011",
+    "101110101110000110",
+    "101001001101010110",
+    "010100001110010110",
+    "000000000000110001",
+]
+
+# Matrix of modules (1 = black, 0 = white): data region inside, then clock tracks, then the finder on top
+matrix = np.zeros((SIZE, SIZE), dtype=int)
+matrix[1:-1, 1:-1] = [[int(bit) for bit in row] for row in DATA_REGION]
 matrix[0, :] = (np.arange(SIZE) + 1) % 2  # top clock track, starts black at the corner
 matrix[:, -1] = np.arange(SIZE) % 2  # right clock track, starts white at the top
 matrix[:, 0] = 1  # L-finder: solid left column
@@ -50,7 +75,15 @@ ax = fig.add_axes([(1 - side) / 2, (1 - side) / 2, side, side])
 
 # The quiet zone stays white in both themes, as scanners need; axis("off") hides the axes patch, so draw it
 ax.add_patch(Rectangle((-QUIET_ZONE, -QUIET_ZONE), SIZE + 2 * QUIET_ZONE, SIZE + 2 * QUIET_ZONE, fc="white", ec="none"))
-ax.pcolormesh(np.arange(SIZE + 1), np.arange(SIZE + 1), matrix[::-1], cmap="binary", vmin=0, vmax=1, edgecolors="none")
+ax.pcolormesh(
+    np.arange(SIZE + 1),
+    np.arange(SIZE + 1),
+    matrix[::-1],
+    cmap=ListedColormap(["#FFFFFF", "#000000"]),
+    vmin=0,
+    vmax=1,
+    edgecolors="none",
+)
 ax.set_aspect("equal")
 ax.set_xlim(-QUIET_ZONE, SIZE + QUIET_ZONE)
 ax.set_ylim(-QUIET_ZONE, SIZE + QUIET_ZONE)
