@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: pending | Updated: 2026-12-01
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2026-12-26
 """
 
 import os
