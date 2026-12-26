@@ -22,7 +22,7 @@ A market depth chart visualizes a snapshot of an exchange order book as two cumu
 ## Notes
 
 - Compute cumulative quantity separately per side, accumulating from the best bid/best ask (nearest the mid price) outward toward worse prices
-- Render both areas as step (staircase) curves, not smooth lines: each order adds its quantity exactly at its own price, and the height holds from there away from the mid price until the next worse level, so the two staircases mirror each other
+- Render both areas as step (staircase) curves, not smooth lines: each price level adds its quantity exactly at its own price, and the height holds from there, away from the mid price, to the next worse level, on the bid side as on the ask side
 - Use green for the bid area and red for the ask area, with semi-transparent fills and matching solid outline strokes
 - Leave the bid-ask spread as a visible empty gap at the center; optionally draw a dashed vertical line at the mid price and annotate the mid price and spread value
 - The y-axis starts at zero; the x-axis is centered so the mirrored areas are roughly balanced visually
@@ -31,8 +31,8 @@ A market depth chart visualizes a snapshot of an exchange order book as two cumu
 ## What a good version looks like
 
 - A good version shows: two cumulative areas on a price x-axis, bids to the left and asks to the right, each accumulating from the best price nearest the mid price outward, as the Notes ask, so both curves are lowest at the center and never fall as they move away from it.
-- A good version shows: both areas as step curves rather than smooth lines, as the Notes ask, with every step exactly at the price of the order that causes it, on the bid side as on the ask side, and the plateau from there outward at the cumulative quantity up to and including that order.
+- A good version shows: both areas as step curves rather than smooth lines, as the Notes ask, with every step exactly at the price of the level that causes it, on the bid side as on the ask side, and the plateau from there to the next worse level at the cumulative quantity up to and including that level.
 - A good version shows: the bid area in green and the ask area in red, with semi-transparent fills and matching solid outlines, as the Notes ask, distinguishable in both themes.
 - A good version shows: the bid-ask spread left as a visible empty gap at the center, as the Notes ask; the dashed mid price line and the mid price and spread annotation the Notes allow, if drawn, sit at that gap and leave the areas uncovered.
 - A good version shows: a y-axis that starts at zero and an x-axis centered on the mid price, as the Notes ask, so the two mirrored areas look roughly balanced.
-- Expected, not a defect: tall single steps where a large order rests, two sides that end at different heights, steps of uneven width and height, a spread that is narrow against the price range shown, and empty space above the curves near the center.
+- Expected, not a defect: tall single steps where a large order rests, two sides that end at different heights, steps of uneven width and height, a curve that ends in a plain vertical edge at the outermost level, a spread that is narrow against the price range shown, and empty space above the curves near the center.
