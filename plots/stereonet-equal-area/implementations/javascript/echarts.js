@@ -1,7 +1,7 @@
 // anyplot.ai
 // stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 //
 // Schmidt lower-hemisphere equal-area net rendered idiomatically in ECharts.
@@ -32,16 +32,6 @@ function gauss() {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-
-// Imprint ramp sampler: [position, hex] stops, low -> high
-function rampAt(stops, v) {
-  const x = clamp(v, 0, 1);
-  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
-  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
-  const f = (x - p0) / (p1 - p0);
-  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
-  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
-}
 
 // --- Equal-area (Schmidt) projection helpers -------------------------------
 // Convention: vectors are [E(east), N(north), D(down)]; lower hemisphere is D>=0.
@@ -166,14 +156,14 @@ const poleSeries = featureTypes.map((name) => {
     const pv = poleVec(d[STRIKE], d[DIP]);
     mean = [mean[0] + pv[0], mean[1] + pv[1], mean[2] + Math.abs(pv[2])];
     const xy = vecToXY(pv);
-    pts.push(xy);
+    pts.push({ value: xy, strike: d[STRIKE], dip: d[DIP] });
     arcs.push(greatCircleArc(pv));
     allPoles.push(xy);
   }
   return { name, color, data: pts, arcs, mean: norm(mean) };
 });
 
-// --- Kamb-style density (Gaussian KDE in the projection plane) -------------
+// --- Pole density (Gaussian KDE in the projection plane) -------------
 const N = 110, H = 0.13, INV = 1 / (2 * H * H);
 const gx = [], gy = [];
 for (let i = 0; i <= N; i++) {
@@ -196,14 +186,14 @@ for (let j = 0; j <= N; j++) {
     if (s > maxD) maxD = s;
   }
 }
-// Marching squares -> contour segments coloured along imprint_seq marks (low->high).
+// Marching squares -> contour segments, one gray per level (low->high).
 const LEVF = [0.12, 0.25, 0.4, 0.55, 0.7, 0.85];
-// start well along the ramp so no contour reuses the Bedding green
-const LEVEL_COLOR = (li) => 0.45 + 0.55 * (li / (LEVF.length - 1));
+// neutral ink-gray contours: opacity and width grow toward the peak
+const LEVEL_ALPHA = (li) => 0.3 + 0.6 * (li / (LEVF.length - 1));
 const contours = [];
 for (let li = 0; li < LEVF.length; li++) {
   const L = LEVF[li] * maxD;
-  const col = rampAt(t.seqMarks, LEVEL_COLOR(li));
+  const alpha = LEVEL_ALPHA(li);
   const lw = 1.4 + 1.4 * (li / (LEVF.length - 1));
   for (let j = 0; j < N; j++) {
     for (let i = 0; i < N; i++) {
@@ -214,10 +204,10 @@ for (let li = 0; li < LEVF.length; li++) {
       if ((v1 >= L) !== (v2 >= L)) { const tA = (L - v1) / (v2 - v1); pts.push([gx[i + 1], gy[j] + tA * (gy[j + 1] - gy[j])]); }
       if ((v3 >= L) !== (v2 >= L)) { const tA = (L - v3) / (v2 - v3); pts.push([gx[i] + tA * (gx[i + 1] - gx[i]), gy[j + 1]]); }
       if ((v0 >= L) !== (v3 >= L)) { const tA = (L - v0) / (v3 - v0); pts.push([gx[i], gy[j] + tA * (gy[j + 1] - gy[j])]); }
-      if (pts.length === 2) contours.push({ p1: pts[0], p2: pts[1], col, lw });
+      if (pts.length === 2) contours.push({ p1: pts[0], p2: pts[1], alpha, lw });
       else if (pts.length === 4) {
-        contours.push({ p1: pts[0], p2: pts[1], col, lw });
-        contours.push({ p1: pts[2], p2: pts[3], col, lw });
+        contours.push({ p1: pts[0], p2: pts[1], alpha, lw });
+        contours.push({ p1: pts[2], p2: pts[3], alpha, lw });
       }
     }
   }
@@ -273,10 +263,15 @@ const option = {
   color: t.palette,
   title: {
     text: "stereonet-equal-area · javascript · echarts · anyplot.ai",
-    subtext: "Lower-hemisphere equal-area (Schmidt) net · poles to planes, Kamb density & mean great circles",
+    subtext: "Lower-hemisphere equal-area (Schmidt) net · poles to planes, kernel pole density & mean great circles",
     left: "center", top: 18,
     textStyle: { color: ink, fontSize: 22, fontWeight: "bold" },
     subtextStyle: { color: inkSoft, fontSize: 15 },
+  },
+  tooltip: {
+    trigger: "item",
+    confine: true,
+    formatter: (p) => `${p.seriesName}, strike ${Math.round(p.data.strike)}°, dip ${Math.round(p.data.dip)}°`,
   },
   legend: {
     data: featureTypes,
@@ -294,7 +289,7 @@ const option = {
     ...LEVF.flatMap((lv, li) => [
       { type: "line", left: 36, top: 1040 + li * 26,
         shape: { x1: 0, y1: 0, x2: 44, y2: 0 },
-        style: { stroke: rampAt(t.seqMarks, LEVEL_COLOR(li)), lineWidth: 1.4 + 1.4 * (li / (LEVF.length - 1)) } },
+        style: { stroke: ink, opacity: LEVEL_ALPHA(li), lineWidth: 1.4 + 1.4 * (li / (LEVF.length - 1)) } },
       { type: "text", left: 90, top: 1031 + li * 26,
         style: { text: Math.round(lv * 100) + " %", fill: inkSoft, font: "15px sans-serif" } },
     ]),
@@ -303,7 +298,7 @@ const option = {
     // 1. equal-area net (background)
     { type: "custom", coordinateSystem: "cartesian2d", silent: true, z: 1,
       data: [0], renderItem: netRender },
-    // 2. Kamb density contours (imprint_seq, low->high)
+    // 2. pole density contours (neutral gray, low->high)
     { type: "custom", coordinateSystem: "cartesian2d", silent: true, z: 2,
       data: [0],
       renderItem: (params, api) => ({
@@ -312,7 +307,7 @@ const option = {
           const a = api.coord(c.p1), b = api.coord(c.p2);
           return { type: "line", silent: true,
             shape: { x1: a[0], y1: a[1], x2: b[0], y2: b[1] },
-            style: { stroke: c.col, lineWidth: c.lw, opacity: 0.85 } };
+            style: { stroke: ink, lineWidth: c.lw, opacity: c.alpha } };
         }),
       }) },
     // 3a. one thin translucent great circle per measured plane

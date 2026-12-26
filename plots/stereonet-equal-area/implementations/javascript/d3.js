@@ -1,7 +1,7 @@
 // anyplot.ai
 // stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -9,8 +9,8 @@ const { width, height } = window.ANYPLOT_SIZE;
 
 const DEG = Math.PI / 180;
 const cx = width / 2;
-const cy = height / 2 + 18;
-const R = 455; // radius of the primitive (horizontal) circle
+const cy = height / 2 + 60;
+const R = 405; // radius of the primitive (horizontal) circle
 
 // --- Vector helpers (right-handed: x=North, y=East, z=Down) -----------------
 // A line is a downward unit vector; planes are handled through their pole.
@@ -138,7 +138,8 @@ const types = Array.from(new Set(data.map((d) => d[FEATURE_TYPE])));
 const typeColor = d3.scaleOrdinal().domain(types).range(t.palette);
 const poles = data.map((d) => {
   const [x, y] = project(poleVec(d[DIP_DIRECTION], d[DIP]));
-  return { x, y, color: typeColor(d[FEATURE_TYPE]) };
+  const strike = Math.round(d[STRIKE]) % 360;
+  return { x, y, color: typeColor(d[FEATURE_TYPE]), tip: `${d[FEATURE_TYPE]}, strike ${strike}°, dip ${Math.round(d[DIP])}°` };
 });
 // Mean plane of each feature type: the normalised mean of its pole vectors.
 const sets = types.map((name) => {
@@ -175,7 +176,10 @@ svg
   .attr("stroke-width", 1)
   .attr("d", line);
 
-// --- Kamb-style density contours over all poles -----------------------------
+// --- Pole density contours at multiples of the uniform density --------------
+// Evenly spread poles over the equal-area primitive give N / (pi R^2) poles per px^2;
+// the contours lie at 3, 6, 9, ... times that density.
+const uniform = poles.length / (Math.PI * R * R);
 const contours = d3
   .contourDensity()
   .x((d) => d.x)
@@ -183,7 +187,8 @@ const contours = d3
   .size([width, height])
   .cellSize(4)
   .bandwidth(26)
-  .thresholds(9)(poles);
+  .thresholds(d3.range(1, 40).map((k) => 3 * k * uniform))(poles)
+  .filter((c) => c.coordinates.length > 0);
 // Graduated neutral shading: denser inner contours read darker so the three
 // "preferred orientation" focal points pop, while strokes stay crisp.
 const densityMax = d3.max(contours, (c) => c.value) || 1;
@@ -249,7 +254,9 @@ svg
   .attr("r", 6)
   .attr("fill", (d) => d.color)
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1.3);
+  .attr("stroke-width", 1.3)
+  .append("title")
+  .text((d) => d.tip);
 
 // --- North arrow + cardinal labels ------------------------------------------
 svg
@@ -279,14 +286,14 @@ for (const [label, az, rr] of cardinals) {
 // --- Legend (top-left corner, on an elevated panel) -------------------------
 const legendItems = [
   ...sets.map((s) => ({ label: s.name, color: s.color, kind: "plane" })),
-  { label: "Pole density (Kamb)", color: t.inkSoft, kind: "contour" },
+  { label: "Kernel density, every 3× uniform", color: t.inkSoft, kind: "contour" },
 ];
-const legend = svg.append("g").attr("transform", "translate(44, 110)");
+const legend = svg.append("g").attr("transform", "translate(44, 138)");
 legend
   .append("rect")
   .attr("x", -20)
   .attr("y", -26)
-  .attr("width", 304)
+  .attr("width", 380)
   .attr("height", legendItems.length * 40 + 8)
   .attr("rx", 10)
   .attr("fill", t.elevatedBg)
@@ -327,3 +334,11 @@ svg
   .style("font-size", "22px")
   .style("font-weight", "600")
   .text("stereonet-equal-area · javascript · d3 · anyplot.ai");
+svg
+  .append("text")
+  .attr("x", width / 2)
+  .attr("y", 88)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "17px")
+  .text(`Points: poles of all ${data.length} planes · Lines: mean plane of each type`);

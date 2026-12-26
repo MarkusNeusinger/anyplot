@@ -1,7 +1,7 @@
 """ anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-04
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-26
 """
 
 import math
@@ -37,12 +37,9 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette: one position per feature type, in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint sequential ramp for fields (filled density bands), as (position, hex) stops
-SEQ_FIELDS = (
-    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
-    if THEME == "light"
-    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
-)
+# Density bands: one neutral ink, from a light wash to a denser tone, so the hues stay with the feature types
+DENSITY_STOPS = [(0.0, PAGE_BG), (1.0, INK)]
+DENSITY_FIRST, DENSITY_LAST = 0.10, 0.50  # share of ink in the lowest and the densest band
 
 
 def ramp_color(stops, t):
@@ -138,23 +135,28 @@ pole_dir = np.stack(
 counts = (np.abs(grid_dir @ pole_dir.T) >= 1 - cap_share).sum(axis=-1)
 kamb = np.where(inside, (counts - expected) / spread, np.nan)
 levels = np.arange(CONTOUR_STEP, np.nanmax(kamb) + CONTOUR_STEP, CONTOUR_STEP)
-bands = [ramp_color(SEQ_FIELDS, k / max(len(levels) - 2, 1)) for k in range(len(levels) - 1)]
+n_bands = len(levels) - 1
+bands = [
+    ramp_color(DENSITY_STOPS, DENSITY_FIRST + (DENSITY_LAST - DENSITY_FIRST) * k / max(n_bands - 1, 1))
+    for k in range(n_bands)
+]
 
 p = figure(
     width=2400,
     height=2400,
+    frame_width=2000,
+    frame_height=2000,
     title="stereonet-equal-area · python · bokeh · anyplot.ai",
-    x_range=(-1.36, 1.36),
-    y_range=(-1.40, 1.42),
+    x_range=(-1.30, 1.30),
+    y_range=(-1.30, 1.30),
     tools="pan,wheel_zoom,reset,save",
     toolbar_location=None,
-    match_aspect=True,
-    min_border=20,
+    min_border=200,
 )
 
 # Kamb density contours: filled bands plus contour lines, computed by bokeh
 density = p.contour(
-    gx_grid, gy_grid, kamb, levels, fill_color=bands, fill_alpha=0.9, line_color=INK_SOFT, line_alpha=0.7, line_width=2
+    gx_grid, gy_grid, kamb, levels, fill_color=bands, fill_alpha=1.0, line_color=INK_SOFT, line_alpha=0.8, line_width=1
 )
 color_bar = density.construct_color_bar(
     title="Kamb density (σ above uniform)",
@@ -165,7 +167,7 @@ color_bar = density.construct_color_bar(
     major_label_text_color=INK_SOFT,
     label_standoff=14,
     width=42,
-    height=620,
+    height=480,
     padding=18,
     margin=18,
     location="bottom_left",
@@ -310,7 +312,8 @@ p.border_fill_color = PAGE_BG
 p.add_layout(
     Label(
         x=0,
-        y=-1.31,
+        y=-1.295,
+        text_baseline="bottom",
         text="Lower-hemisphere equal-area (Schmidt) projection · Click legend to toggle",
         text_font_size="27pt",
         text_align="center",
