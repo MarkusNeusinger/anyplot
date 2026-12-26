@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-timeseries-rolling: Time Series with Rolling Average Overlay
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-21
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-26
 """
 
 import os
@@ -17,6 +17,7 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+GRID = "#CFCCC0" if THEME == "light" else "#45443E"  # soft gray, fainter than both lines
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -38,6 +39,7 @@ df = pd.DataFrame({DATE: dates, VALUE: (seasonal + rng.normal(0, 3, n_days)).rou
 df[ROLLING_AVG] = df[VALUE].rolling(WINDOW).mean().round(1)
 
 # Plot: reads only df and the constants above
+month_starts = pd.date_range(df[DATE].min(), df[DATE].max(), freq="MS")
 title = "line-timeseries-rolling · python · pygal · anyplot.ai"
 
 custom_style = Style(
@@ -46,13 +48,15 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=GRID,
+    major_guide_stroke_color=GRID,
     colors=IMPRINT_PALETTE,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
-    stroke_width=3,
+    stroke_opacity="1",
 )
 
 chart = pygal.DateTimeLine(
@@ -69,16 +73,21 @@ chart = pygal.DateTimeLine(
     show_legend=True,
     legend_at_bottom=True,
     x_value_formatter=lambda d: d.strftime("%b %d"),
-    x_labels=[d.to_pydatetime() for d in pd.date_range(df[DATE].min(), df[DATE].max(), freq="MS")]
-    + [d.to_pydatetime() for d in pd.date_range(df[DATE].min(), df[DATE].max(), freq="MS") + pd.Timedelta(days=14)],
+    x_labels=[d.to_pydatetime() for d in [*month_starts, *(month_starts + pd.Timedelta(days=14))]],
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.serie-0 .line { stroke-width: 4px !important; stroke-opacity: 0.65 !important; }",
+        "inline:.serie-1 .line { stroke-width: 12px !important; stroke-opacity: 1 !important; }",
+    ],
 )
 
-# Raw data: thin, semi-transparent; rolling average: thick and opaque, starting once the window is filled
+# Raw data: widths and opacity set in the css rules above, starting once the window is filled
 raw = list(zip(df[DATE].dt.to_pydatetime(), df[VALUE], strict=True))
 rolled = df.dropna(subset=[ROLLING_AVG])
 smooth = list(zip(rolled[DATE].dt.to_pydatetime(), rolled[ROLLING_AVG], strict=True))
-chart.add("Raw Data", raw, stroke_style={"width": 4, "opacity": 0.55})
-chart.add(ROLLING_AVG, smooth, stroke_style={"width": 12})
+chart.add("Raw Data", raw)
+chart.add(ROLLING_AVG, smooth)
 
 # Save as theme-suffixed PNG and HTML
 chart.render_to_png(f"plot-{THEME}.png")
