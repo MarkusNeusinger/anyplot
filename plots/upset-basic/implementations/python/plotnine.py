@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 79/100 | Updated: 2026-12-26
@@ -76,7 +76,7 @@ BAR_MAX_H = n_sets * 2.4
 bar_scale = BAR_MAX_H / values.max()
 
 # Left panel: set-size bars, then the set names, then the matrix
-name_width = 0.21 * max(len(s) for s in SET_COLUMNS)
+name_width = 0.26 * max(len(s) for s in SET_COLUMNS)
 SET_NAME_X = 0.5
 SET_BAR_RIGHT = SET_NAME_X - name_width - 0.4
 SET_BAR_MAXW = 3.0
@@ -123,7 +123,12 @@ set_size_labels = pd.DataFrame(
     }
 )
 set_names = pd.DataFrame({"x": SET_NAME_X, "y": [set_row_y[i] for i in range(n_sets)], "label": SET_COLUMNS})
-header = pd.DataFrame({"x": [(n_cols + 1) / 2.0], "y": [BAR_BASE + BAR_MAX_H + 1.0], "label": ["Intersection Size"]})
+header = pd.DataFrame(
+    {"x": [(n_cols + 1) / 2.0], "y": [BAR_BASE + BAR_MAX_H + 1.0], "label": ["Intersection size (genes)"]}
+)
+set_header = pd.DataFrame(
+    {"x": [SET_BAR_RIGHT - SET_BAR_MAXW / 2.0], "y": [n_sets + 0.75], "label": ["Set size (genes)"]}
+)
 
 x_lo = SET_BAR_RIGHT - SET_BAR_MAXW - 1.1
 x_hi = n_cols + 0.8
@@ -138,7 +143,7 @@ plot = (
         fill=IMPRINT_PALETTE[0],
         color=IMPRINT_PALETTE[0],
     )
-    + geom_text(data=count_labels, mapping=aes(x="x", y="y", label="label"), color=INK_SOFT, size=6, va="bottom")
+    + geom_text(data=count_labels, mapping=aes(x="x", y="y", label="label"), color=INK_SOFT, size=8, va="bottom")
     + geom_segment(data=segs, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=IMPRINT_PALETTE[0], size=1.4)
     + geom_point(data=dots[~dots["active"]], mapping=aes(x="x", y="y"), color=DOT_DIM, fill=DOT_DIM, size=3.2)
     + geom_point(
@@ -155,9 +160,10 @@ plot = (
         color=INK_SOFT,
         alpha=0.65,
     )
-    + geom_text(data=set_size_labels, mapping=aes(x="x", y="y", label="label"), color=INK_MUTED, size=6, ha="right")
-    + geom_text(data=set_names, mapping=aes(x="x", y="y", label="label"), color=INK, size=6.5, ha="right")
-    + geom_text(data=header, mapping=aes(x="x", y="y", label="label"), color=INK_SOFT, size=7, va="bottom")
+    + geom_text(data=set_size_labels, mapping=aes(x="x", y="y", label="label"), color=INK_MUTED, size=8, ha="right")
+    + geom_text(data=set_names, mapping=aes(x="x", y="y", label="label"), color=INK, size=8, ha="right")
+    + geom_text(data=header, mapping=aes(x="x", y="y", label="label"), color=INK_SOFT, size=8, va="bottom")
+    + geom_text(data=set_header, mapping=aes(x="x", y="y", label="label"), color=INK_SOFT, size=8, va="bottom")
     + labs(title="upset-basic · python · plotnine · anyplot.ai")
     + scale_x_continuous(limits=(x_lo, x_hi), expand=(0, 0))
     + scale_y_continuous(limits=(y_lo, y_hi), expand=(0, 0))
