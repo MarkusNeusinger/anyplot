@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 qrcode-basic: Basic QR Code Generator
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 81/100 | Updated: 2026-12-26
@@ -27,8 +27,9 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 MODULE_DARK = "#1A1A17"
 MODULE_LIGHT = "#FFFDF6"
 
-# Constants — ISO/IEC 18004 byte-mode tables for versions 1–4. The runner has no
-# QR package (qrcode, segno), so the standard encoding is written out here.
+# Constants — ISO/IEC 18004 byte-mode tables for versions 1–4. The standard
+# encoding is written out here because the agent chat's validator refuses a QR package
+# import (qrcode, segno) for plotly files, so the code stays adaptable to visitor data.
 QUIET_ZONE = 4  # modules of blank border the standard requires
 EC_FORMAT_BITS = {"L": 1, "M": 0, "Q": 3, "H": 2}
 # version → total codewords, and per level (EC codewords per block, number of blocks)
