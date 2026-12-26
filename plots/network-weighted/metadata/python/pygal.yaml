@@ -2,45 +2,48 @@ library: pygal
 language: python
 specification_id: network-weighted
 created: '2026-01-09T08:18:44Z'
-updated: '2026-12-04T08:46:35Z'
+updated: '2026-12-26T00:21:40Z'
 generated_by: claude-sonnet
-workflow_run: 47299572682
+workflow_run: 51868629278
 issue: 3290
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 83
 review:
   strengths:
-  - Node labels are placed in the widest gap between each node's edges, with a page-colored
-    halo, so CHN, USA and DEU read cleanly beside the hub edges
-  - Edge pixel positions are fitted to pygal's rendered node discs (np.polyfit over
-    the circle coordinates), so every edge meets its node centre
-  - Edge thickness in weight classes with a key whose sample lines carry the dollar
-    range they stand for
-  - Node size encodes weighted degree and node color the region, both named in the
-    caption and pygal's region legend
-  - HTML output is pygal's own SVG, keeping native tooltips and the interactive legend;
-    theme tokens threaded through Style, edges, key and labels
+  - Edge width grows linearly with the weight (4-22 px), and the key draws 200, 3,300
+    and 6,400 GWh per year at the widths their edges have
+  - Layout chosen from 100 seeded force-directed starts so no edge runs behind a node
+    it does not join
+  - Node labels placed by a search that keeps each name clear of edges, nodes and
+    other labels, with a page-colored halo
+  - Node size encodes total energy exchanged and color the main source, named in the
+    caption and pygal's legend
+  - pygal's own SVG is the HTML, with per-point tooltips giving each region's name
+    and total GWh
   weaknesses:
-  - 'Suggestion: place the edge-width key and the region legend on one baseline so
-    the bottom band reads as a single legend block.'
+  - 'SC-02 (both): the heaviest edge, Ironvale-Brightwater at 6,400 GWh, spans the
+    widest gap of the layout while light edges stay short, so strongly connected nodes
+    do not sit closer together (C2) → keep the heaviest pairs among the shortest edges.
+    Likely cause: positions min-max stretched to a 3000x1200 box after the layout,
+    and a weight pull of only 0.8 + w/hi.'
   - 'Suggestion: a fixed gap between pygal''s legend swatches and their names would
-    loosen the ''Americas'', ''Asia'' entries.'
+    loosen the ''Gas'', ''Wind'' entries.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes or grid.
-      Chrome: title 'network-weighted · python · pygal · anyplot.ai' in dark ink at top; bold key 'Edge width = trade volume:' with three sample lines labeled $20–178B, $178–335B, $492–650B; caption 'Node size = total trade volume · node color = region' at the 40 px key size; four-column region legend (Americas, Asia, Europe, Oceania) at the bottom. All text dark on light and readable.
-      Data: 13 country nodes, Americas #009E73 first, Asia #C475FD, Europe #4467A3, Oceania #BD8233, sized by weighted degree (USA and CHN largest in the centre); Europe cluster upper right, IND/AUS left, MEX/CAN below USA; 27 gray edges in 4/9/22 px classes beneath the nodes. Node labels sit beside their discs in the edge-free direction (CHN, USA, DEU above; MEX, KOR, CAN below) with a page-colored halo.
+      Chrome: title 'network-weighted · python · pygal · anyplot.ai' in dark ink at the top; four-column legend Gas / Wind / Hydro / Solar; bold key 'Edge width = energy exchanged (GWh per year):' with sample lines for 200, 3,300 and 6,400; caption 'Node size = all energy exchanged · node color = main source'. All text dark on light and readable.
+      Data: 14 region nodes, Gas #009E73 (Ironvale largest, Redcliff, Stonehaven, Marrowdale) right, Wind #C475FD (Brightwater, Highmoor, Saltmarsh, Eastfold) upper left, Hydro #4467A3 (Silverlake, Coldharbour, Pinecrest) left, Solar #BD8233 (Thornby, Dunmere, Oakridge) bottom right; 25 gray edges from 4 to 22 px, the thick Ironvale-Brightwater and Ironvale-Redcliff bars along the top, Highmoor-Silverlake thick on the left. Labels beside their discs with a halo, clear of edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, node labels, key, caption and legend in light ink; no dark-on-dark text; key sample lines in the light muted gray.
-      Data: node colors identical to the light render; edges in the light muted gray, same widths and positions; labels at the same places with a dark halo.
+      Chrome: title, labels, legend, key and caption in light ink; no dark-on-dark text; key samples in the light muted gray.
+      Data: node colors identical to the light render; edges in the light muted gray at the same widths and positions.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,76 +55,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, node labels 44, legend 40, key 38-40 px on 3200x1800; all
-          readable in both themes
+        comment: Title 66, node labels 44, legend and key 38-40 px on 3200x1800; every
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Node labels now sit in the edge-free direction with a page-colored
-          halo; no text collisions
+        comment: Node labels placed clear of edges, nodes and other labels with a
+          page-colored halo; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thinnest 4 px edge visible in both themes; node discs 20-54 px radius;
-          legend swatches and key samples clear
+        comment: Thinnest 4 px edge visible on both backgrounds; node discs 22-56
+          px; legend swatches and key samples clear
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint region colors; weight carried by thickness, not hue
+        comment: Weight carried by thickness, groups by four well-separated Imprint
+          hues; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good use of canvas; caption at 40 px matches the key and legend it
-          explains; nothing clipped
+        comment: Network spans the full width above a compact bottom band of legend,
+          key and caption; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design; key and caption name the encodings with units
-          ($B)
+        comment: No axes by design; key names the weight with its unit (GWh per year),
+          caption names node size and color
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Americas #009E73 first, Imprint order, #FAF8F1 / #1A1A17 backgrounds,
-          chrome flips, node colors identical across themes'
+        comment: 'Gas #009E73 first, then #C475FD, #4467A3, #BD8233 in Imprint order;
+          #FAF8F1 / #1A1A17 backgrounds; node colors identical across themes'
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: 'Clear typographic hierarchy: bold key header, caption and key at
-          one size below the 44 px labels, monospace family throughout'
+        passed: true
+        comment: Style-guide baseline with a bold key header over a softer caption;
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Each node label placed in the widest gap between its edges, with
-          a page-colored halo so it reads cleanly over crossings
+        passed: true
+        comment: Each node label searched over 48 positions for the spot that crosses
+          no edge, node or label, with a page-colored halo
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Hubs read through node size and heavy edges as the Notes allow; no
           further hierarchy chosen
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,25 +136,26 @@ review:
         comment: Weighted network graph
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: C1 thickness classes grow with weight; C2 force layout, no axes or
-          grid; C3 key with sample widths labeled in $B; C4 size and color named in
-          caption and legend; C5 nodes and labels above the edges
+        passed: false
+        comment: 'C1 continuous width 4-22 px, C3 three sample weights with unit,
+          C4 size and color named, C5 no edge behind a foreign node and labels on
+          top; C2 only partly: the heaviest edge (Ironvale-Brightwater, 6,400) spans
+          the widest gap of the layout (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Layout-positioned type; edges meet node centres through a fit to
-          pygal's rendered discs
+          pygal's rendered discs; widths linear in weight
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct mandated title; region legend and edge-width key
+        comment: Mandated title; main-source legend and edge-width key
     data_quality:
       score: 15
       max: 15
@@ -160,20 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hubs, heavy vs light edges, single-link peripheral nodes, four regions
+        comment: Hubs, three clearly heavier edges, light peripheral links, four node
+          groups
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral 13-country trade network
+        comment: Invented power grid with invented region names; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Bilateral trade of 20-650 B USD plausible; key ranges match the equal-width
-          bins (20/178/335/492/650); spec has no Check values
+        comment: 200-6,400 GWh per year between regions is plausible; key weights
+          200/3,300/6,400 fall out of linspace over the data range; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -183,14 +190,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes; the adaptability advisory
-          on the 0-12 range is not a CQ-01 deduction
+        comment: Linear script, no functions or classes; formatter lambdas are passed
+          to the API
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(170)
+        comment: Seeded default_rng(trial) per layout start; deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -202,14 +209,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised force layout (networkx not installed); SVG edge injection
-          is the pygal route for a network
+        comment: Vectorised force layout and label search; networkx is not available,
+          so no call replaces them
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html
+        comment: plot-{THEME}.png and plot-{THEME}.html; current pygal 3 API
     library_mastery:
       score: 5
       max: 10
@@ -218,36 +225,31 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: pygal.XY with Style tokens and per-point value dicts carries the
-          nodes; edges are injected beside them
+          nodes; edges are an extra written into the SVG
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Per-point node radius dicts and legend_at_bottom_columns beyond the
-          baseline; native SVG tooltips in the HTML
+        passed: true
+        comment: Per-point node radius dicts and per-point formatter tooltips (name
+          and total GWh) in the HTML, beyond the baseline
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-04T08:43:12Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T00:17:03Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - cairosvg
   techniques:
   - custom-legend
-  - annotations
-  - hover-tooltips
   - html-export
-  - layer-composition
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep:
-  - binning
   - normalization
   styling:
-  - alpha-blending
   - minimal-chrome
-  - linewidth
