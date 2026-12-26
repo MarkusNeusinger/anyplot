@@ -2,129 +2,119 @@ library: altair
 language: python
 specification_id: circos-basic
 created: '2025-12-31T21:35:04Z'
-updated: '2026-11-21T20:26:16Z'
+updated: '2026-12-26T03:45:41Z'
 generated_by: claude-sonnet
-workflow_run: 44945581343
+workflow_run: 51891323064
 issue: 3005
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/altair/plot-dark.html
-quality_score: 77
+quality_score: 85
 review:
   strengths:
-  - 'Theme tokens threaded through every chrome element: title and segment labels
-    in INK, outlines in INK_SOFT, page background correct in both renders'
-  - All eight Imprint positions in canonical order give each of the 8 modules a distinct
-    color, reused consistently by its ring, track shade and outgoing ribbons
-  - Segment arc lengths follow the module sizes, separated by even gaps, with the
-    inner track aligned to each segment's span and explained by a caption
-  - Native Altair tooltips on the ribbons expose source, target and dependency count
-    in the HTML view
-  - Canvas padded (never cropped) to the exact 2400x2400 square
+  - Ribbon ends lie side by side inside each module's arc on one width scale with
+    no minimum, ordered by partner angle so neighbouring ribbons do not cross at the
+    ends
+  - 'One Imprint color per module, in canonical order from #009E73, shared by its
+    ring arc, its track bar and its outgoing ribbons'
+  - Inner activity track drawn as bars on full-scale ELEVATED_BG plates, with the
+    caption giving the quantity and that a full bar = 1.0
+  - Caption below the circle states what ribbon width, arc length and the inner bar
+    mean
+  - Native Vega-Lite tooltips on every ribbon name both modules and the dependency
+    count in the HTML view
+  - Theme tokens threaded through title, names, caption and outlines; canvas padded,
+    never cropped, to 2400x2400
   weaknesses:
-  - 'VQ-02 (both): the ribbons Queue→API, Database→Logger and others run straight
-    through the centre caption ''Inner ring: activity per module'', crossing its letters
-    → place the caption outside the ribbon area (for example below the circle) so
-    no ribbon crosses it. Likely cause: caption_df at (cx, cy).'
-  - 'VQ-01 (both): the centre caption is set at 9 px, below the style guide''s 10
-    px legend reference, and reads small beside the 12 px segment labels → 10-12 px
-    (+1 to +3 px). Likely cause: mark_text(fontSize=9) on caption_chart.'
-  - 'VQ-05 (both): the circle spans only about 60% of the 2400 px canvas width, leaving
-    wide empty margins on every side → enlarge the drawing so the circle fills about
-    75-80% (W, H and radii up within the altair square view of about 500x460). Likely
-    cause: W, H = 440, 400 with r_out=175.'
-  - 'SC-03 (both): the ribbon half-width floor max(0.04, val/vmax*0.12) gives values
-    3, 4 and 5 the same width, so weak connections are not proportional → drop the
-    floor or lower it below the smallest value''s width (about 0.024 rad for value
-    3). Likely cause: half = max(0.04, ...).'
-  - 'CQ-01 (code): five helper functions (darker, band, bezier, on_circle, seg_color)
-    → inline them as plain statements or vectorised expressions. Likely cause: function-based
-    geometry construction.'
-  - 'CQ-04 (code): the ESCAPE translation table on line 71 is defined and never used
-    → delete it, or use it on the column constants. Likely cause: boilerplate copied
-    from the library prompt.'
+  - 'Suggestion: the ring and track arcs could be drawn with Altair''s native mark_arc
+    (theta/theta2, radius/radius2) instead of hand-built polygon outlines.'
+  - 'Suggestion: the ''Core'' and ''Database'' names sit farther from their arcs than
+    the others; a tighter offset would tie them to their segments.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400x2400, the drawing centred with wide margins.
-      Chrome: bold dark title 'circos-basic · python · altair · anyplot.ai' at top; eight bold dark segment labels (Core, API, Database, Auth, Cache, Queue, Logger, Config) outside the ring; a small grey caption 'Inner ring: activity per module' at the centre, crossed by ribbons. All readable.
-      Data: outer ring of 8 gapped arcs sized by module size in Imprint order (Core #009E73 first, API purple, Database blue, Auth ochre, Cache red, Queue cyan, Logger plum, Config lime); inner track of darker shades with thickness by activity; 14 translucent ribbons colored by source with widths by dependency count.
+      Background: warm off-white #FAF8F1, 2400x2400 square.
+      Chrome: bold dark title 'circos-basic · python · altair · anyplot.ai' at top; eight bold dark module names (Core, API, Database, Auth, Cache, Queue, Logger, Config) beside their arcs, none upside down; soft grey caption 'Ribbon width: dependencies · arc length: module size · inner bar: activity index, full bar = 1.0' below the circle, clear of all marks. All readable.
+      Data: large circle (~70% of the width): outer ring of 8 gapped arcs sized by module size in Imprint order (Core #009E73, API purple, Database blue, Auth ochre, Cache red, Queue cyan, Logger plum, Config lime); inner track of bars in each module's own color growing outward on near-white full-scale plates with thin grey outlines; 14 translucent ribbons colored by source, their ends side by side inside each arc with widths proportional to dependencies.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and segment labels in light ink, caption in soft light grey, band outlines light grey; no dark-on-dark text.
-      Data: ring, track and ribbon colors identical to the light render; only chrome flipped. Ribbons at 0.5 opacity remain distinguishable.
+      Chrome: title and module names in light ink, caption in soft light grey, outlines light grey, track plates #242420; no dark-on-dark text.
+      Data: ring, track bar and ribbon colors identical to the light render; only chrome flipped. Ribbons at 0.55 opacity remain distinguishable at crossings.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, segment labels in INK readable in both themes; the 9 px centre
-          caption sits below the 10 px reference (defect line)
+        comment: Title 16 px, segment names 13 px bold, caption 11 px, all theme tokens;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Ribbons run through the centre caption text (defect line)
+        comment: Caption sits below the circle, clear of every ribbon; no text collides
+          with marks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ring, tracks and ribbons all visible in both themes
+        comment: Ring, track bars, track plates and 14 ribbons at 0.55 opacity visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette; segments also identified by text labels
+        comment: Imprint colors, every segment also named directly
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 2400x2400 canvas correct, but the circle fills only about 60% of
-          the canvas width with wide empty margins (defect line)
+        comment: 2400x2400; the enlarged circle fills the canvas with title above
+          and caption below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes; segment labels are reader text'
+        comment: 'N/A: no axes; segment names and caption are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Core=#009E73, all eight Imprint positions in order, one per module;
-          backgrounds correct in both themes
+        comment: Core=#009E73, all eight Imprint positions in order, track bars in
+          the module's own color; backgrounds correct
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline
+        passed: false
+        comment: Clear three-level type hierarchy (bold ink names, soft caption) and
+          ELEVATED_BG full-scale plates behind the track bars
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Thin INK_SOFT outlines on ring and track bands and an even concentric
-          spacing between ring, track and ribbon radius
+        passed: false
+        comment: Ribbon ends ordered along each arc by the partner's angle so neighbouring
+          ribbons do not cross at the ends; names offset by their own text extent
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -132,7 +122,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,28 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Circos with outer ring, inner track, ribbons; no extra layers
+        comment: 'Circos: gapped segment ring, one inner data track, ribbons; no extra
+          layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Gaps, proportional ribbons, distinct colors, one track explained
-          by a caption (C1-C5 met)
+        comment: 'C1-C5 met: gaps, arcs by size, ribbon ends side by side on one scale,
+          per-segment colors, track with scale; caption names width, arc length and
+          track scale'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Ribbon half-width floor of 0.04 rad flattens values 3, 4 and 5 to
-          the same width (defect line)
+        comment: Ribbon end widths proportional to dependencies with no minimum; track
+          bars grow from the inner edge, full bar = 1.0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'circos-basic · python · altair · anyplot.ai'; segments labelled
-          directly
+          at their arcs, no name upside down
     data_quality:
       score: 15
       max: 15
@@ -171,31 +163,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 segments of unequal size, 14 connections, one data track
+        comment: 8 segments of unequal size, 14 connections, one data track the ribbons
+          do not show
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software module dependencies, neutral and plausible
+        comment: Software module dependencies with real component names, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sizes 6-25, dependency counts 3-15, activity 0.3-1.0; no Check values
-          in the spec
+        comment: Sizes 6-25, dependencies 3-15, activity 0.34-0.97; bar lengths checked
+          against seed-42 values (Core ~0.56, Config ~0.91); no Check values in the
+          spec
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Five helper functions (darker, band, bezier, on_circle, seg_color)
-          (defect line)
+        passed: true
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,10 +203,10 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: ESCAPE translation table defined and never used (defect line)
+        comment: Geometry vectorised with numpy; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,30 +221,35 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Layered charts with detail/order-encoded filled line marks
+        passed: false
+        comment: Layered charts of filled line marks with detail/order encodings and
+          scale=None colors
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Ribbon tooltips for the HTML view and resolve_scale(color='independent')
-          to give the track its own shaded color scale
+        comment: Native Vega-Lite tooltips on every ribbon naming source, target and
+          dependency count
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-21T20:22:43Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-26T03:41:03Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - html-export
+  - bezier-curves
   - hover-tooltips
+  - annotations
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
