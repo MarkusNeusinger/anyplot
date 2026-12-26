@@ -2,48 +2,50 @@ library: seaborn
 language: python
 specification_id: swimmer-clinical-timeline
 created: '2026-06-08T06:00:50Z'
-updated: '2026-12-04T10:30:28Z'
+updated: '2026-12-26T01:05:10Z'
 generated_by: claude-sonnet
-workflow_run: 47315631090
+workflow_run: 51874060177
 issue: 4670
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - One sns.scatterplot call maps event type to hue, style and size via dict palette/markers/sizes,
-    seaborn's semantic-mapping idiom (lines 121-135)
+    seaborn's semantic-mapping idiom (lines 149-163)
+  - Event data follows clinical order (last positive culture, negative 2-3 days later,
+    drug change clear of both, relapse after the bar) so no marker hides another
+  - Arm-colored arrows with a visible shaft set the six ongoing bars apart, and the
+    axis is extended to include every relapse
   - Legend placed in the empty lower-right area left by the longest-at-top sort, covering
-    no bar, marker or arrow in either render
-  - 'Every spec element present: duration-sorted bars, distinct event symbols, arm-colored
-    ongoing arrows, arm color coding and one legend covering all of them'
-  - Theme tokens applied to all chrome, so both renders read cleanly; markers get
-    a page-colored edge that separates them from the bars
+    no data in either render; theme tokens applied to all chrome
   weaknesses:
-  - 'Suggestion: draw the bars from the tidy patients frame with one call (sns.barplot(data=patients,
-    x=DURATION, y=PATIENT, hue=ARM, orient=''h'') or a single vectorised ax.barh)
-    instead of the per-patient ax.barh loop.'
-  - 'Suggestion: the ''Still on Treatment'' legend glyph is INK_SOFT while the arrows
-    take the arm colors; an arm-neutral arrow color would tie them together.'
+  - 'VQ-03 (both): the ''Still on treatment'' legend key draws an arrowhead at both
+    ends of its line, while every data arrow has one head at the right → a single
+    head at the right end. Likely cause: the legend''s marker line draws the ''>''
+    marker at both points despite markevery=[1] (lines 207-224); use a FancyArrowPatch
+    handle or numpoints=1 with the marker at the end.'
+  - 'Suggestion: draw the bars from the tidy patients frame in one call (a single
+    vectorised ax.barh or sns.barplot with hue=ARM) instead of the per-patient loop.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across figure and axes.
-      Chrome: title "swimmer-clinical-timeline · python · seaborn · anyplot.ai" in dark ink ~12 pt; x label "Time on Study (months)" 10 pt; 25 patient IDs on y (PT-012 top to PT-011 bottom); x ticks 0-20; subtle vertical grid; left/bottom spines only. Two-column legend lower right in an elevated frame (Arm A/B patches, Progression, Adverse Event, Partial Response, Complete Response, Still on Treatment arrow); italic muted note "Median duration — Arm A: 14.8 mo | Arm B: 7.5 mo". All text dark and readable.
-      Data: Arm A bars #009E73, Arm B #C475FD, sorted longest at top; ochre triangles, blue stars, red diamonds, amber X marks at event times with page-colored edges; arm-colored arrows after 9 ongoing bars. Legend covers no data.
+      Chrome: title 'swimmer-clinical-timeline · python · seaborn · anyplot.ai' in dark ink; x label 'Time on antibiotics (days from the first dose)'; 24 patient IDs on y (PT-018 top to PT-014 bottom); x ticks 0-60; subtle vertical grid; left/bottom spines. Two-column legend lower right in an elevated frame (One/Two antibiotics patches, Last positive culture, First negative culture, Drug change, Relapse, Still on treatment arrow). All text dark and readable.
+      Data: One antibiotic bars #009E73, Two antibiotics #C475FD, sorted longest at top; red diamonds, blue stars, ochre triangles, rose X marks with page-colored outlines; relapses past the bar end at days 45, 57, 61; arm-colored arrows with a shaft after six ongoing bars. The legend key arrow shows two arrowheads.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis label and tick labels in light ink; legend in dark elevated fill with light text; median note in light muted grey. No dark-on-dark text.
-      Data: bar, marker and arrow colors identical to the light render; markers carry a dark page-colored edge; brand green reads well.
+      Chrome: title, axis label and ticks in light ink; legend in dark elevated fill with light text and a light-grey arrow key. No dark-on-dark text.
+      Data: bar, marker and arrow colors identical to the light render; markers carry a dark page-colored outline; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -51,23 +53,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, x label 10 pt, ticks/legend/median note 8 pt; all readable
-          in both themes
+        comment: Title 12 pt, x label 10 pt, ticks and legend 8 pt; all readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in the empty lower-right triangle;
-          close markers (PT-018, PT-016, PT-007, PT-022) are permitted by the spec's
-          Expected bullet
+        comment: No text collisions; legend sits in the empty lower-right area; close
+          culture markers (2-3 days apart) stay recognizable
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 25 bars, event markers sized 75-150 with page-colored edges, ongoing
-          arrows; legend glyphs visible in both themes
+        passed: false
+        comment: Bars, markers with page-colored outline and arrows clear; the 'Still
+          on treatment' legend key shows two arrowheads, unlike the single-headed
+          arrows (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -79,21 +81,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); drawing fills the canvas with balanced
-          margins
+        comment: Drawing fills the 3200x1800 canvas; axis extends only as far as the
+          latest relapse
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time on Study (months)'' with units; patient IDs on y'
+        comment: '''Time on antibiotics (days from the first dose)'' names measure
+          and unit; patient IDs on y'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Arm A #009E73, Arm B #C475FD; events Imprint positions 3-5 plus
-          amber; correct backgrounds in both themes'
+        comment: 'First arm #009E73, second #C475FD; event markers Imprint hues; correct
+          backgrounds in both themes'
     design_excellence:
       score: 9
       max: 20
@@ -103,8 +106,7 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline typography and hierarchy; nothing decided beyond
-          it
+        comment: Style-guide baseline typography and hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -117,8 +119,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: 'Default: sort and arm coloring are required by the spec; the median-duration
-          text is an annotation the spec does not request and earns no credit'
+        comment: 'Default: sort and arm color are required by the spec; no hierarchy
+          chosen beyond it'
     spec_compliance:
       score: 15
       max: 15
@@ -134,22 +136,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 present: sorted bars, distinct event symbols,
-          ongoing arrows, arm colors, full legend, units, patient IDs'
+        comment: 'All Notes and C1-C5: sorted bars, distinct event symbols, arm-colored
+          ongoing arrows with a shaft, arm colors, full legend, unit, patient IDs'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from 0 to duration; markers at their event times, no displacement;
-          x axis covers every bar and arrow
+        comment: Bars from 0 to duration; markers at their event times with no displacement;
+          axis covers every relapse
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend explains arms, four event types and
-          the ongoing arrow
+        comment: Mandated title; legend explains both arms, four event types and the
+          ongoing arrow
     data_quality:
       score: 15
       max: 15
@@ -159,21 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two arms, four event types, ongoing vs completed patients, patients
-          with none and with several events
+        comment: Two arms, four event types, ongoing and completed bars, events after
+          the bar end
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated Phase II oncology trial, neutral
+        comment: Invented bloodstream infection antibiotic study, neutral, real clinical
+          terms
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Durations 4-22 months, events inside each bar; the spec has no Check
-          values
+        comment: 'Checked against the change request: durations 5-44, last positive
+          culture day 1-9, negative 2-3 days later, 11 drug changes >=2 days from
+          both cultures, 3 relapses 15-21 days after bar end, 6 ongoing'
     code_quality:
       score: 10
       max: 10
@@ -183,13 +187,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports -> Data -> Plot -> Save, no functions
+        comment: Imports -> theme -> data -> plot -> save at the top level; no functions
+          beyond a lambda passed to map
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Seeded generator
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -225,22 +230,24 @@ review:
         max: 5
         passed: false
         comment: One sns.scatterplot maps event type to hue, style and size together
-          through dict palette/markers/sizes (lines 121-135)
+          through dict palette/markers/sizes (lines 149-163)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T10:27:23Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-26T01:00:56Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - custom-legend
   - manual-ticks
-  - annotations
   - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
+  - grid-styling
