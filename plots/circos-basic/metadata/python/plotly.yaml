@@ -2,60 +2,51 @@ library: plotly
 language: python
 specification_id: circos-basic
 created: '2025-12-31T11:06:47Z'
-updated: '2026-11-21T20:23:06Z'
+updated: '2026-12-26T03:49:20Z'
 generated_by: claude-sonnet
-workflow_run: 44945313757
+workflow_run: 51891640213
 issue: 3005
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/plotly/plot-dark.html
-quality_score: 81
+quality_score: 86
 review:
   strengths:
-  - 'Segment ring uses Imprint positions 1-8 in canonical order, identical in both
-    themes, with #009E73 first'
-  - Arc lengths follow the segment sizes with even 2° gaps, and quadrant-aware anchors
-    keep every horizontal label clear of the ring
-  - A caption names both data layers with units, so the inner GDP track is explained
-    without a legend
-  - Per-ribbon hovertext in the HTML view reports each flow's exact value
-  - Column-constant header and a single Data block make the script easy to point at
-    a new edge list
+  - Ribbon ends share one angular scale (deg_per_unit) and fill each arc side by side,
+    so arc length and ribbon width read as the same quantity without an extra caption
+  - Both directions of every pair drawn as separate ribbons, each as wide at its target
+    as at its source, in the source ward's Imprint color at opacity 0.6
+  - Occupied-beds track sits clear between the ring and the ribbons, bars grow from
+    zero against an outlined full-scale backdrop, and the caption states full bar
+    = 100%
+  - Ribbon ends ordered by clockwise distance to the partner, so both-way pairs nest
+    and needless crossings are avoided
+  - hoveron='fills' with per-ribbon hovertext reports both directions of a pair in
+    the HTML view
+  - Flat top-to-bottom script with column constants and a single Data block
   weaknesses:
-  - 'SC-02 (both): the ribbon ends start at r=0.80 and run across the inner track
-    ring (0.60-0.78), and the track bars are drawn on top of them, so the GDP track
-    reads as more ribbon ends instead of a separate ring (C4) → keep ribbons inside
-    the track, e.g. ribbon_r below track_r_inner. Likely cause: ribbon_r = 0.80 above
-    track_r_outer.'
-  - 'SC-03 (both): ribbon end width is value / max_flow * segment_angles[i] * 0.3,
-    so the same flow is wider at the larger segment and equal flows differ in width
-    between segments (C2) → one angular width per unit of flow at both ends. Likely
-    cause: the segment_angles factor in width_i / width_j.'
-  - 'VQ-07 (both): ribbon fills are hex midpoints of the two segment colours (greys,
-    olives, mauves) outside the Imprint palette and tied to neither segment → colour
-    each ribbon by one of its segments (e.g. the source) at reduced opacity. Likely
-    cause: the mix list comprehension.'
-  - 'CQ-01 (code): two helper functions, arc_band and a bezier redefined inside the
-    ribbon loop on every iteration → inline the polygon math or compute it vectorised
-    in the loop body. Likely cause: def arc_band / def bezier.'
+  - 'Suggestion: the track bars use the same full-strength segment color as the outer
+    ring, so the two bands read alike at a glance; a lighter tint of the segment color
+    would separate data track from ring.'
+  - 'Suggestion: the caption could state that the inner edge of each bar is 0%.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: dark INK title 'circos-basic · python · plotly · anyplot.ai' centred at top; eight horizontal region labels around the ring in INK; two-line INK_SOFT caption at the bottom ('Ribbons: Trade flow (billion USD), width ∝ value' / 'Inner track: GDP index, bar height per region'). All readable.
-      Data: outer ring of eight gapped segments in Imprint order (North America #009E73, Europe purple, East Asia blue, South America ochre, Africa red, Middle East cyan, South Asia plum, Oceania lime); translucent blended ribbons cross the interior; inner track bars per region sit in the same radial band as the ribbon ends and are hard to tell apart from them.
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: INK title 'circos-basic · python · plotly · anyplot.ai' centred at top; eight horizontal ward names around the ring (Internal Medicine and Intensive Care wrapped to two lines); two-line INK_SOFT caption 'Ribbon width: patients moved in one month, in the color of the ward they leave' / 'Inner bar: occupied beds, full bar = 100%'. All readable.
+      Data: outer ring of eight gapped segments in Imprint order starting #009E73 (Emergency, the largest arc); inside it a track ring of bars in the segment colors on an outlined near-white backdrop; inside that, translucent ribbons in source colors filling each arc side by side, Emergency's green ribbons dominating.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and labels in light INK, caption in light INK_SOFT; no dark-on-dark text.
-      Data: segment colours identical to the light render; ribbons darker through translucency over the dark page but still distinguishable; brand green clearly visible.
+      Chrome: title and ward names in light INK, caption in light INK_SOFT; no dark-on-dark text.
+      Data: segment, track and ribbon colors identical to the light render; track backdrop on #242420 with a light outline; ribbons darker through translucency but crossings stay followable; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,8 +54,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, segment labels 11, caption 10 explicitly set; all readable
-          in both themes at full size
+        comment: Title 16, segment labels 11, caption 10 set explicitly; all text
+          readable in both themes at full size
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -77,63 +68,65 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Segments, ribbons and track bars visible in both themes; ribbon opacity
-          0.5 keeps crossings distinguishable
+        comment: Ring, track bars with their outlined full-scale backdrop, and ribbons
+          at opacity 0.6 all visible in both themes; thin ribbons stay visible because
+          ribbons are drawn largest first
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues with segment labels as a second channel; no red-green-only
+        comment: Imprint hues plus direct segment names as second channel; no red-green-only
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, circle centred and filling most of it, title
-          and caption balanced
+        comment: Square 2400x2400 canvas (gate passed); circle fills most of it with
+          labels and the two-line caption balanced
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; segment labels and a caption naming both layers with units
-          (billion USD)
+        comment: No axes; segment names and a caption naming the ribbon quantity and
+          the track quantity with its unit (%)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Segments use Imprint positions 1-8 in order, identical across themes,
-          backgrounds correct; ribbon fills are hex midpoints of two segment colours,
-          off-palette (defect line)
+        passed: true
+        comment: 'Imprint positions 1-8 in order for segments, track bars and ribbons
+          (source color), identical across themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Quiet INK_SOFT caption under an INK title gives a two-level type
-          hierarchy; thin INK_SOFT outlines on every band
+        passed: false
+        comment: 'Beyond baseline: a three-layer radial composition (ring, elevated-surface
+          track backdrop, ribbons) separated by page-colored hairlines; INK labels
+          over a quieter INK_SOFT caption'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Quadrant-aware label anchoring (left/right/top/bottom) keeps horizontal
-          labels tight to the ring
+        passed: false
+        comment: Ribbon ends ordered by clockwise distance to the partner so ribbons
+          avoid needless crossings and both-way pairs nest; long names wrapped onto
+          two lines; quadrant-aware label anchors
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,31 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Circos plot with segment ring, ribbons and one inner track; no unasked
-          layers
+        comment: 'Circos plot: gapped segment ring, one inner data track, ribbons;
+          no unasked layers'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Gapped outer ring, ribbons, distinct segment colours and a captioned
-          inner track present; the track ring is not separate from the ribbons (defect
-          line, C4)
+        passed: true
+        comment: 'All Notes and good-version bullets met: arcs filled by ribbon ends,
+          both directions as separate ribbons equally wide at both ends, source color,
+          track clear of ribbons with its scale (full bar = 100%) in the caption'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Arc lengths follow segment size; ribbon end widths scale with each
-          segment's angle as well as the flow, so one flow has two widths (defect
-          line, C2)
+        passed: true
+        comment: One width scale (deg_per_unit) for every ribbon end; ends side by
+          side on each arc; track bars grow from zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'circos-basic · python · plotly · anyplot.ai' correct; segments
-          labelled directly, caption explains the layers
+          named directly, caption explains width and track
     data_quality:
       score: 15
       max: 15
@@ -175,31 +167,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unequal segments, strong and weak flows, varying track heights
+        comment: 8 segments of very unequal size, 29 flows 6-140, 10 both-way pairs,
+          track 58-95%
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Trade flows between world regions in billion USD: plausible, neutral'
+        comment: 'Patient moves between hospital wards with bed occupancy: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Flows 2-60 bn USD and GDP index 0.25-0.95 are sensible; spec has
-          no Check values
+        comment: Monthly moves of 6-140 patients and 58-95% occupied beds are sensible;
+          spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Data -> Plot -> Save flow with column constants, but two helper functions,
-          arc_band and a bezier defined inside the ribbon loop (defect line)
+        passed: true
+        comment: Top to bottom, Imports -> Data -> Plot -> Save, no functions at all
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,13 +210,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Appropriate complexity; no fake UI, nothing an available call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 600x600 scale 4 and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png at 600x600 scale 4 and plot-{THEME}.html;
+          current API
     library_mastery:
       score: 5
       max: 10
@@ -232,32 +226,33 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Standard go.Figure / add_trace / update_layout with fill='toself'
-          shapes
+        passed: false
+        comment: 'go.Figure / add_trace / update_layout with fill=''toself'' polygons
+          and scaleanchor for an equal aspect: correct, not the library''s best patterns'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Per-ribbon and per-bar hovertext gives exact flow and GDP index in
-          the HTML view
+        passed: false
+        comment: hoveron='fills' with per-ribbon hovertext reporting both directions
+          of a pair and per-bar occupancy in the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
-  rendered_at: '2026-11-21T20:19:18Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-26T03:44:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep: []
   styling:
   - alpha-blending
   - minimal-chrome
+  - edge-highlighting
