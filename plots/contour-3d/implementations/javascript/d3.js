@@ -153,6 +153,7 @@ const pathOf = (pts) => pts.map((p, k) => `${k === 0 ? "M" : "L"}${p[0].toFixed(
 // Axis frame, rebuilt for every camera: the x and y axes run along the two floor
 // edges that meet at the corner nearest the viewer, and the z axis stands at the
 // left end of those two edges, so every tick points away from the surface
+const inner = (v, lo, hi) => Math.abs(v - lo) > CORNER_GUARD * (hi - lo) && Math.abs(v - hi) > CORNER_GUARD * (hi - lo);
 const axisFrame = () => {
   const corners = [
     [xMin, yMin],
@@ -174,7 +175,6 @@ const axisFrame = () => {
   );
   const szx = zx === xMin ? -1 : 1;
   const szy = zy === yMin ? -1 : 1;
-  const inner = (v, lo, hi) => Math.abs(v - lo) > CORNER_GUARD * (hi - lo) && Math.abs(v - hi) > CORNER_GUARD * (hi - lo);
   const ticks = [
     ...d3
       .ticks(xMin, xMax, 4)
@@ -222,6 +222,21 @@ const floorFrame = svg.append("path").attr("fill", "none").attr("stroke", t.inkS
 const surfaceGroup = svg.append("g").attr("stroke-linecap", "round");
 const extremaGroup = svg.append("g");
 const axisGroup = svg.append("g");
+const axisLines = axisGroup.append("g").attr("stroke", t.inkSoft).attr("stroke-width", 2);
+const axisTicks = axisGroup.append("g").attr("stroke", t.inkSoft).attr("stroke-width", 1.4);
+const axisLabels = axisGroup.append("g");
+
+// Depth of a scene item along the view direction; an isoline gets a small bias in front of its quad
+const depth = (d) => dot3(d.center, camDir) + (d.kind === "iso" ? ISO_DEPTH_BIAS : 0);
+// Screen direction of a tick (from its start to its end), or the fallback when it points along the view
+const outward = (a, b, fallback) => {
+  const [ax, ay] = toScreen(a);
+  const [bx, by] = toScreen(b);
+  const n = Math.hypot(bx - ax, by - ay);
+  return n < 6 ? fallback : [(bx - ax) / n, (by - ay) / n];
+};
+// Centre of a w x h label whose near edge stands `gap` px beyond `end` in direction `dir`
+const beyond = (end, dir, w, h, gap) => [end[0] + dir[0] * gap + (dir[0] * w) / 2, end[1] + dir[1] * gap + (dir[1] * h) / 2];
 
 const extremaPts = extremaGroup.selectAll("g").data(extrema).join("g");
 extremaPts.append("circle").attr("r", 4).attr("fill", t.pageBg).attr("stroke", t.ink).attr("stroke-width", 1.4);
@@ -267,7 +282,6 @@ function refresh(elevation, azimuth) {
 
   // Far to near, quads and isoline segments in one list: a nearer quad hides the
   // arcs behind it, and an arc draws on top of the quad it lies on
-  const depth = (d) => dot3(d.center, camDir) + (d.kind === "iso" ? ISO_DEPTH_BIAS : 0);
   sceneItems.sort((a, b) => depth(a) - depth(b));
   surfaceGroup
     .selectAll("path")
@@ -281,34 +295,11 @@ function refresh(elevation, azimuth) {
 
   extremaPts.attr("transform", (d) => `translate(${toScreen([d.x, d.y, d.z * Z_EXAGGERATION])})`);
 
-  axisGroup.selectAll("*").remove();
-  axisGroup
-    .append("g")
-    .attr("stroke", t.inkSoft)
-    .attr("stroke-width", 2)
-    .selectAll("path")
-    .data(frame.lines)
-    .join("path")
-    .attr("d", (d) => pathOf(d.map(toScreen)));
-  axisGroup
-    .append("g")
-    .attr("stroke", t.inkSoft)
-    .attr("stroke-width", 1.4)
-    .selectAll("path")
-    .data(frame.ticks)
-    .join("path")
-    .attr("d", (d) => pathOf([d.a, d.b].map(toScreen)));
+  axisLines.selectAll("path").data(frame.lines).join("path").attr("d", (d) => pathOf(d.map(toScreen)));
+  axisTicks.selectAll("path").data(frame.ticks).join("path").attr("d", (d) => pathOf([d.a, d.b].map(toScreen)));
   // Numerals and names are placed in screen space from the screen direction of their own tick,
   // so each one stands beside its tick end whichever way the camera looks
   const floorCenter = toScreen([(xMin + xMax) / 2, (yMin + yMax) / 2, floorZ]);
-  const outward = (a, b, fallback) => {
-    const [ax, ay] = toScreen(a);
-    const [bx, by] = toScreen(b);
-    const n = Math.hypot(bx - ax, by - ay);
-    if (n < 6) return fallback;
-    return [(bx - ax) / n, (by - ay) / n];
-  };
-  const beyond = (end, dir, w, h, gap) => [end[0] + dir[0] * gap + (dir[0] * w) / 2, end[1] + dir[1] * gap + (dir[1] * h) / 2];
   const labels = [];
   for (const k of frame.ticks) {
     const end = toScreen(k.b);
@@ -326,8 +317,7 @@ function refresh(elevation, azimuth) {
     const h = k.z ? k.text.length * 10 : TITLE_FONT;
     labels.push({ text: k.text, pos: beyond(end, dir, w, h, room), tick: false, rot: k.z ? -90 : 0 });
   }
-  axisGroup
-    .append("g")
+  axisLabels
     .selectAll("text")
     .data(labels)
     .join("text")
