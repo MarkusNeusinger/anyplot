@@ -1,7 +1,7 @@
 // anyplot.ai
 // timeline-basic: Event Timeline
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-25
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -38,11 +38,12 @@ const events = data
   .map((d) => ({ ...d, date: new Date(d[DATE]) }));
 const categories = [...new Set(events.map((d) => d[CATEGORY]))];
 const color = d3.scaleOrdinal().domain(categories).range(t.palette);
-const formatDate = d3.utcFormat("%b %Y");
+const formatDate = d3.utcFormat("%b %-d, %Y");
 
 // Scale
 const [minDate, maxDate] = d3.extent(events, (d) => d.date);
-const pad = (maxDate - minDate) * 0.08;
+const span = maxDate - minDate;
+const pad = span > 0 ? span * 0.08 : 30 * 864e5;
 const x = d3
   .scaleUtc()
   .domain([new Date(+minDate - pad), new Date(+maxDate + pad)])
@@ -65,16 +66,26 @@ g.append("line")
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 2);
 
+// Month ticks: first of the month, thinned when the span is long so that
+// consecutive ticks stay at least 70px apart
+const monthPx = iw / Math.max((x.domain()[1] - x.domain()[0]) / (30.44 * 864e5), 1);
+const stepMonths = [1, 2, 3, 4, 6, 12].find((m) => monthPx * m >= 70);
+const tickStep = stepMonths ?? 12 * Math.ceil(70 / (monthPx * 12));
+const tickInterval =
+  tickStep <= 12 ? d3.utcMonth.every(tickStep) : d3.utcYear.every(tickStep / 12);
+const tickDates = x.ticks(tickInterval);
+const tickHalf = 14;
+
 g.selectAll(".month-tick")
-  .data(x.ticks(d3.utcMonth.every(1)))
+  .data(tickDates)
   .join("line")
   .attr("class", "month-tick")
   .attr("x1", (d) => x(d))
   .attr("x2", (d) => x(d))
-  .attr("y1", centerY - 6)
-  .attr("y2", centerY + 6)
-  .attr("stroke", t.grid)
-  .attr("stroke-width", 1);
+  .attr("y1", centerY - tickHalf)
+  .attr("y2", centerY + tickHalf)
+  .attr("stroke", t.inkSoft)
+  .attr("stroke-width", 2);
 
 // Layout: alternating sides; the stem length cycles through 3 fixed tiers per
 // side, so neighbors on the same side never share a vertical level.
@@ -140,21 +151,44 @@ eventGroups.each(function (d) {
     .text(formatDate(d.date));
 });
 
-// Legend
-const legendItemWidth = 200;
-const legend = svg
-  .append("g")
-  .attr(
-    "transform",
-    `translate(${width / 2 - (categories.length * legendItemWidth) / 2}, ${height - 46})`,
-  );
+// Month names: just under the time line, centered between a tick and the next
+// one, and slid sideways within that gap when a lower connector would touch them
+const monthFormat = d3.utcFormat("%b");
+const lowerStems = laidOut.filter((d) => d.side === "below").map((d) => d.cx);
+const monthLabels = g
+  .selectAll(".month-label")
+  .data(tickDates)
+  .join("text")
+  .attr("class", "month-label")
+  .attr("y", centerY + tickHalf + 20)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "14px")
+  .text((d) => monthFormat(d));
 
+monthLabels.each(function (d, i) {
+  const next = i + 1 < tickDates.length ? tickDates[i + 1] : tickInterval.offset(d, 1);
+  const lo = x(d) + 4;
+  const hi = Math.min(x(next), iw) - 4;
+  const half = this.getComputedTextLength() / 2 + 4;
+  const mid = (x(d) + x(next)) / 2;
+  const free = (c) =>
+    c - half >= lo && c + half <= hi && lowerStems.every((s) => Math.abs(s - c) > half + 4);
+  let pos = null;
+  for (let off = 0; off <= hi - lo && pos === null; off += 2) {
+    pos = [mid + off, mid - off].find(free) ?? null;
+  }
+  d3.select(this).attr("x", pos ?? mid).attr("display", hi - lo < half * 2 ? "none" : null);
+});
+
+// Legend: items sized by their text, the row centered on the canvas
+const legendGap = 40;
+const legend = svg.append("g");
 const legendItems = legend
   .selectAll(".legend-item")
   .data(categories)
   .join("g")
-  .attr("class", "legend-item")
-  .attr("transform", (_, i) => `translate(${i * legendItemWidth}, 0)`);
+  .attr("class", "legend-item");
 
 legendItems
   .append("circle")
@@ -170,6 +204,13 @@ legendItems
   .attr("fill", t.inkSoft)
   .style("font-size", "15px")
   .text((d) => d);
+
+let legendX = 0;
+legendItems.each(function () {
+  d3.select(this).attr("transform", `translate(${legendX}, 0)`);
+  legendX += 24 + d3.select(this).select("text").node().getComputedTextLength() + legendGap;
+});
+legend.attr("transform", `translate(${(width - (legendX - legendGap)) / 2}, ${height - 46})`);
 
 // Title
 svg
