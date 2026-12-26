@@ -114,6 +114,7 @@ p <- ggplot(df, aes(x = .data[[LOG2FC]], y = .data[[NEGLOGP]], color = status)) 
     ),
     name = "Status"
   ) +
+  guides(color = guide_legend(override.aes = list(size = 2.5, alpha = 1))) +
   labs(
     title = title_text,
     x = LOG2FC,
