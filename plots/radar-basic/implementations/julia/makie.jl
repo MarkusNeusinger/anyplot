@@ -21,26 +21,32 @@ const IMPRINT_PALETTE = [
 ]
 
 # Constants
-const SCALE_MAX = 100.0                       # the 0-100 rating scale
-const GRID_LEVELS = [20, 40, 60, 80, 100]     # regular gridline intervals
+const LABEL_SECTOR = 3     # ring values sit in the sector after this spoke (Loudness to Warmth)
 
 # Columns: set these to your table's column names
 const ATTRIBUTE = "Attribute"   # role: category
-const PLAYERS = ["Player A", "Player B"]  # role: value
+const SERIES = ["Chamber hall", "Symphony hall"]  # role: value
 
 # Data: replace this block with your own table, for example df = CSV.read("ratings.csv", DataFrame)
-# Two soccer players compared across six performance attributes
-attributes = ["Speed", "Passing", "Shooting", "Defense", "Stamina", "Vision"]
+# Two invented concert halls rated by listeners on six acoustic qualities, clockwise from the top
 df = DataFrame(
-    ATTRIBUTE => attributes,
-    PLAYERS[1] => [88.0, 72.0, 90.0, 65.0, 78.0, 82.0],
-    PLAYERS[2] => [75.0, 85.0, 68.0, 88.0, 90.0, 70.0],
+    ATTRIBUTE => ["Clarity", "Intimacy", "Loudness", "Warmth", "Envelopment", "Reverberance"],
+    SERIES[1] => [7.8, 7.3, 5.6, 3.6, 3.4, 2.7],
+    SERIES[2] => [4.4, 3.4, 6.8, 6.6, 8.5, 7.5],
 )
 
 # Plot: reads only df and the constants above
 categories = String.(df[!, ATTRIBUTE])
 n = length(categories)
 angles = [pi / 2 - 2 * pi * (i - 1) / n for i in 1:n]
+
+# Rings at a regular 1-2-5 step that gives about five of them, up to the first ring above the data
+top_value = maximum(maximum(skipmissing(df[!, s])) for s in SERIES)
+raw_step = top_value / 5
+magnitude = 10.0^floor(log10(raw_step))
+step = magnitude * first(m for m in (1, 2, 5, 10) if m * magnitude >= raw_step)
+scale_max = ceil(top_value / step) * step
+grid_levels = collect(step:step:scale_max)
 
 fig = Figure(
     size            = (1200, 1200),
@@ -53,15 +59,18 @@ ax = Axis(
     title           = "radar-basic · julia · makie · anyplot.ai",
     titlesize       = 20,
     titlecolor      = INK,
+    subtitle        = "Two concert halls, mean listener rating from 0 (very weak) to 10 (very strong)",
+    subtitlesize    = 15,
+    subtitlecolor   = INK_SOFT,
     aspect          = DataAspect(),
     backgroundcolor = PAGE_BG,
 )
 hidedecorations!(ax)
 hidespines!(ax)
-limits!(ax, -1.45 * SCALE_MAX, 1.45 * SCALE_MAX, -1.22 * SCALE_MAX, 1.48 * SCALE_MAX)
+limits!(ax, -1.22 * scale_max, 1.22 * scale_max, -1.12 * scale_max, 1.12 * scale_max)
 
 # Concentric gridline polygons
-for level in GRID_LEVELS
+for level in grid_levels
     xs = [level * cos(a) for a in angles]
     ys = [level * sin(a) for a in angles]
     lines!(ax, [xs; xs[1]], [ys; ys[1]]; color = GRID, linewidth = 1.2)
@@ -69,41 +78,49 @@ end
 
 # Radial spokes, one per category
 for a in angles
-    lines!(ax, [0.0, SCALE_MAX * cos(a)], [0.0, SCALE_MAX * sin(a)]; color = GRID, linewidth = 1.2)
+    lines!(ax, [0.0, scale_max * cos(a)], [0.0, scale_max * sin(a)]; color = GRID, linewidth = 1.2)
 end
 
-# Category labels at the outer edge
-label_radius = 1.18 * SCALE_MAX
+# Category labels clear outside the last ring
+label_radius = 1.08 * scale_max
 for (i, cat) in enumerate(categories)
     a = angles[i]
     halign = cos(a) > 0.3 ? :left : (cos(a) < -0.3 ? :right : :center)
+    valign = sin(a) > 0.9 ? :bottom : (sin(a) < -0.9 ? :top : :center)
     text!(ax, label_radius * cos(a), label_radius * sin(a); text = cat,
-          fontsize = 15, color = INK, align = (halign, :center))
+          fontsize = 17, color = INK, align = (halign, valign))
 end
 
-# Series polygons: filled with transparency, closed back to the first point
-for (i, player) in enumerate(PLAYERS)
-    present = findall(!ismissing, df[!, player])
-    values = Float64.(df[present, player])
-    xs = [v * cos(a) for (v, a) in zip(values, angles[present])]
-    ys = [v * sin(a) for (v, a) in zip(values, angles[present])]
-    color = IMPRINT_PALETTE[i]
-    poly!(ax, Point2f.([xs; xs[1]], [ys; ys[1]]);
-          color = (color, 0.25), strokecolor = color, strokewidth = 3, label = player)
-    scatter!(ax, xs, ys; color = color, markersize = 14, strokewidth = 0)
+# Series polygons: all fills first, then every outline and corner dot on top, so no outline is tinted by a fill
+corners = map(SERIES) do series
+    present = findall(!ismissing, df[!, series])
+    values = Float64.(df[present, series])
+    [v * cos(a) for (v, a) in zip(values, angles[present])], [v * sin(a) for (v, a) in zip(values, angles[present])]
+end
+for (i, (xs, ys)) in enumerate(corners)
+    poly!(ax, Point2f.(xs, ys); color = (IMPRINT_PALETTE[i], 0.2))
+end
+for (i, (xs, ys)) in enumerate(corners)
+    lines!(ax, [xs; xs[1]], [ys; ys[1]]; color = IMPRINT_PALETTE[i], linewidth = 3.5, label = SERIES[i])
+    scatter!(ax, xs, ys; color = IMPRINT_PALETTE[i], markersize = 12, strokewidth = 0)
 end
 
-# Gridline value labels along the top spoke, drawn last with a page-colored halo so strokes never run through the digits
-for level in GRID_LEVELS
-    text!(ax, 6, Float64(level); text = string(level), fontsize = 13,
-          color = PAGE_BG, align = (:left, :center), font = :bold,
-          strokewidth = 6, strokecolor = PAGE_BG)
-    text!(ax, 6, Float64(level); text = string(level), fontsize = 13,
-          color = INK_SOFT, align = (:left, :center), font = :bold)
+# Ring values beside their rings, just inside each ring on the edge between two spokes, clear of both outlines
+s1 = mod1(LABEL_SECTOR, n)
+s2 = mod1(s1 + 1, n)
+edge_mid = 0.55
+edge_dir = [cos(angles[s2]) - cos(angles[s1]), sin(angles[s2]) - sin(angles[s1])]
+inward = [-edge_dir[2], edge_dir[1]] ./ hypot(edge_dir...)
+inward = inward[1] * cos((angles[s1] + angles[s2]) / 2) + inward[2] * sin((angles[s1] + angles[s2]) / 2) > 0 ? -inward : inward
+for level in grid_levels
+    px = level * ((1 - edge_mid) * cos(angles[s1]) + edge_mid * cos(angles[s2])) + 0.04 * scale_max * inward[1]
+    py = level * ((1 - edge_mid) * sin(angles[s1]) + edge_mid * sin(angles[s2])) + 0.04 * scale_max * inward[2]
+    text!(ax, px, py; text = string(Int(round(level))), fontsize = 15,
+          color = INK_SOFT, align = (:center, :center), font = :bold)
 end
 
 Legend(fig[2, 1], ax; orientation = :horizontal, tellwidth = false, tellheight = true,
-       labelsize = 14, labelcolor = INK, framevisible = false, padding = (0, 0, 0, 0))
+       labelsize = 16, labelcolor = INK, framevisible = false, padding = (0, 0, 0, 0))
 rowgap!(fig.layout, 0)
 
 # --- Save -------------------------------------------------------------------
