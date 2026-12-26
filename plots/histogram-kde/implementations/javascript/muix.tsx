@@ -24,7 +24,7 @@ const Y_HEADROOM_RATIO = 0.15;
 const SILVERMAN_FACTOR = 1.06;
 
 const BRAND = t.palette[0];
-const BLUE = t.palette[2];
+const LAVENDER = t.palette[1];
 
 // Columns: set these to your data's column names
 const DAILY_RETURN = "Daily return (%)"; // role: values
@@ -186,7 +186,7 @@ export default function Chart() {
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <Box
-            sx={{ width: 18, height: 3.5, bgcolor: BLUE, borderRadius: "2px" }}
+            sx={{ width: 24, height: 4, bgcolor: LAVENDER, borderRadius: "2px" }}
           />
           <Typography
             sx={{ fontSize: 14, fontWeight: 600, color: t.ink, fontFamily: FONT }}
@@ -205,7 +205,7 @@ export default function Chart() {
             id: "kde",
             data: kdeDensity,
             label: "KDE estimate",
-            color: BLUE,
+            color: LAVENDER,
             showMark: false,
           },
         ]}
@@ -245,7 +245,7 @@ export default function Chart() {
         <HistogramBarsLayer />
         <LinePlot
           skipAnimation
-          slotProps={{ line: { sx: { strokeWidth: 3.5 } } }}
+          slotProps={{ line: { strokeWidth: 4 } }}
         />
         <ChartsReferenceLine
           x={sampleMean}
