@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: heatmap-clustered
 created: '2025-12-25T19:24:08Z'
-updated: '2026-12-19T06:54:57Z'
+updated: '2026-12-26T05:55:43Z'
 generated_by: claude-sonnet
-workflow_run: 50456260228
+workflow_run: 51904823690
 issue: 2021
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,35 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-clustered/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - Heatmap and both dendrograms share one coordinate system (geom_tile plus two geom_segment
-    layers in a single ggplot), so every leaf lines up exactly with its row or column
-    of cells in both renders
-  - Rows and columns reordered by Ward linkage from scipy.cluster.hierarchy; the three
-    planted gene x sample blocks emerge as clear red and blue blocks
-  - 'Diverging fill follows imprint_div for fields: scale_fill_gradient2 from #AE3030
-    through the theme''s page color to #4467A3 with midpoint=0, plus a color bar titled
-    Expression (z-score)'
-  - 'Theme tokens applied throughout: page backgrounds, INK/INK_SOFT text and tree
-    lines, ELEVATED_BG legend frame; all text readable in both renders'
-  - Tree depth scaled to 22 % of the matrix side, so merge heights can be told apart
-    while the matrix stays dominant
+  - Heatmap, kind strip and both dendrograms share one coordinate system (geom_tile,
+    geom_point strip and two geom_segment layers in a single ggplot), so every leaf
+    and strip square lines up with its row or column in both renders
+  - 'Each measure is standardized to mean 0 and sd 1 over all towns, and the color
+    bar says so: ''Level (z-score per measure)'' with symmetric limits -3..3'
+  - Kind strip colors drop the diverging map's red and blue and give 'No kind' a muted
+    grey, so strip and cells never share a meaning
+  - Thin INK_SOFT tree lines scaled to 22 % of the matrix side; merge heights readable
+    while the matrix dominates
+  - layer_tooltips() names town, measure and value on hover in the HTML, with axis
+    tooltips switched off
   weaknesses:
-  - 'Suggestion: the col_seg and row_seg list comprehensions are the same eight lines
-    twice; one short top-level helper or a loop over the two trees would say it once.'
+  - 'Suggestion: the x-axis title ''Measure'' centres under the whole panel including
+    the row tree, so it sits left of the matrix centre; centring it under the cells
+    would align it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no panel frame.
-      Chrome: bold near-black title 'heatmap-clustered · python · letsplot · anyplot.ai' top-left; 'Samples' axis title below the 45-degree rotated sample labels (Lymph_, Tumor_, Stroma_); gene symbols on the right with a vertical 'Genes' title; color bar 'Expression (z-score)' (-4..4) in a cream elevated frame on the right. All text readable.
-      Data: 20 genes x 15 samples as tiles with thin page-colored seams, red #AE3030 (negative) through page color (0) to blue #4467A3 (positive). Ward-reordered: T-cell genes high in Lymph samples, stromal genes high in Stroma samples, proliferation genes high in Tumor samples. Row tree on the left and column tree on top in dark grey lines, each leaf on its row or column.
+      Background: warm off-white #FAF8F1 over the whole 2400x2400 square canvas.
+      Chrome: bold near-black title 'heatmap-clustered · python · letsplot · anyplot.ai' top-left (~75 % width); 14 measure labels rotated 45 degrees under the matrix with the 'Measure' title; 26 town names on the right with a vertical 'Town' title; two cream legend boxes at the bottom: color bar 'Level (z-score per measure)' -3..3 and 'Kind of town' with six swatches. All text readable.
+      Data: 26x14 tiles with thin page-colored seams, red #AE3030 (low) through page color (0) to blue #4467A3 (high), Ward-reordered into blocks (Commuter towns blue on Commute/Parking, Mountain towns blue on Green space/Air quality). Kind strip left of the matrix in green, lavender, ochre, cyan, mauve and grey (No kind), aligned row by row. Thin dark-grey row tree left of the strip and column tree on top, each leaf on its row or column.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, no frame.
-      Chrome: title and axis titles in light INK, ticks in light grey INK_SOFT, color bar in a #242420 frame with light text; no dark-on-dark text. Tree lines light grey and clearly visible.
-      Data: same red and blue anchors as light; the midpoint follows the dark page per imprint_div fields, so near-zero cells read dark and the blocks show as red/blue against them.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light INK, ticks and legend text in light grey INK_SOFT, legend boxes on #242420; no dark-on-dark text. Tree lines light grey and clearly visible.
+      Data: strip and legend colors identical to the light render; the diverging field keeps the red and blue poles while the midpoint follows the dark page, so near-zero cells read dark and the blocks show as red and blue.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,72 +53,75 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 16, axis titles 12, ticks 10, legend 10/11
-          at scale 4); every label readable in both themes
+          at scale 4); every town, measure and legend label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rotated sample labels, right-side gene labels,
-          Genes title and color bar stay clear of each other and of the trees
+        comment: 'No collisions: rotated measure labels, right-side town labels, Town
+          title, kind strip, trees and both legend boxes stay clear'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tiles, dendrogram lines (INK_SOFT, size 0.8) and color bar visible
-          in both renders
+        comment: Tiles, kind strip squares, thin INK_SOFT tree lines and legend swatches
+          visible in both renders; swatches match the strip
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging map is CVD-safe; no red-green signal
+        comment: Red-blue diverging field; strip hues exclude the diverging blue and
+          red so a strip color never reads as a value
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; matrix, trees, labels and color bar fill it, nothing
-          cut off
+        comment: 2400x2400 square; matrix dominant, trees at 22 % of the matrix side,
+          legends in the band below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Samples, Genes, Expression (z-score) are reader text
+        comment: Measure, Town, Level (z-score per measure), Kind of town are reader
+          text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields: #AE3030 -> page color -> #4467A3 with midpoint
-          0; #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'imprint_div fields: #AE3030 -> page color -> #4467A3, midpoint 0;
+          strip in Imprint positions; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline typography and hierarchy, nothing beyond it
+        comment: Strip palette deliberately drops the diverging map's blue and red,
+          a muted grey for towns of no kind; consistent INK/INK_SOFT hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Tiles at 0.96 leave a thin page-colored seam between cells; a deliberate
-          gap and a 22 % tree share separate trees from the matrix; gene labels moved
-          right, clear of the row tree
+        comment: 0.96 tiles leave thin page-colored seams; a tuned gap separates tree,
+          strip and matrix; town labels moved right clear of the row tree
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed; the planted blocks carry the message, no hierarchy
-          chosen beyond the Notes
+        comment: Kind strip set between tree and matrix lets the reader check the
+          clusters against the known kinds; the three towns of no kind visibly sit
+          with the Market branch
     spec_compliance:
       score: 15
       max: 15
@@ -128,29 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Clustermap: heatmap with row and column dendrograms'
+        comment: 'Clustermap: heatmap with row and column dendrograms and a row-group
+          strip'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 both trees aligned with their cells; C2 Ward-reordered rows and
-          columns; C3 diverging map centered at 0 with color bar; C4 distinguishable
-          merge heights, trees smaller than the matrix; C5 not applicable (no row_group);
-          missing cells imputed for ordering only
+        comment: C1 both trees aligned; C2 Ward-reordered rows and columns; C3 color
+          bar 'Level (z-score per measure)' symmetric -3..3; C4 thin to-scale trees
+          smaller than the matrix; C5 kind strip aligned with a legend
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every label at its own row or column; leaves on their cells; color
-          bar ticks -4..4 readable
+        comment: Every label at its own row/column, leaves on their cells, color bar
+          ticks -3..3 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; color bar titled Expression (z-score)
+        comment: Mandated title; color bar and kind legend titled with reader text
     data_quality:
       score: 15
       max: 15
@@ -160,23 +163,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three planted gene x sample blocks plus noise show clear clusters
-          and distinct merge heights
+        comment: Five planted kinds plus three unaffiliated towns give clear blocks,
+          distinct merge heights and a strip to compare
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real gene symbols with T-cell genes high in lymph-node samples,
-          ECM genes high in stroma and proliferation genes high in tumour samples:
-          a plausible tumour-microenvironment study'
+        comment: '26 invented towns by 14 living measures (rent, commute, schools...):
+          neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: z-scores about -4..+5, consistent with standard normals plus the
-          +2.5 / -1.5 offsets in the data code; color bar range matches
+        comment: 'Checked: line 62 standardizes each measure to mean 0, sd 1 over
+          all towns, matching the bar title; limits -3..3 symmetric and cover the
+          values'
     code_quality:
       score: 10
       max: 10
@@ -186,14 +189,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: imports, tokens, data, clustering, segments,
-          plot, save; no functions'
+        comment: Imports -> tokens -> data -> clustering -> segments -> plot -> save;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.default_rng(42)
+        comment: np.random.default_rng(7)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -205,8 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy linkage/dendrogram compute the clustering; lets-plot has no
-          dendrogram geom, so the segment conversion is needed
+        comment: scipy linkage/dendrogram compute the clustering; a loop over both
+          trees builds the segments once
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,27 +217,27 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html via ggsave
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: One layered ggplot with per-layer data= for the tiles and two geom_segment
-          trees in one shared coordinate system, scale_fill_gradient2(midpoint=0)
-          and scale_y_continuous(position='right') instead of a multi-plot composition
+        passed: false
+        comment: One layered ggplot with per-layer data=, scale_fill_gradient2(midpoint=0,
+          limits), scale_y_continuous(position='right'), guide_legend(override_aes)
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: layer_tooltips() with title and labelled value lines gives a named
+          hover per cell and per strip square in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
-  rendered_at: '2026-12-19T06:51:55Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-26T05:51:25Z'
 impl_tags:
   dependencies:
   - scipy
@@ -242,13 +245,16 @@ impl_tags:
   - colorbar
   - layer-composition
   - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - wide-to-long
   - long-to-wide
+  - iteration-over-groups
   dataprep:
   - hierarchical-clustering
+  - normalization
   styling:
   - custom-colormap
   - minimal-chrome
