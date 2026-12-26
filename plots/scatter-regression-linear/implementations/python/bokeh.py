@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-26
@@ -15,7 +15,7 @@ sys.path.pop(0)
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import Band, ColumnDataSource, HoverTool, Label, Title
+from bokeh.models import ColumnDataSource, HoverTool, Label, Title
 from bokeh.plotting import figure
 from scipy import stats
 from selenium import webdriver
@@ -94,25 +94,21 @@ p = figure(
 p.add_layout(
     Title(
         text=f"n = {n} study sessions · linear fit with {CONFIDENCE:.0%} confidence band",
-        text_font_size="24pt",
+        text_font_size="32pt",
         text_font_style="normal",
         text_color=INK_SOFT,
     ),
     "above",
 )
 
-p.add_layout(
-    Band(
-        base="x",
-        lower="lower",
-        upper="upper",
-        source=band_source,
-        fill_color=IMPRINT_PALETTE[0],
-        fill_alpha=0.15,
-        line_color=IMPRINT_PALETTE[0],
-        line_alpha=0.2,
-        line_width=1,
-    )
+p.varea(
+    x="x",
+    y1="lower",
+    y2="upper",
+    source=band_source,
+    fill_color=IMPRINT_PALETTE[0],
+    fill_alpha=0.15,
+    legend_label=f"{CONFIDENCE:.0%} confidence interval",
 )
 
 normal_scatter = p.scatter(
