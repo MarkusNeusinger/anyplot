@@ -2,50 +2,45 @@ library: echarts
 language: javascript
 specification_id: raincloud-basic
 created: '2026-08-26T10:36:01Z'
-updated: '2026-12-14T16:44:34Z'
+updated: '2026-12-26T03:23:47Z'
 generated_by: claude-sonnet
-workflow_run: 49337471995
+workflow_run: 51889177894
 issue: 1876
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/raincloud-basic/javascript/echarts/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - 'Correct horizontal raincloud geometry in both renders: each half-violin cloud
-    rises from a flat edge just above its category baseline, the box with median and
-    quartiles sits on the baseline, and the rain falls in a narrow translucent band
-    below it'
-  - ECharts custom series with inline renderItem and api.coord maps the KDE polygon
-    and the box group into the cartesian data coordinates, and the rain is a native
-    scatter series, so every rain point sits at its value
-  - Deliberately bimodal Medium Dose mixture and a skewed High Dose show exactly what
-    a raincloud reveals beyond a box plot, in a plausible caffeine reaction-time scenario
-  - 'Imprint palette in canonical order starting at #009E73, with page-colored median
-    line and ink box outline that flip correctly between themes'
-  - 'Data block follows the adaptable-code zones: role constants DOSE/REACTION, one
-    records array, plot code that reads only data and the constants; seeded LCG keeps
-    it deterministic'
+    rises from a flat edge just above its baseline, the box with median and quartiles
+    sits on the baseline, and the rain falls in a narrow translucent band below it'
+  - Whiskers end at the last observation within 1.5 box lengths and each cloud ends
+    at its group's lowest and highest point, so cloud, box and rain agree
+  - ECharts custom series with inline renderItem and api.coord map the KDE polygon
+    and the box group into data coordinates, and the rain is a native scatter series,
+    so every point sits at its value
+  - Bimodal Lagoon with a dip the box alone would hide and a long right-tailed Seagrass
+    bed show what a raincloud reveals beyond a box plot
+  - 'Imprint palette in canonical order from #009E73, with page-colored median line
+    and ink box outline that flip correctly between themes'
   weaknesses:
-  - 'Suggestion: name the category axis with the DOSE constant ("Caffeine dose") so
-    the role constant shows up in the chart as well as the value axis title does.'
-  - 'Suggestion: the empty band below the Placebo rain and above the Very High Dose
-    cloud could be trimmed slightly (yMin/yMax closer to the rows) to give the clouds
-    a little more height.'
+  - 'Suggestion: the empty band below the Lagoon rain (y from -1 to about -0.4) could
+    be trimmed so the clouds gain a little height.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white matching #FAF8F1, not pure white.
-      Chrome: Centered title "raincloud-basic · javascript · echarts · anyplot.ai" in dark ink; x-axis title "Reaction Time (ms)" and ticks 300-700 in soft dark gray; y-axis category labels Placebo, Low Dose, Medium Dose, High Dose, Very High Dose in soft dark gray. Subtle vertical grid only, L-shaped axis lines. All text readable.
-      Data: Five rows, each a translucent half-violin cloud above the baseline, a box (ink outline, page-colored median line, capped whiskers) on the baseline, and jittered translucent rain points below. Placebo = #009E73, then lavender, blue, ochre, matte red in canonical Imprint order. Medium Dose cloud is broad with a shoulder (two-component mixture), High Dose two-humped; one Very High Dose point near 650 beyond the whisker.
+      Chrome: Centered title "raincloud-basic · javascript · echarts · anyplot.ai" in dark ink; x-axis title "Parrotfish length (cm)" with ticks 5-45 every 5 cm, each with a subtle vertical gridline; rotated y-axis title "Reef zone" left of the zone names Lagoon, Seagrass bed, Reef crest, Outer slope. L-shaped axis lines, no ticks. All text readable.
+      Data: Four rows, each a translucent half-violin cloud above the baseline, a box with ink outline, page-colored median and capped whiskers on the baseline, and jittered translucent rain below. Lagoon = #009E73 with two humps near 10 and 26 cm and a clear dip near 17.5 cm; Seagrass bed lavender with a long right tail to 19 cm; Reef crest blue, compact 22-31 cm; Outer slope ochre, broad 25-42 cm. Clouds end at the outermost points; whiskers end at rain points.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black matching #1A1A17, not pure black.
-      Chrome: Same title, axis title, ticks and category labels in light/off-white tones, fully readable; no dark-on-dark text. Grid lines subtle but visible; box outlines flip to light ink, median lines to the dark page color.
-      Data: Categorical colors identical to the light render (green, lavender, blue, ochre, red); cloud/box/rain layout unchanged.
+      Chrome: Same title, axis titles, ticks and zone names in light tones, fully readable; no dark-on-dark text. Gridlines subtle but visible; box outlines flip to light ink, median lines to the dark page color.
+      Data: Categorical colors identical to the light render (green, lavender, blue, ochre); cloud, box and rain layout unchanged.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,28 +52,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis title 15, ticks 14-15 set explicitly; readable in
-          both themes
+        comment: Title 22, axis titles 15, ticks 14-15 set explicitly; every text
+          element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; cloud, box and rain bands of neighboring rows
-          stay apart
+        comment: No text collisions; each row's cloud, box and rain stay clear of
+          the neighboring rows
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: symbolSize 9 at opacity 0.6 suits 55-90 points per row; clouds, boxes
-          and rain visible in both themes
+        comment: symbolSize 9 at opacity 0.6 suits 55-180 points per row; clouds,
+          boxes, whisker caps and rain visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; categories also separated by row position
+        comment: Imprint palette is CVD-safe and the categories are also separated
+          by row position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -91,16 +87,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Value axis 'Reaction Time (ms)' with unit; category labels self-descriptive
+        comment: Value axis 'Parrotfish length (cm)' with unit; category axis titled
+          'Reef zone', clear of the zone names
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First category #009E73, canonical Imprint order; backgrounds #FAF8F1/#1A1A17
-          and chrome theme-correct'
+        comment: 'First category #009E73, canonical Imprint order; backgrounds #FAF8F1
+          / #1A1A17 with theme-correct chrome'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -108,22 +105,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Page-colored median line inside an ink-outlined box and whisker caps
-          give a clear typographic/mark hierarchy beyond the baseline
+        comment: Page-colored median line inside an ink-outlined, near-opaque box
+          over a translucent cloud gives a clear mark hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Grid density chosen for this chart: value-axis grid only, axis ticks
-          removed, min/max tick labels hidden'
+        comment: 'Grid density chosen for this chart: value-axis gridlines only, axis
+          ticks removed; otherwise the style-guide baseline'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Data chosen so the bimodal Medium Dose and skewed High Dose make
-          the raincloud's advantage over a box plot visible
+        passed: false
+        comment: Data displayed; no hierarchy or focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -139,21 +135,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Horizontal orientation, half violin above, box with median/quartiles
-          on baseline, rain below with jitter ±0.08 and alpha 0.6; C1-C5 all met
+        comment: Horizontal orientation, half-violin cloud rising from just above
+          the baseline, box with median, quartiles and whiskers ending at observations
+          (find over the sorted values), rain below with vertical jitter and alpha
+          0.6; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on y, values on x; rain points at their values, only vertical
-          jitter; axis covers all data and KDE tails
+        comment: Zones on y, lengths on x; rain points at their values with vertical
+          jitter only; clouds end at each group's lowest and highest point; axis 5-45
+          with a labeled gridline every 5 cm
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend N/A since categories are labeled
+        comment: Title in the mandated format; legend N/A, the categories are labeled
           on the y axis
     data_quality:
       score: 15
@@ -164,20 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Unimodal, bimodal and skewed distributions, varying spreads, a point
-          beyond the whisker
+        comment: Bimodal Lagoon (box alone hides the gap), long right-tailed Seagrass
+          bed, compact Reef crest, broad Outer slope, different group sizes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Caffeine dose vs reaction time, a neutral psychology experiment
+        comment: Body length of parrotfish across reef zones, a neutral field-ecology
+          scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Reaction times 350-650 ms are plausible; no Check values in the spec
+        comment: Lengths 6-42 cm are plausible for parrotfish; the spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -187,8 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers (makeLcg, randNormal, quantile,
-          stdDev) and inline renderItem callbacks the library requires
+        comment: Top to bottom; short helpers (makeLcg, randNormal, quantile, stdDev)
+          and inline renderItem callbacks the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,15 +207,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hand-computed quartiles needed for the custom renderItem, KDE written
-          out because ECharts has none — both allowed by the library prompt
+        comment: Hand-computed quartiles and whiskers needed for the custom renderItem
+          and the last-observation whiskers, KDE written out because ECharts has none;
+          both allowed by the library prompt
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init on #container without size/DPR, animation false, ECharts
-          6 API'
+        comment: 'echarts.init on #container without size or DPR, animation false,
+          ECharts 6 API'
     library_mastery:
       score: 6
       max: 10
@@ -224,31 +226,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Custom series with renderItem/api.coord in cartesian2d for the cloud
+        comment: Custom series with renderItem and api.coord in cartesian2d for cloud
           and box, native scatter series for the rain, z ordering across series
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: renderItem returning a group of polygon/rect/line graphic elements
+        passed: true
+        comment: renderItem returning a group of polygon, rect and line graphic elements
           in data coordinates is an ECharts-specific mechanism
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T16:41:44Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-26T03:19:54Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-series
-  - layered-composition
+  - layer-composition
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
-  - quantiles
-  - jitter
   styling:
   - alpha-blending
-  - minimal-chrome
+  - edge-highlighting
