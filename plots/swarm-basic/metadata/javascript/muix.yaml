@@ -13,44 +13,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swarm-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - 'True beeswarm layout computed in screen pixels: every point keeps its exact score
-    on the y axis and moves sideways only to the nearest offset that clears previously
-    placed points, so no two markers overlap in either render'
-  - Median marker drawn as a custom SVG layer inside the ScatterChart using the useXScale/useYScale
-    hooks, so it shares the chart's coordinate system instead of being faked with
-    a second series
+    and moves sideways only to the nearest offset that clears the points already placed,
+    so no two markers overlap in either render'
+  - 'A single brand-green #009E73 series keeps the focus on the swarm shapes, with
+    the x-axis category names labelling each swarm'
+  - Median marker drawn as a custom SVG layer inside the ScatterChart through the
+    useXScale/useYScale hooks, sharing the chart's coordinate system, and explained
+    by the subtitle
   - 'Clean theme threading: ink for title and axis titles, inkSoft for ticks, subtitle
-    and median bar, grid token for gridlines; both renders fully legible with identical
-    #009E73 data color'
+    and median bars, grid token for gridlines; both renders fully legible'
   - Categorical x axis built from a numeric scale with tickInterval and a valueFormatter,
     ticks disabled, and half a slot of padding beside the outer swarms, leaving clear
     space between all four departments
-  - Subtitle states the sample size and explains the median bar, so the one non-point
-    mark needs no legend
   - 'Plausible, neutral scenario: 160 performance scores across four departments with
-    distinct centres and spreads (Sales wide and low, Support tight and high) plus
-    visible low outliers'
+    distinct centres and spreads plus visible low outliers'
   weaknesses:
-  - 'Suggestion: render the median bars beneath the point layer (or at slightly lower
-    opacity) so the bar does not cut across the points sitting at the median in Sales
-    and Support.'
+  - 'Suggestion: draw the median bars beneath the point layer (or slightly thinner)
+    so the bar does not cut across the points that sit at the median in Sales and
+    Support.'
   - 'Suggestion: placing points in order of distance from the group median rather
-    than ascending score would give each swarm a more symmetric outline; the current
-    ascending order produces the wide shelf at the bottom of the Engineering cluster.'
+    than ascending score would give each swarm a more centred outline.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: bold dark title "swarm-basic · javascript · muix · anyplot.ai" centred at the top, grey subtitle "160 scores across 4 departments · bar = median"; y axis "Performance score (0–100)" with ticks 45–95 in steps of 5, x axis "Department" with category ticks Engineering, Sales, Marketing, Support; subtle horizontal gridlines, left and bottom axis lines only. All text readable.
-      Data: four beeswarms of 40 points each in brand green #009E73, uniform size, no overlapping markers; dark-grey horizontal median bar across each swarm (≈79, 69.6, 74.3, 84.3). Sales spreads widest (46–88), Support is tight and high, Engineering/Marketing show isolated low outliers. Clear space between swarms.
+      Chrome: bold dark title "swarm-basic · javascript · muix · anyplot.ai" centred at the top, grey subtitle "160 scores across 4 departments · bar = median"; y axis "Performance score (0–100)" with ticks 45–95 in steps of 5, x axis "Department" with category labels Engineering, Sales, Marketing, Support; subtle horizontal gridlines, left and bottom axis lines only. All text readable.
+      Data: four beeswarms of 40 points each, all in brand green #009E73, uniform size, no overlapping markers; dark-grey median bar across each swarm (about 79, 69.6, 74.3, 84.3). Sales spreads widest (46–88), Support is tight and high, Engineering and Marketing show isolated low outliers. Clear space between swarms.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and axis titles in light ink, ticks and subtitle in light grey, gridlines subtle dark grey, axis lines light. No dark-on-dark text.
-      Data: identical #009E73 points and identical positions to the light render; median bars flip to light grey (chrome token), still visible.
+      Data: identical #009E73 points and positions to the light render; median bars flip to light grey (chrome token) and stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,15 +59,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, subtitle 15, axis titles 16, ticks 14–15
-          px CSS); readable in both themes
+        comment: Explicit sizes (title 22, subtitle 15, axis titles 16, ticks 14-15
+          CSS px at the 2x device scale); every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; beeswarm layout keeps every marker clear of its
-          neighbours
+        comment: No text collisions; the beeswarm layout keeps every marker clear
+          of its neighbours (1.5 px gap)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -90,14 +87,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas gate passed; balanced axis labels, plot fills the
-          canvas, nothing clipped
+        comment: 3200x1800 canvas gate passed; plot area fills the canvas, balanced
+          axis labels, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Performance score (0–100)'' with scale, ''Department'''
+        comment: '''Performance score (0–100)'' with its scale, ''Department'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -114,20 +111,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Title/subtitle hierarchy with the subtitle carrying sample size and
-          the marker key; ink vs inkSoft separation of titles and ticks
+        comment: 'Beyond the baseline: a title/subtitle hierarchy where the subtitle
+          carries the sample size and the key for the median bar; ink vs inkSoft separation
+          of titles and ticks'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Category ticks disabled, horizontal-only grid, half-slot padding
-          beside the outer swarms, rounded median caps
+        comment: 'Beyond the baseline: category ticks disabled, half a slot of padding
+          beside the outer swarms, rounded median caps'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed with the median the Notes allow; no hierarchy chosen
           beyond the Notes
     spec_compliance:
@@ -146,22 +144,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Every point at its value, uniform size, clear spacing between groups,
-          subtle median marker
+        comment: Every point at its value, one point size, clear space between groups,
+          subtle median marker with a note saying it is the median
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Scores on y, categories on x; sideways swarm offsets are exempt categorical
-          layout; all data inside the axis range
+          layout; all data inside the fitted axis range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; single series so legend hidden (N/A),
-          subtitle explains the median bar
+        comment: Title matches the required format; single series, so a legend is
+          N/A; the subtitle explains the median bar
     data_quality:
       score: 15
       max: 15
@@ -172,20 +170,21 @@ review:
         max: 6
         passed: true
         comment: Different centres, spreads and densities per group plus isolated
-          outliers show what a swarm reveals
+          low outliers show what a swarm reveals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee performance scores by department — a spec application, neutral
+        comment: Employee performance scores by department, a spec application, neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Scores 46–94 on a 0–100 scale, 40 per group (160 total, within 20–300);
-          no Check values in the spec
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -202,7 +201,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG with Box–Muller
+        comment: Fixed-seed LCG with Box-Muller
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,7 +213,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact beeswarm placement; no library call computes it
+        comment: Compact beeswarm placement; no available @mui/x-charts call computes
+          it
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,7 +223,7 @@ review:
         comment: Default-exported component, skipAnimation, v9 API (hideLegend, tickLabelStyle,
           axis height/width)
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -232,19 +232,24 @@ review:
         max: 5
         passed: true
         comment: ScatterChart composition with a child layer, numeric axis with tickInterval
-          + valueFormatter for categories, sx targeting of MuiChartsAxis/MuiChartsGrid
+          + valueFormatter for the categories, sx targeting of MuiChartsAxis/MuiChartsGrid
           classes
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Custom SVG layer drawn via useXScale/useYScale hooks inside the chart's
-          context; HTML output keeps per-point tooltips
+        passed: false
+        comment: Custom SVG median layer drawn through the useXScale/useYScale hooks
+          inside the chart context; HTML output keeps per-point tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
   rendered_at: '2026-11-08T06:21:09Z'
+  last_kept:
+    pr: 24664
+    code: no_defect_improvement
+    note: '#24664 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
