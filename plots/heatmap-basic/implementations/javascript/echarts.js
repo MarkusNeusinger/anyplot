@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-basic: Basic Heatmap
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-26
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -41,7 +41,6 @@ const features = [...new Set(data.map((d) => d[X]))];
 const rows = [...new Set(data.map((d) => d[Y]))];
 const values = data.map((d) => d[VALUE]).filter((v) => v != null);
 const limit = Math.max(...values.map(Math.abs));
-const cells = data.map((d) => [features.indexOf(d[X]), rows.indexOf(d[Y]), d[VALUE]]);
 
 // Imprint diverging ramp (fields stops, midpoint on 0), sampled at 256 even steps
 // because visualMap takes evenly spaced colors only.
@@ -54,6 +53,21 @@ const rampAt = (stops, v) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 const divRamp = Array.from({ length: 256 }, (_, k) => rampAt(t.divFields, k / 255));
+
+// In-cell numbers take the dark or the light ink, whichever contrasts more with their cell.
+const lum = (hex) => {
+  const lin = (k) => { const c = parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(0) + 0.7152 * lin(1) + 0.0722 * lin(2);
+};
+const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+const DARK_INK = "#1A1A17";
+const LIGHT_INK = "#FAF8F1";
+const cells = data.map((d) => {
+  const v = d[VALUE];
+  const fill = divRamp[Math.round(((v + limit) / (2 * limit)) * 255)];
+  const color = contrast(fill, DARK_INK) >= contrast(fill, LIGHT_INK) ? DARK_INK : LIGHT_INK;
+  return { value: [features.indexOf(d[X]), rows.indexOf(d[Y]), v], label: { color } };
+});
 
 // --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -109,7 +123,15 @@ chart.setOption({
     axisTick: { show: true, length: 6, lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
   }],
+  tooltip: {
+    trigger: "item",
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 16 },
+    formatter: (p) => rows[p.value[1]] + " / " + features[p.value[0]] + "<br/><b>" + p.value[2].toFixed(2) + "</b>",
+  },
   visualMap: {
+    hoverLink: false,
     min: -limit,
     max: limit,
     precision: 1,
@@ -130,9 +152,6 @@ chart.setOption({
       show: true,
       fontSize: 14,
       fontWeight: 500,
-      color: t.ink,
-      textBorderColor: t.pageBg,
-      textBorderWidth: 3,
       formatter: function (p) {
         const v = p.value[2];
         return v == null ? "" : v.toFixed(2);
