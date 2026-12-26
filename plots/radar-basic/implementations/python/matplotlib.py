@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-basic: Basic Radar Chart
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 84/100 | Updated: 2026-12-26
@@ -81,8 +81,18 @@ ticks = np.arange(GRID_STEP, grid_max + GRID_STEP / 2, GRID_STEP)
 ax.set_yticks(ticks)
 ax.set_rlabel_position(LABEL_ANGLE)
 ax.set_yticklabels([])
-for t in ticks:  # ring values, drawn above the data
-    ax.text(np.radians(LABEL_ANGLE), t, f"{t:g}", fontsize=11, color=INK_SOFT, ha="center", va="center", zorder=6)
+for t in ticks:  # ring values, drawn above the data; the outer one sits just inside its circle
+    outer = t == ticks[-1]
+    ax.text(
+        np.radians(LABEL_ANGLE),
+        t - 0.03 * grid_max if outer else t,
+        f"{t:g}",
+        fontsize=11,
+        color=INK_SOFT,
+        ha="center",
+        va="top" if outer else "center",
+        zorder=6,
+    )
 
 # Grid and outer spine
 ax.grid(True, alpha=0.18, linewidth=1.0, color=INK)
