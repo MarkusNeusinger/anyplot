@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: volcano-basic
 created: '2025-12-31T05:32:18Z'
-updated: '2026-12-26T19:36:13Z'
+updated: '2026-12-26T19:44:15Z'
 generated_by: claude-sonnet
-workflow_run: 51997062087
+workflow_run: 51998224977
 issue: 2924
 language_version: 3.14.11
 library_version: 0.15.9
@@ -12,31 +12,22 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/volcano-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 83
 review:
   strengths:
-  - Six species codes at 8 pt, each set right beside its own point with ha='left'
-    and a small nudge_x, clear of the other names and of the cloud in both themes
+  - Status mapped to both color and alpha (scale_color_manual + scale_alpha_manual
+    with the same limits), so colored points at 0.9 stand out over the gray mass at
+    0.5 in both themes and plotnine merges both scales into one legend
   - Data generated from per-species effects and standard errors with two-sided p-values
-    from scipy.stats.norm.sf, so the cloud forms one loose V that is densest at the
-    base and rises into an arm on each side, with the colored points continuing it
-  - 'Non-significant mass in the theme-adaptive muted anchor (#6B6A63 light / #A8A79F
-    dark), up/down in Imprint red #AE3030 and blue #4467A3 via scale_color_manual(limits=...)
-    in legend order'
-  - Threshold lines at -log10(0.05) and ±1 derived from named constants and drawn
-    dashed in INK_SOFT, visible through the points in both themes
-  - Axis title names the comparison (fiber-rich vs. usual diet) and the y title says
-    raw p-values, as the Notes ask
+    from scipy.stats.norm.sf, so the cloud forms one loose V densest at the base with
+    the colored points continuing its arms
+  - Six species codes at 8 pt, each beside its own point with ha='left' and a small
+    nudge_x, clear of the other names in both themes
+  - Threshold lines at -log10(0.05) and ±1 from named constants, dashed in INK_SOFT
+    and visible through the points in both themes
+  - Axis titles name the comparison (fiber-rich vs. usual diet) and raw p-values,
+    as the Notes ask
   weaknesses:
-  - 'SC-02 (both): every point is drawn at alpha 0.65, so a single colored point does
-    not stand out more than a gray one; on the dark render the blue #4467A3 points
-    read dimmer than the light gray #A8A79F mass → colored points more opaque than
-    the gray ones (for example alpha about 0.9 for Increased/Decreased, about 0.5
-    for Not significant). Likely cause: one fixed alpha=0.65 in geom_point instead
-    of an alpha per status.'
-  - 'DE-02 (both): all four spines are drawn as a full panel frame, which nothing
-    in a volcano plot requires → the style guide''s L-shaped frame (left and bottom
-    axis lines only). Likely cause: panel_border=element_rect(color=INK_SOFT, fill=None).'
   - 'Suggestion: drop the legend''s INK_SOFT outline and set legend_key on ELEVATED_BG,
     as the library prompt''s chrome block does, so the keys do not sit on page-shade
     tiles.'
@@ -45,14 +36,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "Gut Microbes on a Fiber-Rich Diet · volcano-basic · python · plotnine · anyplot.ai" in dark ink across about 70% of the width; axis titles "Log2 fold change (fiber-rich vs. usual diet)" and "-Log10(p-value)" in dark ink; tick labels in soft gray; subtle grid; a full four-sided panel frame in INK_SOFT; legend "Significance" (Decreased, Not significant, Increased) on a framed elevated box at the right. All readable.
-      Data: about 1,100 points forming one V-shaped cloud densest at (0, 0) and rising into an arm on each side; blue Decreased points (about 55) on the left arm up to -log10 p ≈ 10.8, red Increased points (about 40) on the right arm up to ≈ 9.2; gray #6B6A63 for everything else, including gray points above the horizontal line between the vertical lines. Dashed threshold lines at y ≈ 1.3 and x = ±1. Names SP_0736, SP_0515, SP_1012 (left) and SP_0354, SP_0533, SP_0332 (right) at 8 pt beside their points, clear of each other. Semantic up/down exception, so no #009E73.
+      Chrome: title 'Gut Microbes on a Fiber-Rich Diet · volcano-basic · python · plotnine · anyplot.ai' in dark ink across about 70% of the width; axis titles 'Log2 fold change (fiber-rich vs. usual diet)' and '-Log10(p-value)' in dark ink; soft-gray ticks; subtle grid; L-shaped frame (left and bottom axis lines only); legend 'Significance' (Decreased, Not significant, Increased) in a framed elevated box at the right. All readable.
+      Data: about 1,100 points in one V-shaped cloud densest at (0, 0) rising into two arms; blue Decreased points (about 55) on the left arm up to -log10 p ≈ 10.8, red Increased (about 40) on the right up to ≈ 9.2, both nearly opaque; gray #6B6A63 at lower opacity for the rest, including gray points above the horizontal line between the vertical lines. Dashed lines at y ≈ 1.3 and x = ±1. Names SP_0736, SP_0515, SP_1012 and SP_0354, SP_0533, SP_0332 beside their points, clear of each other. Semantic up/down exception, so no #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and names in light ink, ticks in light soft gray, frame and dashed lines light gray, legend on a #242420 box with light text. No dark-on-dark text.
-      Data: same point positions; red and blue identical to the light render, the gray mass flips to the dark muted anchor #A8A79F. The blue points read dimmer against the dark page than the light gray mass.
+      Chrome: title, axis titles and names in light ink, ticks light soft gray, axis lines and dashed lines light gray, legend on a #242420 box with light text. No dark-on-dark text.
+      Data: same positions; red and blue identical to the light render and nearly opaque, standing out against the translucent light-gray #A8A79F mass.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,22 +55,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 10 pt (shrunk for the longer prefixed title), axis titles 10
-          pt, ticks, legend and species names 8 pt; readable in both themes
+        comment: Title 10 pt (shrunk for the prefixed title), axis titles 10 pt, ticks,
+          legend and species names 8 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Names placed beside their points, picked at least 0.9 units apart
-          vertically; no text collisions
+        comment: Names beside their points, picked at least 0.9 units apart vertically;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1,100 points at size 1.8 with alpha 0.65 let the dense base read
-          as density; legend glyphs visible in both themes
+        comment: 1,100 points at size 1.8; gray mass at alpha 0.5 reads as density,
+          colored points at 0.9; legend glyphs visible and matching in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -91,23 +82,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, the panel fills the canvas, title about 70% of the width,
-          nothing overflows
+        comment: 3200x1800 (gate passed), the panel fills the canvas, title about
+          70% of the width, nothing overflows or clips
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles; x names the comparison, y names raw p-values
+        comment: x title names the comparison (fiber-rich vs. usual diet), y title
+          names raw p-values
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic up/down with Imprint red #AE3030 and blue #4467A3, theme-adaptive
-          muted gray for the rest; correct backgrounds'
+        comment: 'Semantic up/down in Imprint red #AE3030 and blue #4467A3, theme-adaptive
+          muted gray for the rest; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 6
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -118,20 +110,19 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 2
         max: 6
         passed: false
-        comment: All four spines drawn via panel_border where nothing requires them
-          (defect line)
+        comment: L-shaped frame and subtle grid as the style guide asks, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Status colors and a few names are what the Notes ask/allow; no hierarchy
+        comment: Status colors and a few names are what the Notes ask; no hierarchy
           chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,21 +131,21 @@ review:
         max: 5
         passed: true
         comment: 'Volcano plot, basic variant: points, threshold lines, status colors
-          and six names'
+          and six names; no additions'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Threshold lines, status colors, names, axis titles and alpha present;
-          C3 missed: one alpha for all, so a colored point does not stand out more
-          than a gray one, least on dark (defect line)'
+        passed: true
+        comment: Threshold lines, status colors, names, axis titles; colored points
+          at alpha 0.9 over gray at 0.5, so a single colored point stands out in both
+          themes (C3)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = log2 FC, y = -log10 p; points at their values, only the text
+        comment: x = log2 FC, y = -log10 p; every point at its values, only the text
           is nudged
       - id: SC-04
         name: Title & Legend
@@ -178,7 +169,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Invented gut-microbe diet study with field-style species codes; neutral
+        comment: Invented gut-microbe diet study with field-style species codes SP_xxxx;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -186,7 +178,7 @@ review:
         passed: true
         comment: 'Checked: horizontal line at -log10(0.05) = 1.30 computed in code
           and read at about 1.3; vertical lines at ±1; p-values computed two-sided
-          from z = FC/SE; top near 11. No Check values in the spec'
+          from z = FC/SE; top near 10.8. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -196,8 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; top_names is a short helper above its first use, called
-          twice
+        comment: Flat script; top_names is a short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,16 +215,17 @@ review:
         passed: true
         comment: plot.save(f'plot-{THEME}.png', dpi=400, width=8, height=4.5, units='in')
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Grammar-of-graphics layering, per-layer data for geom_text, scale_color_manual(limits=...)
-          as the prompt shows
+        comment: Grammar-of-graphics layering; status mapped to both color and alpha
+          with scale_alpha_manual, which plotnine merges into one legend; per-layer
+          data for geom_text
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -243,16 +235,14 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-26T19:31:33Z'
+  rendered_at: '2026-12-26T19:40:55Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
-  - layer-composition
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
