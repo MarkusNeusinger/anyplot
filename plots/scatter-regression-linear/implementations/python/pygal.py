@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-03
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-26
 """
 
 import os
@@ -11,7 +11,6 @@ import pandas as pd
 import pygal
 import statsmodels.api as sm
 from pygal.style import Style
-from scipy import stats
 
 
 # Theme tokens
@@ -37,21 +36,17 @@ complete = df.dropna(subset=[AD_SPEND, REVENUE])  # a missing value draws no poi
 x = complete[AD_SPEND].to_numpy()
 y = complete[REVENUE].to_numpy()
 
-# Linear regression + 95% confidence band
-slope, intercept, r_value, p_value, std_err = stats.linregress(x, y)
-r_squared = r_value**2
+# Linear regression + 95% confidence band, from one OLS fit
+X = sm.add_constant(x)
+fit = sm.OLS(y, X).fit()
+intercept, slope = fit.params
+r_squared = fit.rsquared
 
 x_line = np.linspace(x.min(), x.max(), 100)
 y_line = slope * x_line + intercept
 
-ci = sm.OLS(y, sm.add_constant(x)).fit().get_prediction(sm.add_constant(x_line)).conf_int(alpha=0.05)
+ci = fit.get_prediction(sm.add_constant(x_line)).conf_int(alpha=0.05)
 ci_lower, ci_upper = ci[:, 0], ci[:, 1]
-
-# The erase layer reaches slightly past the band at both ends so it covers the
-# band's vertical end edges instead of leaving an antialiased sliver there.
-pad = 0.005 * (x.max() - x.min())
-x_erase = np.concatenate([[x_line[0] - pad], x_line, [x_line[-1] + pad]])
-erase_lower = sm.OLS(y, sm.add_constant(x)).fit().get_prediction(sm.add_constant(x_erase)).conf_int(alpha=0.05)[:, 0]
 
 equation = f"y = {slope:.2f}x + {intercept:.1f}"
 
@@ -72,10 +67,8 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    # Series order below is [CI band, CI erase layer, Data Points, Regression
-    # Line] - see the two chart.add() calls that build the band for why the
-    # erase layer must sit between the band and the data points.
-    colors=(INK_MUTED, PAGE_BG, IMPRINT[0], IMPRINT[1]),
+    # Series order below: CI band, Data Points, Regression Line
+    colors=(INK_MUTED, IMPRINT[0], IMPRINT[1]),
     title_font_size=title_font_size,
     label_font_size=44,
     guide_stroke_color=INK_MUTED,
@@ -107,52 +100,27 @@ chart = pygal.XY(
     show_y_guides=True,
     truncate_legend=-1,
     margin_bottom=40,
-    # pygal's own `.reactive{fill-opacity/stroke-width}` rule is emitted
-    # scoped to the chart's `#chart-<uuid>` id, which outweighs a plain
-    # `.serie-N .reactive` selector on specificity - `!important` (the same
-    # escape hatch pygal's own stylesheets use, e.g. `.always_show .guide.line`)
-    # is required for a per-series override to actually win. Soften the CI
-    # band (index 0) into translucent shading with a thin edge, and make the
-    # erase layer (index 1, see chart.add() calls) fully opaque so it cleanly
-    # carves the band's lower bound out with no visible seam of its own.
+    # pygal's own `.reactive{fill-opacity/stroke-width}` rule is scoped to the
+    # chart's `#chart-<uuid>` id, which outweighs a plain `.serie-N .reactive`
+    # selector, so `!important` is needed. The band (index 0) becomes a soft
+    # translucent fill with no outline: its closing connectors to the baseline
+    # are zero-area, and without a stroke they leave no stray line.
     css=(
         "file://style.css",
         "file://graph.css",
-        "inline:.serie-0 .reactive { fill-opacity: 0.3 !important; stroke-width: 1.5 !important; stroke-opacity: 0.4 !important; }"
-        " .serie-1 .reactive { fill-opacity: 1 !important; stroke-width: 0 !important; }",
+        "inline:.serie-0 .reactive { fill-opacity: 0.3 !important; stroke-width: 0 !important; }",
     ),
 )
 
-# 95% CI band, built from two ordinary single-curve fills instead of one
-# hand-closed upper+lower polygon: pygal's fill always splices its own
-# baseline-connector segment onto the *first and last vertex* of whatever
-# path it's given, so a closed polygon whose start/end vertex sits at the
-# plot's leftmost x (as the manual-loop version did) gets that connector
-# added twice at the same x - the stray vertical bar from attempt 2. A plain
-# open curve doesn't have this problem, since its first/last vertices are at
-# different x values, which is exactly pygal's supported fill shape.
-#
-# So: fill under the upper bound (translucent - the visible "95% CI Band"),
-# then fill under the lower bound in the page-background color (title=None -
-# a helper layer, not its own legend entry) to erase everything below it.
-# What's left visible is exactly the band between the two curves.
-chart.add(
-    "95% CI Band",
-    [(float(xi), float(yi)) for xi, yi in zip(x_line, ci_upper, strict=True)],
-    stroke=True,
-    fill=True,
-    show_dots=False,
-)
-chart.add(
-    None,
-    [(float(xi), float(yi)) for xi, yi in zip(x_erase, erase_lower, strict=True)],
-    stroke=True,
-    fill=True,
-    show_dots=False,
-)
+# 95% CI band: one closed polygon, the upper curve left to right and the lower
+# curve back right to left. pygal's fill adds a connector from the baseline to
+# the first and from the last vertex back down to it; both vertices share the
+# same x, so the connectors retrace each other and enclose no area.
+band = [(float(xi), float(yi)) for xi, yi in zip(x_line, ci_upper, strict=True)]
+band += [(float(xi), float(yi)) for xi, yi in zip(x_line[::-1], ci_lower[::-1], strict=True)]
+chart.add("95% CI Band", band, stroke=True, fill=True, show_dots=False)
 
-# Scatter points - added after the CI band layers so dots stay visible even
-# where the opaque erase layer covers the plot area below the band's lower bound.
+# Scatter points, drawn over the band
 chart.add("Data Points", [{"value": (float(xi), float(yi))} for xi, yi in zip(x, y, strict=True)])
 
 # Regression line - solid stroke in a contrasting color, equation in the label

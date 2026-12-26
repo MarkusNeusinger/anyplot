@@ -2,49 +2,44 @@ library: pygal
 language: python
 specification_id: scatter-regression-linear
 created: '2025-12-24T21:30:33Z'
-updated: '2026-12-03T01:09:57Z'
+updated: '2026-12-26T18:09:30Z'
 generated_by: claude-sonnet
-workflow_run: 47008414566
+workflow_run: 51986719327
 issue: 1821
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-regression-linear/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
+  - The 95% CI band comes from one statsmodels OLS fit (get_prediction().conf_int()),
+    drawn as a single translucent polygon narrowest at the data mean and widening
+    toward both ends, labelled '95% CI Band'
   - Grid guides take INK_MUTED via guide_stroke_color/major_guide_stroke_color, so
     the dotted grid stays visible on both pages
   - R² is folded into the title and the fit equation into the regression line's legend
     label, the sensible place given pygal has no free-text annotation API
-  - The 95% CI band comes from statsmodels get_prediction().conf_int(), is soft translucent
-    shading narrowest at the data mean and widening toward both ends, labelled '95%
-    CI Band'
   - 'First series is exactly #009E73, the line #C475FD, backgrounds #FAF8F1/#1A1A17,
     data colours identical across renders'
   - Clean flat script with a df-driven column block, seed, and both PNG and HTML outputs
     (HTML keeps pygal's native tooltips)
   weaknesses:
-  - 'CQ-04 (code): the same OLS model is fitted twice (`sm.OLS(y, sm.add_constant(x)).fit()`
-    on lines 47 and 54) and the slope, intercept and R² come from a third fit, stats.linregress
-    on line 41 → fit once (`fit = sm.OLS(...).fit()`) and take `fit.params` and `fit.rsquared`
-    from it, calling `fit.get_prediction` for both x_line and x_erase. Likely cause:
-    the erase-layer padding added a second copy of the CI call.'
   - 'Suggestion: the word ''regression'' in the descriptive title prefix (e.g. ''Linear
     Regression: Advertising Spend vs. Revenue'') would name the analysis outright.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Advertising Spend vs. Revenue (R² = 0.954) · scatter-regression-linear · python · pygal · anyplot.ai' in dark ink, ~80% of the width, unclipped; axis titles 'Advertising Spend ($K)' and 'Revenue ($K)'; tick labels 10–50 and 40–320 at one size, dark and legible; muted dotted grid; 3-column legend below ('95% CI Band', 'Data Points', 'Regression Line (y = 4.73x + 30.6)').
-      Data: 90 #009E73 points at 0.65 opacity with a clear positive trend, a solid purple #C475FD regression line, a translucent grey 95% CI band narrowest mid-range and widening toward both ends; the band's ends are clean, no stray marks below them.
+      Chrome: title 'Advertising Spend vs. Revenue (R² = 0.954) · scatter-regression-linear · python · pygal · anyplot.ai' in dark ink, about 80% of the width, unclipped; axis titles 'Advertising Spend ($K)' and 'Revenue ($K)'; tick labels 10–50 and 40–320 at one size, dark and legible; muted dotted grid running unbroken across the whole plot, vertical guides reaching the x axis, x-axis line drawn full length; 3-column legend below ('95% CI Band', 'Data Points', 'Regression Line (y = 4.73x + 30.6)').
+      Data: 90 #009E73 points at 0.65 opacity with a clear positive trend, a solid purple #C475FD regression line, a translucent grey outline-free 95% CI band narrowest mid-range and widening toward both ends; no stray marks at the band's ends.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; dotted grid muted and visible.
-      Data: green points, purple line and grey band identical to the light render; only chrome flipped. Band ends clean.
+      Chrome: same title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; dotted grid muted, visible and unbroken.
+      Data: green points, purple line and grey band identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -70,8 +65,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 90 points at 14 px and 0.65 opacity, line at stroke 6, band visible;
-          the band's end edges are clean in both renders
+        comment: 90 points at 14 px and 0.65 opacity, line at stroke 6, band visible
+          with clean ends; grid lines and the x-axis line run unbroken under and beside
+          the band
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -115,7 +111,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Muted dotted grid and soft band meet the baseline; no further refinement
+        comment: Muted dotted grid and an outline-free translucent band meet the baseline;
+          no further refinement
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -177,10 +174,10 @@ review:
         max: 4
         passed: true
         comment: $K ranges sensible; slope 4.73, intercept 30.6 and R² 0.954 come
-          out of the fit on the generated data (checked in code); no Check values
-          in the Notes
+          out of one OLS fit on the generated data (checked in code); positive slope
+          matches the rising line; no Check values in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -203,11 +200,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The same OLS model is fitted twice (lines 47 and 54) and a third
-          time via stats.linregress (line 41) (defect line)
+        passed: true
+        comment: One sm.OLS fit supplies params, rsquared and the CI band via get_prediction;
+          band is one closed polygon series
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,8 +220,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Style object and XY chart used as intended; CSS !important overrides
-          and a page-coloured erase layer are workarounds, nothing beyond the default
+        comment: Style object and XY series used as intended; band as a filled XY
+          series with a CSS override; nothing beyond the default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -234,15 +231,14 @@ review:
           prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-03T01:06:37Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T18:05:30Z'
 impl_tags:
   dependencies:
-  - scipy
   - statsmodels
   techniques:
-  - regression-line
-  - confidence-band
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
@@ -250,4 +246,4 @@ impl_tags:
   - regression
   styling:
   - alpha-blending
-  - custom-css
+  - grid-styling
