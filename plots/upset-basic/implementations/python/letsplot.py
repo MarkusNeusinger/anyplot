@@ -1,7 +1,7 @@
 """ anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-05
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-26
 """
 
 import os
@@ -20,11 +20,13 @@ from lets_plot import (
     geom_point,
     geom_rect,
     geom_segment,
+    geom_text,
     ggbunch,
     ggplot,
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_fill_manual,
     scale_x_continuous,
     scale_y_continuous,
@@ -90,6 +92,8 @@ inter = inter.sort_values("count", ascending=False).head(MAX_INTERSECTIONS).rese
 inter["idx"] = range(len(inter))
 inter["degree"] = inter["combo"].apply(len)
 inter["degree_str"] = inter["degree"].astype(str)
+size_rank = list(set_sizes.sort_values(ascending=False).index)
+inter["label"] = inter["combo"].apply(lambda c: " & ".join(s for s in size_rank if s in c))
 
 # Set ordering: smallest size at bottom (y=0), largest at top
 set_sizes = set_sizes.sort_values(ascending=True)
@@ -98,7 +102,11 @@ set_y = {s: i for i, s in enumerate(ordered_sets)}
 
 # Dot matrix and connecting lines
 dot_df = pd.DataFrame(
-    [{"x": row["idx"], "y": set_y[s], "active": s in row["combo"]} for _, row in inter.iterrows() for s in ordered_sets]
+    [
+        {"x": row["idx"], "y": set_y[s], "active": s in row["combo"], "label": row["label"], "count": row["count"]}
+        for _, row in inter.iterrows()
+        for s in ordered_sets
+    ]
 )
 line_df = pd.DataFrame(
     [
@@ -112,6 +120,8 @@ line_df = pd.DataFrame(
 bar_h = 0.38
 set_df = pd.DataFrame({"y": [set_y[s] for s in ordered_sets], "xmax": set_sizes.values})
 set_df["xmin"] = 0
+set_df["name"] = ordered_sets
+set_df["size_label"] = set_df["xmax"].astype(str)
 set_df["ymin"] = set_df["y"] - bar_h
 set_df["ymax"] = set_df["y"] + bar_h
 
@@ -131,6 +141,7 @@ base_theme = theme(
     axis_title=element_text(color=INK, size=12),
     axis_text=element_text(color=INK_SOFT, size=10),
     axis_line=element_line(color=INK_SOFT),
+    axis_tooltip=element_blank(),
     plot_title=element_text(color=INK, size=16, face="bold"),
     legend_background=element_rect(fill=ELEVATED_BG),
     legend_text=element_text(color=INK_SOFT, size=10),
@@ -146,7 +157,9 @@ degree_palette = {
 
 p_top = (
     ggplot(inter, aes(x="idx", y="count", fill="degree_str"))
-    + geom_bar(stat="identity", width=0.65, color=PAGE_BG)
+    + geom_bar(
+        stat="identity", width=0.65, color=PAGE_BG, tooltips=layer_tooltips().title("@{label}").line("@{count} users")
+    )
     + scale_fill_manual(values=degree_palette, name="Degree")
     + scale_x_continuous(limits=x_lim, breaks=x_breaks)
     + scale_y_continuous(expand=[0.02, 0])
@@ -170,30 +183,55 @@ p_matrix = (
         color=INACTIVE,
         size=2.5,
         alpha=0.6,
+        tooltips="none",
     )
     + geom_segment(data=line_df, mapping=aes(x="x", xend="x", y="ymin", yend="ymax"), color=BRAND, size=1.8)
-    + geom_point(data=dot_df[dot_df["active"]].reset_index(drop=True), mapping=aes(x="x", y="y"), color=BRAND, size=4)
+    + geom_point(
+        data=dot_df[dot_df["active"]].reset_index(drop=True),
+        mapping=aes(x="x", y="y"),
+        color=BRAND,
+        size=4,
+        tooltips=layer_tooltips().title("@{label}").line("@{count} users"),
+    )
     + scale_x_continuous(limits=x_lim, breaks=x_breaks)
     + scale_y_continuous(limits=y_lim, breaks=y_breaks, labels=ordered_sets)
-    + labs(x="Intersection", y="")
+    + labs(x="", y="")
     + base_theme
-    + theme(axis_ticks=element_blank(), panel_grid_major=element_blank())
+    + theme(
+        axis_ticks=element_blank(),
+        panel_grid_major=element_blank(),
+        axis_text_x=element_blank(),
+        axis_title_x=element_blank(),
+        axis_line_x=element_blank(),
+    )
 )
 
 # Set size bars (bottom-left panel)
 p_sets = (
     ggplot(set_df, aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"))
-    + geom_rect(fill=BRAND, color=None)
-    + scale_x_continuous(limits=[0, set_df["xmax"].max() * 1.12], expand=[0, 0])
+    + geom_rect(fill=BRAND, color=None, tooltips=layer_tooltips().title("@{name}").line("@{xmax} users"))
+    + geom_text(
+        aes(x="xmax", y="y", label="size_label"),
+        data=set_df,
+        color=INK,
+        size=5,
+        hjust=0,
+        nudge_x=set_df["xmax"].max() * 0.03,
+        tooltips="none",
+    )
+    + scale_x_continuous(limits=[0, set_df["xmax"].max() * 1.25], breaks=[0, 250, 500], expand=[0, 0])
     + scale_y_continuous(limits=y_lim, breaks=y_breaks, labels=ordered_sets)
     + labs(x="Set Size", y="")
     + base_theme
-    + theme(axis_ticks_y=element_blank(), panel_grid_major_y=element_blank())
+    + theme(axis_ticks_y=element_blank(), panel_grid_major=element_blank())
 )
 
 # Combine with ggbunch (800x450 base; scale=4 -> 3200x1800 px)
 top_h = 0.58
 left_w = 0.24
+axis_h = (
+    0.0675  # height of the set-size axis below its bars; the matrix has no axis, so its region ends that much higher
+)
 top_shift = 0.0285  # top panel starts further right: its y-axis title and ticks take less width than the matrix labels
 fig = (
     ggbunch(
@@ -201,7 +239,7 @@ fig = (
         [
             (left_w + top_shift, 0, 1 - left_w - top_shift, top_h),
             (0, top_h, left_w, 1 - top_h),
-            (left_w, top_h, 1 - left_w, 1 - top_h),
+            (left_w, top_h, 1 - left_w, 1 - top_h - axis_h),
         ],
     )
     + ggsize(800, 450)

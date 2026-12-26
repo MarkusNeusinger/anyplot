@@ -1,7 +1,7 @@
 """ anyplot.ai
 upset-basic: UpSet Plot for Multi-Set Intersection Analysis
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 79/100 | Updated: 2026-12-26
 """
 
 import os
@@ -82,14 +82,13 @@ SET_BAR_RIGHT = SET_NAME_X - name_width - 0.4
 SET_BAR_MAXW = 3.0
 set_bar_scale = SET_BAR_MAXW / set_sizes.max()
 
-# Intersection bars, split by degree: single-set intersections take a lighter shade
+# Intersection bars: one solid colour for every bar
 bars = pd.DataFrame(
     {
         "xmin": np.arange(1, n_cols + 1) - 0.36,
         "xmax": np.arange(1, n_cols + 1) + 0.36,
         "ymin": BAR_BASE,
         "ymax": BAR_BASE + values * bar_scale,
-        "degree": [sum(k) for k in keys],
     }
 )
 count_labels = pd.DataFrame(
@@ -134,17 +133,10 @@ y_hi = BAR_BASE + BAR_MAX_H + 1.9
 plot = (
     ggplot()
     + geom_rect(
-        data=bars[bars["degree"] > 1],
+        data=bars,
         mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
         fill=IMPRINT_PALETTE[0],
         color=IMPRINT_PALETTE[0],
-    )
-    + geom_rect(
-        data=bars[bars["degree"] <= 1],
-        mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
-        fill=IMPRINT_PALETTE[0],
-        color=IMPRINT_PALETTE[0],
-        alpha=0.5,
     )
     + geom_text(data=count_labels, mapping=aes(x="x", y="y", label="label"), color=INK_SOFT, size=6, va="bottom")
     + geom_segment(data=segs, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=IMPRINT_PALETTE[0], size=1.4)
