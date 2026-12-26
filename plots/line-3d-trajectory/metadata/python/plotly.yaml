@@ -2,56 +2,50 @@ library: plotly
 language: python
 specification_id: line-3d-trajectory
 created: '2026-01-07T16:30:15Z'
-updated: '2026-11-21T22:37:48Z'
+updated: '2026-12-26T08:43:51Z'
 generated_by: claude-sonnet
-workflow_run: 44956885430
+workflow_run: 51922254049
 issue: 3182
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/plotly/plot-dark.html
-quality_score: 80
+quality_score: 83
 review:
   strengths:
-  - Native Scatter3d per group via df.groupby(sort=False) with Imprint colors in canonical
-    order
-  - Theme tokens threaded through title, scene axes, grid, scene backgrounds and legend;
-    both renders fully readable
-  - aspectmode='data' keeps the helices' true proportions under an oblique camera
-    that reveals all three dimensions
-  - Per-trace hovertemplate naming the columns gives useful hover inspection in the
-    HTML output
+  - 'Physics computed from constants: r = v sin80/omega gives radii 0.14, 0.28 and
+    0.43 m, six turns in 79 us, and the clockwise gyration matches F = q v x B'
+  - Native Scatter3d per group via df.groupby(sort=False), themed through fig.update_scenes
+    magic-underscore properties, with zero lines held at grid strength
+  - aspectmode='data' keeps one scale on all axes while the camera eye and shifted
+    center give an oblique view in which the three side-by-side lanes keep the loops
+    apart
+  - Hovertemplate gives energy and metres to two decimals in the HTML, with the mode
+    bar switched off so no toolbar covers the picture
   weaknesses:
-  - 'VQ-05 (both): the 3D scene spans only about 41% of the canvas width (~1300 of
-    3200 px) with a wide empty band on the right and a gap between legend and scene
-    → let the scene fill roughly 55-65% of the width (about +15-20 percentage points).
-    Likely cause: camera eye at (1.5, 1.5, 1.2) zooms the scene out; a closer eye
-    such as (1.25, 1.25, 1.0) or a widened scene domain fills the canvas.'
-  - 'VQ-06 (both): axis titles ''X position'', ''Y position'', ''Z position'' carry
-    no unit → add a unit to each axis title, e.g. ''X position (m)''. Likely cause:
-    the X/Y/Z column constants.'
-  - 'DQ-02 (both): the trajectories are labelled ''Standard Helix'', ''Compressed
-    Helix'', ''Expanding Helix'' on unitless positions, which reads as an abstract
-    demo → name a concrete trajectory context (e.g. charged-particle paths in a magnetic
-    field, drone ascent routes) with matching labels. Likely cause: the TRAJECTORY
-    labels and column constants.'
-  - 'CQ-01 (code): a def axis(label) helper function builds the three scene axis dicts
-    (lines 65-74) → inline the shared styling, e.g. fig.update_scenes(xaxis_gridcolor=GRID,
-    ...) plus the three axis titles. Likely cause: the axis() helper.'
-  - 'Suggestion: a color gradient along one trajectory encoding time, with a color
-    bar, would show the Notes'' time-progression idea.'
+  - 'VQ-07 (both): the three energy levels 25 < 100 < 225 eV have a natural low-to-high
+    order but are drawn in unrelated categorical Imprint positions 1-3 (#009E73, #C475FD,
+    #4467A3) → three steps of the imprint_seq marks ramp in energy order, with the
+    theme''s stops. Likely cause: line color from IMPRINT_PALETTE[i].'
+  - 'VQ-05 (both): the box spans only from about 23% to 80% of the canvas width, leaving
+    the right fifth empty and a band of about 160 px (display) between the title and
+    the top of the box → let the box reach toward the right edge and the title (about
+    +10 percentage points of width). Likely cause: camera eye distance (1.15, 1.6,
+    0.95) with center z=-0.3.'
+  - 'Suggestion: direct name labels at the start of each helix could replace the legend
+    lookup.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 paper and scene walls, not pure white.
-      Chrome: centered title 'Multiple Helical Trajectories · line-3d-trajectory · python · plotly · anyplot.ai' in dark ink; axis titles 'X position', 'Y position', 'Z position' and tick numerals (-4..4, 0..6) in dark/soft ink, all readable; subtle visible grid; legend box top-left titled 'Trajectory' on an elevated off-white with a soft border.
-      Data: three helices as width-4 lines — Standard Helix #009E73 (green, widest radius), Compressed Helix #C475FD (violet, tight coils), Expanding Helix #4467A3 (blue, radius growing with height); oblique camera shows all three axes. The scene occupies only the central ~41% of the canvas width, leaving a large empty area to the right.
+      Chrome: centred title 'Protons in a Magnetic Field · line-3d-trajectory · python · plotly · anyplot.ai' in dark ink; axis titles 'Distance along the field (m)', 'Sideways (m)', 'Height (m)' and tilted tick numerals in dark/soft ink, all readable; subtle grid on the walls; legend top-left titled 'Proton energy' on an elevated off-white with a soft border.
+      Data: three helices at width 4 in side-by-side lanes along x: 25 eV #009E73 (small tight coils at the back), 100 eV #C475FD (middle), 225 eV #4467A3 (large loops in front); oblique view from above, flat box because the axes share one scale. Box spans roughly 23-80% of the width, right fifth empty.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 paper and scene walls, not pure black.
-      Chrome: title, axis titles and tick numerals in light ink, all readable; no dark-on-dark text; grid subtle but visible; legend on #242420 with a light border.
+      Chrome: title, axis titles, tick numerals and legend text in light ink, all readable; no dark-on-dark text; grid subtle but visible; legend on #242420 with a light border.
       Data: identical green, violet and blue lines as the light render; brand green clearly visible; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
@@ -64,54 +58,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title auto-scaled to ~13 px for the 83-char title,
-          axis titles 12, ticks 10, legend 10) at the library-prompt references; all
-          text readable in both themes
+        comment: Sizes set explicitly (title 13 px auto-fit for the 83-char title,
+          axis titles 12, ticks 10, legend 10); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits clear of the scene; crossing strands
-          are permitted by C6
+        comment: No text collisions; legend clear of the scene; crossing strands at
+          the back are permitted by C6
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line width 4 on 400-500 points per path reads as smooth, distinct
-          curves; legend line samples match the traces in both themes
+        comment: Width-4 lines on 721 points per path read as smooth, distinct helices;
+          legend line samples match the traces in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, violet and blue are well separated for CVD; good contrast
-          on both surfaces
+        comment: Green, violet and blue well separated in luminance and hue; good
+          contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: 3200x1800 canvas correct, nothing clipped, but the 3D scene occupies
-          only ~41% of the canvas width with a large empty band on the right and between
-          legend and scene (defect line)
+        comment: 3200x1800, nothing clipped; the box spans just over half the width
+          but the right fifth of the canvas and a band under the title stay empty
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
-        max: 2
-        passed: false
-        comment: Axis titles 'X position', 'Y position', 'Z position' carry no unit
-          (defect line)
-      - id: VQ-07
-        name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in canonical order, first series #009E73;
-          #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
+        comment: '''Distance along the field (m)'', ''Sideways (m)'', ''Height (m)''
+          descriptive with units'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 1
+        max: 2
+        passed: false
+        comment: Theme chrome correct in both renders, but the three ordered energy
+          levels (25 < 100 < 225 eV) take categorical Imprint positions 1-3 instead
+          of ordered ramp steps (defect line)
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -119,22 +113,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, Imprint palette, elevated legend
-          box; nothing beyond it'
+        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes,
+          elevated legend box; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Subtle grid, themed scene backgrounds; whitespace not tuned (scene
-          small in canvas); baseline
+        comment: Subtle grid, zero lines at grid strength, themed walls; baseline
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Three helices displayed side by side with no chosen focal point beyond
-          the Notes
+        comment: Energies chosen as 25/100/225 eV so the radii step 1:2:3 and the
+          pitch lengths 1:2:3, which makes the sqrt(E) scaling visible at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -144,32 +137,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D line plot (Scatter3d mode='lines')
+        comment: 3D line plot via Scatter3d mode='lines'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sequential smooth lines (C1), three labeled axes from an oblique
-          camera (C2), several trajectories each in its own color with a legend (C4),
-          width 4 keeps strands traceable (C5); C3 gradient not used (optional)
+        comment: C1 continuous smooth paths; C2 oblique view from above, loops apart
+          in side-by-side lanes, right-handed; C3 box with walls and a grid fainter
+          than the lines; C4 three named axes with units; C5 each path its own color
+          with a legend
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x, y, z mapped directly from the parametric data; aspectmode='data'
-          keeps true proportions; no displacement
+        comment: x, y, z mapped directly; aspectmode='data' keeps one scale; no displacement;
+          axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Multiple Helical Trajectories · line-3d-trajectory · python
-          · plotly · anyplot.ai' matches the format with a descriptive prefix; legend
-          titled 'Trajectory' with readable entries
+        comment: '''Protons in a Magnetic Field · line-3d-trajectory · python · plotly
+          · anyplot.ai''; legend titled ''Proton energy'' with readable entries'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -177,37 +170,38 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three helices with different pitch, frequency and an expanding radius
-          show path comparison in 3D
+        comment: Three paths with different radius and pitch compared in all three
+          dimensions
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: 'Neutral, but abstract: ''Standard/Compressed/Expanding Helix'' on
-          unitless X/Y/Z positions reads as generic (defect line)'
+        passed: true
+        comment: 'Real physics: protons gyrating in a 5 mT field'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Radii 2-5 and heights 0-6 sensible; no Check values in the spec
+        comment: 'Checked: r = v sin80/omega gives 0.14/0.28/0.43 m (z ticks reach
+          about +-0.4 for 225 eV); period 13.1 us x 6 = 79 us; x extents 0.95/1.9/2.85
+          m match the x axis; clockwise sense agrees with F = q v x B'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: A def axis() helper function builds the axis dicts (defect line)
+        passed: true
+        comment: Imports -> theme -> data -> plot -> save at top level, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic parametric data
+        comment: Deterministic computed data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -219,13 +213,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact, no fake UI, no hand-rolled computation
+        comment: Compact, no fake UI, physics computed directly
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
+        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -235,19 +229,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: go.Figure + Scatter3d per group via df.groupby(sort=False), scene
-          dict with camera eye and aspectmode
+        comment: Scatter3d per group via df.groupby(sort=False) and fig.update_scenes
+          with magic-underscore properties for all three axes
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-trace hovertemplate with column names and aspectmode='data' for
-          true 3D proportions; interactive rotation in HTML
+        comment: Scene camera with both eye and a shifted center to frame the flat
+          box, aspectmode='data' on an interactive WebGL scene
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
-  rendered_at: '2026-11-21T22:34:03Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-26T08:38:48Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -259,4 +253,4 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - grid-styling
