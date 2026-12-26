@@ -2,58 +2,49 @@ library: letsplot
 language: python
 specification_id: swarm-basic
 created: '2025-12-23T21:59:15Z'
-updated: '2026-12-02T16:13:28Z'
+updated: '2026-12-26T20:10:02Z'
 generated_by: claude-sonnet
-workflow_run: 46922032105
+workflow_run: 52000715796
 issue: 974
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/letsplot/plot-dark.html
-quality_score: 79
+quality_score: 83
 review:
   strengths:
-  - 'Imprint palette in canonical order (#009E73 Engineering, #C475FD Marketing, #4467A3
-    Sales, #BD8233 Support) with data hues identical across both renders'
-  - Theme tokens threaded through all chrome, including the mean crossbar flipping
-    from INK black to off-white, so both renders pass the readability check
+  - Every point sits exactly at its score and is offset sideways only as far as needed,
+    so each swarm is widest where values are densest (Sales' bimodal gap and Support's
+    45/48/95 outliers on the center line read at once)
+  - Imprint palette in canonical order with identical data hues in both renders; theme
+    tokens threaded through all chrome, the mean bar flipping from INK to off-white
+  - Thin mean crossbars (size 0.25) leave every point under them visible
+  - 'Clean hover in the HTML: layer_tooltips shows only ''Department: score'', axis_tooltip
+    blanked'
   - 'Data shows four distinct shapes: moderate Engineering, wide Marketing, bimodal
-    Sales and tight Support with outliers at 45, 48 and 95'
-  - Native geom_sina with scale='width' and a fixed seed gives a reproducible density-shaped
-    point layout, and the HTML export keeps lets-plot's hover tooltips
-  - 'Clean adaptable structure: column constants, a Data block ending in df, the plot
-    reading only df and the constants'
+    Sales, tight Support with outliers'
   weaknesses:
-  - 'SC-02 (both): C1 missed — geom_sina places each point at a random offset inside
-    the group''s density envelope, so points are pushed further than needed (Support''s
-    tight 70-72 band spreads almost the full slot width) while others still sit on
-    each other (Marketing near 67, Engineering near 94 and 88) → offset each point
-    only as far as needed to sit beside its neighbors (a swarm layout of the sideways
-    offsets computed from the values, drawn with geom_point). Likely cause: geom_sina(scale=''width'')
-    used as the swarm layout.'
-  - 'VQ-07, DE-02 (both): the y-grid is solid INK_SOFT (#4A4A44 light, #B8B7B0 dark)
-    and reads as a grey rule through the swarms, stronger than the style guide''s
-    subtle grid → INK at 15 % (rgba(26,26,23,0.15) light, rgba(240,239,232,0.15) dark).
-    Likely cause: panel_grid_major_y=element_line(color=INK_SOFT, size=0.3).'
-  - 'Suggestion: drawing the bottom axis line too (panel_background with size=0 instead
-    of color=PAGE_BG) would make the frame consistent with the visible left axis line.'
+  - 'Suggestion: a short note (e.g. a caption ''bar = department mean'') would say
+    which summary the bars show, as the Notes allow.'
+  - 'Suggestion: drawing the bottom axis line too would make the frame consistent
+    with the visible left axis line.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: bold near-black title "swarm-basic · python · letsplot · anyplot.ai" top-left, axis titles "Department" and "Performance Score (0-100)" in INK, tick labels in INK_SOFT; all readable. Horizontal y-grid every 5 points in solid grey, clearly visible and somewhat strong; a thin left axis line, no bottom axis line.
-      Data: four sina swarms (Engineering #009E73, Marketing #C475FD, Sales #4467A3, Support #BD8233) at alpha 0.7, each with a black mean crossbar (about 80, 75.5, 76, 70). Points scatter randomly inside each density envelope; Sales shows its bimodal split, Support its 45/48/95 outliers. Y axis 43-100.
+      Chrome: bold near-black title "swarm-basic · python · letsplot · anyplot.ai" top-left, axis titles "Department" and "Performance Score (0-100)" in INK, tick labels in INK_SOFT; faint 15 % y-grid every 5 points; thin left axis line. All readable.
+      Data: four compact beeswarms (Engineering #009E73, Marketing #C475FD, Sales #4467A3, Support #BD8233) at alpha 0.7, points at their exact scores, offset only as far as needed so no two overlap; isolated points (Marketing 43-54, Support 45/48/95) sit on the category center. Thin black mean bars near 80, 75.5, 76, 70. Sales' bimodal gap between 71 and 76 is obvious; wide clear space between swarms. Y axis 43-100.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles off-white, tick labels light grey, grid lines light grey; no dark-on-dark text.
-      Data: same four categorical hues as the light render, identical positions; the mean crossbars flip to off-white and stay visible. Brand green reads well.
+      Chrome: title and axis titles off-white, tick labels light grey, grid faint light ink; no dark-on-dark text.
+      Data: same four categorical hues and identical point positions as the light render; mean bars flip to off-white and stay visible. Brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,26 +59,27 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the few touching points are handled by alpha
-          0.7
+        comment: No text collisions; the computed swarm offsets keep every point clear
+          of its neighbors
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Size-4 markers suit 38-52 points per group; alpha 0.7
+        comment: Size-4 markers at alpha 0.7 suit 38-52 points per group; mean bars
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Categories are also separated by x position; Imprint hues CVD-safe
+        comment: Imprint hues CVD-safe and categories also separated by x position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800, the swarms fill the panel, nothing cut off
+        comment: Landscape 3200x1800, panel fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,14 +89,13 @@ review:
           with the scale'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Imprint palette in canonical order, #009E73 first, data hues identical
-          across themes, backgrounds #FAF8F1/#1A1A17; the y-grid uses solid INK_SOFT
-          instead of the 15 % grid token (defect line)'
+        passed: true
+        comment: 'Imprint palette in canonical order, #009E73 first, hues identical
+          across themes, backgrounds #FAF8F1/#1A1A17, grid at 15 % ink'
     design_excellence:
-      score: 7
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -116,20 +107,20 @@ review:
           nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 2
         max: 6
         passed: false
-        comment: The y-grid in solid INK_SOFT reads stronger than the style guide's
-          subtle grid (defect line)
+        comment: Spine and grid rules met (subtle y-grid only); nothing refined beyond
+          them
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Mean crossbars are what the Notes allow; no hierarchy chosen beyond
+        comment: Thin mean bars are what the Notes allow; no hierarchy chosen beyond
           them
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,23 +128,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Category swarms with an allowed per-category mean marker; no excluded
+        comment: Category swarms with the allowed per-category mean marker; no excluded
           layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 missed: geom_sina scatters points randomly inside the density
-          envelope instead of offsetting each only as far as needed, so some points
-          still sit on each other (defect line); C2, C3, C4 met'
+        passed: true
+        comment: C1 met (each point at its score, pushed sideways only as far as needed,
+          swarms widest where dense), C2 one size, C3 clear space between swarms,
+          C4 swarms plus thin mean bar only
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on x, value on y, y axis fitted to the data (43-100); sideways
-          offsets are exempt layout
+        comment: Category on x, score on y at exact values; sideways offsets are exempt
+          swarm layout; y axis fitted to 43-100
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -184,7 +175,7 @@ review:
         max: 4
         passed: true
         comment: Scores clipped to 0-100 with plausible spreads; means computed from
-          df (checked line 61); no check values in the spec
+          df (line 65); no check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -194,14 +185,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, column constants, Data, Plot, Save at the top level; no
-          functions
+        comment: Imports, constants, Data, Plot, Save at top level; the swarm layout
+          is a top-level loop, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) and geom_sina(seed=42)
+        comment: np.random.seed(42); the swarm layout is deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -213,13 +204,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: The ~15-line swarm placement has no available library call (lets-plot
+          has no beeswarm position); appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html with current
+          API
     library_mastery:
       score: 5
       max: 10
@@ -229,28 +222,31 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Grammar-of-graphics composition: ggplot + geom_sina + geom_crossbar
-          + manual scales + theme; the default'
+        comment: 'Grammar-of-graphics composition: ggplot + geom_point + geom_crossbar
+          + manual scales + scale_x_continuous with category labels + theme; the default'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: geom_sina with scale='width' and a seed is a lets-plot-native density-aware
-          point layout, plus default HTML tooltips
+        comment: layer_tooltips().line('@hover') with axis_tooltip=element_blank()
+          gives a clean lets-plot-native hover in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-02T16:07:34Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-26T20:06:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
+  dataprep:
   - groupby-aggregation
-  dataprep: []
   styling:
   - alpha-blending
+  - grid-styling

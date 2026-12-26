@@ -1,7 +1,7 @@
 """ anyplot.ai
 swarm-basic: Basic Swarm Plot
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-02
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-26
 """
 
 import os
@@ -69,7 +69,8 @@ x_unit_px = ax.transData.transform((1, 0))[0] - origin_px[0]
 y_unit_px = ax.transData.transform((0, 1))[1] - origin_px[1]
 
 MARKER_SIZE = 90  # scatter `s` (points^2 area) for individual swarm points
-MEAN_SIZE = 200
+MEAN_LINEWIDTH = 8 * 72 / 400  # 8 px thick on the 3200 px canvas (400 dpi), in points
+MEAN_HALF_WIDTH = 0.38  # half-width of the mean bar in category-slot units
 marker_diameter_px = 2 * np.sqrt(MARKER_SIZE / np.pi) * (fig.dpi / 72)
 min_gap_px = marker_diameter_px * 1.05
 max_offset = 0.45
@@ -116,20 +117,10 @@ for i, dept in enumerate(departments):
         label=dept,
     )
 
-    mean_val = np.mean(vals)
-    ax.scatter(
-        i,
-        mean_val,
-        s=MEAN_SIZE,
-        color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
-        marker="D",
-        edgecolors=INK_SOFT,
-        linewidth=2,
-        zorder=5,
-    )
+    ax.hlines(np.mean(vals), i - MEAN_HALF_WIDTH, i + MEAN_HALF_WIDTH, color=INK, linewidth=MEAN_LINEWIDTH, zorder=5)
 
-# Invisible mean-marker entry for legend (smaller than the on-plot marker so it doesn't crowd the legend rows)
-ax.scatter([], [], s=100, color=INK_SOFT, marker="D", edgecolors=INK_SOFT, linewidth=1, label="Mean")
+# Legend entry showing the same short mean bar
+ax.plot([], [], color=INK, linewidth=MEAN_LINEWIDTH, label="Mean")
 
 leg = ax.legend(title=DEPARTMENT, fontsize=8, title_fontsize=8, loc="upper center", ncol=5, framealpha=0.9)
 leg.get_frame().set_facecolor(ELEVATED_BG)
