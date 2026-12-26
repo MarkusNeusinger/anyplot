@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 barcode-code128: Code 128 Barcode
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-26
@@ -31,7 +31,8 @@ sns.set_theme(
 )
 
 # Code 128 bar/space patterns (11 modules each), indexed by symbol value.
-# Values 0-94 are subset B printable ASCII (value = ord(char) - 32), 95-105 have no ASCII character.
+# Values 0-94 are subset B printable ASCII (value = ord(char) - 32), 95-102 are DEL and function/shift/code
+# switches, 103-105 are Start A/B/C. The stop pattern is kept separately.
 CODE128_PATTERNS = [
     "11011001100",
     "11001101100",
@@ -128,17 +129,17 @@ CODE128_PATTERNS = [
     "10101111000",
     "10100011110",
     "10001011110",
+    "10111101000",
+    "10111100010",
     "11110101000",
     "11110100010",
     "10111011110",
     "10111101110",
-    "10111110110",
     "11101011110",
     "11110101110",
     "11010000100",
     "11010010000",
     "11010011100",
-    "11000111010",
 ]
 
 START_B = "11010010000"
