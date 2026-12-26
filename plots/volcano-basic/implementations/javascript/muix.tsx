@@ -50,8 +50,8 @@ const data = (() => {
   const code = () => `M${100 + Math.floor(rand() * 800)}T${100 + Math.floor(rand() * 900)}`;
   const arm = (sign) => {
     const reach = rand();
-    const log2FoldChange = Math.max(1.03 + reach * 2.2 + gaussian() * 0.15, 1.03);
-    const negLog10P = Math.max(1.5 + reach * 8.5 + rand() * 3, 1.5);
+    const log2FoldChange = Math.max(0.5 + reach * 2.7 + gaussian() * 0.15, 0.5);
+    const negLog10P = 0.3 + reach * 8.5 + rand() * 3;
     return { [FEATURE]: code(), [LOG2_FC]: sign * log2FoldChange, [NEG_LOG10_P]: negLog10P };
   };
   const unchanged = () => ({
