@@ -46,28 +46,23 @@ function solveDistanceForArea(r1, r2, targetArea) {
   return (lo + hi) / 2;
 }
 
-function normalize(vx, vy) {
-  const len = Math.hypot(vx, vy) || 1e-6;
-  return [vx / len, vy / len];
-}
-
 // Columns: set these to your data's column names
-const SET_A = "Fiction readers";  // role: set_a
-const SET_B = "Nonfiction readers";  // role: set_b
-const SET_C = "Memoir readers";  // role: set_c
-const SIZE = "Readers";  // role: size
+const SET_A = "Crime";  // role: set_a
+const SET_B = "Romance";  // role: set_b
+const SET_C = "Science fiction";  // role: set_c
+const SIZE = "Books";  // role: size
 
 // Data: replace this block with your own records, one object per row.
 // Each row flags the sets it covers; its size counts every element in all
 // of those sets, so an overlap row includes the elements shared with more sets.
 const data = [
-  { [SET_A]: true, [SET_B]: false, [SET_C]: false, [SIZE]: 280 },
-  { [SET_A]: false, [SET_B]: true, [SET_C]: false, [SIZE]: 210 },
-  { [SET_A]: false, [SET_B]: false, [SET_C]: true, [SIZE]: 150 },
-  { [SET_A]: true, [SET_B]: true, [SET_C]: false, [SIZE]: 95 },
-  { [SET_A]: true, [SET_B]: false, [SET_C]: true, [SIZE]: 60 },
-  { [SET_A]: false, [SET_B]: true, [SET_C]: true, [SIZE]: 70 },
-  { [SET_A]: true, [SET_B]: true, [SET_C]: true, [SIZE]: 35 },
+  { [SET_A]: true, [SET_B]: false, [SET_C]: false, [SIZE]: 417 },
+  { [SET_A]: false, [SET_B]: true, [SET_C]: false, [SIZE]: 356 },
+  { [SET_A]: false, [SET_B]: false, [SET_C]: true, [SIZE]: 268 },
+  { [SET_A]: true, [SET_B]: true, [SET_C]: false, [SIZE]: 113 },
+  { [SET_A]: true, [SET_B]: false, [SET_C]: true, [SIZE]: 96 },
+  { [SET_A]: false, [SET_B]: true, [SET_C]: true, [SIZE]: 74 },
+  { [SET_A]: true, [SET_B]: true, [SET_C]: true, [SIZE]: 36 },
 ];
 
 // Plot: reads only data and the constants above
@@ -95,10 +90,19 @@ const exclusive = (mask) =>
 const totals = setCols.map((_, i) => sizeOf(1 << i));
 const readers = allMasks.reduce((sum, m) => sum + exclusive(m), 0);
 
-// Captions drop a trailing word that every set name shares ("… readers").
-const lastWords = setCols.map((c) => c.split(" ").pop());
-const shared = n > 1 && setCols.every((c) => c.includes(" ")) && lastWords.every((w) => w === lastWords[0]);
-const shortName = (c) => (shared ? c.slice(0, c.length - lastWords[0].length - 1) : c);
+const unit = SIZE.toLowerCase();
+const listNames = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
+// A region's words: its sets, on two lines for a pair ("Romance &" / "Science fiction").
+const captionLines = (mask) => {
+  const names = setCols.filter((_, i) => mask & (1 << i));
+  if (names.length === 1) return [`${names[0]} only`];
+  if (names.length === 2) return [`${names[0]} &`, names[1]];
+  return ["All three"];
+};
+const hoverText = (mask) => {
+  const names = setCols.filter((_, i) => mask & (1 << i));
+  return `${listNames(names)}${names.length < n ? " only" : ""}: ${exclusive(mask)} ${unit}`;
+};
 
 // Geometry in chart units: the x scale spans -1..1 and the y scale +-aspect, so
 // one unit is the same length on both axes and a scatter point's pixel radius
@@ -139,8 +143,57 @@ const unitsToPixels = (chart) =>
 let layoutAspect = 0.95;
 const circles = vennLayout(layoutAspect);
 
-// Text on the circles: set names outside, exclusive counts inside each region.
-// The circles themselves are the datasets below.
+// The circles in canvas pixels, read from the first n datasets.
+const circlePixels = (chart) =>
+  chart.data.datasets.slice(0, n).map((ds) => ({
+    x: chart.scales.x.getPixelForValue(ds.data[0].x),
+    y: chart.scales.y.getPixelForValue(ds.data[0].y),
+    r: ds.radius * unitsToPixels(chart),
+  }));
+const maskAt = (cs, x, y) => cs.reduce((m, c, i) => m | (Math.hypot(x - c.x, y - c.y) < c.r ? 1 << i : 0), 0);
+// Distance from a point to the nearest circle outline.
+const outlineGap = (cs, x, y) => Math.min(...cs.map((c) => Math.abs(Math.hypot(x - c.x, y - c.y) - c.r)));
+
+// Where each region's text stands (canvas pixels), set while drawing and read by the tooltip.
+const placed = new Map();
+
+// The spot of a region where its text block sits farthest from every outline;
+// every sample point of the block must lie in the region itself.
+const findSpot = (cs, mask, halfW, halfH) => {
+  const xs = cs.flatMap((c) => [c.x - c.r, c.x + c.r]);
+  const ys = cs.flatMap((c) => [c.y - c.r, c.y + c.r]);
+  const samples = [-1, -0.5, 0, 0.5, 1].flatMap((fx) => [-1, -0.5, 0, 0.5, 1].map((fy) => [fx * halfW, fy * halfH]));
+  let best = { x: 0, y: 0, gap: -Infinity };
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += 4) {
+    for (let y = Math.min(...ys); y <= Math.max(...ys); y += 4) {
+      let gap = Infinity;
+      for (const [dx, dy] of samples) {
+        if (maskAt(cs, x + dx, y + dy) !== mask) {
+          gap = -Infinity;
+          break;
+        }
+        gap = Math.min(gap, outlineGap(cs, x + dx, y + dy));
+      }
+      if (gap > best.gap) best = { x, y, gap };
+    }
+  }
+  return best;
+};
+
+// Hovering picks the region under the pointer, not the circle nearest to it.
+Chart.Interaction.modes.region = (chart, e) => {
+  const pos = Chart.helpers.getRelativePosition(e, chart);
+  const mask = maskAt(circlePixels(chart), pos.x, pos.y);
+  const datasetIndex = chart.data.datasets.findIndex((ds) => ds.mask === mask);
+  return datasetIndex < 0 ? [] : [{ element: chart.getDatasetMeta(datasetIndex).data[0], datasetIndex, index: 0 }];
+};
+Chart.Tooltip.positioners.region = function (items) {
+  return placed.get(this.chart.data.datasets[items[0].datasetIndex].mask) ?? false;
+};
+
+// Text on the circles: each region's count and words inside it, each set's name
+// and total in the free canvas corner beside its circle. The circles themselves
+// are the datasets below.
 const vennLabels = {
   id: "vennLabels",
   afterLayout(chart) {
@@ -149,71 +202,55 @@ const vennLabels = {
     const aspect = (a.bottom - a.top) / (a.right - a.left);
     if (Math.abs(aspect - layoutAspect) < 1e-3) return;
     layoutAspect = aspect;
-    vennLayout(aspect).forEach((c, i) => Object.assign(chart.data.datasets[i], { data: [{ x: c.x, y: c.y }], radius: c.r }));
+    const fitted = vennLayout(aspect);
+    chart.data.datasets.forEach((ds) => {
+      if (ds.circle != null) {
+        const c = fitted[ds.circle];
+        Object.assign(ds, { data: [{ x: c.x, y: c.y }], radius: c.r });
+      }
+    });
     chart.options.scales.y.min = -aspect;
     chart.options.scales.y.max = aspect;
     chart.update("none");
   },
   afterDatasetsDraw(chart) {
-    const { ctx, chartArea: area, scales } = chart;
-    const ppu = unitsToPixels(chart);
-    const centers = chart.data.datasets.map((ds) => ({
-      x: scales.x.getPixelForValue(ds.data[0].x),
-      y: scales.y.getPixelForValue(ds.data[0].y),
-      r: ds.radius * ppu,
-    }));
+    const { ctx, chartArea: area } = chart;
+    const cs = circlePixels(chart);
     const cxMid = (area.left + area.right) / 2;
     const cyMid = (area.top + area.bottom) / 2;
 
     ctx.save();
-    ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    ctx.fillStyle = t.ink;
 
-    // Set names, placed radially outward from the cluster center so they
-    // clear the neighboring circles regardless of the layout.
+    // Set name and total in the canvas corner beside the circle.
     setCols.forEach((name, i) => {
-      const c = centers[i];
-      const [dx, dy] = normalize(c.x - cxMid, c.y - cyMid);
-      ctx.fillStyle = t.ink;
-      ctx.font = "bold 24px -apple-system, sans-serif";
-      // Above or below the circle, so a wide name never leaves the canvas.
-      ctx.fillText(name, c.x, c.y + Math.sign(dy) * (c.r + 28));
+      const left = cs[i].x < cxMid || (cs[i].x === cxMid && i % 2 === 0);
+      const top = cs[i].y < cyMid;
+      ctx.textAlign = left ? "left" : "right";
+      const x = left ? area.left : area.right;
+      const y = top ? area.top + 34 : area.bottom - 34;
+      ctx.font = "bold 32px -apple-system, sans-serif";
+      ctx.fillText(name, x, y + (top ? 0 : -28));
+      ctx.font = "22px -apple-system, sans-serif";
+      ctx.fillText(`${totals[i]} ${unit}`, x, y + (top ? 30 : 0));
     });
 
-    // Region anchors: an exclusive region sits inside its circle, away from
-    // the cluster; a pairwise-only region sits between its two centers, pushed
-    // away from the third circle; the triple overlap sits at the centroid.
-    const anchor = (mask) => {
-      const members = centers.filter((_, i) => mask & (1 << i));
-      if (members.length === 1) {
-        const c = members[0];
-        const [dx, dy] = normalize(c.x - cxMid, c.y - cyMid);
-        return { x: c.x + dx * c.r * 0.45, y: c.y + dy * c.r * 0.45 };
-      }
-      if (members.length === n && n === 3) return { x: cxMid, y: cyMid };
-      const mid = {
-        x: (members[0].x + members[1].x) / 2,
-        y: (members[0].y + members[1].y) / 2,
-      };
-      if (n < 3) return mid;
-      const other = centers.find((_, i) => !(mask & (1 << i)));
-      const [dx, dy] = normalize(mid.x - other.x, mid.y - other.y);
-      return { x: mid.x + dx * 22, y: mid.y + dy * 22 };
-    };
-    const caption = (mask) => {
-      const names = setCols.filter((_, i) => mask & (1 << i)).map(shortName);
-      if (names.length === 1) return `${names[0]} only`;
-      return names.length === n && n === 3 ? "All three" : names.join(" & ");
-    };
-
+    // Region text: the count over its words, inside the region and clear of the outlines.
+    ctx.textAlign = "center";
     allMasks.forEach((mask) => {
-      const p = anchor(mask);
-      ctx.fillStyle = t.ink;
-      ctx.font = "bold 26px -apple-system, sans-serif";
-      ctx.fillText(String(exclusive(mask)), p.x, p.y - 12);
-      ctx.fillStyle = t.inkSoft;
-      ctx.font = "14px -apple-system, sans-serif";
-      ctx.fillText(caption(mask), p.x, p.y + 12);
+      const lines = captionLines(mask);
+      ctx.font = "16px -apple-system, sans-serif";
+      const textW = Math.max(...lines.map((l) => ctx.measureText(l).width));
+      ctx.font = "bold 30px -apple-system, sans-serif";
+      const halfW = Math.max(textW, ctx.measureText(String(exclusive(mask))).width) / 2;
+      const halfH = (34 + 20 * lines.length) / 2;
+      const spot = findSpot(cs, mask, halfW, halfH);
+      placed.set(mask, { x: spot.x, y: spot.y });
+      const top = spot.y - halfH;
+      ctx.fillText(String(exclusive(mask)), spot.x, top + 17);
+      ctx.font = "16px -apple-system, sans-serif";
+      lines.forEach((l, k) => ctx.fillText(l, spot.x, top + 44 + 20 * k));
     });
 
     ctx.restore();
@@ -223,28 +260,42 @@ const vennLabels = {
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
+// One point per set at its circle center, whose pixel radius is the circle's
+// radius: the datasets draw the circles themselves. The outlines come first, so
+// they are drawn in front of the fills.
+const circleSet = (i, style) => ({
+  label: setCols[i],
+  circle: i,
+  data: [{ x: circles[i].x, y: circles[i].y }],
+  radius: circles[i].r,
+  pointStyle: "circle",
+  pointRadius: (c) => c.dataset.radius * unitsToPixels(c.chart),
+  pointHoverRadius: (c) => c.dataset.radius * unitsToPixels(c.chart),
+  clip: false,
+  ...style,
+});
+
 new Chart(canvas, {
   type: "scatter",
   data: {
-    // One point per set at its circle center; the point's pixel radius is the
-    // circle's radius, so the datasets draw the circles themselves.
-    datasets: setCols.map((name, i) => ({
-      label: name,
-      data: [{ x: circles[i].x, y: circles[i].y }],
-      radius: circles[i].r,
-      pointStyle: "circle",
-      pointRadius: (c) => c.dataset.radius * unitsToPixels(c.chart),
-      pointHoverRadius: (c) => c.dataset.radius * unitsToPixels(c.chart),
-      backgroundColor: withAlpha(t.palette[i], 0.5),
-      borderColor: withAlpha(t.palette[i], 0.9),
-      borderWidth: 1.5,
-      clip: false,
-    })),
+    datasets: [
+      ...setCols.map((_, i) => circleSet(i, { backgroundColor: "transparent", borderColor: t.ink, borderWidth: 1.5 })),
+      ...setCols.map((_, i) => circleSet(i, { backgroundColor: withAlpha(t.palette[i], 0.5), borderWidth: 0 })),
+      // Invisible points that carry each region's hover text.
+      ...allMasks.map((mask) => ({
+        label: hoverText(mask),
+        mask,
+        data: [{ x: 0, y: 0 }],
+        pointRadius: 0,
+        pointHoverRadius: 0,
+      })),
+    ],
   },
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "region", intersect: false },
     layout: { autoPadding: false, padding: { top: 20, bottom: 30, left: 30, right: 30 } },
     plugins: {
       title: {
@@ -256,13 +307,23 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: `Reading habits: ${readers} adults read at least one genre`,
+        text: `Library ${unit} by genre, ${readers} altogether`,
         color: t.inkSoft,
         font: { size: 16 },
         padding: { bottom: 10 },
       },
       legend: { display: false },
-      tooltip: { enabled: false },
+      tooltip: {
+        position: "region",
+        displayColors: false,
+        backgroundColor: t.elevatedBg,
+        titleColor: t.ink,
+        bodyColor: t.ink,
+        borderColor: t.grid,
+        borderWidth: 1,
+        bodyFont: { size: 16 },
+        callbacks: { title: () => "", label: (item) => item.dataset.label },
+      },
     },
     scales: {
       x: { display: false, min: -1, max: 1 },
@@ -271,3 +332,4 @@ new Chart(canvas, {
   },
   plugins: [vennLabels],
 });
+
