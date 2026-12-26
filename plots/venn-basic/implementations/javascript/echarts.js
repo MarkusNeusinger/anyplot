@@ -8,20 +8,20 @@ const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
 // Columns: set these to your data's column names
-const SET_A = "Python"; // role: set_a
-const SET_B = "JavaScript"; // role: set_b
-const SET_C = "SQL"; // role: set_c
-const SIZE = "size"; // role: size
+const SET_A = "English"; // role: set_a
+const SET_B = "Spanish"; // role: set_b
+const SET_C = "French"; // role: set_c
+const SIZE = "Employees"; // role: size
 
-// Data: primary programming languages in a software-engineer skills survey.
-// Each row counts every engineer in the sets it flags, overlaps included.
+// Data: staff of an invented hotel by the languages they speak.
+// Each row counts every employee in the sets it flags, overlaps included.
 const data = [
-  { [SET_A]: true, [SET_B]: false, [SET_C]: false, [SIZE]: 120 },
-  { [SET_A]: false, [SET_B]: true, [SET_C]: false, [SIZE]: 100 },
-  { [SET_A]: false, [SET_B]: false, [SET_C]: true, [SIZE]: 90 },
-  { [SET_A]: true, [SET_B]: true, [SET_C]: false, [SIZE]: 45 },
-  { [SET_A]: true, [SET_B]: false, [SET_C]: true, [SIZE]: 35 },
-  { [SET_A]: false, [SET_B]: true, [SET_C]: true, [SIZE]: 30 },
+  { [SET_A]: true, [SET_B]: false, [SET_C]: false, [SIZE]: 94 },
+  { [SET_A]: false, [SET_B]: true, [SET_C]: false, [SIZE]: 58 },
+  { [SET_A]: false, [SET_B]: false, [SET_C]: true, [SIZE]: 49 },
+  { [SET_A]: true, [SET_B]: true, [SET_C]: false, [SIZE]: 34 },
+  { [SET_A]: true, [SET_B]: false, [SET_C]: true, [SIZE]: 27 },
+  { [SET_A]: false, [SET_B]: true, [SET_C]: true, [SIZE]: 19 },
   { [SET_A]: true, [SET_B]: true, [SET_C]: true, [SIZE]: 15 },
 ];
 
@@ -95,13 +95,13 @@ const minX = Math.min(...unitCenters.map((c, i) => c.x - unitRadii[i]));
 const maxX = Math.max(...unitCenters.map((c, i) => c.x + unitRadii[i]));
 const minY = Math.min(...unitCenters.map((c, i) => c.y - unitRadii[i]));
 const maxY = Math.max(...unitCenters.map((c, i) => c.y + unitRadii[i]));
-const scale = Math.min((width * 0.74) / (maxX - minX), (height * 0.7) / (maxY - minY));
+const scale = Math.min((width * 0.9) / (maxX - minX), (height * 0.88) / (maxY - minY));
 const originX = width / 2 - ((minX + maxX) / 2) * scale;
-const originY = height * 0.54 - ((minY + maxY) / 2) * scale;
+const originY = height * 0.55 - ((minY + maxY) / 2) * scale;
 const centers = unitCenters.map((c) => ({ x: originX + c.x * scale, y: originY + c.y * scale }));
 const radii = unitRadii.map((u) => u * scale);
 
-const OVERLAP_ALPHA = 0.55;
+const FILL_ALPHA = 0.4;
 const hexToRgba = (hex, alpha) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
@@ -110,15 +110,22 @@ const hexToRgba = (hex, alpha) => {
 const TITLE = "venn-basic · javascript · echarts · anyplot.ai";
 const titleFontSize = TITLE.length > 67 ? Math.round(22 * (67 / TITLE.length)) : 22;
 
-// Set labels sit outside their circle, pointing away from the diagram's middle
+// Set labels (name over total) stand in the free corner of the diagram's box beside each circle
 const meanX = centers.reduce((s, c) => s + c.x, 0) / centers.length;
 const meanY = centers.reduce((s, c) => s + c.y, 0) / centers.length;
+const boxLeft = originX + minX * scale;
+const boxRight = originX + maxX * scale;
+const boxTop = originY + minY * scale;
+const boxBottom = originY + maxY * scale;
 const labelSpot = (i) => {
-  const dx = centers[i].x - meanX;
-  const dy = centers[i].y - meanY;
-  const len = Math.hypot(dx, dy) || 1;
-  const reach = radii[i] + 60;
-  return { x: centers[i].x + (dx / len) * reach, y: centers[i].y + (dy / len) * reach };
+  const right = centers[i].x >= meanX;
+  const bottom = centers[i].y > meanY + 1;
+  return {
+    x: right ? boxRight : boxLeft,
+    y: bottom ? boxBottom : boxTop,
+    align: right ? "right" : "left",
+    valign: bottom ? "bottom" : "top",
+  };
 };
 
 // Region label spot: the grid point of the region farthest from every circle edge
@@ -144,15 +151,27 @@ const circleData = sets.map((set, i) => ({
   color: set.color,
 }));
 
-const countData = data.map((d) => {
+const joinNames = (names) =>
+  names.length < 2 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+// One entry per region: where its count stands, and the sentence its tooltip shows
+const regionData = data.map((d) => {
   const group = flagged(d);
   const spot = regionSpot(group);
-  return { value: [spot.x, spot.y, exclusive(group)] };
+  const count = exclusive(group);
+  const only = group.length < setNames.length ? " only" : "";
+  return {
+    group,
+    value: [spot.x, spot.y, count],
+    name: `${joinNames(group)}${only}: ${count} ${SIZE.toLowerCase()}`,
+  };
 });
+
+const grandTotal = regionData.reduce((s, r) => s + r.value[2], 0);
 
 const nameData = sets.map((set, i) => {
   const spot = labelSpot(i);
-  return { value: [spot.x, spot.y, `${set.name}\n${set.total}`] };
+  return { value: [spot.x, spot.y, `${set.name}\n${set.total}`], align: spot.align, valign: spot.valign };
 });
 
 const textItem = (fontSize) => (params, api) => ({
@@ -172,6 +191,30 @@ const textItem = (fontSize) => (params, api) => ({
   z2: 5,
 });
 
+const labelItem = (params, api) => {
+  const spec = nameData[params.dataIndex];
+  return {
+    type: "text",
+    x: api.value(0),
+    y: api.value(1),
+    style: {
+      text: api.value(2),
+      fill: t.ink,
+      font: "bold 28px sans-serif",
+      textAlign: spec.align,
+      textVerticalAlign: spec.valign,
+      lineHeight: 34,
+    },
+    z2: 5,
+  };
+};
+
+const circleItem = (styleOf) => (params, api) => ({
+  type: "circle",
+  shape: { cx: api.value(0), cy: api.value(1), r: api.value(2) },
+  style: styleOf(circleData[params.dataIndex]),
+});
+
 const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
@@ -179,27 +222,53 @@ chart.setOption({
   backgroundColor: "transparent",
   title: {
     text: TITLE,
+    subtext: `Hotel staff by the languages they speak, ${grandTotal} altogether`,
     left: "center",
-    top: height * 0.04,
+    top: height * 0.03,
+    itemGap: 10,
     textStyle: { color: t.ink, fontSize: titleFontSize },
+    subtextStyle: { color: t.inkSoft, fontSize: 20 },
+  },
+  tooltip: {
+    trigger: "item",
+    triggerOn: "none",
+    formatter: (p) => p.name,
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 18 },
   },
   series: [
     {
       type: "custom",
-      name: "sets",
+      name: "fills",
+      silent: true,
       coordinateSystem: "none",
       data: circleData,
-      renderItem: (params, api) => ({
-        type: "circle",
-        shape: { cx: api.value(0), cy: api.value(1), r: api.value(2) },
-        style: {
-          fill: hexToRgba(circleData[params.dataIndex].color, OVERLAP_ALPHA),
-          stroke: t.pageBg,
-          lineWidth: 4,
-        },
-      }),
+      renderItem: circleItem((c) => ({ fill: hexToRgba(c.color, FILL_ALPHA) })),
     },
-    { type: "custom", name: "set labels", coordinateSystem: "none", data: nameData, renderItem: textItem(28) },
-    { type: "custom", name: "region counts", coordinateSystem: "none", data: countData, renderItem: textItem(26) },
+    {
+      type: "custom",
+      name: "outlines",
+      silent: true,
+      coordinateSystem: "none",
+      data: circleData,
+      renderItem: circleItem(() => ({ fill: "none", stroke: t.ink, lineWidth: 2 })),
+    },
+    { type: "custom", name: "set labels", silent: true, coordinateSystem: "none", data: nameData, renderItem: labelItem },
+    { type: "custom", name: "region counts", silent: true, coordinateSystem: "none", data: regionData, renderItem: textItem(26) },
   ],
 });
+
+// Hover reads the pointer position, not the shape under it, so every region answers from any side
+const zr = chart.getZr();
+zr.on("mousemove", (e) => {
+  const inside = centers
+    .map((c, i) => (Math.hypot(e.offsetX - c.x, e.offsetY - c.y) <= radii[i] ? setNames[i] : null))
+    .filter(Boolean);
+  const k = regionData.findIndex(
+    (r) => r.group.length === inside.length && r.group.every((n) => inside.includes(n)),
+  );
+  if (k < 0) chart.dispatchAction({ type: "hideTip" });
+  else chart.dispatchAction({ type: "showTip", seriesIndex: 3, dataIndex: k, position: [e.offsetX + 16, e.offsetY + 16] });
+});
+zr.on("globalout", () => chart.dispatchAction({ type: "hideTip" }));
