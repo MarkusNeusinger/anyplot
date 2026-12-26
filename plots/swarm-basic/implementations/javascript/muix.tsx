@@ -81,7 +81,14 @@ const swarm = categories.flatMap((category, ci) => {
       const off = candidates.find((c) => blocked.every(([lo, hi]) => c <= lo + 1e-6 || c >= hi - 1e-6)) ?? 0;
       placed.push({ v, off });
     });
-  return placed.map((p, j) => ({ id: `${ci}-${j}`, x: ci + p.off / pxPerSlot, y: p.v }));
+  return {
+    id: category,
+    label: category,
+    color: t.palette[ci % t.palette.length],
+    markerSize: MARKER_R,
+    valueFormatter: (point: { y: number } | null) => (point ? point.y.toFixed(1) : ""),
+    data: placed.map((p, j) => ({ id: `${ci}-${j}`, x: ci + p.off / pxPerSlot, y: p.v })),
+  };
 });
 
 // Median score per category, drawn as a short bar across its swarm
@@ -132,7 +139,7 @@ export default function Chart() {
         hideLegend
         grid={{ horizontal: true }}
         margin={MARGIN}
-        series={[{ id: "scores", label: SCORE, data: swarm, color: t.palette[0], markerSize: MARKER_R }]}
+        series={swarm}
         xAxis={[
           {
             min: -SLOT_PAD,
