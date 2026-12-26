@@ -24,41 +24,35 @@ P_CUTOFF   <- 0.05           # significance threshold on the raw p-value
 N_LABELLED <- 3              # top hits named per direction
 
 # Columns: set these to your table's column names
-LOG2FC  <- "Log2 Fold Change"   # role: log2_fold_change
-NEGLOGP <- "-Log10 (p-value)"   # role: neg_log10_pvalue
-GENE    <- "Gene"               # role: label
+LOG2FC  <- "Log2 Fold Change (foragers vs. nurses)"   # role: log2_fold_change
+NEGLOGP <- "-Log10 (p-value)"                          # role: neg_log10_pvalue
+GENE    <- "Gene"                                      # role: label
 
 # Data: replace this block with your own table, for example df <- read.csv("de_results.csv", check.names = FALSE)
+# An invented honeybee experiment: forager vs. nurse brains, 9,000 genes
 set.seed(42)
-n_genes <- 2400
-fold_change <- c(
-  rnorm(n_genes * 0.88, mean = 0, sd = 0.6),
-  rnorm(n_genes * 0.06, mean = 2.4, sd = 0.9),
-  rnorm(n_genes * 0.06, mean = -2.4, sd = 0.9)
+n_genes <- 9000
+is_regulated <- runif(n_genes) < 0.085
+effect <- ifelse(
+  is_regulated,
+  ifelse(runif(n_genes) < 0.6, 1, -1) * (0.5 + rgamma(n_genes, shape = 2.5, rate = 4.0)),
+  0
 )
+fold_change <- rnorm(n_genes, mean = 0, sd = 0.4) + effect
+std_error <- exp(rnorm(n_genes, mean = log(0.72), sd = 0.4))
+# Two-sided raw p-value from the z statistic, kept on the log scale for tiny values
 neg_log_p <- pmax(
   0,
-  0.55 * abs(fold_change) + rgamma(length(fold_change), shape = 1.6, rate = 1.4)
+  -(pnorm(-abs(fold_change / std_error), log.p = TRUE) + log(2)) / log(10)
 )
-# Gene symbols in the style of HGNC: 60 family prefixes x 40 members, all distinct
-prefixes <- c(
-  "CDK", "MAPK", "IL", "TNF", "STAT", "SOX", "FOXO", "HOX", "KRT", "COL",
-  "MMP", "CXCL", "CCL", "IFIT", "ISG", "SLC", "ABC", "CYP", "GST", "HSP",
-  "BCL", "CASP", "TP", "MYC", "JUN", "FOS", "EGR", "NFK", "RAB", "RHO",
-  "PIK", "AKT", "SMAD", "WNT", "FGF", "VEGF", "TGF", "BMP", "NOTCH", "HES",
-  "LAMB", "ITG", "CDH", "MUC", "APO", "LDL", "PPAR", "SREBF", "FASN", "ACAC",
-  "GATA", "PAX", "KLF", "ZNF", "DUSP", "SERP", "TIMP", "LGALS", "CD", "HLA"
-)
-symbols <- with(expand.grid(prefix = prefixes, member = 1:40, stringsAsFactors = FALSE),
-                paste0(prefix, member))
 df <- tibble::tibble(
-  !!GENE    := sample(symbols, length(fold_change)),
+  !!GENE    := sprintf("HB_%04d", sample(n_genes)),
   !!LOG2FC  := fold_change,
   !!NEGLOGP := neg_log_p
 )
 
 # Plot: reads only df and the constants above
-title_text <- "volcano-basic · r · ggplot2 · anyplot.ai"
+title_text <- "Genes in the Honeybee Brain · volcano-basic · r · ggplot2 · anyplot.ai"
 sig_cutoff <- -log10(P_CUTOFF)
 
 df <- df %>%
@@ -71,37 +65,38 @@ df <- df %>%
     status = factor(status, levels = c("Not significant", "Up-regulated", "Down-regulated"))
   )
 
-# ggrepel is not installed in the CI R environment (see .github/actions/setup-r),
-# so the top-hit gene labels use a manual rank-based x/y nudge fan-out instead of
-# geom_text_repel() collision avoidance. Only the labels move, never the points.
+# Names of the strongest hits per direction, set beside their own point
+# (up: to the right, down: to the left); only the labels are offset, never the points.
 top_labels <- df %>%
   filter(status != "Not significant") %>%
   group_by(status) %>%
   slice_max(order_by = .data[[NEGLOGP]], n = N_LABELLED) %>%
   arrange(status, desc(.data[[NEGLOGP]])) %>%
   mutate(
-    rank_in_group = row_number(),
-    label_x = .data[[LOG2FC]] + if_else(.data[[LOG2FC]] > 0, 0.35, -0.35),
-    label_y = .data[[NEGLOGP]] + 0.7 * rank_in_group
+    # a hit whose next lower neighbour is within half a unit gets its name on the inner side
+    crowded = !is.na(lead(.data[[NEGLOGP]])) & (.data[[NEGLOGP]] - lead(.data[[NEGLOGP]])) < 0.5
   ) %>%
-  ungroup()
+  ungroup() %>%
+  mutate(
+    side    = if_else(.data[[LOG2FC]] > 0, 1, -1) * if_else(crowded, -1, 1),
+    label_x = .data[[LOG2FC]] + side * 0.12
+  )
 
 p <- ggplot(df, aes(x = .data[[LOG2FC]], y = .data[[NEGLOGP]], color = status)) +
+  geom_point(data = filter(df, status == "Not significant"),
+             size = 1.0, alpha = 0.22, stroke = 0) +
+  geom_point(data = filter(df, status != "Not significant"),
+             size = 2.2, alpha = 0.8, stroke = 0) +
   geom_vline(xintercept = c(-FC_CUTOFF, FC_CUTOFF), color = INK_SOFT,
              linewidth = 0.4, linetype = "dashed") +
   geom_hline(yintercept = sig_cutoff, color = INK_SOFT,
              linewidth = 0.4, linetype = "dashed") +
-  geom_point(data = filter(df, status == "Not significant"),
-             size = 1.0, alpha = 0.22) +
-  geom_point(data = filter(df, status != "Not significant"),
-             size = 2.2, alpha = 0.8) +
   geom_text(
     data = top_labels,
-    aes(label = .data[[GENE]], x = label_x, y = label_y),
-    hjust = 0.5,
-    vjust = 0,
-    size = 2.6,
-    fontface = "italic",
+    aes(label = .data[[GENE]], x = label_x, y = .data[[NEGLOGP]], hjust = if_else(side > 0, 0, 1)),
+    color = INK,
+    vjust = 0.5,
+    size = 2.8,
     show.legend = FALSE
   ) +
   annotate("text", x = Inf, y = sig_cutoff, label = paste0("p = ", P_CUTOFF),
@@ -110,6 +105,7 @@ p <- ggplot(df, aes(x = .data[[LOG2FC]], y = .data[[NEGLOGP]], color = status)) 
            hjust = 1.08, vjust = -0.8, size = 2.6, color = INK_SOFT) +
   annotate("text", x = FC_CUTOFF, y = -Inf, label = "2-fold up",
            hjust = -0.08, vjust = -0.8, size = 2.6, color = INK_SOFT) +
+  scale_x_continuous(expand = expansion(add = 0.9)) +
   scale_color_manual(
     values = c(
       "Not significant" = IMPRINT_NS,
