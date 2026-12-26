@@ -1,7 +1,7 @@
 """ anyplot.ai
 volcano-basic: Volcano Plot for Statistical Significance
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Quality: 79/100 | Updated: 2026-11-21
 """
 
 import os
