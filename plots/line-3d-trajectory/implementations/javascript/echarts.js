@@ -172,8 +172,45 @@ function beyond(base, tip, px) {
   return [b[0] + ((b[0] - a[0]) / len) * px, b[1] + ((b[1] - a[1]) / len) * px];
 }
 
-// Floor, the two walls behind the line, their grid, and the three axes
-function sceneChildren() {
+fitView();
+
+const container = document.getElementById("container");
+const chart = echarts.init(container);
+const option = {
+  animation: false,
+  backgroundColor: "transparent",
+  title: {
+    text: "Borehole Course · line-3d-trajectory · javascript · echarts · anyplot.ai",
+    left: "center",
+    top: 24,
+    textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
+  },
+  tooltip: {
+    trigger: "item",
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 15 },
+    formatter: ({ value }) =>
+      `<b>${SPEED}: ${Math.round(value[1])}</b><br>${EAST}: ${Math.round(value[2])}<br>${NORTH}: ${Math.round(value[3])}<br>${DEPTH}: ${Math.round(value[4])}`,
+  },
+  visualMap: {
+    show: false,
+    type: "continuous",
+    seriesIndex: 1,
+    dimension: 1,
+    min: SPEED_MIN,
+    max: SPEED_MAX,
+    inRange: { color: speedRamp },
+  },
+  series: [
+    {
+      id: "scene",
+      type: "custom",
+      coordinateSystem: "none",
+      silent: true,
+      data: [[0]],
+      // Floor, the two walls behind the line, their grid, and the three axes
+      renderItem: () => {
   const kids = [];
   const wallStyle = { fill: t.elevatedBg, opacity: 0.55, stroke: t.grid, lineWidth: 1.5 };
   const floorStyle = { fill: t.elevatedBg, opacity: 0.8, stroke: t.grid, lineWidth: 1.5 };
@@ -266,11 +303,32 @@ function sceneChildren() {
     kids.push(polyline([[x, keyY + 16], [x, keyY + 24]], lineStyle(t.inkSoft, 2)));
     kids.push(text3(String(v), x, keyY + 38));
   });
-  return kids;
-}
-
-// "Start" and "End" markers, with their names placed to the side of the line
-function markerChildren() {
+  return { type: "group", children: kids };
+      },
+    },
+    {
+      id: "path",
+      type: "custom",
+      coordinateSystem: "none",
+      name: "Borehole",
+      data: segmentItems(),
+      renderItem: (params, api) => {
+        const i = api.value(0);
+        return {
+          type: "polyline",
+          shape: { points: smoothSegment(i) },
+          style: { ...lineStyle(api.visual("color"), 6), opacity: 1 },
+        };
+      },
+    },
+    {
+      id: "marks",
+      type: "custom",
+      coordinateSystem: "none",
+      silent: true,
+      data: [[0]],
+      // "Start" and "End" markers, with their names placed to the side of the line
+      renderItem: () => {
   const kids = [];
   const pixels = points.map((p) => toPixel(...p));
   [
@@ -294,70 +352,8 @@ function markerChildren() {
     }).sort((a, b) => b.clear - a.clear);
     kids.push(text3(name, spots[0].lx, spots[0].ly, { fill: t.ink, fontSize: 18, fontWeight: "bold" }));
   });
-  return kids;
-}
-
-fitView();
-
-const container = document.getElementById("container");
-const chart = echarts.init(container);
-const option = {
-  animation: false,
-  backgroundColor: "transparent",
-  title: {
-    text: "Borehole Course · line-3d-trajectory · javascript · echarts · anyplot.ai",
-    left: "center",
-    top: 24,
-    textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
-  },
-  tooltip: {
-    trigger: "item",
-    backgroundColor: t.elevatedBg,
-    borderColor: t.grid,
-    textStyle: { color: t.ink, fontSize: 15 },
-    formatter: ({ value }) =>
-      `<b>${SPEED}: ${Math.round(value[1])}</b><br>${EAST}: ${Math.round(value[2])}<br>${NORTH}: ${Math.round(value[3])}<br>${DEPTH}: ${Math.round(value[4])}`,
-  },
-  visualMap: {
-    show: false,
-    type: "continuous",
-    seriesIndex: 1,
-    dimension: 1,
-    min: SPEED_MIN,
-    max: SPEED_MAX,
-    inRange: { color: speedRamp },
-  },
-  series: [
-    {
-      id: "scene",
-      type: "custom",
-      coordinateSystem: "none",
-      silent: true,
-      data: [[0]],
-      renderItem: () => ({ type: "group", children: sceneChildren() }),
-    },
-    {
-      id: "path",
-      type: "custom",
-      coordinateSystem: "none",
-      name: "Borehole",
-      data: segmentItems(),
-      renderItem: (params, api) => {
-        const i = api.value(0);
-        return {
-          type: "polyline",
-          shape: { points: smoothSegment(i) },
-          style: { ...lineStyle(api.visual("color"), 6), opacity: 1 },
-        };
+  return { type: "group", children: kids };
       },
-    },
-    {
-      id: "marks",
-      type: "custom",
-      coordinateSystem: "none",
-      silent: true,
-      data: [[0]],
-      renderItem: () => ({ type: "group", children: markerChildren() }),
     },
   ],
 };
