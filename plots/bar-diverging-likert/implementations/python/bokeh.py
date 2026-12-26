@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-diverging-likert: Likert Scale Diverging Bar Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-28
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 89/100 | Updated: 2026-12-26
 """
 
 import os
@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, LabelSet, Legend, LegendItem, Span
+from bokeh.models import ColumnDataSource, FixedTicker, HoverTool, LabelSet, Legend, LegendItem, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -44,14 +44,11 @@ def ramp_color(stops, t):
     )
 
 
-def label_ink(fill):
-    """Light or dark ink, whichever reads better on the fill (relative luminance)."""
-    r, g, b = (int(fill[i : i + 2], 16) / 255 for i in (1, 3, 5))
-    return "#1A1A17" if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 else "#F0EFE8"
-
-
 LEVEL_COLORS = [ramp_color(LIKERT_RAMP, k / 4) for k in range(5)]
-LEVEL_INK = [label_ink(c) for c in LEVEL_COLORS]
+# In-segment label ink per level, chosen for contrast with the fill as drawn on the page:
+# light on the red steps and the neutral grey, dark on Strongly Agree, and on Agree only in the light theme
+LIGHT_INK, DARK_INK = "#F0EFE8", "#1A1A17"
+LEVEL_INK = [LIGHT_INK, LIGHT_INK, LIGHT_INK, DARK_INK if THEME == "light" else LIGHT_INK, DARK_INK]
 MIN_LABEL_PCT = 10  # segments narrower than this share stay unlabeled
 
 # Columns: set these to your table's column names
@@ -233,6 +230,10 @@ p.title.text_font_style = "bold"
 p.xaxis.axis_label = "← Disagree          Percentage of responses          Agree →"
 p.xaxis.axis_label_text_font_size = "38pt"
 p.xaxis.axis_label_text_color = INK
+tick_step = 20
+ticks = list(range(int(np.floor(lefts.min() / tick_step)) * tick_step, int(rights.max()) + tick_step, tick_step))
+p.xaxis.ticker = FixedTicker(ticks=ticks)
+p.xaxis.major_label_overrides = {t: str(abs(t)) for t in ticks}
 p.xaxis.major_label_text_font_size = "32pt"
 p.xaxis.major_label_text_color = INK_SOFT
 p.yaxis.major_label_text_font_size = "34pt"
