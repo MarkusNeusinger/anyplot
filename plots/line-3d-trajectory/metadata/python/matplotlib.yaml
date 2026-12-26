@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: line-3d-trajectory
 created: '2026-05-16T08:48:14Z'
-updated: '2026-12-26T08:39:31Z'
+updated: '2026-12-26T08:46:50Z'
 generated_by: claude-sonnet
-workflow_run: 51922018758
+workflow_run: 51923140156
 issue: 3182
 language_version: 3.14.11
 library_version: 3.11.2
@@ -12,50 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Line3DCollection colors the path by time with the theme's SEQ_MARKS stops, opaque,
-    with a color bar named 'Time (min)'
+  - Line3DCollection colors the path by time with the theme's Imprint marks stops,
+    opaque, and is itself the mappable of the 'Time (min)' color bar
   - set_box_aspect from the real spans keeps East, North and Depth on one scale, and
     the inverted z axis counts depth downward from the surface
-  - Panes in the page color with RULE edges place the path in a box that reads in
-    depth in both themes
+  - Panes in the page color with RULE edges and a grid pre-blended to about 12 % ink
+    place the path in a box that reads in depth in both themes, the grid clearly fainter
+    than the line
+  - Round caps and joins make the 1,440 segments read as one smooth stroke
   - Small named Start and End marks show the direction of the dive, labels clear of
     the line
-  - Data block with column constants feeds df; labels and the color bar title come
-    from the constants
   weaknesses:
-  - 'SC-02, DE-02 (both): the 3D grid draws at full ink contrast (near-black on light,
-    near-white on dark), as strong in tone as the path and stronger than the pane
-    edges, so it is not fainter than the line (C3) → grid at about 12-15 % opacity,
-    clearly below the path. Likely cause: the alpha set through axis._axinfo[''grid'']
-    (line 86) does not reach the drawn gridlines; set it through the public ax.grid(alpha=0.15,
-    color=INK) or a pre-blended grid color.'
-  - 'VQ-03 (both): the butt-capped segments of the Line3DCollection leave a visible
-    hatched striation along the whole path → a smooth continuous stroke (−striation).
-    Likely cause: Line3DCollection default capstyle; set capstyle=''round'' (and joinstyle=''round'').'
-  - 'CQ-04 (code): line 50 keeps a lambda under a lint suppression and line 119 builds
-    a second ScalarMappable for the color bar while the Line3DCollection is already
-    the mappable → a plain def for smooth and fig.colorbar(line, cax=cbar_ax). Likely
-    cause: lambda assignment and a separate mappable.'
-  - 'LM-01 (code): grid styling reaches into the private axis._axinfo dict (line 86)
-    → the public ax.grid / rcParams route. Likely cause: private-attribute styling.'
+  - 'Suggestion: a slightly lower elevation would lay the stacked spiral loops further
+    apart from one another.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the 3D panes are in the same page color with light RULE edges
-      Chrome: title 'Sea Turtle Dive · line-3d-trajectory · python · matplotlib · anyplot.ai' dark, about 64 % of the width, clear of the top edge; axis titles East (m), North (m), Depth (m) and the color bar title Time (min) dark; ticks in INK_SOFT, five round values per axis; depth runs 0 at the top to about 95 at the bottom. The grid draws as near-black thin lines, not faint
-      Data: one opaque path colored by time with the light marks ramp (#009E73 green at the start through deep blue to dark violet at the end): a descent spiral of 2.5 loops at the right, a long level swim to the left, a rising bend up to the surface; black Start and End dots with labels above them; segment caps leave a slight hatched texture
+      Background: warm off-white #FAF8F1 page; 3D panes in the same page color with light RULE edges
+      Chrome: title 'Sea Turtle Dive · line-3d-trajectory · python · matplotlib · anyplot.ai' in dark ink, about 64 % of the width; axis titles East (m), North (m), Depth (m) and color bar title Time (min) dark; ticks in INK_SOFT; depth 0 at the top to 80+ at the bottom; the grid is faint light grey, clearly below the path
+      Data: one opaque, smooth path colored by time (#009E73 green at the start through deep blue to dark violet): descent spiral of 2.5 loops at the right, a long level swim to the left with a loop, a rising bend to the surface; black Start and End dots with labels above them
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page and panes; pane edges in #4A4A44
-      Chrome: title, axis titles and color bar title in light ink, ticks #B8B7B0; no dark-on-dark text. The grid draws as near-white thin lines at full contrast
-      Data: same path with the dark marks ramp (olive, brand green #009E73, pale blue) as the theme's own stops; Start/End dots in light ink; all marks readable
+      Background: warm near-black #1A1A17 page and panes; pane edges #4A4A44
+      Chrome: title, axis titles and color bar title in light ink, ticks #B8B7B0; grid faint dark grey; no dark-on-dark text
+      Data: same path with the dark marks ramp (olive, brand green #009E73, pale blue), the theme's own continuous stops; Start/End dots in light ink; smooth stroke
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,36 +51,35 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt (scaled for the prefix), axis and color bar titles 10
-          pt, ticks 8 pt; all readable in both themes
+          pt, ticks 8 pt, Start/End 9 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Start/End labels, tick labels and axis titles all clear of each other
-          and of the path
+        comment: Start/End labels, tick labels, axis titles and color bar all clear
+          of each other and of the path
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Path at 2.2 pt reads clearly in both themes, but the butt-capped
-          segments of the Line3DCollection show as a hatched striation along the line
-          (defect line)
+        passed: true
+        comment: Path at 2.2 pt with round caps and joins reads as one smooth stroke
+          in both themes; Start/End dots outlined in the page color
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Marks ramp changes in lightness and hue; every color keeps 3:1 on
-          its page; no red-green signal
+        comment: Marks ramp changes in lightness and hue; no red-green signal; the
+          path holds contrast on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Box spans most of the canvas width with the color bar beside it;
-          nothing cut off; title clear of the top edge
+        comment: Box spans most of the canvas width with the slim color bar in the
+          free right band; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,8 +91,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'SEQ_MARKS stops per theme exactly as the style guide lists; page
-          backgrounds and panes #FAF8F1 / #1A1A17'
+        comment: 'Imprint sequential marks stops per theme; backgrounds and panes
+          #FAF8F1 / #1A1A17; both renders theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -116,24 +102,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Depth axis counted downward from the surface (the oceanographic convention),
-          descriptive title prefix, a slim color bar placed in the free right band
+        comment: Depth counted downward from the surface (oceanographic convention),
+          a descriptive title prefix, a slim color bar set apart on the right
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Panes in the page color with RULE edges and a box aspect from the
-          real spans; the grid, however, is not faint (defect line)
+        comment: Panes in the page color with RULE edges, a pre-blended GRID token
+          so the grid sits clearly below the path, box aspect from the real spans
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'The dive reads as a story: descent spiral, level swim, ascending
-          bend, with the time ramp leading from start to end'
+        comment: The dive reads as a sequence (descent spiral, level swim, rising
+          bend) with the time ramp leading from Start to End
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,12 +130,13 @@ review:
         comment: 3D line plot of one path
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C4, C5 met; Notes on order, shared scale, gradient, opaque
-          line and named start/end marks met; C3 missed in part: the grid draws at
-          full ink contrast, not fainter than the line (defect line)'
+        passed: true
+        comment: 'C1-C5 met: continuous smooth line, oblique non-mirrored view, box
+          with a grid fainter than the line, named axes with units, time gradient
+          with a named color bar; Notes on shared scale, opaque gradient line and
+          Start/End marks met'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -173,8 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Path uses all three dimensions, returns over itself in the spiral
-          and turns back in the ascent
+        comment: Path uses all three dimensions, loops over itself in the spiral and
+          turns back in the ascent
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,12 +173,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked from the code: 1,441 points at 0.7 m/s step; 2.5 circles
-          of 24 m radius at 13.4 deg pitch give 553.7 s and about 89.8 m depth, so
-          the level near 90 m falls out of the computation; axes read East about 50-320,
-          North 90-210 ticks, Depth 0-95, Time 0-24 min'
+        comment: 'Checked from the code: 1,441 points at 0.7 m/s; 2.5 circles of 24
+          m at 13.4 deg pitch give about 90 m depth, which the Depth axis (0 to about
+          90) shows; Time axis 0-24 min matches 1440 s'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -199,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, tokens, constants, Data, Plot, Save top to bottom; the smooth
-          helper is a short math helper
+        comment: Imports, tokens, constants, Data, Plot, Save top to bottom; smooth
+          is a short math helper in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,20 +201,19 @@ review:
         comment: Every import used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: A lambda kept with a lint suppression (line 50) and a second ScalarMappable
-          built for the color bar (line 119) where the Line3DCollection is already
-          the mappable (defect line)
+        passed: true
+        comment: Color bar built from the Line3DCollection itself; grid styled through
+          rcParams and ax.grid; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at dpi 400, default bbox
+        comment: plot-{THEME}.png at dpi 400, default bbox, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -236,20 +221,20 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Line3DCollection with cmap/norm/set_array, view_init, set_box_aspect
-          from the spans, set_pane_color, inverted zlim; the grid styling goes through
-          the private _axinfo dict
+        comment: Line3DCollection with cmap/norm/set_array passed straight to fig.colorbar,
+          grid through public rcParams/ax.grid, view_init, set_box_aspect from the
+          spans, inverted zlim
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: Per-segment gradient via Line3DCollection, set_box_aspect with zoom,
-          computed_zorder=False to keep the marks on top
+        comment: Per-segment gradient via Line3DCollection with round caps, set_box_aspect
+          zoom, computed_zorder=False to keep the marks on top
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
-  rendered_at: '2026-12-26T08:34:31Z'
+  rendered_at: '2026-12-26T08:43:26Z'
 impl_tags:
   dependencies: []
   techniques:
