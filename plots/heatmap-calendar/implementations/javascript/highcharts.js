@@ -45,12 +45,25 @@ data.forEach((d) => {
   const jan1 = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
   const week = Math.floor((Math.round((date - jan1) / 86400000) + (jan1.getUTCDay() + 6) % 7) / 7);
   const row = ((date.getUTCDay() + 6) % 7) + block * BLOCK_GAP;
-  if (d[VISITS] == null) missingCells.push({ x: week, y: row });
+  if (d[VISITS] == null) missingCells.push({ x: week, y: row, date: d[DAY] });
   else cells.push({ x: week, y: row, value: d[VISITS], date: d[DAY] });
   if (date.getUTCDate() === 1) monthMarks.push({ x: week, block, label: MONTHS[date.getUTCMonth()] });
 });
+// The month the data begin in is named too when the first day is not a 1st and there is room
+if (new Date(data[0][DAY]).getUTCDate() !== 1) {
+  const d0 = new Date(data[0][DAY]);
+  const jan1 = new Date(Date.UTC(d0.getUTCFullYear(), 0, 1));
+  const w0 = Math.floor((Math.round((d0 - jan1) / 86400000) + ((jan1.getUTCDay() + 6) % 7)) / 7);
+  const next = monthMarks.find((m) => m.block === 0);
+  if (!next || next.x - w0 >= 3) monthMarks.unshift({ x: w0, block: 0, label: MONTHS[d0.getUTCMonth()] });
+}
 const weekCount = Math.max(...cells.map((c) => c.x), ...missingCells.map((c) => c.x)) + 1;
 const peak = cells.reduce((best, c) => (c.value > best.value ? c : best), cells[0]);
+const busiest = cells.filter((c) => c.value === peak.value);
+const fmtDate = (iso) =>
+  new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const fmtLong = (iso) =>
+  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 // Fill of one cell: linear interpolation along the Imprint field stops
 const lo = Math.min(...cells.map((c) => c.value));
@@ -129,9 +142,19 @@ Highcharts.chart(
       },
     },
     legend: { enabled: false },
-    tooltip: { enabled: false },
+    tooltip: {
+      useHTML: false,
+      backgroundColor: t.elevatedBg,
+      borderColor: t.inkSoft,
+      borderRadius: 4,
+      style: { color: t.ink, fontSize: "14px" },
+      formatter() {
+        const p = this.point;
+        return p.value == null ? `${fmtDate(p.date)}: no data` : `${fmtDate(p.date)}: ${p.value} visits`;
+      },
+    },
     plotOptions: {
-      series: { animation: false, enableMouseTracking: false },
+      series: { animation: false },
       scatter: {
         marker: { symbol: "square", radius: 12.5, lineWidth: 0, states: { hover: { enabled: false } } },
       },
@@ -174,14 +197,28 @@ Highcharts.chart(
     const sx = gx + barW + 50;
     r.rect(sx, sy, 22, 22, 2).attr({ fill: t.grid }).add();
     r.text("No data", sx + 32, sy + 17).css({ color: t.inkSoft, fontSize: "15px" }).add();
-    // Peak-day callout with leader line
-    const px = chart.xAxis[0].toPixels(peak.x, false);
-    const py = chart.yAxis[0].toPixels(peak.y, false);
-    // Label sits in the free band above its year block, clear of the cells
-    const labelY = chart.yAxis[0].toPixels(Math.floor(peak.y / BLOCK_GAP) * BLOCK_GAP, false) - 70;
-    r.label(`Peak: ${peak.value} visits (${peak.date})`, px + 40, labelY, "callout", px, py)
-      .attr({ fill: t.elevatedBg, stroke: t.inkSoft, "stroke-width": 1, padding: 7, r: 4, zIndex: 6 })
-      .css({ color: t.ink, fontSize: "14px", fontWeight: "600" })
+    // Busiest day(s): a frame in the title's color with a thin page-colored gap inside
+    const half = 12.5;
+    const frame = (fx, fy, size) => {
+      r.rect(fx - size / 2, fy - size / 2, size, size, 2)
+        .attr({ fill: "none", stroke: t.ink, "stroke-width": 2, zIndex: 5 })
+        .css({ pointerEvents: "none" })
+        .add();
+      r.rect(fx - size / 2 + 2.5, fy - size / 2 + 2.5, size - 5, size - 5, 1)
+        .attr({ fill: "none", stroke: t.pageBg, "stroke-width": 1.5, zIndex: 5 })
+        .css({ pointerEvents: "none" })
+        .add();
+    };
+    busiest.forEach((c) => {
+      frame(chart.xAxis[0].toPixels(c.x, false), chart.yAxis[0].toPixels(c.y, false), half * 2);
+    });
+    // Key entry for the framed tile, right of "No data"
+    const kx = sx + 120;
+    r.rect(kx, sy, 22, 22, 2).attr({ fill: rampColor(peak.value) }).add();
+    frame(kx + 11, sy + 11, 24);
+    const names = busiest.map((c) => fmtLong(c.date)).join(" and ");
+    r.text(`Busiest day${busiest.length > 1 ? "s" : ""}: ${peak.value} visits, ${names}`, kx + 38, sy + 17)
+      .css({ color: t.inkSoft, fontSize: "15px" })
       .add();
   }
 );
