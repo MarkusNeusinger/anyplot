@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -15,40 +15,49 @@ from PIL import Image
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
 # Constants
-BANDWIDTH = 2  # Gaussian kernel width of the density estimate, in the unit of the value axis
-ROW_HEIGHT = 29  # height of one ridge row in px; the tallest ridge is drawn OVERLAP times this high
-OVERLAP = 1.8  # tallest ridge height as a multiple of the row step, so ridges reach into the row above
+PEAK_HEIGHT = 2.4  # tallest ridge height in baseline spacings, so ridges reach into the rows above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 
 # Columns: set these to your table's column names
-MONTH = "Month"  # role: group
-TEMPERATURE = "Temperature (°C)"  # role: value
+PLANT = "Garden plant"  # role: group
+FIRST_FLOWER = "First flower (day of the year)"  # role: value
 
-# Data: replace this block with your own table, for example df = pd.read_csv("temperatures.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("garden_records.csv")
 np.random.seed(42)
-month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-base_temps = [2, 4, 8, 14, 18, 22, 25, 24, 20, 14, 8, 4]
-temp_stds = [4, 5, 5, 4, 4, 3, 3, 3, 4, 5, 5, 4]
+plants = ["Snowdrop", "Crocus", "Daffodil", "Tulip", "Lilac", "Peony", "Rose", "Lavender", "Sunflower", "Dahlia"]
+median_days = [40, 60, 83, 108, 127, 145, 158, 173, 202, 215]
+spreads = np.linspace(15, 7, len(plants))
+records = [140, 210, 110, 260, 180, 230, 120, 200, 160, 250]
 df = pd.DataFrame(
     {
-        MONTH: np.repeat(month_names, 200),
-        TEMPERATURE: np.concatenate([np.random.normal(m, s, 200) for m, s in zip(base_temps, temp_stds, strict=True)]),
+        PLANT: np.repeat(plants, records),
+        FIRST_FLOWER: np.concatenate(
+            [np.random.normal(m, s, n) for m, s, n in zip(median_days, spreads, records, strict=True)]
+        ),
     }
 )
 
 # Plot: reads only df and the constants above
-groups = list(df[MONTH].unique())
-n_groups = len(groups)
+plant_col, day_col = PLANT.translate(ESCAPE), FIRST_FLOWER.translate(ESCAPE)
 
-# Ordered months: twelve steps along the imprint_seq marks ramp of the theme, in sRGB
+# One row per ridge: ranked by median, with the span of its own records
+ridges = (
+    df.groupby(PLANT, sort=False)[FIRST_FLOWER]
+    .agg(median="median", lo="min", hi="max")
+    .sort_values("median")
+    .reset_index()
+)
+ridges["base"] = range(len(ridges))
+n_groups = len(ridges)
+# Highest median first, so the tallest-to-latest ridges sit at the top and lower ridges are drawn in front
+top_first = ridges[PLANT].tolist()[::-1]
+table = df.set_index(PLANT).loc[top_first].reset_index()
+
+# Ordered plants: steps along the imprint_seq marks ramp of the theme, in sRGB
 SEQ_MARKS = (
     [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
@@ -60,73 +69,82 @@ steps = np.linspace(0, 1, n_groups)
 ridge_rgb = np.round([np.interp(steps, stop_pos, stop_rgb[:, k]) for k in range(3)]).astype(int).T
 ridge_colors = [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in ridge_rgb]
 
-# Shared value axis: the data range rounded outward to steps of 5, with room on the right for the tails
-x_lo = float(np.floor(df[TEMPERATURE].min() / 5) * 5)
-x_hi = float(np.ceil(df[TEMPERATURE].max() / 5) * 5 + 5)
+# Shared value axis: the data range rounded outward to steps of 10
+x_lo = float(np.floor(df[FIRST_FLOWER].min() / 10) * 10)
+x_hi = float(np.ceil(df[FIRST_FLOWER].max() / 10) * 10)
 
-# Common density scale: the tallest Gaussian-kernel peak over the grid, with headroom
-grid = np.linspace(x_lo, x_hi, 2000)
-peak = max(
-    np.exp(-0.5 * ((grid[:, None] - g[TEMPERATURE].to_numpy()[None, :]) / BANDWIDTH) ** 2).sum(axis=1).max()
-    / (len(g) * BANDWIDTH * np.sqrt(2 * np.pi))
-    for _, g in df.groupby(MONTH, sort=False)
-)
+# Plant names at their baselines through a label expression
+label_pairs = ", ".join(f"{b}: {name!r}" for b, name in zip(ridges["base"], ridges[PLANT], strict=True))
+label_expr = f"{{{label_pairs}}}[datum.value]"
 
-# Ridgeline via row faceting; the y domain ends below the peak and the unclipped areas spill into the row above
+# Ridgeline in one chart: each density is lifted onto its baseline, all share one density scale
 chart = (
-    alt.Chart(df)
-    .transform_density(
-        density=TEMPERATURE.translate(ESCAPE),
-        as_=["value", "density"],
-        groupby=[MONTH.translate(ESCAPE)],
-        extent=[x_lo, x_hi],
-        bandwidth=BANDWIDTH,
+    alt.Chart(table)
+    .transform_density(density=day_col, as_=["value", "density"], groupby=[plant_col], extent=[x_lo, x_hi])
+    .transform_lookup(
+        lookup=plant_col,
+        from_=alt.LookupData(ridges, key=PLANT.translate(ESCAPE), fields=["base", "lo", "hi", "median"]),
     )
-    .mark_area(clip=False, fillOpacity=0.85, stroke=INK_SOFT, strokeWidth=1, interpolate="monotone")
+    .transform_filter("datum.value >= datum.lo && datum.value <= datum.hi")
+    .transform_joinaggregate(peak="max(density)")
+    .transform_calculate(top=f"datum.base + {PEAK_HEIGHT} * datum.density / datum.peak")
+    .mark_area(fillOpacity=1, stroke=PAGE_BG, strokeWidth=1.5, strokeJoin="round", interpolate="monotone")
     .encode(
         x=alt.X(
             "value",
             type="quantitative",
-            title=TEMPERATURE,
-            axis=alt.Axis(labelFontSize=10, titleFontSize=12, grid=False),
-            scale=alt.Scale(domain=[x_lo, x_hi]),
+            title=FIRST_FLOWER,
+            axis=alt.Axis(labelFontSize=12, titleFontSize=14, grid=False),
+            scale=alt.Scale(domain=[x_lo, x_hi], nice=False),
         ),
-        y=alt.Y("density", type="quantitative", title=None, axis=None, scale=alt.Scale(domain=[0, peak / OVERLAP])),
-        fill=alt.Fill(
-            MONTH.translate(ESCAPE), type="nominal", scale=alt.Scale(domain=groups, range=ridge_colors), legend=None
-        ),
-        row=alt.Row(
-            MONTH.translate(ESCAPE),
-            type="nominal",
-            sort=groups,
-            header=alt.Header(
-                labelFontSize=12, labelAngle=0, labelAlign="right", labelPadding=8, title=None, labelColor=INK_SOFT
+        y=alt.Y(
+            "top",
+            type="quantitative",
+            title=None,
+            stack=None,
+            scale=alt.Scale(domain=[-0.3, n_groups - 1 + PEAK_HEIGHT], nice=False),
+            axis=alt.Axis(
+                values=list(range(n_groups)),
+                labelExpr=label_expr,
+                labelAlign="right",
+                labelFontSize=13,
+                labelPadding=8,
+                domain=False,
+                ticks=False,
+                grid=False,
             ),
         ),
+        y2="base",
+        fill=alt.Fill(
+            plant_col, type="nominal", scale=alt.Scale(domain=top_first, range=ridge_colors[::-1]), legend=None
+        ),
+        tooltip=[
+            alt.Tooltip(plant_col, type="nominal", title=PLANT),
+            alt.Tooltip("median", type="quantitative", title="Median day", format=".0f"),
+        ],
     )
     .properties(
-        width=650,
-        height=ROW_HEIGHT,
-        bounds="flush",
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
-            text="Monthly Temperature Distribution · ridgeline-basic · python · altair · anyplot.ai",
+            text="First Flowers in the Garden · ridgeline-basic · python · altair · anyplot.ai",
             fontSize=16,
             anchor="middle",
         ),
     )
-    .configure_facet(spacing=0)
     .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
-        labelFontSize=10,
-        titleFontSize=12,
         labelColor=INK_SOFT,
         titleColor=INK,
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
+        labelFontSize=12,
+        titleFontSize=14,
     )
     .configure_title(color=INK)
-    .configure_header(labelColor=INK_SOFT)
 )
 
 # Save
