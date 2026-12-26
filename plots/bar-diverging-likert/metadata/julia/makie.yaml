@@ -2,11 +2,11 @@ library: makie
 language: julia
 specification_id: bar-diverging-likert
 created: '2026-06-01T23:20:30Z'
-updated: '2026-12-09T08:12:31Z'
+updated: '2026-12-26T16:40:49Z'
 generated_by: claude-sonnet
-workflow_run: 48255838024
+workflow_run: 51975322550
 issue: 4429
-language_version: 1.13.4
+language_version: 1.13.5
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/julia/makie/plot-dark.png
@@ -20,22 +20,22 @@ review:
   - Likert levels coloured as ordered steps of one cgrad ramp with red/green semantic
     poles and the theme's grey marks midpoint
   - Rows sorted by net agreement computed from the DataFrame columns, Team Collaboration
-    at the top to Compensation & Benefits at the bottom
-  - Percentage labels in every segment of 8 % or more and one label per neutral share,
-    white on fill and readable in both themes
-  - X ticks every 20 points with an absolute-percentage formatter and a directional
+    (66) at the top to Compensation & Benefits (11) at the bottom
+  - White percentage labels at 19 px in every segment of 8 % or more and one label
+    per whole neutral share, readable on every fill in both themes
+  - 'Clear text hierarchy: title 23, question labels and axis title 19, ticks and
+    legend 17, all at or above the Makie references'
+  - X ticks every 20 points with an absolute-percentage xtickformat and a directional
     axis title make both sides read as shares
   - 'Complete theme adaptation: no dark-on-dark or light-on-light text in either render'
   weaknesses:
-  - 'Suggestion: the neutral label sits in the right half of the neutral segment;
-    centring it on the whole segment would read more clearly as the whole share.'
-  - 'Suggestion: a slightly heavier weight on the 10-px in-segment labels would lift
-    them on the mid-tone Disagree and Agree steps.'
+  - 'Suggestion: a slightly heavier weight on the in-segment labels would lift them
+    further on the mid-tone Disagree and Agree steps.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold title 'Employee Engagement Survey · bar-diverging-likert · julia · makie · anyplot.ai' in dark INK; question labels in INK_SOFT on the left without tick marks; x ticks 40% 20% 0% 20% 40% 60% 80% and directional axis title '← Disagree  Response Share (%)  Agree →'; bottom spine only; faint vertical grid; dark 0 % midline. All readable.
-      Data: ten horizontal bars sorted by net agreement (Team Collaboration top, Compensation & Benefits bottom), neutral split across 0 %; steps Strongly Disagree #AE3030, Disagree muted red-grey, Neutral grey #6B6A63, Agree muted green-grey, Strongly Agree brand green #009E73. White percentage labels in segments of 8 % or more and one label per neutral share in its right half. Frameless horizontal legend below in scale order.
+      Chrome: bold dark title 'Employee Engagement Survey · bar-diverging-likert · julia · makie · anyplot.ai' (about half the width); question labels in INK_SOFT at 19 px on the left without tick marks; x ticks 40% 20% 0% 20% 40% 60% 80% and directional axis title '← Disagree  Response Share (%)  Agree →'; bottom spine only; faint vertical grid; dark 0 % midline. All readable.
+      Data: ten horizontal bars sorted by net agreement (Team Collaboration top, Compensation & Benefits bottom), neutral split evenly across 0 %; steps Strongly Disagree #AE3030, Disagree muted red-grey, Neutral grey #6B6A63, Agree muted green-grey, Strongly Agree brand green #009E73. White 19 px percentage labels in every segment of 8 % or more and one label per neutral share in its right half, all clear of the 0 % line; narrow Strongly Disagree segments unlabeled. Frameless horizontal legend below in scale order with 30x18 swatches.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -53,16 +53,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set at the Makie references (title 20 length-scaled to 17,
-          axis title 14, ticks and legend 12, segment labels 10); all text readable
-          in both themes, white segment labels readable on every fill
+        comment: 'All sizes set and at or above the Makie references: title 23, question
+          labels and axis title 19, ticks and legend 17, segment labels 19; white
+          labels readable on every fill in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; segment labels fit their segments and the neutral
-          label sits clear of the 0 % line
+        comment: No collisions; every label fits its segment and the neutral labels
+          stay clear of the 0 % line
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -75,28 +75,27 @@ review:
         max: 2
         passed: true
         comment: Red/green poles are the semantic exception; side of the midline carries
-          polarity redundantly and the steps differ in lightness
+          polarity redundantly and neighbouring steps differ in lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas well used, legend in its own row, no overflow or
-          clipping
+        comment: 3200x1800 canvas well used, legend in its own fixed row, no overflow
+          or clipping
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Directional x-axis title with unit: ''← Disagree  Response Share
-          (%)  Agree →'''
+        comment: Directional x-axis title with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ordered Likert steps of one diverging marks ramp: #AE3030 → theme
-          midpoint (#6B6A63 / #686762) → #009E73; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Ordered Likert steps of one diverging marks ramp #AE3030 → theme
+          midpoint → #009E73; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -106,8 +105,8 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: length-aware title sizing for the prefixed title,
-          absolute-percentage tick formatter so both sides read as shares'
+        comment: 'Beyond baseline: a deliberate four-step type hierarchy (23/19/19/17)
+          and an absolute-percentage tick formatter so both sides read as shares'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -137,9 +136,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Neutral split across the midpoint, diverging scheme with legend,
-          sorted by net agreement, horizontal, percentage labels in segments of 8
-          % or more plus each neutral share (C1–C5 all met)
+        comment: Neutral split across the midpoint with one full-share label, diverging
+          scheme with legend, sorted by net agreement, horizontal, labels in segments
+          with room (C1–C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -175,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: every data row sums to 100; render order matches SA+A−SD−D
-          (Team Collaboration 66 top → Compensation & Benefits 11 bottom)'
+        comment: 'Checked: every row sums to 100; render order matches SA+A−SD−D (Team
+          Collaboration 66 → Compensation & Benefits 11); labels match the data'
     code_quality:
       score: 10
       max: 10
@@ -219,7 +218,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: barplot! with direction=:x and stack groups for both sides, Legend
           with PolyElement, xlims!
       - id: LM-02
@@ -231,19 +230,22 @@ review:
           xtickformat function; rowsize! Fixed legend row
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T08:09:05Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-26T16:37:47Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dataframes
+  - colors
   techniques:
-  - annotations
   - custom-legend
+  - annotations
   - manual-ticks
-  - layer-composition
   patterns:
+  - data-generation
   - explicit-figure
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - sorting
+  - normalization
   styling:
   - publication-ready
-  - grid-styling
+  - minimal-chrome
