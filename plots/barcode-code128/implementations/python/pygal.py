@@ -1,7 +1,7 @@
 """ anyplot.ai
 barcode-code128: Code 128 Barcode
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-26
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-26
 """
 
 import os
@@ -162,12 +162,15 @@ bar_pattern = []
 for val in values:
     bar_pattern.extend(CODE128_PATTERNS[val])
 
-# Build module heights: even idx = bar (100), odd idx = space (0), with quiet zones
+# One (height, start, end) tuple per bar run: each bar is a single solid rectangle
 quiet_zone = 10
-bar_heights = [0] * quiet_zone
+bars = []
+position = quiet_zone
 for idx, width in enumerate(bar_pattern):
-    bar_heights.extend([100 if idx % 2 == 0 else 0] * width)
-bar_heights.extend([0] * quiet_zone)
+    if idx % 2 == 0:
+        bars.append((100, position, position + width))
+    position += width
+total_modules = position + quiet_zone
 
 # Style — elevated warm-white panel for barcode area; outer bg follows theme
 custom_style = Style(
@@ -176,12 +179,12 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=("#000000",),
+    colors=("#000000", "#000000"),
     opacity=1,
     opacity_hover=1,
     stroke_width=0,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=0,
@@ -189,7 +192,7 @@ custom_style = Style(
 )
 
 # Square canvas suits barcode layout; tight bottom margin eliminates dead space
-chart = pygal.Bar(
+chart = pygal.Histogram(
     width=2400,
     height=2400,
     style=custom_style,
@@ -198,7 +201,6 @@ chart = pygal.Bar(
     show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
-    spacing=0,
     margin_top=200,
     margin_bottom=100,
     margin_left=300,
@@ -208,7 +210,10 @@ chart = pygal.Bar(
     range=(0, 100),
 )
 
-chart.add("", bar_heights)
+chart.add("", bars)
+# Zero-height series spanning the full symbol width: pygal.Histogram sizes its x axis from
+# the data, so this keeps the ten-module quiet zones inside the panel
+chart.add("quiet zones", [(0, 0, total_modules)])
 # Human-readable text + encoding metadata: content, subset path, char count, check digit
 chart.x_title = f"{content}  |  Subset: Code B→C  |  {len(content)} chars  |  Check: {check_digit}"
 
