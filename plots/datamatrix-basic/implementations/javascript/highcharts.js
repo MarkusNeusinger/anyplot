@@ -60,11 +60,13 @@ function checkCodewords(words, count) {
   return rem.reverse();
 }
 
-// Annex F: the data region as a grid of 0/1, filled by the utah pattern
-function placeCodewords(nrow, ncol, words) {
-  const grid = Array.from({ length: nrow }, () => new Array(ncol).fill(-1));
-  let chr = 0;
-  const put = (row, col, bit) => {
+// Annex F: write the bits of codeword `chr` into its eight cells, wrapping
+// cells that lie past an edge of the data region
+function putCodeword(grid, words, chr, cells) {
+  const nrow = grid.length;
+  const ncol = grid[0].length;
+  cells.forEach(([r, c], k) => {
+    let [row, col] = [r, c];
     if (row < 0) {
       row += nrow;
       col += 4 - ((nrow + 4) % 8);
@@ -73,29 +75,33 @@ function placeCodewords(nrow, ncol, words) {
       col += ncol;
       row += 4 - ((ncol + 4) % 8);
     }
-    grid[row][col] = (words[chr] >> (8 - bit)) & 1;
-  };
-  const shape = (cells) => {
-    cells.forEach(([r, c], k) => put(r, c, k + 1));
-    chr++;
-  };
-  const utah = (r, c) => shape([[r - 2, c - 2], [r - 2, c - 1], [r - 1, c - 2], [r - 1, c - 1], [r - 1, c], [r, c - 2], [r, c - 1], [r, c]]);
+    grid[row][col] = (words[chr] >> (7 - k)) & 1;
+  });
+}
+
+// The eight cells of the standard "utah" shape with its corner at (r, c)
+const utahCells = (r, c) => [[r - 2, c - 2], [r - 2, c - 1], [r - 1, c - 2], [r - 1, c - 1], [r - 1, c], [r, c - 2], [r, c - 1], [r, c]];
+
+// Annex F: the data region as a grid of 0/1, filled by the utah pattern
+function placeCodewords(nrow, ncol, words) {
+  const grid = Array.from({ length: nrow }, () => new Array(ncol).fill(-1));
+  let chr = 0;
   let row = 4;
   let col = 0;
   do {
-    if (row === nrow && col === 0) shape([[nrow - 1, 0], [nrow - 1, 1], [nrow - 1, 2], [0, ncol - 2], [0, ncol - 1], [1, ncol - 1], [2, ncol - 1], [3, ncol - 1]]);
-    if (row === nrow - 2 && col === 0 && ncol % 4) shape([[nrow - 3, 0], [nrow - 2, 0], [nrow - 1, 0], [0, ncol - 4], [0, ncol - 3], [0, ncol - 2], [0, ncol - 1], [1, ncol - 1]]);
-    if (row === nrow - 2 && col === 0 && ncol % 8 === 4) shape([[nrow - 3, 0], [nrow - 2, 0], [nrow - 1, 0], [0, ncol - 2], [0, ncol - 1], [1, ncol - 1], [2, ncol - 1], [3, ncol - 1]]);
-    if (row === nrow + 4 && col === 2 && ncol % 8 === 0) shape([[nrow - 1, 0], [nrow - 1, ncol - 1], [0, ncol - 3], [0, ncol - 2], [0, ncol - 1], [1, ncol - 3], [1, ncol - 2], [1, ncol - 1]]);
+    if (row === nrow && col === 0) putCodeword(grid, words, chr++, [[nrow - 1, 0], [nrow - 1, 1], [nrow - 1, 2], [0, ncol - 2], [0, ncol - 1], [1, ncol - 1], [2, ncol - 1], [3, ncol - 1]]);
+    if (row === nrow - 2 && col === 0 && ncol % 4) putCodeword(grid, words, chr++, [[nrow - 3, 0], [nrow - 2, 0], [nrow - 1, 0], [0, ncol - 4], [0, ncol - 3], [0, ncol - 2], [0, ncol - 1], [1, ncol - 1]]);
+    if (row === nrow - 2 && col === 0 && ncol % 8 === 4) putCodeword(grid, words, chr++, [[nrow - 3, 0], [nrow - 2, 0], [nrow - 1, 0], [0, ncol - 2], [0, ncol - 1], [1, ncol - 1], [2, ncol - 1], [3, ncol - 1]]);
+    if (row === nrow + 4 && col === 2 && ncol % 8 === 0) putCodeword(grid, words, chr++, [[nrow - 1, 0], [nrow - 1, ncol - 1], [0, ncol - 3], [0, ncol - 2], [0, ncol - 1], [1, ncol - 3], [1, ncol - 2], [1, ncol - 1]]);
     do {
-      if (row < nrow && col >= 0 && grid[row][col] < 0) utah(row, col);
+      if (row < nrow && col >= 0 && grid[row][col] < 0) putCodeword(grid, words, chr++, utahCells(row, col));
       row -= 2;
       col += 2;
     } while (row >= 0 && col < ncol);
     row += 1;
     col += 3;
     do {
-      if (row >= 0 && col < ncol && grid[row][col] < 0) utah(row, col);
+      if (row >= 0 && col < ncol && grid[row][col] < 0) putCodeword(grid, words, chr++, utahCells(row, col));
       row += 2;
       col -= 2;
     } while (row < nrow && col >= 0);
