@@ -12,64 +12,69 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - Every occupied bin is its own geom_tile cell at its amplitude and mean, with relative
     width/height 0.92 leaving page-colored seams so individual bins read cleanly
-  - Correct imprint_seq fields ramp per theme (pale mint → green → deep blue → violet
-    on light, olive → green → pale blue on dark), sampled with ramp_color into scale_fill_gradientn
-    exactly as the library prompt prescribes
-  - Log10 fill with colorbar breaks and labels derived from the data range (5 … 1,000),
-    so the color bar names the count and matches the scale
-  - Empty bins are left out of the data and show the page color, clearly distinct
-    from the lowest-count cells in both themes; the narrowing occupied region is visible
-  - coord_cartesian limits derived from the bin steps fit the matrix to the panel;
-    theme tokens threaded through every chrome element in both renders
+  - Correct imprint_seq fields ramp per theme, sampled with ramp_color into scale_fill_gradientn
+    as the library prompt prescribes
+  - Log10 fill with colorbar breaks and labels derived from the data range (5 ...
+    1,000), so the color bar names the count and matches the scale
+  - Empty bins are left out of the data and show the page color, distinct from the
+    lowest-count cells in both themes; the narrowing occupied region is visible
   - Custom layer_tooltips lines with units for amplitude, mean and cycles in the HTML
     output
   weaknesses:
-  - 'Suggestion: the ''Resonance cluster'' and ''Peak'' label boxes cover several
-    data cells; placing them over empty corners or shrinking them would keep every
-    bin visible.'
-  - 'Suggestion: format the tooltip values (e.g. .format for the amplitude and mean
-    to 0 decimals) so hover shows 80 MPa rather than raw float centers.'
+  - 'DE-02 (both): the panel is boxed by a frame on all four sides where the separated-tile
+    matrix needs no enclosure → no panel stroke. Likely cause: panel_background=element_rect(fill=PAGE_BG)
+    without size=0 keeps lets-plot''s default stroke.'
+  - 'VQ-01 (both): the callout labels ''Peak: 1,128 cycles'' and ''Resonance cluster''
+    are drawn at geom_label size 4 and 3.5 (about 8 and 7 px) and read small beside
+    the 10 px tick labels → size 5-6 (10-12 px, +1.5 to +2). Likely cause: geom_label(size=4)
+    and geom_label(size=3.5).'
+  - 'Suggestion: the ''Peak'' and ''Resonance cluster'' label boxes cover several
+    data cells; placing them over empty regions would keep every bin visible.'
+  - 'Suggestion: format the tooltip values (e.g. layer_tooltips().format for amplitude
+    and mean to 0 decimals) so hover shows whole MPa values.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct.
-      Chrome: bold title "heatmap-rainflow · python · letsplot · anyplot.ai" (~75% width), subtitle in INK_SOFT, caption in INK_MUTED, axis titles "Mean Stress (MPa)" / "Stress Amplitude (MPa)" bold dark, ticks readable; colorbar "Cycle Count" with labels 5…1,000 in an elevated box. All readable.
-      Data: 20x20 grid of separated tiles; imprint_seq fields ramp pale mint (rare, top/edges) → brand green → deep blue → dark violet (peak near amplitude 10, mean 5–35). Empty bins show page color in top corners (occupied region narrows upward). Secondary darker patch near amplitude 80 / mean 50–60. Two boxed labels "Peak: 1,128 cycles" and "Resonance cluster" sit over cells.
+      Background: warm off-white #FAF8F1, correct, but the panel sits in a dark-grey box on all four sides.
+      Chrome: bold mandated title (~75% width), INK_SOFT subtitle, muted caption, bold axis titles with MPa, y ticks 0-200 every 20, x ticks -40...100; colorbar "Cycle Count" 5...1,000 in an elevated box. All readable; the two callout labels are small.
+      Data: 20x20 grid of seamed tiles on the imprint_seq light fields ramp, pale mint (rare) -> brand green -> deep blue -> dark violet at the peak (amplitude 10, mean 5-37). Empty bins in the top corners show the page color. "Peak: 1,128 cycles" label box sits on the cells at 30 MPa amplitude, 21-53 MPa mean; "Resonance cluster" label sits on cells near 100 MPa / 55 MPa.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct.
-      Chrome: title, subtitle, axis titles and ticks in light ink, colorbar box #242420 with light labels; no dark-on-dark.
-      Data: same grid with the dark fields stops: dark olive (rare) → brand green → pale blue (peak); empty bins show the page and differ from the olive low end. Labels boxed in elevated dark with light text.
+      Background: warm near-black #1A1A17, correct, with a grey four-sided panel frame.
+      Chrome: title, subtitle, axis titles and ticks in light ink; colorbar box #242420 with light labels; no dark-on-dark.
+      Data: same grid on the dark fields stops, dark olive -> brand green -> pale blue at the peak; empty bins show the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All sizes set (16/11/9/12/10); readable in both themes
+        passed: false
+        comment: All theme sizes set (16/11/9/12/10) and readable in both themes;
+          the two callout labels at geom_label size 4 and 3.5 (about 8 and 7 px) read
+          small beside the 10 px ticks (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; callout boxes over cells are an unrequested layer
-          (suggestion only)
+        comment: No text collides with other text; the callouts sitting on cells are
+          an unrequested annotation (suggestion only)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Every bin a distinct cell with page-colored seams; colorbar visible
+        comment: Every bin a distinct cell with page-colored seams; colorbar clear
           in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -82,42 +87,47 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas used well; matrix plus colorbar fill it, nothing cut
+        comment: Square canvas used well; matrix and colorbar fill it, nothing cut
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes descriptive with MPa
+        comment: Stress Amplitude (MPa) / Mean Stress (MPa)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields stops per theme via ramp_color; correct backgrounds
+        comment: imprint_seq fields stops per theme via ramp_color; correct page backgrounds
     design_excellence:
       score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline typography and hierarchy
+        passed: false
+        comment: 'Raised by one: three-level text hierarchy chosen for this chart
+          (bold title, INK_SOFT subtitle naming the load spectrum, muted caption stating
+          the log scale)'
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: true
-        comment: 'Raised by one: page-colored seams between tiles and coord limits
-          fitted to the bin extent, chosen for this matrix'
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
+        score: 1
         max: 6
         passed: false
-        comment: Default; callouts are an annotation layer and earn no credit
+        comment: 'All four panel spines drawn: panel_background element_rect without
+          size=0 leaves lets-plot''s default stroke around the panel where nothing
+          requires it (defect line); the page-colored seams and fitted limits do not
+          lift it past the baseline'
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: 'Raised by one: the implementation chose the peak bin and the resonance
+          cluster as focal points and points the reader at them'
     spec_compliance:
       score: 15
       max: 15
@@ -127,27 +137,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Rainflow heatmap with geom_tile
+        comment: Rainflow matrix as geom_tile heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Amplitude y, mean x, log sequential colormap, colorbar naming count,
-          MPa units, zero bins distinct (C1–C3); ticks are continuous values (C4 N/A)
+        comment: Amplitude on y, mean on x, log sequential colormap, colorbar naming
+          the count, MPa units, empty bins in the page color (C1-C3); ticks are continuous
+          values, so C4 is N/A
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells at bin centers, axes fitted to the data, readable colorbar
-          ticks
+        comment: Cells at bin centers, axes fitted, readable colorbar ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; colorbar titled 'Cycle Count'
+        comment: Mandated title; colorbar titled Cycle Count
     data_quality:
       score: 15
       max: 15
@@ -157,21 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Low-amplitude pile-up, narrowing region, empty bins, secondary cluster
-          all shown
+        comment: Low-amplitude pile-up, narrowing occupied region, empty corner bins
+          and a secondary cluster
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible fatigue load spectrum in MPa
+        comment: Plausible variable-amplitude fatigue spectrum in MPa
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: amplitudes 10–200 MPa, means -50–100 MPa, peak 1,128 cycles
-          from the computation; plausible'
+        comment: 'Checked: amplitudes 10-200 MPa, means -50 to 100 MPa, peak 1,128
+          cycles computed from the data (idxmax), colorbar 5-1,000; no Check values
+          in the spec'
     code_quality:
       score: 10
       max: 10
@@ -199,13 +210,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised DataFrame build, appropriate complexity
+        comment: Vectorised grid and DataFrame build; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with ggsave
+        comment: ggsave plot-{THEME}.png (scale=4) and .html
     library_mastery:
       score: 5
       max: 10
@@ -214,18 +225,25 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Default: grammar with geom_tile, gradientn, guide_colorbar, coord_cartesian'
+        passed: false
+        comment: 'Default: grammar of geom_tile, scale_fill_gradientn, guide_colorbar,
+          coord_cartesian'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Custom layer_tooltips lines written for the values shown
+        comment: 'Raised by one: layer_tooltips with custom lines and units for the
+          HTML output'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
   rendered_at: '2026-11-30T14:46:00Z'
+  last_kept:
+    pr: 24623
+    code: no_defect_improvement
+    note: '#24623 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
