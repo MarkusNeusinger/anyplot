@@ -18,7 +18,7 @@ A celestial map that plots stars on a sky projection (stereographic or azimuthal
 - `magnitude` (float) - apparent visual magnitude (lower values = brighter stars, typically -1.5 to 6.5)
 - `constellation` (string) - IAU constellation abbreviation the star belongs to (e.g., "Ori", "UMa")
 - `links` (text) - the IDs of the stars this star's constellation stick-figure lines run to, separated by `;`, empty for a star outside the figures; each line is listed at one of its two stars
-- Size: 100-500 real stars covering 20-30 constellations, each at its catalogue position and magnitude and with its own name; a sky with fewer stars is better than one filled up with random points
+- Size: 100-500 real stars covering 20-30 constellations, each at its catalogue position and magnitude and under its real name or catalogue number; a sky with fewer stars is better than one filled up with random points
 - Example: the stars of the figures shown, and with them every other star down to about magnitude 2 inside the sky boundary, such as Procyon, Spica or Fomalhaut
 
 ## Notes
@@ -37,7 +37,7 @@ A celestial map that plots stars on a sky projection (stereographic or azimuthal
 
 - A good version shows: only real stars, each at its catalogue right ascension and declination, never random points between them and none moved to clear a label, in a stereographic or azimuthal equidistant projection with a round sky boundary. The constellations have the shape known from the sky and are not mirrored.
 - A good version shows: point size falling with magnitude, as the Notes ask, the brightest stars the largest dots and the faintest still visible; white or pale yellow stars on a dark navy or black sky in the dark theme, and in the light theme a dark sky disc or dark stars on a light ground, as the Notes allow.
-- A good version shows: constellation stick figures as thin, semi-transparent lines that join exactly the star pairs in the data and end on their stars, fainter than the stars, with each constellation's name beside its own figure and closer to it than to any other.
+- A good version shows: constellation stick figures as thin, semi-transparent lines that join exactly the star pairs in the data and end on their stars, fainter than the stars, with each constellation's name at or beside its own figure and closer to it than to any other.
 - A good version shows: a right ascension and declination grid drawn in the same projection as the stars, with labeled tick marks at regular intervals, as the Notes ask, and fainter than the stars and constellation lines.
 - A good version shows: the ecliptic, if drawn as the Notes allow, as a dashed curve, and the Milky Way, if drawn, as a faint filled band behind the stars, neither competing with the constellation figures.
 - Expected, not a defect: many faint stars as tiny dots or empty sky between the figures, no stars fainter than the magnitude limit the Notes allow, stars that belong to no stick figure, constellation shapes stretched toward the edge of the projection, and in the light theme a dark sky disc or the printed-atlas style.

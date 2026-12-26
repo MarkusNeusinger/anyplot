@@ -33,7 +33,7 @@ A wind barb plot displays wind speed and direction at specific locations using s
 ## What a good version looks like
 
 - A good version shows: one barb per observation with its staff anchored at the observation's x and y position and pointing toward the direction the wind blows from, as the Notes ask, the opposite of an arrow.
-- A good version shows: speed in the standard notation the Notes give: half barbs, full barbs and filled triangular pennants whose values add up to the wind speed rounded to the nearest 5 knots, all on the side of the staff that the Notes give for the hemisphere and never leaning back like an arrowhead.
+- A good version shows: speed in the standard notation the Notes give: half barbs, full barbs and filled triangular pennants whose values add up to the wind speed rounded to the nearest 5 knots, all on the side of the staff that the Notes give for the hemisphere and never leaning back toward the station.
 - A good version shows: calm winds, when the data has any, as an open circle alone, with the staff omitted, at the observation's position, as the Notes ask.
 - A good version shows: barbs sized and spaced so that neighbors stay out of each other, as the Notes ask, with every half barb, full barb and pennant countable and visible in both themes.
 - Expected, not a defect: staffs that point upwind and so look reversed to a reader used to arrows, light winds drawn with a single half barb, barbs turning from one observation to the next around a pressure center, and very different feather counts side by side.

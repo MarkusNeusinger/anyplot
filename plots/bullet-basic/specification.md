@@ -26,7 +26,7 @@ A bullet chart displays a single measure against qualitative ranges and a target
 - The target marker should be a thin contrasting line (often black) perpendicular to the bar
 - Horizontal orientation is most common; vertical can be used when space requires it
 - Consider adding the actual value as a text label for precise reading
-- Several bullets share one scale when they compare related metrics or are percentages themselves. Metrics in different units each get an own axis from zero, or are converted to a shared percentage scale whose title says what 100 % is
+- Several bullets share one scale when they compare related metrics, including percentages of similar size. Other metrics each get their own axis from zero, or are converted to a shared percentage scale whose title says what 100 % is
 
 ## What a good version looks like
 
