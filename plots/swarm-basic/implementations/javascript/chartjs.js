@@ -121,6 +121,13 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     plugins: {
+      tooltip: {
+        filter: (item) => item.parsed.y != null,
+        callbacks: {
+          title: () => "",
+          label: (item) => `${item.dataset.label}: ${item.parsed.y.toFixed(1)} ms`,
+        },
+      },
       title: {
         display: true,
         text: "swarm-basic · javascript · chartjs · anyplot.ai",
