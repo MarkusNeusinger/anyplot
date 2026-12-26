@@ -215,15 +215,19 @@ segment_polys <- bind_rows(lapply(seq_len(nrow(segment_totals)), function(i) {
     ) %>% mutate(segment = seg$segment, color = seg$color)
 }))
 
-# --- Segment labels: level text beside each arc, pushed outward by its angle
+# --- Segment labels: level text outside the ring, centred on a box that clears it
+# Half-extent of each name's box in data units, from its length (3.4 mm text on a 6 in canvas)
+LABEL_PAD <- 0.07
 segment_totals <- segment_totals %>%
     mutate(
-        mid_angle   = (angle_start + angle_end) / 2,
-        label_r     = r_seg_outer + 0.05,
-        label_x     = label_r * cos(deg2rad(mid_angle)),
-        label_y     = label_r * sin(deg2rad(mid_angle)),
-        label_hjust = (1 - cos(deg2rad(mid_angle))) / 2,
-        label_vjust = (1 - sin(deg2rad(mid_angle))) / 2
+        mid_angle = (angle_start + angle_end) / 2,
+        half_w    = 0.027 * nchar(segment),
+        half_h    = 0.045,
+        # distance from the ring to the box centre: the box's reach along the radial direction
+        reach     = half_w * abs(cos(deg2rad(mid_angle))) + half_h * abs(sin(deg2rad(mid_angle))),
+        label_r   = r_seg_outer + LABEL_PAD + reach,
+        label_x   = label_r * cos(deg2rad(mid_angle)),
+        label_y   = label_r * sin(deg2rad(mid_angle))
     )
 
 # --- Plot --------------------------------------------------------------------
@@ -233,9 +237,10 @@ RIBBON_ALPHA <- if (THEME == "light") 0.42 else 0.58
 title_text <- "Changes of Study Field · circos-basic · r · ggplot2 · anyplot.ai"
 title_size <- max(8, round(12 * min(1, 67 / nchar(title_text))))
 
-# The outer ring spans 70 % of the canvas width (the panel fills it edge to edge)
-x_half <- r_seg_outer / 0.70
-y_half <- r_seg_outer + 0.17
+# The panel is as wide as the ring plus its labels
+x_half <- max(abs(segment_totals$label_x) + segment_totals$half_w) + 0.03
+y_half <- max(abs(segment_totals$label_y) + segment_totals$half_h, r_seg_outer) + 0.03
+y_half <- max(y_half, x_half)
 
 p <- ggplot() +
     geom_polygon(
@@ -256,7 +261,7 @@ p <- ggplot() +
     ) +
     geom_text(
         data = segment_totals,
-        aes(x = label_x, y = label_y, label = segment, hjust = label_hjust, vjust = label_vjust),
+        aes(x = label_x, y = label_y, label = segment),
         size = 3.4, color = INK
     ) +
     scale_fill_identity() +
