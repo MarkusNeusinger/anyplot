@@ -15,11 +15,12 @@ A parallel coordinates plot visualizes multivariate data by representing each va
 - `dimension_1` through `dimension_n` (numeric) - Multiple numeric variables for each observation
 - `category` (categorical, optional) - Group identifier for color coding lines
 - Size: 20-200 observations with 4-10 dimensions recommended
-- Example: Iris dataset with sepal length, sepal width, petal length, petal width
+- Example: the published Iris measurements (sepal length, sepal width, petal length, petal width), or invented data in which some neighboring variables are related within a group
+- Invented or simulated rows never carry the name of a published dataset or of its groups
 
 ## Notes
 
-- Normalize or standardize variables to the same scale for fair comparison across axes
+- Normalize or standardize variables to the same scale for fair comparison across axes; a variable scaled on its logarithm says so in its axis name
 - Consider axis ordering to reveal correlations between adjacent variables
 - Use transparency (alpha) to handle overlapping lines when many observations exist
 - Color coding by category helps distinguish groups in the data

@@ -17,19 +17,20 @@ A Weibull probability plot displays failure or lifetime data on Weibull probabil
 - `is_censored` (boolean) - whether the observation is right-censored (suspended) rather than a true failure
 - Size: 10-100 failure observations
 - Example: turbine blade fatigue-life data with a mix of failures and suspensions
+- Johnson's adjusted rank, failure by failure in order of time: the previous adjusted rank plus (n + 1 - previous adjusted rank) / (1 + number of units whose time is not shorter, this one included); without suspensions it is the plain rank
 
 ## Notes
 
 - X-axis should use a logarithmic scale; y-axis should use a linearized Weibull scale (ln(-ln(1-F))) so that Weibull-distributed data plots as a straight line
-- Display the fitted line with annotated shape parameter (beta) and scale parameter (eta)
-- Use median rank approximation (i-0.3)/(n+0.4) for plotting positions
+- Display the fitted line with annotated shape parameter (beta) and scale parameter (eta); a band around it, if drawn, is the confidence band of the line and named with its level
+- Use median rank approximation (i-0.3)/(n+0.4) for plotting positions: n counts all units, suspended ones too, and i is the rank of the failure adjusted for the suspensions before it (Johnson's method); a suspension is never ranked as a failure
 - Distinguish censored points visually (e.g., hollow markers vs filled markers for failures)
 - Include a horizontal reference line at 63.2% cumulative probability (characteristic life)
 
 ## What a good version looks like
 
 - A good version shows: a logarithmic time axis and a linearized Weibull probability axis, as the Notes ask, so that a Weibull model is a straight line across the plot.
-- A good version shows: each failure as a point at its failure time and its plotting position, the median rank the Notes ask for, never jittered, displaced or smoothed.
+- A good version shows: each failure as a point at its failure time and its plotting position, the median rank the Notes ask for, adjusted for suspensions where there are any, never jittered, displaced or smoothed.
 - A good version shows: the fitted line drawn straight through the failures and annotated with the shape parameter beta and the scale parameter eta, as the Notes ask, the annotated values agreeing with the line.
 - A good version shows: a horizontal reference line at the 63.2 percent cumulative probability, as the Notes ask, crossing the fitted line at the characteristic life eta.
 - A good version shows: censored observations visually distinct from failures, as the Notes ask, for example hollow markers against filled ones, with the difference still readable in both themes.

@@ -16,7 +16,7 @@ A dendrogram visualizes hierarchical clustering by showing how data points or cl
 - `labels` (string) - the name or identifier of the item being clustered; one row per item, and each item becomes one leaf
 - `feature_1` through `feature_n` (numeric) - the measurements of each item (e.g., petal length, sepal width), one column per feature; the distances between items are computed from them
 - Size: 10-50 items recommended for readable dendrograms
-- Example: hierarchical clustering of iris flower species by measurements
+- Example: hierarchical clustering of single iris flowers by their four measurements, taken as rows of the published Iris dataset; invented or simulated rows never carry the name of a published dataset or of its groups
 
 ## Notes
 

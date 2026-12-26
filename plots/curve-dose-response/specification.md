@@ -26,9 +26,9 @@ A sigmoidal dose-response curve that plots biological response against drug conc
 - Fit a 4-parameter logistic (4PL) sigmoid: response = Bottom + (Top - Bottom) / (1 + (EC50/concentration)^HillSlope)
 - Mark EC50/IC50 with dashed horizontal and vertical reference lines intersecting the curve at the half-maximal response
 - Display data points with error bars (SEM) overlaid on the fitted curve
-- Show horizontal dashed lines for top and bottom asymptotes
+- Show horizontal dashed lines for top and bottom asymptotes; where the plateaus of the compounds differ, color or label tells which compound a line belongs to
 - Include at least 2 compounds/curves to demonstrate comparison capability
-- Use a legend to distinguish compounds and include a confidence band (95% CI) around at least one fitted curve
+- Use a legend to distinguish compounds and include a confidence band (95% CI) around at least one fitted curve, computed from the fit to its points and named in the picture
 
 ## What a good version looks like
 
