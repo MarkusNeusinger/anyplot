@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 forest-basic: Meta-Analysis Forest Plot
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 87/100 | Updated: 2026-12-26
@@ -71,8 +71,10 @@ combined = sm.stats.combine_effects(studies[EFFECT], variance, method_re="dl")
 pooled = combined.summary_frame(alpha=1 - CI_LEVEL)
 pooled_effect, pooled_lower, pooled_upper = pooled.loc["random effect", ["eff", "ci_low", "ci_upp"]]
 studies = studies.copy()
-random_weights = 1 / (variance + max(0, combined.tau2))
-studies[WEIGHT] = 100 * random_weights / random_weights.sum()
+weight_column = (
+    "w_re" if combined.tau2 > 0 else "w_fe"
+)  # tau2 is clipped at 0: no between-study variance, equal to fixed weights
+studies[WEIGHT] = 100 * pooled[weight_column].iloc[: len(studies)].to_numpy()
 
 # Rows: studies top to bottom in table order, the pooled diamond a row and a half below the last one
 width, height = 800, 450
