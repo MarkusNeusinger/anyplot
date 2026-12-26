@@ -1,10 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 barcode-ean13: EAN-13 Barcode
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-26
 """
 
 import os
+import re
 import sys
 
 
@@ -24,8 +25,9 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
-# Barcode bars use ink tokens (not Okabe-Ito): monochrome is correct for EAN-13 semantics
-BAR_COLOR = "#1A1A17" if THEME == "light" else "#F0EFE8"
+BAR_COLOR = "#1A1A17"  # near-black on a light tile in both themes: a reader needs dark bars on light
+TILE = "#FAF8F1"  # the symbol sits on a light tile, which is the page itself in the light theme
+TILE_INK = "#1A1A17"
 
 # EAN-13 encoding tables
 L_CODE = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"]
@@ -49,22 +51,26 @@ for d in digits[7:]:
     bits += R_CODE[d]
 bits += "101"  # end guard
 
-# Plot: one stacked column per module. The body series rises above the baseline for a dark module;
-# the guard series hangs below it, so the three guard patterns reach down between the digit groups.
-QUIET = 9  # quiet-zone modules on each side (spec minimum)
+# Plot: one histogram bar per run of dark modules, so a run of 2-4 modules is one solid rectangle.
+# The guard series hangs below the baseline; a third, invisible series carries the digits as data labels.
+QUIET_LEFT, QUIET_RIGHT = 11, 7  # quiet-zone modules (spec minimum)
+TOTAL = QUIET_LEFT + len(bits) + QUIET_RIGHT
 GUARD_MODULES = set(range(0, 3)) | set(range(45, 50)) | set(range(92, 95))
-modules = [0] * QUIET + [int(b) for b in bits] + [0] * QUIET
-body = [{"value": 6 if m else 0, "color": BAR_COLOR} for m in modules]
+BAR_TOP, GUARD_TAIL, DIGIT_DEPTH = 6, -1.9, -1.9
+runs = [(m.start(), m.end()) for m in re.finditer("1+", bits)]
+body = [{"value": (BAR_TOP, QUIET_LEFT + a, QUIET_LEFT + b), "color": BAR_COLOR} for a, b in runs]
 guard = [
-    {"value": -0.9 if m and (i - QUIET) in GUARD_MODULES else 0, "color": BAR_COLOR} for i, m in enumerate(modules)
+    {"value": (GUARD_TAIL, QUIET_LEFT + a, QUIET_LEFT + b), "color": BAR_COLOR} for a, b in runs if a in GUARD_MODULES
 ]
 
 # Human-readable digits: the first one in the left quiet zone, the rest centered under their 7-module group
-digit_labels = [""] * len(modules)
-digit_labels[QUIET - 5] = str(digits[0])
-for k, d in enumerate(digits[1:]):
-    group_start = QUIET + 3 + 7 * k if k < 6 else QUIET + 3 + 5 + 7 * k
-    digit_labels[group_start + 3] = str(d)
+digit_spans = [(QUIET_LEFT - 6, QUIET_LEFT - 2)] + [
+    (QUIET_LEFT + 3 + 7 * k + (5 if k >= 6 else 0), QUIET_LEFT + 10 + 7 * k + (5 if k >= 6 else 0)) for k in range(12)
+]
+digit_row = [
+    {"value": (DIGIT_DEPTH, x0, x1), "color": "transparent", "label": str(d)}
+    for d, (x0, x1) in zip(digits, digit_spans, strict=True)
+]
 
 # Caption: the left-half parity pattern chosen by the first digit, and the right half's fixed code
 x_label = f"Left half parity {parity_pattern} (set by first digit {digits[0]}) · right half R-code"
@@ -73,45 +79,46 @@ title = "barcode-ean13 · python · pygal · anyplot.ai"
 # Chart style
 custom_style = Style(
     background=PAGE_BG,
-    plot_background=PAGE_BG,
+    plot_background=TILE,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(BAR_COLOR, BAR_COLOR),
+    colors=(BAR_COLOR, BAR_COLOR, BAR_COLOR),
+    value_colors=(TILE_INK, TILE_INK, TILE_INK),
     title_font_size=66,
     label_font_size=84,
     major_label_font_size=84,
     legend_font_size=44,
-    value_font_size=36,
+    value_font_size=84,
+    value_label_font_size=84,
     stroke_width=0,
     opacity=1,
     opacity_hover=1,
-    guide_stroke_color=PAGE_BG,
-    major_guide_stroke_color=PAGE_BG,
+    guide_stroke_color=TILE,
+    major_guide_stroke_color=TILE,
 )
 
-# Chart — landscape 3200×1800 (hard contract)
-chart = pygal.StackedBar(
+# Chart: landscape 3200x1800 (hard contract)
+chart = pygal.Histogram(
     width=3200,
     height=1800,
     style=custom_style,
     title=title,
     x_title=x_label,
     show_legend=False,
-    show_x_labels=True,
-    x_labels=digit_labels,
-    x_label_rotation=0,
-    show_minor_x_labels=True,
-    range=(-1.0, 6.0),
+    show_x_labels=False,
     show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
+    xrange=(0, TOTAL),
+    range=(-2.6, 6.6),
     margin=80,
-    print_values=False,
+    print_labels=True,
 )
 
 chart.add("bars", body)
 chart.add("guards", guard)
+chart.add("digits", digit_row)
 
 # Save PNG and interactive HTML
 chart.render_to_png(f"plot-{THEME}.png")
