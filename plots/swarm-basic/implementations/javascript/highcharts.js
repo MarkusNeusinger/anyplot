@@ -44,60 +44,39 @@ const groups = categories.map((name) => {
   return { name, values, sampleMean: values.reduce((a, b) => a + b, 0) / values.length };
 });
 
-// Beeswarm layout: bin points by value, fan them out from center-out.
-// Also reports the densest bin size so denser groups can render more
-// transparent, easing within-bin overlap where points stack up the most.
-function beeswarmOffsets(values, binWidth, gap) {
-  const order = values.map((v, i) => i).sort((a, b) => values[a] - values[b]);
-  const offsets = new Array(values.length).fill(0);
-  let bin = [];
-  let binStart = null;
-  let maxBinSize = 0;
+// Pixel geometry (CSS px in the 1600 px mount; the PNG is 2x): points are 16 px across
+const POINT_RADIUS = 8;
+const GAP = 0.5; // clear space between two touching points
+const MEAN_BAR_HEIGHT = 3;
 
-  const flushBin = () => {
-    maxBinSize = Math.max(maxBinSize, bin.length);
-    bin.forEach((idx, k) => {
-      const side = k % 2 === 0 ? 1 : -1;
-      const rank = Math.ceil((k + 1) / 2);
-      offsets[idx] = side * rank * gap;
+// Beeswarm layout in pixel space: each point, in value order, takes the smallest
+// sideways offset at which it clears every point already placed. An isolated
+// point therefore stays on the center line of its group.
+function swarmOffsets(ys, minDist) {
+  const placed = [];
+  const offsets = new Array(ys.length);
+  ys.map((_, i) => i)
+    .sort((a, b) => ys[a] - ys[b])
+    .forEach((i) => {
+      const near = placed.filter((p) => Math.abs(p.y - ys[i]) < minDist);
+      const candidates = [0];
+      near.forEach((p) => {
+        const dx = Math.sqrt(minDist * minDist - (p.y - ys[i]) ** 2);
+        candidates.push(p.x - dx, p.x + dx);
+      });
+      const fits = (x) => near.every((p) => Math.hypot(p.x - x, p.y - ys[i]) >= minDist - 1e-6);
+      const x = candidates
+        .filter(fits)
+        .sort((a, b) => Math.abs(a) - Math.abs(b) || b - a)[0];
+      offsets[i] = x;
+      placed.push({ x, y: ys[i] });
     });
-    bin = [];
-  };
-
-  order.forEach((i) => {
-    const v = values[i];
-    if (binStart === null || v - binStart > binWidth) {
-      flushBin();
-      binStart = v;
-    }
-    bin.push(i);
-  });
-  flushBin();
-
-  return { offsets, maxBinSize };
+  return offsets;
 }
 
-const BIN_WIDTH = 0.5; // mg/L — points within this range share a swarm bin
-const SWARM_GAP = 0.045; // category-axis units between adjacent swarm points
+const [, crpName, crpUnit] = CRP.match(/^(.*?)\s*\((.*)\)$/) ?? [null, CRP, ""];
 
-groups.forEach((g, i) => {
-  const { offsets, maxBinSize } = beeswarmOffsets(g.values, BIN_WIDTH, SWARM_GAP);
-  g.points = g.values.map((v, k) => ({ x: i + offsets[k], y: Number(v.toFixed(2)) }));
-  g.maxBinSize = maxBinSize;
-  g.swarmEdge = i + Math.max(...offsets.map(Math.abs));
-});
-
-// Denser groups (bigger densest-bin stacks) render more transparent so
-// overlapping points stay individually readable; sparser groups stay opaque.
-const densestBin = Math.max(...groups.map((g) => g.maxBinSize));
-const sparsestBin = Math.min(...groups.map((g) => g.maxBinSize));
-const binRange = densestBin - sparsestBin || 1;
-groups.forEach((g) => {
-  const density = (g.maxBinSize - sparsestBin) / binRange;
-  g.opacity = 0.88 - density * 0.28; // 0.88 (sparsest) down to 0.60 (densest)
-});
-
-Highcharts.chart("container", {
+const chart = Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
@@ -113,9 +92,6 @@ Highcharts.chart("container", {
   },
   xAxis: {
     categories,
-    min: -0.6,
-    max: categories.length - 1 + 0.6,
-    tickPositions: categories.map((_, i) => i),
     lineWidth: 0,
     tickColor: t.inkSoft,
     gridLineWidth: 0,
@@ -129,55 +105,83 @@ Highcharts.chart("container", {
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
   legend: {
+    symbolWidth: 28,
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
+  tooltip: {
+    useHTML: false,
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    style: { color: t.ink, fontSize: "14px" },
+    formatter() {
+      return "<b>" + this.series.name + "</b><br/>" + crpName + ": " + this.y + (crpUnit ? " " + crpUnit : "");
+    },
+  },
   plotOptions: {
-    series: { animation: false },
-    scatter: { marker: { symbol: "circle", radius: 5, lineWidth: 0 } },
+    series: { animation: false, stickyTracking: false },
+    scatter: { marker: { symbol: "circle", radius: POINT_RADIUS, lineWidth: 0 } },
   },
   series: [
     ...groups.map((g, i) => ({
       name: g.name,
       type: "scatter",
       color: t.palette[i],
-      data: g.points,
-      opacity: g.opacity,
+      zIndex: 2,
+      opacity: 0.88,
+      data: g.values.map((v) => ({ x: i, y: Number(v.toFixed(2)) })),
       showInLegend: false,
     })),
-    {
+    ...groups.map((g, i) => ({
+      // The mean is a thin bar beneath the points, so it hides none of them;
+      // it takes no mouse events, so the point under it is the one that answers
       name: "Group mean",
-      type: "scatter",
+      type: "line",
       color: t.ink,
-      zIndex: 5,
-      data: groups.map((g, i) => ({ x: i, y: Number(g.sampleMean.toFixed(2)) })),
-      marker: { symbol: "diamond", radius: 9, lineColor: t.pageBg, lineWidth: 3 },
-      showInLegend: true,
-    },
-    {
-      // Mean values sit beside each swarm, clear of every marker
-      name: "Mean value",
-      type: "scatter",
-      zIndex: 6,
+      lineWidth: MEAN_BAR_HEIGHT,
+      zIndex: 1,
+      linkedTo: i === 0 ? undefined : ":previous",
       enableMouseTracking: false,
-      showInLegend: false,
       marker: { enabled: false },
-      data: groups.map((g, i) => ({
-        x: g.swarmEdge + 0.06,
-        y: Number(g.sampleMean.toFixed(2)),
-        dataLabels: {
-          enabled: true,
-          align: "left",
-          verticalAlign: "middle",
-          format: "mean " + g.sampleMean.toFixed(1),
-          style: {
-            color: t.ink,
-            fontSize: "14px",
-            fontWeight: "600",
-            textOutline: "2px " + t.pageBg,
-          },
-        },
-      })),
-    },
+      data: [{ x: i - 0.1, y: Number(g.sampleMean.toFixed(2)) }, { x: i + 0.1, y: Number(g.sampleMean.toFixed(2)) }],
+    })),
   ],
 });
+
+// Second pass: the axes now have their final scale, so the swarm is laid out in pixels
+const xPerPx = (chart.xAxis[0].max - chart.xAxis[0].min) / chart.xAxis[0].len;
+groups.forEach((g, i) => {
+  const ys = g.values.map((v) => chart.yAxis[0].toPixels(v, true));
+  const offsets = swarmOffsets(ys, 2 * POINT_RADIUS + GAP);
+  chart.series[i].setData(
+    g.values.map((v, k) => ({ x: i + offsets[k] * xPerPx, y: Number(v.toFixed(2)) })),
+    false,
+  );
+  g.left = Math.min(...offsets) - POINT_RADIUS;
+  g.right = Math.max(...offsets) + POINT_RADIUS;
+});
+groups.forEach((g, i) => {
+  const mean = Number(g.sampleMean.toFixed(2));
+  chart.series[groups.length + i].setData(
+    [
+      { x: i + g.left * xPerPx, y: mean },
+      {
+        x: i + g.right * xPerPx,
+        y: mean,
+        dataLabels: {
+          enabled: true,
+          allowOverlap: true,
+          crop: false,
+          overflow: "allow",
+          align: "left",
+          x: 6,
+          verticalAlign: "middle",
+          format: "mean " + g.sampleMean.toFixed(1),
+          style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "2px " + t.pageBg },
+        },
+      },
+    ],
+    false,
+  );
+});
+chart.redraw(false);
