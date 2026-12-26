@@ -12,56 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/volcano-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 79
 review:
   strengths:
-  - 'Semantic status colors drawn from the Imprint palette: matte red #AE3030 for
-    up-regulated, blue #4467A3 for down-regulated and the theme''s INK_MUTED gray
-    for the non-significant mass, identical in both renders'
-  - Points carry 0.65 alpha, so the dense non-significant base reads as density, and
-    all three dashed threshold lines (-log10(0.05) ≈ 1.3, log2 FC ±1) are drawn in
-    the ink token and stay visible through the points in both themes
-  - Each point is passed as a pygal value dict with its gene label, so the HTML output
-    shows the gene name in a native tooltip, and the threshold lines use per-series
-    stroke_style dasharray
-  - Text sizing follows the 3200×1800 pygal baseline (66/56/44 px) and every element
-    is readable in both themes; the mandated title is correct
-  - 'Adaptable layout: column-name constants, a tidy df data block, and plot code
-    that reads only df and the constants'
+  - 'Semantic status colors from the Imprint palette: matte red #AE3030 up, blue #4467A3
+    down, theme gray for the rest, identical in both renders'
+  - Points carry 0.65 alpha and the three dashed ink threshold lines (1.30, ±1) stay
+    visible through the points in both themes
+  - Each point is a pygal value dict with its label, so the HTML output shows it in
+    a native tooltip; threshold lines use per-series stroke_style dasharray
+  - Text sizing follows the pygal 3200x1800 baseline and is readable in both themes;
+    the mandated title is correct
   weaknesses:
   - 'VQ-03 (both): the three threshold-line legend entries show solid filled squares,
-    while the lines they explain are dashed strokes, so the legend glyph does not
-    match the mark → a line sample (or no legend entry) for the threshold series.
-    Likely cause: pygal''s default square legend box for the three stroke-only series
-    added with chart.add(..., stroke=True, show_dots=False).'
+    while the lines they explain are dashed strokes → a line sample or no legend entry
+    for the threshold series. Likely cause: pygal''s default square legend box for
+    the stroke-only series added with chart.add(..., stroke=True, show_dots=False).'
   - 'DQ-01 (both): significance is drawn independently of effect size (p uniform in
-    0.001–0.9 for the base, 0.0001–0.01 for the 100 changed genes), so the colored
-    groups sit as two flat bands between y≈2 and y≈3.8 instead of arms that rise with
-    |log2 FC| → derive the p-value from the fold change (for example a test statistic
-    proportional to |log2 FC| plus noise) so significance grows outward. Likely cause:
-    the p_value generation lines.'
-  - 'DQ-02 (code): the features are named "Gene 0" … "Gene 499", which read as generic
-    placeholders in the HTML tooltips → plausible gene symbols. Likely cause: the
-    GENE list comprehension f"Gene {i}".'
-  - 'CQ-01 (code): a helper function rgba() is defined to bake alpha into the series
-    colors → drop it and set transparency through the Style object (opacity=POINT_ALPHA,
-    with the threshold lines kept opaque), so the file has no functions. Likely cause:
-    def rgba(hex_color, alpha).'
-  - 'Suggestion: label a handful of the most significant features by name, which the
-    Notes allow.'
-  - 'Suggestion: tightening the y range to just above the highest point (about 4 instead
-    of 5) would give the arms more height.'
+    0.001-0.9 for the base, 0.0001-0.01 for the 100 changed genes), so the colored
+    groups sit as two flat bands between y≈2 and y≈3.8 instead of arms rising with
+    |log2 FC| (C4) → derive the p-value from the fold change so significance grows
+    outward. Likely cause: the p_value generation lines.'
+  - 'DQ-02 (code): the features are named ''Gene 0'' … ''Gene 499'', generic placeholders
+    in the HTML tooltips → field-style codes or plausible identifiers. Likely cause:
+    the f''Gene {i}'' list comprehension.'
+  - 'Suggestion: name a few of the farthest-out features beside their points, which
+    the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: title "volcano-basic · python · pygal · anyplot.ai" centered at top in dark ink; y-axis title "-Log₁₀(p-value)", x-axis title "Log₂ Fold Change"; tick labels 0–5 and -4–4 in dark text; dotted subtle grid; two-row legend at the bottom (Not significant / Up-regulated / Down-regulated, then p = 0.05 / log₂ FC = -1 / log₂ FC = +1). All text readable.
-      Data: 500 points: a gray (#6B6A63, alpha 0.65) mass centered on x=0 near the base, about 50 red (#AE3030) up-regulated points at x≈1–3.4, y≈2–3.5, about 50 blue (#4467A3) down-regulated points at x≈-3.5 to -1, y≈2–3.8. Dashed dark-ink horizontal line at y≈1.3 and vertical lines at x=±1. Threshold legend swatches are solid black squares, not dashed line samples. No brand green (the status colors are semantic, as the spec asks).
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'volcano-basic · python · pygal · anyplot.ai' centered; y title '-Log₁₀(p-value)', x title 'Log₂ Fold Change'; ticks 0-5 and -4-4 in dark text; dotted grid; two-row legend (Not significant / Up-regulated / Down-regulated, then p = 0.05 / log₂ FC = -1 / log₂ FC = +1). All text readable.
+      Data: 500 points: gray (#6B6A63, 0.65 alpha) mass around x=0, y<2.7; ~50 red (#AE3030) points at x≈1-3.4, y≈2-3.5 and ~50 blue (#4467A3) at x≈-3.5 to -1, y≈2-3.8, as flat bands. Dashed dark threshold lines at y≈1.3 and x=±1; their legend entries are solid dark squares.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend text in light ink #F0EFE8, all clearly readable; grid dotted and subtle; no dark-on-dark text.
-      Data: identical red and blue status colors and positions to the light render; the gray mass uses the dark theme's INK_MUTED #A8A79F and reads as light gray; threshold lines dashed in light ink and clearly visible; threshold legend swatches are solid light squares.
+      Chrome: all text in light ink, readable; no dark-on-dark; dotted grid subtle.
+      Data: red and blue identical to light; gray mass uses #A8A79F and reads light gray; threshold lines dashed light ink; threshold legend swatches solid light squares.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -79,41 +66,40 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; point overlap in the base is permitted (C6) and
-          handled with alpha
+        comment: No text collisions; overplotting in the base handled with 0.65 alpha
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Points sized well for 500 features; threshold legend glyphs are solid
-          squares that do not match the dashed lines (defect line)
+        comment: Points sized well for 500 features; the three threshold legend entries
+          show solid squares for dashed lines (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue/gray status colors, not red-green; good contrast in both
-          themes
+        comment: Red/blue/gray status, not red-green; strong contrast of colored points
+          in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800, plot fills the canvas, nothing cut off, title ~54% width
+        comment: 3200x1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Log₂ Fold Change and -Log₁₀(p-value) are descriptive
+        comment: '''Log₂ Fold Change'' and ''-Log₁₀(p-value)'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Semantic Imprint red/blue plus theme gray, as the spec asks; backgrounds
-          theme-correct; data colors identical across themes
+        comment: 'Semantic Imprint red #AE3030 and blue #4467A3 plus muted gray, as
+          the spec asks; backgrounds theme-correct; data colors identical across themes'
     design_excellence:
       score: 8
       max: 20
@@ -135,8 +121,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Data displayed as the Notes prescribe; no hierarchy chosen beyond
-          them
+        comment: Gray/colored alpha contrast is what the Notes prescribe; no hierarchy
+          chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -152,31 +138,33 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Horizontal 1.3 line and ±1 vertical lines (C2), gray/red/blue status
-          colors (C3), alpha (C4), basic scope (C5) all met
+        comment: Threshold lines at 1.30 and ±1 (C2), status colors (C3), transparency,
+          basic scope (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = log2 FC, y = -log10 p; all points at their values
+        comment: x = log2 FC, y = -log10 p, every point at its values; axes cover
+          all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title correct; legend labels readable and accurate
+        comment: Mandated title correct; legend labels readable
     data_quality:
-      score: 13
+      score: 11
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 3
         max: 6
         passed: false
-        comment: Up, down and non-significant groups present, but significance does
-          not rise with |FC|, so no volcano arms (defect line)
+        comment: 'Status groups present, but significance does not rise with |FC|:
+          colored points form two flat bands between y≈2 and 3.8, no arms (C4) (defect
+          line)'
       - id: DQ-02
         name: Realistic Context
         score: 4
@@ -189,18 +177,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: horizontal line at -log10(0.05)=1.301 computed from P_THRESHOLD,
+        comment: 'Checked: horizontal line at -log10(0.05)=1.301 from P_THRESHOLD,
           vertical lines at ±1; fold changes within ±3.5'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Defines an rgba() helper function (defect line)
+        passed: true
+        comment: Top to bottom; the short rgba() helper costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,13 +206,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Groups loop and threshold series compact
+        comment: Groups loop and threshold series compact; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html; current pygal 3 API (xrange/range)
+        comment: plot-{THEME}.png and .html; current pygal 3 API
     library_mastery:
       score: 6
       max: 10
@@ -235,18 +223,26 @@ review:
         max: 5
         passed: false
         comment: pygal.XY with Style tokens, value dicts with labels, xrange/range
-          for axis bounds
+          bounds
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-point label dicts become native HTML tooltips; per-series stroke_style
+        comment: Per-point label dicts become native SVG tooltips; per-series stroke_style
           dasharray
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
   rendered_at: '2026-11-21T15:59:52Z'
+  last_kept:
+    pr: 24630
+    code: regression
+    note: '#24630 was kept because the review found it worse than the live version
+      here: The ''Not significant'' legend swatch now takes the points'' 0.22 alpha
+      and nearly vanishes (about 1.3:1 against the page), where the predecessor''s
+      gray swatch was clearly visible (legend, first entry, b. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
