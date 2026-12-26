@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: network-force-directed
 created: '2026-08-24T14:53:27Z'
-updated: '2026-12-26T07:30:24Z'
+updated: '2026-12-26T07:45:36Z'
 generated_by: claude-sonnet
-workflow_run: 51913402835
+workflow_run: 51915906365
 issue: 990
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,28 +12,23 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-f
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - 'Fruchterman-Reingold layout over several seeded starts, kept where it settles:
-    Frontend and Infra stand apart, Backend and Data gather on the right, gateway
-    bridges in the middle; ggplot2 draws it as geom_segment edges and geom_point nodes'
-  - Three names per layer sit right beside their nodes, clear of every node and name,
-    with lines faded out behind the letters
+    Frontend and Infra stand apart on the left, Backend and Data gather on the right,
+    gateway bridges the two; ggplot2 draws it as geom_segment edges and geom_point
+    nodes'
+  - Twelve names (three per layer) each sit right beside their own node, clear of
+    every node and name, with lines faded out behind the letters
   - Three legends cover color (Layer), size (Connections) and line width (Call weight),
     ordered with guide_legend(order) and visible glyphs via override.aes in both themes;
     the caption names what a line stands for
   - Imprint positions 1-4 in canonical order, identical across themes, with theme-correct
     chrome in both renders
-  - Edges in muted ink at alpha 0.35, thinner and quieter than the nodes, and no line
-    runs behind a node it does not join
+  - Edges in muted ink at alpha 0.35, thinner and quieter than the nodes, and the
+    layout keeps nodes off lines they do not join
   weaknesses:
-  - 'SC-02 (both): the ''mobile'' name sits about 60 px down and right of the mobile
-    node, stacked directly above the ''gateway'' name, so the two read as one two-line
-    label of the gateway node (C4: a name clearly belongs to one node) → put it right
-    beside its own node, clear of the gateway label. Likely cause: place_labels()
-    penalises left-hand sides (d[1] <= 0) and picks the far gap multipliers gm = 2/3.2
-    without a cost for sitting next to another hub''s name.'
   - 'Suggestion: the halo of 24 page-colored text copies leaves letter-shaped notches
     in the lines behind ''gateway'' and ''orders''; a geom_label() with a page-colored
     fill and no border would give a clean knockout.'
@@ -42,8 +37,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title 'network-force-directed · r · ggplot2 · anyplot.ai' in dark ink; caption 'Line = calls between two services' below the network; three legends on the right: 'Layer' (Frontend, Backend, Data, Infra), 'Connections (degree)' (gray circles 2/4/6/8) and 'Call weight' (line samples 1-5); twelve bold hub names (portal, mobile, web, gateway, cdn, secrets, payments, orders, auth, index, db-primary, warehouse). All readable.
-      Data: 36 nodes; Frontend #009E73 top left, Infra #BD8233 below it, gateway the largest node bridging to Backend #C475FD and Data #4467A3 on the right; node size by degree; translucent gray edges with width by weight, thinner than the nodes. 'mobile' sits stacked above 'gateway' and reads as part of it.
+      Chrome: centered title 'network-force-directed · r · ggplot2 · anyplot.ai' in dark ink; caption 'Line = calls between two services' below the network; three legends on the right: 'Layer' (Frontend, Backend, Data, Infra), 'Connections (degree)' (gray circles 2/4/6/8) and 'Call weight' (line samples 1-5); twelve bold hub names (portal, mobile, web, gateway, cdn, secrets, payments, orders, auth, index, db-primary, warehouse), each right beside its node. All readable.
+      Data: 36 nodes; Frontend #009E73 top left, Infra #BD8233 below it, gateway the largest node bridging to Backend #C475FD and Data #4467A3 on the right; node size by degree; translucent gray edges with width by weight, thinner than the nodes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -61,50 +56,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, legend 10/8 pt, caption 9 pt, bold hub names 3.4 mm;
-          all readable in both themes
+        comment: Title 12 pt, legend titles 10 pt, entries 8 pt, caption 9 pt, bold
+          hub names 3.4 mm; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No name touches a node or another name; lines fade out behind the
-          names
+          names via a page-colored halo
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 36 nodes at 3.2-7.2 size, translucent edges; all legend glyphs visible
-          in both themes
+        comment: 36 nodes at size 3.2-7.2 with translucent edges; size, color and
+          line-width legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues, neutral edges, no red-green-only signal
+        comment: Four distinct Imprint hues, neutral gray edges, no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Wide layout box fills the panel left of the legends; nothing cut
-          off
+          off or pressed to the border
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes on a force layout; legend titles and caption descriptive'
+        comment: 'N/A: a force layout has no axes; legend titles and caption are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint positions 1-4 in canonical order, first #009E73, identical
-          in both themes, correct backgrounds'
+          across themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -112,15 +108,16 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: bold names against regular legend text, quiet
-          caption; the halo leaves notches in the lines'
+        comment: 'Style-guide baseline: bold names against regular legend text and
+          a quiet caption; nothing further decided'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Label sides chosen per hub to clear nodes and cross the fewest lines,
-          and the layout pushes nodes off lines they do not join
+        comment: 'Beyond baseline: label side and distance chosen per hub to clear
+          nodes, names and lines; the layout pushes nodes off lines they do not join
+          and picks the start with the roomiest names'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -129,7 +126,7 @@ review:
         comment: Hub names and degree size are what the Notes suggest; no hierarchy
           chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,17 +137,18 @@ review:
         comment: Force-directed node-link graph
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C3, C5 met; C4 partly missed: ''mobile'' reads as part of
-          the ''gateway'' label (defect line)'
+        passed: true
+        comment: 'C1-C5 met: settled seeded layout without axes, hubs and layer groups,
+          caption and legends name nodes/lines/size/color/width, twelve names each
+          right beside its node, quiet lines'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; every node and edge drawn
+        comment: Layout-positioned type; every node and every distinct edge drawn
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -166,20 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four layers, gateway as clear hub, bridge edges, weight variation
+        comment: Four layers, gateway as the clear hub, bridge edges between layers,
+          weight variation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible microservice dependency graph with invented services
+        comment: Neutral, plausible microservice dependency graph with invented service
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 36 nodes, about two edges per node, weights 1-5; no Check values
-          in the spec
+        comment: 36 nodes, about two edges per node, weights 1-5; the spec has no
+          Check values
     code_quality:
       score: 10
       max: 10
@@ -189,14 +189,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; place_labels is a layout helper, other functions are
-          lambdas passed to lapply/sapply
+        comment: Top to bottom; place_labels is a layout helper, the other functions
+          are lambdas passed to lapply/sapply
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42), deterministic best-of-starts pick
+        comment: set.seed(42) and a deterministic best-of-starts pick
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -209,7 +209,7 @@ review:
         max: 2
         passed: true
         comment: 'Hand-written Fruchterman-Reingold and label placement are needed:
-          no graph-layout or repel package for R here; growth has visible effect'
+          the library prompt puts ggraph out of scope; no dead code'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,8 +225,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: .data[[]] pronouns, guide_legend(order, override.aes) per scale,
-          geom_blank to reserve label room, coord_equal
+        comment: 'Beyond the mandate: .data[[]] pronouns, guide_legend(order, override.aes)
+          per scale, geom_blank to reserve label room, coord_equal'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -236,17 +236,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-26T07:25:32Z'
+  rendered_at: '2026-12-26T07:42:30Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - custom-legend
+  - annotations
   patterns:
   - data-generation
+  - matrix-construction
   - iteration-over-groups
-  dataprep:
-  - network-layout
+  dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
+  - publication-ready
