@@ -2,47 +2,47 @@ library: matplotlib
 language: python
 specification_id: spectrogram-basic
 created: '2025-12-31T05:34:22Z'
-updated: '2026-11-21T19:32:44Z'
+updated: '2026-12-26T01:52:54Z'
 generated_by: claude-sonnet
-workflow_run: 44940859188
+workflow_run: 51879337230
 issue: 2927
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 85
 review:
   strengths:
-  - scipy.signal.spectrogram with nperseg=256 / noverlap=200 resolves the 500 Hz burst
-    as a narrow line and the chirp as a continuous track
-  - Percentile-clipped vmin/vmax keeps the noise floor in the lower part of the scale
-  - All chrome threaded through INK / INK_SOFT; exact 3200x1800 canvas
+  - Fields ramp of imprint_seq built from the theme's own stops, so the strongest
+    S-wave energy is the darkest cell on light and the palest on dark
+  - Color bar in dB re peak from -60 to 0 at round 10 dB steps, with the quiet ground
+    below -50 dB in the low part of the scale
+  - scipy.signal.spectrogram with a 2.5 s window and 90 % overlap renders the P wave
+    as a narrow onset and the coda as a continuous decaying band
+  - pcolormesh shading='gouraud' on scipy's window-centre times places every cell
+    at its window centre
+  - 'Believable seismic scenario named in the title: weak P arrival to 40 Hz, stronger
+    S wave 8 s later, high frequencies fading first'
   weaknesses:
-  - 'VQ-07 (both): the ramp is the earlier two-stop imprint_seq #009E73 → #4467A3,
-    the same in both themes → the fields stops of each theme (light #66E2B2 → #009E73
-    → #024582 → #351E45, dark #404C02 → #009E73 → #CDD9FF). Likely cause: LinearSegmentedColormap.from_list
-    built from IMPRINT_PALETTE[0] and [2].'
-  - 'DQ-02 (both): the signal is a generic chirp-plus-tone test signal with no named
-    source → an invented recording of one real kind of source, named in the title
-    or subtitle. Likely cause: the Data block''s chirp generator.'
-  - 'Suggestion: rasterized=True has no effect on a PNG-only output and could be dropped.'
+  - 'Suggestion: IMPRINT_PALETTE is defined but not used on this single-ramp plot;
+    the template keeps it, but a comment saying why would help adapters.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a full-bleed spectrogram image spanning about 0.03–1.97 s and 0–2000 Hz.
-      Chrome: title "spectrogram-basic · python · matplotlib · anyplot.ai" (12 pt, about 54 % of the width) in dark ink; axis titles "Time (s)" and "Frequency (Hz)", ticks 0.25–1.75 s and 0–2000 Hz every 250 in soft dark gray; color bar "Power/Frequency (dB/Hz)" with ticks −60 to −20. L-shaped spines. All readable.
-      Data: two-stop ramp brand green #009E73 → blue #4467A3, the same in both themes. Teal mottled noise floor; the chirp rises as a blue diagonal track from about 100 Hz at 0 s to 1000 Hz at 2 s; a fainter horizontal blue ridge at 500 Hz from 0.8 to 1.2 s.
+      Background: warm off-white #FAF8F1 page around a full-bleed spectrogram spanning about 1.25-118.75 s and 0-50 Hz.
+      Chrome: title "A Small Local Earthquake · spectrogram-basic · python · matplotlib · anyplot.ai" (10 pt, about 69 % of the width) in dark ink; axis titles "Time (s)" and "Frequency (Hz)"; ticks 20-100 s every 20 and 0-50 Hz every 10 in soft dark gray; color bar "Power (dB re peak)" from -60 to 0 every 10. L-shaped spines. All readable.
+      Data: imprint_seq fields ramp, light stops (pale mint #66E2B2 -> #009E73 -> deep blue -> dark violet). Quiet ground fills the field in pale mint, with faint low-frequency noise below 5 Hz; a weak, speckled P-wave column at 20 s reaching 40 Hz; at 28 s a sharp onset of the S wave, deep blue to violet below 10 Hz, with a fainter green band to 20 Hz; the coda fades over a minute, higher frequencies first, down to about 6 Hz at 118 s.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and ticks in light ink and light gray; no dark-on-dark text.
-      Data: identical green→blue image to the light render; the ramp does not take the dark theme's stops.
+      Data: the same image with the dark fields stops (dark olive #404C02 -> #009E73 -> pale blue #CDD9FF); the quiet ground is dark olive, the S-wave core reads palest, so stronger levels stand out more from the page in both themes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -50,7 +50,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes at the style-guide references; readable in both themes
+        comment: Explicit sizes (title/labels 10 pt, ticks 8 pt); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -62,34 +63,35 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Chirp track and 500 Hz burst visible against the noise floor
+        comment: Weak P wave, strong S wave and coda tail all visible against the
+          floor
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue, no red-green signal
+        comment: Wide lightness range on the fields ramp; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; image fills the canvas; nothing cut off
+        comment: 3200x1800; the image fills the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (s), Frequency (Hz), Power/Frequency (dB/Hz)
+        comment: Time (s), Frequency (Hz), Power (dB re peak)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Earlier two-stop imprint_seq (#009E73→#4467A3), same in both themes:
-          partial (defect line)'
+        passed: true
+        comment: imprint_seq fields stops per theme (light mint->violet, dark olive->pale
+          blue); theme backgrounds correct
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -100,16 +102,18 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: The spine rules met, nothing beyond
+        comment: Color bar ends fall exactly on round ticks (-60 and 0, every 10 dB),
+          so the key reads cleanly
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        comment: The -60 dB floor flattens the quiet ground so the P arrival, the
+          S onset and the high-frequencies-first decay read as one sequence
     spec_compliance:
       score: 15
       max: 15
@@ -119,29 +123,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single time-frequency image with color bar (C5)
+        comment: Single time-frequency image with color bar (C5); no added layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sequential cmap, dB/Hz color bar, units and round ticks; noise in
-          the lower part of the scale; chirp as a continuous track and burst as a
-          narrow line
+        comment: Sequential ramp, color bar in dB re peak with 0 dB at the strongest
+          level, units on both axes, linear 0-50 Hz axis; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x, frequency on y, cells at window centres
+        comment: scipy window-centre times and bin frequencies passed to gouraud pcolormesh;
+          full 0-Nyquist range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; color bar labeled
+        comment: Descriptive prefix plus mandated title; color bar labeled
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -149,21 +153,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sweep, tone burst with onset/offset, noise floor
+        comment: Noise floor, weak broadband pulse, strong low-frequency onset, frequency-dependent
+          decay
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Generic synthetic chirp test signal, no named real source (defect
-          line)
+        passed: true
+        comment: Invented recording of a small local earthquake, named in the title;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 4 kHz sampling → 2000 Hz Nyquist; chirp 100→1000 Hz and 500 Hz burst
-          at 0.8–1.2 s read off the axes
+        comment: 100 Hz sampling -> 50 Hz Nyquist read off the axis; P at 20 s up
+          to 40 Hz, S at 28 s strongest below 10 Hz, as read off the render
     code_quality:
       score: 10
       max: 10
@@ -173,7 +178,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Flat script; one loop in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -191,7 +196,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy.signal.spectrogram computes the STFT
+        comment: scipy.signal.spectrogram and butter/sosfiltfilt do the computation
       - id: CQ-05
         name: Output & API
         score: 1
@@ -199,15 +204,16 @@ review:
         passed: true
         comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Axes API, pcolormesh with gouraud shading, fig.colorbar
+        passed: false
+        comment: Axes API, pcolormesh shading='gouraud' on window-centre coordinates,
+          fig.colorbar with explicit ticks
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -217,13 +223,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
-  rendered_at: '2026-11-21T19:28:57Z'
-  last_kept:
-    pr: 24141
-    code: adapt_regression
-    note: '#24141 was kept because its source fails the adaptability check (static
-      fail, smoke pass) that the live version passes (static pass, smoke pass). Keep
-      the code adaptable as the live version is.'
+  rendered_at: '2026-12-26T01:49:08Z'
 impl_tags:
   dependencies:
   - scipy
@@ -231,7 +231,6 @@ impl_tags:
   - colorbar
   patterns:
   - data-generation
-  - explicit-figure
   dataprep: []
   styling:
   - custom-colormap
