@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-basic: Basic Heatmap
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 82/100 | Updated: 2026-12-26
@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap, to_rgb
+from matplotlib.colors import LinearSegmentedColormap
 
 
 # Theme tokens
@@ -94,17 +94,12 @@ sns.heatmap(
 LIGHT_INK, DARK_INK = "#F0EFE8", "#1A1A17"
 
 
-def lum(rgb):
-    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb)
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-
 shown = table.to_numpy().ravel()
 shown = shown[~np.isnan(shown)]  # masked (missing) cells carry no text
 for text, value in zip(ax.texts, shown, strict=True):
-    cell = lum(to_rgb(imprint_seq((value - SCORE_MIN) / (SCORE_MAX - SCORE_MIN))))
-    contrast_dark = (cell + 0.05) / (lum(to_rgb(DARK_INK)) + 0.05)
-    contrast_light = (lum(to_rgb(LIGHT_INK)) + 0.05) / (cell + 0.05)
+    cell = sns.utils.relative_luminance(imprint_seq((value - SCORE_MIN) / (SCORE_MAX - SCORE_MIN)))
+    contrast_dark = (cell + 0.05) / (sns.utils.relative_luminance(DARK_INK) + 0.05)
+    contrast_light = (sns.utils.relative_luminance(LIGHT_INK) + 0.05) / (cell + 0.05)
     text.set_color(DARK_INK if contrast_dark >= contrast_light else LIGHT_INK)
 
 # Colorbar
