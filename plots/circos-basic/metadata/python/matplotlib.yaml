@@ -2,54 +2,43 @@ library: matplotlib
 language: python
 specification_id: circos-basic
 created: '2025-12-31T11:08:24Z'
-updated: '2026-11-21T20:16:40Z'
+updated: '2026-12-26T03:46:39Z'
 generated_by: claude-sonnet
-workflow_run: 44944756972
+workflow_run: 51891537307
 issue: 3005
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - Path with CURVE3 bezier codes and PathPatch build smooth ribbons whose width follows
-    the synteny-block count
-  - Full eight-position Imprint palette with one distinct color per chromosome, used
-    consistently for segment, track bar, ribbon and legend swatch
-  - Theme tokens threaded through title, labels, legend frame and caption; both renders
-    read cleanly
-  - Data zone with column constants and a tidy df; the plot code derives segments,
-    spans and gaps from the data
-  - Caption names what the outer ring, inner ring and ribbons encode
+  - Arcs and ribbon ends share one degrees-per-Mb scale, so each shared block is as
+    wide on both chromosomes as its Mb, at its own start position
+  - Untwisted ribbons built as one Path of LINETO arcs and CURVE3 Bezier edges in
+    a PathPatch
+  - Ring segments and 10 Mb gene-density bars drawn with mpatches.Wedge(width=...),
+    bars growing from zero with page-colored hairline separators
+  - Full Imprint palette, one color per chromosome used for segment, track bars and
+    source-colored ribbons, identical in both themes
+  - Two ink-soft caption lines state what arc length, ribbon width and a full bar
+    mean; names at the arcs replace a legend
   weaknesses:
-  - 'SC-02 (both): ribbon ends are anchored at r = 0.83, just inside the outer ring,
-    so every ribbon crosses the inner expression track (r 0.70-0.82) and covers its
-    bars at the anchor → anchor the ribbons inside the track ring, about r = 0.67
-    (−0.16), so track and ribbons stay visually separate (C4). Likely cause: R_RIBBON
-    = R_INNER - 0.02.'
-  - 'CQ-01 (code): the helper function ring_sector (lines 109-114) breaks the Imports
-    → Data → Plot → Save structure with no functions → draw the sectors inline. Likely
-    cause: a helper written for the two ring loops.'
-  - 'CQ-04 (code): lines 109-114 and the two ax.fill calls build annular sectors from
-    50 sampled arc points by hand → mpatches.Wedge((0, 0), r_out, ends[i], starts[i],
-    width=r_out - r_in) per segment and per track bar. Likely cause: the annulus written
-    out instead of the available patch.'
-  - 'Suggestion: anchor each ribbon on its own sub-span of the segment instead of
-    the segment midpoint, so the four chr1 ribbons do not start on top of each other.'
+  - 'Suggestion: a few tick marks for 0/20/40 genes per Mb at one track position would
+    let the reader read bar values without the caption'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square canvas.
-      Chrome: title 'circos-basic · python · matplotlib · anyplot.ai' in dark ink at the top; bold chr1-chr8 labels around the circle; framed 'Chromosome' legend in 4 columns below the circle and an INK_SOFT caption 'Outer ring: Size (Mb) · inner ring: Expression level · ribbons: Synteny blocks' at the bottom. All readable.
-      Data: outer ring of 8 segments with arc lengths by size (chr1 #009E73 largest down to chr8 #99B314 smallest), small gaps, a second ring of lighter bars with heights by expression, and 14 translucent bezier ribbons coloured by source segment crossing the interior. Ribbon ends sit just inside the outer ring and cross the inner track bars.
+      Chrome: title 'circos-basic · python · matplotlib · anyplot.ai' in dark ink at the top; bold chr1-chr8 labels outside their arcs, none upside down; two INK_SOFT caption lines at the bottom ('Arc length: chromosome length; ribbon width: shared sequence, both in Mb on one scale' and 'Inner bars: genes per Mb, full bar = 40'). All readable.
+      Data: outer ring of 8 segments clockwise from the top with gaps, chr1 #009E73 (200 Mb) down to chr8 #99B314 (60 Mb); an inner ring of lighter 10 Mb bars growing from zero, low near each chromosome's middle; 14 translucent source-colored ribbons anchored inside the track ring at their block positions, untwisted, crossing in the centre.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, chromosome labels and legend title in light ink, legend entries and caption in light grey on an elevated #242420 frame; no dark-on-dark text.
-      Data: identical Imprint colors to the light render; the alpha 0.5 track bars and alpha 0.4 ribbons read darker against the dark page but stay distinguishable; brand green clearly visible.
+      Chrome: title and chromosome labels in light ink, captions in light grey; no dark-on-dark text.
+      Data: same Imprint colors as the light render; alpha 0.5 bars and alpha 0.4 ribbons read darker but stay distinguishable, the chr3 blue being the dimmest yet visible; brand green clear.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,50 +50,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, segment labels 10 pt bold, legend and caption 8 pt,
-          all at the style-guide sizes; readable in both themes
+        comment: Title 12 pt, bold chromosome labels 10 pt, two caption lines 8.5
+          pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or data; ribbon pile-up in the centre
-          is permitted by the spec
+        comment: No text collides with text or data; ribbon crossings in the centre
+          are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Ribbons at alpha 0.4 and track bars at alpha 0.5 stay visible on
-          both backgrounds; legend swatches match the segments
+          both backgrounds, including the chr3 blue on dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, no red-green as sole signal; segments also carry
-          text labels
+        comment: Imprint palette; every segment is also named, so no color is the
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, circle centred, legend and caption below
-          without overflow
+        comment: 2400x2400 square canvas; the circle fills it between title and the
+          two caption lines, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; segment labels and a caption name the three encodings with
-          units (Size (Mb))
+        comment: No axes; the captions name arc length, ribbon width and the track
+          with units (Mb, genes per Mb)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'All eight Imprint positions in canonical order, chr1 = #009E73,
-          backgrounds #FAF8F1 / #1A1A17, data colors identical across themes'
+        comment: 'Eight Imprint positions in canonical order, chr1 = #009E73; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -113,24 +102,24 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline; the encoding caption under the legend is a
-          small step but not beyond the default
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, ink-soft captions;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Segments outlined in the page color so the gaps read cleanly, legend
-          centred under the circle and aligned with the caption
+        passed: false
+        comment: Page-colored hairline edges separate the 10 Mb track bars and the
+          ring segments, and a uniform gap keeps ribbons clear of the track
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed without a hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,29 +127,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct circos plot: outer segment ring, one inner track, ribbons;
-          no unrequested layers'
+        comment: 'Circos plot: outer segment ring, one inner track, ribbons; no unrequested
+          layers'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C3 and C5 met; C4 missed in part: ribbon ends are anchored
-          at r=0.83 and cross the inner track ring (defect line)'
+        passed: true
+        comment: 'C1-C5 met: gaps, names at the arcs, arc caption; ribbons at their
+          block positions with a width caption; one color per segment; bars from zero
+          clear of the ribbons with full bar = 40; no extras'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arc lengths follow Size (Mb), track heights follow the expression
-          value, ribbon widths follow the synteny-block count
+        comment: Arcs and ribbon ends on one Mb scale; each block sits at its start
+          position on both chromosomes, none overlapping; bars from zero at their
+          window
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'circos-basic · python · matplotlib · anyplot.ai' correct;
-          legend titled 'Chromosome' with matching entries
+          names at the arcs key the colors, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -170,33 +161,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Segment sizes, gaps, an inner track and 14 ribbons of varying width
-          show every aspect of the plot type
+        comment: Unequal segments, 14 ribbons of varied width at their own positions,
+          and a positional track with 10 Mb windows show every aspect
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Genomic synteny between chromosomes with expression values: plausible
-          and neutral'
+        comment: 'Invented chromosomes with shared sequence blocks and gene density:
+          plausible, neutral genomics'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Chromosome sizes 60-200 Mb and synteny block counts 7-25 are sensible;
-          the spec gives no Check values
+        comment: Chromosomes 60-200 Mb, blocks 7-25 Mb, gene density 3-34 per Mb with
+          lows near mid-chromosome; the spec has no Check values
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: One helper function ring_sector (lines 109-114) breaks the no-functions
-          structure (defect line)
+        passed: true
+        comment: Imports, constants, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,11 +201,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Annular sectors are written out point by point where mpatches.Wedge(width=...)
-          draws them (defect line)
+        passed: true
+        comment: Wedge(width=...) for ring segments and track bars; ribbon arcs sampled
+          because matplotlib has no ribbon call
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,34 +221,33 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Axes-based API, fig.legend and fig.suptitle; standard usage
+        passed: false
+        comment: Axes-level patches (Wedge, PathPatch) and fig.suptitle/fig.text;
+          standard usage
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Path with CURVE3 codes and PathPatch build the bezier ribbons, a
-          matplotlib-specific idiom
+        passed: false
+        comment: Path with LINETO arcs and CURVE3 Bezier codes in one PathPatch builds
+          untwisted ribbons, a matplotlib-specific vector-path idiom
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
-  rendered_at: '2026-11-21T20:12:36Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-26T03:42:17Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
-  - custom-legend
   - patches
+  - bezier-curves
   - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
   - explicit-figure
   dataprep:
   - normalization
   - cumulative-sum
   styling:
   - alpha-blending
-  - edge-highlighting
   - minimal-chrome
+  - edge-highlighting

@@ -12,45 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 80
 review:
   strengths:
   - 'Faithful circos construction in pygal.XY: segmented outer ring with gaps, a radial
-    expression track, and ribbons whose stroke width is proportional to connection
-    value'
-  - Ribbon ends are partitioned into per-segment slots and ordered by partner position,
-    which keeps crossings down
-  - All eight Imprint positions used in canonical order, ribbons colored by source
-    segment at 0.6 alpha, identical data colors across themes
-  - Clean theme-token Style and adaptable column constants with a single tidy df
-  - Interactive HTML output alongside the PNG (pygal tooltips and legend toggling)
+    track and ribbons whose stroke width is proportional to the connection value'
+  - Ribbon ends partitioned into per-segment slots ordered by partner position, which
+    keeps crossings down
+  - All eight Imprint positions in canonical order, ribbons colored by source at 0.6
+    alpha, identical data colors in both themes
+  - Library-native interactive HTML output with tooltips and legend toggling
   weaknesses:
-  - 'CQ-01 (code): three helper functions polar(), arc() and with_alpha() at lines
-    92-97 and 129-131 → inline the polar math in the loops and build the rgba strings
-    in one expression. Likely cause: helper functions for repeated geometry.'
-  - 'CQ-04 (code): the series tuple carries a dots field that is always 0 and unpacked
-    as _dots, RIBBON_ALPHA is documented as the arc-slot share that RIBBON_FILL actually
-    holds, and print_values=False / include_x_axis=False restate defaults → drop the
-    dead field and the default options, fix the comment. Likely cause: leftovers from
-    an earlier iteration.'
-  - 'DE-02 (both): the label series draws a visible 3 px dot at each of the eight
-    label anchors (e.g. above Chr2 and left of Chr4/Chr5), stray marks with no data
-    meaning → hide them (dots_size=0 or show_dots=False on the label series). Likely
-    cause: chart.add(None, labels, stroke=False, dots_size=1).'
-  - 'Suggestion: the left-side labels (Chr4, Chr5) sit about 5 px from their arcs
-    while the right-side labels keep about 20 px; a radial label offset instead of
-    the fixed LABEL_DX/LABEL_DY would balance them.'
+  - 'SC-02 (both): the inner track names its quantity ("Inner ring: expression level")
+    but gives no scale, and its radius is mapped min to max with no stated lower end
+    → state the scale, e.g. the values at the track''s inner and outer edge, or bars
+    from zero with the value of a full bar. Likely cause: the legend entry carries
+    only the track''s name.'
+  - 'SC-02 (both): arcs follow the summed connection strength, but each ribbon end
+    fills only half its slot (RIBBON_FILL = 0.5), so the ends do not fill the arcs
+    and no caption says what arc length means → let the ribbon ends fill their slots
+    or add a caption naming the arc length. Likely cause: RIBBON_FILL = 0.5 and no
+    arc caption.'
+  - 'CQ-04 (code): the series tuple carries a dots field that is always 0 and is unpacked
+    as _dots, the comment on RIBBON_ALPHA describes what RIBBON_FILL holds, and print_values=False
+    / include_x_axis=False restate defaults → drop the dead field and the default
+    options, fix the comment. Likely cause: leftovers from an earlier iteration.'
+  - 'DE-02 (both): the label series draws a tiny dot at each of the eight label anchors
+    (above Chr2, left of Chr4 and Chr5), stray marks with no data meaning → hide them
+    (dots_size=0). Likely cause: chart.add(None, labels, stroke=False, dots_size=1).'
+  - 'Suggestion: the left-side labels (Chr4, Chr5) sit closer to their arcs than the
+    right-side labels; a radial label offset would balance them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no grid or axes (square 2400x2400)
-      Chrome: title "circos-basic · python · pygal · anyplot.ai" in dark ink at top (~68 % width), segment labels Chr1-Chr7 and ChrX around the ring, x title "Ribbon width: connection strength" above a two-row bottom legend (eight segments + "Inner ring: expression level"); all text dark on light and readable
-      Data: eight thick opaque segment arcs with gaps (Chr1 #009E73, then Imprint order), a dark-grey inner track whose radius encodes expression, and 18 translucent ribbons in their source segment's colour, width proportional to connection strength, crossing in the middle; tiny 3 px stray dots at each label anchor
+      Background: warm off-white #FAF8F1, no axes or grid, square 2400x2400
+      Chrome: title "circos-basic · python · pygal · anyplot.ai" in dark ink at top; labels Chr1-Chr7 and ChrX beside their arcs; x title "Ribbon width: connection strength" above a two-row legend (eight segments + "Inner ring: expression level"); all dark on light and readable
+      Data: eight thick opaque arcs with gaps in Imprint order (Chr1 #009E73), a thin dark-grey inner track whose radius encodes expression, 18 translucent constant-width ribbons in their source segment's color crossing the middle; tiny stray dots at each label anchor (e.g. above Chr2, left of Chr4 and Chr5)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, labels, x title and legend in light ink, all readable; no dark-on-dark text; inner track in light grey
-      Data: segment and ribbon colours identical to the light render; ribbons read more muted on the dark surface but stay distinguishable; brand green Chr1 clearly visible
+      Chrome: title, labels, x title and legend in light ink, all readable; no dark-on-dark text; track line in light grey
+      Data: segment and ribbon colors identical to the light render; ribbons more muted on the dark surface but distinguishable; brand green Chr1 visible; the stray anchor dots show as light specks
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,50 +64,45 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 64 px, segment labels and legend 44 px on the 2400 px canvas;
-          all text readable in both themes
+        comment: Title 64 px, segment labels and legend 44 px; all text readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; segment labels clear their arcs
-          (left-side labels sit close, about 5 px, but do not touch)
+        comment: No text collides with text or data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Segment arcs, inner track and ribbons all clearly visible in both
-          themes; ribbon widths scale with value
+        comment: Segment arcs, track line and ribbons clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors on translucent ribbons; segments are also labeled,
-          so color is not the sole identifier
+        comment: Segments labelled directly, color is not the sole identifier
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, circle centered and well proportioned, title
-          about 68 % of the width, nothing overflows
+        comment: Square canvas, centred circle, legend below; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis ticks hidden; x title explains the ribbon-width encoding, legend
-          names the inner ring
+        comment: x title names the ribbon-width encoding; legend names the inner ring
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Eight segments take the eight Imprint positions in order (Chr1 =
-          #009E73); backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'Eight Imprint positions in order (Chr1 #009E73); correct backgrounds;
+          identical data colors across themes'
     design_excellence:
       score: 8
       max: 20
@@ -114,17 +111,15 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: clean typography and theme tokens, nothing
-          decided beyond it'
+        passed: false
+        comment: Style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Ribbon ends ordered by partner position to limit crossings (+1),
-          offset by stray 3 px label-anchor dots at all eight label positions (defect
-          line)
+        comment: Ribbon ends ordered by partner position to limit crossings, offset
+          by tiny stray dots at all eight label anchors (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -132,7 +127,7 @@ review:
         passed: false
         comment: Data displayed with no hierarchy chosen beyond the Notes (default)
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -140,30 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct circos form: segmented outer ring, inner track ring, ribbons;
-          no unasked layers'
+        comment: Segmented outer ring, one inner track, ribbons; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Gaps between segments, ribbon width proportional to value, distinct
-          segment colors, one inner track, legend explains it; all A good version
-          shows bullets met
+        passed: false
+        comment: The inner track names its quantity but gives no scale (C4), and arcs
+          follow the summed connection strength while ribbon ends fill only half of
+          each slot, with no caption saying what arc length means (C1) (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arc lengths follow total connection strength; ribbons anchored at
-          their segments' angular slots; track level maps expression radially
+        comment: Arc lengths follow total connection strength; ribbons at their segments'
+          slots; one width scale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title circos-basic · python · pygal · anyplot.ai; legend entries
-          match the segments and the track
+        comment: Correct title; legend entries match the segments and the track
     data_quality:
       score: 15
       max: 15
@@ -173,38 +166,38 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Segments of unequal size, ribbons spanning weak to strong values,
-          one data track with varied levels
+        comment: Unequal segments, weak to strong connections, both directions on
+          Chr1-Chr6, one varied track
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Genomic scenario: chromosomes Chr1-Chr7 and ChrX with inter-chromosomal
-          links and expression levels'
+        comment: Invented chromosomes Chr1-Chr7 and ChrX with links and expression
+          levels
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Connection strengths 20-70 and expression 2.4-9.1 are plausible;
-          no Check values in the spec
+        comment: Strengths 20-70 and expression 2.4-9.1 plausible; no Check values
+          in the spec
     code_quality:
-      score: 8
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Three helper functions polar(), arc(), with_alpha() (defect line)
+        comment: polar(), arc() and with_alpha() are short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -215,9 +208,9 @@ review:
         name: Code Elegance
         score: 1
         max: 2
-        passed: true
-        comment: Dead dots slot in the series tuple, a misplaced comment on RIBBON_ALPHA,
-          default-valued options (defect line)
+        passed: false
+        comment: Dead dots field in the series tuple, a RIBBON_ALPHA comment that
+          describes RIBBON_FILL, and restated defaults (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,20 +226,27 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: pygal.XY with Style tokens is the expected approach; ribbons emulated
-          as wide strokes (default)
+        passed: false
+        comment: pygal.XY with Style tokens, the expected approach (default)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-series stroke_style width and butt linecaps plus allow_interruptions
-          with None breaks for the segmented track ring, beyond the library prompt
+        comment: Per-series stroke_style width with butt linecaps for the ribbons
+          and allow_interruptions with None breaks for the segmented track
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
   rendered_at: '2026-11-21T20:33:41Z'
+  last_kept:
+    pr: 24186
+    code: regression
+    note: '#24186 was kept because the review found it worse than the live version
+      here: The width key now misstates the encoding: the caption says the ribbon
+      ends count visitors leaving the room, but each row is a separate ribbon equally
+      wide at both ends, so half the ends on every arc a. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:

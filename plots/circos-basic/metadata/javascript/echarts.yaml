@@ -2,11 +2,11 @@ library: echarts
 language: javascript
 specification_id: circos-basic
 created: '2026-09-04T22:16:33Z'
-updated: '2026-12-13T17:22:28Z'
+updated: '2026-12-26T03:55:10Z'
 generated_by: claude-sonnet
-workflow_run: 49139146686
+workflow_run: 51892494171
 issue: 3005
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/javascript/echarts/plot-dark.png
@@ -19,29 +19,26 @@ review:
     anchored on both segments, colored by source
   - Inner coverage track is a custom series whose sector colors come from a continuous
     visualMap on the theme's t.seqMarks ramp, with labelled ends (55 % / 90 %)
-  - Track bar heights scale from zero and align with each segment's angular span,
-    cleanly separated from the ribbons
+  - Track bars grow from zero and align with each segment's angular span, cleanly
+    separated from the ribbons by a page-colored backing
   - 'Imprint categorical palette in canonical order from #009E73, identical in both
     themes, theme-correct chrome with no dark-on-dark text'
   - Deterministic, neutral software call-graph data in an adaptable Data block with
     column constants
   weaknesses:
-  - 'Suggestion: the low end of the coverage ramp (green) sits next to the API Gateway
-    segment''s brand green; a short caption hint that the inner ring is a separate
-    encoding would ease reading.'
   - 'Suggestion: the ribbon outlines render as thin dark lines in the light theme;
     a page-colored edge would match the segment separators.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "circos-basic · javascript · echarts · anyplot.ai" at the top; below it a horizontal visualMap bar labelled "Inner track: test coverage  55 %" and "90 %"; eight dark segment labels (API Gateway, Auth Service, Database, Cache Layer, Job Queue, Web UI, Analytics, Notifications) outside the ring. All text readable.
-      Data: outer ring of 8 gapped segments in canonical Imprint order starting at #009E73 (API Gateway), then lavender, blue, ochre, red, cyan, rose, lime; inside it a coverage track of sectors aligned to each segment, height and color (green → teal → navy, light-theme seqMarks) by coverage; 16 translucent ribbons in source colors, widths proportional to value, crossing in the centre.
+      Chrome: bold dark title 'circos-basic · javascript · echarts · anyplot.ai' at the top; below it a horizontal visualMap key 'Inner track: test coverage  55 %' to '90 %'; eight dark segment names outside the ring (API Gateway, Auth Service, Database, Cache Layer, Job Queue, Web UI, Analytics, Notifications), none upside down; a centered caption at the bottom 'Ribbon width: calls per second (thousands), in the color of the calling module' in soft ink, clear of 'Database'. All text readable.
+      Data: outer ring of 8 gapped segments in canonical Imprint order starting at #009E73 (API Gateway); inside it a coverage track of sectors aligned with each segment, height and color (green → teal → navy, light seqMarks) by coverage; 16 translucent ribbons in source colors, widths proportional to value, crossing in the centre.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same title, visualMap caption and segment labels in light text; no dark-on-dark text.
-      Data: segment and ribbon colors identical to the light render; the coverage track switches to the dark-theme seqMarks stops (olive → green → pale blue), all sectors visible; ribbons read darker through their translucency but stay distinguishable.
+      Chrome: same title, key, segment names and bottom caption in light text; no dark-on-dark text.
+      Data: segment and ribbon colors identical to the light render; the coverage track uses the dark seqMarks stops (olive → green → pale blue), all sectors visible; ribbons read darker through their translucency but stay followable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,8 +50,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, segment labels 18px, visualMap text 16px; all readable
-          in both themes
+        comment: Title 22 px bold, segment names 18 px, color key and caption 16 px;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -67,8 +64,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Segment ring, coverage track and translucent ribbons all visible
-          in both themes
+        comment: Segment ring, coverage track and translucent ribbons visible in both
+          themes; hair-thin weak ribbons permitted (C6)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -81,22 +78,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Circle and labels fill the square canvas with balanced margins; nothing
-          cut off
+        comment: Circle, labels and key fill the square canvas with balanced margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A axes; segment labels and the ''Inner track: test coverage''
-          caption are reader text with units'
+        comment: 'N/A axes; segment names and the key''s ''Inner track: test coverage''
+          are reader text with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Segments in canonical Imprint order from #009E73, identical in both
-          themes; coverage track uses t.seqMarks with the theme''s stops; chrome theme-correct'
+          themes; track uses t.seqMarks with the theme''s stops; chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -105,15 +102,16 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline, nothing decided beyond it
+        passed: false
+        comment: Style-guide baseline typography and hierarchy, nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Page-colored separators on segment and track sectors and a page-colored
-          backing that cleanly isolates the track band from the ribbon ends
+          backing that isolates the track band from the ribbon ends
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -136,24 +134,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1 labelled segments with gaps, C2 value-proportional ribbons anchored
-          on both segments, C3 one color per segment with translucent ribbons, C4
-          track aligned with segment spans and explained by a visualMap: all met;
-          C5 no extra layers'
+        comment: 'C1 labelled gapped segments whose arcs the ribbon ends fill, C2
+          value-proportional ribbons on both segments with a width caption, C3 one
+          color per segment and translucent source-colored ribbons, C4 aligned track
+          with quantity and ramp ends in the key, C5 no extra layers: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Ribbons anchored correctly; track bar heights scale from zero (value/covMax)
-          and the visualMap labels 55 % and 90 %
+        comment: Ribbons anchored on both segments with value-proportional ends; track
+          bars grow from zero (value/covMax) and the key labels 55 % and 90 %
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title format correct; segments directly labelled; track explained
-          by the visualMap caption
+          by the visualMap key
     data_quality:
       score: 15
       max: 15
@@ -164,22 +162,23 @@ review:
         max: 6
         passed: true
         comment: 8 segments of unequal size, 16 connections from weak (9) to strong
-          (60), coverage varies 55-90 %
+          (60), coverage 55-90 %; no pair runs both ways, so the bidirectional Note's
+          condition is not met
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible software-module call graph with real-sounding
+        comment: Neutral, plausible software-module call graph with real technical
           component names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: arc spans follow summed connection values (Database largest,
-          Notifications smallest); coverage 55-90 % matches the visualMap ends. No
-          check values in the spec'
+        comment: 'Checked: arc spans follow the summed ribbon values (API Gateway
+          215 and Database 190 longest, Notifications 46 shortest); coverage 55-90
+          % matches the key ends. No check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -189,8 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level Imports-Data-Plot flow; rampAt is the library prompt's
-          sampler; renderItem is the custom-series callback
+        comment: Top-level Data-Plot flow; rampAt is the library prompt's sampler;
+          renderItem is the custom-series callback
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,8 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; angle allocation for the track mirrors the
-          chord series' own allocation so the track aligns
+        comment: Appropriate complexity; the track's angle allocation mirrors the
+          chord series' own so the track aligns
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,32 +223,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: ECharts 6 chord series takes the nodes and links as data; visualMap
-          drives the custom series colors via api.visual
+        passed: false
+        comment: ECharts 6 chord series takes nodes and links as data; visualMap drives
+          the custom series colors via api.visual
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Native ECharts 6 chord series with lineStyle.color 'source', a custom
-          series with renderItem sectors, and a continuous visualMap bound by seriesIndex/dimension
+          series with renderItem sectors, a continuous visualMap bound by seriesIndex/dimension
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T17:18:44Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-26T03:51:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - layer-composition
-  - html-export
+  - custom-legend
+  - annotations
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep:
   - normalization
   styling:
+  - minimal-chrome
   - alpha-blending
   - custom-colormap
-  - minimal-chrome
+  - edge-highlighting
