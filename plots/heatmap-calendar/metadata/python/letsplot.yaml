@@ -2,50 +2,44 @@ library: letsplot
 language: python
 specification_id: heatmap-calendar
 created: '2025-12-23T15:13:44Z'
-updated: '2026-12-02T11:25:55Z'
+updated: '2026-12-26T10:39:02Z'
 generated_by: claude-sonnet
-workflow_run: 46869942788
+workflow_run: 51934810795
 issue: 1010
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-calendar/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - Uses the Imprint imprint_seq fields stops per theme (mint → green → deep blue
-    → violet on light, olive → green → pale blue on dark), sampled at 256 steps with
-    the library prompt's ramp_color helper into scale_fill_gradientn, so low days
-    recede into the page and the rare peaks stand out in both renders
-  - 'Landscape canvas suits the 53-week × 7-day grid: the calendar fills the width
-    and the cells stay readable'
-  - Month labels on top via scale_x_continuous(position='top'), each placed at the
-    week where that month's first day falls, computed from df
-  - Subtitle claims (peak month, weekend drop) are computed from the data, not typed,
-    and the render visibly supports both
-  - layer_tooltips() gives each tile a date and activity tooltip in the HTML output
-  - Column constants and a Data block that ends in df make the code adaptable to a
-    user's own table
+  - Square tiles via coord_fixed with one stacked grid per year, each column a Monday-to-Sunday
+    week, so every tile reads as a date
+  - imprint_div fields ramp through scale_fill_gradient2 with the page color at 0
+    and symmetric limits from the data; the thin gray tile outline keeps near-zero
+    tiles visible in both themes
+  - Month names placed from the data at the column where each month's first day falls,
+    and each year named in bold over its own grid
+  - Horizontal colorbar under the grids with the value and its unit and readable ticks
+    -8 to 8
+  - layer_tooltips() shows a formatted date and value per tile, with axis_tooltip
+    blanked, for the HTML output
   weaknesses:
-  - 'Suggestion: the x-axis title ''Month (2024)'' sits only a few pixels below the
-    subtitle; a little more space between them (or a top margin on the axis title)
-    would separate the two lines of text.'
-  - 'Suggestion: square-ish tiles (a smaller tile height or a wider canvas share for
-    the grid) would read more like a classic contribution calendar than the current
-    tall bars.'
+  - 'Suggestion: a slightly smaller gap between the two year blocks would let the
+    tiles grow a little within the same width'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 across the whole 3200×1800 canvas; no panel frame.
-      Chrome: Title "heatmap-calendar · python · letsplot · anyplot.ai" centered in dark ink; subtitle "Peak activity in Dec · Weekends show ~73% less activity" in soft ink; x-axis title "Month (2024)" with Jan–Dec labels along the top, each at the week its month begins; rotated "Day of week" title and Mon–Sun tick labels on the left. All text readable dark-on-cream.
-      Data: 366 tiles (53 week columns × 7 weekday rows), separated by page-colored gaps, filled on the imprint_seq fields ramp: pale mint for low values through brand green #009E73 to deep blue and dark violet for the highest days (the single darkest tile on a Friday in September). Weekend rows are visibly paler; the year end is darker. Activity colorbar (0–30+) on an elevated legend box at the right.
+      Background: Warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: Centered title 'heatmap-calendar · python · letsplot · anyplot.ai' in dark ink; bold '2024' and '2025' headers over their grids, month names Jan-Dec in soft ink over the column where each month begins, Mon-Sun row labels on the left; horizontal colorbar 'Temperature against normal (°C)' with ticks -8, -4, 0, 4, 8 on an elevated box at the bottom. All text readable dark-on-cream.
+      Data: Two stacked 53-week x 7-day grids of square tiles with thin gray outlines, filled blue (#4467A3) for colder through near-page color at 0 to matte red (#AE3030) for warmer; cold spells in Jan/Feb 2024 and spring 2025, warm spells in Jul 2024 and autumn/December 2025. 2025 starts on a Wednesday with blank Mon/Tue tiles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17; legend box on the elevated #242420 token.
-      Chrome: Same layout; title and axis titles in light ink, tick labels, subtitle and legend text in soft light gray. No dark-on-dark text.
-      Data: Same tiles on the dark fields stops of imprint_seq: dark olive for low days through brand green to pale blue for the peaks, so high values stand out from the dark page (the continuous ramp correctly takes the theme's stops). Colorbar matches.
+      Background: Warm near-black #1A1A17; legend box on #242420.
+      Chrome: Same layout; title and year headers in light ink, month, weekday and legend tick labels in soft light gray. No dark-on-dark text.
+      Data: Same tiles on the dark fields stops of imprint_div: near-zero tiles blend toward the dark page, framed by the gray outline, with the same blue and red poles; colorbar matches.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,46 +51,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set per the lets-plot reference (16/12/12/10); all text readable
-          in both themes
+        comment: Sizes set (title 16, axis/legend text 10, legend title 12, month
+          labels and bold year headers as geom_text); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; axis title sits close under the subtitle but clear
-          of it
+        comment: No text collides; year headers, month line and weekday rows each
+          have their own row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 366 tiles clearly visible with page-colored gaps; colorbar visible
-          in both themes
+        comment: Square tiles with a thin gray outline stay visible even at the page-colored
+          midpoint in both themes; colorbar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies in lightness and hue; CVD-safe
+        comment: Blue-red diverging ramp, CVD-safe, lightness carries the magnitude
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape canvas; grid fills the width, nothing cut off
+        comment: Two stacked year grids fill the width; free space above the title
+          and below the legend is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Month (2024)'' and ''Day of week'' descriptive'
+        comment: Weekday names, month names and years label the grid; legend title
+          names value and unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields stops of each theme; correct backgrounds
+        comment: 'imprint_div fields: #4467A3 / page color at 0 / #AE3030 per theme,
+          blue for colder as the change request asks; correct backgrounds'
     design_excellence:
       score: 10
       max: 20
@@ -105,22 +102,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Clear title/subtitle/axis hierarchy with a data-computed subtitle
-          line
+        passed: false
+        comment: 'Typographic hierarchy beyond baseline: bold year headers over a
+          soft month line and weekday rows, horizontal colorbar centered under the
+          grids'
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: false
+        comment: Thin neutral tile outlines that keep near-zero tiles legible on the
+          page color, and an even gap between the two year blocks
+      - id: DE-03
+        name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Style-guide baseline: no frame, no grid, page-colored tile gaps'
-      - id: DE-03
-        name: Data Storytelling
-        score: 3
-        max: 6
-        passed: true
-        comment: Computed subtitle points to the December peak and the weekend drop,
-          both visible in the grid
+        comment: Data displayed, no focal point chosen beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -130,27 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Calendar heatmap: geom_tile on week × weekday'
+        comment: 'Calendar heatmap: geom_tile on week x weekday, one grid per year'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Mon–Sun labels, month labels on top at month starts, light-to-dark
-          sequential ramp, colorbar; no missing days in the data (C4 conditional)
+        comment: Square tiles, Monday-first columns (2025 starts Wed with blank Mon/Tue),
+          month names where their days begin, each year named at its grid, diverging
+          scale centered at 0, colorbar with unit; no missing days (C4 conditional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Week on x, weekday on y (reversed, Mon on top); every tile at its
-          date
+        comment: Every tile at its date; symmetric limits from the data; colorbar
+          ticks -8..8 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend titled 'Activity'
+        comment: Mandated title; legend 'Temperature against normal (°C)'
     data_quality:
       score: 15
       max: 15
@@ -160,19 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Zeros, spikes, weekly rhythm and a seasonal ramp all visible
+        comment: Two years, warm and cold spells of several days with day-to-day variation;
+          partial weeks at the ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: GitHub-style daily contribution counts; neutral
+        comment: Daily temperature against normal in an invented town; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Daily counts 0–~33, plausible; one full year (2024, 366 days)
+        comment: Anomalies within -9..+9 °C, 731 days 2024-2025; no Check values in
+          the spec
     code_quality:
       score: 10
       max: 10
@@ -182,13 +183,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only the library prompt's ramp_color helper
+        comment: Top to bottom, no functions beyond lambdas passed to map
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: default_rng(7)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -200,7 +201,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; pandas groupby for month starts and claims
+        comment: Appropriate complexity; grid positions from pandas date arithmetic
       - id: CQ-05
         name: Output & API
         score: 1
@@ -208,37 +209,37 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html via ggsave
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Grammar-of-graphics layering; scale_y_reverse with breaks/labels
-          and scale_x_continuous(position='top') for the calendar axes
+        passed: false
+        comment: scale_fill_gradient2 with midpoint and limits, coord_fixed for square
+          tiles, scale_y_reverse with per-block breaks/labels, geom_text layers from
+          small label frames
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips() with formatted date and value lines for the HTML
-          output
+        passed: false
+        comment: layer_tooltips() with formatted date and value lines and axis_tooltip
+          blanked for the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-02T11:22:09Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-26T10:35:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - manual-ticks
-  - hover-tooltips
+  - annotations
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep:
   - time-series
   styling:
