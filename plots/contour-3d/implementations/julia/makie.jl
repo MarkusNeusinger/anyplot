@@ -102,10 +102,67 @@ ax = Axis3(
 
 surf = surface!(ax, easting, northing, z; colormap = ANYPLOT_SEQ_FIELDS, shading = false)
 
-# Level curves at their true heights; a wider page-colored line under the ink
-# line keeps the rings visible against both ends of the ramp.
-contour3d!(ax, easting, northing, z; levels = levels, color = PAGE_BG, linewidth = 4)
-contour3d!(ax, easting, northing, z; levels = levels, color = INK, linewidth = 1.6)
+# Level curves at their true heights, kept to the side of the mountains that
+# faces the camera: CairoMakie draws lines over the surface without a depth
+# test, so each curve is cut where the surface stands between it and the eye.
+# Axis3 pads each autolimit by 5 % on both sides.
+peak = maximum(filter(!isnan, z))
+reach_of(v) = 1.1 * (maximum(v) - minimum(v))
+span = Vec3(reach_of(easting), reach_of(northing), reach_of(filter(!isnan, z)))
+look = Vec3(cos(ax.azimuth[]) * cos(ax.elevation[]), sin(ax.azimuth[]) * cos(ax.elevation[]), sin(ax.elevation[]))
+toward_eye = look .* span ./ Vec3(ax.aspect[]...)   # direction to the eye in data units
+ground_step = minimum(diff(easting)) / 2
+tol = 0.012 * span[3]
+
+function surface_height(e, n)
+    i = clamp(searchsortedlast(easting, e), 1, length(easting) - 1)
+    j = clamp(searchsortedlast(northing, n), 1, length(northing) - 1)
+    u = clamp((e - easting[i]) / (easting[i + 1] - easting[i]), 0, 1)
+    v = clamp((n - northing[j]) / (northing[j + 1] - northing[j]), 0, 1)
+    return (1 - u) * (1 - v) * z[i, j] + u * (1 - v) * z[i + 1, j] + (1 - u) * v * z[i, j + 1] + u * v * z[i + 1, j + 1]
+end
+
+function faces_camera(p)
+    reach = (peak - p[3]) / toward_eye[3]
+    for t in 0:(ground_step / hypot(toward_eye[1], toward_eye[2])):reach
+        q = p .+ t .* toward_eye
+        (easting[1] <= q[1] <= easting[end] && northing[1] <= q[2] <= northing[end]) || break
+        t > 0 && surface_height(q[1], q[2]) > q[3] + tol && return false
+    end
+    return true
+end
+
+visible_pieces = Vector{Vector{Point3f}}[]
+for level in levels
+    pieces = Vector{Point3f}[]
+    for curve in Makie.Contours.lines(Makie.Contours.contour(easting, northing, z, level))
+        pts = Makie.Contours.vertices(curve)
+        dense = Point2f[]
+        for k in 1:(length(pts) - 1), s in 0:3
+            push!(dense, pts[k] .+ (s / 4) .* (pts[k + 1] .- pts[k]))
+        end
+        push!(dense, pts[end])
+        run = Point3f[]
+        for pt in dense
+            if faces_camera(Vec3(pt[1], pt[2], level))
+                push!(run, Point3f(pt[1], pt[2], level))
+            else
+                length(run) > 1 && push!(pieces, run)
+                run = Point3f[]
+            end
+        end
+        length(run) > 1 && push!(pieces, run)
+    end
+    push!(visible_pieces, pieces)
+end
+
+# A wider page-colored line under the ink line keeps the rings visible against both ends of the ramp.
+for pieces in visible_pieces, piece in pieces
+    lines!(ax, piece; color = PAGE_BG, linewidth = 4)
+end
+for pieces in visible_pieces, piece in pieces
+    lines!(ax, piece; color = INK, linewidth = 1.6)
+end
 
 Colorbar(
     fig[1, 2], surf;
