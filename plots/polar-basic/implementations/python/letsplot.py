@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 polar-basic: Basic Polar Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-26
@@ -19,7 +19,7 @@ from lets_plot import (
     element_text,
     geom_path,
     geom_point,
-    geom_polygon,
+    geom_text,
     gggrid,
     ggplot,
     ggsize,
@@ -39,62 +39,74 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-GRID = "rgba(26,26,23,0.25)" if THEME == "light" else "rgba(240,239,232,0.25)"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"  # Imprint palette position 1
 
 # Constants
-CYCLE = 24  # one full turn of the circle is 24 hours
-LABEL_STEP = 3  # angular labels every 3 hours
+RING_COUNT = 4  # about four faint rings between the centre and the largest value
 
 # Columns: set these to your table's column names
-HOUR = "Hour"  # role: theta
-TEMPERATURE = "Temperature (°C)"  # role: radius
+MONTH = "Month"  # role: theta
+SALES = "Sales (thousand euros)"  # role: radius
 
-# Data: replace this block with your own table, for example df = pd.read_csv("readings.csv")
-np.random.seed(42)
-hours = np.arange(0, CYCLE)
-base_temp = 15 + 10 * np.sin((hours - 6) * math.pi / 12)
-df = pd.DataFrame({HOUR: hours, TEMPERATURE: base_temp + np.random.randn(len(hours)) * 2})
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+df = pd.DataFrame(
+    {
+        MONTH: ["January", "February", "March", "April", "May", "June"]
+        + ["July", "August", "September", "October", "November", "December"],
+        SALES: [9, 12, 28, 55, 74, 62, 40, 30, 33, 26, 17, 21],
+    }
+)
 
 # Plot: reads only df and the constants above
-# Duplicate the first row at the end of the cycle to close the loop in polar coordinates
+n = len(df)
+ANGLE = "angle"
+LABEL = "label"
+df[ANGLE] = np.arange(n)
+df[LABEL] = df[SALES].map(lambda v: f"{v:g} thousand euros")
+
+# Repeat the first row at the end of the cycle to close the line
 closing_row = df.iloc[[0]].copy()
-closing_row[HOUR] = CYCLE
+closing_row[ANGLE] = n
 df_path = pd.concat([df, closing_row], ignore_index=True)
 
-hour_breaks = list(range(0, CYCLE, LABEL_STEP))
-hour_labels = [f"{h:02d}:00" for h in hour_breaks]
+# Rings at every step up to the first one that reaches the largest value; the centre is zero
+raw_step = df[SALES].max() / RING_COUNT
+magnitude = 10 ** math.floor(math.log10(raw_step))
+ring_step = next(m * magnitude for m in (1, 2, 5, 10) if m * magnitude >= raw_step)
+radius_max = math.ceil(df[SALES].max() / ring_step) * ring_step
+ring_breaks = [ring_step * k for k in range(1, round(radius_max / ring_step) + 1)]
+ring_labels = pd.DataFrame(
+    {ANGLE: [0.5] * len(ring_breaks), SALES: ring_breaks, LABEL: [f"{r:g}" for r in ring_breaks]}
+)
 
-# Donut-hole radial scale: the lower limit sits well below the coldest reading so
-# no hour collapses onto the origin where the angular gridlines converge.
-t_min, t_max = df[TEMPERATURE].min(), df[TEMPERATURE].max()
-span = t_max - t_min
-radius_limits = [t_min - 0.4 * span, t_max + 0.1 * span]
-
-# Hover tooltips on each hourly reading
-point_tooltips = layer_tooltips().line(f"{HOUR}|@{{{HOUR}}}").line(f"{TEMPERATURE}|@{{{TEMPERATURE}}}")
+# Hover shows only the month and its value
+point_tooltips = layer_tooltips().title(f"@{{{MONTH}}}").line(f"@{{{LABEL}}}")
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
-    panel_grid_major=element_line(color=GRID, size=0.4),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
+    panel_grid_major_x=element_blank(),
+    panel_grid_major_y=element_line(color=GRID, size=0.5),
     panel_grid_minor=element_blank(),
-    axis_title=element_text(color=INK, size=14),
-    axis_text=element_text(color=INK_SOFT, size=12),
+    axis_title=element_blank(),
+    axis_text_x=element_text(color=INK_SOFT, size=12),
+    axis_text_y=element_blank(),
     axis_ticks=element_blank(),
     axis_line=element_blank(),
-    plot_title=element_text(color=INK, size=16),
+    axis_tooltip=element_blank(),
+    plot_title=element_text(color=INK, size=13),
 )
 
 plot = (
-    ggplot(df_path, aes(x=HOUR, y=TEMPERATURE))
-    + geom_polygon(fill=BRAND, color=BRAND, size=0, alpha=0.15)
-    + geom_path(color=BRAND, size=1.2)
-    + geom_point(data=df, color=BRAND, size=3, tooltips=point_tooltips)
-    + scale_x_continuous(breaks=hour_breaks, labels=hour_labels, limits=[0, CYCLE], expand=[0, 0])
-    + scale_y_continuous(limits=radius_limits, expand=[0, 0])
+    ggplot(df_path, aes(x=ANGLE, y=SALES))
+    + geom_path(color=BRAND, size=1.2, tooltips="none")
+    + geom_point(data=df, color=BRAND, size=4, tooltips=point_tooltips)
+    + geom_text(data=ring_labels, mapping=aes(x=ANGLE, y=SALES, label=LABEL), color=INK_SOFT, size=5, tooltips="none")
+    + scale_x_continuous(breaks=list(range(n)), labels=list(df[MONTH]), limits=[0, n], expand=[0, 0])
+    + scale_y_continuous(breaks=ring_breaks, limits=[0, radius_max], expand=[0, 0])
     + coord_polar(theta="x", start=0, direction=1)
-    + labs(title="polar-basic · python · letsplot · anyplot.ai", x="", y=TEMPERATURE)
+    + labs(title="Garden Center Sales (thousand euros) · polar-basic · python · letsplot · anyplot.ai")
     + anyplot_theme
 )
 
