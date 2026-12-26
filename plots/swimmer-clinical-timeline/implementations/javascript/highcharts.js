@@ -1,12 +1,9 @@
 // anyplot.ai
 // swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-26
+// Quality: 88/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
-// ANYPLOT_TOKENS has no "muted" anchor — derive it the same way the style
-// guide's INK_MUTED reference snippet does (tertiary text / disabled tone).
-const inkMuted = t.theme === "dark" ? "#A8A79F" : "#6B6A63";
 
 // --- Custom markers (core Highcharts has no star/arrow symbol) -------------
 Highcharts.SVGRenderer.prototype.symbols.star = function (x, y, w, h) {
