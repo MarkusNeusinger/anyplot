@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' volcano-basic: Volcano Plot for Statistical Significance
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 87/100 | Updated: 2026-12-26
+#' Quality: 88/100 | Updated: 2026-12-26
 
 library(ggplot2)
 library(dplyr)
@@ -114,6 +114,7 @@ p <- ggplot(df, aes(x = .data[[LOG2FC]], y = .data[[NEGLOGP]], color = status)) 
     ),
     name = "Status"
   ) +
+  guides(color = guide_legend(override.aes = list(size = 2.5, alpha = 1))) +
   labs(
     title = title_text,
     x = LOG2FC,

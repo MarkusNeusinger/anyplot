@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: volcano-basic
 created: '2026-09-09T21:56:12Z'
-updated: '2026-12-26T19:49:15Z'
+updated: '2026-12-26T19:56:28Z'
 generated_by: claude-sonnet
-workflow_run: 51998651564
+workflow_run: 51999740800
 issue: 2924
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/volcano-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Two-tier marker hierarchy: 9,000 small gray points at alpha 0.22 read as a V-shaped
@@ -29,28 +29,26 @@ review:
     p-values with a plotmath subscript on y'
   - Theme tokens threaded through every element; identical red/blue in both renders,
     no dark-on-dark text
+  - guide_legend(override.aes = list(size = 2.5, alpha = 1)) gives every status key
+    an opaque, readable glyph in both themes
   weaknesses:
-  - 'VQ-03 (both): the ''Not significant'' legend glyph is drawn at the gray marks''
-    size 1.0 and alpha 0.22, a faint dot that barely reads beside the red and blue
-    keys → an opaque, larger key glyph. Likely cause: no guide_legend(override.aes
-    = list(size = 2.5, alpha = 1)).'
   - 'Suggestion: a short count per status in the legend labels (the spec allows it)
     would quantify the up/down split.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: title 'Genes in the Honeybee Brain · volcano-basic · r · ggplot2 · anyplot.ai' top left; 'Status' legend centered under it (Not significant / Up-regulated / Down-regulated); x 'Log2 Fold Change (foragers vs. nurses)' (-5.0 to 2.5+), y '-Log10 (p-value)' with plotmath subscript (0 to ~13); dark text, subtle grid, left/bottom axis lines. Threshold labels 'p = 0.05', '2-fold down', '2-fold up' at the panel edges in INK_SOFT. All text readable.
-      Data: 9,000 genes; small translucent gray points form a V-shaped cloud densest at the base around zero, rising into two arms with few gray points high between them; blue #4467A3 down-regulated hits left of x = -1 and red #AE3030 up-regulated hits right of x = 1, above y = 1.3, continuing the arms; highest point ~12.9 (HB_6143, down). Six names HB_6143, HB_1800, HB_5133 / HB_5176, HB_3968, HB_6243 in ink color right beside their points. Dashed threshold lines drawn over the points. Semantic gray/red/blue mandated by the spec, so first-series green does not apply. The 'Not significant' legend glyph is a faint dot.
+      Chrome: title 'Genes in the Honeybee Brain · volcano-basic · r · ggplot2 · anyplot.ai' top left; 'Status' legend centered under it with three opaque keys (gray Not significant, red Up-regulated, blue Down-regulated); x 'Log2 Fold Change (foragers vs. nurses)' (-5.0 to 2.5+), y '-Log10 (p-value)' with plotmath subscript (0 to ~13); dark text, subtle grid, left/bottom axis lines; threshold labels 'p = 0.05', '2-fold down', '2-fold up' at the panel edges. All text readable.
+      Data: 9,000 genes; small translucent gray points form a V-shaped cloud densest at the base around zero, rising into two arms; blue #4467A3 hits left of x = -1 and red #AE3030 hits right of x = 1 above y = 1.3, continuing the arms; six names (HB_6143, HB_1800, HB_5133 / HB_5176, HB_3968, HB_6243) beside their points; dashed threshold lines over the points. Semantic gray/red/blue is spec-mandated, so first-series green does not apply.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same title, legend, axis titles, ticks and threshold labels in light ink; grid faint but visible; threshold lines light dashed; no dark-on-dark text.
+      Chrome: same title, legend, axis titles, ticks and threshold labels in light ink; grid faint but visible; threshold lines light dashed; the gray legend key is an opaque light-gray dot; no dark-on-dark text.
       Data: red and blue identical to the light render; the gray flips to the lighter muted tone so the base reads as light-gray density; gene names in light ink readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,7 +57,7 @@ review:
         max: 8
         passed: true
         comment: Sizes set explicitly (title 12, axis titles 10, ticks/legend 8 pt,
-          gene names 2.8 mm, threshold labels 2.6 mm); all readable in both themes
+          gene names 2.8 mm, threshold labels 2.6 mm); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,12 +67,12 @@ review:
           points, HB_5176 flipped to the inner side clear of HB_3968
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 9,000 gray points at size 1.0 / alpha 0.22 read as density, colored
-          points 2.2 / alpha 0.8 stand out; but the 'Not significant' legend glyph
-          is a faint tiny dot (defect line)
+        passed: true
+        comment: 9,000 gray points at size 1.0 / alpha 0.22 read as density; colored
+          points 2.2 / alpha 0.8 stand out; all three legend keys opaque at size 2.5
+          and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -120,15 +118,15 @@ review:
         max: 6
         passed: true
         comment: 'Beyond baseline: threshold labels tucked at the panel edges; gene
-          names set beside their points with a side flip for crowded pairs; threshold
+          names beside their points with a side flip for crowded pairs; threshold
           lines drawn over the points'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The named extremes at the top of each arm draw the eye to the strongest
-          hits; size/alpha hierarchy makes the arms the focal point
+        comment: The size/alpha hierarchy makes the two arms the focal point; named
+          extremes are what the Notes ask, so little beyond
     spec_compliance:
       score: 15
       max: 15
@@ -146,8 +144,8 @@ review:
         max: 4
         passed: true
         comment: Threshold lines at 1.30 and ±1 visible over the points, gray/red/blue
-          status, alpha, a few names right beside their points, y title names raw
-          p-values, x title names the comparison (C1-C5)
+          status, alpha, a few names beside their points, y title names raw p-values,
+          x title names the comparison (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,7 +159,7 @@ review:
         max: 3
         passed: true
         comment: Title 'Genes in the Honeybee Brain · volcano-basic · r · ggplot2
-          · anyplot.ai'; legend matches status colors
+          · anyplot.ai'; legend 'Status' matches the three status colors
     data_quality:
       score: 15
       max: 15
@@ -187,8 +185,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: hline at -log10(0.05)=1.30 computed from P_CUTOFF, vlines
-          at ±FC_CUTOFF=1; p-values from a z statistic up to ~1e-12.9, fold changes
-          within about ±4.3; plausible for omics'
+          at ±FC_CUTOFF=1; p-values from a z statistic up to ~1e-12.9; fold changes
+          within about ±4.3'
     code_quality:
       score: 10
       max: 10
@@ -210,14 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg, scales (alpha) all used
+        comment: ggplot2, dplyr, ragg, scales all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; p-values via pnorm(log.p=TRUE) stay finite
-          for tiny values; no fake UI
+        comment: Appropriate complexity; pnorm(log.p=TRUE) keeps tiny p-values finite;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,21 +231,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Per-layer data subsets, dplyr case_when/slice_max/lead, .data[[...]]
-          pronoun, named scale_color_manual
+        comment: Per-layer data subsets, .data[[...]] pronoun, named scale_color_manual,
+          guide_legend(override.aes)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: plotmath expression(-Log[10]) for a real subscript on the y title,
           an R-native feature
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-26T19:45:19Z'
+  rendered_at: '2026-12-26T19:53:33Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - dplyr
+  - ragg
+  - scales
   techniques:
   - annotations
   - layer-composition
@@ -256,5 +257,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
   - grid-styling
