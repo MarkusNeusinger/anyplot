@@ -1,61 +1,67 @@
 // anyplot.ai
 // spectrum-basic: Frequency Spectrum Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const FREQUENCY = "Frequency (Hz)"; // role: frequency
-const POWER = "Power (dB)"; // role: amplitude
+const POWER = "Acceleration (dB re 1 (m/s²)²/Hz)"; // role: amplitude
 const COMPONENT = "Dominant component"; // role: extra
 
 // Data: replace this block with your own records, one object per row.
-// COMPONENT names a dominant peak on its row and is null on every other row.
-// Synthetic vibration signal: three characteristic machinery frequencies
-// (running speed 60 Hz, gear mesh 240 Hz, bearing fault 850 Hz) plus a
-// 1/f-shaped noise floor, expressed as a power spectrum in dB.
-const SAMPLE_RATE = 4096;
-const NUM_BINS = 1024;
+// COMPONENT names a dominant resonance on its row and is null on every other row.
+// Invented 150 m tower in wind: three sway resonances (0.30, 0.90 and 1.50 Hz)
+// over a noise floor that falls from -50 to -74 dB, in 0.005 Hz bins.
+const NUM_BINS = 500;
+const BIN_WIDTH = 0.005;
+const FLOOR_START = -50;
+const FLOOR_END = -74;
+const SCATTER_DB = 1.5;
 const PEAKS = [
-  { freq: 60, amplitude: 1.0, width: 3, role: "running speed" },
-  { freq: 240, amplitude: 0.55, width: 5, role: "gear mesh" },
-  { freq: 850, amplitude: 0.32, width: 9, role: "bearing fault" },
+  { freq: 0.3, level: -21, width: 0.012, role: "first sway mode" },
+  { freq: 0.9, level: -34, width: 0.016, role: "second sway mode" },
+  { freq: 1.5, level: -43, width: 0.02, role: "third sway mode" },
 ];
 
 // Tiny fixed-seed LCG for reproducible pseudo-noise.
-let lcgState = 42;
+let lcgState = 7;
 function nextRandom() {
-  lcgState = (lcgState * 1103515245 + 12345) % 2147483648;
-  return lcgState / 2147483648;
+  lcgState = (lcgState * 1664525 + 1013904223) >>> 0;
+  return lcgState / 4294967296;
 }
 
 const rows = [];
-for (let i = 1; i < NUM_BINS; i += 1) {
-  const freq = (i / NUM_BINS) * (SAMPLE_RATE / 2);
-  let magnitude = 0.02 + 0.6 / freq; // 1/f-shaped noise floor
+for (let i = 0; i <= NUM_BINS; i += 1) {
+  const freq = i * BIN_WIDTH;
+  const floorDb = FLOOR_START + (FLOOR_END - FLOOR_START) * (freq / (NUM_BINS * BIN_WIDTH));
+  let power = Math.pow(10, floorDb / 10);
   for (const peak of PEAKS) {
     const distance = (freq - peak.freq) / peak.width;
-    magnitude += peak.amplitude * Math.exp(-distance * distance);
+    power += Math.pow(10, peak.level / 10) * Math.exp(-0.5 * distance * distance);
   }
-  magnitude *= 1 + (nextRandom() - 0.5) * 0.08; // small measurement jitter
+  const scatter = (nextRandom() * 2 - 1) * SCATTER_DB;
   rows.push({
-    [FREQUENCY]: Math.round(freq * 10) / 10,
-    [POWER]: Math.round(20 * Math.log10(magnitude) * 10) / 10,
+    [FREQUENCY]: Math.round(freq * 1000) / 1000,
+    [POWER]: Math.round((10 * Math.log10(power) + scatter) * 10) / 10,
     [COMPONENT]: null,
   });
 }
 for (const peak of PEAKS) {
-  const nearest = rows.reduce((best, d) => (Math.abs(d[FREQUENCY] - peak.freq) < Math.abs(best[FREQUENCY] - peak.freq) ? d : best));
-  nearest[COMPONENT] = `${peak.freq} Hz — ${peak.role}`;
+  // the highest bin within one bin of the resonance frequency carries the name
+  const nearby = rows.filter((d) => Math.abs(d[FREQUENCY] - peak.freq) <= BIN_WIDTH + 1e-9);
+  const nearest = nearby.reduce((best, d) => (d[POWER] > best[POWER] ? d : best));
+  nearest[COMPONENT] = `${peak.freq.toFixed(2)} Hz — ${peak.role}`;
 }
 const data = rows;
 
 // Plot: reads only data and the constants above
 const SPECTRUM = "Power spectrum";
-const DOMINANT = "Dominant frequencies";
+const DOMINANT = "Dominant resonances";
 const frequencies = data.map((d) => d[FREQUENCY]);
 const dominant = data.filter((d) => d[COMPONENT] != null);
+const formatDb = (v) => v.toFixed(1).replace("-", "−");
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -64,20 +70,26 @@ chart.setOption({
   color: t.palette,
   backgroundColor: "transparent",
   title: {
-    text: "Machinery Vibration Spectrum · spectrum-basic · javascript · echarts · anyplot.ai",
+    text: "150 m Tower Swaying in the Wind · spectrum-basic · javascript · echarts · anyplot.ai",
     left: "center",
-    top: 18,
-    textStyle: { color: t.ink, fontSize: 18, fontWeight: 500 },
+    top: 20,
+    textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
-  legend: {
-    // plain line glyph: the spectrum series draws no symbols
-    data: [{ name: SPECTRUM, icon: "path://M0,0.4 L1,0.4 L1,0.6 L0,0.6 Z" }, DOMINANT],
-    top: 54,
+  tooltip: {
+    trigger: "axis",
+    axisPointer: { type: "line", lineStyle: { color: t.inkSoft } },
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
     textStyle: { color: t.ink, fontSize: 14 },
+    formatter: (params) => {
+      const hit = params.find((p) => p.seriesName === SPECTRUM) ?? params[0];
+      const [freq, db] = hit.value;
+      return `${freq.toFixed(3)} Hz<br/>${formatDb(db)} dB`;
+    },
   },
-  grid: { left: 90, right: 60, top: 130, bottom: 90 },
+  grid: { left: 110, right: 60, top: 100, bottom: 90 },
   xAxis: {
-    type: "log",
+    type: "value",
     name: FREQUENCY,
     nameLocation: "middle",
     nameGap: 45,
@@ -92,11 +104,12 @@ chart.setOption({
   yAxis: {
     type: "value",
     scale: true,
+    max: (v) => Math.ceil((v.max + 2) / 10) * 10,
     name: POWER,
     nameLocation: "middle",
-    nameGap: 60,
+    nameGap: 70,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => formatDb(v).replace(/\.0$/, "") },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: t.grid } },
@@ -114,20 +127,21 @@ chart.setOption({
       type: "scatter",
       name: DOMINANT,
       data: dominant.map((d) => ({ value: [d[FREQUENCY], d[POWER]], name: d[COMPONENT] })),
-      symbolSize: 14,
+      symbolSize: 16,
       itemStyle: {
         color: "transparent",
         borderColor: t.palette[1],
         borderWidth: 2.5,
+        opacity: 1,
       },
       label: {
         show: true,
-        position: "top",
-        distance: 8,
+        position: "right",
+        distance: 18,
         formatter: (params) => params.name,
         color: t.ink,
-        fontSize: 12,
-        fontWeight: 500,
+        fontSize: 14,
+        opacity: 1,
       },
     },
   ],
