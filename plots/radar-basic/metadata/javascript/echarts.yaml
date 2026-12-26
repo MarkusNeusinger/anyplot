@@ -2,106 +2,110 @@ library: echarts
 language: javascript
 specification_id: radar-basic
 created: '2026-07-24T16:29:35Z'
-updated: '2026-12-14T16:48:58Z'
+updated: '2026-12-26T11:44:03Z'
 generated_by: claude-sonnet
-workflow_run: 49338215918
+workflow_run: 51942082802
 issue: 744
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - 'Native ECharts radar series: one series with three data items over radar.indicator,
-    polygon shape, closed outlines and vertices exactly at their values'
-  - Ring values labeled on the Camera spoke only through a per-indicator axisLabel
-    override, so no value label sits under another spoke's vertices; the formatter
-    hides the 0 at the hub
-  - Imprint order green → lavender → blue via t.palette, translucent 0.25 fills with
-    a soft shadowBlur glow, theme tokens threaded through every text element
-  - Hexagon fills the square canvas (radius 67%, center 51%) with the title above
-    and the legend below
-  - 'Adaptable data block: records keyed by role constants, the scale maximum computed
-    from the data, missing values kept as null; emphasis states for the HTML view'
+  - 'Native ECharts radar coordinate: radar.indicator with min 1 and max 7 puts the
+    lowest scale value at the hub, and the polygon shape gives straight-sided rings
+    at every whole rating'
+  - A per-indicator axisLabel override labels the rings 2-7 at 14 px beside the top
+    spoke only, where no outline crosses them; the formatter hides the hub value
+  - Fills sit in a silent series at z 2 and the outlines with their corner dots in
+    a second series at z 3, so both 3 px outlines keep their full color above flat
+    0.18 fills in both themes
+  - 'Subtitle names the kind of number and the scale: ''Mean rating by 60 users, from
+    1 (disagree) to 7 (agree)'''
+  - 'Plausible, neutral usability survey of two ticket machines with crossing profiles:
+    the new machine leads on screen, correcting and paying, the old one on reach and
+    speed'
+  - Theme tokens on every text element, the Imprint order green then lavender, alternating
+    split-area bands that flip with the theme
+  - Item tooltip lists the machine with every attribute and rating at 15 px, confined
+    to the chart, plus an emphasis state that thickens the outline in the HTML view
   weaknesses:
-  - 'VQ-01 (both): the ring values 20-100 are drawn at 12 px, below the 14 px tick
-    reference of the ECharts prompt, and the inner 20 and 40 read faint in inkSoft
-    on the blue fill, mostly in the dark render → 14 px (+2 px). Likely cause: radar.axisLabel.fontSize:
-    12.'
-  - 'Suggestion: a muted, single-tone splitArea would let the translucent fills read
-    more cleanly where all three polygons stack in the center.'
+  - 'Suggestion: ECharts lays the spokes counter-clockwise from the top (Clear screen,
+    then Easy to correct on the upper left); the spec''s Notes say spokes typically
+    run clockwise in table order, so reversing the indicator order would read the
+    table clockwise.'
+  - 'Suggestion: the band between the subtitle and the ''Clear screen'' label is about
+    200 px tall; a slightly larger radius or a center nearer 50% would use it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Bold dark title "radar-basic · javascript · echarts · anyplot.ai" centered at the top; six indicator names (Battery Life, Build Quality, Price Value, Display, Performance, Camera) in ink-soft gray at the spoke ends; ring values 20-100 on the Camera spoke only; legend Aurora X / Nimbus S / Vega Lite centered at the bottom. All readable; the inner 20 and 40 read faint on the blue fill. The hexagon fills the square between title and legend.
-      Data: Three closed polygons with 0.25 fills, a soft glow and circle vertices: Aurora X in #009E73, Nimbus S lavender, Vega Lite blue. No value label sits under a vertex or edge.
+      Background: Warm off-white #FAF8F1, with alternating page and elevated split-area bands inside the hexagon; not pure white.
+      Chrome: Bold dark title "radar-basic · javascript · echarts · anyplot.ai" centered at the top, subtitle "Mean rating by 60 users, from 1 (disagree) to 7 (agree)" in inkSoft below it. Six axis names (Clear screen, Easy to correct, Fast, Easy to pay, Easy to reach, Easy to learn) outside the outermost ring; ring values 2-7 beside the top spoke at 14 px, none crossed by an outline. Legend "New machine / Old machine" at the bottom. Grid lines subtle grey. All text readable.
+      Data: Two closed straight-sided polygons with 3 px outlines and circle corners: New machine in #009E73, Old machine in lavender, each over a flat 0.18 fill; both outlines lie above both fills and can be followed all the way around. The profiles cross: New high on Clear screen 5.6, Easy to correct 5.8, Easy to pay 6.1; Old high on Easy to reach 5.5 and Fast 5.3.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Title near-white, indicator names and ring values light gray, legend text light; no dark-on-dark text, the inner ring values faint on the blue fill. Gridlines subtle but visible.
-      Data: Same three series colors as the light render; only chrome and split-area bands flip. Brand green clearly visible.
+      Background: Warm near-black #1A1A17 with darker/lighter split-area bands; not pure black.
+      Chrome: Title near-white, subtitle, axis names and ring values light grey, legend text light; no dark-on-dark text. Grid lines subtle but visible.
+      Data: Same green and lavender as the light render; only chrome and split-area bands flip. The fills read as dark green and slate where they overlap, and both outlines stay bright above them. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 22, legend 16, axis names 15 set explicitly and readable in
-          both themes; the ring values at fontSize 12 sit below the 14 px tick reference
-          and the inner 20/40 read faint on the blue fill, mostly in dark (defect
-          line)
+        passed: true
+        comment: Title 22, subtitle 16, legend 16, axis names 15, ring values 14 set
+          explicitly; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Ring values on the Camera spoke only; every value label clears the
-          vertices and edges
+        comment: Ring values beside the top spoke clear every outline; axis names
+          clear of the rings
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: symbolSize 8 and 3 px outlines suit 18 sparse vertices; legend swatches
-          match the series in both themes
+        comment: 3 px outlines and 9 px corners for 12 sparse vertices, drawn above
+          the fills; legend swatches match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are distinct; no red-green signal
+        comment: Green and lavender distinct, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Radius 67% centered at 51%: the hexagon with its labels fills the
-          square between title and legend'
+        comment: Hexagon with its names fills the square between subtitle and legend;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Indicator names are reader text; the shared 0-100 scale is labeled
-          on the rings
+        comment: Axis names are reader text; the subtitle states the rating, its count
+          and its scale
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
-          surfaces, chrome flips correctly'
+        comment: 'First series #009E73, Imprint order, #FAF8F1 / #1A1A17 surfaces,
+          chrome flips correctly'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -109,22 +113,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Soft shadowBlur glow on the fills and a tuned type scale (22/16/15/12)
-          go a step beyond the baseline
+        comment: Title/subtitle hierarchy in ink and inkSoft and a tuned type scale
+          22/16/15/14 above the baseline
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: false
+        comment: Ring values on one spoke placed clear of the outlines, hub value
+          hidden, fills layered under both outlines so neither is muddied
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Ring values on one spoke chosen to stay clear of the vertices, hub
-          0 hidden by the formatter, alternating split-area bands
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: Data displayed with complementary profiles; no hierarchy chosen beyond
-          the Notes
+        comment: 'Data chosen to show a clear trade-off: the new machine wins on screen,
+          correcting and paying, the old on reach and speed'
     spec_compliance:
       score: 15
       max: 15
@@ -134,27 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct radar chart; no reference lines, highlights or callouts
+        comment: Basic radar, two polygons on one set of spokes, nothing added
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Translucent 0.25 fills, labeled gridlines at 20-step intervals, outer-edge
-          axis labels, distinct colors + legend, closed polygons; C1-C5 met
+        comment: Scale named in the subtitle, center at 1, rings 2-7 each labeled,
+          names outside, distinct colors with legend, light fills under traceable
+          outlines; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices at their values on straight edges, one shared 0-100 scale
-          from the center
+        comment: Vertices at their values on straight edges; checked Clear screen
+          5.6 and Easy to reach 5.5 against the rings
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend names match the series
+        comment: Mandated title; legend names match the series
     data_quality:
       score: 15
       max: 15
@@ -164,21 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three series with crossing profiles show overlap, dominance and trade-offs
+        comment: Two crossing profiles with highs and lows over much of the 1-7 scale
           on six axes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral phone comparison with fictional model names
+        comment: Neutral usability survey of ticket machines, attributes worded with
+          a clear high end
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores on a 0-100 scale as recommended; no Check values in the Notes;
-          checked Camera vertices 92/70/55 against the rings
+        comment: Means 2.5-6.1 on a 1-7 agreement scale are plausible; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -189,13 +195,13 @@ review:
         max: 3
         passed: true
         comment: 'Linear: tokens, constants, data, derived indicators, init, setOption;
-          valuesOf is a short helper'
+          valuesOf and tooltipText are short helpers'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -207,13 +213,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, nothing to remove
+        comment: The fill/outline split is what draws both outlines above both fills;
+          nothing to remove
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation:false, current ECharts 6 API
+        comment: Mount-node contract, animation false, current ECharts 6 API
     library_mastery:
       score: 6
       max: 10
@@ -222,27 +229,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Native radar coordinate with indicator objects, a per-indicator axisLabel
-          override to label one spoke, splitLine/splitArea theming
+        passed: true
+        comment: Native radar coordinate with indicator min/max, per-indicator axisLabel
+          override, splitLine/splitArea theming, z layering of two radar series
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: emphasis states and shadowBlur/shadowColor area glow are ECharts-specific
-          touches
+        comment: Per-series tooltip formatter with confine, silent fill series and
+          emphasis state are ECharts-specific touches
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T16:45:37Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-26T11:40:17Z'
 impl_tags:
   dependencies: []
   techniques:
-  - html-export
+  - hover-tooltips
+  - layer-composition
   patterns:
-  - iteration-over-groups
+  - data-generation
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling

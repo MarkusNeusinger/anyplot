@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: radar-basic
 created: '2026-07-24T16:14:34Z'
-updated: '2026-12-26T11:38:07Z'
+updated: '2026-12-26T11:46:03Z'
 generated_by: claude-sonnet
-workflow_run: 51941288242
+workflow_run: 51942363070
 issue: 744
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,36 +12,28 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - Custom ggproto CoordRadar subclassing CoordPolar with is_linear = TRUE gives straight
     polygon edges, a ggplot2-native extension
   - Center at the scale's lowest value 1 with octagonal rings at 2-5 derived from
-    the data via pretty(), spokes stopping at the outer ring and every attribute name
-    clear outside it
-  - Ring values placed in the emptiest sector between Chaotic and Annoying, clear
-    of both outlines, replacing a detached axis scale
+    the data via pretty(); spokes stop at the outer ring and every attribute name
+    sits clear outside it
+  - Ring values placed on the straight ring edge (radius scaled by cos(pi / n_axes))
+    in the emptiest sector, each just beside its own ring and clear of both outlines
   - Subtitle names the kind of number and the scale; neutral soundscape scenario with
     mirrored Park and Station square profiles over most of the 1-5 range
   - 'Imprint palette and theme chrome compliant: #009E73 then #C475FD, identical in
     both renders, every text element theme-correct'
   weaknesses:
-  - 'SC-02 (both): the ''4'' ring value sits about 70 px outside ring 4 and about
-    87 px inside ring 5 (full-size render), so it is not clearly nearer its own ring
-    as the Notes require; ''2'' and ''3'' are clear → place each value on or just
-    beside its ring (offset under about a quarter of the ring step). Likely cause:
-    value_df places labels at axis_pos = 4.5 on the curved polar arc, which bulges
-    outward from the straight ring chord by about 8 % of the radius, plus the radius
-    + ring_span * 0.045 offset; put the label on the chord (scale the radius by cos(pi
-    / n_axes)) or use a smaller offset.'
-  - 'Suggestion: closing the polygon by duplicating the first row for geom_line could
-    be replaced by giving geom_polygon() the outline colour directly.'
+  - 'Suggestion: the empty band between the Annoying label and the legend could be
+    tightened so the web grows a little on the square canvas.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: title 'radar-basic · r · ggplot2 · anyplot.ai' centered in dark ink, subtitle 'Soundscape of two places, mean agreement from 1 (low) to 5 (high)' in soft ink; eight attribute names (Pleasant at the top, then clockwise Vibrant, Eventful, Chaotic, Annoying, Monotonous, Uneventful, Calm) in dark ink outside the outer ring, all whole and clear; octagonal rings and spokes in INK at 15 %; ring values 2, 3, 4, 5 in soft ink between the Chaotic and Annoying spokes; legend at the bottom on the elevated box. All readable.
-      Data: two straight-sided closed polygons with alpha 0.25 fills, 1.1 mm outlines and corner dots - Park #009E73 (high on Pleasant/Calm/Uneventful), Station square #C475FD (high on Eventful/Chaotic/Annoying); first series is #009E73. Both outlines followable through the overlapping fill.
+      Chrome: title 'radar-basic · r · ggplot2 · anyplot.ai' centered in dark ink, subtitle 'Soundscape of two places, mean agreement from 1 (low) to 5 (high)' in soft ink; eight attribute names (Pleasant at the top, clockwise Vibrant, Eventful, Chaotic, Annoying, Monotonous, Uneventful, Calm) in dark ink outside the outer ring; octagonal rings and spokes in INK at 15 %; ring values 2, 3, 4, 5 in soft ink between the Chaotic and Annoying spokes, each just outside its own ring edge; legend at the bottom on the elevated box. All readable.
+      Data: two straight-sided closed polygons with alpha 0.25 fills, 1.1 mm outlines and corner dots - Park #009E73 (high on Pleasant, Calm, Uneventful), Station square #C475FD (high on Eventful, Chaotic, Annoying); first series is #009E73. Both outlines can be followed through the overlapping fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -80,13 +72,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender differ in hue and lightness, CVD-safe
+        comment: Green against lavender differs in hue and lightness; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400; radar, names and legend fill the canvas, nothing
+        comment: Square 2400x2400; radar, names and legend use the canvas, nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -103,34 +95,35 @@ review:
         comment: 'Park #009E73, Station square #C475FD in Imprint order, identical
           in both renders; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Raised by one: a deliberate four-level type hierarchy (title, soft
-          subtitle, ink attribute names, smaller soft ring values) instead of a default
-          axis scale'
+        passed: true
+        comment: 'Raised by one: a deliberate four-level type hierarchy (ink title,
+          soft subtitle, ink attribute names, smaller soft ring values) in place of
+          a default axis scale'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: 'Raised by two: octagonal rings matched to the straight edges, spokes
-          that stop at the outer ring, ring values placed in the emptiest sector instead
-          of a left axis'
+          that stop at the outer ring, ring values set in the emptiest sector instead
+          of a detached axis'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Two mirrored profiles displayed; the data and its order were prescribed,
-          no hierarchy chosen beyond that
+        comment: 'Raised by one: the attributes follow the soundscape circumplex,
+          so the two places occupy opposite halves of the web and the contrast is
+          the focal point'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,29 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Radar with straight-sided closed polygons; no unasked layers (C5
-          met)
+        comment: Radar with straight-sided closed polygons on one set of spokes; no
+          unasked layers (C5 met)
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Center at 1, rings at 2-5, names outside the outer ring, clockwise
-          from the top, legend, light fills; the '4' ring value sits nearly halfway
-          to ring 5 (defect line)
+        passed: true
+        comment: Center at 1, rings at 2-5 at regular steps, every ring value just
+          beside its ring (about 24 px of a 150 px step), names outside the outer
+          ring, clockwise from the top, legend, light fills
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Corners on the spokes at their values; center is the scale's lowest
+        comment: Corners on the spokes at their values; center at the scale's lowest
           value 1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries Park and Station square
+        comment: Mandated title; legend entries Park and Station square with fill,
+          line and dot
     data_quality:
       score: 15
       max: 15
@@ -171,21 +165,22 @@ review:
         max: 6
         passed: true
         comment: Eight axes, two series that cross, high and low values over most
-          of the scale
+          of the 1-5 scale
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented places rated on the eight perceived-soundscape attributes;
-          neutral and plausible
+        comment: Invented park and station square rated on the eight perceived-soundscape
+          attributes; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Means 1.3-4.5 on a 1-5 agreement scale; values match the table read
-          off the rings; no Check values in the spec
+        comment: Means 1.3-4.5 on a 1-5 agreement scale; corners read off the rings
+          match the table (e.g. Park Pleasant 4.4, Station square Eventful 4.5); no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -196,7 +191,7 @@ review:
         max: 3
         passed: true
         comment: Constants, Data, Plot, Save top to bottom; coord_radar() is a ggproto
-          coord, not scored
+          coord, which CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,19 +203,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr, ragg all used
+        comment: ggplot2, dplyr and ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Rings derived with pretty() from the data range; no fake UI
+        comment: Rings derived with pretty() from the data range; no fake UI, nothing
+          a shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png via ragg::agg_png
+        comment: ggsave plot-{THEME}.png via ragg::agg_png, current ggplot2 4 API
     library_mastery:
       score: 5
       max: 10
@@ -229,7 +225,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: Grammar-of-graphics layering over one long data frame, .data[[...]],
           scale_*_manual; default
       - id: LM-02
@@ -242,7 +238,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-26T11:33:45Z'
+  rendered_at: '2026-12-26T11:42:21Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -252,6 +248,4 @@ impl_tags:
   patterns: []
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
-  - grid-styling

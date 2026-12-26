@@ -1,7 +1,7 @@
 """ anyplot.ai
 radar-basic: Basic Radar Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Quality: 77/100 | Updated: 2026-12-02
 """
 
 import importlib
