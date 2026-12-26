@@ -2,48 +2,40 @@ library: seaborn
 language: python
 specification_id: datamatrix-basic
 created: '2026-01-16T06:50:19Z'
-updated: '2026-11-23T02:50:17Z'
+updated: '2026-12-26T13:59:36Z'
 generated_by: claude-sonnet
-workflow_run: 45101908635
+workflow_run: 51956953366
 issue: 3811
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 82
 review:
   strengths:
-  - Exact 2400x2400 square canvas with fig.subplots_adjust instead of a tight bbox
-  - 'Quiet zone and modules are pure #FFFFFF/#000000 in both themes while the page
-    and chrome follow the theme tokens, so the symbol keeps scanner contrast on the
-    dark page'
-  - Finder and clock built with numpy slice assignments; size parsed from the data
-    frame
-  weaknesses:
-  - 'SC-02 (both): the top-left module is white, so the left solid finder edge stops
-    one module short of the top and the top clock row starts with white → the top-left
-    corner module black, the left edge solid over all 10 rows, the top row alternating
-    from black at the left. Likely cause: grid[0, :] = np.arange(n_cols) % 2 runs
-    after grid[:, 0] = 1 and overwrites grid[0, 0] with 0.'
-  - 'DQ-03 (both): the caption claims ''ANYPLOT'' (7 characters) in a 10x10 ECC 200
-    symbol, which holds only 3 data codewords (3 ASCII characters) → a size that fits
-    the content (14x14 holds 8 codewords) or a content of at most 3 characters for
-    10x10. Likely cause: size ''10x10'' set independently of the content string.'
-  - 'Suggestion: derive the data region from the content (or label it as a fixed example
-    pattern) so the caption does not claim an encoding the modules do not carry.'
+  - 'The symbol is the real ISO/IEC 16022 ECC 200 encoding of ''ANYPLOT'': codewords,
+    Reed-Solomon check words and Annex F placement match an independent reference
+    encoder module for module in both renders'
+  - The symbol size follows from the content through the capacity table, so a longer
+    content takes the next square size that holds it
+  - sns.heatmap with a two-colour list cmap, square=True and cbar=False draws the
+    module grid, and the axis limits give the one-module quiet zone
+  - 'Modules and quiet zone stay pure #000000/#FFFFFF in both themes while the page
+    and text follow the theme tokens'
+  weaknesses: []
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; a pure-white square tile (axes) carries the symbol with a one-module white quiet zone on every side
-      Chrome: title "datamatrix-basic · python · seaborn · anyplot.ai" in dark ink at top centre; caption "Encoded: 'ANYPLOT' · ISO/IEC 16022 ECC 200 · 10×10" in soft dark grey below; both readable; no ticks, spines or grid
-      Data: 10x10 black/white modules; solid left column (rows 2-10) and solid bottom row form the L finder; top row alternates starting white at the left, right column alternates; 8x8 data region looks like noise; top-left corner module is white
+      Background: warm off-white #FAF8F1 page; a pure-white square tile carries the symbol with a one-module white quiet zone on every side
+      Chrome: title "datamatrix-basic · python · seaborn · anyplot.ai" in dark ink at top centre; caption "Encoded: 'ANYPLOT' · ISO/IEC 16022 ECC 200 · 14×14" in soft grey below; both readable; no ticks, spines or grid
+      Data: 14x14 black/white modules; solid left column over all 14 rows and solid bottom row form the L finder; top row alternates starting black at the left and ends white at the upper right; right column alternates; 12x12 data region looks like noise
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page; same pure-white tile and quiet zone behind the symbol (permitted by the spec)
       Chrome: title in light #F0EFE8 and caption in #B8B7B0, both clearly readable; no dark-on-dark text
-      Data: identical modules to the light render; only the page and text flip
+      Data: modules identical to the light render; only page and text flip
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,13 +54,13 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Only title and caption text, both clear of the symbol
+        comment: Only the title and the caption, both clear of the symbol
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Pure black/white modules at about 165 px each; every module distinct
+        comment: Pure black/white modules about 125 px each; every module distinct
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,22 +72,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas (no canvas-gate file); symbol centred with
-          balanced margins; title about 66 % of the width
+        comment: 2400x2400 square canvas (no canvas-gate file); white tile centred
+          with balanced margins; title about 66 % of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in mandated format; caption names content, standard and size;
-          no data axes needed (permitted)
+        comment: Mandated title; caption names content, standard and size; no data
+          axes needed (permitted)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Page #FAF8F1 / #1A1A17, chrome from INK/INK_SOFT tokens; barcode
-          stays black on white in both themes as the spec permits'
+        comment: 'Page #FAF8F1 / #1A1A17, chrome from INK/INK_SOFT; the symbol stays
+          black on white in both themes as the spec permits'
     design_excellence:
       score: 8
       max: 20
@@ -120,7 +112,7 @@ review:
         passed: false
         comment: Symbol shown; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -128,21 +120,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Data Matrix symbol, single symbol, no additions
+        comment: A single Data Matrix symbol, no additions
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Finder, clock, data region and white quiet zone present; the top-left
-          module is white, so the left finder edge stops one module short of the top
-          (defect line)
+        comment: 'Finder solid on the left over all 14 rows and along the bottom;
+          clock on top from the black corner and on the right, upper right white;
+          one-module white quiet zone; the modules are the real ECC 200 encoding of
+          ''ANYPLOT'' (checked against an independent reference encoder: 0 mismatches
+          of 196 modules in both renders)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Modules on a regular 10x10 grid, positions from the symbology
+        comment: Modules on a regular 14x14 grid at the positions the standard gives
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -150,7 +144,7 @@ review:
         passed: true
         comment: Title matches the format; no legend needed (N/A)
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -158,22 +152,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows every structural aspect: finder, clock, data modules, quiet
-          zone'
+        comment: Finder, clock, data region, quiet zone all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible content string for the site; neutral
+        comment: Plausible content string for a product mark; neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: 'Checked capacity: a 10x10 ECC 200 symbol holds 3 data codewords
-          (3 ASCII characters), but the caption claims the 7-character ''ANYPLOT''
-          (defect line)'
+        comment: 'Checked: 7 characters -> 7 data codewords + pad 129 = 8, the 14x14
+          capacity; RS codewords 24 104 201 51 73 151 122 203 239 96 recomputed (0x12D,
+          roots 2^1..2^10) and matching; caption says 14×14'
     code_quality:
       score: 10
       max: 10
@@ -183,13 +176,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script; one short put() helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no randomness
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -201,14 +194,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Slice assignments for finder/clock; no encoder is installed, so a
-          fixed payload is acceptable
+        comment: No Data Matrix encoder is installed (only qrcode), so the Reed-Solomon
+          and Annex F placement code is needed; nothing a named call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 400 dpi without bbox_inches; current API
+        comment: Saves plot-{THEME}.png at 400 dpi; current API
     library_mastery:
       score: 4
       max: 10
@@ -228,13 +221,14 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
-  rendered_at: '2026-11-23T02:46:44Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-26T13:53:54Z'
 impl_tags:
   dependencies: []
   techniques: []
   patterns:
   - matrix-construction
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome
