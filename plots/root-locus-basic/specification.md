@@ -17,12 +17,12 @@ A root locus plot traces how the closed-loop poles of a transfer function migrat
 - `imaginary` (numeric) — imaginary part of pole locations in the complex plane
 - `gain` (numeric) — corresponding gain parameter K for each pole position
 - `branch` (categorical) — branch identifier to distinguish separate locus paths
-- Size: 500-2000 points per branch, typically 2-5 branches
+- Size: 500-2000 points per branch, typically 2-5 branches, dense enough around a breakaway point that the branches visibly meet there
 
 ## Notes
 
 - Mark open-loop poles with x markers and open-loop zeros with o markers
-- Show locus branches as continuous curves with arrows indicating the direction of increasing gain
+- Show locus branches as continuous curves with arrows indicating the direction of increasing gain, away from the open-loop poles, also on a branch that stays on the real axis
 - Draw real axis segments that are part of the root locus (segments to the left of an odd number of real-axis poles/zeros)
 - Mark imaginary axis crossings prominently as they represent the stability boundary
 - Use a dashed or light grid to indicate constant damping ratio and natural frequency lines
@@ -31,7 +31,7 @@ A root locus plot traces how the closed-loop poles of a transfer function migrat
 ## What a good version looks like
 
 - A good version shows: open-loop poles as x markers and open-loop zeros, where the system has any, as o markers, as the Notes ask, each at its real and imaginary part and visible against the branches in both themes.
-- A good version shows: every branch as a continuous curve through its pole positions in order of gain, complex branches mirrored across the real axis, with arrows pointing toward increasing gain and the real-axis segments of the locus drawn, as the Notes ask.
+- A good version shows: every branch as a continuous curve through its pole positions in order of gain, complex branches mirrored across the real axis, with an arrow toward increasing gain on each branch long enough to carry one and the real-axis segments of the locus drawn, as the Notes ask.
 - A good version shows: the imaginary-axis crossings, where the locus has any, marked prominently, as the Notes ask, exactly where a branch crosses the imaginary axis, the stability boundary the Notes name, in either direction.
 - A good version shows: a plane framing the locus with the origin and the imaginary axis in view, equal axis scaling, and a dashed or light grid of constant damping ratio and natural frequency lines, as the Notes ask: rays from the origin and circles around it that look circular and stay behind the locus.
 - A good version shows: the basic variant's standard root locus of one system: besides the pole and zero markers, direction arrows, imaginary-axis crossing marks and damping grid the Notes ask for, no asymptote or further reference lines, highlighted regions, callouts on other points or second locus.
