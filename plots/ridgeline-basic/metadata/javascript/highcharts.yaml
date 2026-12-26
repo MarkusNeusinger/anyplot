@@ -2,11 +2,11 @@ library: highcharts
 language: javascript
 specification_id: ridgeline-basic
 created: '2026-07-25T04:04:12Z'
-updated: '2026-12-15T01:52:03Z'
+updated: '2026-12-26T05:01:41Z'
 generated_by: claude-sonnet
-workflow_run: 49441057727
+workflow_run: 51899320795
 issue: 923
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline-basic/javascript/highcharts/plot-dark.png
@@ -15,39 +15,37 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ridgeline
 quality_score: 85
 review:
   strengths:
-  - Genuine Gaussian KDE per month with a per-group Silverman bandwidth computed from
-    each sample's own standard deviation, evaluated on one shared temperature grid
-  - 'Ridges built idiomatically from Highcharts area series: one series per month
-    with its own threshold as baseline, a reversed y axis with tickPositions at the
-    baselines and a label formatter that prints the month names instead of density
-    values'
-  - startOnTick/endOnTick disabled with explicit min/max, so every ridge, including
-    the January peak, sits fully inside the plot area
-  - 'Months colored as ordered categories in steps of the theme''s imprint_seq marks
-    ramp starting at brand green #009E73, with the dark render taking the dark stops
-    so every ridge stays distinguishable from the page in both themes'
-  - Back-to-front series order lets each ridge's peak tuck behind the ridge above
-    it, giving clean ~65-70% overlap with each outline traceable
-  - 'Both renders theme-correct: transparent chart over the warm page, ink/inkSoft
-    tokens on all text, palette.colorScheme set from the theme, animation and credits
-    disabled'
+  - 'Ridges built from Highcharts area series: one series per activity with its own
+    threshold as baseline, and zIndex set so each lower ridge lies in front of the
+    one above, with every peak in view'
+  - One Gaussian KDE bandwidth and one density scale for all groups, so the narrow
+    Getting up ridge stands 2.4 spacings tall while the spread-out, two-peaked Groceries
+    ridge stays low
+  - Opaque ramp fills edged in the page color keep every overlapping outline traceable
+    in both themes
+  - Groups ranked by median, earliest on top, with color tied to the median along
+    the theme's imprint_seq marks stops, so an activity keeps its color in any table
+  - Reversed y axis with tickPositions at the baselines and a label formatter for
+    activity names; x axis clamped to 04:00-24:00 with hh:00 labels every 2 h, so
+    no ridge runs past midnight
+  - 'Theme-correct in both renders: transparent chart over the page, ink/inkSoft tokens
+    on all text, palette.colorScheme from the theme, animation and credits off'
   weaknesses:
-  - 'Suggestion: the empty row the y axis reserves below the December baseline (max
-    = last offset + rowStep) could be trimmed so the ridges use that strip of the
-    canvas.'
-  - 'Suggestion: a slightly darker outline than the fill on each ridge would make
-    the overlap edges between same-hue neighbours (Apr–Jun) a touch crisper.'
+  - 'Suggestion: the page-colored 3 px outline also runs along Sport''s zero-density
+    stretch (about 09:40-17:40) and the end of Evening meal''s tail, so it erases
+    that part of the baseline grid line and notches the vertical grid lines; ending
+    each ridge''s data where its density falls to near zero would keep the grid whole.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white, not dark.
-      Chrome: Bold dark title "ridgeline-basic · javascript · highcharts · anyplot.ai" centered at top, fully visible. Y axis shows month labels Jan (top) to Dec (bottom), each at its ridge's baseline, no numeric density values. X axis "Temperature (°C)" with ticks -12 to 34 in steps of 2 in soft dark gray; subtle light-gray vertical grid lines. No legend (the month labels identify each ridge). All text dark on light and readable.
-      Data: 12 filled density ridges at even spacing, ~65-70% overlap; colors step through the light imprint_seq marks ramp from brand green #009E73 (Jan) through teal and blue to deep plum (Dec). Jan ridge peak is complete at the top of the plot area. Peaks shift right toward Jul/Aug and back left toward Dec, tracing the seasonal cycle. Each ridge outline is traceable against the one behind it.
+      Background: Warm off-white, consistent with #FAF8F1 - not pure white, not dark.
+      Chrome: Bold dark title "ridgeline-basic · javascript · highcharts · anyplot.ai" centered at the top, fully visible. Y axis titled "Activity" with ten activity names, each at its ridge's baseline (Getting up on top, Television at the bottom), no density values. X axis "Time of day (h)" with ticks 04:00 to 24:00 every 2 h. Subtle grey vertical grid lines and horizontal lines at the baselines. All text dark on light and readable.
+      Data: Ten opaque density ridges at even spacing, ranked by median, colored along the light imprint_seq marks ramp from teal-green (morning) through blue to deep navy (Television). Each lower ridge lies in front of the one above with a white page-colored edge; the tallest (Getting up) rises about 2.4 spacings. Groceries is low, wide and two-peaked (about 11:15 and 15:50); Sport has a morning and an evening peak. Every peak is in view; tails end in small steps where the data end, none past 24:00.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black, not light.
-      Chrome: Title in light ink, month labels, axis title and tick labels in light gray, grid lines subtle but visible. No dark-on-dark text.
-      Data: Same ridge shapes and positions; Jan stays brand green #009E73, and the ordered-category steps take the dark imprint_seq marks stops (green → light teal → pale blue/lavender for Dec), so every ridge stays visible against the dark page. Overlap edges remain traceable.
+      Background: Warm near-black, consistent with #1A1A17 - not pure black, not light.
+      Chrome: Title in light ink; activity labels, axis titles and tick labels in light grey; grid lines subtle but visible. No dark-on-dark text.
+      Data: Same ridge shapes, order and layering; the ramp takes the dark imprint_seq marks stops (green to light teal to pale blue for Television), and the edges switch to the dark page color, so overlapping outlines stay traceable and every ridge stands out from the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,45 +57,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit 22/16/14 px sizes, all text readable in both themes
+        comment: Explicit 22/16/14 px for title, axis titles and ticks; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; ridge overlap is the intended partial overlap
+        comment: No text collisions; ridge overlap is the partial overlap the spec
+          asks for
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Solid ridges (fillOpacity 0.92) with 2 px outlines, visible in both
-          themes
+        comment: Opaque ramp-colored ridges with a 3 px page-colored edge; every peak
+          and outline visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-ramp lightness progression, CVD-safe, no red-green signal
+        comment: Single-ramp lightness progression, CVD-safe; neighbouring ridges
+          separated by the page-colored edge, color only repeats the axis order
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Ridges fill the width and height; nothing cut off
+        comment: Ridges fill width and height; the top ridge's peak reaches the top
+          of the plot area, Television sits near the x axis
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (°C) with unit; month names on y
+        comment: '''Time of day (h)'' with unit and hh:00 ticks; ''Activity'' on the
+          group axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ordered months in steps of the theme''s imprint_seq marks ramp starting
-          at #009E73; theme-correct backgrounds'
+        comment: Colors follow the median along the theme's imprint_seq marks stops
+          starting at brand green; theme-correct backgrounds and chrome
     design_excellence:
       score: 9
       max: 20
@@ -106,22 +109,23 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline, nothing beyond it
+        passed: false
+        comment: Style-guide baseline; the page-colored edges and hh:00 labels were
+          asked for by the change request
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Ridge baselines run the full width as row guides in place of a y
-          grid, y axis line removed, back-to-front tucking of peaks
+        passed: false
+        comment: Horizontal grid lines placed exactly at the ridge baselines as row
+          guides, y axis line removed, x range clamped 04:00-24:00 with 2 h ticks
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed in the order the Notes ask; no hierarchy chosen beyond
-          it
+        comment: Data displayed in the median order the Notes ask; no hierarchy chosen
+          beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -131,28 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Ridgeline of stacked, partially overlapping KDE curves; no unasked
-          layers
+        comment: Ridgeline of stacked, partially overlapping KDE curves; no rug, reference
+          lines or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all shown: one curve per month on even baselines, month labels,
-          partial overlap, chronological order, gradient without extra layers'
+        comment: 'C1-C5 shown: even baselines, labels at baselines, lower ridges in
+          front with every peak visible, ranked by median, ramp color; one shared
+          density scale (tallest 2.4 spacings); no ridge past 24:00'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature on x, all 12 ridges fully inside the plot area; x range
-          fitted to the data
+        comment: Time on x, all ridges inside the plot area; x axis fitted 04:00-24:00,
+          readable 2 h ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend N/A, month labels identify ridges
+        comment: Mandated title; legend N/A, group labels on the axis identify each
+          ridge
     data_quality:
       score: 15
       max: 15
@@ -162,19 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Location and spread vary across 12 groups; overlap and ordering shown
+        comment: Groups differ in position and spread; two bimodal groups (Sport,
+          Groceries), late tails, narrow tall vs. low wide ridges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly temperatures of a temperate climate, neutral
+        comment: Invented daily time-use survey, neutral and comprehensible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Means 2-24 °C, std 2.3-4.2 °C, 200 readings per month — plausible
+        comment: No check values; checked peaks against the code's means (getting
+          up ~6:30-7, lunch ~12:45, television ~21:20) and that no value passes 23.9
+          h
     code_quality:
       score: 10
       max: 10
@@ -184,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; LCG, KDE, sampleStd and rampColor are short
-          helpers above first use
+        comment: Top-to-bottom script; LCG, drawHour, median, KDE and rampColor are
+          short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,13 +212,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Hand-written KDE is fine (core bundle has no density helper); appropriate
+          complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', …), animation off, harness saves outputs
+        comment: Highcharts.chart('container', ...), animation off; harness saves
+          PNG and HTML
     library_mastery:
       score: 6
       max: 10
@@ -219,19 +230,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Per-series area threshold as baseline, reversed axis with tickPositions
-          + formatter, startOnTick/endOnTick off for explicit limits
+        comment: Per-series area threshold as each baseline, zIndex layering so lower
+          ridges sit in front, reversed y axis with tickPositions + label formatter,
+          startOnTick/endOnTick off for explicit limits
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Highcharts.color().tweenTo() for ramp steps and palette.colorScheme
-          theme switch
+        comment: Highcharts.color().tweenTo() interpolates the ramp; palette.colorScheme
+          follows the theme
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T01:48:27Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T04:56:30Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -243,7 +255,6 @@ impl_tags:
   - iteration-over-groups
   dataprep:
   - kde
-  - normalization
   styling:
-  - minimal-chrome
+  - edge-highlighting
   - custom-colormap
