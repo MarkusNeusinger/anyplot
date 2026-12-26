@@ -10,47 +10,56 @@ const t = window.ANYPLOT_TOKENS;
 // Columns: set these to your table's column names
 const GENE = "Gene"; // role: y
 const SAMPLE = "Sample"; // role: x
-const EXPRESSION = "z-score"; // role: value
-const GENE_CLUSTER = "Gene cluster"; // role: row_group
+const EXPRESSION = "Expression (z-score per gene over all samples)"; // role: value
+const PATHWAY = "Pathway"; // role: row_group
 const SAMPLE_GROUP = "Sample group"; // role: extra
 
 // Data: replace this block with your own records, one object per gene x sample cell
-// (gene expression, deterministic fixed-seed LCG, standardized per gene)
+// (invented liver expression, fixed-seed LCG, standardized per gene over all samples)
 const data = (() => {
-  let state = 42;
+  let state = 38;
   const rand = () => {
     state = (state * 1664525 + 1013904223) >>> 0;
     return state / 4294967296;
   };
   const gauss = () => Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-9))) * Math.cos(2 * Math.PI * rand());
-  const geneClusters = ["A", "A", "A", "A", "B", "B", "B", "B", "C", "C", "C", "C"];
-  const sampleGroups = ["Control", "Control", "Control", "Control", "Control",
-    "Treatment", "Treatment", "Treatment", "Treatment", "Treatment"];
-  const pattern = {
-    A: { Control: -1.1, Treatment: 1.1 },
-    B: { Control: 1.1, Treatment: -1.1 },
-    C: { Control: 0, Treatment: 0 },
-  };
-  const geneSymbols = {
-    A: ["IFNG", "GZMB", "CD8A", "PRF1"],
-    B: ["MKI67", "TOP2A", "CCNB1", "PCNA"],
-    C: ["GAPDH", "ACTB", "B2M", "RPL13A"],
-  };
-  const geneCount = { A: 0, B: 0, C: 0 };
-  const sampleCount = { Control: 0, Treatment: 0 };
-  const sampleNames = sampleGroups.map((g) => `${g} ${++sampleCount[g]}`);
+  const sampleNames = [
+    ...Array.from({ length: 7 }, (_, i) => `Control ${i + 1}`),
+    ...Array.from({ length: 7 }, (_, i) => `Treated ${i + 1}`),
+  ];
+  const sampleGroups = sampleNames.map((n) => n.split(" ")[0]);
+  // gene, pathway, treatment effect, pathway-factor loading, own noise (graded similarity)
+  const genes = [
+    ["CYP3A4", "Drug metabolism", 1.3, 0.3, 0.45],
+    ["CYP2D6", "Drug metabolism", 1.1, 0.3, 0.55],
+    ["CYP2E1", "Drug metabolism", 0.9, 0.3, 0.65],
+    ["CYP1A2", "Drug metabolism", 0.7, 0.3, 0.8],
+    ["UGT1A1", "Drug metabolism", 0.4, 0.3, 0.9],
+    ["GSTA1", "Drug metabolism", 0, 0, 1],
+    ["HMGCR", "Cholesterol synthesis", -1.3, 0.3, 0.45],
+    ["HMGCS1", "Cholesterol synthesis", -1.1, 0.3, 0.55],
+    ["SQLE", "Cholesterol synthesis", -0.9, 0.3, 0.65],
+    ["FDPS", "Cholesterol synthesis", -0.6, 0.3, 0.8],
+    ["LDLR", "Cholesterol synthesis", 0, 0, 1],
+    ["CPS1", "Urea cycle", 0.3, 1, 0.4],
+    ["OTC", "Urea cycle", 0.3, 0.9, 0.5],
+    ["ASS1", "Urea cycle", 0.2, 0.8, 0.6],
+    ["ARG1", "Urea cycle", 0.2, 0.6, 0.8],
+    ["ASL", "Urea cycle", 0, 0, 1],
+  ];
+  const pathwayFactor = {};
   const rows = [];
-  geneClusters.forEach((cluster) => {
-    const gene = geneSymbols[cluster][geneCount[cluster]++];
-    const noise = cluster === "C" ? 0.9 : 0.45;
-    const raw = sampleGroups.map((g) => pattern[cluster][g] + gauss() * noise);
+  genes.forEach(([gene, pathway, effect, loading, noise]) => {
+    if (!pathwayFactor[pathway]) pathwayFactor[pathway] = sampleNames.map(() => gauss());
+    const raw = sampleGroups.map((g, j) =>
+      effect * (g === "Treated" ? 1 : -1) + loading * pathwayFactor[pathway][j] + noise * gauss());
     const mean = raw.reduce((s, v) => s + v, 0) / raw.length;
     const std = Math.sqrt(raw.reduce((s, v) => s + (v - mean) ** 2, 0) / raw.length) || 1;
     raw.forEach((v, j) => rows.push({
       [GENE]: gene,
       [SAMPLE]: sampleNames[j],
       [EXPRESSION]: (v - mean) / std,
-      [GENE_CLUSTER]: cluster,
+      [PATHWAY]: pathway,
       [SAMPLE_GROUP]: sampleGroups[j],
     }));
   });
@@ -70,7 +79,7 @@ data.forEach((d) => {
   const i = rawRowLabels.indexOf(d[GENE]);
   const j = rawColLabels.indexOf(d[SAMPLE]);
   zMatrix[i][j] = Number.isFinite(d[EXPRESSION]) ? d[EXPRESSION] : null;
-  rawRowGroup[i] = d[GENE_CLUSTER];
+  rawRowGroup[i] = d[PATHWAY];
   rawColGroup[j] = d[SAMPLE_GROUP];
 });
 
@@ -172,18 +181,20 @@ const colLabels = colOrder.map((ci) => rawColLabels[ci]);
 const rowGeneGroup = rowOrder.map((ri) => rawRowGroup[ri]);
 const colSampleGroup = colOrder.map((ci) => rawColGroup[ci]);
 
-const maxAbs = Math.ceil(Math.max(...matrix.flat().filter((v) => v != null).map(Math.abs)) * 10) / 10;
+// color limit: the largest |z-score|, rounded to a whole step of the color bar
+const maxAbs = Math.max(1, Math.round(Math.max(...matrix.flat().filter((v) => v != null).map(Math.abs))));
+const LABEL_FONT = 14;
 
 // --- Layout (data-unit coordinates: columns 0..N_COLS-1, rows top-to-bottom) --
 const ANNO_W = 0.4;
-const ANNO_GAP = 0.15;
-const DENDRO_GAP = 0.2;
+const ANNO_GAP = 0; // strips touch the matrix
+const DENDRO_GAP = 0; // and their tree
 const DENDRO_BAND = 3.5;
 const ROW_LABEL_GAP = 0.7;
 const ROW_LABEL_W = 1.3;
 const CBAR_GAP = 0.5;
 const CBAR_W = 0.6;
-const CBAR_LABEL_W = 1.1;
+const CBAR_LABEL_W = 1.9;
 const COL_LABEL_GAP = 0.7;
 const COL_LABEL_H = 1.5;
 const PAD = 0.3;
@@ -213,8 +224,9 @@ for (let i = 0; i < N_ROWS; i++) {
 
 const geneGroups = [...new Set(rawRowGroup)];
 const sampleGroups = [...new Set(rawColGroup)];
-const geneGroupColor = Object.fromEntries(geneGroups.map((g, i) => [g, t.palette[i]]));
-const sampleGroupColor = Object.fromEntries(sampleGroups.map((g, i) => [g, t.palette[geneGroups.length + i]]));
+// Imprint positions without the blue and the matte red, the colors of the ramp's two poles
+const geneGroupColor = Object.fromEntries(geneGroups.map((g, i) => [g, t.palette[[0, 1, 3][i]]]));
+const sampleGroupColor = Object.fromEntries(sampleGroups.map((g, i) => [g, t.palette[[6, 7][i]]]));
 
 // --- Diverging color scale (Imprint imprint_div, theme-adaptive midpoint) --
 // the color at v (0..1) along [position, hex] stops, blended linearly in sRGB
@@ -227,8 +239,9 @@ const rampAt = (stops, v) => {
   const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
-// red (low) <-> blue (high), page color at zero
-const divergingColor = (value) => (value == null ? "transparent" : rampAt(t.divFields, (value / maxAbs + 1) / 2));
+// blue (low) <-> red (high), page color at zero; the ramp runs red -> blue, so it is read backwards
+const MISSING = t.inkSoft;
+const divergingColor = (value) => (value == null ? MISSING : rampAt(t.divFields, (1 - value / maxAbs) / 2));
 
 // --- Custom draw: annotation bars, labels, colorbar, legend (cells are the scatter dataset) --
 const clusteredHeatmapPlugin = {
@@ -262,7 +275,7 @@ const clusteredHeatmapPlugin = {
 
     // Row (gene) labels
     ctx.fillStyle = t.inkSoft;
-    ctx.font = "13px sans-serif";
+    ctx.font = `${LABEL_FONT}px sans-serif`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     const rowLabelX = px(N_COLS - 1 + ROW_LABEL_GAP);
@@ -286,7 +299,7 @@ const clusteredHeatmapPlugin = {
     const cbarYTop = py(topRowY + 0.5);
     const cbarYBottom = py(-0.5);
     const gradient = ctx.createLinearGradient(0, cbarYTop, 0, cbarYBottom);
-    t.divFields.forEach(([p, hex]) => gradient.addColorStop(1 - p, hex));
+    t.divFields.forEach(([p, hex]) => gradient.addColorStop(p, hex));
     ctx.fillStyle = gradient;
     ctx.fillRect(Math.min(cbarX1, cbarX2), cbarYTop, Math.abs(cbarX2 - cbarX1), cbarYBottom - cbarYTop);
     ctx.strokeStyle = t.ink;
@@ -294,15 +307,23 @@ const clusteredHeatmapPlugin = {
     ctx.strokeRect(Math.min(cbarX1, cbarX2), cbarYTop, Math.abs(cbarX2 - cbarX1), cbarYBottom - cbarYTop);
 
     ctx.fillStyle = t.inkSoft;
-    ctx.font = "12px sans-serif";
+    ctx.font = `${LABEL_FONT}px sans-serif`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     const cbarLabelX = Math.max(cbarX1, cbarX2) + 8;
-    ctx.fillText(`+${maxAbs.toFixed(1)}`, cbarLabelX, cbarYTop);
-    ctx.fillText("0", cbarLabelX, (cbarYTop + cbarYBottom) / 2);
-    ctx.fillText(`-${maxAbs.toFixed(1)}`, cbarLabelX, cbarYBottom);
-    ctx.textBaseline = "bottom";
-    ctx.fillText(EXPRESSION, Math.min(cbarX1, cbarX2), cbarYTop - 6);
+    for (let v = -maxAbs; v <= maxAbs; v++) {
+      const y = cbarYBottom + ((v + maxAbs) / (2 * maxAbs)) * (cbarYTop - cbarYBottom);
+      ctx.fillText(v > 0 ? `+${v}` : `${v}`, cbarLabelX, y);
+    }
+    ctx.save();
+    ctx.translate(cbarLabelX + 44, (cbarYTop + cbarYBottom) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = t.ink;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(EXPRESSION, 0, 0);
+    ctx.restore();
+    ctx.textAlign = "left";
 
     // Group legend (top-left corner, outside both dendrograms) — an elevated
     // panel with aligned swatch/label columns so it reads as one polished block.
@@ -311,11 +332,12 @@ const clusteredHeatmapPlugin = {
     const rowStep = 20;
     const sectionGap = 12;
     const panelPad = 12;
-    ctx.font = "13px sans-serif";
+    ctx.font = `${LABEL_FONT}px sans-serif`;
     const legendSections = [
-      { header: GENE_CLUSTER, rows: geneGroups.map((g) => [g, geneGroupColor[g]]) },
+      { header: PATHWAY, rows: geneGroups.map((g) => [g, geneGroupColor[g]]) },
       { header: SAMPLE_GROUP, rows: sampleGroups.map((g) => [g, sampleGroupColor[g]]) },
     ];
+    if (cellPoints.some((p) => p.v == null)) legendSections.push({ header: "Value", rows: [["Missing", MISSING]] });
     let maxTextWidth = 0;
     legendSections.forEach((section) => {
       maxTextWidth = Math.max(maxTextWidth, ctx.measureText(section.header).width);
@@ -390,7 +412,7 @@ new Chart(canvas, {
         },
         backgroundColor: cellPoints.map((p) => divergingColor(p.v)),
         borderColor: t.pageBg, // page-colored separators between cells
-        borderWidth: cellPoints.map((p) => (p.v == null ? 0 : 3)),
+        borderWidth: 3,
         hoverBackgroundColor: cellPoints.map((p) => divergingColor(p.v)),
         hoverBorderColor: t.pageBg,
         hoverBorderWidth: 3,
@@ -430,9 +452,11 @@ new Chart(canvas, {
       legend: { display: false },
       tooltip: {
         filter: (item) => item.datasetIndex === 0,
+        titleFont: { size: LABEL_FONT },
+        bodyFont: { size: LABEL_FONT },
         callbacks: {
-          title: (items) => `${items[0].raw.row} × ${items[0].raw.col}`,
-          label: (item) => `${EXPRESSION}: ${item.raw.v == null ? "n/a" : item.raw.v.toFixed(2)}`,
+          title: (items) => `${GENE}: ${items[0].raw.row} · ${SAMPLE}: ${items[0].raw.col}`,
+          label: (item) => `${EXPRESSION}: ${item.raw.v == null ? "missing" : item.raw.v.toFixed(2)}`,
         },
       },
     },
