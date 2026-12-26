@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: venn-basic
 created: '2025-12-29T23:29:36Z'
-updated: '2026-12-26T08:20:20Z'
+updated: '2026-12-26T08:27:07Z'
 generated_by: claude-sonnet
-workflow_run: 51920234233
+workflow_run: 51921115010
 issue: 2444
 language_version: 3.14.11
 library_version: 3.1.3
@@ -18,30 +18,26 @@ review:
   - All seven exclusive counts derived by inclusion-exclusion from the inclusive table
     (143/88/63/52/27/22/18) and placed at the deepest point of their regions
   - Circle areas follow set sizes and pairwise distances are solved from the inclusive
-    pair overlaps, so overlaps follow the data
+    pair overlaps, so every overlap follows the data
   - Circles are pygal's own filled XY series with separate unfilled outline series,
-    so overlaps read as blends with edges followable in both themes
+    so overlaps read as blends and every edge stays followable in both themes
   - Subtitle names what is counted and the total (413 people), as the Notes ask
   - 'pygal-native interactivity: each region has a hover tooltip naming its sets and
     count via a per-point formatter'
   weaknesses:
-  - 'CQ-04 (code): lines 88-96 write out an 80-step bisection to find the circle distance
-    for a given lens area → `scipy.optimize.brentq(lambda d: lens_area(d, r1, r2)
-    - overlap, abs(r1 - r2), r1 + r2)` (SciPy). Likely cause: root finding written
-    out instead of using SciPy.'
-  - 'Suggestion: the first render plus regex parse of the plot rect to equalise units
-    is fragile; a fixed margin with a known plot area would read more simply.'
+  - 'Suggestion: the first render plus regex parse of the plot rect to equalise the
+    axis units is fragile; a fixed margin with a known plot area would read more simply.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: two-line title "venn-basic · python · pygal · anyplot.ai" / "Channels that survey respondents follow, 413 people altogether", set names with totals (Weekly Digest (240), Product Updates (180), Community Forum (130)) in dark ink; no axes or grid
-      Data: three circles with 25 % fills and thick full-opacity outlines - #009E73 (first), #C475FD, #4467A3; counts 143, 88, 63, 52, 27, 22, 18 inside their regions in dark ink
+      Chrome: two-line title "venn-basic · python · pygal · anyplot.ai" / "Channels that survey respondents follow, 413 people altogether" and set names with totals (Weekly Digest (240), Product Updates (180), Community Forum (130)) in dark ink; no axes or grid
+      Data: three circles with 25 % fills and thick full-opacity outlines - #009E73 (first), #C475FD, #4467A3; counts 143, 88, 63, 52, 27, 22, 18 inside their regions in dark ink, readable on every blend
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, subtitle, set names and counts in light ink #F0EFE8, readable on page and every fill; no dark-on-dark
-      Data: identical Imprint hues; blue outline clearly followable through the central blends between 52 and 18
+      Chrome: title, subtitle, set names and counts in light ink #F0EFE8, readable on the page and on every fill; no dark-on-dark
+      Data: identical Imprint hues to the light render; all three outlines, including blue through the central blends, followable all the way round
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,50 +49,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, set names and region counts set explicitly (56-60
-          px) and readable in both themes and on every fill
+        comment: Title, subtitle, set names and region counts at explicit 56-60 px
+          sizes, readable in both themes and on every fill
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; counts sit clear of the outlines and the set
-          names clear of the circles
+        comment: No text collisions; counts clear of outlines, set names clear of
+          the circles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick outlines over 25 % fills; every circle edge, including blue
-          through the central blends, followable in both themes
+        comment: Thick full-opacity outlines over 25 % fills; every circle edge followable
+          through the blends in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple and blue tell apart under CVD; counts carry the values
-          as text
+        comment: Green, purple and blue separate under CVD; values carried as text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400, diagram centred and fills the canvas with its names
+        comment: 2400x2400 square; diagram with names centred and filling the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes; set names carry their totals'
+        comment: 'N/A: no axes; set names carry their totals and the subtitle says
+          what is counted'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in order; #FAF8F1 / #1A1A17 backgrounds; identical
-          hues in both renders'
+        comment: 'Imprint positions 1-3 in order (#009E73, #C475FD, #4467A3); #FAF8F1
+          / #1A1A17 backgrounds; identical hues in both renders'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -105,14 +101,14 @@ review:
         max: 8
         passed: false
         comment: Translucent fills under full-opacity outlines give clean blends;
-          totals typeset beside the names
+          set totals typeset in parentheses beside the names
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: Each count placed at the deepest grid point of its region; set names
-          placed above or below their circle clear of the others
+          placed above or below their circle, clear of the others
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,14 +131,15 @@ review:
         max: 4
         passed: true
         comment: Exclusive counts, distinct translucent colors, names beside circles,
-          area-proportional, subtitle says what is counted and the total (413)
+          area-proportional circles, subtitle names what is counted and the total
+          (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Circle areas follow set sizes; pairwise distances solved from the
-          pairwise inclusive overlaps
+        comment: Circle areas follow set sizes; pairwise distances solved so each
+          lens area equals the inclusive pair count
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,17 +162,18 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Survey of channels respondents follow (Weekly Digest, Product Updates,
-          Community Forum), neutral and plausible
+        comment: Survey of newsletter/community channels respondents follow; neutral
+          and plausible, uneven counts
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked inclusion-exclusion: 240-70-45+18=143, 180-70-40+18=88,
-          130-45-40+18=63, 52, 27, 22, 18; all computed, sum 413'
+          130-45-40+18=63, 70-18=52, 45-18=27, 40-18=22, 18; all computed in code,
+          sum 413 matches subtitle'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -199,17 +197,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-written 80-step bisection in center_distance replaceable by
-          scipy.optimize.brentq (defect line)
+        passed: true
+        comment: Root finding uses scipy.optimize.brentq (line 91); no written-out
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html, pygal 3 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; pygal 3 API
     library_mastery:
       score: 7
       max: 10
@@ -219,30 +217,31 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Circles as filled XY series through chart.add with a fill baseline
-          via zero=, theme via Style, per-point label dicts with print_labels
+        comment: Circles as filled pygal XY series via chart.add with a fill baseline
+          through zero=, theme via Style, per-point label dicts with print_labels
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Per-region pygal tooltips via per-point formatter on invisible hover
-          dots naming the sets and count; per-point print_labels
+        comment: Per-region pygal tooltips through a per-point formatter on invisible
+          hover dots, naming the sets and the count in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
-  rendered_at: '2026-12-26T08:16:38Z'
+  rendered_at: '2026-12-26T08:24:02Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scipy
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
-  - minimal-chrome
