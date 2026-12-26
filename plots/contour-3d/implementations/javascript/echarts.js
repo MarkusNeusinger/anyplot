@@ -1,7 +1,7 @@
 // anyplot.ai
 // contour-3d: 3D Contour Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
@@ -142,14 +142,14 @@ function projectRaw(x, y, zData) {
 // LABEL_FRAC extends the fitted box beyond the data cube so the axis titles
 // (anchored past the last tick) still land inside the canvas. Re-run after
 // every camera change since rotating shifts the projected bounding box.
-const LABEL_FRAC = 0.44;
-const TOP_MARGIN = 65;
-const BOTTOM_MARGIN = 35;
-const LEFT_MARGIN = 50;
-const RIGHT_MARGIN = 230; // room for the piecewise elevation legend
+const LABEL_FRAC = 0.3;
+const TOP_MARGIN = 60;
+const BOTTOM_MARGIN = 20;
+const LEFT_MARGIN = 40;
+const RIGHT_MARGIN = 200; // room for the piecewise elevation legend
 const drawW = size.width - LEFT_MARGIN - RIGHT_MARGIN;
 const drawH = size.height - TOP_MARGIN - BOTTOM_MARGIN;
-const PAD = 1.05;
+const PAD = 1.0;
 
 let scale, originX, originY;
 function fitProjection() {
@@ -237,6 +237,8 @@ for (let i = 0; i < GRID_X - 1; i += 1) {
           kind: "quad",
           pts,
           z2,
+          cell: [i, j],
+          lift: 0,
           value: (lo + hi) / 2,
           elevation: pts.reduce((sum, p) => sum + p[2], 0) / pts.length,
         });
@@ -255,6 +257,8 @@ for (let i = 0; i < GRID_X - 1; i += 1) {
         drawItems.push({
           kind: "seg",
           z2: z2 + 1,
+          cell: [i, j],
+          lift: 1,
           p1: [x1, y1, level],
           p2: [x2, y2, level],
           style: { stroke: t.ink, lineWidth: 1.6, opacity: 0.55 },
@@ -271,75 +275,117 @@ for (let i = 0; i < GRID_X - 1; i += 1) {
   }
 }
 
-// Axis frames: ground (Easting, Northing) and elevation edges with ticks and
-// labels. X/Y ticks sit on the far-bottom corner so they trail behind the
-// terrain; Z sits on (xMax, yMin), which the azimuth collapses to a vertical
-// screen line clear of the hills. Titles sit farther out than the tick labels.
+// Axis frames, rebuilt after every camera change: the Easting and Northing
+// axes run along the two base edges nearest the viewer, the Elevation axis
+// stands on the leftmost base corner, and ticks, numerals and names sit
+// outside the base so none of them lies on the terrain. Titles sit farther out
+// than the tick labels.
 const TICK_X = xHalf * 0.07;
 const TICK_Y = yHalf * 0.07;
 const tickRange = (lo, hi) =>
   Array.from({ length: 5 }, (_, k) => lo + ((hi - lo) * k) / 4);
 const kmText = (v) => String(Math.round(v * 10) / 10);
 const zTicks = [zMin, zMid, zMax].map((v) => Math.round(v / 10) * 10);
-const axes = [
-  {
-    line: [[xMin, yMax, FLOOR_Z], [xMax, yMax, FLOOR_Z]],
-    ticks: tickRange(xMin, xMax).map((v) => ({
-      from: [v, yMax, FLOOR_Z],
-      to: [v, yMax + TICK_Y, FLOOR_Z],
-      at: [v, yMax + TICK_Y * 2.4, FLOOR_Z],
-      text: kmText(v),
-    })),
-    title: EASTING,
-    titleAt: [xMid, yMax + TICK_Y * 6.2, FLOOR_Z],
-    titleOffset: [0, 0],
-  },
-  {
-    line: [[xMax, yMin, FLOOR_Z], [xMax, yMax, FLOOR_Z]],
-    ticks: tickRange(yMin, yMax).map((v) => ({
-      from: [xMax, v, FLOOR_Z],
-      to: [xMax + TICK_X, v, FLOOR_Z],
-      at: [xMax + TICK_X * 2.4, v, FLOOR_Z],
-      text: kmText(v),
-    })),
-    title: NORTHING,
-    titleAt: [xMax + TICK_X * 6.2, yMid, FLOOR_Z],
-    titleOffset: [0, 0],
-  },
-  {
-    line: [[xMax, yMin, FLOOR_Z], [xMax, yMin, zMax]],
-    ticks: zTicks.map((v) => ({
-      from: [xMax, yMin, v],
-      to: [xMax, yMin - TICK_Y, v],
-      at: [xMax, yMin - TICK_Y * 2.4, v],
-      text: String(v),
-    })),
-    title: ELEVATION_M,
-    titleAt: [xMax, yMin, zMax],
-    titleOffset: [0, -40],
-  },
-];
 const axisStyle = { stroke: t.inkSoft, lineWidth: 2 };
-axes.forEach((axis) => {
-  drawItems.push({ kind: "seg", z2: Z_AXES, p1: axis.line[0], p2: axis.line[1], style: axisStyle });
-  axis.ticks.forEach((tick) => {
-    drawItems.push({ kind: "seg", z2: Z_AXES, p1: tick.from, p2: tick.to, style: axisStyle });
-    drawItems.push({
+// Per-view values: the base edges facing the viewer and the leftmost corner.
+function nearView() {
+  const sx = cosAz >= 0 ? 1 : -1;
+  const sy = sinAz >= 0 ? 1 : -1;
+  let left = null;
+  for (const cx of [-1, 1]) {
+    for (const cy of [-1, 1]) {
+      const v = -cx * sinAz + cy * cosAz;
+      if (!left || v < left.v - 1e-9) left = { cx, cy, v };
+    }
+  }
+  const leftward = -Math.min(left.cy * cosAz, -left.cx * sinAz);
+  return {
+    sx,
+    sy,
+    xEdge: sx > 0 ? xMax : xMin,
+    yEdge: sy > 0 ? yMax : yMin,
+    zx: left.cx > 0 ? xMax : xMin,
+    zy: left.cy > 0 ? yMax : yMin,
+    outY: left.cy * cosAz <= -left.cx * sinAz + 1e-9,
+    left,
+    leftward,
+    // px, keeps labels off the elevation axis when it turns edge-on
+    zShift: -Math.max(0, 0.7 - leftward) * 80,
+  };
+}
+function buildAxes() {
+  const v = nearView();
+  const zOut = (k) =>
+    v.outY
+      ? [v.zx, v.zy + v.left.cy * TICK_Y * k]
+      : [v.zx + v.left.cx * TICK_X * k, v.zy];
+  // Each axis: line ends, tick values, and where tick, label and title sit.
+  const axes = [
+    {
+      ends: [[xMin, v.yEdge, FLOOR_Z], [xMax, v.yEdge, FLOOR_Z]],
+      values: tickRange(xMin, xMax),
+      at: (val, k) => [val, v.yEdge + v.sy * TICK_Y * k, FLOOR_Z],
+      title: EASTING,
+      titleAt: [xMid, v.yEdge + v.sy * TICK_Y * 6.2, FLOOR_Z],
+      shift: [0, 0],
+      titleShift: [0, 0],
+    },
+    {
+      ends: [[v.xEdge, yMin, FLOOR_Z], [v.xEdge, yMax, FLOOR_Z]],
+      values: tickRange(yMin, yMax),
+      at: (val, k) => [v.xEdge + v.sx * TICK_X * k, val, FLOOR_Z],
+      title: NORTHING,
+      titleAt: [v.xEdge + v.sx * TICK_X * 6.2, yMid, FLOOR_Z],
+      shift: [0, 0],
+      titleShift: [0, 0],
+    },
+    {
+      ends: [[v.zx, v.zy, FLOOR_Z], [v.zx, v.zy, zMax]],
+      values: zTicks,
+      at: (val, k) => (k === 0 ? [v.zx, v.zy, val] : [...zOut(k), val]),
+      title: ELEVATION_M,
+      titleAt: [v.zx, v.zy, zMax],
+      shift: [v.zShift, 0],
+      titleShift: [v.zShift * 1.8 - Math.max(0, v.leftward - 0.72) * 220, -40],
+    },
+  ];
+  const items = [];
+  axes.forEach((axis) => {
+    items.push({ kind: "seg", z2: Z_AXES, p1: axis.ends[0], p2: axis.ends[1], style: axisStyle });
+    axis.values.forEach((val) => {
+      items.push({ kind: "seg", z2: Z_AXES, p1: axis.at(val, 0), p2: axis.at(val, 1), style: axisStyle });
+      items.push({
+        kind: "text",
+        z2: Z_AXES,
+        at: axis.at(val, 2.4),
+        offset: axis.shift,
+        style: { text: kmText(val), fill: t.inkSoft, fontSize: 16 },
+      });
+    });
+    items.push({
       kind: "text",
       z2: Z_AXES,
-      at: tick.at,
-      offset: [0, 0],
-      style: { text: tick.text, fill: t.inkSoft, fontSize: 16 },
+      at: axis.titleAt,
+      offset: axis.titleShift,
+      style: { text: axis.title, fill: t.ink, fontSize: 20, fontWeight: "bold" },
     });
   });
-  drawItems.push({
-    kind: "text",
-    z2: Z_AXES,
-    at: axis.titleAt,
-    offset: axis.titleOffset,
-    style: { text: axis.title, fill: t.ink, fontSize: 20, fontWeight: "bold" },
+  return items;
+}
+const axesStart = drawItems.length;
+drawItems.push(...buildAxes());
+
+// Painter order of the terrain follows the camera: cells nearer the viewer are
+// drawn later, so a near slope always covers the far slopes and their contour
+// lines. The key is the cell's distance along the viewing direction.
+function applyDepthOrder() {
+  drawItems.forEach((item) => {
+    if (!item.cell) return;
+    const key = (item.cell[0] * cosAz + item.cell[1] * sinAz) * Math.SQRT2;
+    item.z2 = Z_TERRAIN + Math.round(key * 1e6) / 1e6 * 2 + item.lift;
   });
-});
+}
+applyDepthOrder();
 
 function renderItem(params, api) {
   const item = drawItems[params.dataIndex];
@@ -459,6 +505,8 @@ const MAX_ELEVATION = (80 * Math.PI) / 180;
 function rerender() {
   updateTrig();
   fitProjection();
+  drawItems.splice(axesStart, drawItems.length - axesStart, ...buildAxes());
+  applyDepthOrder();
   chart.setOption({
     series: [{ data: seriesData() }],
   });

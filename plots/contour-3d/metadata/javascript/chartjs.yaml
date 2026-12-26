@@ -2,85 +2,56 @@ library: chartjs
 language: javascript
 specification_id: contour-3d
 created: '2026-09-10T00:07:08Z'
-updated: '2026-12-15T06:19:02Z'
+updated: '2026-12-26T17:07:43Z'
 generated_by: claude-sonnet
-workflow_run: 49477186816
+workflow_run: 51978815940
 issue: 3230
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/javascript/chartjs/plot-dark.html
-quality_score: 69
+quality_score: 84
 review:
   strengths:
-  - Level curves are lifted to their z heights and stay at one height all the way
-    round, drawn in ink at 0.55 alpha so they separate from the surface in both themes
-  - Base-plane contours are the same 11 levels, projected flat directly beneath the
-    surface curves, muted so they read as reference
-  - Painter's-algorithm depth sort hides the far relief correctly, and the oblique
-    30° / −52° view keeps both summits and the saddle in sight
-  - Theme chrome threads ink and inkSoft tokens through title, axes, ticks and colorbar;
-    data colors identical in both renders
-  - Deterministic analytic landscape at 42×42, inside the spec's grid range; animation
-    disabled per the mount contract
+  - Level curves sit at round 0.25 steps, stay at one height all the way round, and
+    a ray test hides them exactly where the relief covers them
+  - Each curve switches between page and ink color by the band it lies on, so it stays
+    distinct from the surface in both themes
+  - Right-handed view with X and Y along the two front base edges and the vertical
+    axis f(x, y) on the left corner, matching the colorbar
+  - imprint_seq with the theme's field stops tints surface, floor map and colorbar
+    consistently; chrome threads ink/inkSoft tokens
+  - Level curves are Chart.js line datasets (null-gap segments), and pointer-drag
+    rotation re-projects the scene with chart.update('none') in the HTML
+  - Deterministic 42x42 analytic landscape; animation disabled per the mount contract
   weaknesses:
-  - 'VQ-02 (both): the X and Y tick labels (-2, 0, 2 on each) and the two base axis
-    lines are painted over the surface although that edge of the axis box lies behind
-    it, so about six labels sit on data and the box reads as passing through the relief
-    → no text or axis line drawn over the surface. Likely cause: the axis block (lines
-    254-295) runs after the depth-sorted surface loop and ignores depth.'
-  - 'VQ-03 (light): faint light hairline seams between adjacent quads draw a diagonal
-    moiré across the lower-middle and right flank of the surface → no visible seams.
-    Likely cause: fillQuad (lines 216-223) fills each quad without a same-colored
-    stroke, so antialiased edges let the page show through.'
-  - 'VQ-05 (both): an empty band about 300 px tall separates the title from the top
-    of the Z axis and the colorbar sits alone in the bottom-left corner about 500
-    px from the surface → a larger drawing filling the vertical space with the colorbar
-    beside it. Likely cause: MARGIN = 0.32 and the colorbar pinned to chartArea.left/bottom
-    (lines 197 and 301-302).'
-  - 'VQ-06 (both): the axis titles are the bare letters "X", "Y", "Z" → descriptive
-    titles naming the landscape''s parameters and the objective. Likely cause: the
-    role constants X/Y/Z set to "X"/"Y"/"Z" (lines 12-14).'
-  - 'VQ-07 (both): the surface and colorbar use the legacy two-stop t.seq ramp (#009E73
-    → #4467A3, the same in both themes) → imprint_seq with the theme''s stops, t.seqFields
-    through rampAt. Likely cause: t.seq at lines 78 and 305-306.'
-  - 'SC-02 (code): the Notes ask to enable rotation for interactive libraries, but
-    the camera is fixed at elevation 30° / azimuth −52° in the HTML too → pointer-drag
-    that updates azimuth and elevation and redraws through the existing projection.
-    Likely cause: ELEV_DEG/AZIM_DEG are constants and no event handler exists.'
-  - 'SC-03 (both): Z-axis ticks 0.17 / 0.86 / 1.55 / 2.24 / 2.93 and colorbar labels
-    0.17 / 1.55 / 2.93 sit at non-round values → round ticks such as 0.5, 1.0, 1.5,
-    2.0, 2.5. Likely cause: ticks split zMin–zMax evenly (lines 180 and 320-324).'
-  - 'DQ-02 (both): the optimization-landscape scenario shows in no label — "X", "Y",
-    "Z" and "f(x, y)" read as an abstract function → name the two parameters and the
-    objective. Likely cause: the axis labels and the colorbar title.'
-  - 'CQ-04 (code): lines 145-167 repeat the full grid loop and the marching-squares
-    segment extraction of lines 114-142 to build the floor layer → remove the second
-    loop and push the floor quads and floor segments from the first. Likely cause:
-    duplicated logic.'
-  - 'LM-01, LM-02 (code): the file draws the data — the plugin (lines 211-327) paints
-    the surface, isolines, floor and axes on the canvas beside an empty scatter dataset
-    (line 332); no Chart.js dataset takes the grid. Likely cause: Chart.js core has
-    no 3D or contour chart type.'
-  - 'Suggestion: label a few level curves with their z value so the levels can be
-    read without the colorbar.'
+  - 'VQ-03 (both): short detached curve stubs, a few px long, sit just past where
+    level curves meet a silhouette (top of the left summit, both flanks of the right
+    summit, either side of the saddle) → curves that end cleanly at the silhouette.
+    Likely cause: each of the PIECES = 8 pieces is kept or dropped by its midpoint''s
+    visibility, so a piece beyond the silhouette whose midpoint passes the ray test
+    survives alone.'
+  - 'Suggestion: label a few level curves with their height so levels can be read
+    without the colorbar.'
+  - 'Suggestion: move the colorbar closer to the vertical axis it repeats, so the
+    two scales read as one.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
-      Chrome: title "contour-3d · javascript · chartjs · anyplot.ai" in dark ink, centered at the top; X, Y, Z axis lines with ticks (-4..4, 0.17..2.93) and bold axis letters in dark warm grey at the back corner of the box; colorbar "f(x, y)" with 0.17 / 1.55 / 2.93 in the bottom-left corner. All text readable. X/Y tick labels and axis lines are drawn over the surface.
-      Data: a 42x42 surface with two summits (a tall one on the left, a lower one on the right) joined by a saddle, shaded from brand green #009E73 at the low flanks to blue #4467A3 at the summits; dark dashed-looking isolines on the surface, closed rings near the summits; a muted pale-green floor with thin grey contour rings under the two peaks. Light hairline seams between quads visible on the surface.
+      Background: warm off-white #FAF8F1 across the 2400x2400 square canvas.
+      Chrome: title "contour-3d · javascript · chartjs · anyplot.ai" in dark ink at the top; X axis along the front-left base edge (-2, 0, 2), Y along the front-right edge (-2, 0, 2), vertical axis "f(x, y)" on the left back corner (0.5-2.5), short ticks, bold names outside the box; horizontal colorbar "f(x, y)" with 0.5-2.5 at top left. All readable, nothing on the relief.
+      Data: banded surface with a tall summit on the right and a lower one on the left joined by a saddle, colored by imprint_seq light field stops (mint flanks through brand green #009E73 to blue and navy summit); level curves white on dark bands, near-black on light bands; muted floor contour map visible beside the raised front edges. Band edges smooth; a few short curve stubs at silhouettes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in near-white ink; axis lines, ticks and axis letters in light grey; colorbar labels light grey. No dark-on-dark text.
-      Data: the surface and colorbar colors are identical to the light render (green to blue, same two-stop ramp in both themes); isolines flip to light ink; floor layer darkened, contour rings light grey. Brand green clearly visible.
+      Chrome: title, axis names, numerals and axis lines in light ink/inkSoft; no dark-on-dark text.
+      Data: same geometry; the continuous ramp uses the dark field stops (olive flanks through green to pale blue summit), curves near-black on the light upper bands and white on the darker lower bands; floor contours light grey. Brand green visible in the middle bands.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -88,78 +59,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 22, ticks 13, axis titles 15,
-          colorbar 13 CSS px at 2x); every text readable in both themes, ticks 1 px
-          under the 14 px reference but not reading small
+        comment: Font sizes set explicitly (title 22, axis names 16 bold, numerals
+          and colorbar 13 CSS px at 2x); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: X/Y tick labels and axis lines are painted on top of the surface
-          they lie behind (defect line)
+        comment: Axis lines, numerals and names sit outside the relief along the front
+          edges and the left corner; nothing collides
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Isolines and floor contours visible in both themes; light hairline
-          seams between unstroked quads show on the light surface (defect line)
+        comment: Band edges now smooth; short detached curve stubs remain where curves
+          meet a silhouette (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue lightness ramp plus ink isolines; no red-green signal
+        comment: Monotone lightness ramp in both themes plus contrast-switched curves;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Empty band under the title and the colorbar isolated in the bottom-left
-          corner (defect line)
+        comment: Relief fills the square canvas; colorbar in the free top-left corner
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Axis titles are the bare letters X, Y, Z (defect line)
+        comment: X, Y and f(x, y) on the axes; the vertical axis and the colorbar
+          name the same quantity
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Backgrounds and chrome theme-correct; the surface uses the legacy
-          two-stop t.seq ramp instead of imprint_seq with the theme's stops (defect
-          line)
+        comment: 'imprint_seq with the theme''s field stops (t.seqFields) on surface,
+          floor and colorbar; backgrounds #FAF8F1 / #1A1A17 and chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint ramp;
-          nothing decided beyond it'
+        comment: 'Beyond baseline: each level curve takes page or ink color by the
+          luminance of the band it lies on, so curves stay crisp from the light flanks
+          to the dark (or pale) summit'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: isoline width scaled by perspective depth (line
-          136) and the floor layer muted to 0.45 alpha so the reference map recedes
-          behind the surface'
+        comment: 'Beyond baseline: floor map muted to 0.45 alpha so it recedes; same-colored
+          seal stroke removes quad seams'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Data choice gives a hierarchy: a taller and a lower summit joined
-          by a saddle, so the eye lands on the main peak first'
+        comment: A tall and a lower summit joined by a saddle give the eye a clear
+          first target
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -167,31 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Genuine 3D contour: surface with level curves at their z heights,
+        comment: 'Genuine 3D contour: banded surface with level curves at their heights,
           oblique view, three axes'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Contour lines at regular intervals, base-plane projection and colorbar
-          present; the Notes'' rotation for interactive libraries is missing (defect
-          line). C1-C5 checked: met'
+        comment: Regular round levels (0.25 step), floor projection, colorbar, right-handed
+          axes at their own edges, pointer-drag rotation in the HTML. C1-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Marks at their values; Z axis and colorbar ticks at non-round values
-          0.17/0.86/1.55/2.24/2.93 (defect line)
+        comment: Marks at their values; round ticks -2/0/2 and 0.5-2.5 on axes and
+          colorbar
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format; the colorbar keys the height colors
+        comment: Title in the required format; colorbar keys the height bands
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -199,25 +168,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Two maxima of different height, a saddle, flat flanks: closed rings,
-          open contours and floor projection all exhibited'
+        comment: 'Two maxima of different height, a saddle and flat flanks: closed
+          rings, open curves and floor projection all shown'
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: Optimization-landscape scenario invisible in the labels X, Y, Z,
-          f(x, y) (defect line)
+        comment: Mathematical optimization landscape, the spec's first application;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: z range 0.17-2.93 on the axis matches the sum of the three
-          Gaussian bumps plus the 0.12 offset (main peak 2.4 + saddle-bump and tail
-          contributions); no check values in the spec'
+        comment: 'Checked: summit about 2.9 sits above the 2.5 tick, floor about 0.12;
+          42x42 grid inside the spec''s range; no check values'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -226,13 +194,14 @@ review:
         max: 3
         passed: true
         comment: Top to bottom; short math helpers above first use; the Chart.js plugin
-          object is not scored
+          is not scored; buildScene/fitScales exist because the spec's rotation re-projects
+          on drag
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic analytic data, no RNG
+        comment: Deterministic analytic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -241,54 +210,50 @@ review:
         comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: The floor layer repeats the whole grid loop and marching-squares
-          extraction (defect line)
+        comment: One pass over the cells builds surface, floor and curves; nothing
+          a shorter form replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract kept, animation: false, current Chart.js 4 API'
+        comment: 'Mount-node contract kept, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 0
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'The file draws the data: a plugin paints everything beside an empty
-          scatter dataset (defect line)'
+        passed: true
+        comment: Level curves are Chart.js line datasets with null-gap segments and
+          chart.update('none') on rotation; surface and floor through the plugin hooks;
+          default
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: The file draws the data, so no library feature carries it
+        comment: Plugin hook ordering (beforeDatasetsDraw / afterDatasetsDraw) layers
+          the scene; nothing beyond the default
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T06:15:18Z'
-  drawn_by_file: no_data
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-26T17:03:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
-  - manual-ticks
   - layer-composition
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
   dataprep:
-  - normalization
-  - interpolation
+  - marching-squares
   styling:
-  - custom-colormap
   - alpha-blending
-  - minimal-chrome
