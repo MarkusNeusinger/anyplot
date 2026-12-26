@@ -2,11 +2,11 @@ library: highcharts
 language: javascript
 specification_id: line-timeseries-rolling
 created: '2026-09-05T08:45:23Z'
-updated: '2026-12-15T00:16:37Z'
+updated: '2026-12-26T18:30:57Z'
 generated_by: claude-sonnet
-workflow_run: 49426640912
+workflow_run: 51989519528
 issue: 2786
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/javascript/highcharts/plot-dark.png
@@ -15,9 +15,9 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-time
 quality_score: 83
 review:
   strengths:
-  - 'Raw series as a thin 1.5 px line at 0.35 opacity in #009E73 with the 24-hour
-    rolling average as a bold 3.5 px Imprint lavender line on a higher zIndex - the
-    trend reads first, the noise recedes'
+  - 'Raw series as a thin 1.5 px #009E73 line with theme-tuned opacity (0.35 light,
+    0.75 dark) under a bold 3.5 px Imprint lavender rolling average on a higher zIndex
+    - the trend reads first and the noise stays traceable in both themes'
   - Rolling average computed as a trailing mean and started once the 24-sample window
     is full, so it is visibly shorter than the raw series
   - Theme-correct chrome in both renders via tokens, with palette.colorScheme pinned
@@ -32,14 +32,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'line-timeseries-rolling · javascript · highcharts · anyplot.ai' centered top, soft subtitle 'Hourly sensor temperature with 24-hour rolling average'; y-axis 'Temperature (°C)' 6-28, x-axis 'Date' Jun 1 - Jun 11 with 12:00 PM ticks; subtle grid on both axes; legend centered at the bottom. All readable.
+      Chrome: bold dark title 'line-timeseries-rolling · javascript · highcharts · anyplot.ai' centred top, soft subtitle 'Hourly sensor temperature with 24-hour rolling average'; y-axis 'Temperature (°C)' 6-28, x-axis 'Date' Jun 1 - Jun 11 with 12:00 PM ticks; subtle grid on both axes; legend centred at the bottom. All readable.
       Data: pale semi-transparent #009E73 raw line zig-zagging with the diurnal cycle (about 9-26.5 °C); bold lavender rolling average starting just before Jun 2 at about 19 °C, dipping to about 16 °C on Jun 6 and peaking near 20 °C on Jun 9.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, subtitle, axis titles, ticks and legend in light ink, all readable; grid subtle but visible; no dark-on-dark text.
-      Data: identical colors to the light render - raw green line, dimmer at 0.35 opacity on the dark surface but still traceable; lavender rolling average prominent.
+      Data: same green and lavender as the light render; the raw green line is drawn stronger (0.75 opacity), clearly above the grid lines and traceable across the whole plot, still thinner and weaker than the lavender rolling average.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,47 +51,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (22/14/16/14 px); all text readable in
-          both themes
+        comment: Font sizes set explicitly (22/14/16/14 px); title, subtitle, axis
+          titles, ticks and legend readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits clear below the x-axis title
+        comment: No text collisions; legend clear below the x-axis title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin 1.5 px raw line at 0.35 opacity for 240 hourly points and a
-          bold 3.5 px rolling line; raw line dim but visible in the dark render; legend
-          glyphs match
+        comment: 1.5 px raw line at 0.35 opacity (light) / 0.75 (dark) is clearly
+          traceable above the grid in both themes yet recedes behind the 3.5 px rolling
+          line; legend glyphs match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender plus strong weight/opacity contrast; not hue-only
+        comment: Green vs lavender plus a strong width contrast (1.5 vs 3.5 px); not
+          hue-only
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, nothing cut off
+        comment: 3200x1800 (gate passed), plot area fills the canvas, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (°C) with unit; Date
+        comment: '''Temperature (°C)'' with unit; ''Date'' on the datetime axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second Imprint position 2 lavender; backgrounds
-          #FAF8F1 / #1A1A17; identical data colors in both themes'
+        comment: 'First series #009E73, second Imprint lavender; backgrounds #FAF8F1
+          / #1A1A17; data colors identical in both themes'
     design_excellence:
       score: 9
       max: 20
@@ -101,8 +103,8 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear typographic hierarchy: bold 22 px title, soft 14 px subtitle
-          naming sensor and window, 16 px axis titles'
+        comment: 'Clear typographic hierarchy beyond the baseline: bold 22 px title
+          over a soft 14 px subtitle naming sensor and window, 16 px axis titles'
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -115,8 +117,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Focal point on the rolling average is what the spec's Notes prescribe;
-          no hierarchy beyond it
+        comment: Focal point on the rolling average is what the Notes prescribe; no
+          hierarchy beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -132,15 +134,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: faint raw line, prominent contrasting rolling line,
-          starts after the 24-h window, legend with window size, grid on both axes'
+        comment: 'C1-C5 met: thin semi-transparent raw line, prominent contrasting
+          rolling line, starts once the 24-h window is full, legend with window size,
+          grid on both axes'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Datetime x, temperature y; all data visible, marks at their values,
-          no spline smoothing
+          straight line segments (no spline overshoot); 6-28 °C axis fits the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,9 +172,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: '9-27 °C with ±6 °C diurnal swing; plausible. Rolling mean checked
-          against the code: trailing 24-sample mean starting at index 23, render begins
-          at about Jun 1 23:00. No Check values in the spec'
+        comment: 9-27 °C with ±6 °C diurnal swing, plausible; rolling mean is a trailing
+          24-sample mean from index 23 (render starts about Jun 1 23:00), levels 16-20
+          °C match the drift. No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -181,33 +184,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants -> column constants -> Data block -> computation -> chart;
-          seeded LCG inside the Data block is allowed
+        comment: Constants -> columns -> Data block (seeded LCG IIFE, allowed) ->
+          computation -> chart, top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed 42)
+        comment: Fixed-seed LCG (seed 42); deterministic, no loop within 240 draws
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only Highcharts global and tokens
+        comment: No imports; Highcharts global and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Short hand-written rolling mean; the core bundle has no indicator
+        comment: Short hand-written trailing mean; the core bundle has no indicator
           module loaded
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation off, credits off'
+        comment: 'Renders into #container, animation off, credits off; harness writes
+          png+html'
     library_mastery:
       score: 4
       max: 10
@@ -217,8 +221,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Highcharts.chart with datetime axis, series-level opacity/lineWidth/zIndex;
-          the library-mandated pieces, nothing beyond
+        comment: Highcharts.chart with datetime axis, series-level opacity/lineWidth/zIndex,
+          palette.colorScheme; the mandated pieces, nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -227,15 +231,17 @@ review:
         comment: Generic line series; no distinctive Highcharts feature
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T00:13:48Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T18:27:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - rolling-window
+  - time-series
   styling:
   - alpha-blending

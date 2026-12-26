@@ -2,11 +2,11 @@ library: matplotlib
 language: python
 specification_id: line-timeseries-rolling
 created: '2025-12-30T17:48:15Z'
-updated: '2026-11-21T10:08:09Z'
+updated: '2026-12-26T18:29:33Z'
 generated_by: claude-sonnet
-workflow_run: 44892460077
+workflow_run: 51989392867
 issue: 2786
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-timeseries-rolling/python/matplotlib/plot-dark.png
@@ -15,27 +15,31 @@ preview_html_dark: null
 quality_score: 82
 review:
   strengths:
-  - 'Clear two-layer hierarchy: thin translucent raw line behind a 2.5 lw brand-green
-    rolling average, readable in both themes'
-  - pandas rolling(window=7, center=True).mean() leaves NaN edges, so the average
-    correctly covers a shorter span than the raw data
-  - Legend names the window size from the WINDOW constant; title, axis labels and
-    legend all follow the theme tokens
-  - Exact 3200x1800 canvas and style-guide font sizes (12/10/8 pt)
+  - 'Clear two-layer hierarchy: a 0.8 lw, alpha 0.5 #C475FD raw line recedes behind
+    the 2.5 lw #009E73 rolling average and stays visible in both themes'
+  - pandas rolling(window=7, center=True).mean() leaves NaN edges, so the rolling
+    average covers a shorter span than the raw series instead of being padded to the
+    first date
+  - The legend label takes the window size from the WINDOW constant ('Rolling Average
+    (7-day)'), and title, labels, ticks, grid and legend frame all use the theme tokens
+  - 'The seasonal data is plausible: a northern winter low near 0 °C in late January
+    climbing to about 20 °C in late June, with ±3 °C daily scatter around the trend'
+  - Exact 3200x1800 canvas with style-guide font sizes (12/10/8 pt) and a legend in
+    the empty upper-left corner, clear of both lines
   weaknesses:
-  - 'Suggestion: a DateFormatter with month names (e.g. ''Jan'', ''Feb'') would read
-    faster than the ISO year-month ticks and remove the need to rotate them.'
+  - 'Suggestion: a month-name DateFormatter (e.g. ''Jan'', ''Feb'') would read faster
+    than the rotated ISO year-month ticks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and axes
-      Chrome: title 'line-timeseries-rolling · python · matplotlib · anyplot.ai' in dark ink, axis labels 'Date' and 'Temperature (°C)', grey tick labels with rotated YYYY-MM dates, subtle grid on both axes, top/right spines removed, framed legend upper left; all readable
-      Data: thin lavender (#C475FD, alpha 0.5) raw daily temperature line, bold #009E73 7-day rolling average starting a few days after the first date and ending a few days before the last
+      Chrome: title 'line-timeseries-rolling · python · matplotlib · anyplot.ai' in dark ink at about 57% of the width; axis labels 'Date' and 'Temperature (°C)'; grey tick labels (-5 to 30 °C, rotated 2024-01 … 2024-07); subtle grid on both axes; top and right spines removed; framed legend at upper left. All text readable.
+      Data: thin lavender #C475FD raw line (alpha 0.5) for daily temperatures from about 0 °C in January rising to about 20 °C in late June, with spikes from -5.6 to 28 °C. The bold #009E73 7-day rolling average starts about 3 days after the first date and ends about 3 days before the last, climbing steadily and ending near its highest level, about 22 °C. Both lines stay clear of the legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and axis labels in light ink, tick labels light grey, grid subtle but visible, legend frame on #242420 with light text; no dark-on-dark text
-      Data: identical colors to the light render (#C475FD raw, #009E73 rolling); raw line still visible
+      Chrome: title and axis labels in light ink, tick labels light grey, grid subtle but visible, legend frame on #242420 with light text. No dark-on-dark text.
+      Data: the same colors as the light render (#C475FD raw, #009E73 rolling); the raw line reads darker purple at alpha 0.5 but is still clearly visible, and the green rolling average stands out.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -47,48 +51,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12pt, axis labels 10pt, ticks and legend 8pt from theme tokens;
-          all readable in both themes
+        comment: Title 12 pt, axis labels 10 pt, ticks and legend 8 pt from the theme
+          tokens; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rotated date ticks clear; legend in the empty
-          upper-left corner
+        comment: No text collisions; rotated date ticks are clear; the legend sits
+          in the empty upper-left area, clear of both lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Raw line 0.8 lw alpha 0.5 recedes but stays visible in both themes;
-          rolling line 2.5 lw dominates
+        comment: The raw line (0.8 lw, alpha 0.5) recedes but stays visible in both
+          themes; the 2.5 lw rolling line dominates
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender differ in hue and lightness; line weight also separates
-          them
+        comment: Green and lavender differ in hue and lightness, and line weight separates
+          them too
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed), balanced margins, title ~57% of width
+        comment: 3200x1800 canvas (gate passed), balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Date and Temperature (°C) with unit
+        comment: '''Date'' and ''Temperature (°C)'' with the unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Rolling average #009E73, raw data #C475FD (Imprint position 2);
-          backgrounds #FAF8F1/#1A1A17'
+        comment: 'Rolling average #009E73; raw data #C475FD (Imprint position 2);
+          backgrounds #FAF8F1 and #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -104,14 +108,14 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: The spine and grid rules are met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Hierarchy raw-vs-average is what the Notes prescribe; no further
-          focal choice
+        comment: The raw-versus-average hierarchy is what the Notes prescribe; no
+          further focal choice
     spec_compliance:
       score: 15
       max: 15
@@ -121,28 +125,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Time series line with rolling-average overlay
+        comment: Time-series line with a rolling-average overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 thin translucent raw line, C2 prominent contrasting average, C3
-          average starts after window fills (centered 7-day, NaN edges), C4 legend
-          with window size, C5 grid on both axes
+        comment: C1 thin translucent raw line, C2 prominent contrasting average tracking
+          the level, C3 shorter span (NaN edges), C4 legend with the window size,
+          C5 grid on both axes
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dates on x, temperatures on y, all 180 points shown at their values
+        comment: Dates on x, temperatures on y; all 180 points shown at their values;
+          the axes fit the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title line-timeseries-rolling · python · matplotlib · anyplot.ai;
-          legend 'Raw Data' / 'Rolling Average (7-day)'
+        comment: Title in the mandated format; legend 'Raw Data' / 'Rolling Average
+          (7-day)'
     data_quality:
       score: 15
       max: 15
@@ -152,20 +157,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Noisy raw series, smoothed trend, shorter rolling span all visible
+        comment: Noisy raw series, smoothed trend and shorter rolling span are all
+          visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Six months of daily temperature, winter to summer; neutral
+        comment: 'Six months of daily temperatures at a northern temperate site: coldest
+          in late January, warming through June; neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: About -5 to 27 °C over Jan-Jun, plausible for a temperate site; no
-          Check values in the spec
+        comment: Trend from about 0 °C to about 20 °C with ±3 °C scatter; checked
+          from the sine (min 0 °C at day 20, about 20 °C at day 179) and read off
+          the axis. The spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -175,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script in the six zones
+        comment: Flat script, top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -187,19 +195,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib, numpy, pandas all used
+        comment: os, matplotlib, numpy and pandas are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: pandas rolling().mean() computes the average; no hand-rolled loop
+        comment: pandas rolling().mean() computes the average; nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, no bbox_inches
+        comment: Saves plot-{THEME}.png at dpi=400; current API
     library_mastery:
       score: 4
       max: 10
@@ -208,7 +216,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: Axes methods and theme tokens as the library prompt mandates, nothing
           beyond
       - id: LM-02
@@ -219,8 +227,8 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
-  rendered_at: '2026-11-21T10:05:08Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-26T18:26:17Z'
 impl_tags:
   dependencies: []
   techniques:

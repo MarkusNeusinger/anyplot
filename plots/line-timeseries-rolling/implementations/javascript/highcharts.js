@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-timeseries-rolling: Time Series with Rolling Average Overlay
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2026-12-26
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -96,7 +96,7 @@ Highcharts.chart("container", {
       name: "Raw Data",
       data: rawSeries,
       color: t.palette[0],
-      opacity: 0.35,
+      opacity: t.theme === "dark" ? 0.75 : 0.35, // stronger on the dark page so the daily cycle stays traceable
       lineWidth: 1.5,
       zIndex: 1,
     },
