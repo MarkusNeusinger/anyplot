@@ -13,75 +13,64 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-f
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 91
 review:
   strengths:
-  - 'Hand-written vectorised Fruchterman-Reingold layout (networkx is not available)
-    with its own fixed LAYOUT_SEED gives a reproducible, irregular layout: the three
-    teams separate into clear clusters while bridge edges pull them toward each other'
-  - Node colour encodes team and node size encodes degree, and both are explained,
-    colour by the 'Teams' legend and size by the caption line
-  - Edges stay thin and light (1.5 px, alpha 0.22) under the nodes, and page-coloured
-    node outlines keep overlapping nodes apart in both themes
-  - 'Cross-team links are set apart by dash and darker ink and keyed in the legend,
-    and a ring with its own legend entry marks the best-connected person: a focal
-    point chosen by the implementation'
-  - Hub labels (the top ~10 % by degree) are placed by a side-selection pass that
-    keeps every name off other nodes and labels; no text collides in either render
+  - Hand-written vectorised Fruchterman-Reingold layout with a fixed LAYOUT_SEED separates
+    the three teams into clear clusters
+  - Node colour encodes team and size encodes degree, both named by the legend and
+    the caption
+  - Thin, quiet intra-team edges under the nodes and page-coloured node outlines keep
+    the clusters readable in both themes
+  - Cross-team links set apart by dash and darker ink and a keyed ring on the best-connected
+    person give the plot its focal points
+  - Hub names placed on the side of their node that covers nothing; no text collides
+    in either render
   - 'Native bokeh idioms: one ColumnDataSource per team with legend_label, a HoverTool
-    scoped to the node renderers (name, team, connections) for the HTML, a Title layout
-    for the caption, and text glyphs with x_offset and y_offset columns'
-  - 'Theme tokens are applied throughout: title, caption, legend, ring, bridge edges
-    and labels flip with the theme, and the Imprint colours stay identical'
+    scoped to the node renderers, a Title layout as caption, text glyphs with offset
+    columns'
   weaknesses:
-  - 'VQ-01 (both): the hub name labels (Uma, Ava, Hugo, Kira, Olivia) render at 24
-    pt bold, below the 34 pt label reference of the bokeh prompt, and read small beside
-    the 34 pt legend and the 30 pt caption → about 32-34 pt (+8 to +10 pt), with the
-    label box estimate (half_w, half_h) scaled to match. Likely cause: text_font_size="24pt"
-    in p.text and half_w = len(label) * 10 + 6, half_h = 20.'
-  - 'Suggestion: degrees could come from np.bincount(np.r_[edge_src, edge_tgt], minlength=n)
-    instead of the per-edge loop.'
+  - 'Suggestion: degrees could come from np.bincount over edge_src and edge_tgt instead
+    of the per-edge loop.'
   - 'Suggestion: the legend title ''Teams'' also heads the ''Cross-team link'' and
-    ''Most connections'' entries; a neutral title or none would fit all five entries.'
+    ''Most connections'' entries; a neutral title or none would fit all five.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 over the whole 3200x1800 canvas, no axes, grid or outline.
-      Chrome: bold near-black title "network-force-directed · python · bokeh · anyplot.ai" centred at top, a grey caption below it ("Node size = number of connections · dashed lines link people across teams"), a legend top-left on an elevated off-white panel with the italic title "Teams", entries Engineering, Marketing, Sales, a dashed "Cross-team link" and a ring "Most connections". All readable.
-      Data: 50 nodes in three clusters: Sales (blue #4467A3) top-centre, Marketing (purple #C475FD) right, Engineering (green #009E73) bottom-left. Node size grows with degree. Thin light-grey intra-team edges, 8 dark dashed bridge edges between the clusters. A dark ring marks Uma, the top hub. Bold dark labels name Uma, Ava, Hugo, Kira and Olivia next to their nodes without collisions. The first series is #009E73.
+      Chrome: bold near-black title centred at top, grey caption 'Node size = number of connections · dashed lines link people across teams', a legend top-left on an elevated panel titled 'Teams' with Engineering, Marketing, Sales, a dashed 'Cross-team link' and a ring 'Most connections'. All readable.
+      Data: 50 nodes in three clusters, Sales (blue) top, Marketing (purple) right, Engineering (green #009E73, first) bottom-left; size grows with degree; thin light-grey intra-team edges and 8 dark dashed bridges; a ring marks Uma; bold names Uma, Ava, Hugo, Kira, Olivia beside their nodes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: the title is light (#F0EFE8), the caption and legend labels light grey, the legend panel elevated dark (#242420) with a faint border. No dark-on-dark text.
-      Data: the node colours are identical to the light render (green, purple, blue). Intra-team edges are faint grey, the bridge edges dashed light, the ring around Uma light, and the hub labels light. The layout is identical.
+      Chrome: light title, light-grey caption and legend labels on a dark elevated panel; no dark-on-dark text.
+      Data: node colours identical to the light render; intra-team edges faint grey, bridges dashed light, ring and names light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 50 pt, caption 30 pt, legend 34 pt are readable in both themes;
-          the hub labels at 24 pt sit below the 34 pt reference and read small (defect
-          line)
+        comment: Title 50 pt, caption 30 pt, legend 34 pt and the 24 pt bold hub names
+          read clearly in the full-size render in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or nodes; the label placement keeps
-          names clear
+        comment: No text collides with other text or nodes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 50 nodes at a good size with page-coloured outlines; edges thin but
-          visible; the legend glyphs are visible in both themes
+        comment: 50 nodes at a good size with page-coloured outlines; thin edges faint
+          but visible in both themes; legend glyphs visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -94,8 +83,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: The network fills the canvas beside the legend; nothing is cut off;
-          the title spans about 50 % of the width
+        comment: The network fills the canvas beside the legend; nothing is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,10 +96,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in order, the first #009E73; backgrounds #FAF8F1
-          and #1A1A17; chrome flips correctly'
+        comment: 'Imprint positions 1-3 in order, first #009E73; backgrounds #FAF8F1
+          / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 13
+      score: 14
       max: 20
       items:
       - id: DE-01
@@ -119,8 +107,8 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear type hierarchy: bold title, a lighter caption that states
-          the encodings, a titled legend on an elevated panel, bold hub names'
+        comment: 'Clear type hierarchy: bold title, a lighter caption, a titled legend
+          on an elevated panel, bold hub names'
       - id: DE-02
         name: Visual Refinement
         score: 4
@@ -130,11 +118,11 @@ review:
           nodes, labels placed on the side of their node that covers nothing
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 5
         max: 6
         passed: true
-        comment: Dashed bridge edges make the team structure and its cross-links the
-          subject, and the ring with its legend key makes the top hub the focal point
+        comment: Dashed, darker bridge edges make the team structure and its cross-links
+          the subject, and a keyed ring makes the top hub the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -151,8 +139,8 @@ review:
         max: 4
         passed: true
         comment: 'All characteristic bullets met: layout positions without axes or
-          grid, fixed seed, irregular structure, size=degree and colour=team with
-          legend and caption, hub labels only, thin light edges of a constant width'
+          grid, fixed seed, groups with fewer links between them, size and colour
+          named, hub names beside their nodes, thin quiet edges; HoverTool shows names'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -181,14 +169,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A neutral 50-person company network with named people and teams
+        comment: A neutral 50-person company network with invented first names and
+          teams
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 50 nodes, about 30 % edge density inside a team and 8 bridges; no
-          Check values in the spec
+        comment: 50 nodes, about 2.5x as many edges, 8 bridges; no Check values in
+          the spec
     code_quality:
       score: 10
       max: 10
@@ -198,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom, with no functions or classes
+        comment: Reads top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,8 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: The force layout is written out, but no available package provides
-          one (networkx is not installed); the label placement is a needed pass
+        comment: The force layout is written out because no available package computes
+          one; the label placement is a needed pass
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,18 +223,26 @@ review:
         max: 5
         passed: true
         comment: One ColumnDataSource per team with legend_label, a reordered legend.items,
-          text glyphs that read x_offset and y_offset from columns
+          text glyphs reading x_offset/y_offset from columns
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: A HoverTool scoped to the node renderers (name, team, connections)
-          for the HTML, and a Title layout added 'above' as the caption
+        comment: A HoverTool scoped to the node renderers for the HTML, and a Title
+          layout added above as the caption
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
   rendered_at: '2026-12-06T14:14:45Z'
+  last_kept:
+    pr: 24280
+    code: regression
+    note: '#24280 was kept because the review found it worse than the live version
+      here: Two names now nearly touch and read as one phrase, and a link crosses
+      a name, where the predecessor had no near-collision (''Reedmace'' / ''Starfish
+      Way'' and ''Tide Gate'' labels, both renders). Keep these as the live version
+      has them.'
 impl_tags:
   dependencies:
   - selenium

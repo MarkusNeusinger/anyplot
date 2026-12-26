@@ -1,15 +1,17 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-04
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-26
 """
 
 import os
 
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.lines import Line2D
 
 
 # Theme-adaptive chrome
@@ -53,7 +55,6 @@ LAYOUT_X = "Layout x"  # role: extra
 LAYOUT_Y = "Layout y"  # role: extra
 DEPARTMENT = "Department"  # role: extra
 DEGREE = "Degree"  # role: extra
-NODE_TYPE = "Node type"  # role: extra
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
 # Organizational social network: 3 departments, stochastic block model
@@ -93,81 +94,100 @@ node_ids = list(dict.fromkeys(node for pair in zip(df[SOURCE], df[TARGET], stric
 index_of = {node: i for i, node in enumerate(node_ids)}
 n = len(node_ids)
 dept_of = {**dict(zip(df[SOURCE], df[SOURCE_DEPT], strict=True)), **dict(zip(df[TARGET], df[TARGET_DEPT], strict=True))}
-edges = [(index_of[s], index_of[t], w) for s, t, w in zip(df[SOURCE], df[TARGET], df[WEIGHT], strict=True)]
+edges = [
+    (index_of[s], index_of[t], w, dept_of[s] != dept_of[t])
+    for s, t, w in zip(df[SOURCE], df[TARGET], df[WEIGHT], strict=True)
+]
+src_idx = np.array([e[0] for e in edges])
+tgt_idx = np.array([e[1] for e in edges])
 
-degrees = [0] * n
-bridge_nodes = set()
-for (src, tgt, _), dept_s, dept_t in zip(edges, df[SOURCE_DEPT], df[TARGET_DEPT], strict=True):
-    degrees[src] += 1
-    degrees[tgt] += 1
-    if dept_s != dept_t:
-        bridge_nodes.update((src, tgt))
-
-# Force-directed layout (Fruchterman-Reingold inline)
-k = 0.5
-iterations = 150
-pos = np.random.rand(n, 2) * 2 - 1
-t = 1.0
-dt = t / (iterations + 1)
-
-for _ in range(iterations):
-    disp = np.zeros((n, 2))
-    for i in range(n):
-        for j in range(i + 1, n):
-            delta = pos[i] - pos[j]
-            dist = max(np.linalg.norm(delta), 0.01)
-            force = (k * k) / dist
-            force_vec = (delta / dist) * force
-            disp[i] += force_vec
-            disp[j] -= force_vec
-    for src, tgt, _ in edges:
-        delta = pos[src] - pos[tgt]
-        dist = max(np.linalg.norm(delta), 0.01)
-        force = (dist * dist) / k
-        force_vec = (delta / dist) * force
-        disp[src] -= force_vec
-        disp[tgt] += force_vec
-    for i in range(n):
-        disp_norm = max(np.linalg.norm(disp[i]), 0.01)
-        pos[i] += (disp[i] / disp_norm) * min(disp_norm, t)
-    t -= dt
-
-# Normalize positions to [-1, 1]
-pos -= pos.mean(axis=0)
-max_coord = np.abs(pos).max()
-if max_coord > 0:
-    pos /= max_coord
-
-# Node table for seaborn three-way encoding (hue + size + style)
-nodes = pd.DataFrame(
-    {
-        LAYOUT_X: pos[:, 0],
-        LAYOUT_Y: pos[:, 1],
-        DEPARTMENT: [dept_of[node] for node in node_ids],
-        DEGREE: degrees,
-        NODE_TYPE: ["Bridge" if i in bridge_nodes else "Member" for i in range(n)],
-    }
-)
-departments = list(pd.unique(nodes[DEPARTMENT]))
+degrees = np.bincount(np.concatenate([src_idx, tgt_idx]), minlength=n)
+departments = list(dict.fromkeys(dept_of[node] for node in node_ids))
 dept_colors = {dept: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, dept in enumerate(departments)}
 
-# Canvas — 3200×1800 px landscape (figsize=(8,4.5) × dpi=400)
+# Canvas — 3200×1800 px landscape (figsize=(8,4.5) × dpi=400); the legend sits right of the axes
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
+fig.subplots_adjust(left=0.03, right=0.80, top=0.91, bottom=0.09)
 ax.set_facecolor(PAGE_BG)
+ax.set_xlim(-1.08, 1.08)
+ax.set_ylim(-1.08, 1.08)
+ax.axis("off")
 
-# Edges
-for src, tgt, weight in edges:
+# Marker area (pt²) per node, the range seaborn maps the degree to
+size_min, size_max = 50, 260
+degree_span = max(degrees.max() - degrees.min(), 1)
+areas = size_min + (degrees - degrees.min()) / degree_span * (size_max - size_min)
+radius_px = np.sqrt(areas) / 2 * fig.dpi / 72
+
+# Force-directed layout (Fruchterman-Reingold): the first start whose lines pass behind no foreign node
+k = 0.5
+iterations = 150
+best_pos, best_clashes = None, None
+for start in range(min(400, max(3, 20000 // len(edges)))):  # fewer starts on bigger tables
+    rng = np.random.default_rng(start)
+    pos = rng.random((n, 2)) * 2 - 1
+    t = 1.0
+    dt = t / (iterations + 1)
+    for _ in range(iterations):
+        delta = pos[:, None, :] - pos[None, :, :]
+        dist = np.maximum(np.linalg.norm(delta, axis=2), 0.01)
+        disp = (delta * (k * k / dist**2)[:, :, None]).sum(axis=1)
+        pull = (pos[src_idx] - pos[tgt_idx]) * (
+            np.maximum(np.linalg.norm(pos[src_idx] - pos[tgt_idx], axis=1), 0.01) / k
+        )[:, None]
+        np.subtract.at(disp, src_idx, pull)
+        np.add.at(disp, tgt_idx, pull)
+        step = np.maximum(np.linalg.norm(disp, axis=1), 0.01)
+        pos += disp / step[:, None] * np.minimum(step, t)[:, None]
+        t -= dt
+    pos -= pos.mean(axis=0)
+    pos /= np.maximum(np.abs(pos).max(axis=0), 1e-9)
+
+    # Nudge nodes off lines they do not join (pixel space) until no line passes through a foreign node body
+    px = ax.transData.transform(pos)
+    rows_e = np.arange(len(edges))
+    for _ in range(150):
+        ab = px[tgt_idx] - px[src_idx]
+        along = ((px[None, :, :] - px[src_idx][:, None, :]) * ab[:, None, :]).sum(axis=2) / np.maximum(
+            (ab**2).sum(axis=1), 1e-9
+        )[:, None]
+        nearest = px[src_idx][:, None, :] + np.clip(along, 0, 1)[:, :, None] * ab[:, None, :]
+        away = px[None, :, :] - nearest
+        miss = np.linalg.norm(away, axis=2)
+        miss[rows_e, src_idx] = np.inf
+        miss[rows_e, tgt_idx] = np.inf
+        hit = miss < radius_px[None, :] * 0.9
+        clashes = int(hit.sum())
+        if clashes == 0:
+            break
+        push = (away / np.maximum(miss, 1e-6)[:, :, None]) * hit[:, :, None] * 3
+        px = px + push.sum(axis=0)
+        inside = ax.transData.transform([(-1.04, -1.04), (1.04, 1.04)])
+        px = np.clip(px, inside[0], inside[1])
+    pos = ax.transData.inverted().transform(px)
+    if best_clashes is None or clashes < best_clashes:
+        best_pos, best_clashes = pos.copy(), clashes
+    if clashes == 0:
+        break
+pos = best_pos
+
+nodes = pd.DataFrame(
+    {LAYOUT_X: pos[:, 0], LAYOUT_Y: pos[:, 1], DEPARTMENT: [dept_of[node] for node in node_ids], DEGREE: degrees}
+)
+
+# Edges: solid inside a department, dashed between departments, width = weight
+for src, tgt, weight, between in edges:
     ax.plot(
         [pos[src, 0], pos[tgt, 0]],
         [pos[src, 1], pos[tgt, 1]],
         color=EDGE_COLOR,
         linewidth=0.5 + weight * 1.0,
-        alpha=0.22,
+        linestyle=(0, (3, 2)) if between else "-",
+        alpha=0.30 if between else 0.22,
         zorder=1,
     )
 
-# Nodes via seaborn three-way encoding: hue=department, size=degree, style=node_type
-# Diamond markers distinguish bridge nodes (cross-community connectors) from regular members
+# Nodes: hue = department, size = number of links; every person is a round node
 sns.scatterplot(
     data=nodes,
     x=LAYOUT_X,
@@ -176,11 +196,8 @@ sns.scatterplot(
     hue_order=departments,
     palette=dept_colors,
     size=DEGREE,
-    sizes=(80, 400),
-    style=NODE_TYPE,
-    style_order=["Member", "Bridge"],
-    markers={"Member": "o", "Bridge": "D"},
-    alpha=0.90,
+    sizes=(size_min, size_max),
+    alpha=0.95,
     edgecolor=PAGE_BG,
     linewidth=0.8,
     ax=ax,
@@ -188,43 +205,68 @@ sns.scatterplot(
     zorder=2,
 )
 
-# Label top 4 hubs by degree only — prevents center-cluster label overlap
-top_hubs = sorted(range(n), key=lambda i: degrees[i], reverse=True)[:4]
-for node in top_hubs:
-    ax.annotate(
+# Names of the three best-connected people of each department, beside the node, page-colored around the letters
+halo = [pe.withStroke(linewidth=2.5, foreground=PAGE_BG)]
+labelled = [
+    i for dept in departments for i in sorted(np.flatnonzero(nodes[DEPARTMENT] == dept), key=lambda i: -degrees[i])[:3]
+]
+fig.canvas.draw()
+renderer = fig.canvas.get_renderer()
+centers = ax.transData.transform(pos)
+placed = []
+for node in labelled:
+    text = ax.annotate(
         node_ids[node],
-        (pos[node, 0], pos[node, 1]),
-        fontsize=8,
-        ha="center",
-        va="bottom",
-        xytext=(0, 7),
+        pos[node],
         textcoords="offset points",
+        xytext=(0, 0),
+        fontsize=8,
         fontweight="bold",
-        color=INK_SOFT,
+        color=INK,
+        path_effects=halo,
+        zorder=4,
     )
+    best = None
+    for angle in (0, 180, 60, -60, 120, -120, 90, -90, 30, -30, 150, -150):
+        ux, uy = np.cos(np.radians(angle)), np.sin(np.radians(angle))
+        gap = (radius_px[node] + 5) * 72 / fig.dpi
+        text.xyann = (ux * gap, uy * gap)
+        text.set_ha("left" if ux > 0.3 else "right" if ux < -0.3 else "center")
+        text.set_va("bottom" if uy > 0.3 else "top" if uy < -0.3 else "center")
+        box = text.get_window_extent(renderer)
+        near_x = np.clip(centers[:, 0], box.x0, box.x1)
+        near_y = np.clip(centers[:, 1], box.y0, box.y1)
+        hits = np.hypot(centers[:, 0] - near_x, centers[:, 1] - near_y) < radius_px + 2
+        hits[node] = False
+        penalty = int(hits.sum()) * 10 + sum(box.overlaps(other) for other in placed) * 10
+        penalty += 10 * int(box.x0 < ax.bbox.x0 or box.x1 > ax.bbox.x1 or box.y0 < ax.bbox.y0 or box.y1 > ax.bbox.y1)
+        if best is None or penalty < best[0]:
+            best = (penalty, text.xyann, text.get_ha(), text.get_va(), box)
+        if penalty == 0:
+            break
+    text.xyann, ha, va = best[1], best[2], best[3]
+    text.set_ha(ha)
+    text.set_va(va)
+    placed.append(text.get_window_extent(renderer))
 
-# Legend — departments (circle) + bridge node indicator (diamond)
-legend_elements = []
-for dept in departments:
-    legend_elements.append(
-        plt.scatter(
-            [],
-            [],
-            c=dept_colors[dept],
-            s=80,
-            marker="o",
-            label=f"{dept} ({(nodes[DEPARTMENT] == dept).sum()})",
-            edgecolor=PAGE_BG,
-            linewidth=0.8,
-        )
+# Legend beside the network: department with its head count
+legend_handles = [
+    Line2D(
+        [],
+        [],
+        marker="o",
+        linestyle="none",
+        markersize=8,
+        markerfacecolor=dept_colors[dept],
+        markeredgecolor=PAGE_BG,
+        label=f"{dept} ({(nodes[DEPARTMENT] == dept).sum()})",
     )
-legend_elements.append(
-    plt.scatter([], [], c=INK_SOFT, s=80, marker="D", edgecolor=PAGE_BG, linewidth=0.8, label="Bridge node")
-)
-
+    for dept in departments
+]
 ax.legend(
-    handles=legend_elements,
-    loc="upper left",
+    handles=legend_handles,
+    loc="center left",
+    bbox_to_anchor=(1.02, 0.5),
     fontsize=8,
     title=DEPARTMENT,
     title_fontsize=9,
@@ -232,15 +274,12 @@ ax.legend(
     labelcolor=INK,
 )
 
-# Network summary below the plot (bottom centre)
-avg_degree = sum(degrees) / n
-stats_text = f"Marker size = degree  ·  Nodes: {n}  ·  Edges: {len(edges)}  ·  Avg degree: {avg_degree:.1f}  ·  Bridges: {len(bridge_nodes)}"
-fig.text(0.5, 0.025, stats_text, fontsize=8, ha="center", va="bottom", color=INK_MUTED)
+# Caption: what the lines and nodes stand for
+caption = "Line = two people who work together · width = how closely · dashed = between departments · node size = number of links"
+fig.text(0.5, 0.025, caption, fontsize=8, ha="center", va="bottom", color=INK_MUTED)
 
 # Style
 title = "network-force-directed · python · seaborn · anyplot.ai"
-ax.set_title(title, fontsize=12, fontweight="medium", pad=10, color=INK)
-ax.axis("off")
+fig.suptitle(title, fontsize=12, fontweight="medium", y=0.965, color=INK)
 
-plt.subplots_adjust(left=0.07, right=0.97, top=0.91, bottom=0.08)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

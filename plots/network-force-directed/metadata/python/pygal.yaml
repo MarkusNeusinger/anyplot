@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: network-force-directed
 created: 2025-12-17 10:04:33+00:00
-updated: '2026-12-26T07:27:04Z'
+updated: '2026-12-26T07:35:10Z'
 generated_by: claude-sonnet
-workflow_run: 51913730579
+workflow_run: 51915585280
 issue: 990
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,40 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-f
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - 'The library draws the data: nodes are pygal XY series with per-point node radii
-    by degree, links are None-separated XY segment series drawn first so the nodes
-    sit on top'
+    by degree, links are None-separated XY segment series with allow_interruptions,
+    drawn first so the nodes sit on top'
   - 'Seeded, vectorised Fruchterman-Reingold layout with anisotropic gravity: three
     topic clusters with hubs trawler, council and storm stand clearly apart, x and
     y on one scale filling the landscape canvas'
-  - Every word is printed right beside its own node, chosen from eight directions
-    to avoid nodes, lines and other words
-  - Caption 'Line = words of the same article · node size = number of links' and the
-    legend name every encoding; bridges between topics are dashed amber, links within
-    a topic quiet INK_MUTED
-  - 'Theme tokens threaded through Style: both renders have the correct page color,
-    readable text and identical Imprint topic colors; per-node tooltips ''word · N
-    links'' in the HTML'
+  - Every word printed right beside its own node, chosen from eight directions to
+    avoid nodes, lines and other words
+  - Bridges between topics dashed amber, links within a topic quiet INK_MUTED; legend
+    names topics and link kinds
+  - 'Theme tokens threaded through Style: correct page colors, readable text and identical
+    Imprint topic colors in both renders; per-node tooltips ''word · N links'' in
+    the HTML'
+  - 'The caption ''Line = same article (dashed: between topics) · node size = links''
+    names every encoding, the dash included'
   weaknesses:
-  - 'VQ-02 (both): the dashed swell–mooring link runs through the left part of the
+  - 'VQ-02 (both): the dashed swell-mooring link still runs through the ''m'' of the
     ''mooring'' label below its node → that label clear of every line not its own.
-    Likely cause: the label search weighs a foreign line under the box (cost 3) below
-    other placements; raise that cost so the label takes another of its eight directions.'
-  - 'VQ-03 (both): the ''Link between topics'' legend glyph is a solid amber square,
-    while the marks it explains are dashed lines → a glyph that shows the dash, or
-    the dash named in the legend text. Likely cause: pygal''s square legend box for
-    line series.'
+    Likely cause: the label search still finds no direction for ''mooring'' cheaper
+    than the one under the foreign line (the eight-direction cost compares a foreign
+    line at 40 against node hits at 10 each, so ''below'' still wins); weigh the foreign
+    line more or allow a slightly larger offset.'
   - 'Suggestion: the plot-area constants PLOT_W, PLOT_H and PAD are tuned to pygal''s
     internal layout; deriving the label positions from the rendered geometry would
     survive a change of canvas or legend.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, grid or ticks.
-      Chrome: title 'network-force-directed · python · pygal · anyplot.ai' centered top in dark ink (~53 % of width); caption 'Line = words of the same article · node size = number of links' at the bottom; legend below it (Link within a topic, Link between topics, Harbor, Town council, Weather). All readable.
-      Data: 34 word nodes in three clusters — Harbor #009E73 (top center, hub trawler), Weather #4467A3 (left, hub storm), Town council #C475FD (right, hub council); node radius by degree. Within-topic lines thin solid grey, six between-topic lines dashed amber. Every word printed beside its node in dark ink; only 'mooring' is crossed by the dashed swell–mooring line.
+      Chrome: title 'network-force-directed · python · pygal · anyplot.ai' centered top in dark ink; caption 'Line = same article (dashed: between topics) · node size = links' at the bottom; legend below it (Link within a topic, Link between topics, Harbor, Town council, Weather). All readable.
+      Data: 34 word nodes in three clusters - Harbor #009E73 (top center, hub trawler), Weather #4467A3 (left, hub storm), Town council #C475FD (right, hub council); node radius by degree. Within-topic lines thin solid grey, six between-topic lines dashed amber. Every word printed beside its node in dark ink; 'fog' now sits up-left of its node clear of foreign lines; only 'mooring' is still crossed by the dashed swell-mooring line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -55,7 +54,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -69,17 +68,17 @@ review:
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: The dashed swell–mooring link runs through the left part of the 'mooring'
-          label (defect line); all other words clear of nodes and of each other
+        passed: false
+        comment: The dashed swell-mooring link runs through the 'm' of the 'mooring'
+          label (defect line); all other words clear of foreign lines, nodes and each
+          other
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Nodes 16–36 px by degree, lines thin but visible in both themes;
-          the 'Link between topics' legend glyph is a solid amber square, not a dashed
-          line sample (defect line)
+        comment: Nodes 16-36 px by degree, lines thin but visible in both themes;
+          legend swatches match their series' colors and the caption names the dash
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -106,32 +105,33 @@ review:
         max: 2
         passed: true
         comment: 'Topics in Imprint order starting with #009E73; INK_MUTED and Imprint
-          amber for lines; correct backgrounds in both themes'
+          amber for lines; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Three-tier hierarchy chosen beyond the baseline: colored nodes over
           muted solid within-topic lines and quieter dashed amber bridges'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Every word placed by an eight-direction search beside its own node,
-          clear of nodes and words; whitespace balanced, no axes
+          clear of other nodes and words; balanced whitespace, no axes
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Bridges set apart as dashed amber so the three topics and the six
-          links between them read at once; the three hubs stand out by size
+          links between them read at once; hubs trawler, council and storm stand out
+          by size
     spec_compliance:
       score: 15
       max: 15
@@ -147,9 +147,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Seeded FR layout without axes or grid; clear hubs and groups; caption
-          and legend name lines, dashes, color and size; every word beside its node;
-          one line per pair, none behind a node it does not join
+        comment: Seeded FR layout without axes or grid; clear hubs and groups; names
+          at every node; one line per linked pair, none behind a node it does not
+          join
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -161,7 +161,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names link kinds and topics
+        comment: Mandated title; legend names the link kinds and the three topics
     data_quality:
       score: 15
       max: 15
@@ -171,7 +171,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Communities, hubs (trawler, council, storm) and bridges all shown
+        comment: Communities, hubs and bridges all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,7 +184,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 34 nodes, 65 links, hubs with 10–11 links, inside the spec's example
+        comment: 34 nodes, 65 links, hubs with 10-11 links, inside the spec's example
           range; no Check values in the spec
     code_quality:
       score: 10
@@ -202,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.default_rng(5)
+        comment: np.random.default_rng(5), fixed 400 iterations
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,14 +214,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised FR; no available call computes the layout or label placement
-          in pygal
+        comment: Vectorised FR; networkx is not available and pygal has no layout
+          call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html saved
+        comment: plot-{THEME}.png, .svg and .html saved
     library_mastery:
       score: 6
       max: 10
@@ -230,32 +230,31 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: pygal.XY with None-separated segment series and allow_interruptions;
-          hard-coded plot-area constants and an invisible carrier series for labels
+          hard-coded plot-area constants and an invisible carrier series for the words
           keep it at the default
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: Per-point dict values with node radius, formatter tooltips, per-point
-          print_labels, per-series dasharray stroke_style and inline css
+        passed: true
+        comment: Per-point dict values with node radius, per-point formatter tooltips
+          'word · N links', per-point print_labels, per-series stroke_style dasharray
+          and inline css
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
-  rendered_at: '2026-12-26T07:23:04Z'
+  rendered_at: '2026-12-26T07:31:18Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - minimal-chrome

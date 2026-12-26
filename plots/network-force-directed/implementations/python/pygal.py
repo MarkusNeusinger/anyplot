@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-force-directed: Force-Directed Graph
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-26
+Quality: 88/100 | Created: 2026-12-26
 """
 
 import sys
@@ -157,7 +157,7 @@ for i in np.argsort(-degree):
             cost += 100
         cost += 10 * sum(box_hits_circle(cx, cy, text_w[i], text_h, *xy[j], radius[j]) for j in range(n))
         own_line = (edge_a == i) | (edge_b == i)
-        cost += (np.where(own_line, 1, 3) * lines_under_box(cx, cy, text_w[i], text_h)).sum()
+        cost += (np.where(own_line, 1, 40) * lines_under_box(cx, cy, text_w[i], text_h)).sum()
         cost += 10 * sum(abs(cx - ox) < (text_w[i] + ow) / 2 + 4 and abs(cy - oy) < text_h + 4 for ox, oy, ow in placed)
         cost += 0.3 * abs(np.sin(angle))  # prefer a word beside its node over one above or below
         if best_cost is None or cost < best_cost:
@@ -209,7 +209,7 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title="network-force-directed · python · pygal · anyplot.ai",
-    x_title="Line = words of the same article · node size = number of links",
+    x_title="Line = same article (dashed: between topics) · node size = links",
     print_labels=True,
     show_legend=True,
     show_x_guides=False,
