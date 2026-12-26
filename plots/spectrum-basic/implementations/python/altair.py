@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spectrum-basic: Frequency Spectrum Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-09
@@ -10,6 +10,7 @@ import altair as alt
 import numpy as np
 import pandas as pd
 from PIL import Image
+from scipy.signal import find_peaks
 
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -21,60 +22,70 @@ BRAND = "#009E73"  # Imprint palette position 1 — a single spectrum uses it al
 
 # Columns: set these to your table's column names
 FREQUENCY = "Frequency (Hz)"  # role: frequency
-AMPLITUDE = "Amplitude (dB)"  # role: amplitude
+DENSITY = "Spectral wave density (m²/Hz)"  # role: amplitude
 
 # Data: replace this block with your own table, for example df = pd.read_csv("spectrum.csv")
-np.random.seed(42)
-sample_rate = 1000  # Hz
-duration = 1.0  # seconds
-n_samples = int(sample_rate * duration)
-t = np.linspace(0, duration, n_samples, endpoint=False)
-signal = (
-    1.0 * np.sin(2 * np.pi * 50 * t)  # 50 Hz - dominant component
-    + 0.5 * np.sin(2 * np.pi * 120 * t)  # 120 Hz - secondary component
-    + 0.25 * np.sin(2 * np.pi * 200 * t)  # 200 Hz - weak component
-    + 0.1 * np.random.randn(n_samples)  # broadband noise
-)
-spectrum = np.fft.rfft(signal)
-frequencies = np.fft.rfftfreq(n_samples, 1 / sample_rate)
-amplitude_db = 20 * np.log10(np.abs(spectrum) * 2 / n_samples + 1e-10)
-df = pd.DataFrame({FREQUENCY: frequencies, AMPLITUDE: amplitude_db})
-df = df[df[FREQUENCY] <= 300]
+# Invented wave spectrum of an ocean buoy: a narrow swell hump and a broad wind-sea hump
+rng = np.random.default_rng(42)
+frequencies = np.linspace(0, 0.5, 500)
+swell = 12.0 * np.exp(-0.5 * ((frequencies - 0.08) / 0.011) ** 2)
+wind_sea = 3.0 * np.exp(-0.5 * ((frequencies - 0.17) / 0.034) ** 2)
+density = (swell + wind_sea) * rng.normal(1.0, 0.004, frequencies.size) + 0.02
+df = pd.DataFrame({FREQUENCY: frequencies, DENSITY: density})
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-title = "spectrum-basic · python · altair · anyplot.ai"
+title = "Swell and Wind Sea at a Buoy · spectrum-basic · python · altair · anyplot.ai"
 title_fontsize = round(16 * (67 / len(title) if len(title) > 67 else 1.0))
 
-chart = (
+# The dominant humps, each labelled with its own frequency
+peak_rows = find_peaks(df[DENSITY].to_numpy(), prominence=df[DENSITY].max() * 0.1)[0]
+peaks = df.iloc[peak_rows].copy()
+peaks["label"] = [f"{freq:.2f} Hz" for freq in peaks[FREQUENCY]]
+
+x_enc = alt.X(
+    FREQUENCY.translate(ESCAPE),
+    type="quantitative",
+    title=FREQUENCY,
+    scale=alt.Scale(domain=[df[FREQUENCY].min(), df[FREQUENCY].max()], nice=False),
+    axis=alt.Axis(format=".1f", tickCount=5),
+)
+y_enc = alt.Y(
+    DENSITY.translate(ESCAPE),
+    type="quantitative",
+    title=DENSITY,
+    scale=alt.Scale(domain=[0, df[DENSITY].max() * 1.15], nice=False),
+)
+
+area = (
     alt.Chart(df)
-    .mark_line(color=BRAND, strokeWidth=1.5)
+    .mark_area(color=BRAND, opacity=0.3, line={"color": BRAND, "strokeWidth": 2})
     .encode(
-        x=alt.X(
-            FREQUENCY.translate(ESCAPE),
-            type="quantitative",
-            title=FREQUENCY,
-            scale=alt.Scale(domain=[df[FREQUENCY].min(), df[FREQUENCY].max()], nice=False),
-        ),
-        y=alt.Y(
-            AMPLITUDE.translate(ESCAPE),
-            type="quantitative",
-            title=AMPLITUDE,
-            scale=alt.Scale(domain=[df[AMPLITUDE].min() - 5, df[AMPLITUDE].max() + 5]),
-        ),
+        x=x_enc,
+        y=y_enc,
         tooltip=[
-            alt.Tooltip(FREQUENCY.translate(ESCAPE), type="quantitative", title=FREQUENCY, format=".1f"),
-            alt.Tooltip(AMPLITUDE.translate(ESCAPE), type="quantitative", title=AMPLITUDE, format=".1f"),
+            alt.Tooltip(FREQUENCY.translate(ESCAPE), type="quantitative", title=FREQUENCY, format=".3f"),
+            alt.Tooltip(DENSITY.translate(ESCAPE), type="quantitative", title=DENSITY, format=".1f"),
         ],
     )
+)
+labels = (
+    alt.Chart(peaks)
+    .mark_text(baseline="bottom", dy=-8, fontSize=12, color=INK)
+    .encode(x=x_enc, y=y_enc, text=alt.Text("label", type="nominal"))
+)
+
+chart = (
+    alt.layer(area, labels)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        padding={"left": 10, "right": 20, "top": 10, "bottom": 10},
         title=alt.Title(title, fontSize=title_fontsize, anchor="middle", fontWeight="normal"),
     )
-    .configure_view(fill=PAGE_BG, stroke=None, continuousWidth=620, continuousHeight=320)
+    .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
         labelFontSize=10,
         titleFontSize=12,
