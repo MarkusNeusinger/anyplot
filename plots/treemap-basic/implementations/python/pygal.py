@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 treemap-basic: Basic Treemap
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-02
@@ -86,8 +86,11 @@ custom_style = Style(
     # Treemap per-cell captions are CSS class text.label, styled by
     # value_label_font_size (not label_font_size, which only affects axis
     # text and has no effect on treemaps).
-    value_label_font_size=20,
+    value_label_font_size=32,
     stroke_width=2.5,
+    # Fills at full opacity so each sector keeps the same color in both themes
+    opacity="1",
+    opacity_hover="0.9",
 )
 
 # Create treemap
@@ -100,8 +103,16 @@ chart = pygal.Treemap(
     legend_at_bottom_columns=4,
     print_values=True,
     print_labels=True,
-    # Captions sit on dimmed sector fills: theme ink keeps them readable in both themes
-    css=("file://style.css", "file://graph.css", f"inline:text.label, text.value {{fill: {INK} !important;}}"),
+    # Captions: theme ink for contrast, centered in the cell; the name moves up and
+    # the value down so a clear gap separates the two lines. Scoped to .series so
+    # the hover box keeps pygal's own text placement.
+    css=(
+        "file://style.css",
+        "file://graph.css",
+        f"inline:.series text.label, .series text.value {{fill: {INK} !important; text-anchor: middle;}}",
+        "inline:.series text.label {transform: translate(0, -18px);}",
+        "inline:.series text.value {transform: translate(0, 16px);}",
+    ),
     value_formatter=lambda x: f"${x}B",
 )
 
