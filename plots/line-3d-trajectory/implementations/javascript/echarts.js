@@ -4,436 +4,383 @@
 // Quality: 65/100 | Updated: 2026-12-13
 
 //# anyplot-orientation: square
-// Columns: one trajectory point per row, in sequence order
-const X = "X"; // role: x
-const Y = "Y"; // role: y
-const Z = "Z"; // role: z
+const t = window.ANYPLOT_TOKENS;
+const size = window.ANYPLOT_SIZE;
 
-// Constants: Lorenz system (sigma, rho, beta) and RK4 step
-const SIGMA = 10;
-const RHO = 28;
-const BETA = 8 / 3;
-const DT = 0.008;
-const STEPS = 6000;
-const DOWNSAMPLE = 4;
+// Columns: one survey station per row, from the surface down to the bit
+const EAST = "East (m)"; // role: x
+const NORTH = "North (m)"; // role: y
+const DEPTH = "Depth (m)"; // role: z
+const SPEED = "Drilling speed (m/h)"; // role: color
 
-// Data: Lorenz attractor integrated with RK4, one record per kept step
+// Constants: borehole plan (all lengths in metres, angles in degrees)
+const HOLE_LENGTH = 2700;
+const STATION = 10;
+const KICKOFF_DEPTH = 250;
+const LEVEL_DEPTH = 830;
+const LEVEL_INCLINATION = 87.8;
+const START_AZIMUTH = 87;
+const END_AZIMUTH = -150;
+const TURN_SHAPE = 0.88;
+const SPEED_MIN = 12;
+const SPEED_MAX = 52;
+
+// Data: a straight start, a bend to nearly level, then a wide turn back to the west
 const data = (() => {
-  const lorenz = (x, y, z) => [SIGMA * (y - x), x * (RHO - z) - y, x * y - BETA * z];
-  const step = (x, y, z) => {
-    const [k1x, k1y, k1z] = lorenz(x, y, z);
-    const [k2x, k2y, k2z] = lorenz(x + (DT / 2) * k1x, y + (DT / 2) * k1y, z + (DT / 2) * k1z);
-    const [k3x, k3y, k3z] = lorenz(x + (DT / 2) * k2x, y + (DT / 2) * k2y, z + (DT / 2) * k2z);
-    const [k4x, k4y, k4z] = lorenz(x + DT * k3x, y + DT * k3y, z + DT * k3z);
-    return [
-      x + (DT / 6) * (k1x + 2 * k2x + 2 * k3x + k4x),
-      y + (DT / 6) * (k1y + 2 * k2y + 2 * k3y + k4y),
-      z + (DT / 6) * (k1z + 2 * k2z + 2 * k3z + k4z),
-    ];
+  const level = (LEVEL_INCLINATION * Math.PI) / 180;
+  const radius = (LEVEL_DEPTH - KICKOFF_DEPTH) / Math.sin(level);
+  const bendEnd = KICKOFF_DEPTH + radius * level;
+  const smooth = (u) => u * u * (3 - 2 * u);
+  let seed = 7;
+  const noise = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296 - 0.5;
   };
-  const raw = [[0.1, 0, 0]];
-  for (let i = 1; i < STEPS; i += 1) raw.push(step(...raw[i - 1]));
-  return raw
-    .filter((_, i) => i % DOWNSAMPLE === 0)
-    .map(([x, y, z]) => ({ [X]: x, [Y]: y, [Z]: z }));
+  const stations = [{ md: 0, e: 0, n: 0, d: 0 }];
+  let e = 0;
+  let n = 0;
+  let d = 0;
+  for (let md = 1; md <= HOLE_LENGTH; md += 1) {
+    const inclination = Math.min(level, Math.max(0, (md - KICKOFF_DEPTH) / radius));
+    const turn = Math.min(1, Math.max(0, (md - bendEnd) / (HOLE_LENGTH - bendEnd)));
+    const azimuth = START_AZIMUTH + (END_AZIMUTH - START_AZIMUTH) * smooth(turn ** TURN_SHAPE);
+    const a = (azimuth * Math.PI) / 180;
+    e += Math.sin(inclination) * Math.sin(a);
+    n += Math.sin(inclination) * Math.cos(a);
+    d += Math.cos(inclination);
+    if (md % STATION === 0) stations.push({ md, e, n, d });
+  }
+  // Drilling slows with depth and drops while the bit builds angle
+  const raw = stations.map((s) => {
+    const u = s.md / HOLE_LENGTH;
+    return 1 - 0.55 * u ** 0.8 - 0.3 * Math.exp(-(((s.md - 700) / 260) ** 2)) + 0.07 * noise();
+  });
+  const lo = Math.min(...raw);
+  const hi = Math.max(...raw);
+  return stations.map((s, i) => ({
+    [EAST]: s.e,
+    [NORTH]: s.n,
+    [DEPTH]: s.d,
+    [SPEED]: SPEED_MIN + ((raw[i] - lo) / (hi - lo)) * (SPEED_MAX - SPEED_MIN),
+  }));
 })();
 
 // Plot: reads only data and the constants above
-const t = window.ANYPLOT_TOKENS;
-const size = window.ANYPLOT_SIZE;
-const points = data.map((d) => [d[X], d[Y], d[Z]]);
-const N = points.length;
+const points = data.map((d) => [d[EAST], d[NORTH], d[DEPTH]]);
+const speeds = data.map((d) => d[SPEED]);
+const eMax = Math.ceil(Math.max(...points.map((p) => p[0])) / 10) * 10;
+const nMax = Math.ceil(Math.max(...points.map((p) => p[1])) / 10) * 10;
+const dMax = Math.ceil(Math.max(...points.map((p) => p[2])) / 10) * 10;
+const TICK_STEP = 200;
+const ticksTo = (max) => Array.from({ length: Math.floor(max / TICK_STEP) + 1 }, (_, k) => k * TICK_STEP);
+const eTicks = ticksTo(eMax);
+const nTicks = ticksTo(nMax);
+const dTicks = ticksTo(dMax);
+const AXIS_GAP = 36; // metres between the box and its axis lines
+const TICK_LEN = 26; // metres
+const centre = [eMax / 2, nMax / 2, dMax / 2];
 
-// --- Camera: orthographic axonometric projection (elevation + azimuth) -----
-// -52/22 keeps the X/Y axis frame corner (xMin, CORNER_X) clear of the
-// trajectory's own coils — steeper azimuths (tried up to -75) square the
-// projected bounding box slightly better but swing that corner into the
-// data. Combined with fitting only to the tick tips (not the old, far larger
-// label-anchor points — see below), this angle already yields a
-// near-square box (~1.11 aspect), filling the canvas well under one
-// isotropic scale without risking a tick landing inside the data.
-const INITIAL_AZIMUTH = (-52 * Math.PI) / 180;
-const INITIAL_ELEVATION = (22 * Math.PI) / 180;
+// Continuous colour: the theme's marks ramp for the speed along the line
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const speedRamp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, k / 255));
 
-// Data extents and normalization are camera-independent — computed once.
-const xs = points.map((p) => p[0]);
-const ys = points.map((p) => p[1]);
-const zs = points.map((p) => p[2]);
-const xMin = Math.min(...xs);
-const xMax = Math.max(...xs);
-const yMin = Math.min(...ys);
-const yMax = Math.max(...ys);
-const zMin = Math.min(...zs);
-const zMax = Math.max(...zs);
-const xCenter = (xMin + xMax) / 2;
-const yCenter = (yMin + yMax) / 2;
-const zCenter = (zMin + zMax) / 2;
-const maxHalfRange = Math.max((xMax - xMin) / 2, (yMax - yMin) / 2, (zMax - zMin) / 2);
+// Camera: orthographic view from above, one scale for all three axes
+let azimuth = (30 * Math.PI) / 180;
+let elevation = (27 * Math.PI) / 180;
+let zoom = 1;
+let scale = 1;
+let originX = 0;
+let originY = 0;
+const MARGIN = { left: 140, right: 110, top: 100, bottom: 190 };
 
-// X/Y axis frame corner (data-only, camera-independent): X and Y axes meet
-// at the box edge farthest from the origin on the screen so their ticks stay
-// clear of the trajectory.
-const CORNER_X = yMax;
-
-// Axis tick spacing (data-only, camera-independent).
-const xTick = (xMax - xMin) * 0.35;
-const yTick = (yMax - yMin) * 0.35;
-const zTick = (zMax - zMin) * 0.35;
-
-// --- Trajectory color: continuous time takes the Imprint sequential ramp ---
-function lerpColor(hexA, hexB, frac) {
-  const a = [1, 3, 5].map((i) => parseInt(hexA.slice(i, i + 2), 16));
-  const b = [1, 3, 5].map((i) => parseInt(hexB.slice(i, i + 2), 16));
-  const c = a.map((v, i) => Math.round(v + (b[i] - v) * frac));
-  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
-}
-const segmentColors = [];
-for (let i = 0; i < N - 1; i += 1) {
-  segmentColors.push(lerpColor(t.seq[0], t.seq[1], i / (N - 2)));
+function viewOf(e, n, d) {
+  const x = e - centre[0];
+  const y = n - centre[1];
+  const h = -(d - centre[2]);
+  const across = x * Math.cos(azimuth) + y * Math.sin(azimuth);
+  const away = -x * Math.sin(azimuth) + y * Math.cos(azimuth);
+  return { sx: across, sy: h * Math.cos(elevation) + away * Math.sin(elevation), away };
 }
 
-// --- Time-progression color key (imprint_seq: t=0 -> t=STEPS*DT) -----------
-// Bottom-left, clear of the X/Y/Z axis frame which sits toward the right.
-// Pixel-space only, so it is identical for every camera angle.
-// Margins only need to cover the small fixed-pixel tick-label/axis-title
-// offsets beyond the fitted trajectory+frame box (see TICK_LABEL_OFFSET_PX
-// below) plus glyph size — not a large data-space allowance — so the box
-// itself can fill most of the canvas.
-const TOP_MARGIN = 110;
-const SIDE_MARGIN = 110;
-const BOTTOM_MARGIN = 130;
-const KEY_X = SIDE_MARGIN;
-const KEY_Y = size.height - 56;
-const KEY_W = 200;
-const legendElements = [
-  {
-    type: "text",
-    style: { text: "time", x: KEY_X, y: KEY_Y - 20, fill: t.inkSoft, fontSize: 13, align: "left" },
-    silent: true,
-  },
-  {
+function toPixel(e, n, d) {
+  const v = viewOf(e, n, d);
+  return [originX + v.sx * scale, originY - v.sy * scale];
+}
+
+function fitView() {
+  const corners = [0, eMax].flatMap((e) => [0, nMax].flatMap((n) => [0, dMax].map((d) => viewOf(e, n, d))));
+  const xs = corners.map((c) => c.sx);
+  const ys = corners.map((c) => c.sy);
+  const w = Math.max(...xs) - Math.min(...xs);
+  const h = Math.max(...ys) - Math.min(...ys);
+  const availW = size.width - MARGIN.left - MARGIN.right;
+  const availH = size.height - MARGIN.top - MARGIN.bottom;
+  scale = zoom * Math.min(availW / w, availH / h);
+  originX = MARGIN.left + availW / 2 - ((Math.max(...xs) + Math.min(...xs)) / 2) * scale;
+  originY = MARGIN.top + availH / 2 + ((Math.max(...ys) + Math.min(...ys)) / 2) * scale;
+}
+
+// Catmull-Rom through the stations: one smooth curve that passes through every point
+function smoothSegment(i) {
+  const p = (k) => points[Math.min(points.length - 1, Math.max(0, k))];
+  const out = [];
+  const STEPS = 8;
+  for (let s = 0; s <= STEPS; s += 1) {
+    const u = s / STEPS;
+    const c = [0, 1, 2].map((a) => {
+      const [p0, p1, p2, p3] = [p(i - 1)[a], p(i)[a], p(i + 1)[a], p(i + 2)[a]];
+      return 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3);
+    });
+    out.push(toPixel(...c));
+  }
+  return out;
+}
+
+// Back-to-front order of the segments for the current view
+function segmentItems() {
+  return points
+    .slice(0, -1)
+    .map((p, i) => {
+      const q = points[i + 1];
+      const mid = viewOf((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2).away;
+      return { value: [i, (speeds[i] + speeds[i + 1]) / 2, ...p], away: mid };
+    })
+    .sort((a, b) => b.away - a.away);
+}
+
+const lineStyle = (color, width) => ({ stroke: color, lineWidth: width, fill: "none", lineCap: "round", lineJoin: "round" });
+const text3 = (str, x, y, opts) => ({
+  type: "text",
+  silent: true,
+  style: { text: str, x, y, fill: t.inkSoft, fontSize: 14, align: "center", verticalAlign: "middle", ...opts },
+});
+const polyline = (pts, style) => ({ type: "polyline", silent: true, shape: { points: pts }, style });
+const polygon = (pts, style) => ({ type: "polygon", silent: true, shape: { points: pts }, style });
+
+// Beyond a tick tip, along the screen direction of the tick itself
+function beyond(base, tip, px) {
+  const a = toPixel(...base);
+  const b = toPixel(...tip);
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return [b[0] + ((b[0] - a[0]) / len) * px, b[1] + ((b[1] - a[1]) / len) * px];
+}
+
+// Floor, the two walls behind the line, their grid, and the three axes
+function sceneChildren() {
+  const kids = [];
+  const wallStyle = { fill: t.elevatedBg, opacity: 0.55, stroke: t.grid, lineWidth: 1.5 };
+  const floorStyle = { fill: t.elevatedBg, opacity: 0.8, stroke: t.grid, lineWidth: 1.5 };
+  const gridStyle = lineStyle(t.grid, 1.5);
+  const walls = [
+    { fixed: 0, value: 0, away: viewOf(0, centre[1], centre[2]).away },
+    { fixed: 0, value: eMax, away: viewOf(eMax, centre[1], centre[2]).away },
+    { fixed: 1, value: 0, away: viewOf(centre[0], 0, centre[2]).away },
+    { fixed: 1, value: nMax, away: viewOf(centre[0], nMax, centre[2]).away },
+  ]
+    .sort((a, b) => b.away - a.away)
+    .slice(0, 2);
+
+  kids.push(polygon([[0, 0], [eMax, 0], [eMax, nMax], [0, nMax]].map(([e, n]) => toPixel(e, n, dMax)), floorStyle));
+  eTicks.forEach((e) => kids.push(polyline([toPixel(e, 0, dMax), toPixel(e, nMax, dMax)], gridStyle)));
+  nTicks.forEach((n) => kids.push(polyline([toPixel(0, n, dMax), toPixel(eMax, n, dMax)], gridStyle)));
+
+  walls.forEach(({ fixed, value }) => {
+    const at = (along, d) => (fixed === 0 ? toPixel(value, along, d) : toPixel(along, value, d));
+    const span = fixed === 0 ? nMax : eMax;
+    const alongTicks = fixed === 0 ? nTicks : eTicks;
+    kids.push(polygon([at(0, 0), at(span, 0), at(span, dMax), at(0, dMax)], wallStyle));
+    alongTicks.forEach((v) => kids.push(polyline([at(v, 0), at(v, dMax)], gridStyle)));
+    dTicks.forEach((d) => kids.push(polyline([at(0, d), at(span, d)], gridStyle)));
+  });
+
+  // Axes sit on the two floor edges nearest the viewer and on the outer left vertical edge
+  const front = [0, eMax]
+    .flatMap((e) => [0, nMax].map((n) => ({ e, n, away: viewOf(e, n, dMax).away })))
+    .sort((a, b) => a.away - b.away)[0];
+  const outE = front.n === 0 ? -1 : 1;
+  const outN = front.e === 0 ? -1 : 1;
+  const eEdge = front.n + outE * AXIS_GAP;
+  const nEdge = front.e + outN * AXIS_GAP;
+  const axisStyle = lineStyle(t.inkSoft, 2.5);
+
+  const eMid = eMax / 2;
+  kids.push(polyline([toPixel(0, eEdge, dMax), toPixel(eMax, eEdge, dMax)], axisStyle));
+  eTicks.forEach((e) => {
+    kids.push(polyline([toPixel(e, eEdge, dMax), toPixel(e, eEdge + outE * TICK_LEN, dMax)], axisStyle));
+    const [x, y] = beyond([e, eEdge, dMax], [e, eEdge + outE * TICK_LEN, dMax], 22);
+    kids.push(text3(String(e), x, y));
+  });
+  const eTitle = beyond([eMid, eEdge, dMax], [eMid, eEdge + outE * TICK_LEN, dMax], 70);
+  kids.push(text3(EAST, eTitle[0], eTitle[1], { fill: t.ink, fontSize: 17, fontWeight: "bold" }));
+
+  const nMid = nMax / 2;
+  kids.push(polyline([toPixel(nEdge, 0, dMax), toPixel(nEdge, nMax, dMax)], axisStyle));
+  nTicks.forEach((n) => {
+    kids.push(polyline([toPixel(nEdge, n, dMax), toPixel(nEdge + outN * TICK_LEN, n, dMax)], axisStyle));
+    const [x, y] = beyond([nEdge, n, dMax], [nEdge + outN * TICK_LEN, n, dMax], 22);
+    kids.push(text3(String(n), x, y));
+  });
+  const nTitle = beyond([nEdge, nMid, dMax], [nEdge + outN * TICK_LEN, nMid, dMax], 70);
+  kids.push(text3(NORTH, nTitle[0], nTitle[1], { fill: t.ink, fontSize: 17, fontWeight: "bold" }));
+
+  // Depth axis: the outer vertical edge that lies farthest left on screen
+  const left = [0, eMax]
+    .flatMap((e) => [0, nMax].map((n) => ({ e, n, sx: viewOf(e, n, 0).sx })))
+    .sort((a, b) => a.sx - b.sx)[0];
+  const dE = left.e + (left.e === 0 ? -1 : 1) * AXIS_GAP;
+  const dN = left.n + (left.n === 0 ? -1 : 1) * AXIS_GAP;
+  const dOut = [left.e === 0 ? -1 : 1, left.n === 0 ? -1 : 1];
+  kids.push(polyline([toPixel(dE, dN, 0), toPixel(dE, dN, dMax)], axisStyle));
+  dTicks.forEach((d) => {
+    const tip = [dE + dOut[0] * TICK_LEN, dN + dOut[1] * TICK_LEN, d];
+    kids.push(polyline([toPixel(dE, dN, d), toPixel(...tip)], axisStyle));
+    const [x, y] = beyond([dE, dN, d], tip, 22);
+    kids.push(text3(String(d), x, y));
+  });
+  const dTip = [dE + dOut[0] * TICK_LEN, dN + dOut[1] * TICK_LEN, dMax / 2];
+  const dTitle = beyond([dE, dN, dMax / 2], dTip, 66);
+  kids.push(text3(DEPTH, dTitle[0], dTitle[1], { fill: t.ink, fontSize: 17, fontWeight: "bold" }));
+
+  // Colour key for the drilling speed, centred under the drawing
+  const keyW = 460;
+  const keyX = (size.width - keyW) / 2;
+  const keyY = size.height - 78;
+  kids.push(text3(SPEED, size.width / 2, keyY - 26, { fill: t.ink, fontSize: 17, fontWeight: "bold" }));
+  kids.push({
     type: "rect",
-    shape: { x: KEY_X, y: KEY_Y, width: KEY_W, height: 10 },
+    silent: true,
+    shape: { x: keyX, y: keyY, width: keyW, height: 16 },
     style: {
-      fill: {
-        type: "linear",
-        x: 0,
-        y: 0,
-        x2: 1,
-        y2: 0,
-        colorStops: [
-          { offset: 0, color: t.seq[0] },
-          { offset: 1, color: t.seq[1] },
-        ],
-      },
+      fill: { type: "linear", x: 0, y: 0, x2: 1, y2: 0, colorStops: t.seqMarks.map(([offset, color]) => ({ offset, color })) },
     },
-    silent: true,
-  },
-  {
-    type: "text",
-    style: { text: "t=0", x: KEY_X, y: KEY_Y + 24, fill: t.inkSoft, fontSize: 12, align: "left" },
-    silent: true,
-  },
-  {
-    type: "text",
-    style: {
-      text: `t=${((N - 1) * DOWNSAMPLE * DT).toFixed(0)}`,
-      x: KEY_X + KEY_W,
-      y: KEY_Y + 24,
-      fill: t.inkSoft,
-      fontSize: 12,
-      align: "right",
-    },
-    silent: true,
-  },
-];
-
-// --- Build the full scene (trajectory + axis frame) for a given camera -----
-// Rebuilt on every drag-rotate frame, not just once, so the fit and the
-// Z-axis tick placement both stay correct as the viewer rotates the scene.
-function buildOption(azimuth, elevation, zoom) {
-  const sinAz = Math.sin(azimuth);
-  const cosAz = Math.cos(azimuth);
-  const sinEl = Math.sin(elevation);
-  const cosEl = Math.cos(elevation);
-
-  function projectRaw(x, y, z) {
-    const xn = (x - xCenter) / maxHalfRange;
-    const yn = (y - yCenter) / maxHalfRange;
-    const zn = (z - zCenter) / maxHalfRange;
-    const screenX = -xn * sinAz + yn * cosAz;
-    const screenY = -xn * cosAz * sinEl - yn * sinAz * sinEl + zn * cosEl;
-    const depth = xn * cosEl * cosAz + yn * cosEl * sinAz + zn * sinEl;
-    return { screenX, screenY, depth };
-  }
-
-  // Pick the Z-axis screen corner dynamically: of the 3 candidate (x, y)
-  // corners not already occupied by the X/Y axis frame (which meets at
-  // (xMax, CORNER_X)), use whichever projects farthest from the trajectory's
-  // own projected screen centroid, so its ticks/labels never land inside the
-  // data. A fixed corner assumption doesn't hold across all camera angles.
-  let centroidX = 0;
-  let centroidY = 0;
-  for (let i = 0; i < N; i += 1) {
-    const s = projectRaw(points[i][0], points[i][1], points[i][2]);
-    centroidX += s.screenX;
-    centroidY += s.screenY;
-  }
-  centroidX /= N;
-  centroidY /= N;
-  const zCornerCandidates = [
-    [xMin, yMin],
-    [xMin, yMax],
-    [xMax, yMin],
-  ];
-  let Z_CORNER_X = zCornerCandidates[0][0];
-  let Z_CORNER_Y = zCornerCandidates[0][1];
-  let bestDist = -Infinity;
-  zCornerCandidates.forEach(([cx, cy]) => {
-    const s = projectRaw(cx, cy, zMin);
-    const dist = Math.hypot(s.screenX - centroidX, s.screenY - centroidY);
-    if (dist > bestDist) {
-      bestDist = dist;
-      Z_CORNER_X = cx;
-      Z_CORNER_Y = cy;
-    }
   });
-  // Ticks/labels step outward from the chosen corner, away from the box
-  // center, along whichever of +/-y clears the data (mirrors the fixed
-  // yMin-corner convention, generalized to whichever corner won above).
-  const zOutY = Z_CORNER_Y >= yCenter ? 1 : -1;
-
-  const frameCorners = [
-    [xMin, CORNER_X, zMin],
-    [xMax, CORNER_X, zMin],
-    [xMax, yMin, zMin],
-    [xMax, yMax, zMin],
-    [Z_CORNER_X, Z_CORNER_Y, zMin],
-    [Z_CORNER_X, Z_CORNER_Y, zMax],
-  ];
-
-  // Fit to the union of the trajectory's own footprint, the axis frame, and
-  // the tick marks' own outer tips (the *drawn* tick length, `xTick`/`yTick`/
-  // `zTick`) — NOT the tick-label text, which is placed afterwards as a
-  // small fixed-pixel offset (see TICK_LABEL_OFFSET_PX) rather than folded
-  // into the fit. Baking the label's text position into the fit extent made
-  // the fit (and therefore the whole scene) shrink to accommodate wherever
-  // that text projects, which for some camera angles is very far from the
-  // tick it labels — under-filling the canvas and detaching the label
-  // visually from its tick. A fixed pixel offset, applied after the fit, is
-  // camera-angle independent and keeps labels visually anchored to their tick.
-  const tickTipPoints = [
-    [xMin, CORNER_X + xTick, zMin],
-    [(xMin + xMax) / 2, CORNER_X + xTick, zMin],
-    [xMax, CORNER_X + xTick, zMin],
-    [xMax + yTick, yMin, zMin],
-    [xMax + yTick, (yMin + yMax) / 2, zMin],
-    [xMax + yTick, yMax, zMin],
-    [Z_CORNER_X, Z_CORNER_Y + zOutY * zTick, zMin],
-    [Z_CORNER_X, Z_CORNER_Y + zOutY * zTick, (zMin + zMax) / 2],
-    [Z_CORNER_X, Z_CORNER_Y + zOutY * zTick, zMax],
-  ];
-  const extentPoints = points.concat(frameCorners, tickTipPoints);
-  const extentProjected = extentPoints.map((p) => projectRaw(p[0], p[1], p[2]));
-  const sxs = extentProjected.map((c) => c.screenX);
-  const sys = extentProjected.map((c) => c.screenY);
-  const boxW = Math.max(...sxs) - Math.min(...sxs);
-  const boxH = Math.max(...sys) - Math.min(...sys);
-  const boxCx = (Math.max(...sxs) + Math.min(...sxs)) / 2;
-  const boxCy = (Math.max(...sys) + Math.min(...sys)) / 2;
-
-  const drawW = size.width - 2 * SIDE_MARGIN;
-  const drawH = size.height - TOP_MARGIN - BOTTOM_MARGIN;
-  const PAD = 1.03; // small headroom beyond the tick tips for glyph half-width
-  // A single shared scale (not independent X/Y factors) keeps every axis'
-  // true proportions intact; INITIAL_AZIMUTH/INITIAL_ELEVATION above are
-  // chosen so the projected box is already close to square, so this one
-  // scale fills both canvas dimensions without needing to stretch either.
-  const scale = zoom * Math.min(drawW / (boxW * PAD), drawH / (boxH * PAD));
-  const originX = size.width / 2 - boxCx * scale;
-  const originY = TOP_MARGIN + drawH / 2 + boxCy * scale;
-  const TICK_LABEL_OFFSET_PX = 50;
-  const AXIS_TITLE_OFFSET_PX = 82;
-
-  function toPixel(x, y, z) {
-    const { screenX, screenY, depth } = projectRaw(x, y, z);
-    return { px: originX + screenX * scale, py: originY - screenY * scale, depth };
-  }
-
-  // Places text a small, fixed pixel distance beyond a tick's own tip,
-  // continuing in the SAME screen-space direction the tick stub itself
-  // points (base -> tip). That direction is always "away from the axis
-  // line," regardless of camera angle — unlike offsetting from the box's
-  // overall center, which for some corners points back toward the data.
-  function outwardPixel(basePos, tipPos, offsetPx) {
-    const a = toPixel(...basePos);
-    const b = toPixel(...tipPos);
-    const dx = b.px - a.px;
-    const dy = b.py - a.py;
-    const len = Math.hypot(dx, dy) || 1;
-    return { x: b.px + (dx / len) * offsetPx, y: b.py + (dy / len) * offsetPx };
-  }
-
-  // --- Trajectory: one segment per consecutive pair, colored by elapsed time
-  const screenPoints = points.map((p) => toPixel(p[0], p[1], p[2]));
-  const segments = [];
-  for (let i = 0; i < N - 1; i += 1) {
-    const a = screenPoints[i];
-    const b = screenPoints[i + 1];
-    segments.push({
-      x1: a.px,
-      y1: a.py,
-      x2: b.px,
-      y2: b.py,
-      depth: (a.depth + b.depth) / 2,
-      color: segmentColors[i],
-    });
-  }
-  // High point density (N ~ 1500) with heavy self-overlap on a chaotic curve:
-  // thin strokes + depth-faded alpha keep the wings readable instead of a
-  // solid smear. Back-to-front draw order approximates hidden-line depth.
-  segments.sort((s1, s2) => s1.depth - s2.depth);
-  const dMin = Math.min(...segments.map((s) => s.depth));
-  const dMax = Math.max(...segments.map((s) => s.depth));
-  const trajectoryElements = segments.map((s) => {
-    const tDepth = dMax > dMin ? (s.depth - dMin) / (dMax - dMin) : 1;
-    return {
-      type: "line",
-      shape: { x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 },
-      style: { stroke: s.color, lineWidth: 1.7, opacity: 0.45 + 0.5 * tDepth },
-      silent: true,
-    };
+  [20, 30, 40, 50].forEach((v) => {
+    const x = keyX + ((v - SPEED_MIN) / (SPEED_MAX - SPEED_MIN)) * keyW;
+    kids.push(polyline([[x, keyY + 16], [x, keyY + 24]], lineStyle(t.inkSoft, 2)));
+    kids.push(text3(String(v), x, keyY + 38));
   });
-
-  // --- Axis frame: three edges of the bounding box, ticks + labels ---------
-  const AXIS_COLOR = t.inkSoft;
-  const axisElements = [];
-
-  function axisLine(p1, p2) {
-    const a = toPixel(...p1);
-    const b = toPixel(...p2);
-    axisElements.push({
-      type: "line",
-      shape: { x1: a.px, y1: a.py, x2: b.px, y2: b.py },
-      style: { stroke: AXIS_COLOR, lineWidth: 2 },
-      silent: true,
-    });
-  }
-
-  function tickMark(base, outward) {
-    const a = toPixel(...base);
-    const b = toPixel(...outward);
-    axisElements.push({
-      type: "line",
-      shape: { x1: a.px, y1: a.py, x2: b.px, y2: b.py },
-      style: { stroke: AXIS_COLOR, lineWidth: 2 },
-      silent: true,
-    });
-  }
-
-  function tickLabel(base, tip, text) {
-    const p = outwardPixel(base, tip, TICK_LABEL_OFFSET_PX);
-    axisElements.push({
-      type: "text",
-      style: { text, x: p.x, y: p.y, fill: t.inkSoft, fontSize: 13, align: "center", verticalAlign: "middle" },
-      silent: true,
-    });
-  }
-
-  function axisTitle(base, tip, text) {
-    const p = outwardPixel(base, tip, AXIS_TITLE_OFFSET_PX);
-    axisElements.push({
-      type: "text",
-      style: {
-        text,
-        x: p.x,
-        y: p.y,
-        fill: t.ink,
-        fontSize: 17,
-        fontWeight: "bold",
-        align: "center",
-        verticalAlign: "middle",
-      },
-      silent: true,
-    });
-  }
-
-  axisLine([xMin, CORNER_X, zMin], [xMax, CORNER_X, zMin]);
-  [xMin, (xMin + xMax) / 2, xMax].forEach((v) => {
-    const base = [v, CORNER_X, zMin];
-    const tip = [v, CORNER_X + xTick, zMin];
-    tickMark(base, tip);
-    tickLabel(base, tip, v.toFixed(0));
-  });
-  axisTitle(
-    [(xMin + xMax) / 2, CORNER_X, zMin],
-    [(xMin + xMax) / 2, CORNER_X + xTick, zMin],
-    X
-  );
-
-  axisLine([xMax, yMin, zMin], [xMax, yMax, zMin]);
-  [yMin, (yMin + yMax) / 2, yMax].forEach((v) => {
-    const base = [xMax, v, zMin];
-    const tip = [xMax + yTick, v, zMin];
-    tickMark(base, tip);
-    tickLabel(base, tip, v.toFixed(0));
-  });
-  axisTitle([xMax, (yMin + yMax) / 2, zMin], [xMax + yTick, (yMin + yMax) / 2, zMin], Y);
-
-  axisLine([Z_CORNER_X, Z_CORNER_Y, zMin], [Z_CORNER_X, Z_CORNER_Y, zMax]);
-  [zMin, (zMin + zMax) / 2, zMax].forEach((v) => {
-    const base = [Z_CORNER_X, Z_CORNER_Y, v];
-    const tip = [Z_CORNER_X, Z_CORNER_Y + zOutY * zTick, v];
-    tickMark(base, tip);
-    tickLabel(base, tip, v.toFixed(0));
-  });
-  axisTitle(
-    [Z_CORNER_X, Z_CORNER_Y, zMax],
-    [Z_CORNER_X, Z_CORNER_Y + zOutY * zTick, zMax],
-    Z
-  );
-
-  return {
-    animation: false,
-    backgroundColor: "transparent",
-    title: {
-      text: "line-3d-trajectory · javascript · echarts · anyplot.ai",
-      left: "center",
-      top: 24,
-      textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
-    },
-    graphic: { elements: [...trajectoryElements, ...axisElements, ...legendElements] },
-  };
+  return kids;
 }
 
-// --- Init + option -----------------------------------------------------------
-const chart = echarts.init(document.getElementById("container"));
-chart.setOption(buildOption(INITIAL_AZIMUTH, INITIAL_ELEVATION, 1));
+// "Start" and "End" markers, with their names placed to the side of the line
+function markerChildren() {
+  const kids = [];
+  const pixels = points.map((p) => toPixel(...p));
+  [
+    ["Start", 0],
+    ["End", points.length - 1],
+  ].forEach(([name, i]) => {
+    const [x, y] = pixels[i];
+    kids.push({
+      type: "circle",
+      silent: true,
+      shape: { cx: x, cy: y, r: 9 },
+      style: { fill: t.pageBg, stroke: t.ink, lineWidth: 4 },
+    });
+    // name goes in the free direction: the one whose label centre lies farthest from the line
+    const spots = Array.from({ length: 16 }, (_, k) => {
+      const ang = (k / 16) * 2 * Math.PI;
+      const lx = x + Math.cos(ang) * 62;
+      const ly = y + Math.sin(ang) * 62;
+      const clear = Math.min(...pixels.map(([px, py]) => Math.hypot(px - lx, (py - ly) * 1.6)));
+      return { lx, ly, clear };
+    }).sort((a, b) => b.clear - a.clear);
+    kids.push(text3(name, spots[0].lx, spots[0].ly, { fill: t.ink, fontSize: 18, fontWeight: "bold" }));
+  });
+  return kids;
+}
+
+fitView();
+
+const container = document.getElementById("container");
+const chart = echarts.init(container);
+const option = {
+  animation: false,
+  backgroundColor: "transparent",
+  title: {
+    text: "Borehole Course · line-3d-trajectory · javascript · echarts · anyplot.ai",
+    left: "center",
+    top: 24,
+    textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
+  },
+  tooltip: {
+    trigger: "item",
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 15 },
+    formatter: ({ value }) =>
+      `<b>${SPEED}: ${Math.round(value[1])}</b><br>${EAST}: ${Math.round(value[2])}<br>${NORTH}: ${Math.round(value[3])}<br>${DEPTH}: ${Math.round(value[4])}`,
+  },
+  visualMap: {
+    show: false,
+    type: "continuous",
+    seriesIndex: 1,
+    dimension: 1,
+    min: SPEED_MIN,
+    max: SPEED_MAX,
+    inRange: { color: speedRamp },
+  },
+  series: [
+    {
+      id: "scene",
+      type: "custom",
+      coordinateSystem: "none",
+      silent: true,
+      data: [[0]],
+      renderItem: () => ({ type: "group", children: sceneChildren() }),
+    },
+    {
+      id: "path",
+      type: "custom",
+      coordinateSystem: "none",
+      name: "Borehole",
+      data: segmentItems(),
+      renderItem: (params, api) => {
+        const i = api.value(0);
+        return {
+          type: "polyline",
+          shape: { points: smoothSegment(i) },
+          style: { ...lineStyle(api.visual("color"), 6), opacity: 1 },
+        };
+      },
+    },
+    {
+      id: "marks",
+      type: "custom",
+      coordinateSystem: "none",
+      silent: true,
+      data: [[0]],
+      renderItem: () => ({ type: "group", children: markerChildren() }),
+    },
+  ],
+};
+chart.setOption(option);
 chart.on("finished", () => {
   window.__anyplotReady = true;
 });
 
-// --- Interactive drag-to-rotate ---------------------------------------------
-// echarts-gl is unavailable, so genuine rotation is implemented by hand: drag
-// deltas update azimuth/elevation and the whole projection is rebuilt and
-// re-rendered. Only affects the HTML output — the harness screenshots before
-// any mouse event fires, so the static PNG is unaffected.
-const container = document.getElementById("container");
-let azimuth = INITIAL_AZIMUTH;
-let elevation = INITIAL_ELEVATION;
-let zoomLevel = 1;
+// Drag to rotate, wheel to zoom (HTML output only; the PNG is taken before any input)
 let dragging = false;
 let lastX = 0;
 let lastY = 0;
-let rafPending = false;
+let framePending = false;
 container.style.cursor = "grab";
 
-function scheduleRender() {
-  if (rafPending) return;
-  rafPending = true;
+function redraw() {
+  if (framePending) return;
+  framePending = true;
   requestAnimationFrame(() => {
-    rafPending = false;
-    chart.setOption(buildOption(azimuth, elevation, zoomLevel), { notMerge: true });
+    framePending = false;
+    fitView();
+    option.series[1].data = segmentItems();
+    chart.setOption(option, { notMerge: true });
   });
 }
 
@@ -445,25 +392,22 @@ container.addEventListener("mousedown", (e) => {
 });
 window.addEventListener("mousemove", (e) => {
   if (!dragging) return;
-  const dx = e.clientX - lastX;
-  const dy = e.clientY - lastY;
+  azimuth += (e.clientX - lastX) * 0.006;
+  elevation = Math.max(-1.45, Math.min(1.45, elevation + (e.clientY - lastY) * 0.006));
   lastX = e.clientX;
   lastY = e.clientY;
-  azimuth += dx * 0.006;
-  elevation = Math.max(-1.45, Math.min(1.45, elevation - dy * 0.006));
-  scheduleRender();
+  redraw();
+});
+window.addEventListener("mouseup", () => {
+  dragging = false;
+  container.style.cursor = "grab";
 });
 container.addEventListener(
   "wheel",
   (e) => {
     e.preventDefault();
-    zoomLevel = Math.max(0.5, Math.min(4, zoomLevel * Math.exp(-e.deltaY * 0.001)));
-    scheduleRender();
+    zoom = Math.max(0.5, Math.min(4, zoom * Math.exp(-e.deltaY * 0.001)));
+    redraw();
   },
   { passive: false }
 );
-window.addEventListener("mouseup", () => {
-  if (!dragging) return;
-  dragging = false;
-  container.style.cursor = "grab";
-});
