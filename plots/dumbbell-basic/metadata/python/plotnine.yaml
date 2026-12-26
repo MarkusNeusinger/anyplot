@@ -2,51 +2,50 @@ library: plotnine
 language: python
 specification_id: dumbbell-basic
 created: '2025-12-23T13:02:07Z'
-updated: '2026-12-02T10:27:43Z'
+updated: '2026-12-26T09:16:04Z'
 generated_by: claude-sonnet
-workflow_run: 46859832523
+workflow_run: 51925880328
 issue: 945
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'Idiomatic grammar-of-graphics composition: geom_segment for the connectors and
-    geom_point for the dots, each layer fed its own tidy frame (df_points built with
-    melt), with no hand-drawn marks'
-  - Rows sorted by improvement via sort_values and held in order with an ordered pd.Categorical,
-    so the HR (+28) row leads and the small gains sink to the bottom
-  - 'Color order pinned with scale_color_manual(limits=[BEFORE, AFTER]): Before takes
-    #009E73 and After takes #C475FD in both themes'
-  - Difference labels at 6.5 pt in INK_MUTED sit above each connector midpoint, readable
-    in both themes and visibly secondary to the dots
-  - Theme tokens flow through every chrome element, legend keys included (legend_key
-    on ELEVATED_BG), so both renders are theme-correct with no dark-on-dark text
-  - Horizontal gridlines removed and the vertical value grid kept at alpha 0.10, a
-    grid density chosen for a dot-on-value-axis chart
-  - Adaptable column constants (DEPARTMENT, BEFORE, AFTER) drive the axis title and
-    the legend, with axis limits computed from the data
+  - 'Idiomatic grammar-of-graphics layering: geom_segment for connectors, geom_point
+    for dots and geom_label for differences, each fed its own tidy frame (melt to
+    long form), no hand-drawn marks'
+  - Difference labels in geom_label with a page-color fill and label_size=0 mask the
+    vertical grid, so no grid line runs through a number, in both themes
+  - 'The label''s side follows the direction of change via an ha aesthetic: right
+    of the reader dot when readers rate higher, left when lower, always clear of dots
+    and connector'
+  - 'Data shows the full range the spec describes: large and small gaps, a near-tie
+    (Ember and Ash +0.1) and four rows running the other way, sorted by readers minus
+    critics'
+  - 'Color order pinned with scale_color_manual(limits=[CRITICS, READERS]); Critics
+    #009E73 and Readers #C475FD identical in both renders, chrome fully theme-adaptive'
+  - Horizontal legend at the top with its title removed, on the elevated surface,
+    and 8 pt labels matching the tick tier
   weaknesses:
-  - 'Suggestion: the legend keeps an empty title band above Before/After (color="");
-    dropping the title with legend_title=element_blank() would tighten the legend
-    box.'
-  - 'Suggestion: the axis runs to 100 while the highest value is 88; a 35–95 range
-    would give the dots a little more horizontal room.'
+  - 'Suggestion: the band between the top legend and the first row is a little loose;
+    a smaller legend_box_spacing would tighten it.'
+  - 'Suggestion: the x-axis starts at 3 although the lowest rating is 4.4; a 4-10
+    range would give the dots more room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the plot and panel; the legend box sits on the slightly lighter elevated surface.
-      Chrome: bold near-black title "Employee Satisfaction · dumbbell-basic · python · plotnine · anyplot.ai" fills about 83 % of the width. Axis titles "Satisfaction Score" and "Department" are dark. The tick labels (30–100 and eight department names) are dark grey and fully readable. Left and bottom axis lines only; faint vertical gridlines at each multiple of 10; no horizontal grid.
-      Data: eight rows sorted by gain, HR (+28) at the top and Sales (+6) at the bottom. Green #009E73 Before dots and violet #C475FD After dots are joined by thin grey semi-transparent segments. Muted grey difference labels (+28 … +6) sit above each segment midpoint. The legend on the right shows a green "Before" dot and a violet "After" dot.
+      Background: warm off-white #FAF8F1 across plot and panel; the horizontal legend at the top sits on the slightly lighter elevated surface.
+      Chrome: bold near-black title 'Book Ratings · dumbbell-basic · python · plotnine · anyplot.ai' at about 72 % of the width, centred over the panel; x-axis title 'Mean rating (0 to 10)' dark; ticks 3-10 and ten book titles dark grey; left and bottom axis lines; faint vertical grid at each integer, interrupted behind the difference labels.
+      Data: ten rows sorted by readers minus critics, Salt Harbor Winter (+2.9) on top, Distant Clockwork Sea (−2.7) at the bottom; green #009E73 Critics and violet #C475FD Readers dots joined by thin grey semi-transparent segments; signed labels beside the reader dot (right for gains, left for declines); Ember and Ash dots touch (+0.1) and both stay visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; the legend box is on the elevated #242420 surface.
-      Chrome: the title is off-white and the axis titles and tick labels are light grey, all clearly readable. There is no dark-on-dark text. The axis lines are light grey and the vertical grid is faint but visible.
-      Data: Before #009E73 and After #C475FD are identical to the light render. Connectors are mid-grey and visible but subtle, and the difference labels are light muted grey and readable. Brand green reads well on the dark surface.
+      Background: warm near-black #1A1A17; legend on the elevated #242420 surface.
+      Chrome: off-white title, light grey axis title, ticks and labels, all readable; no dark-on-dark text; vertical grid faint but visible.
+      Data: Critics #009E73 and Readers #C475FD identical to the light render; connectors mid-grey and subtle but visible; difference labels light grey and readable; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,48 +57,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 12, axis titles 10, ticks/legend 8, difference
-          labels 6.5 pt); everything readable in both themes
+        comment: Title 12 pt, axis title 10 pt, ticks, legend and difference labels
+          8 pt, all explicit; every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; difference labels sit clear above their segments
+        comment: No text collisions; difference labels sit beside the outer dot, clear
+          of dots and connectors; the Ember and Ash dots touch but both stay visible
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Eight rows of dots at size 4 are prominent; connectors visible but
-          subtle; legend dots match the marks in both themes
+        comment: Ten rows with 46 px dots, prominent for sparse data; legend dots
+          match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and violet differ strongly in hue and lightness; no red-green
-          pairing; CVD-safe
+        comment: Green and violet differ in hue and lightness; CVD-safe, no red-green
+          pair
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The plot fills the canvas with a balanced layout; the legend sits
-          outside on the right; nothing cut off
+        comment: Landscape 3200x1800; the panel fills the canvas below the title and
+          the top legend; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles 'Satisfaction Score' and 'Department'
+        comment: '''Mean rating (0 to 10)'' names the measure and its scale; the book
+          titles carry the category axis themselves'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Before #009E73 first and After #C475FD second; backgrounds #FAF8F1/#1A1A17;
-          both renders theme-correct'
+        comment: 'Critics #009E73 first, Readers #C475FD second, the same in both
+          renders; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -109,23 +110,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: a deliberate text hierarchy, with the difference
-          labels in INK_MUTED at 6.5 pt kept secondary to the ticks, and the legend
-          on the elevated surface with matching key fills'
+        comment: 'Beyond baseline: a one-size text tier for ticks, legend and labels
+          under the 10/12 pt hierarchy, true minus signs in the labels, and a horizontal
+          top legend on the elevated surface'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Grid chosen for the chart: horizontal grid removed and vertical
-          value grid at alpha 0.10; labels centred on segment midpoints'
+        comment: Label boxes in the page color interrupt the vertical grid so no grid
+          line crosses a number, labels switch sides with the direction of change;
+          the band between legend and panel stays a little loose
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The signed difference labels give each row its magnitude at a glance,
-          beyond the sorting the Notes prescribe
+        comment: Labels on the reader dot's outer side make the split into books readers
+          rate higher and lower readable at a glance, beyond the sorting the Notes
+          prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -135,29 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal dumbbell; only the plain difference labels the
-          characteristic section allows, no extra layers
+        comment: Horizontal dumbbell with only the plain difference labels the characteristic
+          section allows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Horizontal orientation, distinct start/end colors, sorted by difference,
-          thin subtle connector; all C1–C5 properties met
+        comment: Horizontal layout, two named colors, sorted by readers minus critics,
+          thin subtle connector, a near-coincident row still shows two dots and a
+          label; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dots at their exact values and segments span exactly the gap; data-driven
-          30–100 axis with readable 10-step ticks
+        comment: Dots at their values, segments span exactly the gap; axis 3-10 around
+          all dots with integer ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the full '{Descriptive} · spec-id · python · plotnine ·
-          anyplot.ai' format; legend Before/After
+        comment: Title 'Book Ratings · dumbbell-basic · python · plotnine · anyplot.ai';
+          legend 'Critics' / 'Readers'
     data_quality:
       score: 15
       max: 15
@@ -167,22 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows two values per row, the gap, the direction of change, very
-          different gap lengths, and sorting
+        comment: Gaps from 0.1 to 2.9, six rows where readers rate higher and four
+          where they rate lower, one near-tie
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee satisfaction before and after a policy change, across real
-          department names; neutral and plausible
+        comment: Critics' and readers' mean ratings of invented book titles; plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 40–88 on a satisfaction scale and gains of +6 to +28 are plausible;
-          no Check values in the spec. Labels checked as After − Before (e.g. HR 73−45=+28)
+        comment: Ratings 4.4-8.9 on a 0-10 scale; labels checked as readers minus
+          critics (8.5-5.6=+2.9, 5.4-8.1=-2.7, 5.3-5.2=+0.1)
     code_quality:
       score: 10
       max: 10
@@ -192,60 +196,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save; no functions
+        comment: Flat Imports, Data, Plot, Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every imported symbol used
+        comment: Every import used (np for floor/ceil, geom_label, element_blank)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: pandas assign/sort_values/melt; no hand-rolled algorithms
+        comment: pandas assign/sort_values/melt and map; nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via plot.save; current API
+        comment: plot.save to plot-{THEME}.png at 400 dpi; current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Per-layer data, aes mapping, scale_color_manual with limits; standard
-          idiomatic plotnine at the default level
+        comment: Per-layer tidy frames, melt to long form, ordered Categorical for
+          row order, ha mapped as an aesthetic in geom_label
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: geom_label with label_size=0, boxstyle and a page-color fill to mask
+          the grid behind each label
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T10:24:13Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-26T09:12:17Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - manual-ticks
   patterns:
   - wide-to-long
   dataprep: []
   styling:
-  - grid-styling
   - alpha-blending
+  - grid-styling

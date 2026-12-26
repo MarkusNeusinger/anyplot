@@ -12,38 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 78
 review:
   strengths:
-  - 'Both dot sets are Highcharts scatter series fed [score, row] pairs, with a y-axis
-    label formatter mapping rows to department names: the library draws every data
-    mark'
-  - Category axis pinned to -0.5…n-0.5 (startOnTick/endOnTick off, zero padding) gives
-    every row the same half-row of space
-  - Rows sorted by gain in the horizontal layout the spec prefers, so the ranking
-    reads top to bottom
-  - Theme tokens threaded through title, subtitle, axes, legend and labels, with the
-    color scheme pinned to the theme; both renders fully legible with identical Imprint
-    dot colors
-  - Tooltips and a clickable legend come with the HTML output
+  - Both dot sets are Highcharts scatter series fed [score, row] pairs, with a y-axis
+    label formatter mapping rows to department names
+  - Category axis pinned to -0.5…n-0.5 with zero padding gives every row the same
+    half-row of space
+  - Rows sorted by gain in the horizontal layout the spec prefers, on a value axis
+    fitted closely to the data
+  - Theme tokens threaded through title, subtitle, axes, legend and labels with the
+    color scheme pinned; both renders fully legible with identical Imprint dot colors
   weaknesses:
-  - 'Suggestion: Sales and Engineering also gain +1.5 but only Product is labelled;
-    label every row''s difference or break the tie explicitly, so the labels do not
-    single out one of three equal rows.'
-  - 'Suggestion: drawing the connectors as a Highcharts line series (null-separated
-    segments) instead of renderer paths would let the library redraw them when the
-    HTML chart resizes.'
+  - 'SC-02 (both): only the top three rows are labelled, so Product (+1.5) carries
+    a label while Sales and Engineering, also +1.5, do not; rows with the same difference
+    are not treated alike (C5) → label every row''s difference. Likely cause: LABELLED_ROWS
+    = 3 cut-off by sort position.'
+  - 'DQ-01 (both): all eight gains lie between 1.2 and 1.6 and all run upward, so
+    the gaps do not differ clearly in size and no row hardly differs or reverses as
+    the spec''s Data example asks → data with clearly different gaps, a near-tie and
+    some declines. Likely cause: the data records.'
+  - 'CQ-04 (code): lines 132–145 draw the connectors as chart.renderer paths at fixed
+    pixel positions, which a null-separated Highcharts line series replaces in a few
+    lines and which do not follow the dots when the HTML chart resizes → one line
+    series of [[before, i], [after, i], null] segments. Likely cause: renderer loop
+    after the chart call.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'dumbbell-basic · javascript · highcharts · anyplot.ai' in bold dark ink, subtitle 'Employee satisfaction before/after workplace wellness initiative' in soft ink, x-axis title 'Satisfaction score (0–10)', ticks 5-9, department labels (Marketing, Finance, Product, Sales, Engineering, Operations, Legal, HR) at left, frameless After/Before legend top right; all readable dark text. Subtle vertical gridlines only.
-      Data: eight horizontal dumbbells sorted by gain (largest at top); After dots #009E73, Before dots #C475FD, translucent grey connectors visible but subordinate; bold '+1.6', '+1.6', '+1.5' labels above the top three connectors.
+      Chrome: bold dark title 'dumbbell-basic · javascript · highcharts · anyplot.ai', soft subtitle 'Employee satisfaction before/after workplace wellness initiative', vertical legend After/Before in the top-right corner, eight department names at left, x-axis 'Satisfaction score (0–10)' with ticks 5-9 on a 4.5-9.5 range; subtle vertical gridlines; all text readable.
+      Data: eight horizontal dumbbells sorted by gain; After dots #009E73, Before dots #C475FD, translucent grey connectors; bold '+1.6', '+1.6', '+1.5' labels above the top three connectors only. All gains lie between 1.2 and 1.6.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis title, ticks, department labels, legend and difference labels all in light ink; no dark-on-dark text; gridlines subtle but visible.
-      Data: dot colors identical to the light render (#009E73 / #C475FD); connectors in dimmed light grey remain visible; same layout and padding.
+      Chrome: title, subtitle, legend, department names, axis title, ticks and labels in light ink; no dark-on-dark text; gridlines subtle but visible.
+      Data: dot colors identical to the light render; dimmed light-grey connectors stay visible; same layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,9 +59,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 22px, axis title 16px, ticks, categories
-          and legend 14px, difference labels 13px bold); every element readable in
-          both themes
+        comment: All sizes set explicitly (title 22px, axis title 16px, ticks/categories/legend
+          14px, difference labels 13px bold); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -84,8 +87,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with half-row padding at both ends
-          of the category axis; nothing cut off; canvas gate passed
+        comment: Plot fills the canvas with half-row padding at both ends of the category
+          axis; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,39 +101,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'After = #009E73 (Imprint 1), Before = #C475FD (Imprint 2), identical
-          in both themes; backgrounds #FAF8F1 / #1A1A17; colorScheme pinned to the
-          theme'
+        comment: 'After = #009E73 (first series), Before = #C475FD, identical in both
+          themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Beyond baseline: brand green given to the post-initiative state
-          and a context subtitle under the title, giving a clear title/subtitle/label
-          hierarchy'
+        comment: 'Style-guide baseline: title plus a plain context subtitle, corner
+          legend; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Grid density chosen for the chart (vertical value gridlines only,
-          category gridlines off), outline-free markers, translucent connectors, borderless
-          legend tucked in the corner
+        passed: false
+        comment: Spine and grid rules met (category gridlines off, translucent connectors);
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Sort by gain plus bold difference labels on the top three rows give
-          a focal point; weakened because Sales and Engineering tie Product at +1.5
-          but stay unlabelled
+        passed: false
+        comment: Sort by gain is what the Notes prescribe; labelling only three of
+          five near-equal top rows singles out no real focal point
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,40 +138,40 @@ review:
         max: 5
         passed: true
         comment: Horizontal dumbbell; difference labels are the plain labels the spec
-          allows, no other layer
+          allows
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'C1 two dots + straight connector per row, C2 distinct colors named
-          in legend, C3 thin subtle connector, C4 sorted by difference in horizontal
-          layout, C5 no extra layers: all met'
+        comment: 'C1-C4 met; C5 missed: Product (+1.5) is labelled while Sales and
+          Engineering, also +1.5, are not (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on y, scores on x; 4.5-9.5 axis fits data 5.4-8.4; integer
-          ticks readable; marks at their values
+        comment: Categories on y, scores on x; 4.5-9.5 axis fits the data 5.4-8.4;
+          integer ticks; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'dumbbell-basic · javascript · highcharts · anyplot.ai'; legend
-          'After' / 'Before' matches series
+          'After' / 'Before' matches the series
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: 8 categories (in 5-20), varied start and end positions, sorted gaps;
-          nothing the spec names unconditionally is missing
+        comment: 8 categories, but every gain lies between 1.2 and 1.6 and all run
+          the same way, so the gaps do not differ clearly in size and no row hardly
+          differs or reverses (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -185,11 +184,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: scores within 0-10, gains 1.2-1.6 plausible; labels match
-          the data (Marketing 5.8->7.4 = +1.6, Finance 5.4->7.0 = +1.6, Product 6.9->8.4
-          = +1.5)'
+        comment: 'Checked: scores within 0-10; labels match the data (Marketing 5.8->7.4
+          = +1.6, Finance 5.4->7.0 = +1.6, Product 6.9->8.4 = +1.5)'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -197,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: column constants, data records, sort, Highcharts.chart,
-          connector loop; only arrow callbacks'
+        comment: 'Top to bottom: constants, data, sort, Highcharts.chart, connector
+          loop; only an arrow callback passed to forEach'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,14 +208,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the Highcharts global and ANYPLOT_TOKENS
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI; axis limits derived from the
-          data
+        comment: Lines 132-145 rebuild connectors with chart.renderer paths at fixed
+          pixel positions where a null-separated line series does the same in a few
+          lines (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -235,18 +234,28 @@ review:
         max: 5
         passed: true
         comment: Scatter series with [value, row] pairs and formatter-driven category
-          labels; connectors are renderer paths rather than a series, so no raise
+          labels; connectors and labels are renderer paths rather than library series,
+          so no raise
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates; renderer connectors
-          and labels are a small extra and earn no credit
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
   rendered_at: '2026-12-14T21:46:33Z'
+  last_kept:
+    pr: 24331
+    code: regression
+    note: '#24331 was kept because the review found it worse than the live version
+      here: The value axis no longer fits the data: 0–12,000 for dots spanning 1,900–9,400
+      leaves the left and right fifths of the plot empty, where the predecessor''s
+      4.5–9.5 axis hugged 5.4–8.4 (x-axis range and; The new data names ''Maker Faire'',
+      a real trademarked event brand, with invented visitor counts; the predecessor''s
+      data had no real brand (bottom category label, both renders). Keep these as
+      the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
