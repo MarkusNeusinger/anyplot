@@ -2,52 +2,43 @@ library: plotnine
 language: python
 specification_id: polar-basic
 created: '2025-12-23T19:56:42Z'
-updated: '2026-12-02T13:29:50Z'
+updated: '2026-12-26T10:04:56Z'
 generated_by: claude-sonnet
-workflow_run: 46891041440
+workflow_run: 51931411842
 issue: 800
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - 'Time-of-day convention: 00:00 at the top, hours running clockwise, 3-hour HH:00
-    angular labels (C3)'
-  - Data-driven radial scale (outer ring from the data max +15%) with labelled rings
-    at 25/50/75/100, so the night trough stays clear of the center (C4)
-  - 'Single #009E73 series with page-colored marker outlines that separate each point
-    from the closed path in both themes'
-  - Dashed low-alpha rings vs solid hairline spokes keep the grid readable yet lighter
-    than the data in both themes (C2)
-  - Hour labels at 9 pt balance the 8 pt radius scale, and the tighter axis limit
-    lets the circle fill the square canvas
+  - One plain closed geom_path in angle order, 72 readings without markers, reads
+    as one unbroken line in both themes (C1)
+  - Decibel floor center at a round -30 dB below the -25 dB minimum, with evenly spaced
+    faint rings at -20/-10/0 dB and the 0 dB ring as the outer edge (C2, C4)
+  - 'Device convention: 0° (front) at the top, degrees clockwise at regular 30° steps
+    (C3)'
+  - Ring labels just outside their rings midway between two spokes, clear of every
+    line, with true minus glyphs and a smaller muted gray than the angle labels
   - Theme tokens threaded through every text and grid layer; all text readable on
     both surfaces
   weaknesses:
-  - 'CQ-04 (code): the comment above radius_label_angle says the radius labels sit
-    ''between the first two spokes, clockwise from the top, where the data stays well
-    inside the rings'', but 360/24 x 3 x 4.5 = 202.5 deg places them between the 12:00
-    and 15:00 spokes, beside the data''s peak → a comment that names the sector the
-    code uses (between the 12:00 and 15:00 spokes). Likely cause: the comment was
-    not updated when the label angle was chosen.'
-  - 'Suggestion: the ''25'' radius label sits on the 12:00 spoke and ''100'' touches
-    the outer dashed ring; a small extra offset would keep the scale text clear of
-    the grid lines.'
+  - 'Suggestion: the empty band between the title and the 0° label could be tightened
+    so the circle grows a little within the square canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "Hourly Activity Levels · polar-basic · python · plotnine · anyplot.ai" in dark ink at the top, fully visible (~90% width, expected for the mandated title). Hour labels 00:00 (top), 03:00 … 21:00 clockwise every 3 h in INK_SOFT gray at 9 pt; radius values 25/50/75/100 and the bold "Activity level (index)" title in muted gray in the sector between the 12:00 and 15:00 spokes. Four dashed low-alpha rings and eight solid hairline spokes, visible but lighter than the data. Circle fills the square canvas with even margins.
-      Data: 24 #009E73 points with page-colored outlines joined by a closed green path; trough of about 20 around 03:00-04:00 near the center, peak around 12:00-15:00 near 85.
+      Background: warm off-white #FAF8F1, not pure white, square 2400x2400 canvas.
+      Chrome: title "Microphone Sensitivity (dB) · polar-basic · python · plotnine · anyplot.ai" in dark ink at the top, fully visible (~90 % of the width, expected for the mandated title). Degree labels 0° (top) to 330° clockwise every 30° in INK_SOFT gray; ring labels −20, −10 and 0 in smaller INK_MUTED gray just outside their rings at 165°, clear of every line. Three solid faint rings (−20/−10/0 dB, the 0 dB ring the outermost, about 70 % of the canvas wide) and twelve faint spokes running slightly past the outer ring. All text readable.
+      Data: one plain closed #009E73 line without markers, 72 readings: touches the 0 dB ring at the top (front), about −6 dB at 90°/270°, dips to about −25 dB at 180° near the −30 dB center.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink, hour labels and radius values in light grays, all clearly readable; no dark-on-dark text. Rings and spokes subtle gray, still visible.
-      Data: same #009E73 points and path at identical positions; only chrome flipped, marker outlines take the dark page color.
+      Chrome: title in light ink, degree labels and ring labels in light grays, all clearly readable; no dark-on-dark text. Rings and spokes subtle gray, still visible and fainter than the data.
+      Data: the same #009E73 line at identical positions; only the chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,42 +50,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, hour labels, radius values and radial title all explicitly
+        comment: Title 11 pt, angle labels 9 pt, ring labels 8 pt, all explicitly
           sized and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with the data marks
+        comment: Ring labels sit just outside their rings midway between the 150 and
+          180 degree spokes, clear of every line; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24 sparse points drawn prominently with page-colored outlines; crowding
-          near the center is permitted by the spec
+        comment: 72 dense readings as one 1.5-width line without markers, clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series with strong contrast on both surfaces; no color-only
+        comment: Single green line with strong contrast on both surfaces; no color-only
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Circle fills the square canvas; hour labels at 9 pt sit in balance
-          with the 8 pt radius scale; even margins
+        comment: Square 2400x2400 canvas, the circle about 70 % of the width with
+          its angle labels inside; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radial title 'Activity level (index)' names measure and unit; HH:00
-          hour labels are self-describing
+        comment: Title prefix 'Microphone Sensitivity (dB)' names measure and unit;
+          degree labels self-describing
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -111,16 +103,17 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: page-colored marker halos separate points from
-          the closed path, and a deliberate gray hierarchy (INK_SOFT hour labels,
-          INK_MUTED radius scale, bold radial title)'
+        comment: 'Beyond baseline: a two-tier gray hierarchy (INK_SOFT angle labels,
+          smaller INK_MUTED ring labels) and true minus glyphs on the negative dB
+          labels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: dashed rings vs solid spokes tell the two grid
-          families apart, spokes run past the outer ring toward their hour labels'
+        comment: 'Beyond baseline: ring labels placed midway between spokes clear
+          of all lines, spokes run past the outer ring toward their labels, round
+          line joins'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,29 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Polar line-and-point chart; no unasked additions
+        comment: Polar line chart; no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Notes and C1-C5 met: each point at its own angle and radius, visible
-          rings lighter than data, 3-hour labels starting at the top, data-spread
-          radial scale, one color'
+        comment: 'C1-C5 met: closed line in angle order without markers, round faint
+          rings with value labels, degrees clockwise from the device front at the
+          top, decibel floor center, one color'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Hour mapped clockwise from the top, radius from zero at the center;
-          outer ring at 100 from the data max +15%; marks at their values
+        comment: Center at the -30 dB floor below the -25 dB minimum, evenly spaced
+          rings at -20/-10/0, marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format with descriptive prefix; legend N/A
-          for a single series
+        comment: Title in mandated format with descriptive prefix; legend N/A for
+          a single series
     data_quality:
       score: 15
       max: 15
@@ -169,24 +162,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 24-hour cycle with a clear afternoon peak and a night trough,
-          closed loop
+        comment: Full turn of 72 readings, closed loop, a clear front lobe and rear
+          dip
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Hourly activity levels, the spec's own example; plausible diurnal
-          shape
+        comment: Invented home recording microphone pickup pattern, one of the spec's
+          applications
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Index values about 20-90 on a 0-100 scale; no Check values in the
-          Notes
+        comment: 'Checked in code and render: 0 dB at 0 degrees, -6.25 dB at 90/270,
+          -25 dB at 180; no Check values in the Notes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -200,7 +193,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -209,11 +202,11 @@ review:
         comment: Every import used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: A comment contradicts the code on where the radius labels sit (defect
-          line)
+        comment: Rings and spokes computed directly since plotnine has no coord_polar;
+          comments match the code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,23 +229,20 @@ review:
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates; plotnine has no
-          coord_polar so the circle is built from Cartesian geoms
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-02T13:26:28Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-26T10:00:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - manual-ticks
+  - layer-composition
+  - annotations
   patterns:
   - data-generation
-  - columns-as-constants
-  dataprep:
-  - coordinate-transform
+  dataprep: []
   styling:
-  - alpha-blending
-  - edge-highlighting
   - minimal-chrome
+  - grid-styling
