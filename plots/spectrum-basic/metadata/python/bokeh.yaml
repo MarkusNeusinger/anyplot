@@ -2,51 +2,51 @@ library: bokeh
 language: python
 specification_id: spectrum-basic
 created: '2025-12-31T05:38:40Z'
-updated: '2026-11-21T15:15:11Z'
+updated: '2026-12-26T15:37:48Z'
 generated_by: claude-sonnet
-workflow_run: 44917532467
+workflow_run: 51968231185
 issue: 2926
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-basic/python/bokeh/plot-dark.html
-quality_score: 83
+quality_score: 87
 review:
   strengths:
-  - Peaks are detected from the spectrum with a vectorised local-maximum test, so
-    highlights always sit exactly on their bins and the legend names their computed
-    frequencies
-  - Logarithmic frequency axis via x_axis_type='log' with the DC bin dropped, and
-    a y range derived from the data that shows the -6 dB fundamental and the ~-60
-    dB floor together
-  - 'Clean Bokeh idioms: ColumnDataSource(df) with column-name constants, varea fill
-    under the line, HoverTool with formatted brace-escaped fields'
-  - Theme tokens threaded through every chrome element; both renders are readable
-    and the data colors are identical
+  - Each of the five dominant peaks is found by a vectorised local-maximum test and
+    labelled through a LabelSet bound to its own ColumnDataSource, so every frequency
+    label sits directly above its tip in Hz or kHz, with no legend
+  - Logarithmic 20 Hz–20 kHz axis via x_axis_type='log' with 5 Hz bins (3997 bins);
+    the y range comes from the data and shows the -1 dBFS tone and the -145 dBFS averaged
+    floor together, with the varea fill reaching the bottom of the plot
+  - 'A believable source: a 1 kHz test tone at -1 dBFS with 2nd/3rd harmonics near
+    -105 dBFS, 50/150 Hz mains hum near -115 dBFS and window leakage into the neighbouring
+    bins; the y axis names its reference, ''Level (dBFS)'''
+  - HoverTool in vline mode restricted to the spectrum line, with one HTML box of
+    frequency and level in numeral formatters at tick-label size
+  - Theme tokens threaded through every chrome element, page background painted into
+    the document so no light edge shows; both renders readable and the green identical
   weaknesses:
-  - 'VQ-03 (both): the legend glyphs are about 4-6 px dots and a short dash beside
-    30pt labels, so the peak colors are hard to match to their markers → glyphs of
-    roughly 40-50 px (+35 px). Likely cause: p.legend.glyph_width/glyph_height left
-    at Bokeh''s 20 px default on a 3200x1800 canvas.'
-  - 'Suggestion: tick labels on the log axis could read 1, 10, 100 Hz instead of 10^0,
-    10^1, 10^2 (e.g. a NumeralTickFormatter or LogTickFormatter setting).'
+  - 'Suggestion: tick labels on the log axis could read 100 Hz, 1 kHz, 10 kHz instead
+    of 10^2, 10^3, 10^4 (a CustomJSTickFormatter or NumeralTickFormatter on the x
+    axis).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: bold near-black title 'spectrum-basic · python · bokeh · anyplot.ai' top-left; italic axis titles 'Frequency (Hz)' and 'Amplitude (dB)'; grey tick labels 10^0/10^1/10^2 on the log x axis and 0 to -80 on y; subtle grid; legend top-right on an elevated panel. All readable.
-      Data: spectrum as a #009E73 line with a 15% green fill down to the axis floor; jagged noise floor around -60 dB, three narrow peaks at 50 Hz (~-6 dB), 150 Hz (~-12 dB) and 400 Hz (~-16.5 dB) topped by markers in #C475FD, #4467A3, #BD8233 with a soft ink outline; legend lists Spectrum and each peak frequency, though its glyphs are tiny.
+      Background: warm off-white #FAF8F1, 3200x1800, no edge line.
+      Chrome: bold near-black title '1 kHz Test Tone · spectrum-basic · python · bokeh · anyplot.ai' top-left (~67% of width); italic axis titles 'Frequency (Hz)' and 'Level (dBFS)'; grey tick labels 10^2, 10^3, 10^4 on the log x axis with minor ticks, 0 to -140 on y; subtle grid at 10% alpha; no legend. All readable.
+      Data: spectrum as a #009E73 line with a 15% green fill down to the bottom of the plot; flat averaged floor near -145 dBFS, a narrow tone at 1 kHz reaching -1 dBFS, harmonics at 2 and 3 kHz near -105 dBFS, mains hum at 50 and 150 Hz near -115 dBFS (the 50 Hz one wide on the log axis from leakage); each peak has its frequency ('50 Hz', '150 Hz', '1 kHz', '2 kHz', '3 kHz') in dark ink directly above its tip, clear of the line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, tick labels in light grey, legend on #242420 with light labels; no dark-on-dark text.
-      Data: identical line, fill and peak marker colors to the light render; brand green clearly visible.
+      Background: warm near-black #1A1A17, no light edge.
+      Chrome: title, axis titles and peak labels in light ink #F0EFE8, tick labels in light grey; grid subtle; no dark-on-dark text.
+      Data: identical #009E73 line and fill (darker blend on the dark page) as in the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -54,73 +54,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis titles 42pt, ticks 34pt, legend 30pt; all readable
-          in both themes
+        comment: Title 50pt, axis titles 42pt, ticks 34pt, peak labels 30pt, all explicit
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits clear of the peaks in the top-right
-          corner
+        comment: Peak labels clear of the line and of each other, including 2 kHz
+          and 3 kHz
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Spectrum line and peak markers clearly visible; legend glyphs are
-          tiny next to 30pt labels (defect line)
+        passed: true
+        comment: 4 px line and light fill visible over 3997 bins; narrow peaks stand
+          out
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green line on both surfaces with high contrast; peak markers differ
-          in hue and are also named by frequency
+        comment: Single green series with high contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced margins, nothing cut off; title ~45% of
-          width
+        comment: 3200x1800, plot area fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Frequency (Hz) and Amplitude (dB) with units
+        comment: Frequency (Hz) and Level (dBFS) with the dB reference
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Spectrum in #009E73, peaks in Imprint positions 2-4, backgrounds
-          #FAF8F1/#1A1A17, chrome flips correctly'
+        comment: 'Spectrum in #009E73, backgrounds #FAF8F1/#1A1A17, chrome flips correctly'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, elevated legend;
-          nothing beyond'
+        comment: Peak labels formatted in Hz/kHz in plain ink above the tips instead
+          of colored markers, a calm single-hue reading; descriptive title prefix
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Subtle grid and outline per style guide; nothing beyond
+        comment: Headroom above the tallest peak computed for its label, labels offset
+          by a fixed standoff; page painted to remove the edge line
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Peak highlights are what the Notes suggest; no further hierarchy
-          chosen
+        comment: 'Clear level hierarchy chosen in the data: the dominant tone, harmonics
+          104 dB down, hum below them, floor at the bottom'
     spec_compliance:
       score: 15
       max: 15
@@ -130,29 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Frequency spectrum drawn as a filled line; only the Notes-allowed
-          peak highlights added
+        comment: Filled-line spectrum; only the Notes-allowed peak annotations
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Log frequency axis (C2), units on both axes, peaks highlighted at
-          their bins (C4), peaks and floor shown together (C3)
+        comment: C1 fill to the bottom, C2 dBFS reference and log axis for 3 decades,
+          C3 peaks over the floor, C4 frequencies next to the peaks, C5 single spectrum
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every bin at its frequency/amplitude; y range from data covers floor
-          and peaks; DC bin dropped for the log axis
+        comment: Every bin at its frequency and level; y range from the data; no displaced
+          marks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'spectrum-basic · python · bokeh · anyplot.ai' correct; legend
-          names each peak frequency
+        comment: Title with descriptive prefix in the mandated format; single series,
+          legend N/A
     data_quality:
       score: 15
       max: 15
@@ -162,22 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Fundamental, harmonic, further component and noise floor all present
+        comment: Fundamental, harmonics, hum, leakage skirts and averaged floor
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic multi-tone signal sampled at 8192 Hz, plausible vibration/audio
-          context, neutral
+        comment: Audio-interface test-tone measurement, believable and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: sine amplitudes 1.0/0.5/0.3 give one-sided |X|/N of 0.5/0.25/0.15
-          = -6.0/-12.0/-16.5 dB, matching the marker heights read off the axis; noise
-          floor near -60 dB fits 0.1 std noise over 8192 samples'
+        comment: 'Checked off the axis: 1 kHz tip at about -1 dBFS, 2/3 kHz about
+          -105, 50/150 Hz about -115, floor about -145; 20 Hz–20 kHz in 5 Hz bins
+          (3997 bins, inside 256–4096)'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +189,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -205,14 +201,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Peaks found by a vectorised local-maximum test instead of hardcoded
-          frequencies; appropriate complexity
+        comment: Vectorised peak detection, compact leakage loop; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
+        comment: plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -221,24 +216,25 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: ColumnDataSource(df) with column-name constants, x_axis_type='log',
-          Range1d from data, toolbar_location=None
+        passed: true
+        comment: ColumnDataSource(df) with column constants, LabelSet bound to a source
+          of peaks via add_layout, x_axis_type='log', Range1d from data
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: varea fill under the line and HoverTool with brace-escaped column
-          fields and number formatters
+        comment: HoverTool mode='vline' restricted to the line renderer with an HTML
+          template and numeral formatters
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-21T15:11:24Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-26T15:33:36Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
   - log-scale
@@ -246,6 +242,7 @@ impl_tags:
   - data-generation
   - columndatasource
   dataprep:
-  - fft
+  - peak-detection
   styling:
   - alpha-blending
+  - minimal-chrome
