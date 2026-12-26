@@ -1,7 +1,7 @@
 """ anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-01
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-26
 """
 
 import os
@@ -26,8 +26,14 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 R_PRIM = np.sqrt(2) * np.sin(np.pi / 4)  # radius of the primitive circle in the Schmidt net
 VIEW_LIMIT = 1.3 * R_PRIM  # half-width of the plotted domain, leaves room for labels and legend
-KAMB_SIGMA = 3.0  # counting-circle size in standard deviations of a uniform fabric
-CONTOUR_STEP = 2.0  # contour interval in sigma units
+CONTOUR_SHARES = [0.3, 0.5, 0.7, 0.9]  # contour levels as shares of the density peak
+CANVAS_PX = 600  # chart size before the 4x export scale
+PAD_PX = 10
+TITLE_PX = 34  # height the title block takes out of the fitted chart
+VIEW_W = CANVAS_PX - 2 * PAD_PX  # plot area size after the fit
+VIEW_H = VIEW_W - TITLE_PX
+VIEW_PX = VIEW_H  # one data unit spans the same pixels on x and y
+LABEL_FONT, LABEL_CHAR_PX, LABEL_PAD_PX = 11, 7.0, 3  # mean-label text size and its box estimate
 
 # Columns: set these to your table's column names
 STRIKE = "Strike (°)"  # role: strike
@@ -127,63 +133,95 @@ cross_pts = pd.DataFrame(
     {X: [0, 0, -R_PRIM, R_PRIM], Y: [-R_PRIM, R_PRIM, 0, 0], LINE_ID: ["NS", "NS", "EW", "EW"], ORDER: [0, 1, 0, 1]}
 )
 
-# Density field via the Kamb (1959) counting-circle statistic: a counting circle of
-# fixed angular radius is sized so that, for a uniform fabric, the expected count
-# within it has a standard deviation of KAMB_SIGMA; the local density is the number
-# of poles inside the circle, in sigma units above that uniform expectation.
-n_grid = 160
-gx = np.linspace(-R_PRIM, R_PRIM, n_grid)
+# Smooth density field on the lower hemisphere: every pole counts at both ends of
+# its line, so at a spot each pole adds exp(k * (|cos a| - 1)), a being the angle
+# between the spot and the pole, with k growing with the number of poles. The grid
+# reaches past the rim (radius clamped to the primitive) so contours cross it.
+n_poles = len(poles)
+conc_k = 2.0 * (1.0 + n_poles / 9.0)
+n_grid = 520
+gx = np.linspace(-1.12 * R_PRIM, 1.12 * R_PRIM, n_grid)
 gxx, gyy = np.meshgrid(gx, gx)
+inside = gxx**2 + gyy**2 <= R_PRIM**2
 
-# Lower-hemisphere unit vectors of the poles and of the grid nodes
-pole_th = 2.0 * np.arcsin(np.clip(pole_r / np.sqrt(2), 0.0, 1.0))
-pole_vec = np.column_stack(
-    [np.sin(pole_th) * np.sin(pole_trend), np.sin(pole_th) * np.cos(pole_trend), -np.cos(pole_th)]
-)
-node_r = np.hypot(gxx, gyy)
-node_th = 2.0 * np.arcsin(np.clip(node_r / np.sqrt(2), 0.0, 1.0))
-node_tr = np.arctan2(gxx, gyy)
-node_vec = np.stack([np.sin(node_th) * np.sin(node_tr), np.sin(node_th) * np.cos(node_tr), -np.cos(node_th)], axis=-1)
 
-n_poles = len(pole_vec)
-kamb_cos = 1.0 - KAMB_SIGMA**2 / (n_poles + KAMB_SIGMA**2)
-kamb_units = np.sqrt(n_poles * kamb_cos * (1.0 - kamb_cos))
+def lower_vectors(r, trend):
+    """Unit vectors of lower-hemisphere directions given equal-area radius and trend."""
+    theta = 2.0 * np.arcsin(np.clip(r / np.sqrt(2), 0.0, 1.0))
+    return np.stack([np.sin(theta) * np.sin(trend), np.sin(theta) * np.cos(trend), -np.cos(theta)], axis=-1)
 
-# Count poles inside each node's counting circle, then convert to sigma units
-# with a 0.5 continuity correction
-counts = ((node_vec @ pole_vec.T) >= kamb_cos).sum(axis=-1)
-density = np.clip((counts - 0.5) / kamb_units, 0.0, None)
-density[gxx**2 + gyy**2 > R_PRIM**2] = 0.0
 
-# Connected contour polylines via contourpy at integer-sigma steps; relative
-# levels as a fallback for a near-uniform fabric
-dmax = float(np.nanmax(density))
-contour_levels = np.arange(CONTOUR_STEP, dmax, CONTOUR_STEP)
-if len(contour_levels) < 2:
-    contour_levels = np.linspace(dmax * 0.3, dmax * 0.9, 4)
+pole_vec = lower_vectors(pole_r, pole_trend)
+node_vec = lower_vectors(np.minimum(np.hypot(gxx, gyy), R_PRIM), np.arctan2(gxx, gyy))
+density = np.exp(conc_k * (np.abs(node_vec @ pole_vec.T) - 1.0)).sum(axis=-1)
+dmax = float(density[inside].max())
+
+# Contour polylines at fixed shares of the peak, cut where they leave the primitive
 cgen = contour_generator(gx, gx, density, line_type="Separate")
 contour_rows = []
-for li, level in enumerate(contour_levels):
-    for si, seg in enumerate(cgen.lines(float(level))):
+for li, share in enumerate(CONTOUR_SHARES):
+    for si, seg in enumerate(cgen.lines(share * dmax)):
+        run = 0
+        was_inside = False
         for oi, (cx, cy) in enumerate(seg):
-            if cx * cx + cy * cy <= R_PRIM**2 + 1e-9:
-                contour_rows.append({X: cx, Y: cy, SEG_ID: f"{li}_{si}", LEVEL: float(li), ORDER: oi})
+            now_inside = cx * cx + cy * cy <= R_PRIM**2
+            if now_inside:
+                run += 0 if was_inside else 1
+                contour_rows.append({X: cx, Y: cy, SEG_ID: f"{li}_{si}_{run}", LEVEL: float(li), ORDER: oi})
+            was_inside = now_inside
 contour_pts = pd.DataFrame(contour_rows, columns=[X, Y, SEG_ID, LEVEL, ORDER])
 
-# Mean orientation per feature type; labels shifted east into the sparse part of
-# the net so they clear the pole clusters and their contours
+# Mean orientation per feature type; each label goes beside its own cluster, at the
+# nearest spot where its box holds no pole, great-circle or contour point
+px_per_unit = VIEW_H / (2 * VIEW_LIMIT)
+obstacles = np.vstack([poles[[X, Y]].to_numpy(), great_circle_pts[[X, Y]].to_numpy(), contour_pts[[X, Y]].to_numpy()])
+weights = np.concatenate(
+    [np.full(len(poles), 1000.0), np.full(len(great_circle_pts), 0.02), np.full(len(contour_pts), 20.0)]
+)
 mean_rows = []
 for ft in features:
     sel = poles[FEATURE] == ft
     mx, my = float(poles.loc[sel, X].mean()), float(poles.loc[sel, Y].mean())
     ms, md = float(poles.loc[sel, STRIKE].mean()), float(poles.loc[sel, DIP].mean())
-    lx, ly = mx + 0.55, my * 0.75
-    mean_rows.append({X: mx, Y: my, LABEL_X: lx, LABEL_Y: ly, FEATURE: ft, LABEL: f"μ {ms:.0f}°/{md:.0f}°"})
+    text = f"{ft} {ms:.0f}°/{md:.0f}°"
+    half_w = (LABEL_CHAR_PX * len(text) / 2 + LABEL_PAD_PX) / px_per_unit
+    half_h = (LABEL_FONT / 2 + LABEL_PAD_PX) / px_per_unit
+    best = None
+    for dist in np.arange(0.12, 0.9, 0.03):
+        for ang in np.radians(np.arange(0, 360, 10)):
+            lx, ly = mx + dist * np.sin(ang), my + dist * np.cos(ang)
+            if np.hypot(abs(lx) + half_w, abs(ly) + half_h) > R_PRIM - 0.03:
+                continue
+            hit = (np.abs(obstacles[:, 0] - lx) <= half_w) & (np.abs(obstacles[:, 1] - ly) <= half_h)
+            overlap = sum(
+                abs(lx - row["x0"] / 2 - row["x1"] / 2) < half_w + (row["x1"] - row["x0"]) / 2
+                and abs(ly - row["y0"] / 2 - row["y1"] / 2) < half_h + (row["y1"] - row["y0"]) / 2
+                for row in mean_rows
+            )
+            cost = weights[hit].sum() + 40.0 * dist + 5000.0 * overlap
+            if best is None or cost < best[0]:
+                best = (cost, lx, ly)
+    _, lx, ly = best
+    mean_rows.append(
+        {
+            X: mx,
+            Y: my,
+            LABEL_X: lx,
+            LABEL_Y: ly,
+            FEATURE: ft,
+            LABEL: text,
+            "x0": lx - half_w,
+            "x1": lx + half_w,
+            "y0": ly - half_h,
+            "y1": ly + half_h,
+        }
+    )
 mean_pts = pd.DataFrame(mean_rows)
 
 # Shared encodings
 view_scale = alt.Scale(domain=[-VIEW_LIMIT, VIEW_LIMIT])
-x_enc = alt.X(X, type="quantitative", axis=None, scale=view_scale)
+view_scale_x = alt.Scale(domain=[-VIEW_LIMIT * VIEW_W / VIEW_H, VIEW_LIMIT * VIEW_W / VIEW_H])
+x_enc = alt.X(X, type="quantitative", axis=None, scale=view_scale_x)
 y_enc = alt.Y(Y, type="quantitative", axis=None, scale=view_scale)
 order_enc = alt.Order(ORDER, type="ordinal")
 feature_field = FEATURE.translate(ESCAPE)
@@ -273,11 +311,23 @@ mean_markers = (
     .add_params(selection)
 )
 
+label_boxes = (
+    alt.Chart(mean_pts)
+    .mark_rect(fill=PAGE_BG, cornerRadius=3)
+    .encode(
+        x=alt.X("x0", type="quantitative", axis=None, scale=view_scale_x),
+        x2="x1",
+        y=alt.Y("y0", type="quantitative", axis=None, scale=view_scale),
+        y2="y1",
+        opacity=alt.condition(selection, alt.value(0.88), alt.value(0.1)),
+    )
+)
+
 mean_labels = (
     alt.Chart(mean_pts)
-    .mark_text(fontSize=11, fontWeight="bold", color=INK)
+    .mark_text(fontSize=LABEL_FONT, fontWeight="bold", color=INK)
     .encode(
-        x=alt.X(LABEL_X, type="quantitative", axis=None, scale=view_scale),
+        x=alt.X(LABEL_X, type="quantitative", axis=None, scale=view_scale_x),
         y=alt.Y(LABEL_Y, type="quantitative", axis=None, scale=view_scale),
         text=alt.Text(LABEL, type="nominal"),
         opacity=alt.condition(selection, alt.value(0.95), alt.value(0.1)),
@@ -299,17 +349,18 @@ chart = (
         dir_labels,
         poles_layer,
         mean_markers,
+        label_boxes,
         mean_labels,
     )
     .properties(
-        width=600,
-        height=600,
+        width=CANVAS_PX,
+        height=CANVAS_PX,
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
-        padding=10,
+        padding=PAD_PX,
         background=PAGE_BG,
         title=alt.Title(
             text=TITLE,
-            subtitle="Lower-Hemisphere Equal-Area (Schmidt) Projection",
+            subtitle="Lower-Hemisphere Equal-Area (Schmidt) Projection · contours: kernel density at 30, 50, 70, 90 % of peak",
             fontSize=title_fontsize,
             subtitleFontSize=11,
             color=INK,
@@ -322,7 +373,9 @@ chart = (
         labelFontSize=11,
         symbolSize=140,
         symbolOpacity=1,
-        orient="top-right",
+        orient="none",
+        legendX=VIEW_W - 118,
+        legendY=4,
         titleColor=INK,
         labelColor=INK_SOFT,
         fillColor=ELEVATED_BG,
