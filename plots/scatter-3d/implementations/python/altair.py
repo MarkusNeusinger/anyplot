@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-3d: 3D Scatter Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-20
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-26
 """
 
 import os
