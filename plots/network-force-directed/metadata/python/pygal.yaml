@@ -2,12 +2,11 @@ library: pygal
 language: python
 specification_id: network-force-directed
 created: 2025-12-17 10:04:33+00:00
-updated: '2026-12-05T21:14:52Z'
-generated_by: claude-opus-5-5
-adopted_from: ca3c16bea5b3995fbbc549296a73b8567a9c8596 (ca3c16bea5b3995fbbc549296a73b8567a9c8596)
-workflow_run: 47568306230
+updated: '2026-12-26T07:27:04Z'
+generated_by: claude-sonnet
+workflow_run: 51913730579
 issue: 990
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/python/pygal/plot-dark.png
@@ -16,51 +15,43 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-f
 quality_score: 86
 review:
   strengths:
-  - 'Library draws the data: nodes are pygal XY series with per-point `node: {r}`
-    radii scaled by degree, edges are None-separated XY segment series — an idiomatic
-    way to build a network on a chart type that has none'
-  - 'Force layout (Fruchterman-Reingold with weak gravity, seed 42, 320 cooling iterations)
-    gives an irregular, clearly modular picture: the three functional modules form
-    separate clusters with sparse cross-module links, plus one isolated peripheral
-    protein'
-  - Node size encodes degree and the caption 'Node size = number of interactions (degree)'
-    says so; node color encodes the functional module with a legend
-  - Edges are thin (2.5 px) and muted INK_MUTED; cross-module bridges are dashed amber,
-    so module structure and crosstalk read at a glance without a hairball
-  - Only the top 15 % of nodes by degree get printed names (EGFR, AKT1, HK1, TKT,
-    TPI1, PGK1); every node keeps a per-point tooltip ('GENE · N interactions') in
-    the HTML output
-  - 'Theme tokens threaded through Style: both renders have correct page color, readable
-    title, caption and legend, identical Imprint module colors'
+  - 'The library draws the data: nodes are pygal XY series with per-point node radii
+    by degree, links are None-separated XY segment series drawn first so the nodes
+    sit on top'
+  - 'Seeded, vectorised Fruchterman-Reingold layout with anisotropic gravity: three
+    topic clusters with hubs trawler, council and storm stand clearly apart, x and
+    y on one scale filling the landscape canvas'
+  - Every word is printed right beside its own node, chosen from eight directions
+    to avoid nodes, lines and other words
+  - Caption 'Line = words of the same article · node size = number of links' and the
+    legend name every encoding; bridges between topics are dashed amber, links within
+    a topic quiet INK_MUTED
+  - 'Theme tokens threaded through Style: both renders have the correct page color,
+    readable text and identical Imprint topic colors; per-node tooltips ''word · N
+    links'' in the HTML'
   weaknesses:
-  - 'VQ-02 (both): the printed hub labels collide with neighbouring nodes — ''AKT1''
-    runs through the Signaling node directly to its right (about 90 px away), and
-    ''TPI1'' runs into the Metabolism node to its lower right, with ''TKT'' touching
-    the TPI1 node → every hub label clear of all nodes by at least a few px. Likely
-    cause: print_labels places each label at a fixed offset to the lower right of
-    its dot regardless of neighbours; fix with the label position/offset (e.g. a smaller
-    value_label_font_size or labels placed above the dot), not by moving nodes.'
-  - 'DQ-02 (code): the data comment presents the edges as ''confirmed physical interactions
-    from co-IP experiments'' between real proteins, but the edges are drawn at random
-    (25 % per intra-module pair, hand-picked bridges such as HK1–EGFR and TPI1–HRAS)
-    → either describe the network as illustrative or use well-known pathway links
-    (EGFR–GRB2–SOS1–HRAS–RAF1–MAP2K1–MAPK1, glycolysis enzyme chain). Likely cause:
-    the random pair generator under real gene names.'
-  - 'Suggestion: the Fruchterman-Reingold double loop over node pairs could be vectorised
-    with numpy broadcasting to shorten lines 93–118.'
-  - 'Suggestion: legend swatches are small 24 px squares; a slightly larger legend_box_size
-    would balance them against the 44 px legend text.'
+  - 'VQ-02 (both): the dashed swell–mooring link runs through the left part of the
+    ''mooring'' label below its node → that label clear of every line not its own.
+    Likely cause: the label search weighs a foreign line under the box (cost 3) below
+    other placements; raise that cost so the label takes another of its eight directions.'
+  - 'VQ-03 (both): the ''Link between topics'' legend glyph is a solid amber square,
+    while the marks it explains are dashed lines → a glyph that shows the dash, or
+    the dash named in the legend text. Likely cause: pygal''s square legend box for
+    line series.'
+  - 'Suggestion: the plot-area constants PLOT_W, PLOT_H and PAD are tuned to pygal''s
+    internal layout; deriving the label positions from the rendered geometry would
+    survive a change of canvas or legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes, no grid, no tick labels.
-      Chrome: title "network-force-directed · python · pygal · anyplot.ai" centered top in dark ink, ~53 % of width; caption "Node size = number of interactions (degree)" at the bottom; legend at bottom in one row (Metabolism, Signaling, Gene Regulation, Interactions, Cross-module Bridges). All readable.
-      Data: ~38 nodes in three clusters — Metabolism in #009E73 (top), Signaling in #C475FD (left), Gene Regulation in #4467A3 (lower right), plus one isolated blue node far right. Node radius scales with degree. Intra-module edges are thin grey solid lines, cross-module bridges thin dashed amber (#BD8233). Six hub labels (PGK1, TKT, TPI1, HK1, EGFR, AKT1) in dark ink; 'AKT1' collides with a neighbouring purple node and 'TPI1' runs into a green node.
-      Legibility verdict: PASS (text readable; label-node collisions noted under VQ-02)
+      Background: warm off-white #FAF8F1, no axes, grid or ticks.
+      Chrome: title 'network-force-directed · python · pygal · anyplot.ai' centered top in dark ink (~53 % of width); caption 'Line = words of the same article · node size = number of links' at the bottom; legend below it (Link within a topic, Link between topics, Harbor, Town council, Weather). All readable.
+      Data: 34 word nodes in three clusters — Harbor #009E73 (top center, hub trawler), Weather #4467A3 (left, hub storm), Town council #C475FD (right, hub council); node radius by degree. Within-topic lines thin solid grey, six between-topic lines dashed amber. Every word printed beside its node in dark ink; only 'mooring' is crossed by the dashed swell–mooring line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, caption, legend text and hub labels in light ink (#F0EFE8), all clearly readable; no dark-on-dark text.
-      Data: node colors identical to the light render (green / purple / blue); intra edges flip to the lighter muted grey, bridges stay dashed amber; same layout and same label collisions at AKT1 and TPI1.
+      Chrome: title, caption, legend and all words in light ink #F0EFE8, clearly readable; no dark-on-dark text.
+      Data: topic colors identical to the light render; within-topic lines flip to the lighter muted grey, bridges stay dashed amber; same layout and labels.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -72,48 +63,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, legend 44, labels 46 px per the pygal reference; readable
+        comment: Title 66, caption and legend 44, word labels 40 px; every word readable
           in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
-        max: 6
-        passed: false
-        comment: Hub labels AKT1 and TPI1 collide with neighbouring nodes, TKT touches
-          TPI1 (defect line); edge/node overlap is expected for networks
-      - id: VQ-03
-        name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Nodes 12–35 px radius by degree, edges thin but visible, legend swatches
-          visible in both themes
+        comment: The dashed swell–mooring link runs through the left part of the 'mooring'
+          label (defect line); all other words clear of nodes and of each other
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: true
+        comment: Nodes 16–36 px by degree, lines thin but visible in both themes;
+          the 'Link between topics' legend glyph is a solid amber square, not a dashed
+          line sample (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue modules distinguishable; bridges additionally dashed
+        comment: Green/purple/blue topics distinguishable; bridges carry dash as well
+          as color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Network fills the canvas; right-side gap only from the permitted
-          isolated peripheral node
+        comment: x and y on one scale, the network fills the landscape canvas; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design; caption explains the size encoding
+        comment: No axes by design; caption names what lines and node size mean
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First module #009E73, Imprint order, correct backgrounds in both
-          themes'
+        comment: 'Topics in Imprint order starting with #009E73; INK_MUTED and Imprint
+          amber for lines; correct backgrounds in both themes'
     design_excellence:
       score: 12
       max: 20
@@ -122,23 +115,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Deliberate three-tier hierarchy: colored nodes, muted solid intra
-          edges, dashed amber bridges'
+        passed: false
+        comment: 'Three-tier hierarchy chosen beyond the baseline: colored nodes over
+          muted solid within-topic lines and quieter dashed amber bridges'
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: true
-        comment: Axes and ticks removed entirely, size caption in place of an axis
-          title; label placement unrefined
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Chooses to highlight cross-module crosstalk as dashed amber bridges
-          and names only the hubs, guiding the eye to modules and their connectors
+        passed: false
+        comment: Every word placed by an eight-direction search beside its own node,
+          clear of nodes and words; whitespace balanced, no axes
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: Bridges set apart as dashed amber so the three topics and the six
+          links between them read at once; the three hubs stand out by size
     spec_compliance:
       score: 15
       max: 15
@@ -154,22 +147,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Force layout with seed, no axes/grid; irregular structure; size=degree
-          with caption, color=module with legend; hub labels; thin light edges
+        comment: Seeded FR layout without axes or grid; clear hubs and groups; caption
+          and legend name lines, dashes, color and size; every word beside its node;
+          one line per pair, none behind a node it does not join
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; edges connect the right nodes
+        comment: Layout-positioned type; every line joins the right pair
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names modules and edge types
+        comment: Mandated title; legend names link kinds and topics
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -177,21 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Communities, hubs, bridges and an isolated node all shown
+        comment: Communities, hubs (trawler, council, storm) and bridges all shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Real protein names but random edges presented as confirmed co-IP
-          interactions (defect line)
+        passed: true
+        comment: Invented town newspaper with plausible word co-occurrence; no real
+          entities
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 38 nodes within the 20–200 range; degrees plausible; no Check values
-          in spec
+        comment: 34 nodes, 65 links, hubs with 10–11 links, inside the spec's example
+          range; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -201,13 +195,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Top to bottom; box_hits_circle, lines_under_box and to_data are short
+          helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(5)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -219,8 +214,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No available call computes a force layout (no networkx in CI); hand-rolled
-          FR is appropriate
+        comment: Vectorised FR; no available call computes the layout or label placement
+          in pygal
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,35 +223,35 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html saved
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: pygal.XY with None-separated segment series for edges and per-series
-          stroke_style
+        passed: false
+        comment: pygal.XY with None-separated segment series and allow_interruptions;
+          hard-coded plot-area constants and an invisible carrier series for labels
+          keep it at the default
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Per-point dict values with node radius, custom formatter tooltips,
-          per-point print_labels and dasharray stroke_style
+        passed: false
+        comment: Per-point dict values with node radius, formatter tooltips, per-point
+          print_labels, per-series dasharray stroke_style and inline css
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T21:11:22Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-26T07:23:04Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
   - hover-tooltips
   - html-export
-  - edge-highlighting
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
