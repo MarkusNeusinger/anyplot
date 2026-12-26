@@ -2,114 +2,112 @@ library: plotnine
 language: python
 specification_id: volcano-basic
 created: '2025-12-31T05:32:18Z'
-updated: '2026-11-21T15:58:25Z'
+updated: '2026-12-26T19:36:13Z'
 generated_by: claude-sonnet
-workflow_run: 44921431448
+workflow_run: 51997062087
 issue: 2924
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/volcano-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 79
 review:
   strengths:
-  - Exact 3200x1800 canvas with the library prompt's text sizes (title 12 pt, axis
-    titles 10 pt, ticks 8 pt), readable in both themes
-  - Status computed vectorised with np.select and ordered via pd.Categorical plus
-    scale_color_manual(limits=...), so blue/gray/red map to Down/Not significant/Up
-    in legend order
+  - Six species codes at 8 pt, each set right beside its own point with ha='left'
+    and a small nudge_x, clear of the other names and of the cloud in both themes
+  - Data generated from per-species effects and standard errors with two-sided p-values
+    from scipy.stats.norm.sf, so the cloud forms one loose V that is densest at the
+    base and rises into an arm on each side, with the colored points continuing it
+  - 'Non-significant mass in the theme-adaptive muted anchor (#6B6A63 light / #A8A79F
+    dark), up/down in Imprint red #AE3030 and blue #4467A3 via scale_color_manual(limits=...)
+    in legend order'
   - Threshold lines at -log10(0.05) and ±1 derived from named constants and drawn
-    in INK_SOFT, visible through the points on both backgrounds
-  - Marker size 1.8 with alpha 0.65 lets the dense gray mass read as density
+    dashed in INK_SOFT, visible through the points in both themes
+  - Axis title names the comparison (fiber-rich vs. usual diet) and the y title says
+    raw p-values, as the Notes ask
   weaknesses:
-  - 'VQ-02 (both): the Gene_469 and Gene_478 labels above the up-regulated arm collide,
-    the end of ''Gene_469'' running into ''Gene_478'' by roughly 25 px horizontally
-    at about the same height → no overlap between labels (at least 4 px clear). Likely
-    cause: geom_text with a fixed nudge_y for two top features about 0.3 log2 units
-    apart; label fewer features per side or use a smaller label size, without moving
-    the points.'
-  - 'VQ-01 (both): the gene-name labels at 6 pt read small beside the 8 pt tick labels
-    → 8 pt (+2 pt). Likely cause: geom_text(size=6).'
-  - 'VQ-07 (both): the non-significant mass uses a custom gray #8A8A82 → the style
-    guide''s theme-adaptive muted anchor (#6B6A63 light / #A8A79F dark). Likely cause:
-    MUTED = "#8A8A82".'
-  - 'DQ-02 (both): the labelled features read as generic identifiers Gene_416, Gene_443,
-    Gene_478 … → plausible gene symbols for the labelled features. Likely cause: GENE
-    column built from f"Gene_{i + 1}".'
-  - 'Suggestion: give the legend a little inner padding; the title ''Significance''
-    and the entry ''Down-regulated'' sit flush against the legend frame.'
+  - 'SC-02 (both): every point is drawn at alpha 0.65, so a single colored point does
+    not stand out more than a gray one; on the dark render the blue #4467A3 points
+    read dimmer than the light gray #A8A79F mass → colored points more opaque than
+    the gray ones (for example alpha about 0.9 for Increased/Decreased, about 0.5
+    for Not significant). Likely cause: one fixed alpha=0.65 in geom_point instead
+    of an alpha per status.'
+  - 'DE-02 (both): all four spines are drawn as a full panel frame, which nothing
+    in a volcano plot requires → the style guide''s L-shaped frame (left and bottom
+    axis lines only). Likely cause: panel_border=element_rect(color=INK_SOFT, fill=None).'
+  - 'Suggestion: drop the legend''s INK_SOFT outline and set legend_key on ELEVATED_BG,
+    as the library prompt''s chrome block does, so the keys do not sit on page-shade
+    tiles.'
+  - 'Suggestion: the two geom_text layers differ only in their data; one layer over
+    pd.concat([top_up, top_down]) would say the same in one line.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "volcano-basic · python · plotnine · anyplot.ai" in dark ink at the top centre; axis titles "Log2 fold change" and "-Log10(p-value)" dark; tick labels in soft gray; subtle grid; full panel frame in INK_SOFT; legend "Significance" on an elevated light box at the right. All readable.
-      Data: about 500 points; 400 gray non-significant points form a mound below the dashed horizontal line at about 1.3; a blue down-regulated arm at log2 FC -3.6 to -1.5 and a red up-regulated arm at 1.3 to 4.0, both at -log10 p 2.0 to 3.6. Dashed vertical lines at ±1. Six small gene labels (Gene_416, Gene_415, Gene_443 on the left; Gene_469, Gene_478, Gene_475 on the right) sit just above their points; Gene_469 and Gene_478 collide. Categorical data uses the semantic up/down exception (Imprint blue #4467A3, red #AE3030), so no #009E73.
+      Chrome: title "Gut Microbes on a Fiber-Rich Diet · volcano-basic · python · plotnine · anyplot.ai" in dark ink across about 70% of the width; axis titles "Log2 fold change (fiber-rich vs. usual diet)" and "-Log10(p-value)" in dark ink; tick labels in soft gray; subtle grid; a full four-sided panel frame in INK_SOFT; legend "Significance" (Decreased, Not significant, Increased) on a framed elevated box at the right. All readable.
+      Data: about 1,100 points forming one V-shaped cloud densest at (0, 0) and rising into an arm on each side; blue Decreased points (about 55) on the left arm up to -log10 p ≈ 10.8, red Increased points (about 40) on the right arm up to ≈ 9.2; gray #6B6A63 for everything else, including gray points above the horizontal line between the vertical lines. Dashed threshold lines at y ≈ 1.3 and x = ±1. Names SP_0736, SP_0515, SP_1012 (left) and SP_0354, SP_0533, SP_0332 (right) at 8 pt beside their points, clear of each other. Semantic up/down exception, so no #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink, ticks in light soft gray, frame and dashed threshold lines in light gray, legend on a #242420 box with light text. No dark-on-dark text.
-      Data: identical blue, gray and red point colors and positions as the light render; only chrome flipped. Same Gene_469 / Gene_478 label collision.
+      Chrome: title, axis titles and names in light ink, ticks in light soft gray, frame and dashed lines light gray, legend on a #242420 box with light text. No dark-on-dark text.
+      Data: same point positions; red and blue identical to the light render, the gray mass flips to the dark muted anchor #A8A79F. The blue points read dimmer against the dark page than the light gray mass.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, all readable
-          in both themes; the gene labels at 6 pt sit below the 8 pt tick reference
-          and read small (defect line)
+        comment: Title 10 pt (shrunk for the longer prefixed title), axis titles 10
+          pt, ticks, legend and species names 8 pt; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The Gene_469 and Gene_478 labels collide above the up-regulated arm
-          (defect line); no other text collisions
+        comment: Names placed beside their points, picked at least 0.9 units apart
+          vertically; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 500 points at size 1.8 with alpha 0.65 suit the medium density; legend
-          glyphs visible in both themes
+        comment: 1,100 points at size 1.8 with alpha 0.65 let the dense base read
+          as density; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue / gray / red, no red-green pair as the sole signal; contrast
-          fine on both backgrounds
+        comment: Red/blue/gray, no red-green pair; adequate contrast on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, title about 47% of the width, balanced axis titles,
+        comment: 3200x1800, the panel fills the canvas, title about 70% of the width,
           nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Log2 fold change'' and ''-Log10(p-value)'' are descriptive; both
-          quantities are unitless'
+        comment: Descriptive axis titles; x names the comparison, y names raw p-values
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Up/down use the semantic exception correctly (Imprint red #AE3030,
-          blue #4467A3); the non-significant mass uses a custom #8A8A82 instead of
-          the theme-adaptive muted anchor (defect line); backgrounds correct'
+        passed: true
+        comment: 'Semantic up/down with Imprint red #AE3030 and blue #4467A3, theme-adaptive
+          muted gray for the rest; correct backgrounds'
     design_excellence:
-      score: 8
+      score: 6
       max: 20
       items:
       - id: DE-01
@@ -120,19 +118,20 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 0
         max: 6
         passed: false
-        comment: Grid and frame as the library prompt mandates; nothing beyond
+        comment: All four spines drawn via panel_border where nothing requires them
+          (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Status colors and top-feature names are what the Notes ask/allow;
-          no hierarchy chosen beyond them
+        comment: Status colors and a few names are what the Notes ask/allow; no hierarchy
+          chosen beyond them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,31 +139,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Volcano plot, basic variant: only the threshold lines, status colors
-          and a few top-feature names the Notes allow'
+        comment: 'Volcano plot, basic variant: points, threshold lines, status colors
+          and six names'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Horizontal line at 1.30, vertical lines at ±1, gray/red/blue status
-          colors, alpha transparency, top features labelled; C1-C5 all shown
+        passed: false
+        comment: 'Threshold lines, status colors, names, axis titles and alpha present;
+          C3 missed: one alpha for all, so a colored point does not stand out more
+          than a gray one, least on dark (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = log2 fold change, y = -log10 p; points at their values, only
-          the text labels are nudged
+        comment: x = log2 FC, y = -log10 p; points at their values, only the text
+          is nudged
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'volcano-basic · python · plotnine · anyplot.ai'; legend 'Significance'
-          with readable entries
+        comment: Prefixed mandated title; legend Decreased / Not significant / Increased
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -172,23 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both significant arms, the gray mass, and points between the fold-change
-          lines below the p threshold
+        comment: One loose cloud densest at the base, two arms, gray points passing
+          only one cutoff, a small colored share
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Differential gene expression is plausible and neutral, but the labelled
-          features are generic Gene_416 / Gene_478 identifiers (defect line)
+        passed: true
+        comment: Invented gut-microbe diet study with field-style species codes; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: horizontal line at -log10(0.05) = 1.30 computed in code
-          and read at about 1.3 on the axis; vertical lines at ±1.0; fold changes
-          -3.6 to 4.0, -log10 p 0 to 3.6 are sensible. No Check values in the spec'
+          and read at about 1.3; vertical lines at ±1; p-values computed two-sided
+          from z = FC/SE; top near 11. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -198,26 +196,27 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script; top_names is a short helper above its first use, called
+          twice
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(49)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used, scipy.stats for the p-values
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorised status via np.select, nlargest for the top features; no
-          fake UI
+        comment: Vectorised status with np.select, norm.sf for the p-values; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,8 +232,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Grammar-of-graphics layering with scale_color_manual(limits=...)
-          as the library prompt shows; nothing beyond
+        comment: Grammar-of-graphics layering, per-layer data for geom_text, scale_color_manual(limits=...)
+          as the prompt shows
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -243,10 +242,11 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
-  rendered_at: '2026-11-21T15:54:29Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-26T19:31:33Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scipy
   techniques:
   - annotations
   - layer-composition
