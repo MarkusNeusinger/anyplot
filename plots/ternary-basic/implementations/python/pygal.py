@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ternary-basic: Basic Ternary Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -36,9 +36,9 @@ ZINC = "Zinc (%)"  # role: component_c
 # Data: replace this block with your own table, for example df = pd.read_csv("alloys.csv")
 df = pd.DataFrame(
     {
-        COPPER: [88, 94, 78, 90, 85, 70, 60, 65, 55, 50, 33, 30, 24, 40, 20, 28],
-        TIN: [12, 6, 22, 5, 5, 0, 5, 25, 35, 10, 34, 35, 38, 40, 65, 22],
-        ZINC: [0, 0, 0, 5, 10, 30, 35, 10, 10, 40, 33, 35, 38, 20, 15, 50],
+        COPPER: [88, 94, 78, 90, 85, 70, 60, 65, 55, 50, 33, 30, 24, 40, 20, 28, 75, 45, 13, 12],
+        TIN: [12, 6, 22, 5, 5, 0, 5, 25, 35, 10, 34, 35, 38, 40, 65, 22, 12, 17, 52, 15],
+        ZINC: [0, 0, 0, 5, 10, 30, 35, 10, 10, 40, 33, 35, 38, 20, 15, 50, 13, 38, 35, 73],
     }
 )
 
@@ -79,7 +79,7 @@ for p in GRID_LEVELS:
     tick_segments.append([(x0, 0.0), tip])
     tick_labels.append((label, (tip[0], tip[1] - 0.02), "middle", 30))
 
-title = "Bronze Alloy Composition · ternary-basic · python · pygal · anyplot.ai"
+title = "Copper-Tin-Zinc Alloys · ternary-basic · python · pygal · anyplot.ai"
 title_font_size = 50
 
 # One chart.add() call per series (boundary, grid segments, the points, tick segments);
@@ -131,7 +131,16 @@ chart.add(
 )
 for segment in grid_segments:
     chart.add(None, segment, stroke=True, show_dots=False, stroke_style={"width": 1.5, "dasharray": "8,5"})
-chart.add("Alloys", points, stroke=False, dots_size=24)
+
+
+def shares_text(point):
+    """Tooltip text: the three shares of a point, recovered from its triangle position."""
+    copper = point[1] / H
+    tin = point[0] - 0.5 * copper
+    return f"{COPPER}: {round(copper * 100)} · {TIN}: {round(tin * 100)} · {ZINC}: {round((1 - copper - tin) * 100)}"
+
+
+chart.add("Alloys", points, stroke=False, dots_size=24, formatter=shares_text)
 for segment in tick_segments:
     chart.add(None, segment, stroke=True, show_dots=False, stroke_style={"width": 2.5})
 
