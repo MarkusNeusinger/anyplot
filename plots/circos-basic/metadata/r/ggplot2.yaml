@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: circos-basic
 created: '2026-09-04T22:16:42Z'
-updated: '2026-12-06T18:13:27Z'
+updated: '2026-12-26T03:55:15Z'
 generated_by: claude-sonnet
-workflow_run: 47683227380
+workflow_run: 51892390514
 issue: 3005
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,38 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 84
 review:
   strengths:
-  - 'Complete circos structure: labeled outer segment ring with 4° gaps, one diverging
-    net-balance track aligned with each segment''s span, and value-proportional ribbons
-    anchored on sub-arcs of both segments'
-  - 'Imprint palette in canonical order with North America in #009E73, identical across
-    themes; the track uses imprint_div with the page-colored midpoint in each theme'
-  - Segment labels run tangentially and flip upright on the left half, so no label
-    reads upside down
-  - 'The caption keys both encodings with units: ribbon width as ''Trade flow (USD
-    billions)'' and the track''s red/cream/blue meaning'
-  - Large flows are drawn first so thin flows stay on top and traceable through the
-    crossing zone
-  - Data block with column constants and a derived track column keeps the file adaptable;
-    all text sizes set explicitly
+  - 'Complete circos structure: eight labeled segment arcs with 4° gaps, an inner
+    track of enrolled-student bars aligned with each arc, and ribbons anchored side
+    by side on sub-arcs of both segments they join'
+  - Every connection is drawn in both directions as its own ribbon, each as wide at
+    its target as at its source on one scale; the arcs are exactly filled by the ribbon
+    ends, so arc length needs no caption
+  - The inner track shows a quantity the ribbons do not (students enrolled), as bars
+    from zero in the field's color on a pale field-tinted band, with its scale stated
+    in the caption (full bar = 5,000)
+  - Segment names stay level and are pushed outward by angle-dependent hjust/vjust,
+    so none is rotated or upside down and all sit clear of the ring
+  - 'Imprint palette in canonical order starting with #009E73 (Engineering), identical
+    in both themes; ribbons take the source field''s color with a theme-specific alpha
+    (0.42 light, 0.58 dark) and a thin page-colored edge, and large flows are drawn
+    first so thin ones stay traceable on top'
+  - Layered geom_polygon + geom_text with data, scale_fill_identity and coord_fixed(clip
+    = 'off') with theme_void; column-name constants keep the data block replaceable
   weaknesses:
-  - 'Suggestion: a small numeric key for the inner ring (the deficit and surplus extremes
-    in USD billions) would let readers read the balance, not only its sign.'
-  - 'Suggestion: say in the caption that each ribbon takes its origin region''s color,
-    so the direction of a flow can be read.'
+  - 'Suggestion: the caption could also say that arc length is the sum of the field''s
+    outgoing and incoming changes, so readers do not mistake it for enrollment.'
+  - 'Suggestion: the angle loop that places the arcs could be written as a cumulative
+    sum of the spans.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: title "Inter-regional Trade Flows · circos-basic · r · ggplot2 · anyplot.ai" in dark ink at the top, about 88% of the width, fully visible. Seven segment labels (North America, Latin America, Europe, Africa, South Asia, East Asia, Oceania) in dark ink, set tangentially and flipped upright on the left half. Two-line caption in soft grey at the bottom keys ribbon width (Trade flow, USD billions) and the inner ring (red = deficit, cream = balanced, blue = surplus). Nothing clipped.
-      Data: outer ring of seven colored arcs with gaps — North America #009E73 green (largest with Europe and East Asia), Latin America lavender, Europe blue, Africa ochre, South Asia red, East Asia cyan, Oceania rose. Inside it a thinner track ring colored by net balance: North America deep red (deficit), East Asia blue (surplus), Europe and South Asia pale red, Latin America and Africa pale blue-grey, Oceania near cream. Translucent ribbons (alpha 0.42) colored by origin, width proportional to flow, anchored on sub-arcs at both ends; the big East Asia → North America and East Asia → Europe cyan ribbons dominate.
+      Background: warm off-white, consistent with #FAF8F1, not pure white.
+      Chrome: title "Changes of Study Field · circos-basic · r · ggplot2 · anyplot.ai" in dark ink at the top, about 84% of the width, fully visible. Eight level segment labels (Engineering, Informatics, Mathematics, Physics, Biology, Psychology, Economics, Law) in dark ink just outside their arcs. Two-line caption in soft grey: "Ribbon width: students changing per year, in the color of the field they leave" / "Inner bars: students enrolled, full bar = 5,000". Nothing clipped or overlapping.
+      Data: outer ring of eight arcs with gaps, Engineering #009E73 first, then Informatics lavender, Mathematics blue, Physics ochre, Biology red, Psychology cyan, Economics plum, Law olive. Inside, a track of pale field-tinted bands with bars from zero in the field color (Engineering nearly full, Law thin). Inside that, 13 translucent ribbons in the source field's color, each with ends as wide as its value on both segments, thin page-colored edges; crossings in the center stay readable.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: title and segment labels in light ink, caption in light grey; all clearly readable, no dark-on-dark text.
-      Data: segment ring colors identical to the light render; the track ring uses the dark midpoint, so near-balanced Oceania and Africa sit close to the page color and Europe is a dark rose, North America red and East Asia blue. Ribbons at alpha 0.58 read clearly against the page, including the blue Europe and rose Oceania ribbons; crossings stay translucent.
+      Background: warm near-black, consistent with #1A1A17, not pure black.
+      Chrome: title and segment labels in light ink, caption in light grey; all readable, no dark-on-dark text.
+      Data: segment ring, bar and ribbon colors are the same Imprint hues as the light render; the pale track bands are mixed toward the dark page, so they read as dark tints with the bright bars on them. Ribbons at alpha 0.58 stand clear of the page, including the blue Mathematics and plum Economics ribbons.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,81 +59,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 12 pt, segment labels geom_text 3.2
-          mm ≈ 9 pt, caption 7 pt); everything readable in both themes; title fills
-          about 88% of the width, as expected for the long mandated title
+        comment: Sizes set explicitly (title 12 pt, labels geom_text 3.4 mm ≈ 9.7
+          pt, caption 7.5 pt); all readable in both themes; title about 84% of width,
+          expected for the long mandated title
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Title, seven tangential segment labels and the two-line caption are
-          clear of each other and of the rings
+        comment: Title, eight level labels and caption clear of each other and of
+          the rings
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Rings and ribbons clearly visible in both themes; the dark render
-          uses ribbon alpha 0.58, so the blue Europe and rose Oceania ribbons stand
-          clear of the #1A1A17 page'
+        comment: Ring, track bars and ribbons clearly visible in both themes; dark
+          alpha raised to 0.58
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus direct labels; the track ring is red↔blue, not
-          red↔green; translucent ribbons keep crossings readable
+        comment: Imprint hues plus direct labels on every arc; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Round drawing centred on the 2400×2400 square canvas, labels close
-          to the ring, balanced margins; nothing clipped
+        comment: Circle spans about 70% of the 2400×2400 canvas, centred, with balanced
+          margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; the caption names the ribbon quantity with its unit (Trade
-          flow, USD billions) and explains the inner ring
+        comment: No axes; caption names both quantities in reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Segments in canonical Imprint order starting with #009E73 (North
-          America), identical in both themes; the track ring uses imprint_div with
-          the fields stops (#AE3030 ↔ page color ↔ #4467A3) per theme; backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: 'Canonical Imprint order from #009E73, identical in both themes;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond the baseline: tangential segment labels flipped upright on
-          the left half, three concentric layers (ribbons, track, segment ring) separated
-          by page-colored outlines, a quiet two-line caption in INK_SOFT'
+        passed: false
+        comment: 'Beyond baseline: track bands tinted from each field''s color toward
+          the page, level labels anchored by angle-dependent hjust/vjust, quiet INK_SOFT
+          caption'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Consistent 4° gaps carried through both rings, page-colored polygon
-          borders, ribbons pulled inside the track with a clear gutter
+        comment: Consistent 4° gaps through both rings and clear gutters between ribbons,
+          track and ring
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Chose a net-balance diverging track so surplus and deficit regions
-          read at a glance, and draws large flows first so thin flows stay on top;
-          no stronger focal hierarchy
+        comment: Data displayed; large flows drawn first keeps small ones traceable
+          but no hierarchy beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -139,32 +137,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Circos layout: labeled outer segment ring, one inner data track,
-          ribbons; no highlights, reference lines or callouts'
+        comment: 'Circos: segment ring, one inner data track, ribbons; no highlights,
+          reference lines or callouts'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 gaps and labeled segments sized by total flow, C2 value-proportional
-          ribbons anchored on both segments, C3 one color per segment reused for its
-          ribbons, C4 one track ring aligned with segment spans and explained by the
-          caption, C5 no extra layers
+        comment: C1 gaps, level names, arcs filled by ribbon ends; C2 both directions
+          as separate ribbons, width caption; C3 one color per field, ribbons in source
+          color, translucent; C4 bars from zero with full-bar scale in caption; C5
+          no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sub-arc widths proportional to each flow at both ends; segment spans
-          proportional to total flow; nothing displaced
+        comment: Sub-arc widths equal each value at both ends on one scale; bars proportional
+          to enrolled/5,000 from zero; nothing displaced
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Inter-regional Trade Flows · circos-basic · r · ggplot2 ·
-          anyplot.ai' correct; segments directly labeled; caption keys ribbon width
-          and the track colors
+        comment: Title 'Changes of Study Field · circos-basic · r · ggplot2 · anyplot.ai'
+          correct; segments directly labeled; caption keys width and bars
     data_quality:
       score: 15
       max: 15
@@ -174,23 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 18 asymmetric flows across 7 segments of unequal size, track with
-          both deficit and surplus regions
+        comment: 8 segments, 13 asymmetric connections (5 bidirectional pairs), unequal
+          arcs, track with a quantity the ribbons do not show
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Inter-regional trade flows: real, comprehensible, neutral'
+        comment: 'Study-field changes at an invented university: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the net balances in the code: East Asia 1100−680 = +420
-          (surplus, blue track), North America 570−1070 = −500 (deficit, red track),
-          Europe −80, Latin America +130; they follow the real direction, and flows
-          of 60–480 USD billions are a plausible order of magnitude'
+        comment: 'Checked: flows 15–120 per year and enrollments 900–4,600 are plausible;
+          Engineering bar 4,600/5,000 nearly full, Law 900/5,000 thin, as read in
+          the render'
     code_quality:
       score: 10
       max: 10
@@ -200,9 +196,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; deg2rad, polar_xy, arc_path, bezier_path, ribbon_polygon
-          and net_to_color are pure geometry/color helpers above their first use;
-          no drawing or save inside a function
+        comment: Top to bottom; deg2rad, polar_xy, arc_path, bezier_path, mix_with_page,
+          ribbon_polygon, sector are short geometry/color helpers; plot and save at
+          top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,8 +216,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Hand color mapping is justified: segments and track share one identity
-          fill scale, so a second scale_fill_gradient2 is not available; no dead code'
+        comment: Appropriate complexity for a hand-built circos in ggplot2; no fake
+          UI, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,31 +233,34 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Layered geom_polygon/geom_text with data, scale_fill_identity, coord_fixed
-          and theme_void: correct, but the ring and ribbon geometry is computed by
-          hand rather than through ggplot2''s own coordinates'
+        passed: false
+        comment: 'Layered geom_polygon/geom_text with data, scale_fill_identity, coord_fixed,
+          theme_void: correct but geometry computed by hand'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Generic polygon drawing that any library could reproduce
+        comment: Generic polygon drawing any library could reproduce
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T18:10:23Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-26T03:51:26Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
-  - layer-composition
   - annotations
+  - layer-composition
+  - bezier-curves
+  - patches
   patterns:
+  - data-generation
   - groupby-aggregation
+  - iteration-over-groups
   dataprep:
   - cumulative-sum
+  - normalization
   styling:
   - minimal-chrome
   - alpha-blending
-  - custom-colormap
+  - edge-highlighting
