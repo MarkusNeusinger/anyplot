@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' spectrum-basic: Frequency Spectrum Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-06
+#' Quality: pending | Updated: 2026-12-26
 
 library(ggplot2)
 library(dplyr)
@@ -20,55 +20,64 @@ IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
 BRAND <- IMPRINT_PALETTE[1]
 
 # Columns: set these to your table's column names
-FREQUENCY <- "Frequency (Hz)"  # role: frequency
-AMPLITUDE <- "Amplitude (dB)"  # role: amplitude
+FREQUENCY <- "Frequency (Hz)"             # role: frequency
+AMPLITUDE <- "Sound level (dB re 20 µPa)"  # role: amplitude
 
 # Data: replace this block with your own table, for example df <- read.csv("spectrum.csv", check.names = FALSE)
-# Synthetic audio signal: a 440 Hz fundamental (concert A4) with decaying
-# harmonics and a higher resonance, buried in noise; the FFT recovers them.
+# An invented voice singing "ah": harmonics every 120 Hz whose heights follow
+# three vocal-tract resonances (humps near 730, 1,090 and 2,440 Hz) over a noise floor.
 set.seed(42)
-n  <- 4096   # FFT size (samples)
-fs <- 8000   # sampling rate, Hz
-t  <- (0:(n - 1)) / fs
-signal <- 1.00 * sin(2 * pi * 440 * t) +
-          0.55 * sin(2 * pi * 880 * t) +
-          0.30 * sin(2 * pi * 1320 * t) +
-          0.15 * sin(2 * pi * 2150 * t) +
-          rnorm(n, mean = 0, sd = 0.05)
-magnitude <- Mod(fft(signal)[1:(n / 2)]) * 2 / n
+freq    <- seq(0, 4000, by = 2)   # 2,001 bins of 2 Hz
+f0      <- 120                    # fundamental, Hz
+harmonics <- seq(f0, max(freq), by = f0)
+hump    <- function(f, centre, width) exp(-0.5 * ((f - centre) / width)^2)
+level   <- 24 + 41 * hump(harmonics, 730, 130) + 39 * hump(harmonics, 1090, 150) +
+           28 * hump(harmonics, 2440, 220) + 20 * hump(harmonics, f0, 80)
+power   <- 10^(18.5 / 10) * rexp(length(freq))
+for (i in seq_along(harmonics)) {
+  power <- power + 10^(level[i] / 10) * hump(freq, harmonics[i], 2.5)
+}
 df <- tibble::tibble(
-  !!FREQUENCY := (0:(n / 2 - 1)) * fs / n,
-  !!AMPLITUDE := 20 * log10(magnitude + 1e-6)
-) |> filter(.data[[FREQUENCY]] > 0)
+  !!FREQUENCY := freq,
+  !!AMPLITUDE := 10 * log10(power)
+)
 
 # Plot: reads only df and the constants above
-amp  <- df[[AMPLITUDE]]
-is_local_max <- c(FALSE, amp[-c(1, length(amp))] > amp[-c(length(amp) - 1, length(amp))] &
-                         amp[-c(1, length(amp))] > amp[-c(1, 2)], FALSE)
-peaks <- df[is_local_max, ] |>
-  slice_max(.data[[AMPLITUDE]], n = 4) |>
-  arrange(.data[[FREQUENCY]]) |>
-  # Labels give the frequency to the nearest 10 Hz (FFT bins are ~2 Hz wide);
-  # the two middle labels lean outward so neighbouring labels stay apart.
-  mutate(label = paste0(round(.data[[FREQUENCY]], -1), " Hz"),
-         lean  = ifelse(row_number() == 2, 1.1, ifelse(row_number() == 3, -0.1, 0.5)))
+f_bin <- df[[FREQUENCY]]
+amp   <- df[[AMPLITUDE]]
+n     <- length(amp)
+is_local_max <- c(FALSE, amp[2:(n - 1)] > amp[1:(n - 2)] & amp[2:(n - 1)] > amp[3:n], FALSE)
+cand  <- df[which(is_local_max & !is.na(f_bin) & amp > median(amp, na.rm = TRUE) + 15), ] |> arrange(desc(.data[[AMPLITUDE]]))
+# One label per peak: the strongest of each hump (three at most) and the lowest harmonic,
+# keeping labels at least 6 % of the frequency range apart.
+gap   <- 0.06 * diff(range(f_bin, na.rm = TRUE))
+picked <- numeric(0)
+for (f in cand[[FREQUENCY]]) {
+  if (length(picked) < 3 && all(abs(f - picked) >= gap)) picked <- c(picked, f)
+}
+lowest <- min(cand[[FREQUENCY]])
+if (all(abs(lowest - picked) >= gap)) picked <- c(picked, lowest)
+peaks <- cand |>
+  filter(.data[[FREQUENCY]] %in% picked) |>
+  mutate(label = paste0(label_comma()(.data[[FREQUENCY]]), " Hz"))
 
 p <- ggplot(df, aes(x = .data[[FREQUENCY]], y = .data[[AMPLITUDE]])) +
   geom_line(color = BRAND, linewidth = 0.4) +
   geom_point(data = peaks, color = BRAND, size = 2.5) +
   geom_text(
-    data = peaks, aes(label = label, hjust = lean),
+    data = peaks, aes(label = label),
     color = INK, size = 3.4, vjust = -0.9
   ) +
-  scale_x_log10(
-    breaks = breaks_log(n = 8),
-    labels = label_comma()
+  scale_x_continuous(
+    breaks = breaks_width(500),
+    labels = label_comma(),
+    expand = expansion(mult = c(0.02, 0.02))
   ) +
   scale_y_continuous(expand = expansion(mult = c(0.05, 0.12))) +
   labs(
     x     = FREQUENCY,
     y     = AMPLITUDE,
-    title = "spectrum-basic · r · ggplot2 · anyplot.ai"
+    title = "Sung Vowel Ah · spectrum-basic · r · ggplot2 · anyplot.ai"
   ) +
   theme_minimal(base_size = 8) +
   theme(
