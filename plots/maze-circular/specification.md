@@ -14,7 +14,7 @@ A circular maze puzzle visualization featuring concentric rings connected by rad
 ## Data
 
 - `rings` (int) - Number of concentric rings (recommended: 5-10)
-- `difficulty` (string) - Difficulty level affecting the number of sectors per ring and how winding the corridors are, never the number of routes: "easy", "medium", or "hard"
+- `difficulty` (string) - Difficulty level affecting the number of sectors per ring, how winding the corridors are, or both, never the number of routes: "easy", "medium", or "hard"
 - `seed` (int, optional) - Random seed for reproducible maze generation
 - Size: More rings and higher difficulty increase complexity
 - Example: 7 rings with medium difficulty, entry at outer edge, goal at center
@@ -26,7 +26,7 @@ A circular maze puzzle visualization featuring concentric rings connected by rad
 - Radial passages connect adjacent rings at strategic points
 - Entry point clearly marked on the outer perimeter
 - Goal/finish clearly marked at the center
-- The walls as drawn, not only the generator, must leave exactly one route from the entry to the goal: every opening joins two cells, also where a ring has more sectors than its inner neighbor, and no closed wall seals off the goal
+- The walls as drawn, not only the generator, must leave exactly one route from the entry to the goal: apart from the entry, every opening joins exactly two spaces, also where a ring has more sectors than its inner neighbor, and no closed wall seals off the goal
 - Walls in strong contrast with the corridors in both themes; black on white in the light theme for print-friendly output
 - Interior wall thickness should be consistent and suitable for pen/pencil solving; the outer boundary may be drawn heavier
 

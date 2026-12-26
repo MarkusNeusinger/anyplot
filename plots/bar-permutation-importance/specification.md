@@ -2,12 +2,12 @@
 
 ## Description
 
-A horizontal bar chart displaying permutation feature importance from machine learning models, showing the decrease in model score when each feature is randomly shuffled. Unlike model-specific feature importances, permutation importance is model-agnostic and measures how much the model's performance degrades when a feature's relationship with the target is broken. Error bars indicate variability across multiple shuffles, providing a confidence measure for each importance score.
+A horizontal bar chart displaying permutation feature importance from machine learning models, showing the decrease in model score when each feature is randomly shuffled. Unlike model-specific feature importances, permutation importance is model-agnostic and measures how much the model's performance degrades when a feature's relationship with the target is broken. Error bars show the variability across multiple shuffles, that is, how much each importance score depends on the random shuffling.
 
 ## Applications
 
 - Comparing feature importance across different model types (e.g., comparing a random forest vs neural network on the same dataset)
-- Finding features the model hardly uses (a mean near zero, or an error bar that crosses zero), knowing that two strongly correlated features can both look unimportant because one stands in for the other
+- Finding features that the model score hardly depends on (a mean near zero, or an error bar that crosses zero); two strongly correlated features can both look unimportant, because each can stand in for the other
 - Model validation by verifying that domain-expected important features rank highly in permutation importance
 
 ## Data

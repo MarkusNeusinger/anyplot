@@ -25,7 +25,7 @@ A silhouette plot visualizes the quality of clustering results by showing the si
 - Group samples by cluster with distinct colors per cluster
 - Include vertical line at average silhouette score for reference
 - Annotate each cluster section with its average silhouette score
-- Compute the scores from the points and their labels, never from a random generator: with a the mean distance to the own cluster's other samples and b the smallest mean distance to another cluster, s = (b − a) / max(a, b); in Python, sklearn.metrics.silhouette_samples does this
+- Use silhouette scores the data already hold; otherwise compute them from the points and their labels, never at random: s = (b − a) / max(a, b), with a the mean distance to the rest of the own cluster and b the smallest mean distance to another cluster (Python: sklearn.metrics.silhouette_samples)
 - Clusters with consistently high scores (close to 1) indicate well-separated groups
 
 ## What a good version looks like
