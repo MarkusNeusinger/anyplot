@@ -2,47 +2,45 @@ library: echarts
 language: javascript
 specification_id: dumbbell-basic
 created: '2026-06-30T23:10:21Z'
-updated: '2026-12-13T17:55:51Z'
+updated: '2026-12-26T09:19:12Z'
 generated_by: claude-sonnet
-workflow_run: 49142829058
+workflow_run: 51926444982
 issue: 945
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dumbbell-basic/javascript/echarts/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - Custom series with renderItem draws each connector exactly between the two dots
     via api.coord, bound to the data with encode - the idiomatic ECharts route for
     custom geometry
-  - Change labels are placed per row by direction (right of gains, left of declines)
-    so they never cross a connector or a dot
-  - Thin 2px connector at 0.55 opacity keeps the dots dominant while staying visible
-    in both themes
-  - Sorted ascending by change, so the largest gains read from the top and the two
-    declines sit together at the bottom
-  - Axis limits, order and labels all derive from the records, so the file adapts
-    to other data unchanged
+  - Difference labels sit on the free side of each night dot by direction and carry
+    a page-colored chip, so no connector, dot or grid line crosses them
+  - Scatter dots and legend circles at opacity 1 show the exact Imprint colors in
+    both themes
+  - Sorted by the night level, so the loudest nights read from the top and the one
+    louder night (Tavern Lane, +4 dB) stands out
+  - Axis limits, ticks, order and labels derive from the records; the tooltip gives
+    street and both levels in dB(A), and selectedMode false keeps a legend click from
+    hiding dots but not connectors
   weaknesses:
-  - 'Suggestion: the scatter series keep ECharts'' default 0.8 item opacity, so the
-    connector shows faintly through each dot; itemStyle opacity 1 would make the dots
-    fully solid and the palette colors exact.'
-  - 'Suggestion: ''Efficiency Score (0–100)'' would state the index scale on the axis
-    title.'
+  - 'Suggestion: an axis starting at 30 instead of 25 would give the rows a little
+    more width; only the -12 dB label sits in the 25-30 column.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Digital Transformation · dumbbell-basic · javascript · echarts · anyplot.ai' centered in dark ink at ~40% of the width; legend Before (green circle) / After (lavender circle) centered below; ten department labels (Sales top to Legal bottom) and ticks 50-100 in dark inkSoft; axis title 'Efficiency Score'; subtle vertical grid lines every 10; y axis line kept, x axis line hidden.
-      Data: start dots #009E73, end dots #C475FD (both slightly softened by ECharts' default 0.8 item opacity), joined by thin grey connectors; signed change labels (+26 ... +15) right of the end dots, '−3' left of the end dot for Finance and Legal. Sorted by change, largest at top.
+      Chrome: title 'Street Noise by Day and Night · dumbbell-basic · javascript · echarts · anyplot.ai' centered in dark ink at about 40% of the width; legend Day (green circle) / Night (lavender circle) centered below; eleven street names (Station Avenue top to Orchard Close bottom) and ticks 25-80 every 5 in inkSoft; axis title 'Mean noise level, dB(A)'; subtle vertical grid; y axis line kept, x axis line hidden.
+      Data: day dots #009E73 and night dots #C475FD fully opaque, joined by thin grey connectors; signed difference labels ('-4 dB' ... '-12 dB') left of the night dots, '+4 dB' right of the Tavern Lane night dot, each on a page-colored chip. Sorted by night level, loudest night on top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend, category and tick labels and axis title in light ink/inkSoft, all clearly readable; no dark-on-dark text; grid subtle but visible.
-      Data: green and lavender dots identical to the light render; connectors in the dark inkSoft at 0.55 opacity remain visible; change labels light grey and readable.
+      Chrome: title, legend, street and tick labels and axis title in light ink/inkSoft, all clearly readable; no dark-on-dark text; grid subtle but visible.
+      Data: green and lavender dots identical to the light render; connectors in the dark inkSoft at 0.55 opacity stay visible; difference labels light grey on dark chips, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,23 +52,24 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 22px scaled to the long title, ticks
-          and change labels 14px, axis title and legend 15px); all text clearly readable
-          in both themes.
+        comment: All sizes set explicitly (title 22px scaled to the 83-char title,
+          ticks and difference labels 14px, legend and axis title 15px); every text
+          readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: change labels sit on the outer side of the end dot
-          (left for the two declines), clear of the connector and the start dot.'
+        comment: 'No collisions: each difference label sits on the free side of the
+          night dot (left for the ten quieter nights, right for Tavern Lane), on a
+          page-colored chip so no grid line runs through it.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 10 rows, dots 20px CSS clearly visible; connectors 2px at 0.55 opacity
-          are thin but visible in both themes; legend glyphs match the dots.
+        comment: 11 rows, 20px CSS dots fully opaque; connectors 2px at 0.55 opacity
+          thin but visible in both themes; legend circles match the dots.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,49 +82,50 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas; balanced margins hold the title,
-          legend, category labels and axis title.
+        comment: Drawing fills the landscape canvas; balanced margins hold title,
+          legend, street names and axis title; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Efficiency Score'' on a 0-100 index axis; categories self-describing.'
+        comment: '''Mean noise level, dB(A)'' names the measure with its unit; street
+          names self-describing.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Before = #009E73, After = #C475FD (Imprint 1-2), identical in both
-          themes; connector in the theme''s inkSoft; transparent background shows
-          #FAF8F1 / #1A1A17; chrome theme-correct.'
+        comment: 'Day = #009E73, Night = #C475FD (Imprint 1-2), exact at opacity 1
+          and identical in both themes; connector in inkSoft; background #FAF8F1 /
+          #1A1A17.'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Clean, consistent token hierarchy (ink title, inkSoft chrome); the
-          style-guide baseline, nothing decided clearly beyond it.
+        passed: false
+        comment: Clean token hierarchy (ink title, inkSoft chrome), title size scaled
+          to its length; the style-guide baseline, nothing clearly beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Change labels placed per row by direction (right of gains, left of
-          declines) so they never cross a connector; only value-axis split lines,
+        passed: false
+        comment: Difference labels placed per row by direction and backed with a page-colored
+          chip so the vertical grid stops at the text; only value-axis split lines,
           no ticks or x axis line.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Example data includes two declines that run against eight gains,
-          and signed change labels make the gap readable at a glance beyond the sort
-          the Notes ask for.
+        passed: false
+        comment: Sorting by the night level puts the loudest nights on top, and the
+          signed dB labels make the one reversed street (Tavern Lane, +4 dB) stand
+          out against ten quieter nights.
     spec_compliance:
       score: 15
       max: 15
@@ -135,7 +135,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal dumbbell; no extra encodings - only plain difference
+        comment: Correct horizontal dumbbell; no extra encodings, only plain difference
           labels, which the spec permits.
       - id: SC-02
         name: Required Features
@@ -143,22 +143,23 @@ review:
         max: 4
         passed: true
         comment: 'C1-C5 met: two dots per row joined by a straight connector spanning
-          the gap, distinct start/end colors with legend, thin subtle connector, sorted
-          by difference, horizontal layout, no extra layers.'
+          the gap, distinct day/night colors with legend, thin subtle connector, sorted
+          by one of the two values, horizontal, no extra layers.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Values on x, categories on y; axis 50-100 derived from data (55-91)
-          with round ticks every 10.
+        comment: Values on x, streets on y; axis 25-80 derived from the data (33-75)
+          with round ticks every 5; dots at their values (Ring Road 75/65, Orchard
+          Close 45/33).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Digital Transformation · dumbbell-basic · javascript · echarts
-          · anyplot.ai' correct; legend Before/After matches the dots.
+        comment: Title 'Street Noise by Day and Night · dumbbell-basic · javascript
+          · echarts · anyplot.ai' correct; legend Day/Night matches the dots.
     data_quality:
       score: 15
       max: 15
@@ -168,23 +169,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Gaps from 3 to 26, eight gains and two declines; all aspects of the
-          dumbbell shown.
+        comment: Gaps from 4 to 12 dB, ten quieter nights and one louder (Tavern Lane);
+          all aspects of the dumbbell shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Department efficiency before/after a digital transformation: concrete,
-          neutral business scenario with real department names.'
+        comment: 'Mean street noise by day and night in invented streets: concrete,
+          neutral and measured in dB(A).'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: labels equal After-Before (Sales 84-58=+26, Legal 71-74=-3,
-          Operations 85-70=+15) and dots read off the axis at their values (Marketing
-          55/79, IT 67/91).'
+        comment: 'No Check values in the spec. Checked: labels equal Night-Day (Ring
+          Road 65-75=-10, Tavern Lane 61-57=+4, Orchard Close 33-45=-12); levels 33-75
+          dB(A) plausible for residential to arterial streets.'
     code_quality:
       score: 10
       max: 10
@@ -194,8 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> Data -> Plot top to bottom; renderItem and formatter are
-          library callbacks.
+        comment: Columns -> Data -> Plot top to bottom; renderItem and formatters
+          are library callbacks.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -229,33 +230,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Custom series with renderItem + api.coord for the connector bound
-          via encode, category scatter series, per-datum label position override -
-          ECharts' own patterns.
+        passed: false
+        comment: Custom series renderItem + api.coord for the connector bound via
+          encode, category scatter series, per-datum label position override.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Custom series renderItem is ECharts-distinctive pixel-level geometry
-          tied to the axis coordinate system.
+        passed: false
+        comment: Custom series renderItem draws pixel geometry in the axis coordinate
+          system; label backgroundColor chip and item tooltip formatter with both
+          levels.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T17:52:08Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-26T09:15:12Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
   - custom-legend
-  - layer-composition
   - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
-  - minimal-chrome
   - grid-styling
-  - alpha-blending
