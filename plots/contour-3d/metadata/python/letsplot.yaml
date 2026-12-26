@@ -2,55 +2,59 @@ library: letsplot
 language: python
 specification_id: contour-3d
 created: '2026-05-16T12:53:05Z'
-updated: '2026-11-22T01:22:47Z'
+updated: '2026-12-26T16:57:10Z'
 generated_by: claude-sonnet
-workflow_run: 44970488302
+workflow_run: 51977347001
 issue: 3230
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-3d/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-3d/python/letsplot/plot-dark.html
-quality_score: 78
+quality_score: 83
 review:
   strengths:
-  - imprint_div built with scale_fill_gradient2(midpoint=0) and a theme-adaptive midpoint
-    fits the signed heights, with identical poles in both themes
-  - Native geom_contour(bins=12) gives regular-interval isolines in ink that stays
-    readable over the fill in both themes
-  - Correct 3200x1800 canvas via ggsize(800, 450) + scale=4, panel flush to the data
-    with expand=[0,0]
-  - 'Clean structure: column constants, a single Data block, explicit imports'
+  - Opaque surface drawn far to near with geom_polygon so nearer relief hides the
+    level curves behind it, as the Notes require
+  - Axis names and tick values sit beside their own edges with x, y and z right-handed,
+    so positions read correctly
+  - layer_tooltips shows x, y and height with two decimals in the HTML view
+  - imprint_div centred on 0 km separates the summits from the basin in both themes,
+    with the colorbar covering the level range
   weaknesses:
-  - 'SC-01, SC-02 (both): the plot is a flat 2D heatmap with isolines seen from straight
-    above, so the field does not read as relief (C1) and the Notes'' rotation is missing
-    → draw the level curves lifted to their z heights in a 3D oblique view with all
-    three axes, lets-plot has no native 3D geom, so project the contour paths (stat
-    from geom_contour or computed levels) and the three axis lines through an oblique
-    view transform into screen x/y and draw them with geom_path. Likely cause: geom_tile
-    + geom_contour on the x-y plane.'
-  - 'DQ-02 (both): the axes are labelled ''X coordinate'', ''Y coordinate'' and ''Height
-    (z)'', which reads as a generic test function → a concrete scenario such as terrain
-    (''Easting (km)'', ''Northing (km)'', ''Elevation (m)''). Likely cause: the column
-    constants.'
-  - 'Suggestion: project the contours onto a base plane under the lifted level curves,
-    as the Notes suggest.'
+  - 'VQ-03 (both): the surface shows a diamond seam pattern between neighbouring cells,
+    strongest on the blue summits, and the level curves carry small light specks where
+    their sliver pieces meet → seamless cells and continuous curves. Likely cause:
+    polygon edges drawn at size 0 leave antialiasing gaps between cells and between
+    the SLIVER pieces of each curve.'
+  - 'VQ-05 (both): the title sits about 300 px below the top edge with an empty band
+    above it, and about 250 px stay empty under the colorbar → title near the top
+    and the drawing using that height. Likely cause: the gggrid wrapper at ggsize(600,
+    600) around a coord_fixed panel cropped to x_view/y_view, so the square cell''s
+    slack lands above and below.'
+  - 'CQ-04 (code): ramp_color (lines 99–106) and the 256-color div_colors (line 199)
+    write out the linear sRGB blend that scale_fill_gradientn(colors=[''#AE3030'',
+    PAGE_BG, ''#4467A3'']) computes itself, and the per-cell ramp_hex (line 132) only
+    feeds an edge drawn at size 0 → pass the three stops and drop the helper. Likely
+    cause: a hand-rolled ramp kept after the fill moved to the scale.'
+  - 'Suggestion: project the level curves onto the base plane under the surface, as
+    the Notes suggest.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct
-      Chrome: title 'contour-3d · python · letsplot · anyplot.ai' in dark ink; axis titles 'X coordinate'/'Y coordinate' and ticks -3..3 in soft ink; colorbar 'Height (z)' with ticks -0.5..1 on an elevated panel; panel framed, no grid; all readable
-      Data: 45x45 tile field in imprint_div — blue #4467A3 for the 1.5 peak at (1,1) and the 1.0 bump at (-1,-1), red #AE3030 for the -0.8 pit at (-1,1), near-page midpoint at 0; 12-bin contour lines in dark ink at alpha 0.7. A flat 2D top-down view, no 3D relief
+      Chrome: title 'contour-3d · python · letsplot · anyplot.ai' in dark ink; Easting (km) and Northing (km) rotated along the front left and front right base edges with ticks -2, 0, 2; Elevation (km) vertical at the left corner with ticks -0.5..1; colorbar Elevation (km) at the bottom on an elevated panel; all readable. Empty band above the title and below the colorbar
+      Data: opaque surface in imprint_div seen from azimuth -45° and 42° elevation: blue summits (larger right, smaller left), red basin at the back centre, near-page tones around 0; 12 dark ink level curves at their heights, hidden behind nearer relief; faint diamond seam pattern on the surface cells
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct
-      Chrome: title, axis titles, ticks and colorbar text in light ink, readable; no dark-on-dark text
-      Data: same red/blue poles as light, midpoint flips to the dark page color as imprint_div specifies; contour lines in light ink, clearly visible
+      Chrome: title, axis names, tick numbers and colorbar text in light ink, all readable; no dark-on-dark
+      Data: same red and blue poles as light, the ramp's midpoint follows the dark page so flat areas read near-black; level curves in light ink, clearly distinct from the surface
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -58,105 +62,111 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks and colorbar text 10 at 800x450;
-          all readable in both themes
+        comment: Title 16, axis names and tick labels set explicitly; all readable
+          in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; colorbar sits clear of the panel
+        comment: Tick labels and axis names sit clear of the edges and the surface;
+          colorbar clear of the drawing
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Contour lines (INK at alpha 0.7) stand out from the fill in both
-          themes; colorbar gradient visible
+        comment: Level curves stand out in both themes, but the surface shows a diamond
+          seam pattern between its cells and the curves carry small specks at their
+          piece joins (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging ramp is CVD-safe; contours add a non-color cue
+        comment: Red/blue diverging ramp is CVD-safe; ink level curves add a non-color
+          cue
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 3200x1800 canvas; panel fills the canvas with balanced margins, title
-          ~45% of width
+        comment: 2400x2400 square canvas, drawing fills the width, but an empty band
+          above the title and below the colorbar (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X coordinate / Y coordinate / Height (z): descriptive for a unitless
-          function'
+        comment: 'Easting (km), Northing (km), Elevation (km): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div (#AE3030 / theme page midpoint / #4467A3) centred at
-          0 for signed heights; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_div #AE3030 / page color / #4467A3 for the field; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: tokens, explicit sizes; nothing beyond'
+        passed: true
+        comment: Axis names rotated to run along their own base edges, ticks pointing
+          outward, a hierarchy of INK names over INK_SOFT numbers
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Panel flush to the data with expand=[0,0] and the grid dropped for
-          the filled field, so the frame encloses exactly the surface
+        passed: true
+        comment: No panel chrome at all; the fixed plane is cropped to the drawing
+          plus a margin, so the relief and its edges carry the frame
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Field displayed; no hierarchy chosen beyond the data
+        passed: true
+        comment: The diverging ramp centred on 0 km separates the two summits from
+          the basin between them, which the oblique view puts in the middle
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: 'A flat 2D heatmap with isolines, a related but different form: no
-          3D surface, no lifted level curves, no oblique view (defect line)'
+        passed: true
+        comment: Opaque 3D surface with lifted level curves in an oblique parallel
+          view
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: C1 (relief in three dimensions, oblique view, three axes) and the
-          Notes' rotation are missed; regular-interval contours (C2) and the colorbar
-          (C4) are present (defect line)
+        comment: C1 relief with three axes, C2 12 regular-interval curves at one height
+          each, C4 colorbar naming Elevation (km) and covering the levels, C5 both
+          peaks and the basin in sight; base-plane contours are optional; 3D rotation
+          does not exist in lets-plot (N/A)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x, y, z mapped correctly; full grid shown edge to edge
+        comment: Marks at their data values; x, y, z right-handed with x along the
+          front left, y along the front right edge
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'contour-3d · python · letsplot · anyplot.ai' correct; colorbar
-          titled 'Height (z)'
+        comment: Title contour-3d · python · letsplot · anyplot.ai; colorbar titled
+          Elevation (km)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -164,24 +174,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Two peaks, a pit, a saddle and a gentle tilt: varied relief for
-          level curves'
+        comment: Two summits, a basin, a saddle and a gentle tilt give varied level
+          curves
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Abstract coordinates and 'Height (z)' read as a generic test function
-          (defect line)
+        comment: Terrain with easting, northing and elevation in km; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: peak 1.5 at (1,1), pit about -0.8 at (-1,1), colorbar range
-          -0.8..1.5 matches the formula'
+        comment: 'Checked: higher summit ~1.4 at (1,1) on the right, lower ~1.0 at
+          (-1,-1) on the left, basin ~-0.7 at (-1,1) at the back, as the formula gives'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -189,7 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, constants, Data block, Plot, Save; no functions
+        comment: Top to bottom; project, ramp_color and nice_ticks are short helpers
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,52 +211,58 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used, explicit names
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Concise; meshgrid + ravel, native contour stat
+        comment: ramp_color and the 256-step div_colors rebuild the blend scale_fill_gradientn
+          does itself, and the per-cell ramp_hex feeds an edge drawn at size 0 (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png (scale=4) and .html with path='.'
+        comment: plot-{THEME}.png and .html via ggsave
     library_mastery:
       score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Native geom_contour(bins=) stat and scale_fill_gradient2(midpoint=0)
-          instead of hand-computed levels
+        comment: Projected polygons through geom_polygon with identity scales; lets-plot
+          has no 3D geom, so the default
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Standard grammar-of-graphics layers; nothing distinctive to lets-plot
+        comment: layer_tooltips with a titled hover showing x, y and height, and axis_tooltip
+          blanked for the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-c82e6bcb31
-  rendered_at: '2026-11-22T01:18:40Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-26T16:53:15Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - contour-lines
-  - heatmap
+  - 3d-projection
+  - hover-tooltips
+  - manual-ticks
+  - html-export
   patterns:
   - data-generation
-  - column-constants
+  - matrix-construction
+  - iteration-over-groups
   dataprep:
-  - meshgrid
+  - long-to-wide
+  - interpolation
   styling:
-  - diverging-colormap
-  - alpha-blending
-  - theme-adaptive
+  - custom-colormap
+  - minimal-chrome
