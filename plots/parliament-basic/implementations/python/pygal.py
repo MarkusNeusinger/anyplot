@@ -1,7 +1,7 @@
 """ anyplot.ai
 parliament-basic: Parliament Seat Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-09
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-26
 """
 
 import os
@@ -94,6 +94,7 @@ custom_style = Style(
     major_label_font_size=46,
     legend_font_size=46,
     value_font_size=36,
+    tooltip_font_size=31,  # the hover value renders at 1.5x this, about the legend's 46
     opacity=1,
     opacity_hover=1,
 )
@@ -118,6 +119,11 @@ chart = pygal.XY(
     xrange=(-x_half, x_half),
     range=y_range,
     spacing=24,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.tooltip .legend { display: none; }",  # the hover line already names the party
+    ],
     margin=40,
     margin_bottom=40 + legend_room,
 )
@@ -125,7 +131,10 @@ chart = pygal.XY(
 for i, party in enumerate(parties[PARTY]):
     party_slots = slots[starts[i] : starts[i + 1]]
     points = [(radius * np.cos(angle), radius * np.sin(angle)) for angle, radius in party_slots]
-    chart.add(f"{party} ({seat_counts[i]})", points, dots_size=dot_radius)
+    hover_text = f"{party}: {seat_counts[i]} seats"  # one line on hover, no coordinates
+    chart.add(
+        f"{party} ({seat_counts[i]})", points, dots_size=dot_radius, formatter=lambda _point, text=hover_text: text
+    )
 
 # Save
 chart.render_to_file(f"plot-{THEME}.html")
