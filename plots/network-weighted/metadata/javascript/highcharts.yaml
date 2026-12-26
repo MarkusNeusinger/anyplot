@@ -2,45 +2,49 @@ library: highcharts
 language: javascript
 specification_id: network-weighted
 created: '2026-09-02T04:31:02Z'
-updated: '2026-12-15T01:00:07Z'
+updated: '2026-12-26T00:19:07Z'
 generated_by: claude-sonnet
-workflow_run: 49433424870
+workflow_run: 51868742656
 issue: 3290
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - Edge width (1.25-9 px) and opacity both scale continuously with trade volume,
-    so the USA-Mexico and USA-Canada lanes read as the heaviest at a glance while
-    the thinnest tie stays visible in both themes
-  - 'Fruchterman-Reingold layout with weight-scaled attraction: heavily trading partners
-    (USA-Mexico-Canada, China-South Korea) sit close together'
-  - Region encoded redundantly by Imprint color and marker shape, named in a Region
-    legend; node radius encodes weighted trade degree as the subtitle states
-  - Realistic, neutral bilateral-trade data with plausible magnitudes
-  - Highcharts series-level `custom` options feed one tooltip formatter that gives
-    edges and nodes distinct hover read-outs in the HTML
-  - Page-colored textOutline halo keeps each node label legible where edges pass beneath
-    it, in both themes
+  - Edge width (1.5-10 px) and opacity scale continuously with commuters, and the
+    weight samples for 20, 330 and 640 commuters use the same width and color functions,
+    so they match the edges exactly in both themes
+  - Fruchterman-Reingold layout with weight-scaled attraction plus a seeded search
+    that keeps every edge clear of foreign nodes and every label on a side free of
+    edges
+  - Node radius encodes weighted degree and color the part of valley, both named (subtitle
+    and legend); repeated or reversed pairs are summed into one edge
+  - Neutral, invented commuter data between invented villages with a few clearly heavier
+    links
+  - Highcharts legendItemClick event hides a part's edges with its nodes, and series
+    custom options feed one tooltip formatter for edges and nodes in the HTML
   weaknesses:
-  - 'Suggestion: a small key of two or three sample line widths labeled with their
-    trade volumes would let readers read weights off the edges.'
+  - 'SC-04 (dark): the subtitle says ''Line thickness and darkness = commuters'',
+    but in the dark render heavier edges are lighter, so the caption names the wrong
+    direction → a theme-neutral word such as ''opacity'' or ''strength''. Likely cause:
+    the subtitle text hard-codes ''darkness''.'
+  - 'Suggestion: a small size key with two weighted-degree values would let readers
+    read node totals without hovering.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "network-weighted · javascript · highcharts · anyplot.ai" with a gray subtitle naming trade volume (USD billions) as edge thickness/opacity and node size as weighted trade degree; Region legend at the bottom (North America, South America, Europe, Asia, Oceania). No axes or grid. All text readable.
-      Data: 15 country nodes from a force-directed layout, sized by weighted degree (USA and China largest). North America #009E73 circles, South America lavender square, Europe blue diamonds, Asia ochre triangles, Oceania red down-triangle. 29 gray edges whose width and opacity grow with trade volume; USA-Mexico and USA-Canada darkest/thickest. Node labels carry a page-colored halo, so edges break cleanly under 'USA', 'China', 'Germany' and 'South Korea'.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'network-weighted · javascript · highcharts · anyplot.ai', gray subtitle explaining line thickness/darkness = commuters per workday and node size = sum of commuters; three weight samples (20, 330, 640 commuters) above a 'Part of valley' legend. No axes or grid. All text readable.
+      Data: 14 village circles from a force-directed layout, sized by weighted degree (Elderwick, Gullbrook largest). Upper valley #009E73, Middle valley lavender, Lower valley blue, Side valley ochre. 25 gray edges whose width and opacity grow with weight; Elderwick-Fernhollow, Gullbrook-Ironfold, Elderwick-Gullbrook darkest. No edge passes behind a foreign node; labels stand beside nodes, clear of edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, legend and node labels in light ink, all readable; no dark-on-dark text.
-      Data: node colors and shapes identical to the light render; edges in the light grid token so heavy lanes read as bright strokes; brand green clearly visible; labels haloed in the dark page color.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, sample labels, legend and node labels in light ink, all readable; no dark-on-dark text.
+      Data: node colors identical to the light render; edges in the light grid token so heavy links read as bright, wide strokes; samples match the edges; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,50 +56,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 22px, subtitle 14px, legend 14px, node
-          labels 13px); every label readable in both themes
+        comment: All sizes explicit (title 22px, subtitle/legend/sample labels 14px,
+          node labels 16px with page-colored halo); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Page-colored text halo keeps every node label clear of the edges
-          passing under it
+        comment: No text collides with text, nodes or edges; label sides chosen clear
+          of edges
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Edge widths 1.25-9 px with opacity 0.2-0.75: the thinnest (USA-Singapore)
-          stays visible in both themes; node radii 14-34 px; legend glyphs visible'
+        comment: Edges 1.5-10 px, thinnest (Dunmoor-Fernhollow) still visible in both
+          themes; node radii 12-32 px; legend dots and weight samples visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Region encoded by Imprint color and marker shape, so it never depends
-          on hue alone
+        comment: Four Imprint group colors well separated; weight encoded by width,
+          not hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used; nothing cut off; legend centered at the
-          bottom
+        comment: Square canvas well used, network spread over the frame, legend and
+          samples centered below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (hidden, as the spec requires); subtitle names the weight
+        comment: N/A for axes (hidden as the spec requires); subtitle names the weight
           and its unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint canonical order (North America #009E73, then lavender, blue,
-          ochre, red); edges in the grid token; backgrounds #FAF8F1/#1A1A17'
+        comment: 'Upper valley #009E73, then Imprint canonical order; edges from the
+          grid token; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -104,25 +108,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: region shape redundancy and nodes outlined in the
-          page color so they separate cleanly from edges'
+        passed: false
+        comment: 'Beyond baseline: nodes outlined in the page color, label halos,
+          a quiet ink/inkSoft hierarchy that ties samples, subtitle and legend together'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: 'Beyond baseline: edge opacity scales with weight so thin ties recede;
-          uniform label size keeps a calm hierarchy'
+        passed: false
+        comment: 'Beyond baseline: a layout search that keeps every edge clear of
+          foreign nodes and each label on the side free of edges'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Coupling opacity to width makes the USA-Mexico/Canada and USA-China
-          lanes the focal point, a hierarchy chosen beyond the Notes
+        passed: false
+        comment: Opacity coupled to width makes the Aldermere-Elderwick-Fernhollow-Gullbrook-Ironfold
+          spine the focal path while thin ties recede
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -136,24 +140,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Thickness scales with weight (C1), force-directed layout with weight-driven
-          attraction (C2), node size = weighted degree named in the subtitle and color
-          = region in the legend (C4), labels on top of edges (C5); weight-scale legend
-          optional (C3)
+        comment: C1 continuous width, C2 weight-aware force layout, C3 samples for
+          20/330/640 commuters as thick and opaque as such edges, C4 size = weighted
+          degree and color = part of valley named, C5 no edge behind a foreign node
+          and labels on top
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Layout-positioned type: positions are not data; all 15 nodes and
-          29 edges drawn'
+        comment: Layout-positioned type; all 14 nodes and 25 summed edges drawn
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title in the mandated format; Region legend matches node colors and
-          shapes; edge width explained in the subtitle
+        passed: false
+        comment: Title format correct, group legend matches; the subtitle calls the
+          weight encoding 'darkness', false in the dark render (defect line)
     data_quality:
       score: 15
       max: 15
@@ -163,21 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Weights 50-780 span light and heavy ties; hubs, regional clusters
-          and peripheral single-link nodes all present
+        comment: Weights 20-640 with a few heavy links, hubs, a side-valley cluster
+          and peripheral single light links
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Bilateral goods trade among 15 economies, neutral
+        comment: 'Commuters between invented villages: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked USA-Mexico 780, USA-Canada 770, USA-China 575, China-South
-          Korea 300: plausible annual USD-billion magnitudes'
+        comment: 'Checked: weights 20-640 per workday plausible for villages; Elderwick''s
+          weighted degree 1850 is the largest and gets the largest node, Gullbrook
+          1540 second'
     code_quality:
       score: 10
       max: 10
@@ -187,34 +191,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers (nodeRadius, weightNorm, edgeWidth,
-          edgeAlpha) above first use; layout loop at top level
+        comment: Top to bottom; layoutFor, labelCandidates and evaluate are pure layout
+          helpers, makeLcg a seeded generator; series built at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Deterministic: circular initial layout, no randomness'
+        comment: Seeded LCG, deterministic seed search
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the Highcharts global
+        comment: No imports; Highcharts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Force layout written out because the networkgraph module is not loaded;
-          nothing available computes it
+        comment: Force layout and label placement written out because networkgraph
+          is not loaded; no available call replaces them
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Mount-node contract, animation disabled, palette.colorScheme pinned
-          to t.theme
     library_mastery:
       score: 5
       max: 10
@@ -223,32 +226,33 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: The library draws the data as line and scatter series with per-point
-          marker radius, dataLabels and zIndex layering; a workaround of many two-point
-          series
+        passed: false
+        comment: Library draws the data as line and scatter series with per-point
+          radius, dataLabels and zIndex; two-point series workaround keeps it at the
+          default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Series-level `custom` options read back by one tooltip formatter
-          give edges and nodes distinct hover read-outs in the HTML
+        comment: legendItemClick event couples each part's nodes and edges through
+          series custom options; custom-driven tooltip formatter
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T00:57:23Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-26T00:15:10Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
   - normalization
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
