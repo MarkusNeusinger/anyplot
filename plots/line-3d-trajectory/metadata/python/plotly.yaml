@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: line-3d-trajectory
 created: '2026-01-07T16:30:15Z'
-updated: '2026-12-26T08:43:51Z'
+updated: '2026-12-26T08:54:10Z'
 generated_by: claude-sonnet
-workflow_run: 51922254049
+workflow_run: 51923602134
 issue: 3182
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-t
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-3d-trajectory/python/plotly/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Physics computed from constants: r = v sin80/omega gives radii 0.14, 0.28 and
@@ -20,37 +20,34 @@ review:
   - Native Scatter3d per group via df.groupby(sort=False), themed through fig.update_scenes
     magic-underscore properties, with zero lines held at grid strength
   - aspectmode='data' keeps one scale on all axes while the camera eye and shifted
-    center give an oblique view in which the three side-by-side lanes keep the loops
-    apart
+    center give an oblique view in which the three lanes keep the loops apart
   - Hovertemplate gives energy and metres to two decimals in the HTML, with the mode
     bar switched off so no toolbar covers the picture
+  - Ordered energy levels take steps of the imprint_seq marks ramp via plotly's sample_colorscale,
+    with each theme's stops, so color lightness follows energy
   weaknesses:
-  - 'VQ-07 (both): the three energy levels 25 < 100 < 225 eV have a natural low-to-high
-    order but are drawn in unrelated categorical Imprint positions 1-3 (#009E73, #C475FD,
-    #4467A3) → three steps of the imprint_seq marks ramp in energy order, with the
-    theme''s stops. Likely cause: line color from IMPRINT_PALETTE[i].'
-  - 'VQ-05 (both): the box spans only from about 23% to 80% of the canvas width, leaving
-    the right fifth empty and a band of about 160 px (display) between the title and
-    the top of the box → let the box reach toward the right edge and the title (about
-    +10 percentage points of width). Likely cause: camera eye distance (1.15, 1.6,
-    0.95) with center z=-0.3.'
+  - 'VQ-05 (both): the scene box spans only about 22% to 83% of the canvas width,
+    leaving the right sixth empty and a band of about 130 px (display) between the
+    title and the top of the box → let the box reach toward the right edge and the
+    title (about +8 percentage points of width). Likely cause: camera eye distance
+    (1.05, 1.45, 0.85) with center z=-0.3 and the box starting right of the legend.'
   - 'Suggestion: direct name labels at the start of each helix could replace the legend
     lookup.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 paper and scene walls, not pure white.
-      Chrome: centred title 'Protons in a Magnetic Field · line-3d-trajectory · python · plotly · anyplot.ai' in dark ink; axis titles 'Distance along the field (m)', 'Sideways (m)', 'Height (m)' and tilted tick numerals in dark/soft ink, all readable; subtle grid on the walls; legend top-left titled 'Proton energy' on an elevated off-white with a soft border.
-      Data: three helices at width 4 in side-by-side lanes along x: 25 eV #009E73 (small tight coils at the back), 100 eV #C475FD (middle), 225 eV #4467A3 (large loops in front); oblique view from above, flat box because the axes share one scale. Box spans roughly 23-80% of the width, right fifth empty.
+      Chrome: centred title 'Protons in a Magnetic Field · line-3d-trajectory · python · plotly · anyplot.ai' in dark ink; axis titles 'Distance along the field (m)', 'Sideways (m)', 'Height (m)' and tilted tick numerals in dark/soft ink, all readable; subtle grid on the walls; legend top-left titled 'Proton energy' on an elevated off-white box with a soft border.
+      Data: three helices at width 4 in side-by-side lanes along x, colored by steps of the imprint_seq marks ramp in energy order: 25 eV #009E73 green (small tight coils at the back), 100 eV deep teal-blue (middle), 225 eV dark plum #351E45 (large loops in front). Oblique view from above, flat box because the axes share one scale; box spans about 22-83% of the width.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 paper and scene walls, not pure black.
       Chrome: title, axis titles, tick numerals and legend text in light ink, all readable; no dark-on-dark text; grid subtle but visible; legend on #242420 with a light border.
-      Data: identical green, violet and blue lines as the light render; brand green clearly visible; only chrome flips.
+      Data: the same three helices in the dark stops of the marks ramp: 25 eV olive #6F7E20, 100 eV light teal, 225 eV pale blue #CDD9FF; the order dark-to-light follows energy; the steps flip with the theme as ordered categories should; all lines stand out against the background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -58,52 +55,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 13 px auto-fit for the 83-char title,
-          axis titles 12, ticks 10, legend 10); all text readable in both themes
+        comment: Sizes set explicitly (title 13 px auto-fit, axis titles 12, ticks
+          10, legend 10); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend clear of the scene; crossing strands at
-          the back are permitted by C6
+        comment: No text collisions; legend clear of the scene; crossings of the 225
+          eV coils are covered by C6
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Width-4 lines on 721 points per path read as smooth, distinct helices;
-          legend line samples match the traces in both themes
+        comment: Width-4 lines on 721 points per path read as smooth helices; legend
+          line samples match the traces in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, violet and blue well separated in luminance and hue; good
+        comment: Neighbouring levels read as distinct colors in both renders; good
           contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: 3200x1800, nothing clipped; the box spans just over half the width
-          but the right fifth of the canvas and a band under the title stay empty
-          (defect line)
+        comment: Box spans about 22-83% of the width with the right sixth and a band
+          under the title empty (defect line); nothing clipped, 3200x1800
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Distance along the field (m)'', ''Sideways (m)'', ''Height (m)''
-          descriptive with units'
+        comment: '''Distance along the field (m)'', ''Sideways (m)'', ''Height (m)'':
+          quantities with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Theme chrome correct in both renders, but the three ordered energy
-          levels (25 < 100 < 225 eV) take categorical Imprint positions 1-3 instead
-          of ordered ramp steps (defect line)
+        passed: true
+        comment: Ordered energy levels in three steps of the imprint_seq marks ramp
+          (sample_colorscale at 0, 0.5, 1) with the theme's stops; chrome theme-correct
+          in both renders
     design_excellence:
       score: 9
       max: 20
@@ -113,21 +109,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes,
-          elevated legend box; nothing decided beyond it'
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, elevated legend
+          box; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Subtle grid, zero lines at grid strength, themed walls; baseline
+        comment: 'Subtle grid, zero lines at grid strength, themed walls: the baseline'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Energies chosen as 25/100/225 eV so the radii step 1:2:3 and the
-          pitch lengths 1:2:3, which makes the sqrt(E) scaling visible at a glance
+        comment: Energies chosen as 25/100/225 eV so radii and pitch lengths step
+          1:2:3, making the sqrt(E) scaling visible at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -144,23 +140,22 @@ review:
         max: 4
         passed: true
         comment: C1 continuous smooth paths; C2 oblique view from above, loops apart
-          in side-by-side lanes, right-handed; C3 box with walls and a grid fainter
-          than the lines; C4 three named axes with units; C5 each path its own color
-          with a legend
+          in lanes, right-handed; C3 box with walls and grid fainter than the lines;
+          C4 named axes with units; C5 each path its own color with a legend
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x, y, z mapped directly; aspectmode='data' keeps one scale; no displacement;
-          axes fitted to the data
+        comment: x, y, z mapped directly; aspectmode='data' keeps one scale; lane
+          offsets are starting positions in the data, no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: '''Protons in a Magnetic Field · line-3d-trajectory · python · plotly
-          · anyplot.ai''; legend titled ''Proton energy'' with readable entries'
+          · anyplot.ai''; legend ''Proton energy'' with readable entries'
     data_quality:
       score: 15
       max: 15
@@ -170,8 +165,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three paths with different radius and pitch compared in all three
-          dimensions
+        comment: Three paths of different radius and pitch, using all three dimensions
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,8 +178,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: r = v sin80/omega gives 0.14/0.28/0.43 m (z ticks reach
-          about +-0.4 for 225 eV); period 13.1 us x 6 = 79 us; x extents 0.95/1.9/2.85
-          m match the x axis; clockwise sense agrees with F = q v x B'
+          about +-0.4); 6 periods = 79 us; x extent of 225 eV = 2.84 m matches the
+          x axis'
     code_quality:
       score: 10
       max: 10
@@ -207,7 +201,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, plotly.graph_objects all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -236,12 +230,12 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Scene camera with both eye and a shifted center to frame the flat
-          box, aspectmode='data' on an interactive WebGL scene
+        comment: Scene camera with eye and shifted center, aspectmode='data' on an
+          interactive WebGL scene with hovertemplate
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
-  rendered_at: '2026-12-26T08:38:48Z'
+  rendered_at: '2026-12-26T08:50:47Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -253,4 +247,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
+  - custom-colormap
   - grid-styling
