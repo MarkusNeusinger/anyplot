@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-basic: Basic Heatmap
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-27
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-26
 """
 
 import os
@@ -22,11 +22,15 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint diverging field ramp (matte-red <-> page <-> blue); the midpoint is the page color
-imprint_div = LinearSegmentedColormap.from_list("imprint_div", ["#AE3030", PAGE_BG, "#4467A3"])
+# Imprint sequential field ramp (cells touch and fill the plot), stops per theme
+if THEME == "light":
+    SEQ_FIELDS = [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+else:
+    SEQ_FIELDS = [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 # Constants
-SCORE_MIN, SCORE_MAX, SCORE_CENTER = 0, 100, 50  # fixed domain of a performance score
+SCORE_MIN, SCORE_MAX = 0, 100  # fixed domain of a performance score
 
 # Columns: set these to your table's column names
 MONTH = "Month"  # role: x
@@ -76,8 +80,7 @@ sns.heatmap(
     ax=ax,
     annot=True,
     fmt=".0f",
-    cmap=imprint_div,
-    center=SCORE_CENTER,
+    cmap=imprint_seq,
     vmin=SCORE_MIN,
     vmax=SCORE_MAX,
     linewidths=1.0,
@@ -87,13 +90,22 @@ sns.heatmap(
     cbar_kws={"ticks": np.linspace(SCORE_MIN, SCORE_MAX, 5), "shrink": 0.8, "pad": 0.03},
 )
 
-# In-cell numbers switch with the darkness of their cell, so they stay legible in both themes
+# In-cell numbers take whichever ink contrasts more with their cell, so they stay legible in both themes
+LIGHT_INK, DARK_INK = "#F0EFE8", "#1A1A17"
+
+
+def lum(rgb):
+    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
 shown = table.to_numpy().ravel()
 shown = shown[~np.isnan(shown)]  # masked (missing) cells carry no text
 for text, value in zip(ax.texts, shown, strict=True):
-    r, g, b = to_rgb(imprint_div((value - SCORE_MIN) / (SCORE_MAX - SCORE_MIN)))
-    luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-    text.set_color("#1A1A17" if luminance > 0.4 else "#F0EFE8")
+    cell = lum(to_rgb(imprint_seq((value - SCORE_MIN) / (SCORE_MAX - SCORE_MIN))))
+    contrast_dark = (cell + 0.05) / (lum(to_rgb(DARK_INK)) + 0.05)
+    contrast_light = (lum(to_rgb(LIGHT_INK)) + 0.05) / (cell + 0.05)
+    text.set_color(DARK_INK if contrast_dark >= contrast_light else LIGHT_INK)
 
 # Colorbar
 cbar = ax.collections[0].colorbar
