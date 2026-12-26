@@ -12,34 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatri
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/d3/plot-dark.html
-quality_score: 84
+quality_score: 81
 review:
   strengths:
-  - 'Correct Data Matrix anatomy: solid L-shaped finder on the left and bottom meeting
-    at the lower-left corner, drawn last so it wins the shared corners, with a 2-module
-    quiet zone on all sides'
-  - Clock pattern alternates strictly along the top row and right column, in step
-    with the grid at both corners
-  - Symbol kept ink-on-paper in both themes as a label-like plate while title and
-    caption flip with the theme tokens
-  - Modules drawn through the canonical d3 data join (selectAll('rect.module').data(modules).join('rect'))
-    with shape-rendering crispEdges, giving seamless solid runs
-  - Content-seeded deterministic generator makes the interior identical across the
-    light and dark renders
+  - The finder and clock patterns are geometrically correct for a 24x24 symbol, with
+    the upper right corner white.
+  - A label-like plate sized exactly to the symbol plus its quiet zone keeps the code
+    dark-on-light in both themes, while the title and caption follow the theme tokens.
+  - An idiomatic d3 data join (selectAll/data/join) with crispEdges rendering gives
+    seamless module runs.
   weaknesses:
-  - 'Suggestion: encode the content for real (e.g. bwip-js, which the spec recommends)
-    so the symbol scans as ''PN-88214-REV3'' instead of an illustrative sample pattern.'
+  - 'DQ-01 (both): the data region is a content-seeded random fill (lines 40-45),
+    not the codewords of ''PN-88214-REV3'', so a standard reader returns nothing;
+    this breaks the Notes'' MUST and the spec''s real-encoding property → compute
+    the ECC 200 symbol: ASCII codewords, padding, Reed-Solomon check codewords over
+    GF(256)/0x12D and ISO/IEC 16022 Annex F placement. Likely cause: makeRng/rng()
+    > 0.5 fill instead of an encoder.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "datamatrix-basic · javascript · d3 · anyplot.ai" centered at the top (~46% of width); soft-grey monospace caption "Data Matrix · 24×24 modules · sample pattern" below the plate. All text clearly readable.
-      Data: rounded off-white plate with a faint hairline border holds a 24x24 grid of near-black square modules: solid left column and bottom row (L finder) meeting at lower left, top row and right column alternating strictly (top-right corner light, right column ends dark into the finder), noise-like interior, 2-module quiet zone. Solid dark runs are seamless (crispEdges). No categorical colors used.
+      Background: warm off-white #FAF8F1 page; a rounded #FAF8F1 plate with a faint hairline border holds the symbol and its 2-module quiet zone.
+      Chrome: the bold dark title 'datamatrix-basic · javascript · d3 · anyplot.ai' is centered at the top; the monospace caption 'Data Matrix · 24×24 modules · sample pattern' in ink-soft sits below the plate. All text is readable.
+      Data: 24x24 near-black square modules with crisp edges. A solid L finder runs along the left and bottom; the alternating clock runs along the top and right, with the upper right module white. The interior is a seeded random fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light ink, caption in soft light-grey monospace; both clearly readable, no dark-on-dark text.
-      Data: the same off-white plate reads as a white tile (permitted by the spec) with an identical module pattern; only page and text chrome flip.
+      Background: warm near-black #1A1A17 page; the symbol sits on the light #FAF8F1 plate (a white tile, permitted by the spec).
+      Chrome: the title is light text and the caption light grey, both readable; no dark-on-dark text.
+      Data: the module pattern is identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,21 +50,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 26px/600 and 18px monospace caption explicitly sized; readable
-          in both themes. Title at ~46% width is no deduction (5d).
+        comment: Title 26px/600 and 18px monospace caption set explicitly; readable
+          in both themes. Title at about 46% of the width is no deduction (5d).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Title, plate, symbol and caption cleanly separated; no collisions.
+        comment: Title, plate, symbol and caption are clearly separated; no collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 24x24 modules at ~55 px each, crispEdges rendering gives seamless
-          solid runs; clearly visible.
+        comment: 24x24 modules at about 55 px each with crispEdges; solid runs render
+          seamlessly and are clearly visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -77,22 +76,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square symbol on the square 2400x2400 canvas, balanced margins, nothing
-          cut off.
+        comment: Square symbol on the square 2400x2400 canvas (gate passed), balanced
+          margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (none expected per spec); title and caption present.
+        comment: N/A for axes (the spec expects none); the title is the mandated one.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1/#1A1A17; title and caption use theme tokens;
-          symbol stays ink-on-paper in both themes (white tile in dark theme is permitted
-          by the spec).'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; title and caption use theme tokens;
+          the symbol stays ink on paper in both themes (the white tile in the dark
+          theme is permitted by the spec).'
     design_excellence:
       score: 10
       max: 20
@@ -102,22 +101,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: label-like rounded plate with a 15%-opacity hairline
-          border, and a monospace caption set apart from the sans title.'
+        comment: 'Beyond the baseline: a label-like rounded plate with a 15%-opacity
+          hairline border, and a monospace caption set apart from the sans title.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Plate sized exactly to symbol + 2-module quiet zone, caption anchored
-          to the plate's bottom edge, generous symmetric whitespace.
+        comment: The plate is sized exactly to the symbol plus its 2-module quiet
+          zone, the caption is anchored to the plate's bottom edge, and the whitespace
+          is symmetric.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the symbol is displayed; no hierarchy chosen beyond the
-          symbology.'
+        comment: 'Default: the symbol is displayed, with no hierarchy chosen beyond
+          the symbology.'
     spec_compliance:
       score: 15
       max: 15
@@ -127,21 +127,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single Data Matrix symbol; no tint, logo, callout or second symbol;
-          caption sits outside the quiet zone.
+        comment: A single Data Matrix symbol; no tint, logo, callout or second symbol;
+          the caption sits outside the quiet zone.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Finder (C1), clock pattern in step on top row and right column (C2),
-          sharp square modules (C3), quiet zone (C4), single symbol (C5) all present.
+        comment: Finder (C1), clock pattern (C2), sharp square modules (C3 form),
+          quiet zone (C4) and a single symbol (C5) are drawn; the missing encoding
+          is routed to DQ-01 because the fix is in the computation.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: N/A for data axes; module positions follow the symbology grid.
+        comment: N/A for data axes; module positions follow the symbol grid.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -150,29 +151,31 @@ review:
         comment: Title matches 'datamatrix-basic · javascript · d3 · anyplot.ai';
           no legend needed (N/A).
     data_quality:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: Finder, clock pattern, data region and quiet zone all exhibited.
+        passed: false
+        comment: The data region is a seeded random fill (lines 40-45), not the content's
+          codewords, so a reader returns nothing. That breaks the Notes' MUST and
+          C3 (defect line).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral part-number content 'PN-88214-REV3' seeds the symbol, from
-          the spec's manufacturing-traceability use case.
+        comment: Neutral part number 'PN-88214-REV3', from the spec's manufacturing-traceability
+          use case.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 24x24 is a valid ECC 200 symbol size (checked); caption honestly
-          calls the interior a sample pattern rather than claiming an encoded payload.
+        comment: 'Checked: 24x24 is a valid ECC 200 size, and the caption honestly
+          says ''sample pattern''.'
     code_quality:
       score: 10
       max: 10
@@ -182,34 +185,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; hashString is a short helper and makeRng is the exempt
+        comment: Top to bottom; hashString is a short helper and makeRng is the exempt
           seeded generator.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Content-seeded deterministic LCG.
+        comment: Deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 and harness tokens.
+        comment: Only the global d3 and the harness tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI, no written-out algorithm a d3
-          call replaces.
+        comment: Appropriate complexity, with no fake UI and no written-out algorithm
+          that a d3 call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container sized from ANYPLOT_SIZE, no animation; harness
-          saves plot-{theme}.png/html.'
+        comment: 'Mounts into #container sized from ANYPLOT_SIZE, with no animation;
+          the harness saves plot-{theme}.png/html.'
     library_mastery:
       score: 4
       max: 10
@@ -219,7 +222,7 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Default: selectAll(''rect.module'').data(modules).join(''rect'')
+        comment: 'Default: a selectAll(''rect.module'').data(modules).join(''rect'')
           data join; correct but generic.'
       - id: LM-02
         name: Distinctive Features
@@ -229,8 +232,13 @@ review:
         comment: 'Default: nothing beyond what the library prompt mandates.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
   rendered_at: '2026-12-13T09:02:00Z'
+  last_kept:
+    pr: 24498
+    code: no_defect_improvement
+    note: '#24498 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
