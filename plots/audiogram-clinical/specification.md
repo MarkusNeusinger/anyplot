@@ -7,7 +7,7 @@ A standardized clinical audiogram that displays hearing test results, plotting h
 ## Applications
 
 - Audiology clinics recording and interpreting pure-tone audiometry results to diagnose and grade hearing loss
-- ENT (otolaryngology) practices distinguishing conductive, sensorineural, and mixed hearing loss patterns across ears
+- ENT (otolaryngology) practices comparing the degree and the shape of a hearing loss between the two ears
 - Occupational health programs screening for noise-induced hearing loss in workers exposed to loud environments
 - Pediatric and educational audiology documenting hearing thresholds for hearing-aid fitting and follow-up
 
@@ -17,7 +17,7 @@ A standardized clinical audiogram that displays hearing test results, plotting h
 - `threshold_right` (int) - Right-ear hearing threshold in dB HL, plotted with red circle (O) markers
 - `threshold_left` (int) - Left-ear hearing threshold in dB HL, plotted with blue cross (X) markers
 - Size: 7-11 frequency points per ear
-- Example: Pure-tone audiometry showing a typical high-frequency sensorineural notch (sloping loss toward 4-8 kHz)
+- Example: Pure-tone audiometry showing a typical high-frequency sensorineural loss, sloping down toward 8 kHz or with a noise notch around 4 kHz that recovers at 8 kHz
 
 ## Notes
 
@@ -26,7 +26,7 @@ A standardized clinical audiogram that displays hearing test results, plotting h
 - Right ear: red, circle (O) marker, solid connecting line. Left ear: blue, cross (X) marker, solid connecting line (dashed line is an acceptable convention to distinguish ears)
 - Connect thresholds within each ear in ascending frequency order; do not connect across ears
 - Shade horizontal severity bands across the full width with labels: normal (-10–25 dB), mild (26–40), moderate (41–55) / moderately severe (56–70), severe (71–90), profound (>90)
-- Use faint fills for the bands that can be told apart from their neighbors, ideally growing stronger from normal to profound, and keep them dark on a dark page, so that the symbols and lines of both ears stand out in every band
+- Fill every band faintly, but so that neighboring bands can be told apart, ideally in an order that follows the severity (green over ochre to red, or one color growing deeper); on a dark page every fill stays dark, so that the symbols and lines of both ears stand out in every band
 - Include a legend mapping the O/red and X/blue symbols to right and left ear
 - Keep the plot square-ish with a clear grid; the standardized appearance (inverted axis, log frequency, O/X symbols) is the defining feature and must be preserved
 - Axis titles: x = "Frequency (Hz)", y = "Hearing Level (dB HL)"
