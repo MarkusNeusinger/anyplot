@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-clustered: Clustered Heatmap
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2026-12-19
@@ -28,6 +28,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Imprint diverging cmap for z-scores; the annotation strips skip its two end hues
 DIV_LOW, DIV_HIGH = "#4467A3", "#AE3030"
 imprint_div = LinearSegmentedColormap.from_list("imprint_div", [DIV_LOW, PAGE_BG, DIV_HIGH])
+MISSING = "#8C8B84"  # a neutral gray that is neither pole of the ramp nor the page
+imprint_div.set_bad(MISSING)
 ANNOTATION_COLORS = [c for c in IMPRINT_PALETTE if c not in (DIV_LOW, DIV_HIGH)]
 
 sns.set_theme(
@@ -50,24 +52,32 @@ sns.set_theme(
 # Columns: set these to your table's column names
 GENE = "Genes"  # role: y
 SAMPLE = "Samples"  # role: x
-EXPRESSION = "Expression (z-score)"  # role: value
+EXPRESSION = "Expression (z-score per gene)"  # role: value
 GENE_GROUP = "Gene group"  # role: row_group
 CONDITION = "Condition"  # role: extra
 
 # Data: replace this block with your own long table, for example df = pd.read_csv("expr.csv")
-np.random.seed(42)
+rng = np.random.default_rng(42)
 gene_groups = np.repeat(["Immune", "Metabolic", "Signaling"], [10, 10, 10])
 sample_groups = np.repeat(["Control", "Treatment"], [10, 10])
-expression = np.zeros((30, 20))
-# Immune genes: higher in treatment
-expression[0:10, 0:10] = np.random.normal(-1, 0.5, (10, 10))
-expression[0:10, 10:20] = np.random.normal(1.5, 0.5, (10, 10))
-# Metabolic genes: lower in treatment
-expression[10:20, 0:10] = np.random.normal(1, 0.5, (10, 10))
-expression[10:20, 10:20] = np.random.normal(-1.2, 0.5, (10, 10))
-# Signaling genes: mixed response
-expression[20:30, 0:10] = np.random.normal(0.3, 0.8, (10, 10))
-expression[20:30, 10:20] = np.random.normal(-0.3, 0.8, (10, 10))
+# Sample profile of the treatment effect; one control sample responds like a treated one and the reverse
+treatment_axis = np.where(sample_groups == "Treatment", 1.0, -1.0)
+treatment_axis[[6, 13]] = [0.8, -0.7]
+# Second axis: a batch pattern that the signaling genes follow
+batch_axis = np.tile([1.0, 1.0, 0.0, -1.0, -1.0], 4)
+# Gene loadings fall off inside a group so similarity is graded; two genes follow the other block's pattern
+treatment_load = np.concatenate([np.linspace(1.0, 0.55, 10), np.linspace(-1.0, -0.55, 10), np.linspace(0.3, -0.3, 10)])
+batch_load = np.concatenate([np.zeros(20), np.linspace(1.0, 0.5, 10)])
+treatment_load[5], treatment_load[27] = -0.9, 0.9
+noise = np.concatenate([np.linspace(0.4, 0.6, 10), np.linspace(0.4, 0.6, 10), np.linspace(0.45, 0.65, 10)])
+expression = (
+    np.outer(treatment_load, treatment_axis)
+    + np.outer(batch_load, batch_axis)
+    + rng.normal(0, 1, (30, 20)) * noise[:, None]
+)
+expression[12, 3] = np.nan  # one cell was not measured
+# Standardize per gene over all samples: mean 0 and standard deviation 1 in every row
+expression = (expression - np.nanmean(expression, axis=1, keepdims=True)) / np.nanstd(expression, axis=1, keepdims=True)
 gene_labels = [
     *["IL6", "CXCL8", "TNF", "IL1B", "CCL2", "IFNG", "CD74", "STAT1", "IRF7", "ISG15"],
     *["PFKM", "HK2", "LDHA", "PKM", "GAPDH", "ENO1", "ALDOA", "CPT1A", "ACACA", "FASN"],
@@ -123,16 +133,17 @@ g = sns.clustermap(
     dendrogram_ratio=(0.14, 0.14),
     colors_ratio=0.025,
     cbar_pos=(0.02, 0.87, 0.02, 0.1),
+    cbar_kws={"orientation": "horizontal", "ticks": [-2, -1, 0, 1, 2]},
     figsize=(6, 6),
     linewidths=0.3,
     linecolor=PAGE_BG,
     xticklabels=True,
     yticklabels=True,
-    tree_kws={"linewidths": 0.9, "colors": INK_SOFT},
+    tree_kws={"linewidths": 0.5, "colors": INK_SOFT},
 )
 g.figure.subplots_adjust(left=0.02, right=0.88, top=0.9, bottom=0.17)
 # The grid adjustment moves the colorbar too: place it after, clear of the column dendrogram
-g.cax.set_position((0.02, 0.83, 0.1, 0.07))
+g.cax.set_position((0.03, 0.835, 0.15, 0.014))
 
 # Style
 g.ax_heatmap.set_xlabel(SAMPLE, fontsize=10, color=INK)
@@ -142,7 +153,7 @@ g.ax_heatmap.tick_params(axis="y", labelsize=7, rotation=0, colors=INK_SOFT, len
 for strip_ax in (g.ax_row_colors, g.ax_col_colors):
     if strip_ax is not None:
         strip_ax.tick_params(labelsize=6, colors=INK_SOFT, length=0)
-g.cax.set_title(EXPRESSION, fontsize=9, color=INK, loc="left", pad=4)
+g.cax.set_title(EXPRESSION, fontsize=7.5, color=INK, loc="left", pad=4)
 g.cax.tick_params(labelsize=8, colors=INK_SOFT, length=2)
 
 g.figure.suptitle(
@@ -162,5 +173,14 @@ for i, (title, handles) in enumerate(legends):
         handlelength=1.2,
         columnspacing=1.0,
     )
+
+g.figure.legend(
+    handles=[Patch(facecolor=MISSING, edgecolor=INK_SOFT, label="Missing value")],
+    loc="lower center",
+    bbox_to_anchor=(0.5, 0.005),
+    fontsize=7,
+    frameon=False,
+    handlelength=1.2,
+)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
