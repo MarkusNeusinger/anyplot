@@ -2,11 +2,11 @@ library: d3
 language: javascript
 specification_id: venn-basic
 created: '2026-09-09T21:14:47Z'
-updated: '2026-12-13T15:09:51Z'
+updated: '2026-12-26T08:18:03Z'
 generated_by: claude-sonnet
-workflow_run: 49125193080
+workflow_run: 51919911287
 issue: 2444
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basic/javascript/d3/plot-dark.png
@@ -15,32 +15,31 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-basi
 quality_score: 86
 review:
   strengths:
-  - Exclusive counts derived by inclusion-exclusion over region masks; every region
-    value verified against the inclusive data (70/50/40/35/20/15/20)
-  - Area-proportional radii via d3.scaleSqrt, so Python (145) is visibly the largest
-    circle and SQL (95) the smallest
-  - Halo-stroked region counts (paint-order stroke in the page token) stay readable
-    over every blended fill in both themes
-  - Legend swatches reuse the circles' fill-opacity and stroke, so the key matches
-    the marks exactly
-  - Idiomatic d3 data joins for circles, labels and legend groups; theme tokens threaded
-    through all chrome
+  - Exclusive counts derived by inclusion-exclusion over region bit masks; all seven
+    checked against the inclusive data (23/16/17/8/15/3/11, total 93)
+  - 'Area-proportional layout: radii follow sqrt(size) and each pair''s centre distance
+    is solved by bisection so the lens area equals the shared count'
+  - Set names with their totals stand in the free corner beside each circle, so no
+    separate legend is needed
+  - Thin ink outlines drawn above light translucent fills keep every circle edge traceable
+    in both themes; halo-stroked counts stay readable on every blend
+  - Idiomatic d3 data joins throughout, with native SVG <title> hover text per region
+    in the HTML output
   weaknesses:
-  - 'Suggestion: place each set name directly beside its circle — the bottom legend
-    puts SQL under the JavaScript circle while the SQL circle sits at the top.'
-  - 'Suggestion: percentages beside the counts (the Notes allow them) would add context
-    for the 250 respondents.'
+  - 'Suggestion: the Hoverflies tag sits in the top-left corner while its circle is
+    centred at the top; a tag just beside the circle''s left edge would tie name and
+    circle closer.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title "venn-basic · javascript · d3 · anyplot.ai" centred at top; bottom legend with translucent outlined swatches and "Python (145)", "JavaScript (120)", "SQL (95)" in dark ink. All readable.
-      Data: three translucent circles — green #009E73 Python bottom-left (largest), lavender JavaScript bottom-right, blue SQL top (smallest). Halo-stroked counts 70, 50, 40, 35, 20, 15 and the triple 20 sit inside their regions, readable on every blend.
+      Chrome: bold dark title "venn-basic · javascript · d3 · anyplot.ai" centred at top, soft-ink subtitle "Plant species by visiting insects, 93 altogether" below; set tags "Hoverflies / 46 plant species" top-left, "Bees / 57 plant species" bottom-left, "Butterflies / 38 plant species" bottom-right in bold ink over soft-ink totals. All readable.
+      Data: three light translucent circles with thin near-black outlines in front - green #009E73 Bees (largest, bottom-left), lavender Butterflies (bottom-right), blue Hoverflies (top). Halo-stroked counts 23, 16, 17, 15, 8, 3 and 11 sit inside their regions, readable on every blend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and legend text flip to light ink; fully readable, no dark-on-dark.
-      Data: identical categorical colors and geometry to the light render; region counts in light ink with dark halo, readable on every fill.
+      Chrome: title, subtitle, set names and totals flip to light ink; no dark-on-dark anywhere. Outlines flip to light ink.
+      Data: identical geometry and categorical colors to the light render (green, lavender, blue at the same opacity, darker over the dark page); counts in light ink with a dark halo, readable on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,47 +51,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 30px, region counts 28px with halo, legend 22px; readable in
-          both themes
+        comment: Title 30px bold, subtitle 24px, set names 30px bold with 24px totals,
+          region counts 30px semibold with a page-color halo; all readable on every
+          fill in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; corner tags sit in free space clear of the circles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circles and outlines clear; legend swatches translucent with outline,
-          matching the circles
+        comment: Light translucent fills plus thin ink outlines in front make every
+          circle edge traceable in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue distinguishable; counts and key reinforce
+        comment: Green, lavender and blue are distinct; counts and outlines carry
+          the structure, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Diagram fills the square canvas, title and legend fit, nothing cut
+        comment: Diagram fills the square canvas below the title block; nothing cut
           off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes; set names are readable words with sizes
+        comment: N/A axes; set names and the subtitle are reader text with the unit
+          'plant species'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 from t.palette, first #009E73; backgrounds
-          theme-correct'
+        comment: 'Imprint positions 1-3 from t.palette, first set #009E73; backgrounds
+          #FAF8F1 / #1A1A17, identical data colors in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -102,15 +104,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Halo-stroked semibold region counts (paint-order stroke from the
-          page token) give a clean typographic hierarchy over blended fills
+        comment: 'Two-tier typography chosen beyond the baseline: bold set names over
+          soft-ink totals, bold title over a soft subtitle; thin ink outlines drawn
+          above the light fills'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Legend swatches mirror circle fill-opacity and stroke; label anchors
-          pushed away from neighbouring circles
+        comment: Region counts placed at the point farthest from every circle edge
+          (grid search, lines 109-123); set tags pushed into the free corners
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -126,29 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Three-circle Venn with translucent circles, region counts and a set
-          key; no unasked layers
+        comment: Three-circle area-proportional Venn; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and ''A good version shows'' bullets met: 3 circles, all
-          7 regions, exclusive counts inside regions, sqrt-scaled radii, translucent
-          distinct colors, halo text readable on every fill'
+        comment: C1 names beside circles, no legend; C2 exclusive counts inside regions;
+          C3 lens areas solved to shared counts; C4 translucent distinct fills with
+          outlines; C5 subtitle says what is counted and the total 93
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Radii scale with sqrt(set size); exclusive counts placed inside their
-          regions; layout positions are not data
+        comment: Radii follow sqrt(size); each pair's centre distance solved by bisection
+          so the lens has the area of the shared count
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend names each set with its total size
+        comment: Mandated title; every circle named directly with its total
     data_quality:
       score: 15
       max: 15
@@ -158,20 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All seven regions populated, pairwise and triple overlaps distinct
+        comment: All seven regions populated, pairs share different amounts, smallest
+          region 3
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral survey of 250 engineers' skills (Python/JavaScript/SQL)
+        comment: 'Invented meadow, plant species visited by bees, butterflies and
+          hoverflies: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked exclusive counts: A-only 145-55-40+20=70, B-only 50, C-only
-          40, AB 35, AC 20, BC 15, ABC 20 — all match the render'
+        comment: 'Checked exclusive counts: A only 57-19-26+11=23, B only 16, C only
+          17, AB 8, AC 15, BC 3, ABC 11, total 93 - all match the render and the subtitle'
     code_quality:
       score: 10
       max: 10
@@ -181,7 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → Data → Plot top to bottom; small geometry helpers only
+        comment: Constants, data, plot top to bottom; short math and layout helpers
+          (exclusive, lens, distanceFor, labelPos) above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -193,19 +198,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond harness globals
+        comment: Only harness globals and d3
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Inclusion-exclusion over masks derives exclusive counts compactly
+        comment: Inclusion-exclusion over bit masks; d3 has no Venn layout, so the
+          lens geometry is needed
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container; harness saves PNG/HTML'
+        comment: 'Mounts an svg into #container; harness saves PNG and HTML; D3 7
+          API'
     library_mastery:
       score: 6
       max: 10
@@ -215,27 +222,28 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: selectAll().data().join() for circles, labels and legend groups
+        comment: selectAll().data().join() for fills, counts, outlines and tag groups;
+          d3.range/d3.sum/d3.min/d3.max/d3.mean drive the computation
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: d3.scaleSqrt drives area-proportional radii; d3.range builds region
-          masks
+        comment: Native SVG <title> children appended through the join give hover
+          text per region in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T15:06:28Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-26T08:14:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - edge-highlighting
