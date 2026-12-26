@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-3d: 3D Contour Plot
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 82/100 | Updated: 2026-12-26
@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
+from scipy.interpolate import RegularGridInterpolator
 
 
 # Theme tokens
@@ -19,8 +20,19 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint continuous colormap (sequential, single polarity)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint continuous colormaps (sequential, single polarity): fields fill the surface, marks color the floor lines
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
+imprint_seq_marks = LinearSegmentedColormap.from_list("imprint_seq_marks", SEQ_MARKS)
 
 # Constants
 N_LEVELS = 12  # regular contour intervals
@@ -78,50 +90,39 @@ to_camera = np.array([np.cos(elev) * np.cos(azim), np.cos(elev) * np.sin(azim), 
 to_camera /= np.linalg.norm(to_camera) / np.linalg.norm(span) * 0.01
 
 
+surface_height = RegularGridInterpolator((Y[:, 0], X[0]), Z, method="linear", bounds_error=False, fill_value=None)
+
+
 def is_visible(points):
     """True where no part of the surface lies between a point and the camera."""
-    x_axis, y_axis = X[0], Y[:, 0]
     visible = np.ones(len(points), dtype=bool)
     for step in range(1, 400):
         ray = points + step * to_camera
-        inside = (
-            (ray[:, 0] >= x_axis[0]) & (ray[:, 0] <= x_axis[-1]) & (ray[:, 1] >= y_axis[0]) & (ray[:, 1] <= y_axis[-1])
-        )
+        inside = (ray[:, 0] >= X[0, 0]) & (ray[:, 0] <= X[0, -1]) & (ray[:, 1] >= Y[0, 0]) & (ray[:, 1] <= Y[-1, 0])
         if not inside.any():
             break
-        fx = np.interp(ray[:, 0], x_axis, np.arange(len(x_axis)))
-        fy = np.interp(ray[:, 1], y_axis, np.arange(len(y_axis)))
-        i0, j0 = np.minimum(fy.astype(int), len(y_axis) - 2), np.minimum(fx.astype(int), len(x_axis) - 2)
-        ty, tx = fy - i0, fx - j0
-        surface_z = (
-            Z[i0, j0] * (1 - ty) * (1 - tx)
-            + Z[i0, j0 + 1] * (1 - ty) * tx
-            + Z[i0 + 1, j0] * ty * (1 - tx)
-            + Z[i0 + 1, j0 + 1] * ty * tx
-        )
-        visible &= ~(inside & (surface_z > ray[:, 2] + 0.15))
+        visible &= ~(inside & (surface_height(ray[:, [1, 0]]) > ray[:, 2] + 0.15))
     return visible
-
-
-def draw_visible(lines, height, **style):
-    """Draw each level curve at one height, leaving out the stretches a nearer slope covers."""
-    for xy in lines:
-        dense = np.vstack(
-            [np.linspace(a, b, 8, endpoint=False) for a, b in zip(xy[:-1], xy[1:], strict=True)] + [xy[-1:]]
-        )
-        points = np.column_stack([dense, np.full(len(dense), height)])
-        for run in np.split(np.arange(len(points)), np.flatnonzero(np.diff(is_visible(points)) != 0) + 1):
-            if len(run) > 1 and is_visible(points[run[:1]])[0]:
-                ax.plot(*points[run].T, **style)
 
 
 outline_fig, outline_ax = plt.subplots()  # a flat axes only to trace the level curves
 segments = outline_ax.contour(X, Y, Z, levels=levels).allsegs
 plt.close(outline_fig)
 for level, lines in zip(levels, segments, strict=True):
-    # Level curves on the surface, and the same levels projected onto the base plane
-    draw_visible(lines, level + 0.15, color=LINE_COLOR, linewidth=0.9, zorder=2, solid_capstyle="round")
-    draw_visible(lines, z_floor, color=imprint_seq((level - z_min) / (z_max - z_min)), linewidth=0.8, zorder=0)
+    # Level curves on the surface, and the same levels projected onto the base plane,
+    # each cut where a nearer slope covers it
+    for height, style in (
+        (level + 0.15, {"color": LINE_COLOR, "linewidth": 0.9, "zorder": 2, "solid_capstyle": "round"}),
+        (z_floor, {"color": imprint_seq_marks((level - z_min) / (z_max - z_min)), "linewidth": 0.8, "zorder": 0}),
+    ):
+        for xy in lines:
+            dense = np.vstack(
+                [np.linspace(a, b, 8, endpoint=False) for a, b in zip(xy[:-1], xy[1:], strict=True)] + [xy[-1:]]
+            )
+            points = np.column_stack([dense, np.full(len(dense), height)])
+            for run in np.split(np.arange(len(points)), np.flatnonzero(np.diff(is_visible(points)) != 0) + 1):
+                if len(run) > 1 and is_visible(points[run[:1]])[0]:
+                    ax.plot(*points[run].T, **style)
 
 # Chrome
 ax.set_xlabel(EAST, fontsize=10, color=INK, labelpad=6)
