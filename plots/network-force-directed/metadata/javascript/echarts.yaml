@@ -2,51 +2,54 @@ library: echarts
 language: javascript
 specification_id: network-force-directed
 created: '2026-07-01T01:43:37Z'
-updated: '2026-12-13T20:58:38Z'
+updated: '2026-12-26T07:18:48Z'
 generated_by: claude-sonnet
-workflow_run: 49162355464
+workflow_run: 51913508567
 issue: 990
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-force-directed/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 82
 review:
   strengths:
   - 'Seeded LCG start positions make ECharts'' force layout reproducible: light and
     dark renders settle to the identical layout'
-  - Node labels carry a page-colored textBorder halo, so the edges pass behind the
-    text and every label reads cleanly in both themes
-  - A caption states both encodings (node size = number of dependencies, color = layer),
-    so degree sizing and community color are both explained
-  - 'Communities via ECharts graph categories wired to the legend, Imprint order with
-    Frontend in #009E73'
-  - Edges at 1.5 px / 0.5 opacity colored by source layer stay lighter than the nodes,
-    so the structure reads without a hairball
-  - The highest-degree node (API) is computed and given an ink ring that flips with
-    the theme, a focal point the spec does not prescribe
+  - One link per module pair, whichever way the rows list it, with degree counted
+    from distinct neighbours, so node size and lines match the spec's one-line-per-pair
+    rule
+  - Every name stands beside its node on the side the label pass finds free of lines
+    and neighbours, with a page-colored halo, so all 30 names read in both themes
+  - Caption names all three encodings (line = dependency, node size = number of links,
+    color = layer); legend wired to ECharts graph categories in Imprint order
+  - Neutral 1.5 px lines at 0.55 opacity stay quieter than the nodes yet visible on
+    both backgrounds
+  - emphasis focus:'adjacency' and a tooltip formatter ('API · Backend · 10 links')
+    make the HTML explorable
   weaknesses:
-  - 'CQ-04 (code): the node list is built with two chained maps (lines 89-100): the
-    first only returns {name, x, y}, which the second destructures again → one .map
-    that calls startAt and returns the full node object. Likely cause: an intermediate
-    map left over from building the start positions.'
-  - 'Suggestion: a slightly longer edgeLength upper bound would fill the empty bands
-    under the legend and above the caption.'
-  - 'Suggestion: emphasis focus:''adjacency'' would highlight a node''s neighbours
-    on hover in the HTML.'
+  - 'CQ-01 (code): a cost() function is defined inside the forEach callback of the
+    label-side pass (lines 266-277), a nested function in the Plot block → compute
+    the cost of each spot inline in the reduce, or lift cost to a top-level helper
+    taking i. Likely cause: the label scoring written as a closure over i.'
+  - 'CQ-04 (code): the crossings counter (lines 281-284) loops over every pair and
+    node but is never read → delete the four lines. Likely cause: a debugging check
+    left in after the push-off-line loop.'
+  - 'Suggestion: the second pass reads the settled layout through chart.getModel(),
+    an internal API; the ''finished'' event plus getOption would keep to the public
+    surface.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct; square 2400x2400 canvas.
-      Chrome: bold dark title 'network-force-directed · javascript · echarts · anyplot.ai' centered top; horizontal legend (Frontend, Backend, Data Layer, Infrastructure) with circle icons below it; node labels right of each node in inkSoft with a page-colored halo, so edges stop short of the text; caption 'Node size = number of dependencies · color = layer' centered at the bottom. All text readable. No axes or grid.
-      Data: 30 nodes in four community clusters: Data Layer blue top-left, Infrastructure ochre top-right, Backend lavender bottom-left around the API hub (largest node, dark ink ring), Frontend #009E73 bottom-right. Node size by degree; edges thin, semi-transparent, colored by source layer.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark title 'network-force-directed · javascript · echarts · anyplot.ai' centered top; horizontal legend (Frontend, Backend, Data Layer, Infrastructure) with circle icons; caption 'Line = dependency · node size = number of links · color = layer' centered at the bottom; node names in inkSoft with page-colored halos, each on a free side of its node. No axes or grid. All text readable.
+      Data: 30 true-circle nodes in four groups filling the canvas: Data Layer blue upper left, Infrastructure ochre upper right, Backend lavender lower left around the API hub (largest), Frontend #009E73 lower right around App and Components. Lines one neutral gray, 1.5 px, quieter than the nodes; no line runs behind a node it does not join; K8s-Deploy drawn once.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct.
-      Chrome: title in light ink, legend, node labels and caption in light inkSoft; label halos in the dark page color; no dark-on-dark text.
-      Data: identical layout and identical categorical colors (#009E73, #C475FD, #4467A3, #BD8233) to the light render; API hub ring flips to light ink; edges blend darker but stay visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, legend, names and caption in light inkSoft; halos in the dark page color; no dark-on-dark text.
+      Data: identical layout and identical categorical colors (#009E73, #C475FD, #4467A3, #BD8233); gray lines lighter on dark and still visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,21 +61,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, legend 16, labels 14, caption 16; all text readable in
-          both themes
+        comment: Title 22, legend 16, node labels 14, caption 16 (library-prompt sizes);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Page-colored label halos keep edges off the text; no text collisions
+        comment: Every name sits beside its node, clear of other nodes and names;
+          page-colored halos keep the few passing lines off the text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 nodes sized by degree clearly visible; edges thin and light; legend
-          circles visible in both themes
+        comment: 30 true-circle nodes sized by degree; 1.5 px neutral lines visible
+          but quieter than the nodes in both themes; legend circles visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,14 +88,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Network spreads over the square canvas below title and legend; nothing
-          cut off
+        comment: Network fills the square canvas between legend and caption; nothing
+          cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes on a force layout; title correct'
+        comment: 'N/A: no axes on a force layout; caption names line, size and color'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -100,7 +104,7 @@ review:
         comment: 'Frontend #009E73 first, Imprint positions 1-4 in order, identical
           in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -108,22 +112,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: token chrome and a clear title/legend/label
+        comment: 'Style-guide baseline: token chrome, clear title/legend/label/caption
           hierarchy; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored text halos on node labels let edges pass behind the
-          text, a refinement beyond the baseline
+        comment: 'Label side chosen per node away from lines and neighbours, with
+          page-colored halos: a placement refinement beyond the baseline'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: The highest-degree node is computed and given an ink ring, a focal
-          point the spec does not prescribe
+        comment: Data displayed with degree sizing the Notes suggest; no focal point
+          chosen beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -139,21 +143,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1, C3, C4 (caption names size = dependencies, color = layer), C5,
-          C6 met
+        comment: C1 (seeded, no axes, groups apart), C2 (API/Database hubs, four layers),
+          C3 (caption names line, size, color), C4 (every name beside its node), C5
+          (one line per pair, K8s-Deploy deduplicated, no line behind a foreign node)
+          all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Nodes are the distinct source/target values, one edge per row; layout-positioned
-          type
+        comment: Nodes are the distinct source/target values, one link per pair; layout-positioned
+          type, so the stretch and push passes are exempt
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend names the four layers
+        comment: Title format correct; legend names the four layers; every encoding
+          keyed
     data_quality:
       score: 15
       max: 15
@@ -163,8 +170,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hubs, communities, cross-layer bridges and peripheral leaves all
-          shown
+        comment: Hubs, communities, cross-layer bridges and one-link leaves all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,39 +182,37 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 30 nodes and 44 edges, inside the spec's 20-200 range; degree 1-10;
-          no Check values in the spec
+        comment: 30 nodes, 43 distinct links (inside 25-60 nodes, 1-3x edges); API
+          degree 10 checked against the edge list; no Check values in the spec
     code_quality:
-      score: 9
+      score: 8
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Columns -> Data -> Plot flow; makeLcg is the allowed JS seeded generator,
-          startAt a short helper
+        passed: false
+        comment: A cost() function nested inside the forEach callback of the label
+          pass (lines 266-277), a small nested function (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG start positions; both renders settle to the identical
-          layout
+        comment: Seeded LCG start positions; both renders identical
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 1
         max: 2
         passed: false
-        comment: Two chained maps build the node list where one would do (lines 89-100,
-          defect line)
+        comment: Dead crossings counter (lines 281-284) never read (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,36 +220,37 @@ review:
         passed: true
         comment: 'animation:false, renders into #container; harness saves plot-{theme}.png/html'
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: 'Idiomatic graph series: categories wired to the legend, per-node
-          x/y as initial force positions, layoutAnimation:false'
+        comment: Idiomatic graph series with categories wired to the legend; the second
+          pass reads the internal chart.getModel() data, so no raise
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: labelLayout hideOverlap and the built-in force simulation plus native
-          label textBorder halos
+        comment: emphasis focus:'adjacency' highlights a node's neighbours on hover
+          and a tooltip formatter gives name, layer and link count in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T20:55:20Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-26T07:14:15Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - minimal-chrome
   - alpha-blending
-  - edge-highlighting
