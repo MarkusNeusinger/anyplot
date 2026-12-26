@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-basic: Basic Gauge Chart
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-26
@@ -57,82 +57,76 @@ n_zones = len(cuts) - 1
 # Steps from green to red; without thresholds the track is one neutral colour
 zone_colors = [zone_color(i / (n_zones - 1)) for i in range(n_zones)] if bounds else [INK_MUTED]
 
-R_OUT, R_IN, R_NEEDLE = 1.0, 0.62, 0.58
-
-
-def point(v, r):
-    """Cartesian position of value v at radius r: minimum at the left end, maximum at the right end."""
-    theta = math.pi * (1 - (v - low) / (high - low))
-    return r * math.cos(theta), r * math.sin(theta)
-
 
 def num(v):
     return f"{v:g}"
 
 
-fig = go.Figure()
+unit_suffix = f" {unit}" if unit else ""
+shown = min(max(value, low), high)  # the needle stops at a scale end for a value beyond it
 
-# Zones: filled ring segments, hover shows the range of the zone
-for i in range(n_zones):
-    a, b = cuts[i], cuts[i + 1]
-    steps = [a + (b - a) * k / 60 for k in range(61)]
-    outer = [point(v, R_OUT) for v in steps]
-    inner = [point(v, R_IN) for v in reversed(steps)]
-    xs, ys = zip(*outer, *inner, outer[0], strict=True)
-    fig.add_trace(
-        go.Scatter(
-            x=xs,
-            y=ys,
-            mode="lines",
-            fill="toself",
-            fillcolor=zone_colors[i],
-            line={"color": PAGE_BG, "width": 3},
-            hoveron="fills",
-            text=f"{num(a)} to {num(b)} {unit}".strip(),
-            hoverinfo="text",
-            hoverlabel={"font": {"family": "Arial", "size": 14}},
-            showlegend=False,
-        )
-    )
-
-# Needle: from the hub to just short of the band, stopped at the scale ends for a value beyond them
-shown = min(max(value, low), high)
-tip = point(shown, R_NEEDLE)
-fig.add_trace(
-    go.Scatter(
-        x=[0, tip[0]], y=[0, tip[1]], mode="lines", line={"color": INK, "width": 5}, hoverinfo="skip", showlegend=False
-    )
-)
-fig.add_trace(
-    go.Scatter(
-        x=[0],
-        y=[0],
-        mode="markers",
-        marker={"size": 28, "color": INK, "line": {"color": PAGE_BG, "width": 3}},
-        text=f"{MEASURE}<br>{num(value)} {unit}".strip(),
-        hoverinfo="text",
-        hoverlabel={"font": {"family": "Arial", "size": 14}},
-        showlegend=False,
+fig = go.Figure(
+    go.Indicator(
+        mode="gauge",
+        value=value,
+        title={"text": MEASURE, "font": {"size": 20, "color": INK_SOFT, "family": "Arial"}},
+        domain={"x": [0.1, 0.9], "y": [0.2, 0.9]},
+        gauge={
+            "shape": "angular",
+            "axis": {
+                "range": [low, high],
+                "tickmode": "array",
+                "tickvals": cuts,
+                "ticktext": [num(v) for v in cuts],
+                "tickfont": {"size": 17, "color": INK_SOFT, "family": "Arial"},
+                "tickcolor": INK_SOFT,
+                "ticklen": 8,
+            },
+            "bar": {"color": "rgba(0,0,0,0)", "thickness": 0},
+            "bgcolor": PAGE_BG,
+            "borderwidth": 0,
+            "steps": [
+                {"range": [cuts[i], cuts[i + 1]], "color": zone_colors[i], "line": {"color": PAGE_BG, "width": 3}}
+                for i in range(n_zones)
+            ],
+        },
     )
 )
 
-# Scale ends and zone limits, numbered at their boundaries just outside the band
-for v in cuts:
-    lx, ly = point(v, R_OUT + 0.06 + 0.07 * abs(math.cos(math.pi * (1 - (v - low) / (high - low)))))
-    fig.add_annotation(
-        x=lx, y=ly, text=num(v), showarrow=False, font={"size": 17, "color": INK_SOFT, "family": "Arial"}
-    )
-
-# Value and measure name, clear below the hub
+# Needle and hub on top of the gauge, in the paper coordinates of its domain
+theta = math.pi * (1 - (shown - low) / (high - low))
+CX, CY, RX, RY = 0.5, 0.203, 0.2316, 0.4757
+fig.add_shape(
+    type="line",
+    xref="paper",
+    yref="paper",
+    x0=CX,
+    y0=CY,
+    x1=CX + RX * math.cos(theta),
+    y1=CY + RY * math.sin(theta),
+    line={"color": INK, "width": 5},
+)
+HUB_X, HUB_Y = 0.0074, 0.0151
+fig.add_shape(
+    type="circle",
+    xref="paper",
+    yref="paper",
+    x0=CX - HUB_X,
+    x1=CX + HUB_X,
+    y0=CY - HUB_Y,
+    y1=CY + HUB_Y,
+    fillcolor=INK,
+    line={"color": PAGE_BG, "width": 3},
+)
 fig.add_annotation(
-    x=0,
-    y=-0.17,
-    text=f"<b>{num(value)} {unit}</b>".strip(),
+    xref="paper",
+    yref="paper",
+    x=CX,
+    y=0.03,
+    text=f"<b>{num(value)}{unit_suffix}</b>",
     showarrow=False,
     font={"size": 44, "color": INK, "family": "Arial"},
 )
-fig.add_annotation(x=0, y=-0.33, text=MEASURE, showarrow=False, font={"size": 20, "color": INK_SOFT, "family": "Arial"})
-
 fig.update_layout(
     title={
         "text": "Workplace Noise · gauge-basic · python · plotly · anyplot.ai",
@@ -142,10 +136,8 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"family": "Arial", "color": INK},
-    xaxis={"visible": False, "range": [-1.2, 1.2], "scaleanchor": "y", "constrain": "domain"},
-    yaxis={"visible": False, "range": [-0.42, 1.14]},
     autosize=False,
-    margin={"l": 20, "r": 20, "t": 40, "b": 10},
+    margin={"l": 20, "r": 20, "t": 60, "b": 20},
 )
 
 # Save
