@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-3d-trajectory: 3D Line Plot for Trajectory Visualization
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-21
@@ -17,38 +17,52 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
+GRID = "rgba(26,26,23,0.18)" if THEME == "light" else "rgba(240,239,232,0.18)"
 
 # Imprint palette: all eight positions, one per trajectory in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-TRAJECTORY = "Trajectory"  # role: color
-X = "X position"  # role: x
-Y = "Y position"  # role: y
-Z = "Z position"  # role: z
+ENERGY = "Proton energy"  # role: color
+X = "Distance along the field (m)"  # role: x
+Y = "Sideways (m)"  # role: y
+Z = "Height (m)"  # role: z
 
 # Data: replace this block with your own table, for example df = pd.read_csv("paths.csv")
-# Three helical trajectories, rows in path order within each trajectory
-t1 = np.linspace(0, 8 * np.pi, 500)
-t2 = np.linspace(0, 6 * np.pi, 400)
-t3 = np.linspace(0, 4 * np.pi, 400)
-amplitude = 2 + 3 * (t3 / (4 * np.pi))
-df = pd.DataFrame(
-    {
-        TRAJECTORY: ["Standard Helix"] * len(t1) + ["Compressed Helix"] * len(t2) + ["Expanding Helix"] * len(t3),
-        X: np.concatenate([5 * np.cos(t1), 3.5 * np.cos(2 * t2), amplitude * np.cos(t3)]),
-        Y: np.concatenate([5 * np.sin(t1), 3.5 * np.sin(2 * t2), amplitude * np.sin(t3)]),
-        Z: np.concatenate([3 * t1 / (8 * np.pi), 5 * t2 / (6 * np.pi), 6 * t3 / (4 * np.pi)]),
-    }
-)
+# Three protons in a 5 mT field along x, each starting at 80 degrees to the field and turning six times
+CHARGE = 1.602176634e-19  # C
+MASS = 1.67262192e-27  # kg
+FIELD = 5e-3  # T, along +x
+PITCH = np.radians(80)
+TURNS = 6
+ENERGIES_EV = [25, 100, 225]
+SIDEWAYS_OFFSETS = [-1.0, 0.0, 1.0]  # m, side-by-side lanes so the loops stay apart
+
+gyro_rate = CHARGE * FIELD / MASS  # rad/s
+time = np.linspace(0, TURNS * 2 * np.pi / gyro_rate, 721)
+frames = []
+for energy, lane in zip(ENERGIES_EV, SIDEWAYS_OFFSETS, strict=True):
+    speed = np.sqrt(2 * energy * CHARGE / MASS)
+    radius = speed * np.sin(PITCH) / gyro_rate
+    # A proton turns clockwise when the field points at the viewer: angle falls with time
+    frames.append(
+        pd.DataFrame(
+            {
+                ENERGY: f"{energy} eV",
+                X: speed * np.cos(PITCH) * time,
+                Y: lane + radius * np.cos(gyro_rate * time),
+                Z: -radius * np.sin(gyro_rate * time),
+            }
+        )
+    )
+df = pd.concat(frames, ignore_index=True)
 
 # Plot: reads only df and the constants above
-title = "Multiple Helical Trajectories · line-3d-trajectory · python · plotly · anyplot.ai"
+title = "Protons in a Magnetic Field · line-3d-trajectory · python · plotly · anyplot.ai"
 title_size = round(16 * 67 / len(title)) if len(title) > 67 else 16
 
 fig = go.Figure()
-for i, (name, rows) in enumerate(df.groupby(TRAJECTORY, sort=False)):
+for i, (name, rows) in enumerate(df.groupby(ENERGY, sort=False)):
     fig.add_trace(
         go.Scatter3d(
             x=rows[X],
@@ -57,33 +71,39 @@ for i, (name, rows) in enumerate(df.groupby(TRAJECTORY, sort=False)):
             mode="lines",
             name=str(name),
             line={"color": IMPRINT_PALETTE[i], "width": 4},
-            hovertemplate=f"{name}<br>{X}: %{{x:.2f}}<br>{Y}: %{{y:.2f}}<br>{Z}: %{{z:.2f}}<extra></extra>",
+            hovertemplate=(f"{name}<br>{X}: %{{x:.2f}}<br>{Y}: %{{y:.2f}}<br>{Z}: %{{z:.2f}}<extra></extra>"),
         )
     )
 
-
-def axis(label):
-    return {
-        "title": {"text": label, "font": {"size": 12, "color": INK}},
-        "tickfont": {"size": 10, "color": INK_SOFT},
-        "gridcolor": GRID,
-        "showbackground": True,
-        "backgroundcolor": PAGE_BG,
-        "linecolor": INK_SOFT,
-        "zerolinecolor": INK_SOFT,
-    }
-
+fig.update_scenes(
+    xaxis_title={"text": X, "font": {"size": 12, "color": INK}},
+    yaxis_title={"text": Y, "font": {"size": 12, "color": INK}},
+    zaxis_title={"text": Z, "font": {"size": 12, "color": INK}},
+    xaxis_tickfont={"size": 10, "color": INK_SOFT},
+    yaxis_tickfont={"size": 10, "color": INK_SOFT},
+    zaxis_tickfont={"size": 10, "color": INK_SOFT},
+    xaxis_gridcolor=GRID,
+    yaxis_gridcolor=GRID,
+    zaxis_gridcolor=GRID,
+    xaxis_zerolinecolor=GRID,
+    yaxis_zerolinecolor=GRID,
+    zaxis_zerolinecolor=GRID,
+    xaxis_linecolor=INK_SOFT,
+    yaxis_linecolor=INK_SOFT,
+    zaxis_linecolor=INK_SOFT,
+    xaxis_showbackground=True,
+    yaxis_showbackground=True,
+    zaxis_showbackground=True,
+    xaxis_backgroundcolor=PAGE_BG,
+    yaxis_backgroundcolor=PAGE_BG,
+    zaxis_backgroundcolor=PAGE_BG,
+    camera={"eye": {"x": 1.15, "y": 1.6, "z": 0.95}, "center": {"x": 0, "y": 0, "z": -0.3}},
+    aspectmode="data",
+)
 
 fig.update_layout(
     autosize=False,
     title={"text": title, "font": {"size": title_size, "color": INK}, "x": 0.5, "xanchor": "center"},
-    scene={
-        "xaxis": axis(X),
-        "yaxis": axis(Y),
-        "zaxis": axis(Z),
-        "camera": {"eye": {"x": 1.5, "y": 1.5, "z": 1.2}},
-        "aspectmode": "data",
-    },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
@@ -94,11 +114,11 @@ fig.update_layout(
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
         "font": {"size": 10, "color": INK},
-        "title": {"text": TRAJECTORY, "font": {"size": 10, "color": INK}},
+        "title": {"text": ENERGY, "font": {"size": 10, "color": INK}},
     },
     margin={"l": 20, "r": 20, "t": 60, "b": 20},
     hovermode="closest",
 )
 
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
-fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
+fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn", config={"displayModeBar": False})
