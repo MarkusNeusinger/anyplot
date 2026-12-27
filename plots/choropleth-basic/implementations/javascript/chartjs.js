@@ -53,23 +53,24 @@ const countries = [
   { code: "NZ", lon: 174.9, lat: -40.9, value: 87 },
 ];
 
-// --- Imprint sequential scale (green -> blue), binned for a readable legend
+// --- Imprint sequential scale (fields ramp: tiles fill the map), binned for a readable legend
 const hexToRgb = (hex) => ({
   r: parseInt(hex.slice(1, 3), 16),
   g: parseInt(hex.slice(3, 5), 16),
   b: parseInt(hex.slice(5, 7), 16),
 });
-const lerp = (a, b, f) => Math.round(a + (b - a) * f);
-const seqRgb = (frac) => {
-  const c0 = hexToRgb(t.seq[0]);
-  const c1 = hexToRgb(t.seq[1]);
-  return { r: lerp(c0.r, c1.r, frac), g: lerp(c0.g, c1.g, frac), b: lerp(c0.b, c1.b, frac) };
+// the color at v (0..1) along [position, hex] stops, blended linearly in sRGB
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
-const toCss = ({ r, g, b }) => `rgb(${r}, ${g}, ${b})`;
-// WCAG-ish relative luminance so a code label always reads against its own tile,
-// regardless of theme (tile fill colors are identical across themes).
+// Relative luminance, so a code label takes whichever ink contrasts more with its own tile.
 const luminance = ({ r, g, b }) => 0.299 * r + 0.587 * g + 0.114 * b;
-const LABEL_LIGHT = "#FFFDF6";
+const LABEL_LIGHT = "#F0EFE8";
 const LABEL_DARK = "#1A1A17";
 
 const bins = [
@@ -79,14 +80,13 @@ const bins = [
   { label: "40–65%", max: 65 },
   { label: "≥ 65%", max: Infinity },
 ].map((bin, i, arr) => {
-  // Highest-renewable bins read as brand green, lowest as blue, so the color
-  // story matches the metric (more green = more renewable).
-  const rgb = seqRgb(1 - i / (arr.length - 1));
-  return { ...bin, color: toCss(rgb), textColor: luminance(rgb) > 140 ? LABEL_DARK : LABEL_LIGHT };
+  // Low shares take the ramp's low end, high shares its strong end.
+  const color = rampAt(t.seqFields, i / (arr.length - 1));
+  return { ...bin, color, textColor: luminance(hexToRgb(color)) > 110 ? LABEL_DARK : LABEL_LIGHT };
 });
 
 const binIndex = (value) => bins.findIndex((bin) => value <= bin.max);
-const mutedTextColor = luminance(hexToRgb(MUTED)) > 140 ? LABEL_DARK : LABEL_LIGHT;
+const mutedTextColor = luminance(hexToRgb(MUTED)) > 110 ? LABEL_DARK : LABEL_LIGHT;
 
 // --- Basemap -----------------------------------------------------------------
 // Chart.js core has no polygon-fill geometry, so this draws a lightweight
