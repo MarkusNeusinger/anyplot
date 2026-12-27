@@ -1,7 +1,7 @@
 // anyplot.ai
 // choropleth-basic: Choropleth Map with Regional Coloring
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 79/100 | Updated: 2026-12-27
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
