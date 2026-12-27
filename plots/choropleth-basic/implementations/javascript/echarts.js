@@ -1,7 +1,7 @@
 // anyplot.ai
 // choropleth-basic: Choropleth Map with Regional Coloring
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 89/100 | Created: 2026-09-02
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 79/100 | Updated: 2026-12-27
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -79,8 +79,18 @@ echarts.registerMap("usStateTileGrid", { type: "FeatureCollection", features });
 const values = Object.values(stateValues);
 const minValue = Math.min(...values);
 const maxValue = Math.max(...values);
-const highestAbbr = Object.keys(stateValues).find((abbr) => stateValues[abbr] === maxValue);
-const lowestAbbr = Object.keys(stateValues).find((abbr) => stateValues[abbr] === minValue);
+
+// Imprint sequential ramp for colored fields (theme stops), sampled at 256 even
+// steps because visualMap takes evenly spaced colors only.
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const seqRamp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
 
 // --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -99,20 +109,6 @@ chart.setOption({
     trigger: "item",
     formatter: (p) => (NO_DATA.has(p.name) ? `${p.name}: no data` : `${p.name}: ${p.value}%`),
   },
-  graphic: [
-    {
-      type: "text",
-      right: 70,
-      top: 74,
-      style: {
-        text: `Highest: ${highestAbbr} ${maxValue}%\nLowest: ${lowestAbbr} ${minValue}%`,
-        fill: t.inkSoft,
-        fontSize: 15,
-        lineHeight: 22,
-        textAlign: "right",
-      },
-    },
-  ],
   visualMap: {
     type: "continuous",
     min: minValue,
@@ -123,7 +119,7 @@ chart.setOption({
     bottom: 24,
     itemWidth: 18,
     itemHeight: 260,
-    inRange: { color: t.seq },
+    inRange: { color: seqRamp },
     text: [`${maxValue}%`, `${minValue}%`],
     textStyle: { color: t.inkSoft, fontSize: 14 },
   },
@@ -148,10 +144,14 @@ chart.setOption({
         fontSize: 13,
         fontWeight: "bold",
       },
-      data: STATE_GRID.map(([abbr]) => ({
-        name: abbr,
-        value: NO_DATA.has(abbr) ? NaN : stateValues[abbr],
-      })),
+      data: STATE_GRID.map(([abbr]) => {
+        if (NO_DATA.has(abbr)) return { name: abbr, value: NaN, label: { color: t.theme === "light" ? "#FFFDF6" : "#1A1A17" } };
+        // Label ink follows the tile fill's luminance so it stays readable on pale and dark tiles.
+        const fill = seqRamp[Math.round(((stateValues[abbr] - minValue) / (maxValue - minValue)) * 255)];
+        const [r, g, b] = [1, 3, 5].map((k) => parseInt(fill.slice(k, k + 2), 16));
+        const light = 0.299 * r + 0.587 * g + 0.114 * b > 150;
+        return { name: abbr, value: stateValues[abbr], label: { color: light ? "#1A1A17" : "#FFFDF6" } };
+      }),
     },
   ],
 });
