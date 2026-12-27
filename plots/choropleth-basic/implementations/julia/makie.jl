@@ -1,7 +1,7 @@
 # anyplot.ai
 # choropleth-basic: Choropleth Map with Regional Coloring
 # Library: makie 0.24 | Julia 1.13
-# Quality: 88/100 | Created: 2026-09-02
+# Quality: pending | Created: 2026-09-02
 
 using CairoMakie
 using Colors
