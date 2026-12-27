@@ -2,131 +2,130 @@ library: d3
 language: javascript
 specification_id: map-tilegrid
 created: '2026-09-05T09:02:15Z'
-updated: '2026-09-05T09:06:35Z'
+updated: '2026-12-27T03:00:57Z'
 generated_by: claude-sonnet
-workflow_run: 33956583362
+workflow_run: 52047248339
 issue: 5246
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.24.0
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-tilegrid/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-tilegrid/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-tilegrid/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-tilegrid/javascript/d3/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Tile grid layout approximates real EU-27 geography (Sweden/Finland top, Ireland
-    far left, Iberia/Greece/Cyprus bottom) while keeping every country an equal-sized
-    square, exactly the equal-area principle the spec asks for.
-  - Correct use of the Imprint sequential colormap (window.ANYPLOT_TOKENS.seq via
-    d3.interpolateRgbBasis) for the single-polarity renewable-share data, with identical
-    data colors between the light and dark renders.
-  - Per-tile text ink is chosen dynamically from the fill's perceived luminance, so
-    labels stay legible against every tile color from pale green through deep blue
-    in both themes.
-  - Manually built gradient legend (defs/linearGradient) clearly labeled with axis
-    title and min/max values gives an honest value-to-color mapping, matching the
-    spec's 'include a colorbar or legend' requirement.
-  - All 27 EU-27 member states are present with plausible, real 2022 renewable-energy-share
-    figures (e.g., Sweden ~66%, matching real-world data) — neutral, comprehensible
-    content.
+  - 'Tiles are filled from the theme''s imprint_seq field stops (t.seqFields via a
+    multi-stop d3.scaleLinear): pale mint to deep violet on the light page, dark olive
+    to lavender on the dark page, with the color bar built from the same scale.'
+  - 'Equal-size rounded squares on a row/column grid that reads as Europe: Sweden
+    and Finland at the top, Ireland far left, Iberia bottom left, Greece and Cyprus
+    bottom right.'
+  - Tile ink switches between near-black and off-white from each fill's luminance,
+    so every code and value is legible in both themes, including the lavender Sweden
+    tile in the dark render.
+  - Two-level tile typography (bold code over a lighter value) gives each tile a clear
+    hierarchy.
+  - 'Idiomatic d3: one data join builds a group per tile, d3.max/d3.extent size the
+    grid and domain, gradient stops are data-joined from the color scale.'
+  - 'Real, neutral data: EU-27 renewable energy share 2022 with plausible country
+    figures.'
+  - Color bar carries a d3.axisBottom over a d3.scaleLinear of the bar width, with
+    round ticks 20-60 % plus the 11 % and 66 % extremes.
   weaknesses:
-  - Design excellence is solid (rounded tiles, luminance-adaptive text, gradient legend)
-    but stops short of an explicit focal-point treatment — e.g. no subtle emphasis
-    (outline, callout) drawing the eye to the highest/lowest value tile beyond color
-    alone.
-  - Library mastery is correct and idiomatic (selection.join, scaleSequential/interpolateRgbBasis)
-    but doesn't reach for D3-distinctive modules (e.g. d3-hierarchy/d3-force) that
-    would set it apart further from a generic SVG implementation.
+  - 'Suggestion: lighten the value line slightly or tighten the code/value spacing
+    so the two lines read as one unit per tile.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "map-tilegrid · javascript · d3 · anyplot.ai" in dark ink, centered top, clearly readable. Legend caption "Renewable energy share of consumption (%)" and min/max labels ("11%"/"66%") in soft dark gray, clearly readable against the light background.
-      Data: 27 EU country tiles arranged in a geography-approximating grid, each filled with an Imprint sequential color from pale green (low %, e.g. IE/LU/MT at 11-13%) through teal to blue (high %, SE at 66%). Each tile shows a bold country code and a lighter percentage value in white text, legible against every fill color via luminance-adaptive ink. A horizontal gradient legend bar (green→blue) sits below the grid.
-      Legibility verdict: PASS — all title, legend, and tile text is clearly readable; no light-on-light issues.
+      Background: warm off-white, matches #FAF8F1, not pure white.
+      Chrome: title "map-tilegrid · javascript · d3 · anyplot.ai" in dark ink, centered at the top; color-bar caption "Renewable energy share of consumption (%)" and tick labels 11 %, 20 %, 30 %, 40 %, 50 %, 60 %, 66 % in soft dark gray below the grid. All readable.
+      Data: 27 EU tiles as equal rounded squares on an 8x7 grid approximating Europe (SE/FI top, IE far left, PT/ES bottom left, MT/GR/CY bottom). Fills from the light imprint_seq field ramp: pale mint for low shares (LU, MT 11 %) through green and teal (AT 36 %, DK 41 %) and blue (FI 47 %) to deep violet (SE 66 %). Pale tiles carry near-black text, dark tiles off-white text. A full-width gradient color bar sits under the grid, aligned to its edges.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title now rendered in light/white ink, still centered top and fully legible against the dark background. Legend caption and min/max value labels are in a light soft-gray tone, clearly visible against the dark background — no dark-on-dark failures observed.
-      Data: Tile fill colors are pixel-identical to the light render (verified visually) — the same green-to-blue sequential ramp, confirming only chrome (background/text) flipped. Tile code/percentage text remains white and legible against every tile fill, since the luminance-based ink function is independent of page theme.
-      Legibility verdict: PASS — all chrome and tile labels are readable; no dark-on-dark or unreadable elements found.
+      Background: warm near-black, matches #1A1A17, not pure black.
+      Chrome: title in light ink, caption and color-bar tick labels in light soft gray; no dark-on-dark text.
+      Data: same layout and values; the continuous ramp uses the dark field stops: dark olive for low shares (LU, MT 11 %), greens through brand green (AT 36 %, EE 38 %), teal (FI 47 %) to light lavender (SE 66 %). Text flips to near-black on the bright SE and FI tiles and stays off-white elsewhere. Tile outlines keep low-value tiles distinct from the page. Color bar runs dark olive to lavender, matching the tiles.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (tile code, percentage, legend, title),
-          readable in both themes and at thumbnail scale.
+        comment: Sizes set explicitly (22 px title, 18 px legend caption and ticks,
+          tile text scaled to the tile); everything readable in both themes, tile
+          ink switches with fill luminance.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/element collisions in either render.
+        comment: No collisions; color-bar tick labels 60 % and 66 % sit close but
+          apart.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 27 tiles, all consistently sized and clearly visible; density-appropriate
-          for a 10-60 region spec.
+        comment: 27 large tiles clearly visible; thin outlines keep pale or dark tiles
+          distinct from the page.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential ramp with luminance variation, not red-green
-          reliant, adaptive text ink for contrast.
+        comment: Ramp varies in lightness and hue, no red-green signal; per-tile text
+          contrast handled.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas gate passed; grid, legend, and title balanced
-          with no cut-off content.
+        comment: Square 2400x2400; grid and color bar fill the canvas with balanced
+          margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Legend caption + units (%) descriptive; title follows mandated format.
+        comment: Color-bar caption is reader text with unit (%); mandated title.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq colormap used correctly for single-polarity data; theme-correct
-          backgrounds/chrome in both renders; data colors identical across themes.
+        comment: Tiles and color bar use imprint_seq with the theme's field stops
+          (t.seqFields); theme-correct backgrounds and chrome.
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Rounded tiles, coherent gradient legend, thoughtful geographic layout
-          — clearly above a generic default.
+        passed: false
+        comment: 'Beyond baseline: two-level tile typography (bold code over a lighter
+          value) and rounded tiles with a chosen gap.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle strokes, balanced whitespace and gaps; some refinement visible
-          but not maximal polish.
+        passed: false
+        comment: Color bar spans exactly the grid width, aligned to its edges; tile
+          gap and corner radius tuned for this chart.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color gradient creates a clear visual hierarchy pointing to Sweden
-          as the standout; no explicit annotation needed per spec.
+        passed: false
+        comment: 'Default: the ramp alone carries the hierarchy, no focal treatment
+          chosen beyond the Notes.'
     spec_compliance:
       score: 15
       max: 15
@@ -142,21 +141,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Region labels, sequential colormap, legend, equal-area tiling all
-          present.
+        comment: 'All Notes and C1-C4 met: one equal square per region at its row/col,
+          recognizable Europe outline, abbreviation on every tile legible in both
+          themes, sequential ramp with a color bar.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: row/col correctly drive tile position, value correctly drives color.
+        comment: Tiles at their row/col, colored by value; color bar carries round
+          ticks 20-60 % plus the extremes, so values can be read off.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format exactly; legend labels (min/max/%,
-          caption) correct.
+        comment: Title matches the mandated format; color-bar caption is reader text.
     data_quality:
       score: 15
       max: 15
@@ -166,22 +166,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 27 EU-27 states present with meaningful spread of values from
-          11% to 66%.
+        comment: 27 regions with an 11-66 % spread exercising the whole ramp.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral scenario (EU renewable energy share, 2022) with plausible
-          per-country figures.
+        comment: Real, neutral EU-27 renewable-energy-share scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Percentage values align with real-world renewable-energy-share figures
-          for these countries.
+        comment: Shares plausible against 2022 Eurostat figures (SE ~66, FI ~47, LV
+          ~43, LU/MT low); spec has no Check values.
     code_quality:
       score: 10
       max: 10
@@ -191,59 +189,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script; one small helper (textInkFor) justified by
-          the luminance calculation.
+        comment: Flat top-to-bottom script; one short textInkFor helper above its
+          use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hardcoded, deterministic in-memory data.
+        comment: Hard-coded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the global d3 bundle.
+        comment: Only the global d3; nothing unused.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity.
+        comment: Appropriate complexity, no fake UI; color-bar ticks via d3.axisBottom.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, sizes svg from window.ANYPLOT_SIZE,
-          no animation.
+        comment: 'Renders into #container sized from ANYPLOT_SIZE, no animation; harness
+          saves PNG and HTML.'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic selection.join, scaleSequential/interpolateRgbBasis, correct
-          margin convention.
+        passed: false
+        comment: Library draws the data via a selection.join per tile; multi-stop
+          d3.scaleLinear on t.seqFields, d3.extent/d3.max, d3.axisBottom with tickValues
+          for the color bar.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Custom SVG gradient legend and data-driven per-tile luminance-based
-          ink; doesn't reach for more D3-distinctive modules like d3-hierarchy.
+        passed: false
+        comment: SVG linearGradient legend with stops data-joined from the color scale;
+          nothing more distinctive.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-27T02:57:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - annotations
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - custom-colormap
-  - gradient-fill
+  - publication-ready
