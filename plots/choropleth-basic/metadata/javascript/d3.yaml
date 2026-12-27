@@ -2,202 +2,191 @@ library: d3
 language: javascript
 specification_id: choropleth-basic
 created: '2026-09-02T15:35:25Z'
-updated: '2026-09-02T15:53:28Z'
+updated: '2026-12-27T02:35:44Z'
 generated_by: claude-sonnet
-workflow_run: 33648235878
+workflow_run: 52044508699
 issue: 3069
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.24.0
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 77
 review:
   strengths:
-  - Title fontsize now correctly scaled to occupy ~57% of canvas width, squarely within
-    the 50-70% comfort range (fixed from ~42% in the prior attempt)
-  - New "Highest & lowest share" callout sharpens data storytelling by naming IL (92%,
-    highest) and UT (9%, lowest), echoed by thicker ink-color borders on those same
-    two tiles in the grid
-  - The callout also puts the tile-grid's dead lower-left space to better use, improving
-    canvas balance versus the prior attempt
-  - Deterministic seeded LCG, correct sequential Imprint color scale (d3.scaleSequential
-    + d3.interpolateRgbBasis over tokens.seq), thoughtful missing-data handling (gray
-    tiles + dedicated "No data" legend swatch), and per-tile luminance-based adaptive
-    label ink all carry over unchanged and remain strong
-  - Title, legend, and callout chrome are correctly theme-adaptive; data colors are
-    identical between light and dark renders
+  - Uses t.seqFields with its stop positions in a d3.scaleLinear, so the fills run
+    light->dark on the light page and dark->bright on the dark page, and the legend
+    gradient is built from the same stops
+  - Tile-label ink is picked from each fill's own luminance, so every state abbreviation
+    stays legible on pale and dark tiles in both themes
+  - 'Missing data handled as the Notes ask: WY and SC in the theme''s muted gray with
+    a matching ''No data'' swatch in the legend'
+  - Idiomatic d3 data join of one group per state with band scales; single shaded
+    layer, no extra encodings
   weaknesses:
-  - Still an equal-area tile-grid cartogram rather than a literal geographic projection;
-    a reasonable, documented trade-off for the offline no-topojson-network harness,
-    but it departs from the spec's suggested 'appropriate map projection' note
-  - 'The new callout''s swatches are hollow, unfilled squares (stroke only, fill:
-    none) rather than being filled with the corresponding tile''s actual data color
-    — a reader can''t visually match the callout swatch to a color on the gradient/tiles.
-    Fill each swatch with color(maxRegion.value) / color(minRegion.value) instead
-    of fill: none so it reads as a color-legend swatch rather than an empty checkbox'
-  - Some unused negative space remains in the lower-left quadrant of the 3200x1800
-    canvas below the new callout (rows 7-8 in the AK/HI/WA columns), though less than
-    in the prior attempt
-  - No-data gray fill remains close in value to a couple of the darker teal tiles
-    — still distinguishable by hue but a slightly stronger tonal separation would
-    help scanability
+  - 'SC-01, SC-02 (both): the states are drawn as an equal-size rectangle grid, not
+    as their real outlines in a map projection (C1 and the Notes'' projection bullet)
+    → real state polygons drawn through d3.geoPath with d3.geoAlbersUsa, the simplified
+    outlines hard-coded in the file because the runtime is offline. Likely cause:
+    the `layout` grid array and the two scaleBand scales (lines 27-62).'
+  - 'SC-03 (both): the color bar is labelled only at its ends (9% and 92%), so no
+    intermediate value can be read off it → ticks at round values (for example every
+    20%) from a d3.axisBottom on a linear scale spanning the bar. Likely cause: the
+    two endpoint text labels (lines 164-179).'
+  - 'DQ-02 (both): the shares are drawn uniformly at random between 5 and 95%, so
+    neighbouring states show no regional pattern and some read implausibly (IL among
+    the highest) → values that follow a plausible regional pattern. Likely cause:
+    `Math.round(5 + nextRandom() * 90)` on line 44.'
+  - 'Suggestion: align the legend''s right edge with the right edge of the map so
+    the header and the map share one margin.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1, not pure white.
-      Chrome: Title "Renewable Electricity Share · choropleth-basic · javascript · d3 · anyplot.ai" in bold dark ink at top-center, now spanning ~57% of canvas width (up from ~42% in the prior attempt) — clearly readable. Legend at top-right with "Renewable electricity share (%)" label, a horizontal gradient bar from green to blue labeled "9%" / "92%", plus a gray "No data" swatch with label — all readable secondary-ink text. New "Highest & lowest share" callout box in the lower-left dead space lists "IL — 92% (highest)" and "UT — 9% (lowest)" next to hollow ink-stroked swatch outlines.
-      Data: A US state tile-grid cartogram — one rounded rectangle per state, arranged in an equal-area grid approximating US geography, each labeled with its 2-letter abbreviation. Fill color runs along a green-to-blue sequential ramp (first stop is Imprint brand green #009E73) mapped to each state's value; two states (WY, SC) are filled solid gray to indicate missing data. IL and UT tiles carry a visibly thicker dark-ink border matching the callout's highlight. Per-tile label ink switches between dark and light based on the fill's own luminance, so every abbreviation stays legible against its own tile.
-      Legibility verdict: PASS — all title, legend, callout, and tile-label text is clearly readable against the light background; no light-on-light text found.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'Renewable Electricity Share · choropleth-basic · javascript · d3 · anyplot.ai' at top center (~58% of width); top-right legend with 'Renewable electricity share (%)' title, a horizontal gradient bar from pale mint through brand green and blue to deep navy-violet, end labels '9%' and '92%', and a gray 'No data' swatch. All in dark ink, readable.
+      Data: 50 rounded rectangles in an 11-column state tile grid (AK/HI far left, ME/NH far right, FL at the bottom), each with its two-letter abbreviation; fills on the light->dark sequential ramp, pale tiles carry dark labels and dark tiles light labels; WY and SC in muted gray #6B6A63. Tiles separated by page-colored gaps. No callout, no highlight.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black.
-      Chrome: Same title, now in light ink, clearly readable at the same ~57% width. Same legend layout with light secondary-ink text for value labels and "No data" caption; the no-data swatch is a lighter warm gray so it still reads against the dark page background. Same callout box, with hollow swatch outlines now in light ink and IL/UT tile borders in light ink to match.
-      Data: Identical tile-grid layout and identical green-to-blue data colors as the light render — only chrome (background, title/legend/callout ink, tile borders, no-data swatch tone) flipped for the dark surface. Per-tile label ink again auto-selects dark or light per tile so every abbreviation stays legible.
-      Legibility verdict: PASS — no dark-on-dark text found; all chrome, callout, and tile labels are clearly visible against the near-black background, and the brand green tiles still read well.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title, legend title, end labels and 'No data' caption in light ink, all readable; no dark-on-dark text.
+      Data: same grid; the ramp uses the dark stops, running from dark olive through green and teal to pale lavender-blue, so high values (WA, IL, CT, OK) stand out bright; labels switch to dark ink on pale tiles; WY and SC in light gray #A8A79F, distinct from every ramp color. Brand green visible in mid tiles.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title/legend/callout/tick labels readable in both themes; luminance-based
-          per-tile label ink keeps state abbreviations legible on every fill color
+        comment: Title, legend and tile labels readable in both themes; tile-label
+          ink chosen from each fill's luminance so every abbreviation reads on its
+          own tile
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions in either render, including the new
-          callout box
+        comment: No text collisions in either render
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Tiles clearly visible and distinguishable; no-data gray is close
-          in value to a couple of teal tiles but still distinguishable by hue
+        comment: 50 large tiles clearly visible; no-data swatch matches the gray tiles
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue ramp plus separate gray no-data category,
-          not solely red-green
+        comment: Sequential ramp changes in lightness and hue; no-data gray separated
+          by hue from every ramp color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Nothing cut off; title now occupies ~57% of width (within the 50-70%
-          comfort range), and the new callout fills most of the previously dead lower-left
-          space
+        comment: Grid spans the canvas width, legend fits top-right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Legend clearly labeled 'Renewable electricity share (%)' with units;
-          title present
+        comment: Legend title 'Renewable electricity share (%)' with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Uses tokens.seq (Imprint sequential) via interpolateRgbBasis, correct
-          theme-adaptive backgrounds #FAF8F1/#1A1A17, data colors identical across
-          themes'
+        comment: 't.seqFields with its positions: light->dark on #FAF8F1, dark->bright
+          on #1A1A17; backgrounds and chrome theme-correct'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: Rounded tiles, adaptive label-ink logic, echoed highlight borders,
-          and a well-composed dual legend plus callout show intentional polish above
-          generic defaults
+        comment: 'Style-guide baseline: rounded tiles, theme tokens, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clean legend and callout construction, subtle page-bg-colored tile
-          strokes, generous inter-tile spacing; the hollow checkbox-style callout
-          swatches read slightly unrefined since they don't carry color
+        passed: false
+        comment: Page-colored tile strokes and gaps meet the boundary rule; legend
+          right edge not aligned to the grid
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: New highest/lowest callout, echoed by thicker borders on the IL and
-          UT tiles, gives the map a clear focal point beyond the base color encoding
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 11
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Recognizable choropleth-style regional encoding, but implemented
-          as an equal-area tile-grid cartogram rather than literal geographic region
-          shapes
+        passed: false
+        comment: 'Equal-size state tile grid instead of real region outlines in a
+          map projection: related but different form (defect line)'
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: Color legend with value range present; missing data shown gracefully
-          as gray + labeled swatch; region boundaries visible but not overwhelming;
-          the spec's 'appropriate map projection' note is still not used (tile grid
-          instead)
+        passed: false
+        comment: Legend with value range, gray no-data and quiet boundaries present;
+          C1 (real outlines in a suited projection, Notes' projection bullet) missed
+          (defect line)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: region_id -> tile position/label, value -> fill color, correctly
-          mapped
+        passed: false
+        comment: State -> tile, value -> fill correct and domain fitted to the data;
+          color bar labelled only at its ends, no ticks to read intermediate values
+          off (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches '{Descriptive Title} · choropleth-basic · javascript
-          · d3 · anyplot.ai' format exactly; legend labels match the data
+        comment: Title 'Renewable Electricity Share · choropleth-basic · javascript
+          · d3 · anyplot.ai' correct; legend text reads for a reader
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Covers value-to-color encoding, missing-data handling, and now a
-          highest/lowest callout; no additional map features like insets for non-contiguous
-          regions beyond grid placement
+        comment: Shows value-to-fill encoding across 50 regions, a continuous legend
+          and missing-data handling
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Renewable electricity share by state is a plausible, neutral, real-world-style
-          metric
+        passed: false
+        comment: Neutral topic, but uniformly random shares give no regional pattern
+          (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 9-92% is a sensible range for a renewable-share percentage
+        comment: 9-92% is a sensible range for a renewable share; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -207,60 +196,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, one small labelInk helper, no classes
+        comment: Flat Imports -> Data -> Plot script; short labelInk helper above
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, fully deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3, no unused imports
+        comment: Only global d3
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity or UI, appropriately scoped
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Follows the #container mount-node contract correctly, no savefig-style
-          call'
+        comment: 'Renders into #container; harness saves plot-{theme}.png/html'
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic use of d3.scaleBand, d3.scaleSequential, d3.extent, d3.range,
-          join pattern
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: d3.interpolateRgbBasis continuous color mapping plus a custom luminance-based
-          label-ink function go beyond generic bar-chart usage
+        comment: 'Data join, scaleBand and a scaleLinear over the ramp stops: idiomatic,
+          default; d3-geo (geoPath/projection) not used'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-27T02:31:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - custom-legend
-  - annotations
+  - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
+  - minimal-chrome
   - custom-colormap
-  - gradient-fill
+  - edge-highlighting
