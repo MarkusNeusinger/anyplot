@@ -37,75 +37,75 @@ const LAT_MAX = 80;
 const PX_PER_LON = PLOT_WIDTH / (LON_MAX - LON_MIN);
 const PX_PER_LAT = PLOT_HEIGHT / (LAT_MAX - LAT_MIN);
 
-// --- Data: renewable share of electricity generation by world region (%) ---
+// --- Data: internet penetration (share of population using the internet) by world region (%) ---
 // Illustrative figures (not sourced from a specific publication) chosen to
-// respect real-world ordering: hydro-heavy South America highest, oil/gas
-// exporting Middle East lowest. `value: null` demonstrates the spec's
-// "handle missing data gracefully" requirement (Antarctica has no grid).
+// respect real-world ordering: Western Europe and North America highest,
+// Sub-Saharan Africa lowest. `value: null` demonstrates the spec's
+// "handle missing data gracefully" requirement (Antarctica has no resident population).
 const REGIONS = [
   {
     name: "North America",
-    value: 24,
+    value: 92,
     poly: [[-170, 72], [-140, 72], [-95, 68], [-70, 50], [-55, 45], [-65, 25], [-100, 25], [-125, 32], [-140, 50], [-170, 60]],
   },
   {
     name: "Central America & Caribbean",
-    value: 38,
+    value: 70,
     poly: [[-105, 25], [-97, 25], [-90, 15], [-80, 9], [-77, 8], [-70, 10], [-65, 18], [-80, 23], [-95, 22]],
   },
   {
     name: "South America",
-    value: 55,
+    value: 78,
     poly: [[-80, 12], [-60, 10], [-50, 5], [-35, -5], [-40, -23], [-58, -35], [-68, -55], [-75, -50], [-80, -18], [-82, 0]],
   },
   {
     name: "Western Europe",
-    value: 44,
+    value: 93,
     poly: [[-10, 44], [-5, 52], [5, 60], [15, 58], [10, 47], [15, 42], [8, 36], [-5, 38]],
   },
   {
     name: "Eastern Europe",
-    value: 26,
+    value: 85,
     poly: [[15, 50], [20, 60], [40, 58], [40, 45], [28, 42], [18, 44]],
   },
   {
     name: "North Africa",
-    value: 10,
+    value: 68,
     poly: [[-17, 21], [-10, 35], [10, 37], [25, 32], [35, 22], [30, 15], [10, 15], [-10, 15]],
   },
   {
     name: "Sub-Saharan Africa",
-    value: 20,
+    value: 33,
     poly: [[-18, 15], [10, 15], [30, 15], [42, 10], [40, -15], [30, -30], [18, -35], [10, -28], [-10, -5]],
   },
   {
     name: "Middle East",
-    value: 5,
+    value: 82,
     poly: [[30, 32], [36, 42], [48, 42], [63, 25], [55, 12], [42, 15], [35, 22]],
   },
   {
     name: "Central Asia",
-    value: 12,
+    value: 80,
     poly: [[46, 55], [66, 56], [76, 48], [70, 38], [58, 37], [46, 41]],
   },
   {
     name: "South Asia",
-    value: 18,
+    value: 45,
     poly: [[60, 36], [76, 33], [86, 27], [90, 21], [79, 8], [68, 8], [60, 23]],
   },
   {
     name: "East Asia",
-    value: 29,
+    value: 78,
     poly: [[84, 39], [92, 52], [120, 53], [135, 45], [130, 32], [122, 25], [108, 18], [96, 21], [86, 27]],
   },
   {
     name: "Southeast Asia",
-    value: 24,
+    value: 70,
     poly: [[92, 22], [105, 23], [110, 10], [120, 18], [125, 10], [141, -2], [130, -8], [112, -8], [98, 3], [92, 10]],
   },
   {
     name: "Oceania",
-    value: 30,
+    value: 88,
     poly: [[113, -22], [130, -12], [142, -11], [153, -27], [145, -38], [137, -35], [113, -32]],
   },
   {
@@ -115,8 +115,8 @@ const REGIONS = [
   },
 ];
 
-const VALUE_MIN = 0;
-const VALUE_MAX = 60;
+const VALUE_MIN = 20;
+const VALUE_MAX = 100;
 
 // --- Helpers: sequential color scale + geometry ------------------------------
 function hexToRgb(hex) {
@@ -188,7 +188,7 @@ function drawLegend(chart) {
   const barWidth = 280;
   const barHeight = 16;
 
-  r.text("Renewable electricity generation share", x0, y0 - 12)
+  r.text("Internet users, share of population", x0, y0 - 12)
     .css({ color: t.inkSoft, fontSize: "14px", fontWeight: "600" })
     .add();
 
@@ -201,7 +201,7 @@ function drawLegend(chart) {
   [
     [0, `${VALUE_MIN}%`],
     [0.5, `${(VALUE_MIN + VALUE_MAX) / 2}%`],
-    [1, `${VALUE_MAX}%+`],
+    [1, `${VALUE_MAX}%`],
   ].forEach(([frac, label]) => {
     r.text(label, x0 + frac * barWidth, y0 + barHeight + 20)
       .attr({ align: frac === 0 ? "left" : frac === 1 ? "right" : "center" })
@@ -237,7 +237,7 @@ Highcharts.chart(
       style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
     },
     subtitle: {
-      text: "Renewable share of electricity generation by world region — illustrative data",
+      text: "Internet penetration by world region — illustrative data",
       align: "left",
       style: { color: t.inkSoft, fontSize: "14px" },
     },
@@ -258,7 +258,7 @@ Highcharts.chart(
       borderColor: t.inkSoft,
       style: { color: t.ink, fontSize: "13px" },
       pointFormatter: function () {
-        return this.custom.value === null ? `<b>${this.custom.name}</b><br/>No data available` : `<b>${this.custom.name}</b><br/>Renewable share: ${this.custom.value}%`;
+        return this.custom.value === null ? `<b>${this.custom.name}</b><br/>No data available` : `<b>${this.custom.name}</b><br/>Internet users: ${this.custom.value}%`;
       },
     },
     plotOptions: {
