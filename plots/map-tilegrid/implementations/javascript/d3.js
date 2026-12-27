@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-tilegrid: Tile Grid Map for Equal-Area Geographic Comparison
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2026-12-27
+// Quality: pending | Updated: 2026-12-27
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
