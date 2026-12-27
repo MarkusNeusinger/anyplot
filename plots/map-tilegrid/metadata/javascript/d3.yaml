@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: map-tilegrid
 created: '2026-09-05T09:02:15Z'
-updated: '2026-12-27T02:54:11Z'
+updated: '2026-12-27T03:00:57Z'
 generated_by: claude-sonnet
-workflow_run: 52046549981
+workflow_run: 52047248339
 issue: 5246
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,45 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-tileg
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-tilegrid/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-tilegrid/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-tilegrid/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Tiles are filled from the theme's imprint_seq field stops (t.seqFields via a multi-stop
-    d3.scaleLinear), so the ramp runs pale mint to deep violet on the light page and
-    dark olive to lavender on the dark page, with the color bar built from the same
-    scale.
+  - 'Tiles are filled from the theme''s imprint_seq field stops (t.seqFields via a
+    multi-stop d3.scaleLinear): pale mint to deep violet on the light page, dark olive
+    to lavender on the dark page, with the color bar built from the same scale.'
   - 'Equal-size rounded squares on a row/column grid that reads as Europe: Sweden
     and Finland at the top, Ireland far left, Iberia bottom left, Greece and Cyprus
     bottom right.'
   - Tile ink switches between near-black and off-white from each fill's luminance,
-    so every country code and value stays legible in both themes, including the light
-    lavender Sweden tile in the dark render.
+    so every code and value is legible in both themes, including the lavender Sweden
+    tile in the dark render.
   - Two-level tile typography (bold code over a lighter value) gives each tile a clear
     hierarchy.
   - 'Idiomatic d3: one data join builds a group per tile, d3.max/d3.extent size the
-    grid and the domain, and the gradient stops are data-joined from the same color
-    scale.'
+    grid and domain, gradient stops are data-joined from the color scale.'
   - 'Real, neutral data: EU-27 renewable energy share 2022 with plausible country
-    figures (Sweden 66 %, Finland 47 %, Malta and Luxembourg 11 %).'
+    figures.'
+  - Color bar carries a d3.axisBottom over a d3.scaleLinear of the bar width, with
+    round ticks 20-60 % plus the 11 % and 66 % extremes.
   weaknesses:
-  - 'SC-03 (both): the color bar is labelled only at its ends (11 % and 66 %), so
-    a value cannot be read off any intermediate color → labelled round ticks through
-    the range (e.g. 20, 30, 40, 50, 60 %). Likely cause: the legend draws only the
-    min and max text elements instead of a d3.axisBottom over a d3.scaleLinear of
-    the bar width.'
-  - 'Suggestion: lighten the bold weight of the value line or tighten the code/value
-    spacing so the two lines read as one unit per tile.'
+  - 'Suggestion: lighten the value line slightly or tighten the code/value spacing
+    so the two lines read as one unit per tile.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1, not pure white.
-      Chrome: title "map-tilegrid · javascript · d3 · anyplot.ai" in dark ink, centered at the top; color-bar caption "Renewable energy share of consumption (%)" and end labels "11%" / "66%" in soft dark gray below the grid. All readable.
-      Data: 27 EU tiles, equal rounded squares on an 8x7 grid that approximates Europe (SE/FI top, IE far left, PT/ES bottom left, MT/GR/CY bottom). Fills come from the light imprint_seq field ramp: pale mint for low shares (LU, MT 11 %), green through teal (AT 36 %, DK 41 %), blue (FI 47 %) to deep violet (SE 66 %). Pale tiles carry near-black text, dark tiles off-white text. A full-width gradient color bar sits under the grid, aligned to the grid edges.
+      Chrome: title "map-tilegrid · javascript · d3 · anyplot.ai" in dark ink, centered at the top; color-bar caption "Renewable energy share of consumption (%)" and tick labels 11 %, 20 %, 30 %, 40 %, 50 %, 60 %, 66 % in soft dark gray below the grid. All readable.
+      Data: 27 EU tiles as equal rounded squares on an 8x7 grid approximating Europe (SE/FI top, IE far left, PT/ES bottom left, MT/GR/CY bottom). Fills from the light imprint_seq field ramp: pale mint for low shares (LU, MT 11 %) through green and teal (AT 36 %, DK 41 %) and blue (FI 47 %) to deep violet (SE 66 %). Pale tiles carry near-black text, dark tiles off-white text. A full-width gradient color bar sits under the grid, aligned to its edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17, not pure black.
-      Chrome: title in light ink, caption and end labels in light soft gray; no dark-on-dark text.
-      Data: same layout and values; the continuous ramp uses the dark field stops as it should: dark olive for low shares (LU, MT 11 %), greens through brand green (AT 36 %, EE 38 %), teal (FI 47 %) to light lavender (SE 66 %). Text flips to near-black on the bright SE and FI tiles and stays off-white on the others; every code and value is readable. Tile outlines keep low-value tiles distinct from the page. The color bar runs dark olive → lavender, matching the tiles.
+      Chrome: title in light ink, caption and color-bar tick labels in light soft gray; no dark-on-dark text.
+      Data: same layout and values; the continuous ramp uses the dark field stops: dark olive for low shares (LU, MT 11 %), greens through brand green (AT 36 %, EE 38 %), teal (FI 47 %) to light lavender (SE 66 %). Text flips to near-black on the bright SE and FI tiles and stays off-white elsewhere. Tile outlines keep low-value tiles distinct from the page. Color bar runs dark olive to lavender, matching the tiles.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,50 +57,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (22 px title, 18 px legend, tile text scaled
-          to the tile); every label readable in both themes, tile ink switches with
-          fill luminance.
+        comment: Sizes set explicitly (22 px title, 18 px legend caption and ticks,
+          tile text scaled to the tile); everything readable in both themes, tile
+          ink switches with fill luminance.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions anywhere.
+        comment: No collisions; color-bar tick labels 60 % and 66 % sit close but
+          apart.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 27 large tiles, clearly visible; outlines keep low-value tiles distinct
-          from the page.
+        comment: 27 large tiles clearly visible; thin outlines keep pale or dark tiles
+          distinct from the page.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies in lightness and hue, no red-green signal; text contrast
-          handled per tile.
+        comment: Ramp varies in lightness and hue, no red-green signal; per-tile text
+          contrast handled.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; grid and color bar fill it with balanced
+        comment: Square 2400x2400; grid and color bar fill the canvas with balanced
           margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Color-bar caption descriptive with unit (%); mandated title.
+        comment: Color-bar caption is reader text with unit (%); mandated title.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: Tiles and color bar use imprint_seq with the theme's field stops
-          (t.seqFields), light page light->dark, dark page dark->bright; theme-correct
-          backgrounds and chrome.
+          (t.seqFields); theme-correct backgrounds and chrome.
     design_excellence:
       score: 10
       max: 20
@@ -115,15 +110,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: two-level tile typography (bold code, lighter value)
-          and rounded tiles with a deliberate gap.'
+        comment: 'Beyond baseline: two-level tile typography (bold code over a lighter
+          value) and rounded tiles with a chosen gap.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Color bar spans exactly the grid width and aligns to its edges; tile
-          gap and corner radius chosen for this chart.
+        comment: Color bar spans exactly the grid width, aligned to its edges; tile
+          gap and corner radius tuned for this chart.
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -132,7 +127,7 @@ review:
         comment: 'Default: the ramp alone carries the hierarchy, no focal treatment
           chosen beyond the Notes.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,12 +146,11 @@ review:
           themes, sequential ramp with a color bar.'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Tiles at their row/col and colored by value; but the color bar is
-          labelled only at 11 % and 66 %, no round ticks to read a value off (defect
-          line).
+        passed: true
+        comment: Tiles at their row/col, colored by value; color bar carries round
+          ticks 20-60 % plus the extremes, so values can be read off.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,7 +166,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 27 regions with a wide 11-66 % spread exercising the whole ramp.
+        comment: 27 regions with an 11-66 % spread exercising the whole ramp.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,8 +178,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Shares plausible for 2022 Eurostat figures (SE ~66, FI ~47, LV ~43,
-          MT/LU ~11); no Check values in the spec.
+        comment: Shares plausible against 2022 Eurostat figures (SE ~66, FI ~47, LV
+          ~43, LU/MT low); spec has no Check values.
     code_quality:
       score: 10
       max: 10
@@ -214,14 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI.
+        comment: Appropriate complexity, no fake UI; color-bar ticks via d3.axisBottom.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container sized from ANYPLOT_SIZE; harness saves both
-          PNG/HTML; no animation.'
+        comment: 'Renders into #container sized from ANYPLOT_SIZE, no animation; harness
+          saves PNG and HTML.'
     library_mastery:
       score: 6
       max: 10
@@ -231,8 +225,9 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Library draws the data via a data join; idiomatic selection.join,
-          multi-stop d3.scaleLinear on t.seqFields, d3.extent/d3.max.
+        comment: Library draws the data via a selection.join per tile; multi-stop
+          d3.scaleLinear on t.seqFields, d3.extent/d3.max, d3.axisBottom with tickValues
+          for the color bar.
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -243,16 +238,14 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
-  rendered_at: '2026-12-27T02:50:45Z'
+  rendered_at: '2026-12-27T02:57:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - html-export
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
-  - custom-colormap
-  - gradient-fill
-  - edge-highlighting
+  - publication-ready
