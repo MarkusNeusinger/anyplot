@@ -1,82 +1,119 @@
 // anyplot.ai
 // choropleth-basic: Choropleth Map with Regional Coloring
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 79/100 | Updated: 2026-12-27
+// Quality: 87/100 | Updated: 2026-12-27
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
-// ANYPLOT_TOKENS has no "muted" entry — derive it the same way the Python/R
+// ANYPLOT_TOKENS has no "muted" entry: derive it like the Python/R
 // implementations do (default-style-guide.md "Theme-adaptive Chrome").
 const MUTED = t.theme === "light" ? "#6B6A63" : "#A8A79F";
 
-// --- Data: renewable electricity share (%) by U.S. state -------------------
-// No real GeoJSON boundaries are available offline, so states are laid out as
-// a tile-grid cartogram (a standard choropleth variant that keeps every state
-// equally legible regardless of its real land area). A small fixed-seed LCG
-// stands in for Math.random(), which is not reproducible in the browser.
+// --- Boundaries ---------------------------------------------------------------
+// The runtime is offline, so the lower-48 state outlines are simplified
+// [lon, lat] rings written out here; neighbours reuse the same vertices so
+// borders meet. ECharts projects them (Albers equal area, below).
+const OUTLINES = {
+  WA: [[[-124.0, 46.25], [-124.1, 47.0], [-124.7, 48.4], [-123.0, 49.0], [-117.04, 49.0], [-117.04, 46.4], [-116.92, 46.0], [-119.0, 45.95], [-121.2, 45.65], [-122.8, 45.65], [-123.2, 46.15]]],
+  OR: [[[-124.0, 46.25], [-123.2, 46.15], [-122.8, 45.65], [-121.2, 45.65], [-119.0, 45.95], [-116.92, 46.0], [-116.5, 45.5], [-117.2, 44.4], [-117.03, 43.8], [-117.03, 42.0], [-120.0, 42.0], [-124.2, 42.0], [-124.5, 43.0], [-124.1, 44.6], [-123.9, 46.0]]],
+  CA: [[[-124.2, 42.0], [-120.0, 42.0], [-120.0, 39.0], [-114.63, 35.0], [-114.5, 34.3], [-114.5, 33.4], [-114.72, 32.72], [-117.1, 32.55], [-117.3, 33.1], [-118.5, 34.0], [-119.2, 34.15], [-120.6, 34.55], [-121.3, 35.7], [-121.9, 36.6], [-122.5, 37.5], [-122.5, 37.8], [-123.0, 38.0], [-123.7, 39.0], [-124.4, 40.4], [-124.1, 41.5]]],
+  NV: [[[-120.0, 42.0], [-117.03, 42.0], [-114.04, 42.0], [-114.04, 37.0], [-114.05, 36.2], [-114.63, 35.0], [-120.0, 39.0]]],
+  ID: [[[-117.04, 49.0], [-116.05, 49.0], [-116.05, 48.0], [-115.7, 47.5], [-114.4, 46.65], [-114.5, 45.55], [-113.45, 45.1], [-112.8, 44.4], [-111.4, 44.7], [-111.05, 44.5], [-111.05, 42.0], [-114.04, 42.0], [-117.03, 42.0], [-117.03, 43.8], [-117.2, 44.4], [-116.5, 45.5], [-116.92, 46.0], [-117.04, 46.4]]],
+  MT: [[[-116.05, 49.0], [-104.05, 49.0], [-104.05, 45.0], [-111.05, 45.0], [-111.05, 44.5], [-111.4, 44.7], [-112.8, 44.4], [-113.45, 45.1], [-114.5, 45.55], [-114.4, 46.65], [-115.7, 47.5], [-116.05, 48.0]]],
+  WY: [[[-111.05, 45.0], [-104.05, 45.0], [-104.05, 41.0], [-109.05, 41.0], [-111.05, 41.0], [-111.05, 42.0], [-111.05, 44.5]]],
+  UT: [[[-114.04, 42.0], [-111.05, 42.0], [-111.05, 41.0], [-109.05, 41.0], [-109.05, 37.0], [-114.04, 37.0]]],
+  AZ: [[[-114.04, 37.0], [-109.05, 37.0], [-109.05, 31.33], [-111.07, 31.33], [-114.8, 32.5], [-114.72, 32.72], [-114.5, 33.4], [-114.5, 34.3], [-114.63, 35.0], [-114.05, 36.2]]],
+  CO: [[[-109.05, 41.0], [-104.05, 41.0], [-102.05, 41.0], [-102.05, 37.0], [-109.05, 37.0]]],
+  NM: [[[-109.05, 37.0], [-103.0, 37.0], [-103.04, 36.5], [-103.06, 32.0], [-106.62, 32.0], [-106.62, 31.78], [-108.2, 31.78], [-108.2, 31.33], [-109.05, 31.33]]],
+  ND: [[[-104.05, 49.0], [-97.23, 49.0], [-97.1, 47.5], [-96.8, 46.6], [-96.56, 45.94], [-104.05, 45.94]]],
+  SD: [[[-104.05, 45.94], [-96.56, 45.94], [-96.45, 45.3], [-96.45, 43.5], [-96.6, 42.5], [-97.5, 42.85], [-98.5, 43.0], [-104.05, 43.0]]],
+  NE: [[[-104.05, 43.0], [-98.5, 43.0], [-97.5, 42.85], [-96.6, 42.5], [-96.35, 42.0], [-96.1, 41.2], [-95.85, 40.95], [-95.77, 40.58], [-95.3, 40.0], [-102.05, 40.0], [-102.05, 41.0], [-104.05, 41.0]]],
+  KS: [[[-102.05, 40.0], [-95.3, 40.0], [-94.9, 39.7], [-94.6, 39.1], [-94.62, 37.0], [-102.05, 37.0]]],
+  OK: [[[-103.0, 37.0], [-94.62, 37.0], [-94.62, 36.5], [-94.43, 35.4], [-94.43, 33.64], [-95.5, 33.9], [-96.5, 33.8], [-97.2, 33.75], [-98.1, 34.1], [-99.2, 34.2], [-100.0, 34.56], [-100.0, 36.5], [-103.04, 36.5]]],
+  TX: [[[-106.62, 31.78], [-106.62, 32.0], [-103.06, 32.0], [-103.04, 36.5], [-100.0, 36.5], [-100.0, 34.56], [-99.2, 34.2], [-98.1, 34.1], [-97.2, 33.75], [-96.5, 33.8], [-95.5, 33.9], [-94.43, 33.64], [-94.04, 33.55], [-94.04, 32.0], [-93.8, 31.6], [-93.6, 31.0], [-93.7, 30.0], [-93.85, 29.7], [-94.7, 29.35], [-96.4, 28.4], [-97.4, 27.3], [-97.15, 25.95], [-99.1, 26.4], [-99.5, 27.5], [-100.3, 28.3], [-101.4, 29.77], [-102.4, 29.8], [-103.2, 28.97], [-104.5, 29.6], [-105.0, 30.65]]],
+  MN: [[[-97.23, 49.0], [-95.15, 49.0], [-95.15, 49.38], [-94.8, 49.3], [-94.6, 48.7], [-93.0, 48.6], [-91.5, 48.1], [-89.6, 48.0], [-90.8, 47.5], [-92.1, 46.75], [-92.3, 46.1], [-92.8, 45.55], [-92.75, 44.75], [-91.9, 44.2], [-91.22, 43.5], [-96.45, 43.5], [-96.45, 45.3], [-96.56, 45.94], [-96.8, 46.6], [-97.1, 47.5]]],
+  IA: [[[-96.45, 43.5], [-91.22, 43.5], [-90.64, 42.5], [-90.2, 41.5], [-91.05, 40.8], [-91.42, 40.38], [-95.77, 40.58], [-95.85, 40.95], [-96.1, 41.2], [-96.35, 42.0], [-96.6, 42.5]]],
+  MO: [[[-95.77, 40.58], [-91.42, 40.38], [-91.45, 40.0], [-91.0, 39.3], [-90.2, 38.8], [-90.2, 38.5], [-90.3, 38.0], [-89.5, 37.3], [-89.15, 37.0], [-89.5, 36.5], [-89.7, 36.0], [-90.37, 36.0], [-90.15, 36.5], [-94.62, 36.5], [-94.62, 37.0], [-94.6, 39.1], [-94.9, 39.7], [-95.3, 40.0]]],
+  AR: [[[-94.62, 36.5], [-90.15, 36.5], [-90.37, 36.0], [-89.7, 36.0], [-90.3, 35.0], [-91.2, 34.6], [-91.1, 33.6], [-91.17, 33.02], [-94.04, 33.02], [-94.04, 33.55], [-94.43, 33.64], [-94.43, 35.4]]],
+  LA: [[[-94.04, 33.02], [-91.17, 33.02], [-91.0, 32.5], [-91.4, 31.8], [-91.6, 31.0], [-89.75, 31.0], [-89.6, 30.2], [-89.4, 29.0], [-90.5, 29.1], [-91.5, 29.5], [-92.5, 29.55], [-93.85, 29.7], [-93.7, 30.0], [-93.6, 31.0], [-93.8, 31.6], [-94.04, 32.0]]],
+  WI: [[[-92.1, 46.75], [-91.2, 46.85], [-90.4, 46.55], [-90.1, 46.35], [-89.1, 46.05], [-88.1, 45.8], [-87.6, 45.1], [-87.0, 45.25], [-87.5, 44.5], [-87.7, 43.7], [-87.8, 42.49], [-90.64, 42.5], [-91.22, 43.5], [-91.9, 44.2], [-92.75, 44.75], [-92.8, 45.55], [-92.3, 46.1]]],
+  IL: [[[-90.64, 42.5], [-87.8, 42.49], [-87.53, 41.7], [-87.53, 40.0], [-87.55, 39.35], [-87.5, 38.5], [-87.6, 37.9], [-88.05, 37.8], [-88.45, 37.1], [-89.15, 37.0], [-89.5, 37.3], [-90.3, 38.0], [-90.2, 38.5], [-90.2, 38.8], [-91.0, 39.3], [-91.45, 40.0], [-91.42, 40.38], [-91.05, 40.8], [-90.2, 41.5]]],
+  IN: [[[-87.53, 41.7], [-86.82, 41.76], [-84.8, 41.7], [-84.8, 39.1], [-85.4, 38.7], [-85.8, 38.3], [-86.5, 38.0], [-87.6, 37.9], [-87.5, 38.5], [-87.55, 39.35], [-87.53, 40.0]]],
+  MI: [
+    [[-86.82, 41.76], [-84.8, 41.7], [-83.45, 41.73], [-83.1, 42.3], [-82.5, 42.6], [-82.5, 43.0], [-82.9, 44.05], [-83.9, 43.65], [-83.3, 44.3], [-83.4, 45.3], [-84.75, 45.77], [-85.55, 45.2], [-85.6, 45.0], [-86.2, 44.7], [-86.5, 44.0], [-86.25, 43.1], [-86.5, 42.1]],
+    [[-90.4, 46.55], [-89.0, 46.9], [-88.4, 47.4], [-87.9, 47.45], [-87.4, 46.5], [-85.0, 46.75], [-84.5, 46.45], [-84.1, 46.0], [-84.7, 45.85], [-85.5, 46.05], [-86.5, 45.8], [-87.0, 45.7], [-87.6, 45.1], [-88.1, 45.8], [-89.1, 46.05], [-90.1, 46.35]],
+  ],
+  OH: [[[-84.8, 41.7], [-83.45, 41.73], [-83.0, 41.65], [-82.7, 41.5], [-81.7, 41.5], [-80.52, 41.98], [-80.52, 40.64], [-80.85, 39.7], [-81.7, 39.2], [-82.6, 38.4], [-83.7, 38.65], [-84.8, 39.1]]],
+  KY: [[[-89.5, 36.5], [-89.15, 37.0], [-88.45, 37.1], [-88.05, 37.8], [-87.6, 37.9], [-86.5, 38.0], [-85.8, 38.3], [-85.4, 38.7], [-84.8, 39.1], [-83.7, 38.65], [-82.6, 38.4], [-82.3, 37.7], [-82.0, 37.55], [-82.75, 37.0], [-83.67, 36.6], [-86.0, 36.65], [-88.05, 36.5]]],
+  TN: [[[-89.5, 36.5], [-88.05, 36.5], [-86.0, 36.65], [-83.67, 36.6], [-81.68, 36.59], [-82.0, 36.0], [-83.1, 35.75], [-84.0, 35.4], [-84.3, 35.0], [-85.6, 35.0], [-88.2, 35.0], [-90.3, 35.0], [-89.7, 36.0]]],
+  MS: [[[-90.3, 35.0], [-88.2, 35.0], [-88.4, 33.0], [-88.45, 31.5], [-88.4, 30.35], [-89.6, 30.2], [-89.75, 31.0], [-91.6, 31.0], [-91.4, 31.8], [-91.0, 32.5], [-91.17, 33.02], [-91.1, 33.6], [-91.2, 34.6]]],
+  AL: [[[-88.2, 35.0], [-85.6, 35.0], [-85.2, 32.9], [-85.05, 32.0], [-85.0, 31.0], [-87.6, 31.0], [-87.5, 30.3], [-88.4, 30.35], [-88.45, 31.5], [-88.4, 33.0]]],
+  GA: [[[-85.6, 35.0], [-84.3, 35.0], [-83.1, 35.0], [-82.5, 34.1], [-81.5, 33.3], [-80.9, 32.05], [-81.3, 31.5], [-81.45, 30.7], [-82.2, 30.57], [-83.0, 30.6], [-84.86, 30.7], [-85.0, 31.0], [-85.05, 32.0], [-85.2, 32.9]]],
+  FL: [[[-87.6, 31.0], [-85.0, 31.0], [-84.86, 30.7], [-83.0, 30.6], [-82.2, 30.57], [-81.45, 30.7], [-81.3, 29.9], [-80.6, 28.4], [-80.05, 26.7], [-80.2, 25.7], [-80.4, 25.2], [-81.1, 25.15], [-81.8, 26.1], [-82.6, 27.0], [-82.7, 28.0], [-83.0, 29.1], [-84.0, 30.1], [-85.3, 29.7], [-86.0, 30.35], [-87.5, 30.3]]],
+  SC: [[[-83.1, 35.0], [-82.4, 35.2], [-81.04, 35.15], [-80.8, 34.82], [-79.7, 34.8], [-78.55, 33.86], [-79.2, 33.2], [-79.9, 32.6], [-80.9, 32.05], [-81.5, 33.3], [-82.5, 34.1]]],
+  NC: [[[-81.68, 36.59], [-75.87, 36.55], [-75.5, 35.25], [-76.5, 34.7], [-77.9, 33.9], [-78.55, 33.86], [-79.7, 34.8], [-80.8, 34.82], [-81.04, 35.15], [-82.4, 35.2], [-83.1, 35.0], [-84.3, 35.0], [-84.0, 35.4], [-83.1, 35.75], [-82.0, 36.0]]],
+  VA: [[[-83.67, 36.6], [-81.68, 36.59], [-75.87, 36.55], [-75.24, 38.03], [-75.9, 37.95], [-76.3, 38.0], [-77.3, 38.4], [-77.05, 38.8], [-77.72, 39.32], [-78.5, 39.0], [-79.5, 38.4], [-80.3, 37.5], [-81.4, 37.3], [-82.0, 37.55], [-82.75, 37.0]]],
+  WV: [[[-80.52, 39.72], [-80.52, 40.64], [-80.85, 39.7], [-81.7, 39.2], [-82.6, 38.4], [-82.3, 37.7], [-82.0, 37.55], [-81.4, 37.3], [-80.3, 37.5], [-79.5, 38.4], [-78.5, 39.0], [-77.72, 39.32], [-78.35, 39.6], [-78.9, 39.45], [-79.48, 39.2], [-79.48, 39.72]]],
+  MD: [[[-79.48, 39.72], [-75.78, 39.72], [-75.7, 38.45], [-75.05, 38.45], [-75.24, 38.03], [-75.9, 37.95], [-76.3, 38.0], [-77.3, 38.4], [-77.05, 38.8], [-77.72, 39.32], [-78.35, 39.6], [-78.9, 39.45], [-79.48, 39.2]]],
+  DE: [[[-75.78, 39.72], [-75.55, 39.6], [-75.4, 39.3], [-75.05, 38.45], [-75.7, 38.45]]],
+  PA: [[[-80.52, 41.98], [-79.76, 42.27], [-79.76, 42.0], [-75.35, 42.0], [-74.7, 41.35], [-75.1, 40.95], [-75.2, 40.6], [-74.75, 40.2], [-75.1, 39.85], [-75.55, 39.6], [-75.78, 39.72], [-79.48, 39.72], [-80.52, 39.72], [-80.52, 40.64]]],
+  NJ: [[[-74.7, 41.35], [-73.9, 41.0], [-74.0, 40.7], [-74.1, 40.1], [-74.9, 38.95], [-75.5, 39.5], [-75.55, 39.6], [-75.1, 39.85], [-74.75, 40.2], [-75.2, 40.6], [-75.1, 40.95]]],
+  NY: [
+    [[-79.76, 42.0], [-75.35, 42.0], [-74.7, 41.35], [-73.9, 41.0], [-73.65, 41.0], [-73.5, 41.3], [-73.5, 42.05], [-73.27, 42.75], [-73.25, 43.55], [-73.4, 43.6], [-73.35, 45.0], [-74.7, 45.0], [-76.35, 44.1], [-76.3, 43.55], [-77.0, 43.3], [-78.0, 43.4], [-79.05, 43.25], [-79.0, 42.75], [-79.76, 42.27]],
+    [[-74.0, 40.6], [-73.75, 40.85], [-72.0, 41.07], [-71.9, 41.05], [-72.6, 40.8], [-73.9, 40.55]],
+  ],
+  CT: [[[-73.5, 42.05], [-71.8, 42.02], [-71.85, 41.32], [-72.9, 41.25], [-73.65, 41.0], [-73.5, 41.3]]],
+  RI: [[[-71.38, 42.02], [-71.8, 42.02], [-71.85, 41.32], [-71.4, 41.4], [-71.12, 41.5]]],
+  MA: [[[-73.5, 42.05], [-73.27, 42.75], [-72.46, 42.73], [-71.3, 42.7], [-70.8, 42.87], [-70.6, 42.65], [-71.0, 42.3], [-70.65, 41.95], [-70.2, 42.05], [-69.95, 41.7], [-70.65, 41.55], [-71.12, 41.5], [-71.38, 42.02], [-71.8, 42.02]]],
+  VT: [[[-73.27, 42.75], [-72.46, 42.73], [-72.4, 43.0], [-72.1, 43.8], [-71.6, 44.5], [-71.5, 45.0], [-73.35, 45.0], [-73.4, 43.6], [-73.25, 43.55]]],
+  NH: [[[-71.5, 45.0], [-71.08, 45.3], [-70.95, 44.3], [-70.97, 43.3], [-70.7, 43.07], [-70.8, 42.87], [-71.3, 42.7], [-72.46, 42.73], [-72.4, 43.0], [-72.1, 43.8], [-71.6, 44.5]]],
+  ME: [[[-71.08, 45.3], [-70.4, 45.7], [-70.0, 46.7], [-69.2, 47.45], [-68.3, 47.35], [-67.8, 47.07], [-67.8, 45.7], [-67.4, 45.2], [-67.0, 44.8], [-68.2, 44.3], [-69.0, 44.0], [-70.2, 43.6], [-70.7, 43.07], [-70.97, 43.3], [-70.95, 44.3]]],
+};
+
+// --- Columns ------------------------------------------------------------------
+const STATE = "State";  // role: category
+const SHARE = "Renewable electricity share (%)";  // role: value
+
+// --- Data ---------------------------------------------------------------------
+// Renewable share of electricity generation by state: a smooth west/south
+// gradient plus fixed-seed noise (Math.random() is not reproducible in the
+// browser). Three states report nothing this cycle and carry null.
 let seed = 42;
-function nextRandom() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-
-// [abbr, full name, grid row (0 = north), grid col (0 = west)]
-const STATE_GRID = [
-  ["AK", "Alaska", 0, 0], ["ME", "Maine", 0, 12],
-  ["WA", "Washington", 1, 1], ["ID", "Idaho", 1, 2], ["MT", "Montana", 1, 3],
-  ["ND", "North Dakota", 1, 4], ["MN", "Minnesota", 1, 5], ["WI", "Wisconsin", 1, 6],
-  ["MI", "Michigan", 1, 7], ["NY", "New York", 1, 9], ["VT", "Vermont", 1, 10], ["NH", "New Hampshire", 1, 11],
-  ["OR", "Oregon", 2, 1], ["NV", "Nevada", 2, 2], ["WY", "Wyoming", 2, 3],
-  ["SD", "South Dakota", 2, 4], ["IA", "Iowa", 2, 5], ["IL", "Illinois", 2, 6],
-  ["IN", "Indiana", 2, 7], ["OH", "Ohio", 2, 8], ["PA", "Pennsylvania", 2, 9],
-  ["MA", "Massachusetts", 2, 10], ["RI", "Rhode Island", 2, 11],
-  ["CA", "California", 3, 1], ["UT", "Utah", 3, 2], ["CO", "Colorado", 3, 3],
-  ["NE", "Nebraska", 3, 4], ["MO", "Missouri", 3, 5], ["KY", "Kentucky", 3, 6],
-  ["WV", "West Virginia", 3, 7], ["VA", "Virginia", 3, 8], ["MD", "Maryland", 3, 9],
-  ["NJ", "New Jersey", 3, 10], ["CT", "Connecticut", 3, 11],
-  ["AZ", "Arizona", 4, 2], ["NM", "New Mexico", 4, 3], ["KS", "Kansas", 4, 4],
-  ["AR", "Arkansas", 4, 5], ["TN", "Tennessee", 4, 6], ["NC", "North Carolina", 4, 7],
-  ["SC", "South Carolina", 4, 8], ["DE", "Delaware", 4, 9], ["DC", "District of Columbia", 4, 10],
-  ["OK", "Oklahoma", 5, 4], ["MS", "Mississippi", 5, 5], ["AL", "Alabama", 5, 6], ["GA", "Georgia", 5, 7],
-  ["TX", "Texas", 6, 3], ["LA", "Louisiana", 6, 5],
-  ["FL", "Florida", 7, 7], ["HI", "Hawaii", 7, 0],
-];
-
-// A handful of states report no data this cycle -> rendered as muted gray.
+const nextRandom = () => {
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 4294967296;
+};
 const NO_DATA = new Set(["RI", "DE", "WV"]);
-
-// The south/west "renewable potential" trend now dominates the per-state
-// noise (boost spans ~0-46 vs. +/-9 of random jitter), so the tile colors
-// visibly cluster warm-toward-blue in the south/west and cool-toward-green
-// in the northeast rather than reading as random.
-const stateValues = {};
-STATE_GRID.forEach(([abbr, , row, col]) => {
-  if (NO_DATA.has(abbr)) return;
-  const southwestBoost = (12 - col) * 1.9 + row * 3.4; // more solar/wind potential toward the south/west
-  const jitter = (nextRandom() - 0.5) * 18; // +/-9 points of per-state noise
-  const value = 14 + southwestBoost + jitter;
-  stateValues[abbr] = Math.round(Math.max(10, Math.min(value, 78)) * 10) / 10;
+const data = Object.entries(OUTLINES).map(([abbr, rings]) => {
+  const pts = rings.flat();
+  const lon = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+  const lat = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  const trend = (-68 - lon) * 0.55 + (49 - lat) * 0.9; // more wind and solar toward the west and south
+  const value = 12 + trend + (nextRandom() - 0.5) * 16;
+  return { [STATE]: abbr, [SHARE]: NO_DATA.has(abbr) ? null : Math.round(Math.max(8, Math.min(value, 80)) * 10) / 10 };
 });
 
-// --- Build a tile-grid GeoJSON: one padded square polygon per state --------
-const PAD = 0.08;
-const features = STATE_GRID.map(([abbr, , row, col]) => ({
+// --- Plot ---------------------------------------------------------------------
+const features = Object.entries(OUTLINES).map(([abbr, rings]) => ({
   type: "Feature",
   properties: { name: abbr },
-  geometry: {
-    type: "Polygon",
-    coordinates: [[
-      [col + PAD, -row - 1 + PAD],
-      [col + 1 - PAD, -row - 1 + PAD],
-      [col + 1 - PAD, -row - PAD],
-      [col + PAD, -row - PAD],
-      [col + PAD, -row - 1 + PAD],
-    ]],
-  },
+  geometry: { type: "MultiPolygon", coordinates: rings.map((ring) => [[...ring, ring[0]]]) },
 }));
-echarts.registerMap("usStateTileGrid", { type: "FeatureCollection", features });
+echarts.registerMap("usStates", { type: "FeatureCollection", features });
 
-const values = Object.values(stateValues);
+// Albers equal-area conic for the lower 48 (parallels 29.5 and 45.5 degrees);
+// ECharts wants screen coordinates, y pointing down.
+const rad = Math.PI / 180;
+const [phi1, phi2, phi0, lam0] = [29.5 * rad, 45.5 * rad, 37.5 * rad, -96 * rad];
+const n = (Math.sin(phi1) + Math.sin(phi2)) / 2;
+const C = Math.cos(phi1) ** 2 + 2 * n * Math.sin(phi1);
+const rho = (phi) => Math.sqrt(C - 2 * n * Math.sin(phi)) / n;
+const albers = ([lon, lat]) => {
+  const theta = n * (lon * rad - lam0);
+  return [rho(lat * rad) * Math.sin(theta), -(rho(phi0) - rho(lat * rad) * Math.cos(theta))];
+};
+
+const values = data.map((d) => d[SHARE]).filter((v) => v != null);
 const minValue = Math.min(...values);
 const maxValue = Math.max(...values);
 
@@ -92,22 +129,44 @@ const rampAt = (stops, v) => {
 };
 const seqRamp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
 
-// --- Init --------------------------------------------------------------------
-const chart = echarts.init(document.getElementById("container"));
+// Label ink: whichever of the dark or light ink has more contrast against the fill.
+const luminance = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255);
+  const lin = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+const labelInk = (fill) => (luminance(fill) > 0.2 ? "#1A1A17" : "#FFFDF6");
 
-// --- Option --------------------------------------------------------------------
+// Only states with room for their abbreviation are labelled (area in projected units).
+const LABEL_MIN_AREA = 0.0016;
+// States whose bounding-box centre falls off the land get their label nudged onto it.
+const LABEL_OFFSET = { FL: [28, 22], LA: [22, 12] };
+const ringArea = (ring) => {
+  const p = ring.map(albers);
+  return Math.abs(p.reduce((s, [x, y], i) => s + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y, 0)) / 2;
+};
+
+const chart = echarts.init(document.getElementById("container"));
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
-  title: {
-    text: "choropleth-basic · javascript · echarts · anyplot.ai",
-    left: "center",
-    top: 24,
-    textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
-  },
+  title: [
+    {
+      text: "choropleth-basic · javascript · echarts · anyplot.ai",
+      left: "center",
+      top: 24,
+      textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
+    },
+    {
+      text: SHARE,
+      left: "center",
+      bottom: 66,
+      textStyle: { color: t.ink, fontSize: 16, fontWeight: 400 },
+    },
+  ],
   tooltip: {
     trigger: "item",
-    formatter: (p) => (NO_DATA.has(p.name) ? `${p.name}: no data` : `${p.name}: ${p.value}%`),
+    formatter: (p) => (Number.isFinite(p.value) ? `${p.name}: ${p.value}%` : `${p.name}: no data`),
   },
   visualMap: {
     type: "continuous",
@@ -116,41 +175,32 @@ chart.setOption({
     calculable: false,
     orient: "horizontal",
     left: "center",
-    bottom: 24,
+    bottom: 20,
     itemWidth: 18,
-    itemHeight: 260,
+    itemHeight: 320,
     inRange: { color: seqRamp },
     text: [`${maxValue}%`, `${minValue}%`],
-    textStyle: { color: t.inkSoft, fontSize: 14 },
+    textStyle: { color: t.inkSoft, fontSize: 15 },
   },
   series: [
     {
       type: "map",
-      map: "usStateTileGrid",
+      map: "usStates",
+      projection: { project: albers },
       roam: false,
-      layoutCenter: ["50%", "52%"],
-      layoutSize: "92%",
+      layoutCenter: ["50%", "47%"],
+      layoutSize: "118%",
       // NaN values fall outside visualMap's dimension and paint with this
-      // fallback instead of the sequential ramp — the "gray" missing-data
-      // treatment the spec calls for.
-      itemStyle: {
-        areaColor: MUTED,
-        borderColor: t.pageBg,
-        borderWidth: 3,
-      },
-      label: {
-        show: true,
-        color: "#FFFDF6",
-        fontSize: 13,
-        fontWeight: "bold",
-      },
-      data: STATE_GRID.map(([abbr]) => {
-        if (NO_DATA.has(abbr)) return { name: abbr, value: NaN, label: { color: t.theme === "light" ? "#FFFDF6" : "#1A1A17" } };
-        // Label ink follows the tile fill's luminance so it stays readable on pale and dark tiles.
-        const fill = seqRamp[Math.round(((stateValues[abbr] - minValue) / (maxValue - minValue)) * 255)];
-        const [r, g, b] = [1, 3, 5].map((k) => parseInt(fill.slice(k, k + 2), 16));
-        const light = 0.299 * r + 0.587 * g + 0.114 * b > 150;
-        return { name: abbr, value: stateValues[abbr], label: { color: light ? "#1A1A17" : "#FFFDF6" } };
+      // fallback instead of the sequential ramp: the gray missing-data treatment.
+      itemStyle: { areaColor: MUTED, borderColor: t.pageBg, borderWidth: 1.5 },
+      emphasis: { disabled: true },
+      label: { show: true, fontSize: 14, fontWeight: "bold" },
+      data: data.map((d) => {
+        const abbr = d[STATE];
+        const value = d[SHARE];
+        const big = OUTLINES[abbr].some((ring) => ringArea(ring) > LABEL_MIN_AREA);
+        const fill = value == null ? MUTED : seqRamp[Math.round(((value - minValue) / (maxValue - minValue)) * 255)];
+        return { name: abbr, value: value ?? NaN, label: { show: big, color: labelInk(fill), offset: LABEL_OFFSET[abbr] ?? [0, 0] } };
       }),
     },
   ],
