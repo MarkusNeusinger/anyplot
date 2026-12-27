@@ -2,60 +2,65 @@ library: echarts
 language: javascript
 specification_id: choropleth-basic
 created: '2026-09-02T15:42:04Z'
-updated: '2026-09-02T16:02:22Z'
+updated: '2026-12-27T02:48:27Z'
 generated_by: claude-sonnet
-workflow_run: 33648502665
+workflow_run: 52045795939
 issue: 3069
-language_version: 22.23.2
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 79
 review:
   strengths:
-  - 'Fixed the core attempt-1 weakness: the south/west boost now dominates the random
-    jitter (spans ~0-46 vs. ±9 noise), so the tile colors show a clear, immediately
-    readable green(northeast)→blue(southwest) geographic gradient instead of near-random
-    noise'
-  - 'New "Highest: TX 57.5% / Lowest: ME 14.4%" callout directly reinforces the geographic
-    story and adds a concrete data point for the reader'
-  - layoutSize increase (84%→92%) gives the tile grid more presence on the canvas
-  - Missing-data states (RI, DE, WV) still render correctly in the theme-adaptive
-    muted anchor
-  - Both themes remain fully theme-correct — background, title, legend text, callout,
-    and tile gutters all adapt while data-driven tile colors stay pixel-identical
-    between light and dark
-  - Deterministic fixed-seed LCG, clean idiomatic ECharts code, no regressions from
-    attempt 1
+  - Uses the Imprint sequential fields ramp (t.seqFields) sampled at 256 steps with
+    the library prompt's rampAt helper, so the fill runs pale mint to dark violet
+    on light and dark olive to pale blue on dark
+  - Missing-data states (RI, DE, WV) fall back to the muted anchor via visualMap's
+    NaN handling and itemStyle areaColor, clearly distinct from every ramp color
+  - Region boundaries are page-colored gutters (borderColor = pageBg) that separate
+    neighbors of similar shade without competing with the fills
+  - 'Idiomatic ECharts: registerMap with a custom FeatureCollection, a map series
+    with per-item label colors, continuous visualMap and native item tooltips in the
+    HTML'
+  - Deterministic fixed-seed LCG and a clean top-to-bottom script with animation disabled
   weaknesses:
-  - 'Canvas utilization is still moderate: the tile grid + legend span only ~51% of
-    the canvas width even after the layoutSize bump; there''s noticeable balanced-but-empty
-    margin on both sides. Consider whether the tile cartogram could be stretched non-uniformly
-    (wider tiles, tighter row/col packing) rather than only scaling layoutSize'
-  - No real geographic boundaries or map projection are used — the spec asks for "an
-    appropriate map projection (e.g. Albers Equal Area for US)"; the tile-grid cartogram
-    remains a legitimate, well-documented accommodation for the offline-GeoJSON constraint
-    (kept per attempt-1 guidance) but this is the one recurring spec gap
-  - 'LM-02: registerMap + continuous visualMap + graphic overlay is solid idiomatic
-    usage but still not a deeply distinctive echarts-only capability in the static
-    PNG'
+  - 'SC-01, SC-02 (both): states are drawn as equal padded squares of a tile-grid
+    cartogram, not as filled areas with their real outlines in a projection suited
+    to the U.S. (C1) → real state polygons in an Albers-like projection (ECharts registerMap
+    with state GeoJSON; geo projection option). Likely cause: the STATE_GRID square-polygon
+    FeatureCollection built in place of state boundaries.'
+  - 'VQ-01 (both): label ink switches at a luminance of 150/255, so white labels sit
+    on mint and brand-green tiles (WI, CT, NH, MN, SD, TN on light; AK, ND, WY, UT,
+    OH on dark), about 2-3:1 → the dark ink on mid-tone fills, switching near a relative
+    luminance of 0.2. Likely cause: the `0.299*r + 0.587*g + 0.114*b > 150` threshold.'
+  - 'VQ-05 (both): the tile grid spans only about 52 % of the canvas width, leaving
+    wide empty bands left and right → about 75-85 % of the width. Likely cause: layoutSize
+    "92%" bound by the height together with the map''s default aspectScale 0.75, which
+    makes the tiles tall and the grid narrow.'
+  - 'VQ-06 (both): the colorbar shows only "14.4%" and "57.5%" and nothing names the
+    mapped quantity → a short legend or subtitle text such as "Renewable electricity
+    share (%)". Likely cause: visualMap text holds only the end values and the title
+    has no descriptive prefix.'
+  - 'Suggestion: a descriptive title prefix ("Renewable Electricity Share by State
+    · …") would tell the story at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Title "choropleth-basic · javascript · echarts · anyplot.ai" centered top, dark ink, clearly readable. Top-right callout "Highest: TX 57.5% / Lowest: ME 14.4%" in soft ink gray, clearly readable. Bottom colorbar legend labeled "14.4%" / "57.5%" in soft ink gray, clearly readable. Tile gutter borders match the page background.
-      Data: 50-state + DC tile-grid cartogram, continuous green→blue imprint_seq ramp keyed to renewable-electricity-share (%). Colors visibly cluster green in the northeast and blue in the south/west (clear geographic gradient). Three no-data states (RI, DE, WV) render as solid muted gray. Bold white state-abbreviation labels on every tile.
+      Background: warm off-white #FAF8F1.
+      Chrome: title "choropleth-basic · javascript · echarts · anyplot.ai" centered at top in dark ink; horizontal colorbar at bottom center with "14.4%" / "57.5%" in soft ink; all readable.
+      Data: 51-tile U.S. state grid (AK/HI in corners) filled by the imprint_seq fields ramp, pale mint (ME, NY, VT, NJ) through brand green to deep blue and dark violet (TX, HI, FL); northeast light, south/west dark. RI, DE, WV in muted gray #6B6A63. Bold state abbreviations, dark on the palest tiles, white elsewhere (white on mid-mint WI, CT, NH is weak).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Same title now in light ink, fully legible. Same top-right callout and bottom colorbar legend, both light-toned and legible against the dark background. No dark-on-dark failures observed.
-      Data: Identical tile-grid cartogram and green→blue gradient direction as the light render — data colors confirmed pixel-identical between themes. No-data tiles (RI, DE, WV) render as the theme-adaptive lighter muted gray. Brand green (#009E73) reads clearly on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, colorbar end labels in light soft ink; no dark-on-dark text.
+      Data: same layout with the dark fields stops, dark olive (ME, MI, NY, VT) through brand green to pale blue (TX, HI, FL), so high values stand out. No-data tiles in the lighter muted gray #A8A79F, distinct from the ramp. Labels dark on the pale tiles, white on olive/green tiles. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -63,96 +68,108 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicit; readable in both themes
+        comment: All sizes explicit (title 22, labels 13 bold, legend 14) and readable
+          in both themes; label ink switches by fill luminance, but its threshold
+          puts light ink on mint and brand-green tiles (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between tiles, labels, callout, or legend
+        comment: No text collides with other text or tiles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tiles and legend clearly visible and well sized
+        comment: 51 tiles plus 3 no-data tiles clearly visible; colorbar visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp is CVD-safe, good contrast
+        comment: imprint_seq fields ramp runs light to dark (light) and dark to bright
+          (dark) with hue change; CVD-safe; neutral gray no-data distinct from the
+          ramp
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: layoutSize raised 84%->92%; still only ~51% canvas width used, balanced
-          but moderate
+        comment: Tile grid spans only about 52 % of the canvas width with wide empty
+          side margins (defect line)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Legend labeled with % units, descriptive title
+        comment: Colorbar carries only the end values 14.4% / 57.5%; no title names
+          the mapped quantity (defect line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq gradient, identical data colors across themes, theme-correct
-          chrome
+        comment: Uses t.seqFields with the theme's stops (field use), muted anchor
+          for no data, page backgrounds correct in both renders
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful sequential ramp, typographic hierarchy, new callout
+        comment: 'Style-guide baseline: clean typography, theme tokens; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clean gutters, generous whitespace, unchanged from attempt 1
+        comment: Padded tiles with page-colored gutters and a centered horizontal
+          colorbar beneath the map give a tidy, deliberate layout
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Fixed: south/west boost now dominates jitter, clear geographic gradient
-          plus highest/lowest callout'
+        passed: false
+        comment: Regional gradient reads from the fills; no hierarchy chosen beyond
+          the data
     spec_compliance:
-      score: 13
+      score: 12
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Recognized tile-grid cartogram substitute; no real map projection
+        comment: 'A tile-grid cartogram, a related but different form of the choropleth:
+          regions are equal squares, not real outlines (defect line)'
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: true
-        comment: Legend and missing-data handling present; map projection note unmet
+        comment: Legend, sequential scale, quiet boundaries and gray no-data present;
+          C1 (real outlines in a suited projection) missed (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Region + value mapping correct
+        comment: Each state's fill comes from its own value; colorbar spans the data
+          min to max
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend accurate
+        comment: Title in the mandated format; colorbar is the key; single layer needs
+          no other legend
     data_quality:
       score: 15
       max: 15
@@ -162,20 +179,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full value range, no-data states, and highest/lowest callout cover
-          key features
+        comment: Full value range, a clear regional pattern and three missing-data
+          states
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Renewable electricity share by state, neutral and realistic
+        comment: 'Renewable electricity share by U.S. state: neutral, plausible rate
+          (not a raw total)'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values clamped to plausible 10-78% range
+        comment: Values 14.4-57.5 %, plausible shares; no Check values in the spec;
+          clamped 10-78 in code
     code_quality:
       score: 10
       max: 10
@@ -185,55 +204,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: Top to bottom; only short helpers (LCG, rampAt from the library prompt)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic fixed-seed LCG
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports needed; globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity
+        comment: rampAt is the library prompt's helper; luminance check is short and
+          needed
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct mount-node contract, animation disabled
+        comment: 'Mount-node contract, animation: false, current API'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: registerMap + continuous visualMap + map series + graphic overlay
+        comment: 'registerMap with a custom FeatureCollection, map series with per-item
+          label styles, continuous visualMap: high-level ECharts idioms'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Genuinely echarts-specific but not maximally distinctive
+        passed: false
+        comment: Custom geometry through registerMap and visualMap's NaN fallback
+          to itemStyle areaColor for no data are ECharts-specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-27T02:43:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - custom-colormap
+  - minimal-chrome
+  - edge-highlighting
