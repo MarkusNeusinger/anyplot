@@ -1,83 +1,80 @@
 # anyplot.ai
 # choropleth-basic: Choropleth Map with Regional Coloring
-# Library: makie 0.21.9 | Julia 1.11.9
+# Library: makie 0.24 | Julia 1.13
 # Quality: 88/100 | Created: 2026-09-02
 
 using CairoMakie
 using Colors
 using ColorSchemes
+using DataFrames
 using Random
 
-Random.seed!(42)
-
-# --- Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
+# Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-const ELEVATED = THEME == "light" ? colorant"#FFFDF6" : colorant"#242420"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 const MUTED    = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
-# Data tiles keep the same green/blue fill in both themes, so the label ink
-# drawn on top of them must stay fixed too — it must NOT follow a
-# theme-adaptive chrome token like ELEVATED, which is for callout-box
-# backgrounds and correctly flips dark in dark mode (wrong here).
-const DATA_TILE_INK = colorant"#FFFDF6"
 
-# Imprint sequential colormap — single-polarity continuous data
-const IMPRINT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
+# Imprint sequential ramp (fields stops: colored cells fill the plot)
+const IMPRINT_SEQ = THEME == "light" ?
+    cgrad([colorant"#66E2B2", colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.369, 0.803, 1.0]) :
+    cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
 
-# --- Data: renewable-energy share by U.S. state (%) -------------------------
-# CairoMakie has no geographic-projection support in this runtime (no
-# GeoMakie / shapefile access), so states are laid out on a schematic
-# west-to-east, north-to-south grid instead of true polygon boundaries —
-# a standard "tile grid map" technique for choropleth-style regional
-# shading that needs no shapefile dependency. Each cell holds (col, row).
-const STATE_GRID = Dict(
-    "AK" => (0, 0), "ME" => (11, 0),
-    "WA" => (1, 1), "ID" => (2, 1), "MT" => (3, 1), "ND" => (4, 1),
-    "MN" => (5, 1), "WI" => (6, 1), "MI" => (7, 1), "NY" => (9, 1),
-    "VT" => (10, 1), "NH" => (11, 1),
-    "OR" => (1, 2), "NV" => (2, 2), "WY" => (3, 2), "SD" => (4, 2),
-    "IA" => (5, 2), "IL" => (6, 2), "IN" => (7, 2), "OH" => (8, 2),
-    "PA" => (9, 2), "MA" => (10, 2), "RI" => (11, 2),
-    "CA" => (1, 3), "UT" => (2, 3), "CO" => (3, 3), "NE" => (4, 3),
-    "MO" => (5, 3), "KY" => (6, 3), "WV" => (7, 3), "VA" => (8, 3),
-    "MD" => (9, 3), "NJ" => (10, 3), "CT" => (11, 3),
-    "AZ" => (2, 4), "NM" => (3, 4), "KS" => (4, 4), "AR" => (5, 4),
-    "TN" => (6, 4), "NC" => (7, 4), "SC" => (8, 4), "DE" => (9, 4),
-    "TX" => (3, 5), "OK" => (4, 5), "LA" => (5, 5), "MS" => (6, 5),
-    "AL" => (7, 5), "GA" => (8, 5),
-    "FL" => (8, 6),
-    "HI" => (0, 7),
+# Columns: set these to your table's column names
+const STATE  = "State"                              # role: region
+const COL    = "Tile column"                        # role: position (x)
+const ROW    = "Tile row"                           # role: position (y)
+const REGION = "Census region"                      # role: group
+const SHARE  = "Households with broadband (%)"      # role: value
+
+# Data: replace this block with your own table, for example df = CSV.read("states.csv", DataFrame)
+# Illustrative values, not sourced statistics. No geographic-projection or
+# boundary data is available in this runtime, so states sit on a schematic
+# tile grid placed by approximate geography.
+Random.seed!(42)
+tiles = [
+    ("AK", 0, 0, "West"), ("ME", 11, 0, "Northeast"),
+    ("WA", 1, 1, "West"), ("ID", 2, 1, "West"), ("MT", 3, 1, "West"), ("ND", 4, 1, "Midwest"),
+    ("MN", 5, 1, "Midwest"), ("WI", 6, 1, "Midwest"), ("MI", 7, 1, "Midwest"), ("NY", 9, 1, "Northeast"),
+    ("VT", 10, 1, "Northeast"), ("NH", 11, 1, "Northeast"),
+    ("OR", 1, 2, "West"), ("NV", 2, 2, "West"), ("WY", 3, 2, "West"), ("SD", 4, 2, "Midwest"),
+    ("IA", 5, 2, "Midwest"), ("IL", 6, 2, "Midwest"), ("IN", 7, 2, "Midwest"), ("OH", 8, 2, "Midwest"),
+    ("PA", 9, 2, "Northeast"), ("MA", 10, 2, "Northeast"), ("RI", 11, 2, "Northeast"),
+    ("CA", 1, 3, "West"), ("UT", 2, 3, "West"), ("CO", 3, 3, "West"), ("NE", 4, 3, "Midwest"),
+    ("MO", 5, 3, "Midwest"), ("KY", 6, 3, "South"), ("WV", 7, 3, "South"), ("VA", 8, 3, "South"),
+    ("MD", 9, 3, "South"), ("NJ", 10, 3, "Northeast"), ("CT", 11, 3, "Northeast"),
+    ("AZ", 2, 4, "West"), ("NM", 3, 4, "West"), ("KS", 4, 4, "Midwest"), ("AR", 5, 4, "South"),
+    ("TN", 6, 4, "South"), ("NC", 7, 4, "South"), ("SC", 8, 4, "South"), ("DE", 9, 4, "South"),
+    ("TX", 3, 5, "South"), ("OK", 4, 5, "South"), ("LA", 5, 5, "South"), ("MS", 6, 5, "South"),
+    ("AL", 7, 5, "South"), ("GA", 8, 5, "South"),
+    ("FL", 8, 6, "South"),
+    ("HI", 0, 7, "West"),
+]
+# Regional baselines (Northeast and the West Coast lead, the Deep South trails)
+baseline = Dict("Northeast" => 89.0, "West" => 88.0, "Midwest" => 85.0, "South" => 82.0)
+laggards = Set(["MS", "AR", "AL", "LA", "WV", "NM", "KY"])
+leaders  = Set(["WA", "CO", "UT", "MA", "NJ", "CT", "MD", "NH"])
+shares = Union{Missing, Float64}[]
+for (s, _, _, r) in tiles
+    bias = s in laggards ? -5.0 : (s in leaders ? 3.5 : 0.0)
+    value = round(baseline[r] + bias + 2.0 * randn(), digits = 1)
+    # A few states have not reported yet: shown as gray "no data" tiles
+    push!(shares, s in ("MT", "SD", "WY") ? missing : value)
+end
+df = DataFrame(
+    STATE  => [t[1] for t in tiles],
+    COL    => [t[2] for t in tiles],
+    ROW    => [t[3] for t in tiles],
+    REGION => [t[4] for t in tiles],
+    SHARE  => shares,
 )
 
-states = sort(collect(keys(STATE_GRID)))
+# Plot
+vmin, vmax = extrema(skipmissing(df[!, SHARE]))
 
-# Illustrative/synthetic values (not sourced from real generation
-# statistics). A mild regional bias is layered on top of the random
-# baseline — Pacific/Mountain/Plains states lean higher (wind + hydro
-# capacity), a few coal-belt Southeast/Midwest states lean lower — so the
-# map reads as a plausible spatial pattern rather than pure noise.
-const HIGH_RENEWABLE_STATES = Set(["WA", "OR", "CA", "ID", "IA", "KS", "ND", "VT", "ME", "NH"])
-const LOW_RENEWABLE_STATES  = Set(["WV", "KY", "IN", "OH", "MS", "AL", "LA"])
-
-renewable_share = Dict{String, Float64}()
-for s in states
-    bias = s in HIGH_RENEWABLE_STATES ? 15.0 : (s in LOW_RENEWABLE_STATES ? -10.0 : 0.0)
-    renewable_share[s] = clamp(round(15 + 55 * rand() + bias, digits=1), 5.0, 92.0)
-end
-
-# A few states have not reported yet — rendered as muted "no data" tiles
-for s in ("MT", "SD", "WY")
-    renewable_share[s] = NaN
-end
-
-data_values = [v for v in values(renewable_share) if !isnan(v)]
-vmin, vmax = extrema(data_values)
-
-# --- Plot ---------------------------------------------------------------
 fig = Figure(
-    resolution      = (1600, 900),
+    size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
 )
@@ -85,7 +82,7 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title           = "choropleth-basic · julia · makie · anyplot.ai",
-    titlesize       = 20,
+    titlesize       = 22,
     titlecolor      = INK,
     backgroundcolor = PAGE_BG,
     aspect          = DataAspect(),
@@ -93,35 +90,36 @@ ax = Axis(
 hidedecorations!(ax)
 hidespines!(ax)
 
-tile = 0.86  # tile side length; the 0.14 gap reads as grid seams between states
+tile = 0.9  # tile side; the gap reads as seams between states
 
-for s in states
-    col, row = STATE_GRID[s]
-    x, y = Float64(col), -Float64(row)
-    v = renewable_share[s]
-    missing_data = isnan(v)
-    fill_color = missing_data ? MUTED : IMPRINT_SEQ[(v - vmin) / (vmax - vmin)]
-    # MUTED flips from medium-dark (light theme) to medium-light (dark theme),
-    # so the "no data" tile needs the opposite text tone from data tiles.
-    text_color = missing_data ? (THEME == "light" ? ELEVATED : colorant"#1A1A17") : DATA_TILE_INK
-
+for r in eachrow(df)
+    x, y = Float64(r[COL]), -Float64(r[ROW])
+    v = r[SHARE]
+    fill_color = ismissing(v) ? MUTED : IMPRINT_SEQ[(v - vmin) / (vmax - vmin)]
+    # Label ink follows the tile's own lightness, so it reads on every fill
+    dark_tile = Gray(fill_color).val < 0.45
+    label_color = dark_tile ? colorant"#FAF8F1" : colorant"#1A1A17"
     poly!(ax, Rect2f(x - tile / 2, y - tile / 2, tile, tile);
           color = fill_color, strokewidth = 2, strokecolor = PAGE_BG)
-    text!(ax, Point2f(x, y); text = s, align = (:center, :center),
-          fontsize = 13, color = text_color)
+    text!(ax, Point2f(x, y); text = r[STATE], align = (:center, :center),
+          fontsize = 16, color = label_color)
 end
 
 Colorbar(fig[1, 2];
     limits         = (vmin, vmax),
     colormap       = IMPRINT_SEQ,
-    label          = "Renewable Energy Share (%)",
+    label          = SHARE,
     labelcolor     = INK,
     ticklabelcolor = INK_SOFT,
-    labelsize      = 14,
-    ticklabelsize  = 12,
-    width          = 20,
+    labelsize      = 18,
+    ticklabelsize  = 16,
+    width          = 24,
 )
+# Legend for the gray tiles
+Legend(fig[2, 1:2], [PolyElement(color = MUTED)], ["No data reported"];
+    orientation = :horizontal, framevisible = false, labelcolor = INK_SOFT, labelsize = 16)
 colgap!(fig.layout, 20)
+rowgap!(fig.layout, 8)
 
-# --- Save -------------------------------------------------------------------
+# Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
