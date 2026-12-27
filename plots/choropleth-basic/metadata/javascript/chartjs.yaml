@@ -2,161 +2,166 @@ library: chartjs
 language: javascript
 specification_id: choropleth-basic
 created: '2026-09-02T15:42:50Z'
-updated: '2026-09-02T16:01:26Z'
+updated: '2026-12-27T02:44:28Z'
 generated_by: claude-sonnet
-workflow_run: 33647965470
+workflow_run: 52045479886
 issue: 3069
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.24.0
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 77
 review:
   strengths:
-  - 'All three attempt-1 weaknesses were addressed directly: continent-outline basemap
-    adds geographic context, sequential color direction now runs green-for-high, and
-    axis bounds are tightened to the real data extent'
-  - 'Excellent theme-adaptive rendering: data tile colors are pixel-identical between
-    light and dark renders, while chrome correctly flips with no dark-on-dark or light-on-light
-    failures'
-  - Highly realistic, factually accurate renewable-electricity-share data for 32 countries
-    spanning every continent
-  - Honest, well-documented handling of Chart.js's lack of native geo/polygon support
-    - no chartjs-chart-geo plugin, no fake interactivity
-  - 'Missing-data handling implemented exactly per spec: two countries render as muted
-    gray No data tiles with a dedicated legend entry'
-  - Per-tile text color chosen via luminance check so every country code stays legible
-    regardless of the underlying fill color
+  - 'Theme-correct imprint_seq fields ramp (t.seqFields): light-to-dark on the light
+    page, dark-to-bright on the dark page, five clearly separable bins'
+  - 'Missing data handled exactly as the Notes ask: gray No data tiles with their
+    own legend entry, distinct from every bin color'
+  - Per-bin scatter datasets give Chart.js's native legend with bounded class swatches,
+    plus legend and tooltip filters hiding the basemap
+  - Realistic, neutral renewable-electricity data for 33 countries on every continent,
+    spanning 1-98 %
+  - Chrome flips cleanly between themes with no dark-on-dark or light-on-light text
   weaknesses:
-  - 'SC-01/SC-02: Still not a literal choropleth - no filled region polygons or map
-    projection, though this is a genuine Chart.js core limitation and the basemap
-    is the right compensating move'
-  - 'CQ-01: The half-dozen small helper functions (hexToRgb, lerp, seqRgb, toCss,
-    luminance, binIndex) push slightly past pure KISS, though each is justified by
-    the binned-continuous-scale requirement'
-  - Continent outlines are stylized/approximate rather than accurate coastlines -
-    acceptable given the constraints, but worth noting as a simplification
+  - 'SC-01 (both): each country is a 40 px square point marker at its centroid over
+    stylized continent strokes, a tile map rather than a choropleth of filled region
+    outlines → draw each region as a filled polygon of its real outline. Likely cause:
+    scatter datasets with pointStyle "rect"; Chart.js line datasets with fill: true
+    can carry closed polygon outlines.'
+  - 'SC-02 (both): no map projection and no real region outlines (C1): raw longitude/latitude
+    go onto two linear axes → project the outlines (e.g. Robinson for a world map)
+    before plotting. Likely cause: x/y linear scales fed lon/lat directly.'
+  - 'VQ-01 (dark): the codes FR, CN, VN, AR and AU on the brand-green #009E73 tiles
+    of the 25-40 % bin are drawn in the light ink #F0EFE8 (about 3.3:1), where the
+    style guide puts the dark ink on brand green → dark ink #1A1A17. Likely cause:
+    the label switch uses a 0-255 luma threshold of 110 instead of the style guide''s
+    relative luminance of about 0.2.'
+  - 'Suggestion: once real outlines carry the geography, the hand-drawn continent
+    strokes can go.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, matches #FAF8F1, not pure white.
-      Chrome: Title "Renewable Electricity Share · choropleth-basic · javascript · chartjs · anyplot.ai" in dark ink, centered top, clearly legible. Bottom legend with six horizontal swatches and dark-ink labels, all readable. A lightweight continent-outline graticule (thin gray strokes, no fill) sits behind the tiles for geographic context.
-      Data: 32 country tiles (square markers) positioned by longitude/latitude, filled with the Imprint sequential scale (imprint_seq) binned into 5 buckets. Direction is correct: high-renewable countries (Norway, Brazil, Colombia, Kenya, New Zealand) render brand green #009E73; low-renewable countries (Saudi Arabia, South Africa, South Korea) render blue. 2 muted-gray "No data" tiles (NG, ID) with a dedicated legend entry. Each tile carries a legible 2-letter country code.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "Renewable Electricity Share · choropleth-basic · javascript · chartjs · anyplot.ai" in dark ink at the top centre; bottom legend with six square swatches (< 10 %, 10-25 %, 25-40 %, 40-65 %, >= 65 % renewable, No data) in soft dark ink; all readable. Thin warm-gray stylized continent strokes behind the data.
+      Data: 33 square country tiles (2-letter codes) at their centroids, colored by the imprint_seq light fields stops: pale mint (< 10 %: SA, ZA, KR), green, teal, deep blue, dark violet (>= 65 %: NO, SE, CA, BR, CO, KE, NZ); NG and ID in muted gray. Codes take dark ink on mint/green, light ink on teal/blue/violet; all legible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, matches #1A1A17, not pure black.
-      Chrome: Title and legend render in light ink, clearly visible. Continent outlines remain visible (stroked in the theme's grid color) against the dark background.
-      Data: Tile fill colors are pixel-identical to the light render - confirmed, only chrome flipped. In-tile country-code text colors remain legible per-tile via luminance-based logic; no dark-on-dark failures on any tile, including the muted-gray "No data" tiles.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and legend in light ink, clearly visible; continent strokes in the dark grid color, subtle but visible. No dark-on-dark text.
+      Data: same tile positions; the continuous ramp takes the dark fields stops as intended: dark olive (< 10 %), green, brand green #009E73 (25-40 %), light teal, pale lavender (>= 65 %); No data in light gray. Tile outlines flip to light ink. Codes legible on every tile; the light ink on the brand-green tiles is the weakest pairing.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: Title scales with length and is clearly legible; legend at 16px;
-          in-tile 12px country codes are small but legible in both themes
+        comment: Title, legend and codes readable in both themes; country codes on
+          the dark render's brand-green 25-40 % tiles take the light ink where the
+          style guide puts the dark one (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping tiles, labels, legend entries, or basemap strokes
+        comment: No text collides; CL/AR and VN/TH tiles sit close but stay apart
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Uniform 20px-radius tiles clearly visible for 32 points; size doesn't
-          vary with value
+        comment: 33 tiles at 20 px radius (40 px squares) with a 1.5 px ink outline,
+          prominent for sparse data; legend swatches match the tiles in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Luminance-based per-tile text color plus redundant country-code labels
-          avoid hue-only signaling
+        comment: Neighbouring bins differ in hue and lightness in both themes (mint/green/teal/blue/violet;
+          olive/green/brand green/teal/lavender); codes add a non-color cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Axis bounds now tightened to the real data extent, removing excess
-          margin flagged in attempt 1
+        comment: Axis bounds fitted to the country extent, drawing fills the landscape
+          canvas, legend and title fit; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Cartesian axes intentionally unlabeled for map style; legend carries
-          descriptive labels
+        comment: N/A for axes (map without axes); title prefix names the measure and
+          legend entries carry the % unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Built from imprint_seq, direction now correct (green = high); identical
-          data colors across themes
+        comment: imprint_seq fields stops of the render's theme (t.seqFields), light-to-dark
+          on light and dark-to-bright on dark; gray No data; backgrounds correct
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Continent-outline basemap meaningfully improves polish; still a positioned-tile
-          map, not a filled-region choropleth
+        comment: 'Style-guide baseline: explicit sizes, theme tokens, no spines; nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Basemap strokes read as a map graticule; tiles remain crisply edge-highlighted
+        passed: false
+        comment: Spine and grid rules met (no axes, no grid); nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Green-for-high/blue-for-low now matches reader intuition; geographic
-          layout creates clear narrative
+        passed: false
+        comment: Data displayed in bins, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 12
+      score: 11
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Not a true choropleth (no filled polygons), but the continent-outline
-          basemap closes the gap given Chart.js core's limitations
+        passed: false
+        comment: 'A tile map of square point markers at country centroids, not a choropleth
+          of filled region outlines: a related but different form (defect line)'
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: true
-        comment: Legend, missing-data handling, and geographic basemap context present;
-          no real map projection or region boundaries
+        comment: Legend with bounds, gray no-data tiles and quiet boundaries present;
+          the Notes' map projection and real region outlines (C1) are missing (defect
+          line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=longitude, Y=latitude, color=value; all 32 points correctly visible
+        comment: x = longitude, y = latitude, color = binned value; every country
+          is visible at its centroid; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels correctly describe bins + no-data
+        comment: Title in the mandated format with a descriptive prefix; legend lists
+          five bounded bins plus No data
     data_quality:
       score: 15
       max: 15
@@ -166,86 +171,90 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 1%-98% range, all continents represented, includes missing data
+        comment: Full 1-98 % range across every bin, all continents, two missing values
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Renewable electricity share is a real, neutral, comprehensible scenario
+        comment: 'Renewable share of electricity by country: real, neutral, plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values closely track real-world figures (Norway 98%, Brazil 84%,
-          Saudi Arabia 1%, South Korea 9%)
+        comment: Values track public figures (NO 98 %, BR 84 %, SA 1 %, KR 9 %); no
+          Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly linear flow, but several small helper functions for the binned
-          continuous scale and basemap
+        comment: Reads top to bottom; short helpers (hexToRgb, rampAt, luminance,
+          binIndex) and a Chart.js plugin cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports
+        comment: No imports; Chart global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriately complex, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows the mount-node contract correctly
+        comment: 'Mount-node contract followed, animation: false, current Chart.js
+          4 API'
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Per-bin datasets for automatic legend, tooltip callbacks, documented
-          plugin lifecycle hook
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
+        passed: true
+        comment: Per-bin scatter datasets give the legend for free, legend/tooltip
+          filter callbacks, rect pointStyle; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
         passed: false
-        comment: Custom plugin for label drawing plus line-dataset basemap is Chart.js-specific
-          composition, though tile-map substitution itself isn't unique to the library
+        comment: Plugin hook for in-tile labels is ordinary composition; nothing distinctive
+          beyond the default
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-27T02:40:36Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
-  - annotations
   - custom-legend
+  - hover-tooltips
+  - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - binning
   styling:
-  - custom-colormap
-  - edge-highlighting
   - publication-ready
