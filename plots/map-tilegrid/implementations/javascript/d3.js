@@ -164,23 +164,21 @@ legend
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1);
 
-legend
-  .append("text")
-  .attr("x", 0)
-  .attr("y", legendHeight + 26)
-  .attr("text-anchor", "start")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "18px")
-  .text(`${minValue}%`);
-
-legend
-  .append("text")
-  .attr("x", legendWidth)
-  .attr("y", legendHeight + 26)
-  .attr("text-anchor", "end")
-  .attr("fill", t.inkSoft)
-  .style("font-size", "18px")
-  .text(`${maxValue}%`);
+const legendScale = d3.scaleLinear().domain([minValue, maxValue]).range([0, legendWidth]);
+const roundTicks = legendScale.ticks(5).filter((v) => v - minValue > 5 && maxValue - v > 5);
+const legendAxis = legend
+  .append("g")
+  .attr("transform", `translate(0,${legendHeight})`)
+  .call(
+    d3
+      .axisBottom(legendScale)
+      .tickValues([minValue, ...roundTicks, maxValue])
+      .tickFormat((v) => `${v}%`)
+      .tickSize(8),
+  );
+legendAxis.select(".domain").remove();
+legendAxis.selectAll("line").attr("stroke", t.inkSoft);
+legendAxis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "18px");
 
 legend
   .append("text")
