@@ -77,7 +77,11 @@ const size = window.ANYPLOT_SIZE;
 const margin = 60;
 const cell = (size.width - 2 * margin) / colCount;
 const gridHeight = cell * rowCount;
-const gridTop = 215;
+const headerBottom = 80;
+const legendGap = 50;
+const legendHeight = 50;
+const blockHeight = gridHeight + legendGap + legendHeight;
+const gridTop = headerBottom + Math.max(0, (size.height - headerBottom - blockHeight) / 2);
 
 const title = `Renewable Electricity Share, Europe · map-tilegrid · javascript · echarts · anyplot.ai`;
 const titleFontSize = Math.max(14, Math.round(22 * Math.min(1, 67 / title.length)));
@@ -120,7 +124,7 @@ chart.setOption({
     max: maxValue,
     orient: "horizontal",
     left: "center",
-    top: gridTop + gridHeight + 50,
+    top: gridTop + gridHeight + legendGap,
     itemWidth: 22,
     itemHeight: 320,
     text: [`High (${maxValue}%)`, `Low (${minValue}%)`],
