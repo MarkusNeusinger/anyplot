@@ -4,7 +4,6 @@
 # Quality: 86/100 | Updated: 2026-12-28
 
 using CairoMakie
-using ColorSchemes
 using Colors
 using DataFrames
 using Random
