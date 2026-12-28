@@ -108,8 +108,15 @@ const tilePlugin = {
     ctx.font = "20px sans-serif";
     ctx.fillStyle = t.inkSoft;
     ctx.textAlign = "left";
-    ctx.fillText(`${hi}%`, barX + barW + 10, chartArea.top + 10);
-    ctx.fillText(`${lo}%`, barX + barW + 10, chartArea.bottom - 10);
+    ctx.textBaseline = "middle";
+    for (let v = Math.ceil(lo / 20) * 20; v <= hi; v += 20) {
+      const y = chartArea.bottom - share(v) * (chartArea.bottom - chartArea.top);
+      ctx.beginPath();
+      ctx.moveTo(barX + barW, y);
+      ctx.lineTo(barX + barW + 7, y);
+      ctx.stroke();
+      ctx.fillText(`${v}%`, barX + barW + 12, y);
+    }
 
     ctx.translate(barX + barW + 76, (chartArea.top + chartArea.bottom) / 2);
     ctx.rotate(-Math.PI / 2);
