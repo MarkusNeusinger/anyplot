@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' map-tilegrid: Tile Grid Map for Equal-Area Geographic Comparison
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 92/100 | Created: 2026-09-05
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Updated: 2026-12-28
 
 library(ggplot2)
 library(dplyr)
@@ -16,9 +16,22 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 
-# --- Data: US state tile grid + simulated per-capita income -----------------
-# Row/col approximate each state's real-world position (0-indexed, top-left
-# origin) so the tile layout still reads as a recognizable US map.
+# --- Imprint continuous ramp (fields: coloured cells fill the plot) ----------
+SEQ_FIELDS <- if (THEME == "light") {
+  list(colours = c("#66E2B2", "#009E73", "#024582", "#351E45"), values = c(0, 0.369, 0.803, 1))
+} else {
+  list(colours = c("#404C02", "#009E73", "#CDD9FF"), values = c(0, 0.487, 1))
+}
+
+# Columns: set these to your table's column names
+REGION <- "State"                    # role: category
+VALUE  <- "Per-capita income ($k)"   # role: value
+ROW    <- "Grid row"                 # role: y (0-indexed from top)
+COL    <- "Grid column"              # role: x (0-indexed from left)
+
+# Data: US state tile grid + simulated per-capita income. Replace this block with
+# your own table, for example df <- read.csv("tiles.csv", check.names = FALSE)
+set.seed(42)
 state_grid <- tibble::tribble(
   ~region, ~row, ~col,
   "AK", 0, 0,   "ME", 0, 10,
@@ -37,20 +50,34 @@ state_grid <- tibble::tribble(
   "HI", 6, 0,   "GA", 6, 7,
   "FL", 7, 7
 )
+df <- tibble::tibble(
+  !!REGION := state_grid$region,
+  !!VALUE  := round(pmax(35, rnorm(nrow(state_grid), mean = 58, sd = 11)), 1),
+  !!ROW    := state_grid$row,
+  !!COL    := state_grid$col
+)
 
-df <- state_grid %>%
-  mutate(income_k = round(pmax(35, rnorm(n(), mean = 58, sd = 11)), 1))
+# --- Derived: outlier callouts (national average + highest / lowest) ----------
+vals       <- df[[VALUE]]
+avg_value  <- round(mean(vals, na.rm = TRUE), 1)
+top_idx    <- which.max(vals)
+bottom_idx <- which.min(vals)
 
-# --- Outlier callouts (data-storytelling touch: national average + hi/lo) --
-avg_income <- round(mean(df$income_k), 1)
-top_state    <- dplyr::slice_max(df, income_k, n = 1, with_ties = FALSE)
-bottom_state <- dplyr::slice_min(df, income_k, n = 1, with_ties = FALSE)
+# Label colour follows the tile's darkness, using the same ramp as the fill
+vmin <- min(vals, na.rm = TRUE)
+vmax <- max(vals, na.rm = TRUE)
+ramp <- scales::gradient_n_pal(SEQ_FIELDS$colours, SEQ_FIELDS$values)
+tile_hex <- ramp((vals - vmin) / (vmax - vmin))
+rgb_m <- grDevices::col2rgb(tile_hex) / 255
+rgb_m <- ifelse(rgb_m <= 0.04045, rgb_m / 12.92, ((rgb_m + 0.055) / 1.055)^2.4)
+luma  <- 0.2126 * rgb_m[1, ] + 0.7152 * rgb_m[2, ] + 0.0722 * rgb_m[3, ]
 
 df <- df %>%
   mutate(
-    is_outlier  = region %in% c(top_state$region, bottom_state$region),
+    is_outlier  = seq_len(n()) %in% c(top_idx, bottom_idx),
     tile_color  = if_else(is_outlier, INK, PAGE_BG),   # neutral anchor for callout ring
-    tile_stroke = if_else(is_outlier, 2.6, 1.2)
+    tile_stroke = if_else(is_outlier, 2.6, 1.2),
+    label_color = if_else((luma + 0.05) / (0.011 + 0.05) > 1.05 / (luma + 0.05), "#1A1A17", "#FFFFFF")
   )
 
 # --- Title (fontsize scales with title length, see plot-generator.md) -------
@@ -60,18 +87,18 @@ title_size <- max(8, round(12 * min(1, 67 / title_n)))
 
 subtitle_text <- sprintf(
   "National average $%.0fk  ·  Highest: %s ($%.0fk)  ·  Lowest: %s ($%.0fk)",
-  avg_income, top_state$region, top_state$income_k,
-  bottom_state$region, bottom_state$income_k
+  avg_value, df[[REGION]][top_idx], vals[top_idx],
+  df[[REGION]][bottom_idx], vals[bottom_idx]
 )
 
 # --- Plot ---------------------------------------------------------------------
-p <- ggplot(df, aes(x = col, y = -row)) +
-  geom_tile(aes(fill = income_k, color = tile_color, linewidth = tile_stroke),
+p <- ggplot(df, aes(x = .data[[COL]], y = -.data[[ROW]])) +
+  geom_tile(aes(fill = .data[[VALUE]], color = tile_color, linewidth = tile_stroke),
             width = 0.88, height = 0.88) +
-  geom_text(aes(label = region), color = "#FFFFFF", size = 3.4,
+  geom_text(aes(label = .data[[REGION]], color = label_color), size = 3.4,
             fontface = "bold") +
-  scale_fill_gradient(low = "#009E73", high = "#4467A3",
-                       name = "Per-capita\nincome ($k)",
+  scale_fill_gradientn(colours = SEQ_FIELDS$colours, values = SEQ_FIELDS$values,
+                       name = VALUE,
                        guide = guide_colorbar(title.position = "top",
                                               barwidth  = grid::unit(0.35, "cm"),
                                               barheight = grid::unit(3.2, "cm"),
@@ -93,7 +120,7 @@ p <- ggplot(df, aes(x = col, y = -row)) +
                                         hjust = 0.5,
                                         margin = margin(b = 16)),
     legend.position     = "right",
-    legend.background   = element_rect(fill = ELEVATED_BG, color = NA),
+    legend.background   = element_rect(fill = ELEVATED_BG, color = NA, linewidth = 0),
     legend.title        = element_text(color = INK, size = 10),
     legend.text         = element_text(color = INK_SOFT, size = 8),
     legend.key.height   = grid::unit(1.1, "cm"),
