@@ -12,45 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-phyl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-phylogenetic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 81
 review:
   strengths:
-  - Clean, publication-quality cladogram with branch lengths proportional to evolutionary
-    distance and a clear Hominidae (great-ape) clade highlighted in Imprint brand
-    green, giving the chart a strong focal point.
-  - 'Theme-adaptive chrome is implemented correctly: the highlighted clade stays identical
-    #009E73 across both renders, while background, ink, and scale-bar colors flip
-    cleanly between light and dark.'
-  - Scale bar with explicit units ("0.02 substitutions / site") is used in place of
-    a numeric x-axis, matching the standard phylogenetic-tree convention called out
-    in the spec's Notes.
-  - All labels (species names, clade callout, scale-bar caption) use explicitly set
-    font sizes and remain legible in both themes with no overlap or clipping.
-  - Realistic primate mitochondrial-DNA divergence data with a correctly grouped great-ape
-    clade and plausible branch-length magnitudes.
+  - Branches drawn proportional to their lengths along x, with a scale bar of 0.02
+    substitutions / site in data units
+  - 'Hominidae highlighted in #009E73 from its stem branch outward and named by a
+    direct clade label, with non-member labels dimmed to INK_SOFT so the lineage stands
+    out'
+  - Primates joined as accepted taxonomy has them, with plausible branch lengths under
+    1 substitution per site
+  - Theme tokens threaded through every element; the highlight is identical in both
+    renders
   weaknesses:
-  - 'Layout is left-weighted: the tree + labels end at roughly 63% of canvas width,
-    leaving a large, unbalanced right margin — extend the x-limits/label offset or
-    center the tree horizontally so whitespace is distributed more evenly.'
-  - 'LM-02: uses only generic lines!/scatter!/text! primitives — nothing distinctive
-    to Makie is showcased; consider a Makie-specific feature (e.g. a custom Legend
-    for the clade color, or a Makie recipe) to raise Library Mastery.'
-  - 'DQ-01: the tree is hard-coded as an id/adjacency Dict rather than an actual Newick
-    string as listed in the spec''s Data section — a reasonable workaround given no
-    Newick parser is available in the Julia CI runtime (documented in the code comments),
-    but it narrows literal feature coverage of the spec''s data format.'
+  - 'VQ-05 (both): the tree and its tip labels end at about 63 % of the canvas width,
+    leaving the right third empty → extend the drawing across the width (about +30
+    % of the width). Likely cause: limits!(ax, ..., max_x + 0.07, ...) and the 1600-unit-wide
+    single-axis layout with nothing else on the right.'
+  - 'CQ-05 (code): Figure(resolution = (1600, 900)) uses the keyword Makie 0.24 deprecates
+    → Figure(size = (1600, 900)). Likely cause: the Figure constructor call.'
+  - 'Suggestion: draw the branches with one linesegments! call instead of a lines!
+    call per segment.'
+  - 'Suggestion: show the tree as a Makie Legend or several colored clades to make
+    more of the library''s layout system.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Title "tree-phylogenetic · julia · makie · anyplot.ai" in bold dark ink, centered at top. Species labels (Human, Chimpanzee, Gorilla, Orangutan, Gibbon, Rhesus Macaque, Common Marmoset, Mouse Lemur) in dark/soft-dark ink to the right of each leaf tip. Scale bar ("0.02 substitutions / site") in soft-dark ink at bottom left. All text is clearly readable against the light background.
-      Data: Cladogram branches drawn as right-angle (rectangular) connectors, x-position proportional to cumulative branch length, y-position by leaf order. The Human/Chimpanzee/Gorilla/Orangutan clade (Hominidae) and its stem branches are rendered in Imprint brand green (#009E73) with a green "Hominidae (great apes)" callout label; all other branches and leaf tips (Gibbon, Rhesus Macaque, Common Marmoset, Mouse Lemur) are rendered in a muted dark-gray ink tone. Leaf tips are filled circles with a light stroke for definition.
-      Legibility verdict: PASS — no overlapping or clipped text, all labels and the scale-bar caption are crisp.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title at top; tip labels Human, Chimpanzee, Gorilla, Orangutan in dark ink and Gibbon, Rhesus Macaque, Common Marmoset, Mouse Lemur in soft grey; green 'Hominidae (great apes)' clade label above the clade; scale bar '0.02 substitutions / site' at bottom left. All readable.
+      Data: ladder-like rectangular phylogram of eight primates with right-angled branches; the Hominidae clade and its stem in #009E73, all other branches and tips in dark grey INK_SOFT. All tips end at the same depth; the tree and labels stop at about 63 % of the width, leaving the right third empty.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Same title, species labels, and scale-bar caption, now rendered in light ink (title/labels bright off-white, scale bar/secondary text in a lighter soft-gray) so everything reads clearly against the dark surface. No dark-on-dark text was found.
-      Data: Data colors are identical to the light render — the same #009E73 green marks the Hominidae clade and stem branches; non-highlighted branches/leaf tips use a light muted-gray tone (the theme-adaptive INK_SOFT token) instead of the light render's dark-gray, which is the expected chrome flip, not a data-color change.
-      Legibility verdict: PASS — title, species labels, clade callout, and scale-bar text are all clearly visible against the dark background; no dark-on-dark or contrast failures observed.
+      Background: warm near-black #1A1A17.
+      Chrome: title and Hominidae tip labels in light ink, other tip labels and the scale bar in light grey; no dark-on-dark text.
+      Data: same #009E73 for the highlighted clade as in the light render; the neutral branches flip to light grey INK_SOFT.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -61,73 +57,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (titlesize=20, fontsize=14/12); readable
-          in both themes, no overflow.
+        comment: Title 20, tip labels 14, callout and scale caption 12, all set explicitly;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements.
+        comment: No collisions; the Hominidae callout sits clear of branches
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markersize=14 and linewidth=2.5 are well-suited to this sparse (8-leaf)
-          tree.
+        comment: Linewidth 2.5 and markersize 14 suit 8 sparse tips
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Two-tone green/gray encoding is CVD-safe and high contrast, not red-green.
+        comment: Green against neutral grey, high contrast, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Vertical space is used well, but tree+labels stop at ~63% of canvas
-          width leaving an unbalanced right margin.
+        passed: false
+        comment: Tree and labels end at about 63 % of the width, leaving the right
+          third of the canvas empty (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Scale bar caption gives explicit units (substitutions/site) in place
-          of a numeric x-axis, per phylogenetic-tree convention.
+        comment: No axis by design; the scale bar caption carries the unit (substitutions
+          / site); title in mandated form
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Highlighted clade is exactly #009E73 in both themes; theme-correct
-          backgrounds and chrome.'
+        comment: 'Highlighted clade exactly #009E73 in both renders; other branches
+          INK_SOFT; backgrounds theme-correct'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful clade-highlighting design, clean typography, above-default
-          polish.
+        comment: 'Style-guide baseline: clean typography and theme tokens, nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: No spines/grid, generous whitespace vertically; minor deduction for
-          the unbalanced horizontal margin.
+        comment: No spines or grid, as mandated; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Color singles out the Hominidae clade as a clear focal point with
-          a labeled callout.
+        comment: 'Beyond the Notes'' highlight: non-member tip labels are dimmed to
+          INK_SOFT while Hominidae labels stay in INK, giving a clear focal lineage'
     spec_compliance:
       score: 15
       max: 15
@@ -137,53 +131,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct rectangular phylogenetic tree / cladogram layout.
+        comment: Rectangular phylogram with right-angled branches
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Branch lengths proportional to distance, species labels, scale bar,
-          and clade highlighting all present.
+        comment: Proportional branch lengths (C1), right-angled layout (C2), every
+          tip labeled (C3), scale bar with unit (C4), Hominidae highlighted and named
+          by a clade label (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = cumulative branch length, Y = leaf rank; all 8 leaves visible.
+        comment: x is the cumulative branch length, y the tip rank; all 8 tips shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches 'tree-phylogenetic · julia · makie · anyplot.ai';
-          clade callout serves as the legend.
+        comment: Title matches the mandated form; the single highlight is explained
+          by a direct clade label
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows clade structure, varying branch lengths, and highlighted lineage;
-          tree is expressed as an id/adjacency Dict rather than a literal Newick string.
+        comment: Nested clades, a highlighted lineage and a scale bar shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral primate mtDNA-divergence scenario.
+        comment: Neutral primate mtDNA scenario, joined as accepted taxonomy has them
+          (human-chimp, then gorilla, orangutan, gibbon, macaque, marmoset, lemur)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Branch-length magnitudes (0.006-0.078 substitutions/site) are plausible
-          for primate mtDNA divergence.
+        comment: Branch lengths 0.006-0.078 subst./site, root-to-tip 0.078, under
+          1 subst./site as the spec asks; scale bar 0.02 on the branch scale
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -191,49 +186,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> layout -> plot -> save, no functions/classes.
+        comment: Imports -> tokens -> columns -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data, no randomness needed.
+        comment: Fully deterministic hard-coded table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only CairoMakie and Colors, both used.
+        comment: CairoMakie and Colors, both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Layout math (cumulative x, mean-y, clade purity) is clean and well-commented,
-          no fake functionality.
+        comment: Clean layout and clade-purity propagation, no fake UI
       - id: CQ-05
         name: Output & API
-        score: 1
+        score: 0
         max: 1
-        passed: true
-        comment: Saves plot-$(THEME).png with px_per_unit=2, current API.
+        passed: false
+        comment: Uses the deprecated Figure(resolution = ...) keyword instead of size
+          (defect line)
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic use of Axis/lines!/scatter!/text!/hidedecorations!/hidespines!.
+        comment: Axis, lines!, scatter!, text!, hidedecorations!/hidespines!; default
+          level
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
-        comment: Generic primitives only; nothing distinctive to Makie is leveraged.
+        passed: true
+        comment: Generic primitives only, nothing beyond the mandated baseline
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  last_kept:
+    pr: 24690
+    code: adapt_regression
+    note: '#24690 was kept because its source fails the adaptability check (static
+      fail, smoke skipped) that the live version passes (static pass, smoke skipped).
+      Keep the code adaptable as the live version is.'
 impl_tags:
   dependencies: []
   techniques:
