@@ -6,9 +6,8 @@
 using CairoMakie
 using ColorSchemes
 using Colors
+using DataFrames
 using Random
-
-Random.seed!(42)
 
 # --- Theme tokens ------------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -16,15 +15,21 @@ const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-# Continuous, single-polarity metric (share of electricity, %) -> imprint_seq
-const ANYPLOT_SEQ = cgrad([colorant"#009E73", colorant"#4467A3"])
-const TILE_LABEL  = colorant"#FAF8F1"  # constant across themes: sits on data color, not page bg
-const TILE_OUTLINE = colorant"#1A1A17"  # constant across themes: text outline for legibility
+# Imprint sequential ramp for colored cells (fields stops), per theme.
+const ANYPLOT_SEQ_FIELDS = THEME == "light" ?
+    cgrad([colorant"#66E2B2", colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.369, 0.803, 1.0]) :
+    cgrad([colorant"#404C02", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.487, 1.0])
+const LABEL_DARK  = colorant"#1A1A17"
+const LABEL_LIGHT = colorant"#FAF8F1"
 
-# --- Data ----------------------------------------------------------------
-# European countries laid out on an equal-area tile grid, approximating true
-# geographic position (row 0 = north, col 0 = west). Renewable electricity
-# share is a unipolar metric, so it uses the sequential Imprint colormap.
+# Columns: set these to your table's column names
+const REGION = "Country"                         # role: region
+const VALUE  = "Renewable electricity share (%)" # role: value
+const ROW    = "Grid row"                        # role: row
+const COL    = "Grid column"                     # role: col
+
+# Data: replace this block with your own table, for example df = CSV.read("regions.csv", DataFrame)
+Random.seed!(42)
 codes = [
     "IS", "NO", "SE", "FI",
     "IE", "UK", "DK", "EE",
@@ -32,22 +37,6 @@ codes = [
     "BE", "FR", "CH", "AT", "SK", "LT",
     "PT", "ES", "IT", "HU", "RO",
     "HR", "GR", "BG",
-]
-rows = [
-    0, 0, 0, 0,
-    1, 1, 1, 1,
-    2, 2, 2, 2, 2,
-    3, 3, 3, 3, 3, 3,
-    4, 4, 4, 4, 4,
-    5, 5, 5,
-]
-cols = [
-    0, 3, 4, 5,
-    0, 1, 4, 6,
-    1, 3, 4, 5, 6,
-    1, 2, 3, 4, 5, 6,
-    0, 1, 3, 4, 5,
-    3, 5, 6,
 ]
 base_renewable_pct = [
     100.0, 98.0, 75.0, 55.0,
@@ -57,16 +46,42 @@ base_renewable_pct = [
     61.0, 42.0, 35.0, 15.0, 42.0,
     40.0, 30.0, 20.0,
 ]
-renewable_pct = clamp.(
-    round.(base_renewable_pct .+ (rand(length(base_renewable_pct)) .- 0.5) .* 6, digits=1),
-    0.0, 100.0,
+df = DataFrame(
+    REGION => codes,
+    VALUE => clamp.(
+        round.(base_renewable_pct .+ (rand(length(codes)) .- 0.5) .* 6, digits = 1),
+        0.0, 100.0,
+    ),
+    # row 0 = north, col 0 = west
+    ROW => [
+        0, 0, 0, 0,
+        1, 1, 1, 1,
+        2, 2, 2, 2, 2,
+        3, 3, 3, 3, 3, 3,
+        4, 4, 4, 4, 4,
+        5, 5, 5,
+    ],
+    COL => [
+        0, 3, 4, 5,
+        0, 1, 4, 6,
+        1, 3, 4, 5, 6,
+        1, 2, 3, 4, 5, 6,
+        0, 1, 3, 4, 5,
+        3, 5, 6,
+    ],
 )
+
+# Plot: reads only df and the constants above
+regions = string.(df[!, REGION])
+values = df[!, VALUE]
+rows = df[!, ROW]
+cols = df[!, COL]
 
 n_cols = maximum(cols) + 1
 n_rows = maximum(rows) + 1
-value_min, value_max = extrema(renewable_pct)
-norm_values = (renewable_pct .- value_min) ./ (value_max - value_min)
-tile_colors = [get(ANYPLOT_SEQ, t) for t in norm_values]
+value_min, value_max = extrema(skipmissing(values))
+norm_values = (values .- value_min) ./ (value_max - value_min)
+tile_colors = [get(ANYPLOT_SEQ_FIELDS, t) for t in norm_values]
 
 tile_gap = 0.05
 tile_rects = [
@@ -74,19 +89,17 @@ tile_rects = [
     for (r, c) in zip(rows, cols)
 ]
 label_positions = [Point2f(c + 0.5, -(r + 0.5)) for (r, c) in zip(rows, cols)]
+# Label ink switches with the tile's lightness so the code stays legible on every tile
+label_colors = [Colors.Lab(tc).l > 55 ? LABEL_DARK : LABEL_LIGHT for tc in tile_colors]
 
-# Highlight the highest/lowest performers to give the color gradient an
-# explicit focal point, rather than relying on the gradient alone.
-max_idx = argmax(renewable_pct)
-min_idx = argmin(renewable_pct)
+# Highlight the highest and lowest tile so the gradient has a focal point
+max_idx = argmax(values)
+min_idx = argmin(values)
 stroke_colors = fill(PAGE_BG, length(tile_rects))
 stroke_widths = fill(5.0, length(tile_rects))
-stroke_colors[max_idx] = INK
-stroke_colors[min_idx] = INK
-stroke_widths[max_idx] = 6.0
-stroke_widths[min_idx] = 6.0
+stroke_colors[[max_idx, min_idx]] .= INK
+stroke_widths[[max_idx, min_idx]] .= 6.0
 
-# --- Plot ----------------------------------------------------------------
 fig = Figure(
     size            = (1200, 1200),
     fontsize        = 14,
@@ -96,7 +109,7 @@ fig = Figure(
 ax = Axis(
     fig[1, 1];
     title           = "map-tilegrid · julia · makie · anyplot.ai",
-    titlesize       = 20,
+    titlesize       = 26,
     titlecolor      = INK,
     backgroundcolor = PAGE_BG,
     aspect          = DataAspect(),
@@ -109,34 +122,33 @@ ylims!(ax, -(n_rows + 0.3), 0.3)
 poly!(ax, tile_rects; color = tile_colors, strokecolor = stroke_colors, strokewidth = stroke_widths)
 text!(
     ax, label_positions;
-    text        = codes,
-    align       = (:center, :center),
-    fontsize    = 17,
-    color       = TILE_LABEL,
-    strokecolor = TILE_OUTLINE,
-    strokewidth = 1,
+    text     = regions,
+    align    = (:center, :center),
+    fontsize = 20,
+    font     = :bold,
+    color    = label_colors,
 )
 text!(
     ax, Point2f(n_cols / 2, 0.15);
-    text     = "Highest: $(codes[max_idx]) ($(renewable_pct[max_idx])%)   ·   Lowest: $(codes[min_idx]) ($(renewable_pct[min_idx])%)",
+    text     = "Highest: $(regions[max_idx]) ($(values[max_idx])%)   ·   Lowest: $(regions[min_idx]) ($(values[min_idx])%)",
     align    = (:center, :center),
-    fontsize = 13,
+    fontsize = 16,
     color    = INK_SOFT,
 )
 
 Colorbar(
     fig[2, 1];
-    colormap      = ANYPLOT_SEQ,
-    limits        = (value_min, value_max),
-    vertical      = false,
-    flipaxis      = false,
-    label         = "Renewable Energy Share (%)",
-    labelcolor    = INK,
-    labelsize     = 14,
-    ticklabelsize = 12,
+    colormap       = ANYPLOT_SEQ_FIELDS,
+    limits         = (value_min, value_max),
+    vertical       = false,
+    flipaxis       = false,
+    label          = VALUE,
+    labelcolor     = INK,
+    labelsize      = 17,
+    ticklabelsize  = 15,
     ticklabelcolor = INK_SOFT,
-    tickcolor     = INK_SOFT,
-    height        = 40,
+    tickcolor      = INK_SOFT,
+    height         = 40,
 )
 rowsize!(fig.layout, 1, Relative(0.88))
 rowgap!(fig.layout, 18)
