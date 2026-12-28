@@ -6,54 +6,85 @@
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// European countries on a hand-placed tile grid approximating their real
+// Columns: set these to your data's column names
+const REGION = "Country code"; // role: label
+const NAME = "Country"; // role: label
+const VALUE = "Renewable electricity share (%)"; // role: value
+const ROW = "Grid row"; // role: row
+const COL = "Grid column"; // role: column
+
+// Data: European countries on a hand-placed tile grid approximating their real
 // geographic layout, colored by share of electricity from renewable sources.
-// [col, row, renewablePct, abbreviation, countryName]
-const countries = [
-  [0, 0, 85, "IS", "Iceland"],
-  [4, 0, 98, "NO", "Norway"],
-  [5, 0, 65, "SE", "Sweden"],
-  [6, 0, 47, "FI", "Finland"],
-  [1, 1, 43, "GB", "United Kingdom"],
-  [4, 1, 62, "DK", "Denmark"],
-  [0, 2, 38, "IE", "Ireland"],
-  [1, 2, 24, "BE", "Belgium"],
-  [2, 2, 33, "NL", "Netherlands"],
-  [3, 2, 46, "DE", "Germany"],
-  [4, 2, 19, "CZ", "Czechia"],
-  [5, 2, 17, "PL", "Poland"],
-  [2, 3, 27, "FR", "France"],
-  [3, 3, 78, "CH", "Switzerland"],
-  [4, 3, 80, "AT", "Austria"],
-  [5, 3, 15, "HU", "Hungary"],
-  [0, 4, 61, "PT", "Portugal"],
-  [1, 4, 50, "ES", "Spain"],
-  [3, 4, 40, "IT", "Italy"],
-  [4, 4, 45, "GR", "Greece"],
+const data = [
+  { [REGION]: "IS", [NAME]: "Iceland", [VALUE]: 85, [COL]: 0, [ROW]: 0 },
+  { [REGION]: "NO", [NAME]: "Norway", [VALUE]: 98, [COL]: 4, [ROW]: 0 },
+  { [REGION]: "SE", [NAME]: "Sweden", [VALUE]: 65, [COL]: 5, [ROW]: 0 },
+  { [REGION]: "FI", [NAME]: "Finland", [VALUE]: 47, [COL]: 6, [ROW]: 0 },
+  { [REGION]: "GB", [NAME]: "United Kingdom", [VALUE]: 43, [COL]: 1, [ROW]: 1 },
+  { [REGION]: "DK", [NAME]: "Denmark", [VALUE]: 62, [COL]: 4, [ROW]: 1 },
+  { [REGION]: "IE", [NAME]: "Ireland", [VALUE]: 38, [COL]: 0, [ROW]: 2 },
+  { [REGION]: "BE", [NAME]: "Belgium", [VALUE]: 24, [COL]: 1, [ROW]: 2 },
+  { [REGION]: "NL", [NAME]: "Netherlands", [VALUE]: 33, [COL]: 2, [ROW]: 2 },
+  { [REGION]: "DE", [NAME]: "Germany", [VALUE]: 46, [COL]: 3, [ROW]: 2 },
+  { [REGION]: "CZ", [NAME]: "Czechia", [VALUE]: 19, [COL]: 4, [ROW]: 2 },
+  { [REGION]: "PL", [NAME]: "Poland", [VALUE]: 17, [COL]: 5, [ROW]: 2 },
+  { [REGION]: "FR", [NAME]: "France", [VALUE]: 27, [COL]: 2, [ROW]: 3 },
+  { [REGION]: "CH", [NAME]: "Switzerland", [VALUE]: 78, [COL]: 3, [ROW]: 3 },
+  { [REGION]: "AT", [NAME]: "Austria", [VALUE]: 80, [COL]: 4, [ROW]: 3 },
+  { [REGION]: "HU", [NAME]: "Hungary", [VALUE]: 15, [COL]: 5, [ROW]: 3 },
+  { [REGION]: "PT", [NAME]: "Portugal", [VALUE]: 61, [COL]: 0, [ROW]: 4 },
+  { [REGION]: "ES", [NAME]: "Spain", [VALUE]: 50, [COL]: 1, [ROW]: 4 },
+  { [REGION]: "IT", [NAME]: "Italy", [VALUE]: 40, [COL]: 3, [ROW]: 4 },
+  { [REGION]: "GR", [NAME]: "Greece", [VALUE]: 45, [COL]: 4, [ROW]: 4 },
 ];
 
-const colCount = Math.max(...countries.map((c) => c[0])) + 1;
-const rowCount = Math.max(...countries.map((c) => c[1])) + 1;
-const values = countries.map((c) => c[2]);
+// Plot: reads only data and the constants above
+const colCount = Math.max(...data.map((d) => d[COL])) + 1;
+const rowCount = Math.max(...data.map((d) => d[ROW])) + 1;
+const values = data.map((d) => d[VALUE]);
 const maxValue = Math.max(...values);
 const minValue = Math.min(...values);
-const maxCountry = countries.find((c) => c[2] === maxValue);
-const minCountry = countries.find((c) => c[2] === minValue);
+const maxRegion = data.find((d) => d[VALUE] === maxValue);
+const minRegion = data.find((d) => d[VALUE] === minValue);
 
-// --- Title --------------------------------------------------------------
-const title =
-  "Renewable Electricity Share, Europe · map-tilegrid · javascript · echarts · anyplot.ai";
-const titleFontSize = Math.max(
-  14,
-  Math.round(22 * Math.min(1, 67 / title.length)),
-);
-const subtitle = `Bold outline marks the highest (${maxCountry[4]}, ${maxValue}%) and lowest (${minCountry[4]}, ${minValue}%) performers`;
+// Imprint sequential ramp (fields stops), sampled at 256 even steps
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0"))
+      .join("")
+  );
+};
+const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
 
-// --- Init -------------------------------------------------------------------
+// Relative luminance of a hex color, to pick a label color that contrasts with the tile
+const luminance = (hex) => {
+  const lin = (k) => {
+    const c = parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(0) + 0.7152 * lin(1) + 0.0722 * lin(2);
+};
+
+// Square cells: one uniform cell size from the width, grid centered vertically
+const size = window.ANYPLOT_SIZE;
+const margin = 60;
+const cell = (size.width - 2 * margin) / colCount;
+const gridHeight = cell * rowCount;
+const gridTop = 215;
+
+const title = `Renewable Electricity Share, Europe · map-tilegrid · javascript · echarts · anyplot.ai`;
+const titleFontSize = Math.max(14, Math.round(22 * Math.min(1, 67 / title.length)));
+const subtitle = `Bold outline marks the highest (${maxRegion[NAME]}, ${maxValue}%) and lowest (${minRegion[NAME]}, ${minValue}%) performers`;
+
 const chart = echarts.init(document.getElementById("container"));
 
-// --- Option -----------------------------------------------------------------
 chart.setOption({
   animation: false,
   backgroundColor: "transparent",
@@ -63,15 +94,15 @@ chart.setOption({
     left: "center",
     top: 20,
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
-    subtextStyle: { color: t.inkSoft, fontSize: 15 },
+    subtextStyle: { color: t.inkSoft, fontSize: 16 },
   },
   tooltip: {
     formatter: (params) => {
-      const c = countries[params.dataIndex];
-      return `${c[4]} (${c[3]}): ${c[2]}% renewable`;
+      const d = data[params.dataIndex];
+      return `${d[NAME]} (${d[REGION]}): ${d[VALUE]}%`;
     },
   },
-  grid: { left: 60, right: 60, top: 170, bottom: 200, containLabel: false },
+  grid: { left: margin, width: cell * colCount, top: gridTop, height: gridHeight },
   xAxis: {
     type: "category",
     data: Array.from({ length: colCount }, (_, i) => i),
@@ -89,63 +120,48 @@ chart.setOption({
     max: maxValue,
     orient: "horizontal",
     left: "center",
-    bottom: 70,
+    top: gridTop + gridHeight + 50,
     itemWidth: 22,
-    itemHeight: 260,
+    itemHeight: 320,
     text: [`High (${maxValue}%)`, `Low (${minValue}%)`],
     textGap: 16,
-    textStyle: { color: t.inkSoft, fontSize: 16 },
-    inRange: { color: t.seq },
+    textStyle: { color: t.inkSoft, fontSize: 18 },
+    inRange: { color: ramp },
     formatter: (value) => `${Math.round(value)}%`,
   },
   series: [
     {
-      // Custom renderItem series (rather than a plain heatmap) draws each
-      // tile as a hand-built rounded rect, giving direct control over the
-      // per-tile emphasis border used to call out the min/max performers.
       type: "custom",
       coordinateSystem: "cartesian2d",
       encode: { x: 0, y: 1, value: 2 },
-      data: countries.map((c) => [c[0], c[1], c[2]]),
+      data: data.map((d) => [d[COL], d[ROW], d[VALUE]]),
       renderItem: (params, api) => {
-        const col = api.value(0);
-        const row = api.value(1);
+        const center = api.coord([api.value(0), api.value(1)]);
         const value = api.value(2);
-        const center = api.coord([col, row]);
-        const size = api.size([1, 1]);
-        const width = size[0] * 0.86;
-        const height = size[1] * 0.86;
+        const side = cell * 0.92;
+        const fill = api.visual("color");
         const isExtreme = value === maxValue || value === minValue;
-        const country = countries[params.dataIndex];
+        const darkTile =
+          luminance(ramp[Math.round(((value - minValue) / (maxValue - minValue)) * 255)]) < 0.2;
         return {
           type: "rect",
-          shape: {
-            x: center[0] - width / 2,
-            y: center[1] - height / 2,
-            width,
-            height,
-            r: 10,
-          },
+          shape: { x: center[0] - side / 2, y: center[1] - side / 2, width: side, height: side, r: 10 },
           style: {
-            fill: api.visual("color"),
+            fill,
             stroke: isExtreme ? t.ink : t.pageBg,
-            lineWidth: isExtreme ? 4 : 8,
+            lineWidth: isExtreme ? 5 : 2,
           },
           textContent: {
             type: "text",
             style: {
-              text: country[3],
-              fill: "#FFFFFF",
-              fontSize: 26,
+              text: data[params.dataIndex][REGION],
+              fill: darkTile ? "#FFFFFF" : "#1A1A17",
+              fontSize: 30,
               fontWeight: 600,
-              textBorderColor: "rgba(0,0,0,0.35)",
-              textBorderWidth: 3,
             },
           },
           textConfig: { position: "inside" },
-          emphasis: {
-            style: { stroke: t.ink, lineWidth: 4 },
-          },
+          emphasis: { style: { stroke: t.ink, lineWidth: 5 } },
         };
       },
     },
