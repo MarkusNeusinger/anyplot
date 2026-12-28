@@ -1,134 +1,113 @@
 # anyplot.ai
 # tree-phylogenetic: Phylogenetic Tree Diagram
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 89/100 | Created: 2026-09-09
+# Library: makie 0.24 | Julia 1.11
+# Quality: pending | Created: 2026-09-09
 
 using CairoMakie
 using Colors
+using DataFrames
+using Statistics
 
-# Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
-THEME = get(ENV, "ANYPLOT_THEME", "light")
-PAGE_BG = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
-INK = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
-INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
+# Theme tokens
+const THEME = get(ENV, "ANYPLOT_THEME", "light")
+const PAGE_BG = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
+const INK = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
+const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
 
-BRAND = colorant"#009E73"  # Imprint palette position 1 — highlighted clade (Hominidae)
+# Imprint palette: one position per highlighted clade
+const IMPRINT_PALETTE = [
+    colorant"#009E73", colorant"#C475FD", colorant"#4467A3", colorant"#BD8233",
+    colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
+]
 
-# Data — simplified primate phylogeny from mitochondrial-DNA divergence,
-# pectinate topology. Leaves are ids 1-8, internal nodes 9-15; each dict
-# entry keys a node id to its children (internal) or its parent-branch
-# length (substitutions per site). No Newick parser / Phylo.jl in the CI
-# runtime, so the tree is expressed directly as id-based adjacency.
-species = Dict(
-    1 => "Human", 2 => "Chimpanzee", 3 => "Gorilla", 4 => "Orangutan",
-    5 => "Gibbon", 6 => "Rhesus Macaque", 7 => "Common Marmoset", 8 => "Mouse Lemur",
-)
-children = Dict(
-    9 => (1, 2), 10 => (9, 3), 11 => (10, 4), 12 => (11, 5),
-    13 => (12, 6), 14 => (13, 7), 15 => (14, 8),
-)
-branch_length = Dict(
-    1 => 0.006, 2 => 0.006, 9 => 0.010, 3 => 0.016, 10 => 0.008,
-    4 => 0.024, 11 => 0.010, 5 => 0.034, 12 => 0.012, 6 => 0.046,
-    13 => 0.014, 7 => 0.060, 14 => 0.018, 8 => 0.078,
-)
-root_id = 15
-leaf_order = [1, 2, 3, 4, 5, 6, 7, 8]  # top-to-bottom drawing order
-hominidae = Set([1, 2, 3, 4])  # great apes — the highlighted lineage
+# Columns: set these to your table's column names
+# (PARENT holds the row number of the parent node, 0 for the root; TIP is empty for internal nodes; CLADE is empty when not highlighted)
+const PARENT = "Parent row"                   # role: newick_string
+const BRANCH = "Branch length (subst./site)"  # role: branch_lengths
+const TIP = "Species"                         # role: species_names
+const CLADE = "Clade"                         # role: newick_string
 
-# Layout — x is cumulative branch length from the root (ancestor at x=0,
-# present day at max x); y is leaf rank, with internal nodes placed at the
-# mean of their children's y (standard cladogram convention).
-node_x = Dict{Int,Float64}(root_id => 0.0)
-for nid in root_id:-1:9
-    i, j = children[nid]
-    node_x[i] = node_x[nid] + branch_length[i]
-    node_x[j] = node_x[nid] + branch_length[j]
-end
-
-node_y = Dict{Int,Float64}()
-for (rank, leaf) in enumerate(leaf_order)
-    node_y[leaf] = length(leaf_order) - rank + 1
-end
-for nid in 9:root_id
-    i, j = children[nid]
-    node_y[nid] = (node_y[i] + node_y[j]) / 2
-end
-
-# Pure-clade color propagation: a node is "in" Hominidae only if every leaf
-# beneath it is a great ape, so the highlight stops exactly at the clade's
-# stem branch (mirrors the standard dendrogram color_threshold convention).
-in_clade = Dict{Int,Bool}(leaf => (leaf in hominidae) for leaf in leaf_order)
-for nid in 9:root_id
-    i, j = children[nid]
-    in_clade[nid] = in_clade[i] && in_clade[j]
-end
-
-max_x = maximum(values(node_x))
-
-# Plot — see default-style-guide.md "Visual Sizing Defaults" for the canvas + sizing values
-title_text = "tree-phylogenetic · julia · makie · anyplot.ai"
-
-fig = Figure(
-    resolution = (1600, 900),
-    fontsize = 14,
-    backgroundcolor = PAGE_BG,
+# Data: carnivoran phylogeny, one row per node, parents listed before their children
+df = DataFrame(
+    PARENT => [0, 1, 2, 3, 4, 4, 3, 2, 8, 8, 1, 11, 12, 12, 11, 15, 16, 16, 15, 19, 19],
+    BRANCH => [0.0, 0.050, 0.060, 0.020, 0.012, 0.012, 0.045, 0.040, 0.060, 0.060,
+               0.040, 0.075, 0.035, 0.065, 0.030, 0.055, 0.030, 0.050, 0.050, 0.045, 0.050],
+    TIP => ["", "", "", "", "Lion", "Tiger", "Domestic Cat", "", "Spotted Hyena", "Meerkat",
+            "", "", "Gray Wolf", "Red Fox", "", "", "Brown Bear", "Giant Panda", "",
+            "Harbor Seal", "Walrus"],
+    CLADE => ["", "", "Felidae", "Felidae", "Felidae", "Felidae", "Felidae", "", "", "",
+              "", "Canidae", "Canidae", "Canidae", "", "Ursidae", "Ursidae", "Ursidae",
+              "Pinnipeds", "Pinnipeds", "Pinnipeds"],
 )
 
+# Plot: reads only df and the constants above
+parent = df[!, PARENT]
+n = nrow(df)
+is_tip = .!isempty.(df[!, TIP])
+
+# x is the cumulative branch length from the root; y is the tip rank, with each
+# internal node at the mean of its children (children always follow their parent)
+x = zeros(n)
+for i in 2:n
+    x[i] = x[parent[i]] + df[i, BRANCH]
+end
+y = zeros(n)
+y[is_tip] = (sum(is_tip):-1:1)
+for i in n:-1:1
+    is_tip[i] || (y[i] = mean(y[findall(==(i), parent)]))
+end
+
+clades = unique(filter(!isempty, df[!, CLADE]))
+edge_color = [isempty(c) ? INK_SOFT : IMPRINT_PALETTE[findfirst(==(c), clades)] for c in df[!, CLADE]]
+
+fig = Figure(size = (1600, 900), fontsize = 14, backgroundcolor = PAGE_BG)
 ax = Axis(
     fig[1, 1];
-    title = title_text,
+    title = "tree-phylogenetic · julia · makie · anyplot.ai",
     titlesize = 20,
     titlecolor = INK,
     backgroundcolor = PAGE_BG,
 )
 hidedecorations!(ax)
 hidespines!(ax)
-limits!(ax, -0.004, max_x + 0.07, -1.1, 8.8)
+xlims!(ax, -0.004, maximum(x) * 1.3)
+ylims!(ax, -0.8, sum(is_tip) + 0.6)
 
-# Branches — one horizontal segment per node (parent x to node x) plus one
-# vertical connector per internal node joining its two children.
-for nid in 9:root_id
-    i, j = children[nid]
-    xp, yp = node_x[nid], node_y[nid]
-    for c in (i, j)
-        edge_color = in_clade[c] ? BRAND : INK_SOFT
-        lines!(ax, [xp, node_x[c]], [node_y[c], node_y[c]]; color = edge_color, linewidth = 2.5)
-    end
-    connector_color = in_clade[nid] ? BRAND : INK_SOFT
-    lines!(ax, [xp, xp], [node_y[i], node_y[j]]; color = connector_color, linewidth = 2.5)
+# Branches: a horizontal segment per node and a vertical connector per internal node
+for i in 2:n
+    lines!(ax, [x[parent[i]], x[i]], [y[i], y[i]]; color = edge_color[i], linewidth = 3)
+end
+for i in findall(.!is_tip)
+    kids = findall(==(i), parent)
+    lines!(ax, [x[i], x[i]], [minimum(y[kids]), maximum(y[kids])]; color = edge_color[i], linewidth = 3)
 end
 
-# Leaf tips and species labels.
-for leaf in leaf_order
-    tip_color = in_clade[leaf] ? BRAND : INK_SOFT
-    label_color = in_clade[leaf] ? INK : INK_SOFT
-    scatter!(
-        ax, [node_x[leaf]], [node_y[leaf]];
-        color = tip_color, markersize = 14, strokewidth = 1.5, strokecolor = PAGE_BG,
-    )
-    text!(
-        ax, node_x[leaf] + max_x * 0.025, node_y[leaf];
-        text = species[leaf], align = (:left, :center), fontsize = 14, color = label_color,
-    )
-end
-
-# Clade callout — labels the highlighted great-ape lineage near its stem.
+# Tips and species labels
+scatter!(ax, x[is_tip], y[is_tip]; color = edge_color[is_tip], markersize = 14, strokewidth = 1.5, strokecolor = PAGE_BG)
 text!(
-    ax, node_x[10], node_y[10] + 1.0;
-    text = "Hominidae\n(great apes)", align = (:left, :bottom),
-    fontsize = 12, color = BRAND, justification = :left,
+    ax, x[is_tip] .+ maximum(x) * 0.02, y[is_tip];
+    text = df[is_tip, TIP], align = (:left, :center), fontsize = 16, color = INK,
 )
 
-# Scale bar — standard phylogenetic-tree convention for branch length units.
-scale_len = 0.02
-scale_y = -0.5
-lines!(ax, [0.0, scale_len], [scale_y, scale_y]; color = INK_SOFT, linewidth = 2.0)
-lines!(ax, [0.0, 0.0], [scale_y - 0.12, scale_y + 0.12]; color = INK_SOFT, linewidth = 2.0)
-lines!(ax, [scale_len, scale_len], [scale_y - 0.12, scale_y + 0.12]; color = INK_SOFT, linewidth = 2.0)
+# Scale bar, drawn to the same scale as the branches
+scale_len = 0.05
+scale_y = -0.2
+lines!(ax, [0.0, scale_len], [scale_y, scale_y]; color = INK_SOFT, linewidth = 2.5)
+lines!(ax, [0.0, 0.0], [scale_y - 0.12, scale_y + 0.12]; color = INK_SOFT, linewidth = 2.5)
+lines!(ax, [scale_len, scale_len], [scale_y - 0.12, scale_y + 0.12]; color = INK_SOFT, linewidth = 2.5)
 text!(
-    ax, scale_len / 2, scale_y - 0.35;
-    text = "0.02 substitutions / site", align = (:center, :top), fontsize = 12, color = INK_SOFT,
+    ax, scale_len / 2, scale_y - 0.3;
+    text = "$(scale_len) substitutions / site", align = (:center, :top), fontsize = 14, color = INK_SOFT,
+)
+
+# Clade legend
+Legend(
+    fig[1, 2],
+    [LineElement(color = c, linewidth = 4) for c in vcat(IMPRINT_PALETTE[eachindex(clades)], [INK_SOFT])],
+    vcat(clades, ["Other carnivorans"]),
+    CLADE;
+    framevisible = false, labelcolor = INK, titlecolor = INK, labelsize = 16, titlesize = 16,
+    backgroundcolor = PAGE_BG, valign = :center, tellheight = false,
 )
 
 # Save
