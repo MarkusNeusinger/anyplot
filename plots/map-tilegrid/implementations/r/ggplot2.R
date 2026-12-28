@@ -29,35 +29,35 @@ VALUE  <- "Per-capita income ($k)"   # role: value
 ROW    <- "Grid row"                 # role: y (0-indexed from top)
 COL    <- "Grid column"              # role: x (0-indexed from left)
 
-# Data: US state tile grid + simulated per-capita income. Replace this block with
+# Data: US state tile grid + approximate per-capita income by state (illustrative values). Replace this block with
 # your own table, for example df <- read.csv("tiles.csv", check.names = FALSE)
 set.seed(42)
 state_grid <- tibble::tribble(
-  ~region, ~row, ~col,
-  "AK", 0, 0,   "ME", 0, 10,
-  "WA", 1, 0,   "MT", 1, 2,   "ND", 1, 3,   "MN", 1, 4,   "WI", 1, 5,
-  "MI", 1, 7,   "NY", 1, 8,   "VT", 1, 9,   "NH", 1, 10,
-  "OR", 2, 0,   "ID", 2, 1,   "WY", 2, 2,   "SD", 2, 3,   "IA", 2, 4,
-  "IL", 2, 5,   "IN", 2, 6,   "OH", 2, 7,   "PA", 2, 8,   "NJ", 2, 9,
-  "MA", 2, 10,
-  "CA", 3, 0,   "NV", 3, 1,   "UT", 3, 2,   "CO", 3, 3,   "NE", 3, 4,
-  "MO", 3, 5,   "KY", 3, 6,   "WV", 3, 7,   "VA", 3, 8,   "MD", 3, 9,
-  "CT", 3, 10,
-  "AZ", 4, 1,   "NM", 4, 2,   "KS", 4, 3,   "AR", 4, 5,   "TN", 4, 6,
-  "NC", 4, 8,   "DE", 4, 9,   "RI", 4, 10,
-  "TX", 5, 2,   "OK", 5, 3,   "LA", 5, 4,   "MS", 5, 5,   "AL", 5, 6,
-  "SC", 5, 8,   "DC", 5, 9,
-  "HI", 6, 0,   "GA", 6, 7,
-  "FL", 7, 7
+  ~region, ~value, ~row, ~col,
+  "AK", 45, 0, 0,   "ME", 44, 0, 10,
+  "WA", 55, 1, 0,   "MT", 43, 1, 2,   "ND", 49, 1, 3,   "MN", 52, 1, 4,   "WI", 47, 1, 5,
+  "MI", 44, 1, 7,   "NY", 62, 1, 8,   "VT", 48, 1, 9,   "NH", 58, 1, 10,
+  "OR", 49, 2, 0,   "ID", 41, 2, 1,   "WY", 53, 2, 2,   "SD", 49, 2, 3,   "IA", 47, 2, 4,
+  "IL", 55, 2, 5,   "IN", 44, 2, 6,   "OH", 45, 2, 7,   "PA", 52, 2, 8,   "NJ", 66, 2, 9,
+  "MA", 74, 2, 10,
+  "CA", 60, 3, 0,   "NV", 46, 3, 1,   "UT", 48, 3, 2,   "CO", 59, 3, 3,   "NE", 52, 3, 4,
+  "MO", 46, 3, 5,   "KY", 41, 3, 6,   "WV", 39, 3, 7,   "VA", 56, 3, 8,   "MD", 61, 3, 9,
+  "CT", 72, 3, 10,
+  "AZ", 45, 4, 1,   "NM", 40, 4, 2,   "KS", 49, 4, 3,   "AR", 40, 4, 5,   "TN", 46, 4, 6,
+  "NC", 46, 4, 8,   "DE", 53, 4, 9,   "RI", 54, 4, 10,
+  "TX", 52, 5, 2,   "OK", 43, 5, 3,   "LA", 42, 5, 4,   "MS", 38, 5, 5,   "AL", 41, 5, 6,
+  "SC", 43, 5, 8,   "DC", 85, 5, 9,
+  "HI", 52, 6, 0,   "GA", 47, 6, 7,
+  "FL", 55, 7, 7
 )
 df <- tibble::tibble(
   !!REGION := state_grid$region,
-  !!VALUE  := round(pmax(35, rnorm(nrow(state_grid), mean = 58, sd = 11)), 1),
+  !!VALUE  := state_grid$value,
   !!ROW    := state_grid$row,
   !!COL    := state_grid$col
 )
 
-# --- Derived: outlier callouts (national average + highest / lowest) ----------
+# --- Derived: subtitle extremes (national average + highest / lowest) ----------
 vals       <- df[[VALUE]]
 avg_value  <- round(mean(vals, na.rm = TRUE), 1)
 top_idx    <- which.max(vals)
@@ -74,9 +74,6 @@ luma  <- 0.2126 * rgb_m[1, ] + 0.7152 * rgb_m[2, ] + 0.0722 * rgb_m[3, ]
 
 df <- df %>%
   mutate(
-    is_outlier  = seq_len(n()) %in% c(top_idx, bottom_idx),
-    tile_color  = if_else(is_outlier, INK, PAGE_BG),   # neutral anchor for callout ring
-    tile_stroke = if_else(is_outlier, 2.6, 1.2),
     label_color = if_else((luma + 0.05) / (0.011 + 0.05) > 1.05 / (luma + 0.05), "#1A1A17", "#FFFFFF")
   )
 
@@ -93,7 +90,7 @@ subtitle_text <- sprintf(
 
 # --- Plot ---------------------------------------------------------------------
 p <- ggplot(df, aes(x = .data[[COL]], y = -.data[[ROW]])) +
-  geom_tile(aes(fill = .data[[VALUE]], color = tile_color, linewidth = tile_stroke),
+  geom_tile(aes(fill = .data[[VALUE]]), color = PAGE_BG, linewidth = 1.2,
             width = 0.88, height = 0.88) +
   geom_text(aes(label = .data[[REGION]], color = label_color), size = 3.4,
             fontface = "bold") +
@@ -106,7 +103,6 @@ p <- ggplot(df, aes(x = .data[[COL]], y = -.data[[ROW]])) +
                                               frame.linewidth = 0.3,
                                               ticks.colour  = INK_SOFT)) +
   scale_color_identity() +
-  scale_linewidth_identity() +
   coord_fixed(ratio = 1, clip = "off") +
   labs(title = title_text, subtitle = subtitle_text) +
   theme_void(base_size = 8) +
