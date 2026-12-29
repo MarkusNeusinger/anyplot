@@ -10,13 +10,15 @@ import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
+import { useState } from "react";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const LAT_CELL = 0.55;
-const LON_CELL = 0.75;
+const MERGE_PX = 52; // clusters whose centers are closer than this (px) are merged
+const ZOOM_STEP = 3; // zoom factor of one click on a cluster
+const MAX_ZOOM = 27;
 const EXTENT_PAD_DEG = 0.25; // degrees added around the data extent
 
 // Columns: set these to your data's column names
@@ -78,7 +80,7 @@ const MARGIN = { top: 24, right: 40, bottom: 20, left: 20 };
 const X_AXIS_HEIGHT = 64;
 const Y_AXIS_WIDTH = 76;
 const TITLE_HEIGHT = 56;
-const LEGEND_HEIGHT = 56;
+const LEGEND_HEIGHT = 72;
 
 // Equal-distance framing: one degree of longitude is cos(latitude) of a degree of
 // latitude, so the data extent is fitted into the plot box at that ratio and the
@@ -99,8 +101,6 @@ const pxPerLat = Math.min(
 );
 const latHalfSpan = plotHeightPx / pxPerLat / 2;
 const lonHalfSpan = plotWidthPx / (pxPerLat * lonShrink) / 2;
-const LAT_RANGE = [(latMin + latMax) / 2 - latHalfSpan, (latMin + latMax) / 2 + latHalfSpan];
-const LON_RANGE = [(lonMin + lonMax) / 2 - lonHalfSpan, (lonMin + lonMax) / 2 + lonHalfSpan];
 
 const categories = Array.from(new Set(data.map((d) => d[CATEGORY])));
 const categoryColors = categories.map((_, i) => t.palette[i]);
@@ -116,30 +116,54 @@ const countInk = Object.fromEntries(
   }),
 );
 
-const cells = new Map<string, typeof data>();
-data.forEach((store) => {
-  const key = `${Math.floor(store[LAT] / LAT_CELL)}_${Math.floor(store[LON] / LON_CELL)}`;
-  if (!cells.has(key)) cells.set(key, []);
-  cells.get(key)!.push(store);
-});
-
-const clusters = Array.from(cells.values()).map((members, i) => {
-  const counts: Record<string, number> = {};
-  members.forEach((m) => {
-    counts[m[CATEGORY]] = (counts[m[CATEGORY]] || 0) + 1;
-  });
-  return {
-    id: `cluster-${i}`,
-    x: members.reduce((sum, m) => sum + m[LON], 0) / members.length,
-    y: members.reduce((sum, m) => sum + m[LAT], 0) / members.length,
-    z: categories.reduce((best, cat) => ((counts[cat] || 0) > (counts[best] || 0) ? cat : best)),
-    count: members.length,
+// Distance clustering in pixel space: a store joins the nearest cluster within MERGE_PX,
+// then clusters whose centers are within MERGE_PX of each other are merged until none are.
+function clusterStores(pxPerLat: number) {
+  const pxPerLon = pxPerLat * lonShrink;
+  const groups: { members: typeof data; lat: number; lon: number }[] = [];
+  const gap = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
+    Math.hypot((a.lon - b.lon) * pxPerLon, (a.lat - b.lat) * pxPerLat);
+  const add = (g: (typeof groups)[number], members: typeof data) => {
+    const all = [...g.members, ...members];
+    g.members = all;
+    g.lat = all.reduce((sum, m) => sum + m[LAT], 0) / all.length;
+    g.lon = all.reduce((sum, m) => sum + m[LON], 0) / all.length;
   };
-});
-
-const individualStores = clusters.filter((c) => c.count === 1);
-const smallClusters = clusters.filter((c) => c.count >= 2 && c.count <= 6);
-const largeClusters = clusters.filter((c) => c.count > 6);
+  data.forEach((store) => {
+    const point = { lat: store[LAT], lon: store[LON] };
+    const near = groups
+      .map((g) => ({ g, d: gap(g, point) }))
+      .filter((c) => c.d < MERGE_PX)
+      .sort((p, q) => p.d - q.d)[0];
+    if (near) add(near.g, [store]);
+    else groups.push({ members: [store], ...point });
+  });
+  for (let merged = true; merged; ) {
+    merged = false;
+    for (let i = 0; i < groups.length && !merged; i++) {
+      for (let j = i + 1; j < groups.length && !merged; j++) {
+        if (gap(groups[i], groups[j]) < MERGE_PX) {
+          add(groups[i], groups[j].members);
+          groups.splice(j, 1);
+          merged = true;
+        }
+      }
+    }
+  }
+  return groups.map((g, i) => {
+    const counts: Record<string, number> = {};
+    g.members.forEach((m) => {
+      counts[m[CATEGORY]] = (counts[m[CATEGORY]] || 0) + 1;
+    });
+    return {
+      id: `cluster-${i}`,
+      x: g.lon,
+      y: g.lat,
+      z: categories.reduce((best, cat) => ((counts[cat] || 0) > (counts[best] || 0) ? cat : best)),
+      count: g.members.length,
+    };
+  });
+}
 
 const TITLE = "TrailBrew Coffee Co. · map-marker-clustered · javascript · muix · anyplot.ai";
 const TITLE_FONT_DEFAULT = 22;
@@ -188,9 +212,11 @@ function GeographicBackdrop() {
   if (!xScale || !yScale) return null;
 
   // Clamp to the axis ranges so the water stays inside the plot area
+  const [lonLo, lonHi] = xScale.domain();
+  const [latLo, latHi] = yScale.domain();
   const project = ([lon, lat]: number[]) =>
-    `${xScale(Math.max(lon, LON_RANGE[0]))},${yScale(Math.min(Math.max(lat, LAT_RANGE[0]), LAT_RANGE[1]))}`;
-  const oceanPoints = [[LON_RANGE[0], 42.0], ...PACIFIC_COAST, [LON_RANGE[0], 50.0]]
+    `${xScale(Math.max(lon, lonLo))},${yScale(Math.min(Math.max(lat, latLo), latHi))}`;
+  const oceanPoints = [[lonLo, 42.0], ...PACIFIC_COAST, [lonLo, 50.0]]
     .map(project)
     .join(" ");
   const soundPoints = PUGET_SOUND.map(project).join(" ");
@@ -201,16 +227,16 @@ function GeographicBackdrop() {
       <polygon points={oceanPoints} fill={t.inkSoft} opacity={0.1} />
       <polygon points={soundPoints} fill={t.inkSoft} opacity={0.1} />
       <line
-        x1={xScale(-123.3)}
+        x1={xScale(Math.max(-123.3, lonLo))}
         y1={yScale(CANADA_BORDER_LAT)}
-        x2={xScale(LON_RANGE[1])}
+        x2={xScale(lonHi)}
         y2={yScale(CANADA_BORDER_LAT)}
         {...border}
       />
       <line
-        x1={xScale(-124.0)}
+        x1={xScale(Math.max(-124.0, lonLo))}
         y1={yScale(WA_OR_BORDER_LAT)}
-        x2={xScale(LON_RANGE[1])}
+        x2={xScale(lonHi)}
         y2={yScale(WA_OR_BORDER_LAT)}
         {...border}
       />
@@ -218,14 +244,14 @@ function GeographicBackdrop() {
   );
 }
 
-function ClusterCountLabels() {
+function ClusterCountLabels({ labeled }: { labeled: ReturnType<typeof clusterStores> }) {
   const xScale = useXScale();
   const yScale = useYScale();
   if (!xScale || !yScale) return null;
 
   return (
     <g pointerEvents="none">
-      {[...smallClusters, ...largeClusters].map((c) => (
+      {labeled.map((c) => (
         <text
           key={c.id}
           x={xScale(c.x)}
@@ -244,6 +270,33 @@ function ClusterCountLabels() {
 }
 
 export default function Chart() {
+  // Click a cluster to zoom in on it; click a single store to zoom back out.
+  const [view, setView] = useState({ lat: (latMin + latMax) / 2, lon: (lonMin + lonMax) / 2, k: 1 });
+  const latLo = view.lat - latHalfSpan / view.k;
+  const latHi = view.lat + latHalfSpan / view.k;
+  const lonLo = view.lon - lonHalfSpan / view.k;
+  const lonHi = view.lon + lonHalfSpan / view.k;
+  const inView = (c: ReturnType<typeof clusterStores>[number]) =>
+    c.x >= lonLo && c.x <= lonHi && c.y >= latLo && c.y <= latHi;
+  const visible = clusterStores(pxPerLat * view.k).filter(inView);
+  const individualStores = visible.filter((c) => c.count === 1);
+  const smallClusters = visible.filter((c) => c.count >= 2 && c.count <= 6);
+  const largeClusters = visible.filter((c) => c.count > 6);
+  const bySeries: Record<string, typeof visible> = {
+    individual: individualStores,
+    "small-cluster": smallClusters,
+    "large-cluster": largeClusters,
+  };
+  const zoomOnClick = (_: unknown, item: { seriesId: string | number; dataIndex: number }) => {
+    const hit = bySeries[item.seriesId]?.[item.dataIndex];
+    if (!hit) return;
+    setView(
+      hit.count === 1
+        ? { lat: (latMin + latMax) / 2, lon: (lonMin + lonMax) / 2, k: 1 }
+        : { lat: hit.y, lon: hit.x, k: Math.min(view.k * ZOOM_STEP, MAX_ZOOM) },
+    );
+  };
+
   return (
     <div style={{ width, height, backgroundColor: t.pageBg }}>
       <div
@@ -298,8 +351,8 @@ export default function Chart() {
         xAxis={[
           {
             scaleType: "linear",
-            min: LON_RANGE[0],
-            max: LON_RANGE[1],
+            min: lonLo,
+            max: lonHi,
             tickMinStep: 1,
             height: X_AXIS_HEIGHT,
             label: LON,
@@ -311,8 +364,8 @@ export default function Chart() {
         yAxis={[
           {
             scaleType: "linear",
-            min: LAT_RANGE[0],
-            max: LAT_RANGE[1],
+            min: latLo,
+            max: latHi,
             tickMinStep: 1,
             width: Y_AXIS_WIDTH,
             label: LAT,
@@ -329,8 +382,8 @@ export default function Chart() {
       >
         <GeographicBackdrop />
         <ChartsGrid horizontal vertical />
-        <ScatterPlot skipAnimation />
-        <ClusterCountLabels />
+        <ScatterPlot skipAnimation onItemClick={zoomOnClick} />
+        <ClusterCountLabels labeled={[...smallClusters, ...largeClusters]} />
         <ChartsXAxis />
         <ChartsYAxis />
         <ChartsTooltip trigger="item" />
