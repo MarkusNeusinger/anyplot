@@ -8,6 +8,8 @@ import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
+import { LinePlot } from "@mui/x-charts/LineChart";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -219,7 +221,90 @@ const LON_UNIT = lonUnitMatch ? lonUnitMatch[1] : "";
 const latUnitMatch = ORIGIN_LAT.match(/\(([^)]+)\)/);
 const LAT_UNIT = latUnitMatch ? latUnitMatch[1] : "";
 
-function ConnectionMapLayer() {
+// Series: one line series per route (arc sampled on a shared longitude grid,
+// null outside the route so antimeridian routes split cleanly) and one scatter
+// series per marker size, so the library draws every data mark
+const pxPerLon = DRAW_W / finalLonSpan;
+const pxPerLat = DRAW_H / finalLatSpan;
+const lonGrid = Array.from(
+  new Set([
+    ...Array.from({ length: 721 }, (_, i) => LON_MIN + (i * finalLonSpan) / 720),
+    ...airportList.map((a) => a.lon),
+    ...(wrapsAntimeridian ? [-180, 180] : []),
+  ]),
+).sort((a, b) => a - b);
+
+const routeSeries = data.map((row, i) => {
+  const lon1 = Number(row[ORIGIN_LON]);
+  const lat1 = Number(row[ORIGIN_LAT]);
+  const lon2 = Number(row[DEST_LON]);
+  const lat2 = Number(row[DEST_LAT]);
+  const ratio =
+    (Number(row[PASSENGERS]) - minPassengers) / (maxPassengers - minPassengers);
+
+  const segments: Array<[number, number, number, number]> = [];
+  if (Math.abs(lon2 - lon1) <= 180) {
+    segments.push([lon1, lat1, lon2, lat2]);
+  } else {
+    const lon2Unwrapped = lon2 > lon1 ? lon2 - 360 : lon2 + 360;
+    const edgeLon1 = lon1 < 0 ? -180 : 180;
+    const frac = (edgeLon1 - lon1) / (lon2Unwrapped - lon1);
+    const crossLat = lat1 + frac * (lat2 - lat1);
+    segments.push([lon1, lat1, edgeLon1, crossLat]);
+    segments.push([-edgeLon1, crossLat, lon2, lat2]);
+  }
+
+  const arcs = segments.map(([a, b, c, d]) => {
+    const distPx = Math.hypot((c - a) * pxPerLon, (d - b) * pxPerLat);
+    const bowLat = (Math.sign(b + d || 1) * distPx * ARC_BOW_FACTOR) / pxPerLat;
+    return { fromLon: Math.min(a, c), toLon: Math.max(a, c), a, b, c, d, bowLat };
+  });
+
+  const values = lonGrid.map((x) => {
+    const arc = arcs.find((s) => x >= s.fromLon && x <= s.toLon);
+    if (!arc) return null;
+    const f = (x - arc.a) / (arc.c - arc.a);
+    return arc.b + f * (arc.d - arc.b) + 2 * f * (1 - f) * arc.bowLat;
+  });
+
+  return {
+    series: {
+      type: "line" as const,
+      id: `route-${i}`,
+      data: values,
+      color: t.palette[0],
+      showMark: false,
+      curve: "linear" as const,
+      xAxisId: "lon",
+      yAxisId: "lat",
+    },
+    style: {
+      strokeWidth: 3 + ratio * 6,
+      strokeOpacity: 0.45 + ratio * 0.25,
+      strokeLinecap: "round",
+    },
+  };
+});
+
+const routeStyles: Record<string, Record<string, string | number>> = {};
+routeSeries.forEach(({ series, style }) => {
+  routeStyles[`& .MuiLineChart-line[data-series="${series.id}"]`] = style;
+});
+
+const degreeLevels = [...new Set(airportList.map((a) => a.degree))].sort((a, b) => a - b);
+const markerSeries = degreeLevels.map((degree) => ({
+  type: "scatter" as const,
+  id: `airports-${degree}`,
+  data: airportList
+    .filter((a) => a.degree === degree)
+    .map((a) => ({ x: a.lon, y: a.lat, id: a.code })),
+  color: t.palette[0],
+  markerSize: 5 + degree * 1.8,
+  xAxisId: "lon",
+  yAxisId: "lat",
+}));
+
+function BaseMapLayer() {
   const xScale = useXScale("lon") as (v: number) => number;
   const yScale = useYScale("lat") as (v: number) => number;
   const drawingArea = useDrawingArea();
@@ -260,81 +345,25 @@ function ConnectionMapLayer() {
           );
         })}
 
-        {/* Geodesic-style connection arcs (splitting trans-antimeridian routes) */}
-        {data.map((row, i) => {
-          const lon1 = Number(row[ORIGIN_LON]);
-          const lat1 = Number(row[ORIGIN_LAT]);
-          const lon2 = Number(row[DEST_LON]);
-          const lat2 = Number(row[DEST_LAT]);
-
-          const pax = Number(row[PASSENGERS]);
-          const ratio =
-            (pax - minPassengers) / (maxPassengers - minPassengers);
-          const strokeWidth = 3 + ratio * 6;
-          const strokeOpacity = 0.45 + ratio * 0.25;
-
-          const segments: Array<[number, number, number, number]> = [];
-          if (Math.abs(lon2 - lon1) <= 180) {
-            segments.push([lon1, lat1, lon2, lat2]);
-          } else {
-            const lon2Unwrapped = lon2 > lon1 ? lon2 - 360 : lon2 + 360;
-            const edgeLon1 = lon1 < 0 ? -180 : 180;
-            const edgeLon2 = -edgeLon1;
-            const frac = (edgeLon1 - lon1) / (lon2Unwrapped - lon1);
-            const crossLat = lat1 + frac * (lat2 - lat1);
-            segments.push([lon1, lat1, edgeLon1, crossLat]);
-            segments.push([edgeLon2, crossLat, lon2, lat2]);
-          }
-
-          return (
-            <g key={`${row[ORIGIN_CODE]}-${row[DEST_CODE]}-${i}`}>
-              {segments.map(([sLon1, sLat1, sLon2, sLat2], sIdx) => {
-                const x1 = xScale(sLon1);
-                const y1 = yScale(sLat1);
-                const x2 = xScale(sLon2);
-                const y2 = yScale(sLat2);
-                const dx = x2 - x1;
-                const dy = y2 - y1;
-                const dist = Math.hypot(dx, dy);
-                const midX = (x1 + x2) / 2;
-                const midY = (y1 + y2) / 2;
-                const bowSign = y1 + y2 < yScale(0) * 2 ? -1 : 1;
-                const bow = dist * ARC_BOW_FACTOR * bowSign;
-                const controlX = midX;
-                const controlY = midY + bow;
-                return (
-                  <path
-                    key={sIdx}
-                    d={`M ${x1},${y1} Q ${controlX},${controlY} ${x2},${y2}`}
-                    fill="none"
-                    stroke={t.palette[0]}
-                    strokeWidth={strokeWidth}
-                    strokeOpacity={strokeOpacity}
-                    strokeLinecap="round"
-                  />
-                );
-              })}
-            </g>
-          );
-        })}
       </g>
+    </g>
+  );
+}
 
-      {/* Airport endpoint markers and collision-avoiding labels */}
+function LabelLayer() {
+  const xScale = useXScale("lon") as (v: number) => number;
+  const yScale = useYScale("lat") as (v: number) => number;
+  const drawingArea = useDrawingArea();
+
+  return (
+    <g>
+      {/* Airport codes */}
       {airportList.map((airport) => {
         const cx = xScale(airport.lon);
         const cy = yScale(airport.lat);
-        const radius = 5 + airport.degree * 1.8;
         const nudge = airportLabelOffsets[airport.code];
         return (
           <g key={airport.code}>
-            <circle
-              cx={cx}
-              cy={cy}
-              r={radius}
-              fill={t.palette[0]}
-              stroke={t.pageBg}
-              strokeWidth={2}
-            />
             <text
               x={cx + nudge.dx}
               y={cy + nudge.dy}
@@ -385,13 +414,18 @@ export default function Chart() {
         width={W}
         height={H}
         margin={MARGIN}
-        series={[]}
+        series={[...routeSeries.map((r) => r.series), ...markerSeries]}
         skipAnimation
         disableAxisListener
+        sx={{
+          ...routeStyles,
+          "& .MuiScatterChart-marker": { stroke: t.pageBg, strokeWidth: 2 },
+        }}
         xAxis={[
           {
             id: "lon",
             scaleType: "linear",
+            data: lonGrid,
             min: LON_MIN,
             max: LON_MAX,
             height: X_AXIS_H,
@@ -434,7 +468,10 @@ export default function Chart() {
           lineStyle={{ stroke: t.inkSoft, strokeDasharray: "6 6", strokeOpacity: 0.6 }}
           labelStyle={{ fontSize: 14, fill: t.inkSoft }}
         />
-        <ConnectionMapLayer />
+        <BaseMapLayer />
+        <LinePlot />
+        <ScatterPlot />
+        <LabelLayer />
         <ChartsXAxis axisId="lon" />
         <ChartsYAxis axisId="lat" />
       </ChartsContainer>
