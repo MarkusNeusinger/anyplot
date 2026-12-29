@@ -15,12 +15,12 @@ const t = window.ANYPLOT_TOKENS;
 const TITLE = "flowmap-origin-destination · javascript · muix · anyplot.ai";
 const LON_AXIS_LABEL = "Longitude (°)";
 const LAT_AXIS_LABEL = "Latitude (°)";
-const LEGEND_NOTE = "Node size = total throughput · arrowheads indicate flow direction";
+const LEGEND_NOTE = "Node size = total students sent and received · arrowheads indicate flow direction";
 
 const LON_PAD_SHARE = 0.09;
 const LAT_PAD_SHARE = 0.14;
 const HUB_TOP_SHARE = 0.3;
-const MIN_ARC_WIDTH = 2.2;
+const MIN_ARC_WIDTH = 3;
 const MAX_ARC_WIDTH = 9.2;
 const MIN_NODE_R = 7;
 const MAX_NODE_R = 22;
@@ -88,31 +88,31 @@ const ORIGIN_LON = "Origin longitude (°)"; // role: origin_lon
 const DEST_NAME = "Destination"; // role: dest_name
 const DEST_LAT = "Destination latitude (°)"; // role: dest_lat
 const DEST_LON = "Destination longitude (°)"; // role: dest_lon
-const FLOW = "Container flow (thousand TEU/year)"; // role: flow
+const FLOW = "International students (thousand per year)"; // role: flow
 
 // Data: replace this block with your own records
 const data: Record<string, string | number>[] = [
-  { [ORIGIN_NAME]: "Shanghai", [ORIGIN_LAT]: 31.23, [ORIGIN_LON]: 121.47, [DEST_NAME]: "Los Angeles", [DEST_LAT]: 33.73, [DEST_LON]: -118.26, [FLOW]: 1450 },
-  { [ORIGIN_NAME]: "Shanghai", [ORIGIN_LAT]: 31.23, [ORIGIN_LON]: 121.47, [DEST_NAME]: "Rotterdam", [DEST_LAT]: 51.92, [DEST_LON]: 4.48, [FLOW]: 980 },
-  { [ORIGIN_NAME]: "Shanghai", [ORIGIN_LAT]: 31.23, [ORIGIN_LON]: 121.47, [DEST_NAME]: "Singapore", [DEST_LAT]: 1.29, [DEST_LON]: 103.85, [FLOW]: 620 },
-  { [ORIGIN_NAME]: "Singapore", [ORIGIN_LAT]: 1.29, [ORIGIN_LON]: 103.85, [DEST_NAME]: "Rotterdam", [DEST_LAT]: 51.92, [DEST_LON]: 4.48, [FLOW]: 710 },
-  { [ORIGIN_NAME]: "Singapore", [ORIGIN_LAT]: 1.29, [ORIGIN_LON]: 103.85, [DEST_NAME]: "Jebel Ali", [DEST_LAT]: 25.01, [DEST_LON]: 55.06, [FLOW]: 540 },
-  { [ORIGIN_NAME]: "Singapore", [ORIGIN_LAT]: 1.29, [ORIGIN_LON]: 103.85, [DEST_NAME]: "Mumbai", [DEST_LAT]: 18.95, [DEST_LON]: 72.95, [FLOW]: 460 },
-  { [ORIGIN_NAME]: "Hong Kong", [ORIGIN_LAT]: 22.32, [ORIGIN_LON]: 114.17, [DEST_NAME]: "Los Angeles", [DEST_LAT]: 33.73, [DEST_LON]: -118.26, [FLOW]: 890 },
-  { [ORIGIN_NAME]: "Hong Kong", [ORIGIN_LAT]: 22.32, [ORIGIN_LON]: 114.17, [DEST_NAME]: "Rotterdam", [DEST_LAT]: 51.92, [DEST_LON]: 4.48, [FLOW]: 520 },
-  { [ORIGIN_NAME]: "Busan", [ORIGIN_LAT]: 35.18, [ORIGIN_LON]: 129.08, [DEST_NAME]: "Los Angeles", [DEST_LAT]: 33.73, [DEST_LON]: -118.26, [FLOW]: 780 },
-  { [ORIGIN_NAME]: "Busan", [ORIGIN_LAT]: 35.18, [ORIGIN_LON]: 129.08, [DEST_NAME]: "Rotterdam", [DEST_LAT]: 51.92, [DEST_LON]: 4.48, [FLOW]: 410 },
-  { [ORIGIN_NAME]: "Rotterdam", [ORIGIN_LAT]: 51.92, [ORIGIN_LON]: 4.48, [DEST_NAME]: "New York", [DEST_LAT]: 40.67, [DEST_LON]: -74.13, [FLOW]: 630 },
-  { [ORIGIN_NAME]: "Jebel Ali", [ORIGIN_LAT]: 25.01, [ORIGIN_LON]: 55.06, [DEST_NAME]: "Rotterdam", [DEST_LAT]: 51.92, [DEST_LON]: 4.48, [FLOW]: 590 },
-  { [ORIGIN_NAME]: "Jebel Ali", [ORIGIN_LAT]: 25.01, [ORIGIN_LON]: 55.06, [DEST_NAME]: "Mumbai", [DEST_LAT]: 18.95, [DEST_LON]: 72.95, [FLOW]: 350 },
-  { [ORIGIN_NAME]: "Mumbai", [ORIGIN_LAT]: 18.95, [ORIGIN_LON]: 72.95, [DEST_NAME]: "Rotterdam", [DEST_LAT]: 51.92, [DEST_LON]: 4.48, [FLOW]: 480 },
-  { [ORIGIN_NAME]: "Mumbai", [ORIGIN_LAT]: 18.95, [ORIGIN_LON]: 72.95, [DEST_NAME]: "Colombo", [DEST_LAT]: 6.95, [DEST_LON]: 79.84, [FLOW]: 260 },
-  { [ORIGIN_NAME]: "Colombo", [ORIGIN_LAT]: 6.95, [ORIGIN_LON]: 79.84, [DEST_NAME]: "Singapore", [DEST_LAT]: 1.29, [DEST_LON]: 103.85, [FLOW]: 300 },
-  { [ORIGIN_NAME]: "Hamburg", [ORIGIN_LAT]: 53.55, [ORIGIN_LON]: 9.99, [DEST_NAME]: "New York", [DEST_LAT]: 40.67, [DEST_LON]: -74.13, [FLOW]: 410 },
-  { [ORIGIN_NAME]: "Piraeus", [ORIGIN_LAT]: 37.94, [ORIGIN_LON]: 23.65, [DEST_NAME]: "Singapore", [DEST_LAT]: 1.29, [DEST_LON]: 103.85, [FLOW]: 330 },
-  { [ORIGIN_NAME]: "Santos", [ORIGIN_LAT]: -23.96, [ORIGIN_LON]: -46.33, [DEST_NAME]: "Rotterdam", [DEST_LAT]: 51.92, [DEST_LON]: 4.48, [FLOW]: 360 },
-  { [ORIGIN_NAME]: "Vancouver", [ORIGIN_LAT]: 49.29, [ORIGIN_LON]: -123.11, [DEST_NAME]: "Shanghai", [DEST_LAT]: 31.23, [DEST_LON]: 121.47, [FLOW]: 520 },
-  { [ORIGIN_NAME]: "Vancouver", [ORIGIN_LAT]: 49.29, [ORIGIN_LON]: -123.11, [DEST_NAME]: "Singapore", [DEST_LAT]: 1.29, [DEST_LON]: 103.85, [FLOW]: 300 },
+  { [ORIGIN_NAME]: "Beijing", [ORIGIN_LAT]: 39.9, [ORIGIN_LON]: 116.41, [DEST_NAME]: "Boston", [DEST_LAT]: 42.36, [DEST_LON]: -71.06, [FLOW]: 148 },
+  { [ORIGIN_NAME]: "Beijing", [ORIGIN_LAT]: 39.9, [ORIGIN_LON]: 116.41, [DEST_NAME]: "London", [DEST_LAT]: 51.51, [DEST_LON]: -0.13, [FLOW]: 96 },
+  { [ORIGIN_NAME]: "Beijing", [ORIGIN_LAT]: 39.9, [ORIGIN_LON]: 116.41, [DEST_NAME]: "Sydney", [DEST_LAT]: -33.87, [DEST_LON]: 151.21, [FLOW]: 82 },
+  { [ORIGIN_NAME]: "New Delhi", [ORIGIN_LAT]: 28.61, [ORIGIN_LON]: 77.21, [DEST_NAME]: "Boston", [DEST_LAT]: 42.36, [DEST_LON]: -71.06, [FLOW]: 112 },
+  { [ORIGIN_NAME]: "New Delhi", [ORIGIN_LAT]: 28.61, [ORIGIN_LON]: 77.21, [DEST_NAME]: "Toronto", [DEST_LAT]: 43.65, [DEST_LON]: -79.38, [FLOW]: 104 },
+  { [ORIGIN_NAME]: "New Delhi", [ORIGIN_LAT]: 28.61, [ORIGIN_LON]: 77.21, [DEST_NAME]: "London", [DEST_LAT]: 51.51, [DEST_LON]: -0.13, [FLOW]: 72 },
+  { [ORIGIN_NAME]: "New Delhi", [ORIGIN_LAT]: 28.61, [ORIGIN_LON]: 77.21, [DEST_NAME]: "Sydney", [DEST_LAT]: -33.87, [DEST_LON]: 151.21, [FLOW]: 58 },
+  { [ORIGIN_NAME]: "Lagos", [ORIGIN_LAT]: 6.52, [ORIGIN_LON]: 3.38, [DEST_NAME]: "London", [DEST_LAT]: 51.51, [DEST_LON]: -0.13, [FLOW]: 46 },
+  { [ORIGIN_NAME]: "Lagos", [ORIGIN_LAT]: 6.52, [ORIGIN_LON]: 3.38, [DEST_NAME]: "Toronto", [DEST_LAT]: 43.65, [DEST_LON]: -79.38, [FLOW]: 38 },
+  { [ORIGIN_NAME]: "Lagos", [ORIGIN_LAT]: 6.52, [ORIGIN_LON]: 3.38, [DEST_NAME]: "Boston", [DEST_LAT]: 42.36, [DEST_LON]: -71.06, [FLOW]: 26 },
+  { [ORIGIN_NAME]: "Seoul", [ORIGIN_LAT]: 37.57, [ORIGIN_LON]: 126.98, [DEST_NAME]: "Boston", [DEST_LAT]: 42.36, [DEST_LON]: -71.06, [FLOW]: 64 },
+  { [ORIGIN_NAME]: "Seoul", [ORIGIN_LAT]: 37.57, [ORIGIN_LON]: 126.98, [DEST_NAME]: "Tokyo", [DEST_LAT]: 35.68, [DEST_LON]: 139.69, [FLOW]: 30 },
+  { [ORIGIN_NAME]: "Hanoi", [ORIGIN_LAT]: 21.03, [ORIGIN_LON]: 105.85, [DEST_NAME]: "Tokyo", [DEST_LAT]: 35.68, [DEST_LON]: 139.69, [FLOW]: 52 },
+  { [ORIGIN_NAME]: "Hanoi", [ORIGIN_LAT]: 21.03, [ORIGIN_LON]: 105.85, [DEST_NAME]: "Melbourne", [DEST_LAT]: -37.81, [DEST_LON]: 144.96, [FLOW]: 34 },
+  { [ORIGIN_NAME]: "Nairobi", [ORIGIN_LAT]: -1.29, [ORIGIN_LON]: 36.82, [DEST_NAME]: "London", [DEST_LAT]: 51.51, [DEST_LON]: -0.13, [FLOW]: 28 },
+  { [ORIGIN_NAME]: "Mexico City", [ORIGIN_LAT]: 19.43, [ORIGIN_LON]: -99.13, [DEST_NAME]: "Boston", [DEST_LAT]: 42.36, [DEST_LON]: -71.06, [FLOW]: 42 },
+  { [ORIGIN_NAME]: "São Paulo", [ORIGIN_LAT]: -23.55, [ORIGIN_LON]: -46.63, [DEST_NAME]: "Boston", [DEST_LAT]: 42.36, [DEST_LON]: -71.06, [FLOW]: 36 },
+  { [ORIGIN_NAME]: "Istanbul", [ORIGIN_LAT]: 41.01, [ORIGIN_LON]: 28.98, [DEST_NAME]: "Berlin", [DEST_LAT]: 52.52, [DEST_LON]: 13.4, [FLOW]: 40 },
+  { [ORIGIN_NAME]: "Tehran", [ORIGIN_LAT]: 35.69, [ORIGIN_LON]: 51.39, [DEST_NAME]: "Berlin", [DEST_LAT]: 52.52, [DEST_LON]: 13.4, [FLOW]: 27 },
+  { [ORIGIN_NAME]: "Cairo", [ORIGIN_LAT]: 30.04, [ORIGIN_LON]: 31.24, [DEST_NAME]: "Paris", [DEST_LAT]: 48.86, [DEST_LON]: 2.35, [FLOW]: 32 },
+  { [ORIGIN_NAME]: "Cairo", [ORIGIN_LAT]: 30.04, [ORIGIN_LON]: 31.24, [DEST_NAME]: "Berlin", [DEST_LAT]: 52.52, [DEST_LON]: 13.4, [FLOW]: 24 },
 ];
 
 // Plot: reads only data and the constants above
@@ -428,7 +428,7 @@ function FlowMapLayer({
         const oName = String(flow[ORIGIN_NAME]);
         const dName = String(flow[DEST_NAME]);
         const vol = Number(flow[FLOW]);
-        const strokeOpacity = 0.4 + ratio * 0.35;
+        const strokeOpacity = 0.55 + ratio * 0.25;
 
         const rCh = Math.round(((seqStartInt >> 16) & 255) + (((seqEndInt >> 16) & 255) - ((seqStartInt >> 16) & 255)) * ratio);
         const gCh = Math.round(((seqStartInt >> 8) & 255) + (((seqEndInt >> 8) & 255) - ((seqStartInt >> 8) & 255)) * ratio);
@@ -480,7 +480,7 @@ function FlowMapLayer({
         const pos = labelOffsets.get(port.name)!;
         const portTooltip = {
           label: port.name,
-          detail: `Throughput: ${port.throughput.toLocaleString()}`,
+          detail: `Total students: ${port.throughput.toLocaleString()}`,
           x: port.cx,
           y: port.cy - port.radius - 8,
         };
