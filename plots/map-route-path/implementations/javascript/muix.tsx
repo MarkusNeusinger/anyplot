@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-route-path: Route Path Map
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 89/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 82/100 | Updated: 2026-12-29
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
@@ -14,7 +14,7 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 const TITLE = "map-route-path · javascript · muix · anyplot.ai";
 const BASEMAP_CAPTION =
-  "Coordinates: WGS 84 (EPSG:4326) · Basemap: simplified IJ waterfront, canal ring, Amstel and Vondelpark";
+  "Coordinates: WGS 84 (EPSG:4326) · Basemap: simplified IJ waterfront, canal ring, main streets, Amstel and Vondelpark";
 const TITLE_HEIGHT = 54;
 const CAPTION_HEIGHT = 32;
 const X_AXIS_HEIGHT = 58;
@@ -102,6 +102,15 @@ const WATER_AREAS: Array<Array<[number, number]>> = [
 const RIVERS: Array<Array<[number, number]>> = [
   // Amstel
   [[52.35, 4.907], [52.356, 4.9055], [52.3615, 4.9035], [52.3655, 4.9005], [52.3675, 4.8975], [52.3695, 4.8955]],
+];
+// Main streets: Damrak/Rokin axis, Nieuwezijds Voorburgwal, Raadhuisstraat, Leidsestraat, Weesperstraat, Overtoom
+const STREETS: Array<Array<[number, number]>> = [
+  [[52.3791, 4.9003], [52.3755, 4.8975], [52.3731, 4.8926], [52.3702, 4.8918], [52.3665, 4.8925], [52.3659, 4.8968]],
+  [[52.3771, 4.8905], [52.3731, 4.8905], [52.3702, 4.8895], [52.3668, 4.8838]],
+  [[52.3731, 4.8905], [52.3735, 4.8855], [52.3738, 4.8795]],
+  [[52.3705, 4.8905], [52.3668, 4.8855], [52.3641, 4.8843], [52.3622, 4.8838]],
+  [[52.3665, 4.8968], [52.3678, 4.9015], [52.3618, 4.9068], [52.3568, 4.9075]],
+  [[52.3622, 4.8838], [52.3605, 4.8775], [52.3612, 4.8705], [52.3625, 4.8625]],
 ];
 const PARKS: Array<Array<[number, number]>> = [
   // Vondelpark
@@ -193,6 +202,18 @@ function Basemap() {
         ))}
         {WATER_AREAS.map((poly, i) => (
           <path key={`water-${i}`} d={toPath(poly, true)} fill={waterColor} fillOpacity={0.13} stroke="none" />
+        ))}
+        {STREETS.map((line, i) => (
+          <path
+            key={`street-${i}`}
+            d={toPath(line, false)}
+            fill="none"
+            stroke={t.inkSoft}
+            strokeOpacity={0.3}
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         ))}
         {canalArcs.map((arc, i) => (
           <path
@@ -500,8 +521,14 @@ function RouteOverlay() {
             Park
           </text>
         </g>
+        <g transform="translate(0, 240)">
+          <line x1={1} y1={0} x2={17} y2={0} stroke={t.inkSoft} strokeOpacity={0.5} strokeWidth={2} strokeLinecap="round" />
+          <text x={26} y={5} fontSize={14} fill={t.ink}>
+            Main streets
+          </text>
+        </g>
 
-        <g transform="translate(0, 262)">
+        <g transform="translate(0, 290)">
           <text x={0} y={0} fontSize={15} fontWeight={700} fill={t.ink}>
             {PROGRESS}
           </text>
