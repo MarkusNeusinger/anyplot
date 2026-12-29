@@ -7,7 +7,9 @@ import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
-import { useDrawingArea, useXScale, useYScale, useZColorScale } from "@mui/x-charts/hooks";
+import { LinePlot } from "@mui/x-charts/LineChart";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
+import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -167,8 +169,84 @@ const yAxisMax = centerLat + finalLatSpan / 2;
 const startColor = t.palette[0];
 const endColor = t.palette[4];
 
-const waterColor = t.seq[t.seq.length - 1];
-const parkColor = t.seq[0];
+const waterColor = t.palette[2];
+const parkColor = t.palette[0];
+
+// Marks ramp of the Imprint palette (theme stops), evaluated at a 0..1 share
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const progressShare = (v: number) => (v - minProgress) / (maxProgress - minProgress);
+const routeColor = (v: number) => rampAt(t.seqMarks, progressShare(v));
+
+// Series handed to MUI X: a halo line, one colored line per leg, waypoint dots, start and end
+const HALO = "halo";
+const legSeries = sortedRows.slice(0, -1).map((row, i) => ({
+  type: "line" as const,
+  id: `leg-${i}`,
+  data: sortedRows.map((_, j) => (j === i || j === i + 1 ? lats[j] : null)),
+  color: routeColor(Number(row[PROGRESS])),
+  showMark: false,
+  curve: "linear" as const,
+}));
+const routeSeries = [
+  {
+    type: "line" as const,
+    id: HALO,
+    data: lats,
+    color: t.pageBg,
+    showMark: false,
+    curve: "linear" as const,
+  },
+  ...legSeries,
+];
+const dotSeries = [
+  {
+    type: "scatter" as const,
+    id: "waypoints",
+    markerSize: 4,
+    zAxisId: "seqAxis",
+    data: sortedRows.slice(1, -1).map((row, i) => ({
+      id: i,
+      x: Number(row[LON]),
+      y: Number(row[LAT]),
+      z: Number(row[PROGRESS]),
+    })),
+  },
+  {
+    type: "scatter" as const,
+    id: "start",
+    markerSize: 10,
+    color: t.palette[0],
+    data: [{ id: 0, x: lons[0], y: lats[0] }],
+  },
+  {
+    type: "scatter" as const,
+    id: "end",
+    markerSize: 10,
+    color: endColor,
+    data: [{ id: 0, x: lons[nWaypoints - 1], y: lats[nWaypoints - 1] }],
+  },
+];
+
+// Scatter marker slot: the end of the route is a square, every other mark a circle
+function RouteMarker({ seriesId, x, y, color, size }: { seriesId: string; x: number; y: number; color: string; size: number }) {
+  return seriesId === "end" ? (
+    <rect x={x - size} y={y - size} width={2 * size} height={2 * size} rx={2.5} fill={color} stroke={t.pageBg} strokeWidth={2.5} />
+  ) : (
+    <circle cx={x} cy={y} r={size} fill={color} stroke={t.pageBg} strokeWidth={seriesId === "start" ? 2.5 : 1} />
+  );
+}
+const seriesCss: Record<string, unknown> = {
+  [`& .MuiLineChart-line[data-series="${HALO}"]`]: { strokeWidth: 8 },
+  '& .MuiLineChart-line[data-series^="leg-"]': { strokeWidth: 4, strokeLinecap: "round" },
+};
 
 function Basemap() {
   const { left, top, width, height } = useDrawingArea();
@@ -247,13 +325,11 @@ function RouteOverlay() {
   const { left, top, width } = useDrawingArea();
   const xScale = useXScale("lon") as (v: number) => number;
   const yScale = useYScale("lat") as (v: number) => number;
-  const zColorScale = useZColorScale("seqAxis") as (v: number) => string;
 
   const pts = sortedRows.map((row) => ({
     x: xScale(Number(row[LON])),
     y: yScale(Number(row[LAT])),
     progress: Number(row[PROGRESS]),
-    color: zColorScale(Number(row[PROGRESS])),
     landmark: String(row[LANDMARK]),
     lat: Number(row[LAT]),
     lon: Number(row[LON]),
@@ -283,42 +359,11 @@ function RouteOverlay() {
     <g>
       <defs>
         <linearGradient id="route-seq-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-          {t.seq.map((stop: string, idx: number) => (
-            <stop
-              key={stop}
-              offset={`${(idx / (t.seq.length - 1)) * 100}%`}
-              stopColor={stop}
-            />
+          {t.seqMarks.map(([pos, stop]: [number, string]) => (
+            <stop key={pos} offset={`${pos * 100}%`} stopColor={stop} />
           ))}
         </linearGradient>
       </defs>
-
-      {/* Halo under route path for contrast against grid */}
-      <path
-        d={pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}
-        fill="none"
-        stroke={t.pageBg}
-        strokeWidth={7}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-
-      {/* Sequential color-coded route segments */}
-      {pts.slice(0, -1).map((p, i) => {
-        const next = pts[i + 1];
-        return (
-          <line
-            key={`seg-${i}`}
-            x1={p.x}
-            y1={p.y}
-            x2={next.x}
-            y2={next.y}
-            stroke={p.color}
-            strokeWidth={4}
-            strokeLinecap="round"
-          />
-        );
-      })}
 
       {/* Direction chevrons along the trajectory */}
       {pts.slice(0, -1).map((p, i) => {
@@ -337,22 +382,6 @@ function RouteOverlay() {
               strokeLinejoin="round"
             />
           </g>
-        );
-      })}
-
-      {/* Waypoint dots */}
-      {pts.slice(1, -1).map((p, i) => {
-        const isLandmark = p.landmark !== "";
-        return (
-          <circle
-            key={`wp-${i}`}
-            cx={p.x}
-            cy={p.y}
-            r={isLandmark ? 4.8 : 2.8}
-            fill={p.color}
-            stroke={t.pageBg}
-            strokeWidth={isLandmark ? 1.8 : 1}
-          />
         );
       })}
 
@@ -396,15 +425,7 @@ function RouteOverlay() {
         );
       })}
 
-      {/* Start marker (circle) and callout */}
-      <circle
-        cx={startPt.x}
-        cy={startPt.y}
-        r={9.5}
-        fill={startColor}
-        stroke={t.pageBg}
-        strokeWidth={2.5}
-      />
+      {/* Start and end callouts (the markers are series) */}
       <text
         x={startPt.x - 15}
         y={startPt.y + 5}
@@ -419,17 +440,6 @@ function RouteOverlay() {
         {startLabel}
       </text>
 
-      {/* End marker (square) and callout */}
-      <rect
-        x={endPt.x - 9}
-        y={endPt.y - 9}
-        width={18}
-        height={18}
-        rx={2.5}
-        fill={endColor}
-        stroke={t.pageBg}
-        strokeWidth={2.5}
-      />
       <text
         x={endPt.x + 15}
         y={endPt.y - 10}
@@ -584,11 +594,13 @@ export default function Chart() {
         height={chartH}
         margin={MARGIN}
         skipAnimation
-        series={[]}
+        series={[...routeSeries, ...dotSeries]}
+        sx={seriesCss}
         xAxis={[
           {
             id: "lon",
             scaleType: "linear",
+            data: lons,
             min: xAxisMin,
             max: xAxisMax,
             height: X_AXIS_HEIGHT,
@@ -618,13 +630,15 @@ export default function Chart() {
             max: maxProgress,
             colorMap: {
               type: "continuous",
-              color: [t.seq[0], t.seq[t.seq.length - 1]],
+              color: routeColor,
             },
           },
         ]}
       >
         <Basemap />
         <ChartsGrid horizontal vertical />
+        <LinePlot />
+        <ScatterPlot slots={{ marker: RouteMarker }} />
         <RouteOverlay />
         <ChartsXAxis axisId="lon" />
         <ChartsYAxis axisId="lat" />
