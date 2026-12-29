@@ -16,7 +16,7 @@ const { width, height } = window.ANYPLOT_SIZE;
 // Constants
 const TITLE = "contour-map-geographic · javascript · muix · anyplot.ai";
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
-const TARGET_CONTOUR_COUNT = 10;
+const TARGET_CONTOUR_COUNT = 8;
 const FILL_SUBSAMPLE = 12;
 
 // Columns: set these to your data's column names
@@ -26,139 +26,120 @@ const ELEVATION = "Elevation (m)"; // role: value
 
 // Data: replace this block with your own records
 const PEAKS = [
-  { lon: -121.7603, lat: 46.8523, height: 4392, sigmaLon: 0.22, sigmaLat: 0.17, name: "Mount Rainier" },
-  { lon: -121.4906, lat: 46.2024, height: 3743, sigmaLon: 0.18, sigmaLat: 0.15, name: "Mount Adams" },
-  { lon: -122.1956, lat: 46.1912, height: 2549, sigmaLon: 0.16, sigmaLat: 0.13, name: "Mount St. Helens" },
+  { lon: 86.925, lat: 27.988, height: 8849, sigmaLon: 0.2, sigmaLat: 0.16, name: "Everest" },
+  { lon: 88.148, lat: 27.703, height: 8586, sigmaLon: 0.17, sigmaLat: 0.14, name: "Kangchenjunga" },
+  { lon: 85.15, lat: 28.37, height: 7422, sigmaLon: 0.2, sigmaLat: 0.14, name: "Ganesh Himal" },
 ];
 
-// Basemap: rivers (the Columbia is the Washington–Oregon border here), towns, states
+// Basemap: the main Himalayan rivers, towns and countries
 const RIVERS: { name: string; width: number; label?: [number, number]; points: [number, number][] }[] = [
   {
-    name: "Columbia River",
+    name: "Koshi River",
     width: 4,
-    label: [-120.9, 45.6],
+    label: [87.45, 26.62],
     points: [
-      [-123.6, 46.25],
-      [-123.38, 46.2],
-      [-123.15, 46.18],
-      [-122.95, 46.12],
-      [-122.85, 46.01],
-      [-122.8, 45.86],
-      [-122.77, 45.65],
-      [-122.67, 45.62],
-      [-122.35, 45.58],
-      [-121.95, 45.64],
-      [-121.89, 45.67],
-      [-121.52, 45.71],
-      [-121.4, 45.69],
-      [-121.18, 45.61],
-      [-120.83, 45.68],
-      [-120.74, 45.69],
-      [-120.2, 45.72],
-      [-119.7, 45.84],
-      [-119.5, 45.9],
-      [-119.35, 45.92],
-      [-119.2, 45.95],
+      [87.15, 27.4],
+      [87.15, 27.1],
+      [87.16, 26.88],
+      [86.95, 26.6],
+      [86.9, 26.3],
     ],
   },
   {
-    name: "Columbia River (Hanford Reach)",
+    name: "Arun River",
+    width: 2.4,
+    points: [
+      [87.55, 28.45],
+      [87.45, 28.2],
+      [87.35, 27.9],
+      [87.3, 27.6],
+      [87.2, 27.4],
+      [87.15, 27.1],
+    ],
+  },
+  {
+    name: "Sun Koshi",
+    width: 2.4,
+    points: [
+      [85.9, 28.1],
+      [86.0, 27.7],
+      [86.2, 27.5],
+      [86.5, 27.3],
+      [86.85, 27.2],
+      [87.15, 27.0],
+    ],
+  },
+  {
+    name: "Trishuli River",
+    width: 2.4,
+    label: [84.75, 27.95],
+    points: [
+      [85.3, 28.35],
+      [85.2, 28.0],
+      [85.1, 27.85],
+      [84.9, 27.75],
+      [84.5, 27.72],
+    ],
+  },
+  {
+    name: "Narayani River",
     width: 4,
     points: [
-      [-119.91, 46.64],
-      [-119.73, 46.64],
-      [-119.5, 46.62],
-      [-119.45, 46.55],
-      [-119.35, 46.4],
-      [-119.27, 46.28],
-      [-119.2, 46.23],
+      [84.5, 27.72],
+      [84.25, 27.55],
+      [84.1, 27.45],
+      [84.0, 27.38],
     ],
   },
   {
-    name: "Cowlitz River",
-    width: 2.4,
-    label: [-122.55, 46.62],
-    points: [
-      [-122.91, 46.1],
-      [-122.9, 46.15],
-      [-122.91, 46.28],
-      [-122.85, 46.44],
-      [-122.49, 46.53],
-      [-121.95, 46.53],
-      [-121.67, 46.6],
-      [-121.6, 46.72],
-    ],
-  },
-  {
-    name: "Yakima River",
-    width: 2.4,
-    label: [-119.85, 46.45],
-    points: [
-      [-120.94, 47.19],
-      [-120.55, 46.99],
-      [-120.5, 46.6],
-      [-120.47, 46.55],
-      [-120.25, 46.4],
-      [-120.0, 46.3],
-      [-119.77, 46.21],
-      [-119.48, 46.26],
-      [-119.27, 46.28],
-    ],
-  },
-  {
-    name: "Lewis River",
+    name: "Bagmati River",
     width: 1.8,
     points: [
-      [-122.77, 45.88],
-      [-122.5, 45.95],
-      [-122.33, 45.97],
-      [-122.15, 46.06],
-      [-121.9, 46.13],
-    ],
-  },
-  {
-    name: "Nisqually River",
-    width: 1.8,
-    points: [
-      [-121.75, 46.78],
-      [-122.2, 46.77],
-      [-122.5, 46.88],
-      [-122.7, 47.08],
+      [85.32, 27.72],
+      [85.3, 27.5],
+      [85.4, 27.1],
+      [85.5, 26.8],
+      [85.6, 26.3],
     ],
   },
 ];
 
 const TOWNS: { name: string; lon: number; lat: number; side: "left" | "right"; dy: number }[] = [
-  { name: "Portland", lon: -122.68, lat: 45.52, side: "left", dy: -14 },
-  { name: "Olympia", lon: -122.9, lat: 47.04, side: "right", dy: 0 },
-  { name: "Yakima", lon: -120.51, lat: 46.6, side: "right", dy: 0 },
-  { name: "Ellensburg", lon: -120.55, lat: 46.99, side: "right", dy: 0 },
+  { name: "Kathmandu", lon: 85.32, lat: 27.717, side: "left", dy: 0 },
+  { name: "Pokhara", lon: 84.15, lat: 28.21, side: "right", dy: 0 },
+  { name: "Biratnagar", lon: 87.28, lat: 26.455, side: "right", dy: 0 },
+  { name: "Lukla", lon: 86.73, lat: 27.69, side: "left", dy: 0 },
 ];
 
 const STATES: { name: string; lon: number; lat: number }[] = [
-  { name: "WASHINGTON", lon: -123.2, lat: 46.45 },
-  { name: "OREGON", lon: -123.2, lat: 45.95 },
+  { name: "NEPAL", lon: 85.9, lat: 27.35 },
+  { name: "INDIA", lon: 86.2, lat: 26.5 },
+  { name: "TIBET (CHINA)", lon: 87.6, lat: 28.5 },
 ];
 
 const data = (() => {
-  const sampleLonMin = -123.6;
-  const sampleLonMax = -119.2;
-  const sampleLatMin = 45.5;
-  const sampleLatMax = 47.3;
+  const sampleLonMin = 84.0;
+  const sampleLonMax = 88.4;
+  const sampleLatMin = 26.3;
+  const sampleLatMax = 28.6;
   const sampleNLon = 101;
   const sampleNLat = 61;
   const rows: Record<string, number>[] = [];
+
+  // Terai plain near 100 m rising through the Mahabharat and Himalayan front to the Tibetan plateau
+  const base = (lon: number, lat: number) => {
+    const warped = lat + 0.14 * Math.sin((lon - sampleLonMin) * 2.3) + 0.07 * Math.sin((lon - sampleLonMin) * 5.1);
+    const s = Math.min(1, Math.max(0, (warped - 26.9) / 1.7));
+    return 100 + 4400 * s * s * (3 - 2 * s);
+  };
 
   for (let j = 0; j < sampleNLat; j++) {
     const lat = sampleLatMin + (j * (sampleLatMax - sampleLatMin)) / (sampleNLat - 1);
     for (let i = 0; i < sampleNLon; i++) {
       const lon = sampleLonMin + (i * (sampleLonMax - sampleLonMin)) / (sampleNLon - 1);
-      let elev =
-        460 + 60 * Math.sin(((lon - sampleLonMin) / (sampleLonMax - sampleLonMin)) * Math.PI);
+      let elev = base(lon, lat);
       for (const p of PEAKS) {
-        const baseAtPeak =
-          460 + 60 * Math.sin(((p.lon - sampleLonMin) / (sampleLonMax - sampleLonMin)) * Math.PI);
-        const amp = p.height - baseAtPeak;
+        const amp = p.height - base(p.lon, p.lat);
         const dLon = lon - p.lon;
         const dLat = lat - p.lat;
         elev +=
@@ -408,11 +389,7 @@ function ContourLayer() {
       {CONTOURS.map(({ level, segments, isIndex }) => {
         const d = segments
           .map(([[lon0, lat0], [lon1, lat1]]) => {
-            const px0 = left + ((lon0 - LON_MIN) / lonSpan) * areaW;
-            const py0 = top + (1 - (lat0 - LAT_MIN) / latSpan) * areaH;
-            const px1 = left + ((lon1 - LON_MIN) / lonSpan) * areaW;
-            const py1 = top + (1 - (lat1 - LAT_MIN) / latSpan) * areaH;
-            return `M${px0.toFixed(1)},${py0.toFixed(1)} L${px1.toFixed(1)},${py1.toFixed(1)}`;
+            return `M${projX(lon0).toFixed(1)},${projY(lat0).toFixed(1)} L${projX(lon1).toFixed(1)},${projY(lat1).toFixed(1)}`;
           })
           .join(" ");
         return (
@@ -440,10 +417,8 @@ function ContourLayer() {
             for (const idx of d === 0 ? [mid] : [mid + d, mid - d]) {
               if (idx < 0 || idx >= segments.length) continue;
               const seg = segments[idx];
-              const mx =
-                left + (((seg[0][0] + seg[1][0]) / 2 - LON_MIN) / lonSpan) * areaW;
-              const my =
-                top + (1 - ((seg[0][1] + seg[1][1]) / 2 - LAT_MIN) / latSpan) * areaH;
+              const mx = projX((seg[0][0] + seg[1][0]) / 2);
+              const my = projY((seg[0][1] + seg[1][1]) / 2);
               const clears = occupiedBoxes.every(
                 (b) => mx + 36 < b.x0 || mx - 36 > b.x1 || my + 13 < b.y0 || my - 13 > b.y1,
               );
@@ -457,8 +432,8 @@ function ContourLayer() {
           }
           if (!found) return null;
           const [[lon0, lat0], [lon1, lat1]] = chosen;
-          const cx = left + (((lon0 + lon1) / 2 - LON_MIN) / lonSpan) * areaW;
-          const cy = top + (1 - ((lat0 + lat1) / 2 - LAT_MIN) / latSpan) * areaH;
+          const cx = projX((lon0 + lon1) / 2);
+          const cy = projY((lat0 + lat1) / 2);
           occupiedBoxes.push({ x0: cx - 38, x1: cx + 38, y0: cy - 14, y1: cy + 14 });
           return (
             <g key={`label-${level}`}>
