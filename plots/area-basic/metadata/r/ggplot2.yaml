@@ -18,24 +18,24 @@ review:
   - Theme tokens threaded through every chrome element; both renders readable with
     no wrong-theme text
   - Fill alpha raised for the dark theme (0.40 light, 0.50 dark) so the translucent
-    area reads on both surfaces while the 15% INK gridlines stay visible through it
+    area reads on both surfaces while the gridlines stay visible through it
   - scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.08))) keeps
     the fill flush on a zero baseline
-  - 'Adaptable layout: column constants, a tibble data block built with !!COL :=,
-    and a plot block that reads only df via .data[[...]]'
+  - scale_x_date(date_breaks = '2 weeks', date_labels = '%b %d') gives clean, readable
+    date ticks
   weaknesses:
   - 'Suggestion: the gradient fill the Notes allow, fading from the line toward the
     baseline, would add depth while keeping the top edge distinct.'
   - 'Suggestion: label the zero tick ''0'' rather than ''0K''.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct surface, not pure white.
-      Chrome: bold dark title 'area-basic · r · ggplot2 · anyplot.ai' top-left, about 40% of the width; y-axis title 'Daily visitors', x-axis title 'Date (2023)'; INK_SOFT ticks 0K/5K/10K and Jan 09 to Apr 03 at 30 degrees; subtle 15% INK gridlines at 5K and 10K; x axis line. All readable.
-      Data: single #009E73 line (linewidth 0.9) over a translucent green fill (alpha 0.40) from zero, 91 days with weekly weekend dips and an upward drift; gridlines visible through the fill. No other layers.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'area-basic · r · ggplot2 · anyplot.ai' top-left, about 40% of the width; y-axis title 'Daily visitors', x-axis title 'Date (2023)'; INK_SOFT ticks 0K/5K/10K and Jan 09 to Apr 03 at 30 degrees; subtle gridlines at 5K and 10K; x axis line. All readable.
+      Data: single #009E73 line over a translucent green fill (alpha 0.40) from zero, 91 days with weekly weekend dips and an upward drift; gridlines visible through the fill. No other layers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct surface, not pure black.
+      Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles and ticks in light INK/INK_SOFT, all readable, no dark-on-dark. Gridlines subtle but visible, also through the fill.
       Data: same #009E73 line and fill hue as light (fill alpha 0.50, compositing to deep forest green); identical data shape.
       Legibility verdict: PASS
@@ -50,13 +50,13 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 12, axis titles 10, ticks 8); INK/INK_SOFT
-          tokens keep every label readable in both themes
+          keep every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; 30-degree date ticks are well spaced
+        comment: No text collisions; 30-degree date ticks well spaced
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -76,8 +76,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; balanced margins, no overflow; compact mandated title
-          is no deduction
+        comment: 3200x1800, no canvas gate file; balanced margins, no overflow; compact
+          mandated title is no deduction
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -90,8 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Series is #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
-          grid at 15% INK per style guide'
+        comment: 'Series #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17; grid
+          at 15% INK'
     design_excellence:
       score: 8
       max: 20
@@ -132,8 +132,8 @@ review:
         max: 4
         passed: true
         comment: Semi-transparent fill (0.40/0.50), y gridlines visible through the
-          fill (C3), axis labels with units, zero-based value axis (C2), unsmoothed
-          line in x order (C1); gradient is optional
+          fill (C3), axis labels with units, zero-based axis (C2), unsmoothed line
+          in x order (C1); gradient optional
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -214,7 +214,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: scale_x_date(date_breaks, date_labels) and expansion(mult = c(0,
           0.08)) for a flush zero baseline, beyond the mandated data-block idioms
       - id: LM-02
@@ -225,8 +225,13 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-195cdba0ef
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
   rendered_at: '2026-10-29T08:16:05Z'
+  last_kept:
+    pr: 24714
+    code: no_visible_improvement
+    note: '#24714 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques: []
