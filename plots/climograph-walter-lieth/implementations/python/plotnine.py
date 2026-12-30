@@ -1,7 +1,7 @@
 """ anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-01
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-30
 """
 
 import os
@@ -55,13 +55,13 @@ STATION = "Station"  # role: station_name
 ELEVATION = "Elevation (m)"  # role: elevation
 
 # Data: replace this block with your own table, for example df = pd.read_csv("climate_normals.csv")
-# Athens, Greece — Mediterranean 1991–2020 climate normals
+# Altovarra — an invented station with invented Mediterranean-style 1991–2020 climate normals
 df = pd.DataFrame(
     {
         MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
         TEMPERATURE: [9.9, 10.9, 13.2, 17.2, 22.3, 27.0, 29.5, 29.4, 24.7, 19.7, 15.0, 11.6],
         PRECIPITATION: [57, 37, 38, 24, 17, 8, 6, 7, 15, 52, 58, 71],
-        STATION: "Athens, Greece",
+        STATION: "Altovarra",
         ELEVATION: 107,
     }
 )
@@ -118,7 +118,7 @@ prec_ticks = pd.DataFrame(
     }
 )
 
-plot_title = f"{station.split(',')[0]} · climograph-walter-lieth · python · plotnine · anyplot.ai"
+plot_title = f"{station} · climograph-walter-lieth · python · plotnine · anyplot.ai"
 title_size = max(8, round(12 * 67 / len(plot_title)))
 subtitle = f"{station}  ·  {elevation} m a.s.l.  ·  T̅ = {temp_annual} °C  ·  ΣP = {precip_annual} mm  ·  1991–2020"
 
