@@ -2,11 +2,11 @@ library: matplotlib
 language: python
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:11:04Z'
-updated: '2026-12-04T13:33:26Z'
+updated: '2026-12-30T23:01:48Z'
 generated_by: claude-sonnet
-workflow_run: 47343482781
+workflow_run: 52856631081
 issue: 8656
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/matplotlib/plot-dark.png
@@ -24,23 +24,23 @@ review:
   - Frost months marked as baseline blocks in INK, visible in both themes
   - Station header with name, latitude, elevation, annual mean and total on an elevated
     card in the empty upper-left; annual figures computed from the data
-  - Column constants and one Data block make the script adaptable to another station's
-    table
   weaknesses:
   - 'Suggestion: the frost blocks could follow the Walter-Lieth convention of a two-tone
     band (solid for mean T < 0 °C, lighter for absolute minimum < 0 °C) when such
     data is available.'
+  - 'Suggestion: the frost blocks could be drawn with a single ax.bar call over the
+    frost-month mask instead of a loop.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, matches #FAF8F1; 3200x1800 landscape canvas.
-      Chrome: title "climograph-walter-lieth · python · matplotlib · anyplot.ai" in dark ink, centred. Left axis title "Temperature (°C)" in matte red with ticks −10…40; right axis title "Precipitation (mm)" in Imprint blue with ticks 0, 20, 40, 60, 100; x title "Month" with J…D ticks. Subtle grid every 10 °C, dashed 0 °C baseline. Header card upper-left (Erzurum 39°55′N 1869 m a.s.l.; Mean T = 6.6 °C, Total P = 397 mm, 1991–2020). Legend below the axes: Humid period, Arid period, Frost months. All text readable.
-      Data: red temperature line (#AE3030), blue precipitation line (#4467A3) at the 2:1 scale peaking at 71 mm in May; hatched blue humid fill Jan–Jun and Sep–Dec, dotted red arid fill Jun–Sep switching at the crossings; dark frost blocks under J, F, M, D.
+      Chrome: title "climograph-walter-lieth · python · matplotlib · anyplot.ai" in dark ink, centred. Left axis title "Temperature (°C)" in matte red, ticks −10…40; right axis title "Precipitation (mm)" in Imprint blue, ticks 0, 20, 40, 60, 100; x title "Month" with J…D ticks. Subtle grid every 10 °C, dashed 0 °C line. Header card upper-left (Halvereth 39°55′N 1869 m a.s.l.; Mean T = 6.6 °C, Total P = 397 mm, 1991–2020). Legend below the axes: Humid period, Arid period, Frost months. All text readable.
+      Data: red temperature line (#AE3030), blue precipitation line (#4467A3) at the 2:1 scale peaking at 71 mm in May; hatched blue humid fill Jan–Jun and Sep–Dec, dotted red arid fill Jun–Sep switching at the crossings; dark frost blocks under J, F, M, D. Semantic red/blue per the spec instead of the first-series green.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, matches #1A1A17.
       Chrome: title, axis titles, tick labels, header and legend text in light ink; no dark-on-dark text; grid subtle but visible.
-      Data: identical red and blue line colors to the light render; fills keep their hatching and dots; frost blocks flip to light ink and stay visible.
+      Data: identical red and blue line colors to the light render; fills keep hatching and dots; frost blocks flip to light ink and stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -92,7 +92,7 @@ review:
         max: 2
         passed: true
         comment: 'Imprint red #AE3030 and blue #4467A3 by the spec''s semantic red/blue
-          cue; #FAF8F1 / #1A1A17 surfaces, theme chrome correct in both renders'
+          cue; #FAF8F1 / #1A1A17 surfaces, chrome correct in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -101,14 +101,14 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Axis titles set in their series colors; station header on an elevated
           rounded card with a two-line hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Grid every 10 °C chosen so each line also meets a 20 mm right tick;
           faint separator above the frost band; tuned label pads
       - id: DE-03
@@ -135,7 +135,7 @@ review:
         passed: true
         comment: 2:1 scaling, humid/arid fills switching at crossings, header (name,
           elevation, annual mean and total), frost blocks under J F M D, left ticks
-          every 10 °C, right ticks 0/20/40/60/100 (C1-C5 met; C4 not triggered)
+          every 10 °C, right ticks 0/20/40/60/100 (C1-C3, C5 met; C4 not triggered)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -166,8 +166,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Erzurum 1991–2020 climate normals, plausible values for a continental
-          high-altitude station
+        comment: Invented station 'Halvereth' with plausible continental high-altitude
+          values, named as invented as the spec's Data asks; neutral climate scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -192,7 +192,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Fixed climate normals
+        comment: Fixed climate-normal table
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -219,7 +219,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: twinx() for the right axis, fill_between(where=, interpolate=True),
           Patch legend handles
       - id: LM-02
@@ -231,20 +231,18 @@ review:
           patterns on fills and legend patches
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-04T13:30:33Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-30T22:58:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - fill-between
-  - hatching
   - custom-legend
+  - manual-ticks
   - annotations
   patterns:
-  - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
-  - publication-ready
   - alpha-blending
+  - grid-styling
