@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-matrix: Scatter Plot Matrix
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-30
 """
 
 import os
@@ -23,25 +23,25 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns
-VARIABLES = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]  # role: variable_
-SPECIES = "Species"  # role: extra
+VARIABLES = ["Cement Share (%)", "Density (kg/m³)", "Porosity (%)", "Strength (MPa)"]  # role: variable_
+CEMENT_TYPE = "Cement Type"  # role: extra
 
-# Data: replace this block with your own table, for example df = pd.read_csv("flowers.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("samples.csv")
 rng = np.random.default_rng(42)
-species_params = {
-    "Setosa": [(5.0, 0.35), (3.4, 0.38), (1.5, 0.17), (0.2, 0.1)],
-    "Versicolor": [(5.9, 0.52), (2.8, 0.31), (4.3, 0.47), (1.3, 0.2)],
-    "Virginica": [(6.6, 0.64), (3.0, 0.32), (5.5, 0.55), (2.0, 0.27)],
-}
+base_porosity = {"Portland": 10.0, "Slag": 12.2, "Fly Ash": 15.0}
 frames = []
-for name, params in species_params.items():
-    block = {var: rng.normal(mean, std, 50) for var, (mean, std) in zip(VARIABLES, params, strict=True)}
-    block[SPECIES] = name
+for name, base in base_porosity.items():
+    cement = np.clip(rng.normal(14.5, 1.7, 50), 11, 18)
+    porosity = np.clip(base - 0.9 * (cement - 14.5) + rng.normal(0, 0.7, 50), 7, 18)
+    density = np.clip(2480 - 21 * (porosity - 7) + rng.normal(0, 14, 50), 2180, 2480)
+    strength = np.clip(65 - 2.6 * (porosity - 7) + rng.normal(0, 1.8, 50), 28, 65)
+    block = dict(zip(VARIABLES, (cement, density, porosity, strength), strict=True))
+    block[CEMENT_TYPE] = name
     frames.append(pd.DataFrame(block))
 df = pd.concat(frames, ignore_index=True)
 
 # Plot
-groups = list(df[SPECIES].unique())
+groups = list(df[CEMENT_TYPE].unique())
 colors = {g: IMPRINT_PALETTE[k % len(IMPRINT_PALETTE)] for k, g in enumerate(groups)}
 n_vars = len(VARIABLES)
 limits = {}
@@ -59,7 +59,7 @@ for i, row_var in enumerate(VARIABLES):
         ax.set_xlim(*limits[col_var])
         bins = np.histogram_bin_edges(df[col_var], bins=14, range=limits[col_var])
         for group in groups:
-            rows = df[df[SPECIES] == group]
+            rows = df[df[CEMENT_TYPE] == group]
             if i == j:
                 ax.hist(rows[col_var], bins=bins, color=colors[group], alpha=0.65, edgecolor=INK_SOFT, linewidth=0.3)
             else:
@@ -97,8 +97,10 @@ for i, row_var in enumerate(VARIABLES):
                 scale_ax.spines[side].set_visible(False)
             scale_ax.spines["left"].set_visible(False)
             scale_ax.set_ylabel(row_var, fontsize=8, color=INK)
+            scale_ax.yaxis.set_label_coords(-0.42, 0.5)
         else:
             ax.set_ylabel(row_var, fontsize=8, color=INK)
+            ax.yaxis.set_label_coords(-0.42, 0.5)
 
 handles = [
     plt.Line2D(
@@ -115,7 +117,7 @@ handles = [
 ]
 leg = fig.legend(
     handles=handles,
-    title=SPECIES,
+    title=CEMENT_TYPE,
     loc="upper center",
     bbox_to_anchor=(0.545, 0.95),
     ncol=len(groups),
@@ -129,6 +131,12 @@ leg.get_title().set_color(INK)
 for text in leg.get_texts():
     text.set_color(INK)
 
-fig.suptitle("scatter-matrix · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK, y=0.985)
+fig.suptitle(
+    "Concrete Samples · scatter-matrix · python · matplotlib · anyplot.ai",
+    fontsize=9.7,
+    fontweight="medium",
+    color=INK,
+    y=0.985,
+)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

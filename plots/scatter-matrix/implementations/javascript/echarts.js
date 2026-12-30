@@ -1,15 +1,15 @@
 // anyplot.ai
 // scatter-matrix: Scatter Plot Matrix
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 81/100 | Updated: 2026-12-30
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
 // Columns: set these to your data's column names
-const VARIABLES = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]; // role: variable_
-const SPECIES = "Species"; // role: group
+const VARIABLES = ["Bean Length (mm)", "Bean Width (mm)", "Bean Weight (mg)", "Moisture (%)"]; // role: variable_
+const SPECIES = "Processing"; // role: group
 
 // Data: replace this block with your own records, one object per row
 function makeLcg(seed) {
@@ -26,16 +26,25 @@ function randNormal(mean, std) {
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * std;
 }
+// Length, width and weight share one size factor per bean, so they grow together.
 const profiles = [
-  { name: "Setosa", means: [5.0, 3.4, 1.5, 0.25], stds: [0.35, 0.38, 0.17, 0.1] },
-  { name: "Versicolor", means: [5.9, 2.77, 4.26, 1.33], stds: [0.51, 0.31, 0.47, 0.2] },
-  { name: "Virginica", means: [6.59, 2.97, 5.55, 2.03], stds: [0.64, 0.32, 0.55, 0.27] },
+  { name: "Washed", means: [9.4, 6.5, 150, 10.9], stds: [0.6, 0.35, 26, 0.4] },
+  { name: "Honey", means: [10.3, 6.9, 175, 11.5], stds: [0.6, 0.35, 26, 0.4] },
+  { name: "Natural", means: [11.0, 7.2, 195, 11.9], stds: [0.6, 0.35, 26, 0.4] },
 ];
+const limits = [[8, 12.6], [5.7, 8], [90, 250], [10, 12.6]];
 const data = profiles.flatMap((sp) =>
-  Array.from({ length: 40 }, () => ({
-    [SPECIES]: sp.name,
-    ...Object.fromEntries(VARIABLES.map((name, v) => [name, Math.max(0.05, randNormal(sp.means[v], sp.stds[v]))])),
-  })),
+  Array.from({ length: 50 }, () => {
+    let size, values;
+    do {
+      size = randNormal(0, 1);
+      values = sp.means.map((mean, v) => {
+      const shared = v < 3 ? 0.85 * size + 0.53 * randNormal(0, 1) : randNormal(0, 1);
+        return mean + sp.stds[v] * shared;
+      });
+    } while (values.some((x, v) => x < limits[v][0] || x > limits[v][1]));
+    return { [SPECIES]: sp.name, ...Object.fromEntries(VARIABLES.map((name, v) => [name, values[v]])) };
+  }),
 );
 
 // Plot: reads only data and the constants above
@@ -44,13 +53,22 @@ const groups = [...new Set(data.map((d) => d[SPECIES]))];
 const variables = VARIABLES;
 const axisNames = VARIABLES;
 
-// Shared axis ranges per variable, padded, so columns/rows align across cells.
+// Shared axis ranges per variable on round tick values, so columns/rows align across cells.
 const varMin = variables.map((name) => Math.min(...data.map((d) => d[name]).filter(isNum)));
 const varMax = variables.map((name) => Math.max(...data.map((d) => d[name]).filter(isNum)));
+const niceStep = (raw) => {
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw);
+};
+const varStep = variables.map((_, v) => niceStep((varMax[v] - varMin[v]) / 3));
 const varRange = variables.map((_, v) => {
-  const pad = (varMax[v] - varMin[v]) * 0.1;
-  return [varMin[v] - pad, varMax[v] + pad];
+  const step = varStep[v];
+  let lo = Math.floor(varMin[v] / step) * step;
+  const half = step / 2;
+  return [lo, Math.ceil(varMax[v] / half) * half];
 });
+const hasMaxTick = variables.map((_, v) => Math.abs(varRange[v][1] / varStep[v] - Math.round(varRange[v][1] / varStep[v])) < 1e-9);
+const fmtTick = (val) => String(Math.round(val * 100) / 100);
 
 // --- Layout: N x N grid of value-axis cartesians -----------------------------
 const N = variables.length;
@@ -67,21 +85,10 @@ const grids = [];
 const xAxes = [];
 const yAxes = [];
 const series = [];
+let scaleAxis = null;
 
 const histBins = 9;
 const barWidth = Math.max(2, (cellWpx / histBins) * 0.78);
-
-// Regular split-line ticks near a forced min/max label collide with it
-// (e.g. "2.5" running into "2.7"); hide any regular tick that lands within
-// 8% of the range from the forced edge, keeping the forced edge label itself.
-function edgeSafeFormatter([lo, hi], showMin, showMax) {
-  const thresh = (hi - lo) * 0.08;
-  return (val) => {
-    if (showMax && val !== hi && Math.abs(val - hi) < thresh) return "";
-    if (showMin && val !== lo && Math.abs(val - lo) < thresh) return "";
-    return val.toFixed(1);
-  };
-}
 
 for (let row = 0; row < N; row++) {
   for (let col = 0; col < N; col++) {
@@ -98,6 +105,7 @@ for (let row = 0; row < N; row++) {
       type: "value",
       min: varRange[col][0],
       max: varRange[col][1],
+      interval: varStep[col],
       name: isBottomRow ? axisNames[col] : "",
       nameLocation: "middle",
       nameGap: 30,
@@ -105,13 +113,12 @@ for (let row = 0; row < N; row++) {
       axisLabel: {
         show: isBottomRow,
         color: t.inkSoft,
-        fontSize: 11,
-        formatter: edgeSafeFormatter(varRange[col], col === 0, col === N - 1),
-        showMinLabel: col === 0,
-        showMaxLabel: col === N - 1,
+        fontSize: 13,
+        formatter: fmtTick,
+        showMaxLabel: hasMaxTick[col],
       },
       axisTick: { show: false },
-      axisLine: { show: isBottomRow, lineStyle: { color: t.inkSoft } },
+      axisLine: { show: isBottomRow, onZero: false, lineStyle: { color: t.inkSoft } },
       splitLine: { show: true, lineStyle: { color: t.grid } },
     });
 
@@ -139,13 +146,33 @@ for (let row = 0; row < N; row++) {
         splitLine: { show: false },
       });
 
+      if (row === 0) {
+        // The top row's left edge carries the variable's own scale, not the counts.
+        scaleAxis = {
+          gridIndex: idx,
+          type: "value",
+          position: "left",
+          min: varRange[0][0],
+          max: varRange[0][1],
+          interval: varStep[0],
+          name: axisNames[0],
+          nameLocation: "middle",
+          nameGap: 52,
+          nameTextStyle: { color: t.ink, fontSize: 14 },
+          axisLabel: { show: true, color: t.inkSoft, fontSize: 13, formatter: fmtTick, showMaxLabel: hasMaxTick[0] },
+          axisTick: { show: false },
+          axisLine: { show: true, onZero: false, lineStyle: { color: t.inkSoft } },
+          splitLine: { show: false },
+        };
+      }
+
       series.push({
         type: "bar",
         xAxisIndex: idx,
         yAxisIndex: idx,
         data: barData,
         barWidth,
-        itemStyle: { color: t.palette[0], opacity: 0.85 },
+        itemStyle: { color: t.inkSoft, opacity: 0.5 },
         silent: true,
       });
     } else {
@@ -154,20 +181,20 @@ for (let row = 0; row < N; row++) {
         type: "value",
         min: varRange[row][0],
         max: varRange[row][1],
+        interval: varStep[row],
         name: isLeftCol ? axisNames[row] : "",
         nameLocation: "middle",
-        nameGap: 46,
+        nameGap: 52,
         nameTextStyle: { color: t.ink, fontSize: 14 },
         axisLabel: {
           show: isLeftCol,
           color: t.inkSoft,
-          fontSize: 11,
-          formatter: edgeSafeFormatter(varRange[row], row === N - 1, row === 0),
-          showMinLabel: row === N - 1,
-          showMaxLabel: row === 0,
+          fontSize: 13,
+          formatter: fmtTick,
+          showMaxLabel: hasMaxTick[row],
         },
         axisTick: { show: false },
-        axisLine: { show: isLeftCol, lineStyle: { color: t.inkSoft } },
+        axisLine: { show: isLeftCol, onZero: false, lineStyle: { color: t.inkSoft } },
         splitLine: { show: true, lineStyle: { color: t.grid } },
       });
 
@@ -189,6 +216,8 @@ for (let row = 0; row < N; row++) {
   }
 }
 
+yAxes.push(scaleAxis); // appended last so the cell axes keep index = cell index
+
 // --- Init + Option ------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
@@ -196,7 +225,7 @@ chart.setOption({
   animation: false,
   backgroundColor: "transparent",
   title: {
-    text: "scatter-matrix · javascript · echarts · anyplot.ai",
+    text: "Coffee Beans · scatter-matrix · javascript · echarts · anyplot.ai",
     left: "center",
     top: "1.5%",
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
