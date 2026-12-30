@@ -15,12 +15,11 @@ const ELEVATION = "Elevation (m a.s.l.)";  // role: elevation
 
 // Constants
 const PERIOD = "1991–2020";
-const REGION = "Sicily, Italy";
 // Semantic colors: temperature → Imprint red, precipitation → Imprint blue
 const TEMP_COLOR = "#AE3030";
 const PRCP_COLOR = "#4467A3";
 
-// Data: Palermo, Sicily — Mediterranean climate normals, one object per month
+// Data: Torvanella, an invented station with invented Mediterranean-style monthly values, one object per month
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const TEMPS = [11.1, 11.8, 13.2, 15.7, 19.3, 23.6, 26.7, 27.1, 24.1, 19.8, 15.4, 12.2];
 const PRECIPS = [67, 57, 47, 36, 20, 7, 3, 14, 38, 85, 91, 86];
@@ -28,7 +27,7 @@ const data = MONTH_NAMES.map((m, i) => ({
   [MONTH]: m,
   [TEMP]: TEMPS[i],
   [PRECIP]: PRECIPS[i],
-  [STATION]: "Palermo",
+  [STATION]: "Torvanella",
   [ELEVATION]: 15,
 }));
 
@@ -183,7 +182,7 @@ svg.append("text").attr("x", margin.left).attr("y", 72)
 
 svg.append("text").attr("x", margin.left).attr("y", 100)
   .attr("fill", t.inkSoft).style("font-size", "16px")
-  .text(`${REGION}  |  ${data[0][ELEVATION]} m a.s.l.  |  ${PERIOD}`);
+  .text(`${data[0][ELEVATION]} m a.s.l.  |  ${PERIOD}`);
 
 const hx = width - margin.right;
 svg.append("text").attr("x", hx).attr("y", 72).attr("text-anchor", "end")
