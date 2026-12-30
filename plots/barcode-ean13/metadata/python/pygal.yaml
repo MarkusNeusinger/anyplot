@@ -2,51 +2,43 @@ library: pygal
 language: python
 specification_id: barcode-ean13
 created: '2026-05-21T02:09:42Z'
-updated: '2026-11-26T12:00:58Z'
+updated: '2026-12-30T23:56:02Z'
 generated_by: claude-sonnet
-workflow_run: 45814892451
+workflow_run: 52865148108
 issue: 3808
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/barcode-ean13/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 87
 review:
   strengths:
   - 'Correct EAN-13 encoding: start guard, LGLLGG parity for first digit 4, center
-    guard, R-code right half, end guard'
-  - Guard patterns extend below the baseline through a signed second StackedBar series
-  - Human-readable digits below the symbol, first digit in the left quiet zone, others
-    centered under their 7-module groups
+    guard, R-code right half, end guard; check digit 1 verified'
+  - pygal.Histogram with (height, start, end) per run of dark modules draws every
+    bar as one solid rectangle of 1-4 module widths
+  - 'Dark theme keeps near-black bars on a #FAF8F1 tile with about 14.6-module quiet
+    zones on both sides, so the symbol stays scannable'
+  - Guard bars hang below the baseline into the digit band, with the digits printed
+    between them as per-value formatters of transparent bars
   - Parity caption explains how the first digit selects the left-half encoding
   weaknesses:
-  - 'SC-02 (dark): the bars are light ink #F0EFE8 on the #1A1A17 page with no light
-    tile, so a barcode reader cannot scan the dark render, against the Notes'' MUST
-    → near-black bars on a light tile that includes the quiet zones and digits. Likely
-    cause: BAR_COLOR flips with the theme and plot_background=PAGE_BG.'
-  - 'SC-02 (both): adjacent dark modules are drawn as separate one-module columns
-    with a hairline gap between them, so 2-, 3- and 4-module bars read as clusters
-    of thin bars → each run of dark modules one solid bar of 2-4 module widths. Likely
-    cause: StackedBar with one column per module and pygal''s bar spacing; a Histogram
-    with (height, start, end) per run draws one rectangle.'
-  - 'SC-02 (both): the guard tails extend only 0.9 of 6 units below the baseline and
-    stop above the digit row, so they do not reach down between the digit groups →
-    lengthen the guards and raise the digits into the space between them. Likely cause:
-    guard value -0.9 with the digits as x labels below range=(-1, 6).'
-  - 'Suggestion: hide the thin y-axis rule at the left edge of the plot area.'
+  - 'Suggestion: drop the unused INK_SOFT and ELEVATED_BG tokens.'
+  - 'Suggestion: the QUIET comment says the spec minimum is 9 modules on the right,
+    while the spec''s Notes say 7; align the comment.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title in dark ink at top; digit row '4 006381 333931' below the bars in large dark monospace; caption 'Left half parity LGLLGG (set by first digit 4) · right half R-code' at the bottom; a thin gray y-axis rule at the left edge. All readable.
-      Data: near-black bars drawn as one column per module, so adjacent dark modules show hairline gaps; start, center and end guards hang a short way below the baseline and stop above the digit row; wide blank page either side.
+      Background: warm off-white #FAF8F1 across page and plot area.
+      Chrome: title 'barcode-ean13 · python · pygal · anyplot.ai' in dark ink at top; digit row '4 006381 333931' in large dark monospace; caption 'Left half parity LGLLGG (set by first digit 4) · right half R-code' at the bottom. No axes, ticks or grid. All readable.
+      Data: 30 solid near-black bars (#1A1A17) of 1-4 module widths, sharp edges; start, center and end guards drop below the baseline into the digit band and reach past the digits; first digit '4' in the left quiet zone; wide blank quiet zones either side.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, no light tile.
-      Chrome: title, digits and caption in light ink, all readable; no dark-on-dark text; faint y-axis rule at the left.
-      Data: the same bar pattern in light ink #F0EFE8 on the dark page (light bars on dark, which a reader does not scan); same hairline gaps between adjacent modules; short guard tails.
+      Background: warm near-black #1A1A17 page with a #FAF8F1 light tile behind the symbol, quiet zones and digits.
+      Chrome: title and caption in light ink on the dark page, digits in dark ink on the tile; no dark-on-dark text.
+      Data: identical near-black bar pattern on the light tile as in the light render (bars do not flip, as the spec requires), quiet zones about 14.6 modules on each side inside the tile.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,35 +50,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, digit labels 84 and caption set explicitly; all text readable
-          in both themes
+        comment: Title 66, digits 84 monospace, caption 44 set explicitly; all text
+          readable in both themes (dark ink on the light tile, light caption/title
+          on the dark page)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: digits below the guard tails, first digit in the
-          left quiet zone, caption below'
+        comment: 'No collisions: first digit in the left quiet zone, digits sit between
+          the guard tails with clear gaps, caption below the tile'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars at full opacity, strongly visible against the page in both renders;
-          no legend needed
+        comment: Solid opaque near-black bars of 1-4 module widths, sharp edges, strongly
+          visible on the light ground in both renders; no legend needed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Monochrome ink on the page, maximum contrast, CVD-safe
+        comment: Monochrome near-black on off-white, maximum contrast, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Symbol fills most of the width with quiet zones; title, digits and
-          caption fit; nothing cut off
+        comment: Symbol fills most of the canvas width with about 14.6-module quiet
+          zones each side; title, digits and caption fit; nothing cut off; canvas
+          3200x1800
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,35 +93,38 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bars use the ink token (monochrome, no categorical series); backgrounds
-          #FAF8F1 / #1A1A17; chrome flips correctly'
+        comment: 'Bars use the ink color, monochrome (no categorical series); page
+          #FAF8F1 / #1A1A17 with a #FAF8F1 tile in dark as the spec asks; chrome flips
+          correctly'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: monospace typography and explicit sizes; nothing
-          beyond it'
+        comment: 'Monospace OCR-style digit row sized to dominate the human-readable
+          zone and a framed light tile in dark mode: deliberate typographic hierarchy
+          beyond the baseline (+1)'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Bare chrome the spec permits; a stray y-axis rule remains at the
-          left; nothing beyond the baseline
+        comment: 'Equal quiet zones on both sides of the tile and digits nested in
+          the band between bar bottoms and guard bottoms: clean alignment beyond the
+          baseline (+1)'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Parity caption ties the left-half pattern to the first digit, a reading
-          aid beyond the Notes (+1)
+        comment: Parity caption ties the left-half encoding to the first digit, a
+          reading aid beyond the Notes (+1)
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,31 +132,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct EAN-13 barcode drawn as one stacked column per module
+        comment: Correct EAN-13 linear barcode
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: 'Guards and digits present, first digit outside the left guard (C1,
-          C3). Missed: dark render draws light bars on the dark page with no light
-          tile (Notes, C5); adjacent dark modules render as separate 1-module columns
-          with hairline gaps, so 2-4-module bars are not solid (C2, C5); guard tails
-          stop above the digit row instead of reaching between the groups (C4)'
+        passed: true
+        comment: 'All Notes and C1-C5 met: start/center/end guards, quiet zones >=11
+          left and >=7 right, 1-4 module solid bars, digits below with the first outside
+          the left guard, guards reach down between the digit groups, dark bars on
+          a light tile in both themes'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every module at its position; digits centered under their 7-module
-          groups
+        comment: Every bar at its module position (30 bars measured at 24/48/73/97
+          px = 1/2/3/4 modules); digits centered under their 7-module groups
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'barcode-ean13 · python · pygal · anyplot.ai' correct; legend
-          N/A
+          N/A (single monochrome mark)
     data_quality:
       score: 15
       max: 15
@@ -176,15 +172,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 4006381333931, a real-format German (GS1 400) retail code; neutral
+        comment: 4006381333931, the spec's own German (GS1 400) example code; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: weighted sum of the first 12 digits = 89 → check digit
-          1 = 13th digit; parity LGLLGG for first digit 4; 95 modules + 2×9 quiet
-          modules'
+        comment: 'Checked: weighted sum of the first 12 digits = 89 -> check digit
+          1 = 13th digit; parity LGLLGG for first digit 4; 95 modules, 30 dark bars
+          measured in the render'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script; one short no_text formatter helper above its first
+          use and per-value lambdas passed to the API (not deducted)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,13 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, sys, pygal, Style all used
+        comment: os, re, sys, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Encoding tables and loops are proportionate; no fake UI
+        comment: Encoding tables, regex run detection and list comprehensions are
+          proportionate; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,39 +218,33 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with the pygal 3 API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: 'StackedBar with a signed second series for the guard tails and per-value
-          dict colors: workable pygal, but one column per module where pygal''s Histogram
-          would draw each run as one bar; default'
+        comment: pygal.Histogram with (height, start, end) per run draws each variable-width
+          bar as one rectangle; per-value dict colors and formatters (+1)
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Interactive HTML export is mandated; nothing distinctive beyond it
+        comment: Histogram's variable-width bars plus per-value formatter and print_values
+          to place the human-readable digits as chart values (+1)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
-  rendered_at: '2026-11-26T11:57:28Z'
-  last_kept:
-    pr: 24508
-    code: regression
-    note: '#24508 was kept because the review found it worse than the live version
-      here: Right quiet zone shrank from about 14 modules of blank page to about 5
-      modules to the canvas edge, below the Notes'' 7 (right of the end guard, light
-      render). Keep these as the live version has them.'
+  rendered_at: '2026-12-30T23:52:20Z'
 impl_tags:
   dependencies: []
   techniques:
-  - html-export
+  - annotations
   - layer-composition
+  - html-export
   patterns: []
   dataprep: []
   styling:
