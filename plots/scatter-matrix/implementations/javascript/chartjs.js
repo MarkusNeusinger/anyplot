@@ -31,7 +31,13 @@ const [DIAMETER, WEIGHT, SUGAR, FIRMNESS] = VARIABLES;
 // with the cube of the diameter, and within each farm firmness falls as the
 // sugar content rises.
 const rand = makeLcg(42);
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+// Redraw until the value falls inside its limits, so no point piles on a bound
+const drawIn = (draw, lo, hi) => {
+  let v;
+  do v = draw();
+  while (v < lo || v > hi);
+  return v;
+};
 const farmParams = [
   { name: "Hillside Farm", diameter: 67, sugar: 11.5, firmBase: 90 },
   { name: "Riverside Farm", diameter: 76, sugar: 13, firmBase: 86 },
@@ -39,14 +45,14 @@ const farmParams = [
 ];
 const data = farmParams.flatMap((p) =>
   Array.from({ length: 50 }, () => {
-    const diameter = clamp(randNormal(rand, p.diameter, 5), 60, 92);
-    const sugar = clamp(randNormal(rand, p.sugar, 1.1), 10, 16);
+    const diameter = drawIn(() => randNormal(rand, p.diameter, 5), 60, 92);
+    const sugar = drawIn(() => randNormal(rand, p.sugar, 1.1), 10, 16);
     return {
       [FARM]: p.name,
       [DIAMETER]: diameter,
-      [WEIGHT]: clamp(0.000395 * diameter ** 3 * (1 + randNormal(rand, 0, 0.04)), 80, 320),
+      [WEIGHT]: drawIn(() => 0.000395 * diameter ** 3 * (1 + randNormal(rand, 0, 0.04)), 80, 320),
       [SUGAR]: sugar,
-      [FIRMNESS]: clamp(p.firmBase - 5 * (sugar - 10) + randNormal(rand, 0, 2.5), 50, 92),
+      [FIRMNESS]: drawIn(() => p.firmBase - 5 * (sugar - 10) + randNormal(rand, 0, 2.5), 50, 92),
     };
   }),
 );
@@ -288,7 +294,7 @@ variables.forEach((rowVar, rowIdx) => {
       // The count axis is hidden; in the left column an empty dataset
       // carries the row variable's own scale so the row reads like its scatter cells.
       const scales = {
-        x: { ...xScale, stacked: true },
+        x: { ...xScale, stacked: true, offset: false, grid: { ...xScale.grid, offset: false } },
         y: {
           stacked: true,
           display: false,
