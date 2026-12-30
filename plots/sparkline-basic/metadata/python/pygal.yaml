@@ -2,43 +2,49 @@ library: pygal
 language: python
 specification_id: sparkline-basic
 created: '2025-12-23T20:45:18Z'
-updated: '2026-12-01T12:46:55Z'
+updated: '2026-12-30T22:41:41Z'
 generated_by: claude-sonnet
-workflow_run: 46648628216
+workflow_run: 52854108950
 issue: 1011
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Faithful minimalist sparkline: no axes, ticks, gridlines, frame or legend, exactly
     the chrome-free form the spec asks for'
-  - Straight segments join the values in sequence, so every vertex and the min/max
-    dots sit exactly at their data values
+  - Straight segments join the 30 values in sequence and the min/max dots sit exactly
+    on the line at 45 and 105
+  - The soft fill is its own stroke-free series, so the area ends cleanly at both
+    sides with no vertical edge strokes
   - 'Imprint palette and theme chrome correct in both renders: #009E73 line, #4467A3
     max dot, #AE3030 min dot, #FAF8F1 / #1A1A17 backgrounds'
-  - 'Idiomatic pygal: Style object, config-driven chrome suppression, and None-padded
-    overlay series with per-series add() overrides for single dots'
-  - Data in a tidy DataFrame with a column constant, converted with .tolist() as the
-    library prompt asks
+  - 'Idiomatic pygal: Style object, config-driven chrome suppression, None-padded
+    overlay series with per-series add() overrides, and an inline rule through the
+    css config'
+  - Native pygal tooltips on the extrema dots show 105 and 45 in readable text in
+    the HTML
   weaknesses:
   - 'Suggestion: the Notes allow the first and last points as dots, or the series
     name and last value beside the line; either would anchor the endpoints.'
+  - 'Suggestion: the hover value text (tooltip_font_size=20, value at 1.5em = 30 px)
+    is about half the 66 px title; a larger tooltip_font_size would match the title
+    as the change request describes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: only the title "sparkline-basic · python · pygal · anyplot.ai" in dark ink at the top center, fully readable; no axes, ticks, grid or legend by design.
-      Data: thin #009E73 polyline of straight segments across the full width in a ~5:1 band centered vertically, with a ~18% green fill below; a blue #4467A3 dot on the maximum (center) and a red #AE3030 dot on the minimum (left third), both sitting on the line. First series is #009E73.
+      Data: thin #009E73 polyline of straight segments across the full width in a ~4.5:1 band centered vertically, with a ~18% green fill below that ends cleanly at both sides with no vertical strokes; a blue #4467A3 dot on the maximum (center) and a red #AE3030 dot on the minimum (left third), both on the line. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title in light ink, fully readable; no dark-on-dark text.
-      Data: same green line, blue max dot and red min dot as the light render; the translucent fill reads as a dark green tint on the dark surface. Only chrome flipped.
+      Data: same green line, blue max dot and red min dot as the light render; the translucent fill reads as a dark green tint; no vertical edge strokes. Only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,7 +70,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 px line, 28 px extrema dots and a light fill are all clearly visible
+        comment: 8 px line, 28 px extrema dots and a light fill are clearly visible
           on both surfaces for 30 points
       - id: VQ-04
         name: Color Accessibility
@@ -78,7 +84,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Full-width ~5:1 band centered in the 16:9 canvas; the empty space
+        comment: Full-width ~4.5:1 band centered in the 16:9 canvas; the empty space
           above and below follows from the spec's wide, short aspect; nothing cut
           off
       - id: VQ-06
@@ -103,7 +109,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: Low-opacity fill (0.18) keeps the thin line dominant and gives the
           shape a quiet body; extrema dots sized to read without crowding the stroke
       - id: DE-02
@@ -111,8 +117,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Symmetric margins center the band with even side gutters; nothing
-          but line, fill and two dots on the page
+        comment: The fill is a separate stroke-free series, so the area ends cleanly
+          at both sides without vertical edges; symmetric gutters center the band
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,15 +141,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: No axes, labels or gridlines; wide short band; thin line; optional
-          min/max dots and fill drawn as the Notes allow
+        comment: No axes, labels or gridlines; wide short band; thin line joining
+          only the 30 values (C1); optional min/max dots and fill drawn as the Notes
+          allow
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Straight segments join the 30 values in order; extrema dots sit exactly
-          on the line at those values; no overshoot
+          on the line at 105 and 45; line uses the full band height from min to max;
+          no overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -200,8 +208,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; None-padded overlay series for single dots
-          is concise
+        comment: 'Appropriate complexity: a stroke-free fill series plus one inline
+          CSS rule is the short way to drop the area outline; None-padded overlay
+          series for single dots'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -210,32 +219,33 @@ review:
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current pygal
           API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: High-level pygal.Line with a Style object and config-driven chrome
-          suppression (show_x_labels, show_y_guides, show_legend=False)
+        passed: true
+        comment: High-level pygal.Line with a Style object, config-driven chrome suppression
+          (show_x_labels, show_y_guides, show_legend=False) and per-series add() overrides
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Per-series keyword overrides on add() (stroke=False, show_dots=True,
-          fill=False) turn None-padded series into single-point markers, a pygal-specific
-          idiom; native interactive HTML export
+        passed: true
+        comment: Per-series add() overrides turn None-padded series into single dots,
+          pygal's css config injects one inline rule to strip the fill outline, and
+          native tooltips show the extrema values readably in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-01T12:43:34Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-30T22:38:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
