@@ -1,7 +1,7 @@
 """ anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-04
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-30
 """
 
 import os
@@ -32,6 +32,8 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Precipitation → blue (Imprint slot 3, semantic: water/sky)
 TEMP_COLOR = "#AE3030"
 PRECIP_COLOR = "#4467A3"
+# Frost months: Imprint cyan (slot 6), clearly apart from the humid blue
+FROST_COLOR = "#2ABCCD"
 
 sns.set_theme(
     style="ticks",
@@ -90,6 +92,8 @@ def to_scale(mm):
 precip_t = to_scale(precip)
 tick_pos = to_scale(MM_TICKS)
 x = np.arange(len(df))
+df["Month position"] = x
+df["Precipitation, temperature scale"] = precip_t
 
 Y_MIN = min(np.nanmin(temp), 0) - 6
 Y_MAX = max(np.nanmax(temp), np.nanmax(precip_t), tick_pos.max()) + 3  # shared by both axes
@@ -101,6 +105,7 @@ ax.set_facecolor(PAGE_BG)
 # Theme-adaptive fill alphas: arid fill is nearly invisible on dark near-black surface
 ARID_ALPHA = 0.45 if THEME == "dark" else 0.22
 HUMID_ALPHA = 0.40 if THEME == "dark" else 0.26
+FROST_ALPHA = 0.55
 
 # Humid fill (blue): where precip_t >= temperature, capped at perhumid threshold
 ax.fill_between(
@@ -126,13 +131,20 @@ ax.fill_between(
 )
 
 # Frost month indicators: solid blue bar from Y_MIN to 0 for months with mean T < 0°C
-for i, t in enumerate(temp):
-    if t < 0:
-        ax.fill_between([i - 0.45, i + 0.45], [Y_MIN, Y_MIN], [0, 0], color=PRECIP_COLOR, alpha=0.50, zorder=2)
+frost = temp < 0
+ax.bar(x[frost], 0 - Y_MIN, bottom=Y_MIN, width=0.9, color=FROST_COLOR, alpha=FROST_ALPHA, edgecolor="none", zorder=2)
 
 # Temperature and precipitation lines via seaborn
-sns.lineplot(x=x, y=temp, ax=ax, color=TEMP_COLOR, linewidth=2.5, zorder=3)
-sns.lineplot(x=x, y=precip_t, ax=ax, color=PRECIP_COLOR, linewidth=2.5, zorder=3)
+sns.lineplot(data=df, x="Month position", y=TEMPERATURE, ax=ax, color=TEMP_COLOR, linewidth=2.5, zorder=3)
+sns.lineplot(
+    data=df,
+    x="Month position",
+    y="Precipitation, temperature scale",
+    ax=ax,
+    color=PRECIP_COLOR,
+    linewidth=2.5,
+    zorder=3,
+)
 
 # Perhumid threshold line — marks scale change at 100 mm
 ax.axhline(PERHUMID_Y, color=PRECIP_COLOR, linewidth=0.9, linestyle="--", alpha=0.55, zorder=2)
@@ -143,6 +155,7 @@ ax.axhline(0, color=INK_SOFT, linewidth=0.8, linestyle="--", alpha=0.5, zorder=1
 # Left (temperature) axis styling
 ax.set_ylim(Y_MIN, Y_MAX)
 ax.set_xlim(-0.5, len(df) - 0.5)
+ax.set_xlabel("")
 ax.set_xticks(x)
 ax.set_xticklabels(df[MONTH], fontsize=8)
 ax.set_yticks(np.arange(0, np.ceil(np.nanmax(temp) / 10) * 10 + 1, 10))
@@ -157,8 +170,6 @@ sns.despine(ax=ax, right=True, top=True)
 
 # Right precipitation axis with dual-scale tick labels (0, 20, 40, 60, 100, 200 mm)
 ax2 = ax.twinx()
-ax2.set_ylim(Y_MIN, Y_MAX)
-
 ax2.set_yticks(tick_pos)
 ax2.set_yticklabels([str(int(p)) for p in MM_TICKS])
 ax2.set_ylim(Y_MIN, Y_MAX)
@@ -177,7 +188,7 @@ leg = ax.legend(
         mpatches.Patch(facecolor=PRECIP_COLOR, alpha=HUMID_ALPHA, label="Humid period"),
         mpatches.Patch(facecolor=PRECIP_COLOR, alpha=0.90, label="Perhumid >100 mm"),
         mpatches.Patch(facecolor=TEMP_COLOR, alpha=ARID_ALPHA, label="Arid period"),
-        mpatches.Patch(facecolor=PRECIP_COLOR, alpha=0.50, label="Frost month (mean T < 0 °C)"),
+        mpatches.Patch(facecolor=FROST_COLOR, alpha=FROST_ALPHA, label="Frost month (mean T < 0 °C)"),
     ],
     fontsize=8,
     ncol=2,
@@ -206,10 +217,7 @@ ax.text(
 
 # Title
 title = "climograph-walter-lieth · python · seaborn · anyplot.ai"
-n = len(title)
-ratio = 67 / n if n > 67 else 1.0
-title_fontsize = max(8, round(12 * ratio))
-ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad=10)
+ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=10)
 
 # Layout and save
 fig.subplots_adjust(left=0.09, right=0.88, bottom=0.09, top=0.84)
