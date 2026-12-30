@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-matrix: Scatter Plot Matrix
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-30
 """
 
 import os
@@ -46,27 +46,30 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 DENSITY_SHARE = 0.85  # share of a diagonal cell's variable range that the tallest density curve fills
 
 # Columns: set these to your table's column names
-VARIABLES = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]  # role: variable_
-SPECIES = "Species"  # role: group
+VARIABLES = ["Length (mm)", "Width (mm)", "Area (cm²)", "Dry Mass (mg)"]  # role: variable_
+LENGTH, WIDTH, AREA, MASS = VARIABLES
+STAND = "Tree Stand"  # role: group
 
-# Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("leaves.csv")
 rng = np.random.default_rng(42)
-means = {"setosa": [5.0, 3.4, 1.5, 0.25], "versicolor": [5.9, 2.8, 4.3, 1.3], "virginica": [6.6, 3.0, 5.5, 2.0]}
-spreads = {"setosa": [0.35, 0.4, 0.2, 0.1], "versicolor": [0.5, 0.3, 0.5, 0.2], "virginica": [0.6, 0.3, 0.5, 0.3]}
+# per stand: length range (mm), dry mass at the smallest leaf (mg), mass gained per cm² of area
+stands = {"South Slope": (50, 80, 105, 9.5), "North Slope": (65, 95, 155, 4.6), "Valley Floor": (75, 105, 185, 3.8)}
 blocks = []
-for name in means:
-    block = pd.DataFrame(rng.normal(means[name], spreads[name], size=(50, len(VARIABLES))), columns=VARIABLES)
-    block[SPECIES] = name
-    blocks.append(block)
+for name, (len_low, len_high, mass_base, slope) in stands.items():
+    length = rng.uniform(len_low, len_high, 50)
+    width = 0.6 * length * rng.normal(1, 0.05, 50)
+    area = 0.7 * length * width / 100
+    mass = mass_base + slope * (area - area.min()) + rng.normal(0, 7, 50)
+    blocks.append(pd.DataFrame({LENGTH: length, WIDTH: width, AREA: area, MASS: mass, STAND: name}))
 df = pd.concat(blocks, ignore_index=True)
 
 # Plot: reads only df and the constants above
-groups = df[SPECIES].unique().tolist()
+groups = df[STAND].unique().tolist()
 
 # Scatter layer: one block per (row variable, column variable) pair, off-diagonal only
 scatter_df = pd.concat(
     [
-        pd.DataFrame({"x": df[vx], "y": df[vy], "var_x": vx, "var_y": vy, SPECIES: df[SPECIES]})
+        pd.DataFrame({"x": df[vx], "y": df[vy], "var_x": vx, "var_y": vy, STAND: df[STAND]})
         for vy in VARIABLES
         for vx in VARIABLES
         if vx != vy
@@ -80,10 +83,10 @@ diag_blocks = []
 for var in VARIABLES:
     low, high = df[var].min(), df[var].max()
     grid = np.linspace(low - 0.1 * (high - low), high + 0.1 * (high - low), 200)
-    curves = {g: gaussian_kde(df.loc[df[SPECIES] == g, var].dropna().to_numpy())(grid) for g in groups}
+    curves = {g: gaussian_kde(df.loc[df[STAND] == g, var].dropna().to_numpy())(grid) for g in groups}
     scale = DENSITY_SHARE * (high - low) / max(c.max() for c in curves.values())
     diag_blocks.extend(
-        pd.DataFrame({"x": grid, "base": low, "top": low + curves[g] * scale, "var_x": var, "var_y": var, SPECIES: g})
+        pd.DataFrame({"x": grid, "base": low, "top": low + curves[g] * scale, "var_x": var, "var_y": var, STAND: g})
         for g in groups
     )
 diag_df = pd.concat(diag_blocks, ignore_index=True)
@@ -105,7 +108,7 @@ anyplot_theme = theme(
     plot_margin_bottom=0.05,
     axis_text=element_text(size=8, color=INK_SOFT),
     axis_ticks=element_line(color=INK_SOFT, size=0.3),
-    plot_title=element_text(size=12, face="bold", ha="center", color=INK),
+    plot_title=element_text(size=9.6, face="bold", ha="center", color=INK),
     strip_background=element_blank(),
     strip_text=element_blank(),
     legend_position="top",
@@ -117,19 +120,19 @@ anyplot_theme = theme(
 )
 
 plot = (
-    ggplot(scatter_df, aes(x="x", y="y", color=SPECIES, fill=SPECIES))
+    ggplot(scatter_df, aes(x="x", y="y", color=STAND, fill=STAND))
     + geom_point(size=0.9, alpha=0.65, stroke=0)
     + geom_ribbon(
-        aes(x="x", ymin="base", ymax="top", fill=SPECIES), data=diag_df, color="none", alpha=0.35, inherit_aes=False
+        aes(x="x", ymin="base", ymax="top", fill=STAND), data=diag_df, color="none", alpha=0.35, inherit_aes=False
     )
-    + geom_line(aes(x="x", y="top", color=SPECIES), data=diag_df, size=0.5, inherit_aes=False)
+    + geom_line(aes(x="x", y="top", color=STAND), data=diag_df, size=0.5, inherit_aes=False)
     + facet_grid("var_y ~ var_x", scales="free")
     + scale_x_continuous(breaks=breaks_extended(n=4))
     + scale_y_continuous(breaks=breaks_extended(n=4))
     + scale_color_manual(values=IMPRINT_PALETTE, limits=groups)
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=groups)
     + guides(color="legend", fill="none")
-    + labs(title="scatter-matrix · python · plotnine · anyplot.ai", x="", y="", color=SPECIES)
+    + labs(title="Tree Leaves · scatter-matrix · python · plotnine · anyplot.ai", x="", y="", color=STAND)
     + theme_minimal()
     + anyplot_theme
 )
