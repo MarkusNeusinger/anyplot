@@ -1,7 +1,7 @@
 // anyplot.ai
 // climograph-walter-lieth: Walter-Lieth Climate Diagram
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-30
 
 const t = window.ANYPLOT_TOKENS;
 const isDark = window.ANYPLOT_THEME === 'dark';
@@ -18,16 +18,16 @@ const PRECIPITATION = 'Precipitation (mm)';  // role: precipitation
 const STATION = 'Station';  // role: station_name
 const ELEVATION = 'Elevation (m)';  // role: elevation
 
-// Data: Barcelona, Spain — Mediterranean climate normal 1991–2020, one row per month
+// Data: WMO climatological normals 1991-2020, Barcelona (Airport), Spain — one row per month
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const TEMPS  = [9.3, 10.2, 12.2, 14.4, 17.7, 21.4, 24.3, 24.5, 21.5, 17.3, 12.8, 9.7];
-const PRECIPS = [46, 41, 47, 48, 52, 32, 20, 60, 79, 91, 62, 47];
+const TEMPS  = [10.2, 10.7, 12.8, 15.0, 18.4, 22.5, 25.4, 25.9, 22.7, 18.9, 13.9, 10.8];
+const PRECIPS = [42.6, 32.8, 41.7, 47.3, 41.9, 27.0, 27.2, 51.2, 86.1, 83.5, 47.5, 37.7];
 const data = MONTHS.map((m, i) => ({
   [MONTH]: m,
   [TEMPERATURE]: TEMPS[i],
   [PRECIPITATION]: PRECIPS[i],
-  [STATION]: 'Barcelona',
-  [ELEVATION]: 5
+  [STATION]: 'Barcelona (Airport)',
+  [ELEVATION]: 4
 }));
 
 // Plot: reads only data and the constants above
@@ -41,7 +41,7 @@ const precipNorm = precip.map(p =>
 );
 
 const annualTemp   = (temp.reduce((a, b) => a + b, 0) / temp.length).toFixed(1);
-const annualPrecip = precip.reduce((a, b) => a + b, 0);
+const annualPrecip = precip.reduce((a, b) => a + b, 0).toFixed(1);
 
 // Dynamic y-axis range: at least 50 on top (extended for perhumid months), frost zone below 0
 const yMax = Math.max(50, ...precipNorm.map(p => Math.ceil(p / 10) * 10));
@@ -80,7 +80,7 @@ const TEMP_COLOR   = '#AE3030'; // Imprint palette[4] matte-red — thermal/heat
 const PRECIP_COLOR = '#4467A3'; // Imprint palette[2] blue — water/precipitation convention
 
 // Frost indicator: months where mean temp < 0°C get a blue band in the -10 to 0 zone
-// Barcelona has no frost months (min 9.3°C) — the mechanism is required by the spec
+// Barcelona has no frost months (min 10.2°C) — the mechanism is required by the spec
 const frostAreas = months.reduce((acc, m, i) => {
   if (temp[i] < 0) {
     acc.push([
@@ -184,7 +184,9 @@ chart.setOption({
   legend: {
     data: [
       { name: 'Temperature', icon: 'roundRect', itemStyle: { color: TEMP_COLOR } },
-      { name: 'Precipitation', icon: 'roundRect', itemStyle: { color: PRECIP_COLOR } }
+      { name: 'Precipitation', icon: 'roundRect', itemStyle: { color: PRECIP_COLOR } },
+      { name: 'Humid period', icon: 'roundRect', itemStyle: { color: `rgba(68,103,163,${isDark ? 0.7 : 0.5})` } },
+      { name: 'Arid period', icon: 'roundRect', itemStyle: { color: `rgba(174,48,48,${isDark ? 0.75 : 0.5})` } }
     ],
     top: 70,
     right: '8%',
@@ -196,20 +198,12 @@ chart.setOption({
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     textStyle: { color: t.ink, fontSize: 13 },
+    axisPointer: { type: 'line', snap: false },
     formatter: params => {
-      const month  = params[0] ? months[Math.round(params[0].value[0])] : '';
-      const tParam = params.find(p => p.seriesName === 'Temperature');
-      const pParam = params.find(p => p.seriesName === 'Precipitation');
-      let html = `<b>${month}</b><br/>`;
-      if (tParam) html += `${tParam.marker} Temp: ${tParam.value[1]} °C<br/>`;
-      if (pParam) {
-        const pv = pParam.value[1];
-        const mmVal = pv <= PERHUMID_Y
-          ? (pv * 2).toFixed(0)
-          : (PERHUMID_MM + (pv - PERHUMID_Y) * 10).toFixed(0);
-        html += `${pParam.marker} Precip: ${mmVal} mm`;
-      }
-      return html;
+      if (!params.length) return '';
+      // nearest month to the pointer, wherever it hovers (also where the curves cross)
+      const i = Math.min(months.length - 1, Math.max(0, Math.round(params[0].axisValue)));
+      return `<b>${months[i]}</b><br/>Temp: ${temp[i].toFixed(1)} °C<br/>Precip: ${precip[i].toFixed(1)} mm`;
     }
   },
 
@@ -229,7 +223,7 @@ chart.setOption({
     },
     // Humid fill — blue where precipitation exceeds temperature curve (humid period)
     {
-      name: '_humid_fill',
+      name: 'Humid period',
       type: 'line',
       data: humidFill,
       yAxisIndex: 0,
@@ -255,7 +249,7 @@ chart.setOption({
     },
     // Arid fill — red where temperature curve exceeds precipitation (arid/drought period)
     {
-      name: '_arid_fill',
+      name: 'Arid period',
       type: 'line',
       data: aridFill,
       yAxisIndex: 0,
