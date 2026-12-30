@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: scatter-matrix
 created: '2026-09-09T06:44:03Z'
-updated: '2026-12-30T23:36:47Z'
+updated: '2026-12-30T23:45:18Z'
 generated_by: claude-sonnet
-workflow_run: 52861811571
+workflow_run: 52863537351
 issue: 2035
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,48 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'Imprint palette in canonical order (Hillside Farm #009E73, Riverside Farm lavender,
     Old Mill Farm blue), identical in both themes, with theme tokens threaded through
     all 16 charts'
-  - Per-variable shared domains with round ticks set through afterBuildTicks, and
-    fixed axis sizes through afterFit, so plot frames line up down columns and along
-    rows and the upper triangle mirrors the lower
-  - The top-left diagonal cell carries the Diameter scale (60-90) on its left edge
-    instead of histogram counts
-  - Stacked-by-farm histograms on the diagonal sharing one set of bin edges, and one
-    DOM legend for the whole grid
-  - A registered Chart.js plugin (beforeDraw hook, configured per chart in the plugins
-    namespace) frames the weight/diameter pair, named in the legend row
-  - Tooltip callbacks name both variables and the farm in the HTML output
+  - Per-variable shared domains with round ticks set through afterBuildTicks and fixed
+    axis sizes through afterFit, so plot frames line up down columns and along rows
+    and the upper triangle mirrors the lower
+  - Diagonal stacked-by-farm histograms share one set of bin edges and sit on exactly
+    their column's x scale; the top-left cell carries the Diameter scale instead of
+    counts
+  - One DOM legend for the whole grid and tooltip callbacks that name the farm and
+    both variables in the HTML output
   weaknesses:
-  - 'SC-03 (both): the diagonal histograms sit on an offset x scale that does not
-    match their column: in the bottom-right cell the tick 50 is about 30 px (display)
-    right of the 50 in the Firmness scatter above it, the bars are compressed by roughly
-    a bar width, and grid lines fall between the round tick values → the diagonal
-    x scale identical to the column''s scatter x scale, grid lines on the ticks. Likely
-    cause: the bar controller''s default offset: true and grid.offset: true on the
-    diagonal''s linear x scale; set offset: false and grid: { offset: false }.'
-  - 'DQ-03 (both): clamping piles points on the exact range limits (a row of points
-    at Sugar 16 and 10 °Bx, Diameter 60 and 92 mm, Firmness 50 N), which reads as
-    a measurement ceiling → distributions that fall inside 60-92 / 10-16 / 50-92 without
-    a pile on the bounds. Likely cause: clamp() applied to normal draws whose tails
-    cross the limits; narrow the spread or redraw values outside the range.'
-  - 'Suggestion: the empty line dataset that only carries the yVar scale could go
-    if the axis renders from its options alone.'
+  - 'Suggestion: the empty line dataset that only carries the yVar scale on the top-left
+    diagonal could go if the axis renders from its options alone.'
+  - 'Suggestion: the focal frame shares #009E73 with Hillside Farm; a neutral ink
+    stroke would keep it from reading as a farm color.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page with slightly lighter elevated rounded tiles per cell; not pure white.
-      Chrome: title "Apple Harvest · scatter-matrix · javascript · chartjs · anyplot.ai" in dark bold ink, centered; legend row Hillside Farm / Riverside Farm / Old Mill Farm plus a soft-gray note "Green frame: Weight (g) against Diameter (mm)"; rotated bold row names on tab backgrounds at the left, bold column names along the bottom; round tick labels (60-90, 100-300, 10-16, 50-90) in soft gray only on the left column and bottom row; subtle gray grid. All readable.
-      Data: 4x4 grid; diagonal cells are stacked histograms by farm, off-diagonal cells translucent scatter points; Hillside Farm is #009E73, Riverside lavender #C475FD, Old Mill blue #4467A3; the weight/diameter cells carry a green frame and slightly larger points. Diagonal histogram grid lines fall between the round tick values (offset scale); rows of points pile up on the exact range limits (Sugar 16, Diameter 60).
+      Background: warm off-white #FAF8F1 page with slightly lighter rounded elevated tiles per cell; not pure white.
+      Chrome: title "Apple Harvest · scatter-matrix · javascript · chartjs · anyplot.ai" in dark bold ink, centered; legend row Hillside Farm / Riverside Farm / Old Mill Farm plus a soft-gray note "Green frame: Weight (g) against Diameter (mm)"; rotated bold row names on tab backgrounds at the left, bold column names along the bottom; round tick labels (60-90, 100-300, 10-16, 50-90) in soft gray only on the left column and bottom row; subtle grid. All readable.
+      Data: 4x4 grid; diagonal cells are stacked histograms by farm whose grid lines and bars line up with the column's scatter cells; off-diagonal cells show translucent 3 px points; Hillside Farm #009E73, Riverside lavender, Old Mill blue; the weight/diameter cells carry a green frame and slightly larger points. No rows of points pile on the range limits.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page with slightly lighter tiles; not pure black.
-      Chrome: title, legend, frame note, row/column names in light ink, tick labels in light soft gray, grid subtly visible; no dark-on-dark text anywhere.
-      Data: categorical colors identical to the light render (green, lavender, blue); bar separators switch to the page color; the green focal frame and brand green read clearly.
+      Chrome: title, legend, frame note, row/column names in light ink, tick labels in light soft gray, grid subtly visible; no dark-on-dark text.
+      Data: categorical colors identical to the light render; bar separators switch to the page color; the green frame and brand green read clearly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,34 +54,36 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 22, legend 15, row/column names 14 bold, ticks
-          14 CSS px at 2x); all text readable in both themes
+          14 CSS px at dpr 2); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; tick labels only on the left column and bottom
-          row
+          row, sparse round values
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px translucent points for 150 points per cell, 4 px in the framed
-          pair; stacked bars and legend swatches visible in both themes
+        comment: 3 px translucent points for 150 points per cell (4 px in the framed
+          pair); stacked bars with page-colored separators and legend swatches visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue, no red-green reliance, good contrast on both
-          surfaces
+        comment: Green / lavender / blue, no red-green reliance, good contrast on
+          both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400, the grid fills the canvas, nothing cut off
+        comment: Square 2400x2400; the 4x4 grid fills the canvas with title, legend
+          and edge labels; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,7 +97,7 @@ review:
         max: 2
         passed: true
         comment: 'Hillside Farm #009E73 first, Imprint canonical order, identical
-          in both themes; #FAF8F1 / #1A1A17 pages'
+          in both themes; #FAF8F1 / #1A1A17 pages, theme tokens throughout'
     design_excellence:
       score: 11
       max: 20
@@ -117,24 +107,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Rounded elevated tiles and rotated bold row-name tabs give a designed
-          panel look beyond the baseline
+        comment: Rounded elevated tiles and rotated bold row-name tabs on elevated
+          backgrounds give a designed panel look beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Interior scatter cells borderless while edge and diagonal cells keep
-          a faint border; fixed axis sizes align the plot frames
+          a faint border; fixed axis sizes align every plot frame
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Framed weight/diameter pair with heavier markers and a legend note;
-          the frame follows the change request, so it raises DE-03 only by one
+        comment: 'Self-chosen focal point: the weight/diameter pair framed in green
+          with slightly heavier markers and named in the legend row'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -148,26 +138,26 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Stacked histograms on the diagonal, scatter off-diagonal, names on
-          left/bottom edges, farm colors in every cell with one legend, symmetric
-          matrix (C1-C4)
+        comment: Stacked histograms sharing bin edges on the diagonal, scatter off-diagonal,
+          names on left/bottom edges, the row's own scale on the top-left cell, farm
+          colors in every cell with one legend, symmetric matrix (C1-C4)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Shared per-variable ranges, round ticks and the row's own scale on
-          the top-left cell hold, but the diagonal histograms sit on an offset x scale
-          that does not match their columns (defect line)
+        passed: true
+        comment: 'Shared per-variable ranges with round ticks; the diagonal histograms
+          now sit on the same x scale as their column (offset: false), grid lines
+          on the ticks; all data inside the axes'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with descriptive prefix; one farm legend for the whole
-          grid
+        comment: Mandated title with descriptive prefix 'Apple Harvest'; one farm
+          legend for the whole grid, the frame explained in the legend row
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -175,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong nonlinear, moderate, negative and grouped relationships plus
-          differing diagonal shapes
+        comment: Strong nonlinear (cube), moderate positive, negative and grouped
+          relationships plus differing diagonal shapes
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,12 +176,12 @@ review:
           neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: Weight 80-320 g grows with the cube of Diameter 60-92 mm
-          (0.000395*d^3), Firmness 50-92 N falls with Sugar 10-16 °Bx within farms;
-          but clamping piles points on the exact range limits (defect line)'
+        passed: true
+        comment: 'Checked: Weight follows 0.000395*d^3 (d=70 mm -> ~135 g, read at
+          about 135 in the Weight/Diameter cell); Firmness falls about 5 N per °Bx
+          within each farm; values redrawn inside their limits, no pile on the bounds'
     code_quality:
       score: 10
       max: 10
@@ -220,13 +210,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Written-out binning is allowed: Chart.js has no statistics helpers'
+        comment: Written-out binning is allowed (Chart.js has no statistics helpers);
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation off, current Chart.js 4 API
+        comment: 'Mount-node contract, animation: false, current Chart.js 4 API'
     library_mastery:
       score: 6
       max: 10
@@ -236,28 +227,27 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Native scatter and stacked bar datasets on linear scales, afterBuildTicks/afterFit
-          scale hooks for round ticks and aligned frames, tooltip filter/callbacks
+        comment: Native scatter and stacked bar datasets on linear scales; afterBuildTicks/afterFit
+          scale hooks for round shared ticks and aligned frames; tooltip filter/callbacks
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: A registered plugin with a beforeDraw hook configured per chart through
-          the plugins namespace, plus scale lifecycle hooks
+        comment: Scale lifecycle hooks (afterBuildTicks, afterFit) and a mixed bar+line
+          chart carrying a second y scale; the plugin-drawn frame is a small file-drawn
+          extra and earns nothing
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
-  rendered_at: '2026-12-30T23:32:02Z'
+  rendered_at: '2026-12-30T23:41:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - custom-legend
-  - hover-tooltips
-  - html-export
   - manual-ticks
-  - layer-composition
+  - custom-legend
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -265,4 +255,4 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
