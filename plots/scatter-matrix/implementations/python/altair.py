@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-matrix: Scatter Plot Matrix
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-05
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-30
 """
 
 import os
@@ -28,30 +28,34 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-VARIABLES = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]  # role: variable_
-SPECIES = "Species"  # role: group
+VARIABLES = ["Width (m)", "Depth (m)", "Flow Speed (m/s)", "Discharge (m³/s)"]  # role: variable_
+GROUP = "Catchment"  # role: group
 
-# Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
-np.random.seed(42)
-n_per_species = 50
-species_params = {
-    "Setosa": [(5.0, 0.35), (3.4, 0.38), (1.5, 0.17), (0.25, 0.1)],
-    "Versicolor": [(5.9, 0.52), (2.8, 0.31), (4.3, 0.47), (1.3, 0.2)],
-    "Virginica": [(6.6, 0.64), (3.0, 0.32), (5.5, 0.55), (2.0, 0.27)],
+# Data: replace this block with your own table, for example df = pd.read_csv("river_sections.csv")
+rng = np.random.default_rng(42)
+n_per_group = 50
+# width range (m), depth gain per metre of width, mean and spread of flow speed (m/s)
+group_params = {
+    "Fern Beck": ((4, 10), 0.075, (1.15, 0.14)),
+    "Gravel Run": ((8, 15), 0.055, (0.8, 0.1)),
+    "Reed River": ((14, 22), 0.092, (0.5, 0.09)),
 }
 rows = []
-for species, params in species_params.items():
-    for _ in range(n_per_species):
-        row = {name: np.random.normal(mu, sd) for name, (mu, sd) in zip(VARIABLES, params, strict=True)}
-        row[SPECIES] = species
-        rows.append(row)
+for group, ((w_lo, w_hi), depth_gain, (speed_mu, speed_sd)) in group_params.items():
+    width = np.sort(rng.uniform(w_lo, w_hi, n_per_group))
+    width[[0, -1]] = w_lo, w_hi
+    depth = np.clip(0.3 + depth_gain * (width - 4) + rng.normal(0, 0.1, n_per_group), 0.3, 1.9)
+    speed = np.clip(rng.normal(speed_mu, speed_sd, n_per_group), 0.3, 1.5)
+    discharge = width * depth * speed * rng.normal(1, 0.05, n_per_group)
+    for values in zip(width, depth, speed, discharge, strict=True):
+        rows.append({**dict(zip(VARIABLES, values, strict=True)), GROUP: group})
 df = pd.DataFrame(rows)
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-groups = list(dict.fromkeys(df[SPECIES]))
+groups = list(dict.fromkeys(df[GROUP]))
 color_scale = alt.Scale(domain=groups, range=IMPRINT_PALETTE)
-color = alt.Color(SPECIES.translate(ESCAPE), type="nominal", title=SPECIES, scale=color_scale, sort=None)
+color = alt.Color(GROUP.translate(ESCAPE), type="nominal", title=GROUP, scale=color_scale, sort=None)
 
 # One shared domain per variable so cells in a column (and a row) line up
 domains = {}
@@ -59,7 +63,24 @@ for var in VARIABLES:
     lo, hi = df[var].min(), df[var].max()
     pad = (hi - lo) * 0.05
     domains[var] = [float(lo - pad), float(hi + pad)]
-ticks = {var: [round(float(d[0] + f * (d[1] - d[0])), 1) for f in (0.12, 0.5, 0.88)] for var, d in domains.items()}
+
+# Round tick values: the smallest 1, 2 or 5 times a power of ten that leaves about four ticks per domain
+ticks, formats = {}, {}
+for var, (lo, hi) in domains.items():
+    raw = (hi - lo) / 4.5
+    magnitude = 10 ** np.floor(np.log10(raw))
+    step = min(m * magnitude for m in (1, 2, 5, 10) if m * magnitude >= raw)
+    ticks[var] = [round(float(v), 6) for v in np.arange(np.ceil(lo / step) * step, hi, step)]
+    formats[var] = ".0f" if step >= 1 else ".1f"
+
+# The diagonal counts values on a fixed range; the first row relabels that axis with its variable's own scale
+BINS = 14
+COUNT_MAX = float(
+    np.ceil(1.3 * max(np.histogram(df[v], bins=BINS, range=tuple(domains[v]))[0].max() for v in VARIABLES))
+)
+first_lo, first_hi = domains[VARIABLES[0]]
+first_ticks_as_counts = [(v - first_lo) / (first_hi - first_lo) * COUNT_MAX for v in ticks[VARIABLES[0]]]
+first_label = f"format({first_lo} + datum.value / {COUNT_MAX} * {first_hi - first_lo}, '{formats[VARIABLES[0]]}')"
 
 TICKS = 14  # tick label size, in chart units (saved at 2x)
 TITLES = 18  # axis title size
@@ -75,7 +96,7 @@ for i, row_var in enumerate(VARIABLES):
             labels=i == last,
             ticks=i == last,
             values=ticks[col_var],
-            format=".1f",
+            format=formats[col_var],
             labelFontSize=TICKS,
             titleFontSize=TITLES,
             titlePadding=8,
@@ -83,7 +104,7 @@ for i, row_var in enumerate(VARIABLES):
         )
         x_scale = alt.Scale(domain=domains[col_var], nice=False, zero=False)
         if i == j:
-            # Diagonal: stacked per-species histogram; the y axis is a count, so only its title (the variable) shows
+            # Diagonal: stacked per-group histogram; the y axis is a count, so it shows only the variable title and, in the first row, the variable's own scale
             cell = (
                 alt.Chart(df)
                 .mark_bar(opacity=0.8, clip=True)
@@ -91,17 +112,21 @@ for i, row_var in enumerate(VARIABLES):
                     alt.X(
                         col_var.translate(ESCAPE),
                         type="quantitative",
-                        bin=alt.Bin(maxbins=14, extent=domains[col_var]),
+                        bin=alt.Bin(step=(domains[col_var][1] - domains[col_var][0]) / BINS, extent=domains[col_var]),
                         scale=x_scale,
                         axis=x_axis,
                     ),
                     alt.Y(
                         "count()",
                         type="quantitative",
+                        scale=alt.Scale(domain=[0, COUNT_MAX], nice=False),
                         axis=alt.Axis(
                             title=row_var if j == 0 else None,
-                            labels=False,
-                            ticks=False,
+                            labels=i == 0,
+                            ticks=i == 0,
+                            values=first_ticks_as_counts if i == 0 else alt.Undefined,
+                            labelExpr=first_label if i == 0 else alt.Undefined,
+                            labelFontSize=TICKS,
                             grid=False,
                             titleFontSize=TITLES,
                             titlePadding=8,
@@ -125,7 +150,7 @@ for i, row_var in enumerate(VARIABLES):
                             labels=j == 0,
                             ticks=j == 0,
                             values=ticks[row_var],
-                            format=".1f",
+                            format=formats[row_var],
                             labelFontSize=TICKS,
                             titleFontSize=TITLES,
                             titlePadding=8,
@@ -134,7 +159,7 @@ for i, row_var in enumerate(VARIABLES):
                     ),
                     color,
                     tooltip=[
-                        alt.Tooltip(SPECIES.translate(ESCAPE), type="nominal", title=SPECIES),
+                        alt.Tooltip(GROUP.translate(ESCAPE), type="nominal", title=GROUP),
                         alt.Tooltip(col_var.translate(ESCAPE), type="quantitative", title=col_var, format=".2f"),
                         alt.Tooltip(row_var.translate(ESCAPE), type="quantitative", title=row_var, format=".2f"),
                     ],
@@ -148,7 +173,12 @@ chart = (
     .properties(
         background=PAGE_BG,
         padding=10,
-        title=alt.Title(text="scatter-matrix · python · altair · anyplot.ai", fontSize=26, anchor="middle", offset=12),
+        title=alt.Title(
+            text="River Sections · scatter-matrix · python · altair · anyplot.ai",
+            fontSize=26,
+            anchor="middle",
+            offset=12,
+        ),
     )
     .configure_axis(
         domainColor=INK_SOFT, tickColor=INK_SOFT, gridColor=INK, gridOpacity=0.10, labelColor=INK_SOFT, titleColor=INK

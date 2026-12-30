@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-matrix: Scatter Plot Matrix
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-04
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-30
 """
 
 import os
@@ -83,6 +83,23 @@ for var in variables:
     pad = (hi - lo) * 0.06
     ranges[var] = [lo - pad, hi + pad]
 
+# Shared round bin edges per variable: Freedman-Diaconis width per region, median over regions,
+# snapped to the nearest 1-2-5 step, so every region's bars compare in height
+bins = {}
+for var in variables:
+    widths = []
+    for _, rows in df.groupby(REGION, sort=False):
+        values = rows[var].dropna()
+        if len(values) > 1:
+            q1, q3 = np.percentile(values, [25, 75])
+            widths.append(2 * (q3 - q1) * len(values) ** (-1 / 3))
+    raw = float(np.median(widths)) if widths else 0.0
+    if not raw > 0:  # constant column or no spread: fall back to a tenth of the range
+        raw = (df[var].max() - df[var].min()) / 10 or 1.0
+    steps = np.array([m * 10.0**k for k in range(-6, 7) for m in (1, 2, 5)])
+    size = float(steps[np.argmin(np.abs(np.log(steps / raw)))])
+    bins[var] = dict(start=np.floor(df[var].min() / size) * size, end=np.ceil(df[var].max() / size) * size, size=size)
+
 fig = make_subplots(rows=n_vars, cols=n_vars, horizontal_spacing=0.04, vertical_spacing=0.04)
 
 for i, var_y in enumerate(variables):
@@ -95,7 +112,7 @@ for i, var_y in enumerate(variables):
                     name=str(region),
                     marker=dict(color=region_colors[region]),
                     opacity=0.75,
-                    nbinsx=15,
+                    xbins=bins[var_x],
                     showlegend=(i == 0),
                     legendgroup=str(region),
                 )
