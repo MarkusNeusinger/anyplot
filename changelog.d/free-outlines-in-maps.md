@@ -5,4 +5,4 @@
   them, so JavaScript maps drew invented or half-remembered coastlines. Such a
   file now carries simplified outlines from Natural Earth or the US Census
   Bureau, both in the public domain, and names the source in a comment. Map
-  tiles stay out of JavaScript.
+  tiles stay out of JavaScript (#24741).
