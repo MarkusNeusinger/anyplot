@@ -40,8 +40,9 @@ for (let i = 0; i < content.length; i++) {
 }
 const [MODULES, dataLen, eccLen] = SIZES.find(([size, n]) => size >= MIN_MODULES && n >= codewords.length);
 // Padding: 129, then the 253-state randomised pad codewords.
-for (let pos = codewords.length + 1; pos <= dataLen; pos++) {
-  if (pos === codewords.length + 1) codewords.push(129);
+const firstPad = codewords.length + 1;
+for (let pos = firstPad; pos <= dataLen; pos++) {
+  if (pos === firstPad) codewords.push(129);
   else {
     const v = 129 + ((149 * pos) % 253) + 1;
     codewords.push(v > 254 ? v - 254 : v);
