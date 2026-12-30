@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-30
+Quality: 86/100 | Updated: 2026-12-30
 """
 
 import os
@@ -31,7 +31,7 @@ rng = np.random.default_rng(42)
 base_porosity = {"Portland": 10.0, "Slag": 12.2, "Fly Ash": 15.0}
 frames = []
 for name, base in base_porosity.items():
-    cement = np.clip(rng.normal(14.5, 1.7, 50), 11, 18)
+    cement = rng.normal(14.5, 1.7, 50)
     porosity = np.clip(base - 0.9 * (cement - 14.5) + rng.normal(0, 0.7, 50), 7, 18)
     density = np.clip(2480 - 21 * (porosity - 7) + rng.normal(0, 14, 50), 2180, 2480)
     strength = np.clip(65 - 2.6 * (porosity - 7) + rng.normal(0, 1.8, 50), 28, 65)

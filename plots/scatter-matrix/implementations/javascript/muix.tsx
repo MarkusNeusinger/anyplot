@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-matrix: Scatter Plot Matrix
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2026-12-30
 //# anyplot-orientation: square
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
 import { BarChart } from "@mui/x-charts/BarChart";
@@ -18,47 +18,49 @@ const POINT_OPACITY = 0.55;
 const HISTOGRAM_OPACITY = 0.5; // diagonal distributions stay quieter than the scatter cells
 
 // Columns: set these to your data's column names
-const VARIABLES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Petal width (cm)"]; // role: variable_
-const SPECIES = "Species"; // role: group
+const VARIABLES = ["Floor area (1,000 m²)", "Occupants", "Energy use (GWh/year)", "Year built"]; // role: variable_
+const CLIMATE = "Climate"; // role: group
 
 // Data: replace this block with your own records, one object per row
-// Iris-shaped measurements: four flower dimensions for three species, drawn from
-// each species' approximate summary statistics, with petal width tracking petal
-// length within each species.
+// 150 invented office buildings, 50 per climate: occupants and energy use rise with
+// floor area in every climate, Continental buildings use the most energy, and newer
+// buildings use less of it.
 const data = (() => {
-  let state = 20260909;
+  let state = 20261230;
   const uniform = () => {
     state = (state * 1664525 + 1013904223) % 4294967296;
     return state / 4294967296;
   };
   const normal = (mean, std) =>
     mean + std * Math.sqrt(-2 * Math.log(Math.max(uniform(), 1e-9))) * Math.cos(2 * Math.PI * uniform());
-  const [sepalLength, sepalWidth, petalLength, petalWidth] = VARIABLES;
-  const species = [
-    { name: "Setosa", sl: [5.0, 0.35], sw: [3.42, 0.38], pl: [1.46, 0.17], pw: [0.24, 0.15, 0.08] },
-    { name: "Versicolor", sl: [5.94, 0.52], sw: [2.77, 0.31], pl: [4.26, 0.47], pw: [1.33, 0.36, 0.14] },
-    { name: "Virginica", sl: [6.59, 0.64], sw: [2.97, 0.32], pl: [5.55, 0.55], pw: [2.03, 0.28, 0.16] },
+  const clip = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const [floorArea, occupants, energy, yearBuilt] = VARIABLES;
+  const climates = [
+    { name: "Continental", factor: 1.0, areaMean: 9.0 },
+    { name: "Oceanic", factor: 0.78, areaMean: 8.0 },
+    { name: "Mediterranean", factor: 0.62, areaMean: 7.0 },
   ];
-  return species.flatMap((s) =>
+  return climates.flatMap((c) =>
     Array.from({ length: 50 }, () => {
-      const sl = normal(...s.sl);
-      const sw = normal(...s.sw);
-      const pl = Math.max(0.1, normal(...s.pl));
-      const pw = Math.max(0.05, s.pw[0] + s.pw[1] * (pl - s.pl[0]) + normal(0, s.pw[2]));
+      const area = clip(normal(c.areaMean, 2.8), 3, 14);
+      const year = Math.round(clip(normal(1990, 17), 1960, 2021));
+      const age = (year - 1960) / 61;
+      const people = clip(170 + ((area - 3) / 11) * 580 + normal(0, 45), 170, 750);
+      const gwh = clip(0.3 + 0.19 * (area - 3) * c.factor * (1.15 - 0.5 * age) + normal(0, 0.12), 0.3, 3.2);
       return {
-        [SPECIES]: s.name,
-        [sepalLength]: Number(sl.toFixed(2)),
-        [sepalWidth]: Number(sw.toFixed(2)),
-        [petalLength]: Number(pl.toFixed(2)),
-        [petalWidth]: Number(pw.toFixed(2)),
+        [CLIMATE]: c.name,
+        [floorArea]: Number(area.toFixed(1)),
+        [occupants]: Math.round(people),
+        [energy]: Number(gwh.toFixed(2)),
+        [yearBuilt]: year,
       };
     }),
   );
 })();
 
 // Plot: reads only data and the constants above
-const groups = [...new Set(data.map((d) => d[SPECIES]))];
-const groupRows = groups.map((g) => data.filter((d) => d[SPECIES] === g));
+const groups = [...new Set(data.map((d) => d[CLIMATE]))];
+const groupRows = groups.map((g) => data.filter((d) => d[CLIMATE] === g));
 const nVars = VARIABLES.length;
 
 // One padded domain per variable, shared by its whole row and column, and its diagonal histogram
@@ -93,7 +95,7 @@ const strongest = pairs.reduce((best, p) => (Math.abs(p.r) > Math.abs(best.r) ? 
 
 // Layout: every cell has the same drawing area; the left column and the bottom row
 // are widened by their axis band, so ranges line up across each row and column
-const TITLE = "scatter-matrix · javascript · muix · anyplot.ai";
+const TITLE = "Office Buildings · scatter-matrix · javascript · muix · anyplot.ai";
 const SUBTITLE = `n = ${data.length} · outlined: strongest correlation, r = ${strongest.r.toFixed(2)} (${VARIABLES[strongest.i]} × ${VARIABLES[strongest.j]})`;
 const HEADER_HEIGHT = 112;
 const GAP = 10;
@@ -113,6 +115,8 @@ const edgeAxisStyle = {
   tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
   labelStyle: { fontSize: 16, fill: t.ink },
 };
+// The last variable is the year built: it prints as 1980, not 1,980
+const tickFormat = (name) => (name === VARIABLES[nVars - 1] ?{ valueFormatter: (v) => String(v) } : {});
 const chartSx = {
   "& .MuiChartsAxis-line": { stroke: t.inkSoft },
   "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
@@ -132,10 +136,10 @@ export default function Chart() {
       const cellHeight = cell + (bottomEdge ? X_BAND : 0);
       // Edge axes carry the row's and the column's variable; inner cells hide theirs
       const xEdge = bottomEdge
-        ? { position: "bottom", height: X_BAND, label: VARIABLES[col], ...edgeAxisStyle }
+        ? { position: "bottom", height: X_BAND, label: VARIABLES[col], ...tickFormat(VARIABLES[col]), ...edgeAxisStyle }
         : { position: "none" };
       const yEdge = leftEdge
-        ? { position: "left", width: Y_BAND, label: VARIABLES[row], ...edgeAxisStyle }
+        ? { position: "left", width: Y_BAND, label: VARIABLES[row], ...tickFormat(VARIABLES[row]), ...edgeAxisStyle }
         : { position: "none" };
 
       const chart =

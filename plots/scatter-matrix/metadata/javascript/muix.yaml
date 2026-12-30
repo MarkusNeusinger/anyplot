@@ -2,50 +2,49 @@ library: muix
 language: javascript
 specification_id: scatter-matrix
 created: '2026-09-09T06:59:32Z'
-updated: '2026-12-12T22:01:20Z'
+updated: '2026-12-30T23:36:41Z'
 generated_by: claude-sonnet
-workflow_run: 49031187999
+workflow_run: 52862241549
 issue: 2035
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/muix/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - 'A true 4x4 SPLOM from 16 MUI X charts on a CSS grid: edge cells are widened by
-    their axis bands so every drawing area is equal, each column shares its x range
-    and each row its y range, and the upper triangle mirrors the lower'
+  - 'A true 4x4 SPLOM from 16 MUI X charts on a CSS grid: edge cells widened by their
+    axis bands so every drawing area is equal, each column shares its x range and
+    each row its y range, and the upper triangle mirrors the lower'
   - Diagonal histograms use BarChart with a hidden band axis for the bins plus a linear
     edge axis on the variable's padded domain, so bars line up with the scatter columns
-    and edge cells still carry ticks
+    and the top-left cell carries its variable's scale
   - Small markers (markerSize 3) at 0.55 opacity in the same Imprint colours (#009E73
     first) in every cell, with one shared legend in the header
   - The strongest-correlation pair is computed from the data, outlined in both triangles
-    and named in the subtitle, giving the grid a reading entry point
-  - Variable names with units only on left and bottom edges, about 4 ticks per edge
-    axis, theme tokens for all chrome so both renders read cleanly
-  - Deterministic Iris-shaped data (seeded LCG, 50 per species, petal width tied to
-    petal length) shows clusters, strong and weak correlations and bimodal distributions
+    and named in the subtitle
+  - Theme tokens for all chrome so both renders read cleanly
+  - Invented office-building data with a clear strong, moderate and null structure,
+    and a year axis formatted without a thousands separator via valueFormatter
   weaknesses:
-  - 'Suggestion: the 1 px cell frame sits 3 px outside the axis line on the left column
-    and bottom row, reading as a slight double edge; aligning the frame with the axis
-    line would tidy those cells.'
-  - 'Suggestion: the diagonal histograms could stack per-species bars in the palette
+  - 'Suggestion: the energy-use edge axes end on an unlabeled tick (top of its row,
+    right end of its column); a domain that ends on a labelled tick would tidy those
+    edges.'
+  - 'Suggestion: the diagonal histograms could stack per-group bars in the palette
     colours to tie the distributions to the coloured scatter cells.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the 2400x2400 canvas; each cell framed by a subtle 1 px grid-coloured border.
-      Chrome: bold title "scatter-matrix · javascript · muix · anyplot.ai" centred at top, grey subtitle "n = 150 · outlined: strongest correlation, r = 0.98 (Petal length (cm) × Petal width (cm))", header legend Setosa / Versicolor / Virginica. Rotated y titles on the left edge, x titles along the bottom (all with cm), about 4 dark-grey tick labels per edge axis. All readable, no overlap, no clipping.
-      Data: 4x4 grid; off-diagonal scatters of small translucent dots in #009E73 (Setosa), purple (Versicolor) and blue (Virginica); diagonal muted-grey 12-bin histograms, Setosa clearly separated in the petal histograms. Petal length x petal width cells (row 3/col 4, row 4/col 3) carry a 2 px dark focal outline.
+      Chrome: bold title "Office Buildings · scatter-matrix · javascript · muix · anyplot.ai" centred at top, grey subtitle "n = 150 · outlined: strongest correlation, r = 0.96 (Floor area (1,000 m²) × Occupants)", header legend Continental / Oceanic / Mediterranean. Rotated y titles on the left edge, x titles along the bottom, 3-4 dark-grey tick labels per edge axis; year ticks read 1960/1980/2000/2020 without commas. All readable, no overlap, no clipping.
+      Data: 4x4 grid; off-diagonal scatters of small translucent dots in #009E73 (Continental), purple (Oceanic) and blue (Mediterranean); diagonal muted-grey 12-bin histograms. Floor area x occupants cells carry a 2 px dark focal outline. Tight linear floor-area/occupants cloud, fanning energy clouds with Continental on top, round clouds against year built.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; cell frames are subtle dark-grey lines.
-      Chrome: title, axis titles and legend text in light ink; tick labels and subtitle in light grey. No dark-on-dark text; everything readable. Focal outline flips to a light frame.
-      Data: species colours identical to the light render; histograms in the lighter muted anchor at 0.5 opacity (mid-grey). Marks clearly distinguishable; brand green reads well.
+      Chrome: title, axis titles and legend text in light ink; tick labels and subtitle in light grey. No dark-on-dark text. Focal outline flips to a light frame.
+      Data: group colours identical to the light render; histograms in the lighter muted anchor at 0.5 opacity. Marks distinguishable; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,8 +56,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit 22/15/16/14 CSS px sizes (title/subtitle/legend+axis titles/ticks),
-          as the muix prompt sets; all text readable in both themes
+        comment: Explicit 22/15/16/14 CSS px sizes for title, subtitle, legend and
+          axis titles, ticks; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -78,7 +77,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green, purple and blue are distinguishable; no red-green reliance
+        comment: Green, purple and blue stay distinguishable in both themes; no red-green
+          reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -91,16 +91,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Readable variable names with cm units on left and bottom edges
+        comment: Readable variable names with units on the left and bottom edges
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint palette in order with #009E73 first; muted anchor for the
-          histograms; #FAF8F1 / #1A1A17 backgrounds'
+          all-groups histograms; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -109,22 +109,22 @@ review:
         max: 8
         passed: true
         comment: Title / subtitle / legend header hierarchy chosen beyond the baseline;
-          muted grey histograms deliberately subordinate to the coloured scatter cells
+          muted histograms at 0.5 opacity deliberately subordinate to the coloured
+          scatter cells
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
         comment: Edge cells widened by their axis bands so every cell has the same
-          drawing area and ranges align; consistent cell frames and gaps; only inner
-          cells hide axes
+          drawing area and the ranges align; consistent cell frames and gaps
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: Strongest-|r| pair computed from the data, outlined in both triangles
-          and named in the subtitle (r = 0.98) as an entry point
+          and named in the subtitle as an entry point
     spec_compliance:
       score: 15
       max: 15
@@ -141,8 +141,8 @@ review:
         max: 4
         passed: true
         comment: Diagonal distributions, pairwise scatters, edge labels, colour by
-          species, small translucent points, symmetric matrix, one legend; C1-C4 all
-          met
+          group, small translucent points, symmetric matrix, one legend; C1-C4 met;
+          top-left diagonal carries its variable's scale, not counts
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -155,7 +155,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend entries are the species names
+        comment: Mandated title format with a descriptive prefix; legend entries are
+          the group names
     data_quality:
       score: 15
       max: 15
@@ -165,22 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clusters, strong and weak correlations and bimodal petal distributions
-          all visible
+        comment: Strong (floor area x occupants), moderate (energy) and near-null
+          (year built) relationships, group shifts and varied distributions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris-shaped flower measurements; neutral
+        comment: Invented office-building scenario under names of its own, as the
+          spec allows; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Species means match Iris (Setosa petal length ~1.5 cm, Virginica
-          ~5.5 cm, read off the axes); 150 points within 50-500; no Check values in
-          the spec
+        comment: 'Checked off the axes: floor area about 3-14, occupants about 170-750,
+          energy 0.3-2.4 GWh/year, year built 1960-2021 with no comma; plausible for
+          office buildings; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -228,7 +230,8 @@ review:
         max: 5
         passed: true
         comment: Axis ids with position:'none' on inner cells, per-series ids/labels/colors,
-          styling through .MuiScatterChart-marker / .MuiBarChart-element sx classes
+          styling through .MuiScatterChart-marker / .MuiBarChart-element sx classes;
+          valueFormatter for the year axis
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -239,24 +242,20 @@ review:
           HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T21:58:13Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
+  rendered_at: '2026-12-30T23:32:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - custom-legend
-  - layer-composition
-  - hover-tooltips
-  - html-export
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep:
   - binning
   - correlation-matrix
   styling:
   - alpha-blending
-  - minimal-chrome
-  - edge-highlighting
+  - publication-ready
