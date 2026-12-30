@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -43,13 +43,13 @@ STATION = "Station"  # role: station_name
 ELEVATION = "Elevation (m)"  # role: elevation
 
 # Data: replace this block with your own table, for example df = pd.read_csv("climate_normals.csv")
-# Ankara, Turkey: climate normals 1991-2020, one row per month
+# Zelvarna: an invented station with invented monthly normals for 1991-2020, one row per month
 df = pd.DataFrame(
     {
         MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
         TEMPERATURE: [-0.2, 1.3, 5.8, 11.3, 16.0, 20.0, 23.4, 23.4, 18.3, 12.5, 6.3, 2.0],
         PRECIPITATION: [39.0, 32.0, 37.0, 43.0, 51.0, 37.0, 15.0, 10.0, 19.0, 28.0, 37.0, 43.0],
-        STATION: ["Ankara, Turkey"] * 12,
+        STATION: ["Zelvarna"] * 12,
         ELEVATION: [891] * 12,
     }
 )
