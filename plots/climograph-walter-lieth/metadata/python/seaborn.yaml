@@ -2,54 +2,49 @@ library: seaborn
 language: python
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:04:17Z'
-updated: '2026-12-04T13:51:31Z'
+updated: '2026-12-30T22:55:11Z'
 generated_by: claude-sonnet
-workflow_run: 47345681814
+workflow_run: 52855697971
 issue: 8656
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 85
 review:
   strengths:
   - 'Complete Walter-Lieth construction: 2:1 scaling below 100 mm, 10:1 compression
-    above, humid, arid and perhumid fills switching at the crossings via fill_between(interpolate=True),
-    frost blocks and station header'
-  - Both axes share identical limits, so 10 °C aligns with 20 mm and the 100 mm tick
-    sits exactly on the dashed threshold line
+    above via to_scale, humid, arid and perhumid fills switching at the crossings
+    with fill_between(interpolate=True), frost blocks and a station header'
+  - Both axes share identical limits, so 0 °C sits on 0 mm, 10 °C on 20 mm and the
+    100 mm tick exactly on the dashed scale-change line
+  - 'Frost blocks drawn in Imprint cyan #2ABCCD with one ax.bar call, clearly apart
+    from the humid blue in both themes, and the red temperature line stays readable
+    across them'
   - Each axis spine, tick and label is colored to its series, tying every curve to
     its axis
-  - Theme-adaptive fill alphas keep the arid and humid fills visible on the dark page,
-    and the legend swatches use the same alphas
+  - sns.lineplot reads the tidy table (data=df with named columns), with sns.set_theme
+    rc tokens and sns.despine
   - Header annual mean and total are computed from the data (11.0 °C, 625 mm)
   weaknesses:
-  - 'CQ-04 (code): ax2.set_ylim(Y_MIN, Y_MAX) is called twice (lines 160 and 164),
-    the title-size ratio (lines 209–211) always yields 12 for the 55-character title,
-    and the per-month fill_between loop (lines 129–131) re-implements bars → one set_ylim,
-    a fixed fontsize=12, and a single ax.bar(x[temp < 0], 0 - Y_MIN, bottom=Y_MIN,
-    width=0.9, ...) call. Likely cause: leftover generic scaffolding.'
-  - 'LM-01 (code): sns.lineplot is called with bare numpy arrays (x=x, y=temp / y=precip_t,
-    lines 134–135) instead of reading the tidy table, against the library prompt''s
-    data block rule → add the scaled precipitation as a df column and call sns.lineplot(data=df,
-    x=..., y=..., ax=ax). Likely cause: arrays extracted for fill_between were reused
-    for the lines.'
   - 'Suggestion: draw the frost marks as a short band just beneath the x-axis instead
-    of blocks spanning the whole sub-zero range, so the temperature line does not
-    run through them.'
+    of blocks spanning the whole sub-zero range, closer to the classic Walter-Lieth
+    layout.'
+  - 'Suggestion: trim the empty band between the title and the header box to give
+    the curves more height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
       Chrome: dark-ink title 'climograph-walter-lieth · python · seaborn · anyplot.ai'; elevated header box 'Serra Alta Station (1991–2020) · 1240 m  T = 11.0 °C · P = 625 mm'; red left axis 'Temperature (°C)' with ticks 0/10/20/30; blue right axis 'Precipitation (mm)' with ticks 0/20/40/60/100/200; month letters J–D in muted ink. All readable.
-      Data: red #AE3030 temperature line and blue #4467A3 precipitation line (semantic exception), translucent blue humid fill, pink arid fill Jun–Aug switching at the crossings, thin solid perhumid band above the dashed 100 mm line in October; 20 mm aligns with 10 °C. Blue frost blocks below 0 °C for Jan, Feb, Dec. A two-column legend keys Temperature, Precipitation, Humid period, Perhumid >100 mm, Arid period and Frost month (mean T < 0 °C). Legend top-left clears the precipitation line; swatches match the fills.
+      Data: red #AE3030 temperature line and blue #4467A3 precipitation line (semantic exception: heat, water); translucent blue humid fill, pink arid fill June–August switching at the crossings, a thin solid perhumid band above the dashed 100 mm line in October; 20 mm aligns with 10 °C. Cyan #2ABCCD frost blocks below 0 °C for Jan, Feb and Dec, clearly apart from the humid blue. Two-column legend keys Temperature, Precipitation, Humid period, Perhumid >100 mm, Arid period and Frost month (mean T < 0 °C); swatches match the fills.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, header and legend text in light ink; tick labels muted light; red and blue axis labels legible. No dark-on-dark text.
-      Data: identical red and blue hues as the light render; fills use higher alphas (humid navy, arid deep red) and remain visible; frost blocks visible.
+      Chrome: title, header and legend text in light ink; month ticks muted light; red and blue axis ticks and labels legible. No dark-on-dark text.
+      Data: identical red, blue and cyan hues as the light render; fills use higher alphas (navy humid, deep red arid) and remain visible; the teal-looking cyan frost blocks stay distinct from the navy humid fill, and the red temperature line reads across them.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -68,8 +63,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Header, legend and curves do not collide; the dashed 100 mm line
-          runs behind the semi-opaque legend frame
+        comment: Header, legend and curves do not collide
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -82,15 +76,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red and blue stay distinguishable under common CVD types; fills are
-          also separated by line position
+        comment: Red, blue and cyan stay apart; frost cyan is distinct from the humid
+          blue in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced margins via subplots_adjust, nothing cut
-          off
+        comment: 3200x1800 canvas, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,7 +95,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint red #AE3030 (heat) and blue #4467A3 (water) under the semantic
+        comment: 'Imprint red (heat), blue (water) and cyan (cold) under the semantic
           exception; #FAF8F1 / #1A1A17 backgrounds; theme-correct chrome'
     design_excellence:
       score: 10
@@ -112,16 +105,16 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Each axis spine, tick and label is coded to its series color; the
-          station header sits in an elevated callout box
+        passed: true
+        comment: Each axis spine, tick and label coded to its series color; station
+          header in an elevated callout box
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Color-coded twin spines tie each curve to its axis; theme-adaptive
-          fill alphas keep the fills visible on the dark page
+        passed: true
+        comment: Theme-adaptive fill alphas keep the arid and humid fills visible
+          on the dark page
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -152,7 +145,7 @@ review:
         max: 3
         passed: true
         comment: 'Both axes share one limit range: 0 °C ↔ 0 mm, 10 °C ↔ 20 mm, 100
-          mm on the dashed threshold line; every month at its value'
+          mm on the dashed line; every month at its value'
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,7 +163,7 @@ review:
         max: 6
         passed: true
         comment: Frost months, a summer arid period, humid periods and a month above
-          100 mm are all present
+          100 mm all present
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,7 +179,7 @@ review:
         comment: 'No Check values in the Notes; checked the header: 132/12 = 11.0
           °C and the precipitation sum 625 mm, both computed from the data'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -209,12 +202,11 @@ review:
         comment: Every import is used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Duplicate ax2.set_ylim, a title-size ratio computation that always
-          yields 12, and a per-month fill_between loop where one ax.bar call draws
-          the frost blocks (defect line)
+        passed: true
+        comment: One ax.bar call for the frost blocks, single set_ylim per axis, fixed
+          title size
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,16 +214,16 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at dpi 400
     library_mastery:
-      score: 3
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 2
+        score: 4
         max: 5
-        passed: false
-        comment: sns.set_theme rc, sns.lineplot, sns.despine, but lineplot is fed
-          numpy arrays instead of data=df with the column constants (defect line)
+        passed: true
+        comment: sns.lineplot(data=df, x=..., y=...) on the tidy table, sns.set_theme
+          rc tokens, sns.despine
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -240,19 +232,17 @@ review:
         comment: Nothing beyond the mandated seaborn use
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-04T13:48:18Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-30T22:51:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - manual-ticks
-  - annotations
   - custom-legend
-  - layer-composition
+  - annotations
+  - manual-ticks
   patterns:
-  - data-generation
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
