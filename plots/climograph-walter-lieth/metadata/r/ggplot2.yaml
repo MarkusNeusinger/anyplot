@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:17:46Z'
-updated: '2026-12-06T15:35:23Z'
+updated: '2026-12-30T22:57:34Z'
 generated_by: claude-sonnet
-workflow_run: 47667028440
+workflow_run: 52856323395
 issue: 8656
 language_version: 4.6.1
 library_version: 4.0.3
@@ -25,8 +25,6 @@ review:
   - Header values computed from the data (T = 11.7 °C mean, ΣP = 352 mm sum), station
     name in the title prefix, axis titles colored like their curves
   weaknesses:
-  - 'Suggestion: ggplot2''s grid-pattern fills (fill = grid::pattern(...) on geom_ribbon)
-    could replace the hand-built hatch segments of lines 92–125.'
   - 'Suggestion: the legend swatches are flat tints; a swatch showing the hatching
     and the stipple would echo the textures directly.'
   - 'Suggestion: the hatch lines at alpha 0.65 read dimmer on the dark page; a slightly
@@ -34,14 +32,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "Ankara, Turkey · climograph-walter-lieth · r · ggplot2 · anyplot.ai" (~80% of width, expected), grey subtitle "891 m a.s.l. · T = 11.7°C · ΣP = 352 mm"; left axis title "Temperature (°C)" in red, right "Precipitation (mm)" in blue; ticks 0–30 °C and 0–60 mm aligned (10 °C ↔ 20 mm); month initials J..D; subtle y-only grid, dashed 0 baseline, thin panel frame. Bottom legend: "Humid period (hatched)" blue swatch, "Arid period (dotted)" red swatch, "Frost month (mean < 0 °C)" cyan swatch. All text readable.
-      Data: red temperature line (#AE3030) from -0.5 °C (Jan) to 23.5 °C (Jul–Aug); blue precipitation line (#4467A3, 2:1) with highs ~43 mm (May), 41 mm (Dec) and a 12 mm low (Aug). Blue diagonal hatching over a pale blue tint Jan–early Jun and mid Oct–Dec, red stipple dots over a pale red tint early Jun–mid Oct, switching at the crossings. Cyan block below the baseline at January. Semantic red/blue exception, no first-series green needed.
+      Chrome: bold dark title "Korvenik · climograph-walter-lieth · r · ggplot2 · anyplot.ai" (about 75% of the width), grey subtitle "891 m a.s.l. · T = 11.7°C · ΣP = 352 mm"; left axis title "Temperature (°C)" in red, right "Precipitation (mm)" in blue; ticks 0–30 °C and 0–60 mm aligned (10 °C ↔ 20 mm); month initials J..D; subtle y-only grid, dashed 0 baseline, thin panel frame. Bottom legend: "Humid period (hatched)" blue swatch, "Arid period (dotted)" red swatch, "Frost month (mean < 0 °C)" cyan swatch. All text readable.
+      Data: red temperature line (#AE3030) from -0.5 °C (Jan) to 23.5 °C (Jul–Aug); blue precipitation line (#4467A3, 2:1) with highs of 43 mm (May) and 41 mm (Dec) and a 12 mm low (Aug). Blue diagonal hatching over a pale blue tint from Jan to early Jun and from mid Oct to Dec, red stipple dots over a pale red tint from early Jun to mid Oct, switching at the crossings. Cyan block below the baseline at January. Semantic red/blue exception, so no first-series green is needed.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title near-white, subtitle, ticks and legend text light grey, colored axis titles, subtle grid and light dashed baseline. No dark-on-dark text.
-      Data: identical red, blue and cyan data colors; hatching dimmer on the dark tint but visible; stipple dots visible; frost block and legend swatches darker teal/navy/maroon through alpha over the dark page, still distinguishable.
+      Chrome: title near-white, subtitle, ticks and legend text light grey, axis titles colored like their curves, subtle grid and light dashed baseline. No dark-on-dark text.
+      Data: identical red, blue and cyan data colors; hatching dimmer on the dark tint but visible; stipple dots visible; frost block and legend swatches read darker through alpha over the dark page, still distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,35 +52,36 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 12 pt bold, subtitle 9, axis titles 10, ticks
-          and legend 8); all text readable in both themes; title ~80% of width, expected
-          for the mandated title with a station prefix
+          and legend 8); all text readable in both themes; title about 75% of the
+          width, expected for the mandated title with a station prefix
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; hatch and stipple stay inside their regions
+        comment: No text collisions; hatching and stipple stay inside their regions
+          between the curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 1.3-width curves, hatch lines and stipple dots visible in both renders;
-          frost block clear
+          frost block clear; legend swatches visible on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red vs blue with distinct luminance; the fills also differ by texture
-          (hatch vs dots); cyan frost distinct
+        comment: Red against blue with distinct luminance; the two fills also differ
+          by texture (hatch against dots); cyan frost distinct
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 (gate passed); panel fills the canvas, balanced margins,
-          no overflow
+        comment: 3200x1800 (gate passed); the panel fills the canvas with balanced
+          margins, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,7 +106,7 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: axis titles colored to match their curves, light
+        comment: 'Beyond the baseline: axis titles colored like their curves, light
           tints under the hatch and stipple textures, compact T/ΣP header typography'
       - id: DE-02
         name: Visual Refinement
@@ -139,7 +138,7 @@ review:
         max: 4
         passed: true
         comment: 1:2 scaling, red temperature and blue precipitation lines, blue hatched
-          humid / red dotted arid fills switching at the crossings, header (station,
+          humid and red dotted arid fills switching at the crossings, header (station,
           elevation, T, ΣP), frost month at Jan, ticks 0–30 °C / 0–60 mm; no month
           above 100 mm, so no compressed band (permitted)
       - id: SC-03
@@ -155,7 +154,8 @@ review:
         max: 3
         passed: true
         comment: Title format correct; bottom legend keys humid (hatched), arid (dotted)
-          and frost month (mean < 0 °C); lines attributable through colored axis titles
+          and frost month (mean < 0 °C); the lines are attributable through their
+          colored axis titles
     data_quality:
       score: 15
       max: 15
@@ -165,22 +165,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Humid and arid periods, two crossings, a frost month; no >100 mm
-          month (permitted)
+        comment: Humid and arid periods, two crossings, a frost month; no month above
+          100 mm (permitted)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Ankara, 891 m, continental climate with a summer drought; neutral
+        comment: Invented station Korvenik, 891 m, continental climate with a summer
+          drought; plausible and neutral, and the invented values carry an invented
+          name as the spec's Data asks
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: header T = 11.7 °C equals the mean of the 12 values (11.71,
-          computed line 68); ΣP = 352 mm equals the sum (line 69); 10 °C gridline
-          meets 20 mm on the right axis. No Check values in the spec'
+          computed on line 68); ΣP = 352 mm equals their sum (line 69); the 10 °C
+          gridline meets 20 mm on the right axis. The spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -196,26 +198,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Fixed climate normals, deterministic
+        comment: Fixed climate table, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'ggplot2 and ragg, both used; tibble via ::'
+        comment: 'ggplot2 and ragg, both used; tibble through ::'
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Hatch segments and stipple grid hand-built; a grid::pattern fill
-          is a possible shorter form (suggestion); no fake UI
+        comment: Hatch segments and stipple grid built by hand; no available call
+          computes them; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png with ragg::agg_png
+        comment: ggsave plot-{THEME}.png with ragg::agg_png, current API
     library_mastery:
       score: 6
       max: 10
@@ -232,25 +234,22 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: sec_axis(~ . * PRECIP_PER_DEG) formula transform for the Walter-Lieth
-          scaling
+        passed: false
+        comment: sec_axis(~ . * PRECIP_PER_DEG) formula transform carries the Walter-Lieth
+          scaling; the dual axis itself is what the spec asks for
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T15:32:11Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2026-12-30T22:53:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - custom-legend
   - layer-composition
   - manual-ticks
-  patterns:
-  - explicit-figure
+  patterns: []
   dataprep:
   - interpolation
   styling:
-  - publication-ready
   - alpha-blending
   - grid-styling
