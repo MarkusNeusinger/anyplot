@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-matrix: Scatter Plot Matrix
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-30
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -22,93 +22,94 @@ function randNormal(rand, mean, std) {
 }
 
 // Columns: set these to your data's column names
-const SPECIES = "Species"; // role: group
-const VARIABLES = [
-  "Sepal Length (cm)",
-  "Sepal Width (cm)",
-  "Petal Length (cm)",
-  "Petal Width (cm)",
-]; // role: variable_
+const FARM = "Farm"; // role: group
+const VARIABLES = ["Diameter (mm)", "Weight (g)", "Sugar (°Bx)", "Firmness (N)"]; // role: variable_
+const [DIAMETER, WEIGHT, SUGAR, FIRMNESS] = VARIABLES;
 
 // Data: replace this block with your own records, one object per row
-// Iris-like flower measurements across three species: cross-variable
-// correlation comes from between-species clustering and from a
-// petal-length -> petal-width relationship within each species.
+// Invented apple harvest, 50 apples from each of three farms: weight grows
+// with the cube of the diameter, and within each farm firmness falls as the
+// sugar content rises.
 const rand = makeLcg(42);
-const POINTS_PER_SPECIES = 50;
-const speciesParams = [
-  {
-    name: "Setosa",
-    sepalLength: { mean: 5.0, std: 0.35 },
-    sepalWidth: { mean: 3.4, std: 0.38 },
-    petalLength: { mean: 1.46, std: 0.17 },
-    petalWidthRatio: 0.17,
-    petalWidthNoiseStd: 0.05,
-  },
-  {
-    name: "Versicolor",
-    sepalLength: { mean: 5.94, std: 0.51 },
-    sepalWidth: { mean: 2.77, std: 0.31 },
-    petalLength: { mean: 4.26, std: 0.47 },
-    petalWidthRatio: 0.31,
-    petalWidthNoiseStd: 0.12,
-  },
-  {
-    name: "Virginica",
-    sepalLength: { mean: 6.59, std: 0.64 },
-    sepalWidth: { mean: 2.97, std: 0.32 },
-    petalLength: { mean: 5.55, std: 0.55 },
-    petalWidthRatio: 0.37,
-    petalWidthNoiseStd: 0.13,
-  },
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const farmParams = [
+  { name: "Hillside Farm", diameter: 67, sugar: 11.5, firmBase: 90 },
+  { name: "Riverside Farm", diameter: 76, sugar: 13, firmBase: 86 },
+  { name: "Old Mill Farm", diameter: 85, sugar: 14.5, firmBase: 82 },
 ];
-const data = speciesParams.flatMap((p) =>
-  Array.from({ length: POINTS_PER_SPECIES }, () => {
-    const petalLength = Math.max(0.1, randNormal(rand, p.petalLength.mean, p.petalLength.std));
-    const petalWidth = Math.max(
-      0.05,
-      petalLength * p.petalWidthRatio + randNormal(rand, 0, p.petalWidthNoiseStd),
-    );
+const data = farmParams.flatMap((p) =>
+  Array.from({ length: 50 }, () => {
+    const diameter = clamp(randNormal(rand, p.diameter, 5), 60, 92);
+    const sugar = clamp(randNormal(rand, p.sugar, 1.1), 10, 16);
     return {
-      [SPECIES]: p.name,
-      [VARIABLES[0]]: Math.max(0.1, randNormal(rand, p.sepalLength.mean, p.sepalLength.std)),
-      [VARIABLES[1]]: Math.max(0.1, randNormal(rand, p.sepalWidth.mean, p.sepalWidth.std)),
-      [VARIABLES[2]]: petalLength,
-      [VARIABLES[3]]: petalWidth,
+      [FARM]: p.name,
+      [DIAMETER]: diameter,
+      [WEIGHT]: clamp(0.000395 * diameter ** 3 * (1 + randNormal(rand, 0, 0.04)), 80, 320),
+      [SUGAR]: sugar,
+      [FIRMNESS]: clamp(p.firmBase - 5 * (sugar - 10) + randNormal(rand, 0, 2.5), 50, 92),
     };
   }),
 );
 
 // Plot: reads only data and the constants above
-const speciesSpecs = [...new Set(data.map((d) => d[SPECIES]))].map((name, i) => ({
+const farmSpecs = [...new Set(data.map((d) => d[FARM]))].map((name, i) => ({
   name,
   color: t.palette[i],
 }));
 const variables = VARIABLES.map((label) => ({ key: label, label }));
-const records = data;
 const N = variables.length;
 const NUM_BINS = 10;
 
-// Shared per-variable domain — used as X range whenever the variable sits in
-// a column, and as Y range whenever it sits in a row, so the matrix reads
-// consistently down columns and across rows.
-function getDomain(values) {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const pad = (max - min) * 0.08 || 1;
-  return { min: min - pad, max: max + pad };
-}
+// Round tick values and a shared domain per variable: used as the X range when
+// the variable sits in a column and as the Y range when it sits in a row.
 const domainByKey = {};
 for (const v of variables) {
-  domainByKey[v.key] = getDomain(records.map((r) => r[v.key]));
+  const values = data.map((d) => d[v.key]);
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const raw = (hi - lo) / 4.5;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw);
+  const pad = (hi - lo) * 0.08;
+  const min = lo - pad;
+  const max = hi + pad;
+  const ticks = [];
+  for (let k = Math.ceil(min / step); k * step <= max; k++) ticks.push(k * step);
+  domainByKey[v.key] = { min, max, ticks };
+}
+
+// Scale options for one variable: shared domain, round whole-number ticks and a
+// fixed axis size, so every frame in a column or row lines up.
+function varScale(key, show, size, horizontal) {
+  const { min, max, ticks } = domainByKey[key];
+  return {
+    type: "linear",
+    min,
+    max,
+    afterBuildTicks: (s) => {
+      s.ticks = ticks.map((value) => ({ value }));
+    },
+    afterFit: (s) => {
+      if (horizontal) s.height = size;
+      else s.width = size;
+    },
+    ticks: {
+      display: show,
+      color: t.inkSoft,
+      font: { size: 14 },
+      padding: 6,
+      callback: (v) => String(Number.isInteger(v) ? v : +v.toFixed(1)),
+    },
+    grid: { color: t.grid, drawTicks: false },
+    border: { display: false },
+  };
 }
 
 // Chart.js-specific technique: a registered plugin (beforeDraw hook) that
 // paints an accent stroke directly onto a chart's chartArea. Applied only to
-// the petal-length/petal-width cells — the strongest pairwise relationship in
-// the dataset — so the plugin system itself carries the focal-insight cue
-// rather than a CSS wrapper.
-const FOCUS_PAIR = new Set([VARIABLES[2], VARIABLES[3]]);
+// the weight/diameter cells, the strongest pairwise relationship in the
+// dataset.
+const FOCUS_PAIR = new Set([DIAMETER, WEIGHT]);
 const focusAccentPlugin = {
   id: "focusAccent",
   beforeDraw(chart, _args, opts) {
@@ -130,22 +131,17 @@ const focusAccentPlugin = {
 Chart.register(focusAccentPlugin);
 
 // Per-variable stacked histogram counts (diagonal cells)
-function histogramBySpecies(key) {
+function histogramByFarm(key) {
   const { min, max } = domainByKey[key];
   const binWidth = (max - min) / NUM_BINS;
   const counts = {};
-  for (const spec of speciesSpecs) counts[spec.name] = new Array(NUM_BINS).fill(0);
-  for (const r of records) {
-    const idx = Math.min(
-      NUM_BINS - 1,
-      Math.max(0, Math.floor((r[key] - min) / binWidth)),
-    );
-    counts[r[SPECIES]][idx] += 1;
+  for (const spec of farmSpecs) counts[spec.name] = new Array(NUM_BINS).fill(0);
+  for (const r of data) {
+    const idx = Math.min(NUM_BINS - 1, Math.max(0, Math.floor((r[key] - min) / binWidth)));
+    counts[r[FARM]][idx] += 1;
   }
-  const binLabels = Array.from({ length: NUM_BINS }, (_, i) =>
-    (min + binWidth * (i + 0.5)).toFixed(1),
-  );
-  return { binLabels, counts };
+  const centers = Array.from({ length: NUM_BINS }, (_, i) => min + binWidth * (i + 0.5));
+  return { centers, counts };
 }
 
 // --- Scaffolding -------------------------------------------------------------
@@ -162,7 +158,7 @@ container.style.fontFamily =
   "system-ui, -apple-system, Helvetica, Arial, sans-serif";
 
 const title = document.createElement("div");
-title.textContent = "scatter-matrix · javascript · chartjs · anyplot.ai";
+title.textContent = "Apple Harvest · scatter-matrix · javascript · chartjs · anyplot.ai";
 title.style.color = t.ink;
 title.style.fontSize = "22px";
 title.style.fontWeight = "600";
@@ -175,7 +171,7 @@ legendRow.style.display = "flex";
 legendRow.style.justifyContent = "center";
 legendRow.style.gap = "22px";
 legendRow.style.marginBottom = "14px";
-for (const spec of speciesSpecs) {
+for (const spec of farmSpecs) {
   const item = document.createElement("div");
   item.style.display = "flex";
   item.style.alignItems = "center";
@@ -194,6 +190,12 @@ for (const spec of speciesSpecs) {
   item.appendChild(label);
   legendRow.appendChild(item);
 }
+const frameNote = document.createElement("span");
+frameNote.textContent = `Green frame: ${WEIGHT} against ${DIAMETER}`;
+frameNote.style.color = t.inkSoft;
+frameNote.style.fontSize = "15px";
+frameNote.style.marginLeft = "18px";
+legendRow.appendChild(frameNote);
 container.appendChild(legendRow);
 
 const gridArea = document.createElement("div");
@@ -212,6 +214,8 @@ rowsWrap.style.gap = "6px";
 gridArea.appendChild(rowsWrap);
 
 const ROW_LABEL_WIDTH = "34px";
+const Y_AXIS_WIDTH = 48;
+const X_AXIS_HEIGHT = 30;
 
 variables.forEach((rowVar, rowIdx) => {
   const rowDiv = document.createElement("div");
@@ -255,82 +259,82 @@ variables.forEach((rowVar, rowIdx) => {
         : "1px solid transparent";
     cellWrap.style.borderRadius = "6px";
     cellWrap.style.overflow = "hidden";
-    if (isDiagonal) {
-      // A touch of breathing room around each diagonal histogram.
-      cellWrap.style.padding = "3px";
-    }
 
     const canvas = document.createElement("canvas");
     cellWrap.appendChild(canvas);
     rowDiv.appendChild(cellWrap);
 
+    // Same axis sizes in every cell of a column / row keep the plot frames aligned
+    const yAxisSize = isLeftCol ? Y_AXIS_WIDTH : 0;
+    const xAxisSize = isBottomRow ? X_AXIS_HEIGHT : 0;
+    const xScale = varScale(colVar.key, isBottomRow, xAxisSize, true);
+    const layout = { padding: { top: 16, bottom: 16, left: 24, right: 24 } };
+
     if (isDiagonal) {
-      // Diagonal: stacked histogram showing the univariate distribution
-      const { binLabels, counts } = histogramBySpecies(rowVar.key);
-      new Chart(canvas, {
+      // Diagonal: stacked histogram of the variable, bars placed on its own x scale
+      const { centers, counts } = histogramByFarm(rowVar.key);
+      const binWidth = (domainByKey[rowVar.key].max - domainByKey[rowVar.key].min) / NUM_BINS;
+      const datasets = farmSpecs.map((spec) => ({
         type: "bar",
-        data: {
-          labels: binLabels,
-          datasets: speciesSpecs.map((spec) => ({
-            label: spec.name,
-            data: counts[spec.name],
-            backgroundColor: spec.color,
-            borderColor: t.pageBg,
-            borderWidth: 1,
-            stack: "dist",
-          })),
+        label: spec.name,
+        data: centers.map((x, i) => ({ x, y: counts[spec.name][i] })),
+        backgroundColor: spec.color,
+        borderColor: t.pageBg,
+        borderWidth: 1,
+        barPercentage: 1,
+        categoryPercentage: 1,
+        yAxisID: "y",
+      }));
+      // The count axis is hidden; in the left column an empty dataset
+      // carries the row variable's own scale so the row reads like its scatter cells.
+      const scales = {
+        x: { ...xScale, stacked: true },
+        y: {
+          stacked: true,
+          display: false,
+          grace: "8%",
         },
+      };
+      if (isLeftCol) {
+        datasets.push({ type: "line", label: "scale", data: [], yAxisID: "yVar" });
+        scales.yVar = {
+          ...varScale(rowVar.key, true, yAxisSize, false),
+          position: "left",
+          grid: { display: false },
+        };
+      }
+      new Chart(canvas, {
+        data: { datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           animation: false,
+          layout,
           plugins: {
             legend: { display: false },
             title: { display: false },
             tooltip: {
+              filter: (item) => item.dataset.type === "bar",
               callbacks: {
-                title: (items) => `${rowVar.label} ≈ ${items[0].label}`,
+                title: (items) => `${rowVar.label} ≈ ${items[0].parsed.x.toFixed(1)}`,
               },
             },
           },
-          scales: {
-            x: {
-              stacked: true,
-              ticks: {
-                display: isBottomRow,
-                color: t.inkSoft,
-                font: { size: 14 },
-                maxTicksLimit: 4,
-              },
-              grid: { display: false },
-            },
-            y: {
-              stacked: true,
-              ticks: {
-                display: isLeftCol,
-                color: t.inkSoft,
-                font: { size: 14 },
-                maxTicksLimit: 3,
-              },
-              grid: { color: t.grid },
-            },
-          },
+          scales,
         },
       });
     } else {
-      // Off-diagonal: pairwise scatter, colored by species. The
-      // petal-length/petal-width cells (the dataset's strongest pairwise
-      // correlation) get a touch more marker weight plus the focusAccent
-      // plugin outline to sharpen that focal relationship.
-      const isFocalPair =
-        FOCUS_PAIR.has(rowVar.key) && FOCUS_PAIR.has(colVar.key);
+      // Off-diagonal: pairwise scatter, colored by farm. The weight/diameter
+      // cells (the dataset's strongest pairwise relationship) get a touch more
+      // marker weight plus the focusAccent plugin outline.
+      const isFocalPair = FOCUS_PAIR.has(rowVar.key) && FOCUS_PAIR.has(colVar.key);
       new Chart(canvas, {
         type: "scatter",
         data: {
-          datasets: speciesSpecs.map((spec) => ({
+          datasets: farmSpecs.map((spec) => ({
             label: spec.name,
-            data: records
-              .filter((r) => r[SPECIES] === spec.name)
+            data: data
+              .filter((r) => r[FARM] === spec.name)
               .map((r) => ({ x: r[colVar.key], y: r[rowVar.key] })),
             backgroundColor: `${spec.color}${isFocalPair ? "C2" : "A6"}`,
             pointRadius: isFocalPair ? 4 : 3,
@@ -341,6 +345,7 @@ variables.forEach((rowVar, rowIdx) => {
           responsive: true,
           maintainAspectRatio: false,
           animation: false,
+          layout,
           plugins: {
             legend: { display: false },
             title: { display: false },
@@ -348,33 +353,13 @@ variables.forEach((rowVar, rowIdx) => {
             tooltip: {
               callbacks: {
                 label: (ctx) =>
-                  `${ctx.dataset.label}: ${colVar.label} ${ctx.parsed.x.toFixed(2)}, ${rowVar.label} ${ctx.parsed.y.toFixed(2)}`,
+                  `${ctx.dataset.label}: ${colVar.label} ${ctx.parsed.x.toFixed(1)}, ${rowVar.label} ${ctx.parsed.y.toFixed(1)}`,
               },
             },
           },
           scales: {
-            x: {
-              min: domainByKey[colVar.key].min,
-              max: domainByKey[colVar.key].max,
-              ticks: {
-                display: isBottomRow,
-                color: t.inkSoft,
-                font: { size: 14 },
-                maxTicksLimit: 4,
-              },
-              grid: { color: t.grid },
-            },
-            y: {
-              min: domainByKey[rowVar.key].min,
-              max: domainByKey[rowVar.key].max,
-              ticks: {
-                display: isLeftCol,
-                color: t.inkSoft,
-                font: { size: 14 },
-                maxTicksLimit: 4,
-              },
-              grid: { color: t.grid },
-            },
+            x: xScale,
+            y: varScale(rowVar.key, isLeftCol, yAxisSize, false),
           },
         },
       });
