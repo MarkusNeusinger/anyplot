@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sparkline-basic: Basic Sparkline
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -51,13 +51,13 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(BRAND, PEAK, TROUGH),
+    colors=(BRAND, BRAND, PEAK, TROUGH),
     title_font_size=66,
     label_font_size=1,
     major_label_font_size=1,
     legend_font_size=1,
     value_font_size=1,
-    tooltip_font_size=1,
+    tooltip_font_size=20,  # hover text on the dots: about half the title size
     stroke_width=8,
     opacity=0.18,  # soft area fill under the trend line
     opacity_hover=0.30,
@@ -74,6 +74,11 @@ chart = pygal.Line(
     show_x_guides=False,
     show_y_guides=False,
     show_legend=False,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.series.serie-0 .line { stroke: none; }",  # fill series: area only, no outline
+    ],
     show_dots=False,
     print_values=False,
     fill=True,
@@ -85,8 +90,12 @@ chart = pygal.Line(
     title="sparkline-basic · python · pygal · anyplot.ai",
 )
 
-# Trend line (filled area)
-chart.add("", values)
+# Soft fill under the trend: its own series without a stroke, so no vertical
+# edge is drawn at the left and right ends of the area
+chart.add("", values, fill=True, show_dots=False)
+
+# Trend line: the 30 values only, no fill
+chart.add("", values, fill=False, show_dots=False)
 
 # High point — single blue dot, no line, no fill
 peak_series = [None] * len(values)
