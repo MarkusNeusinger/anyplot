@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2026-12-30
@@ -44,7 +44,7 @@ for route, c_mean, c_sd, p_mean in zip(routes, climb_mean, climb_sd, power_mean,
     power = np.clip(rng.normal(p_mean, 24, n_rides), 120, 230)
     climb = np.maximum(rng.normal(c_mean, c_sd, n_rides), 20)
     heart_rate = np.clip(122 + 0.36 * (power - 120) + 0.004 * climb + rng.normal(0, 3, n_rides), 120, 170)
-    speed = np.clip(30 + 0.035 * (power - 120) - 0.0075 * climb + rng.normal(0, 0.6, n_rides), 15, 32)
+    speed = np.clip(28 + 0.035 * (power - 120) - 0.0065 * climb + rng.normal(0, 0.6, n_rides), 15, 32)
     parts.append(pd.DataFrame({ROUTE: route, **dict(zip(MEASURES, [power, heart_rate, speed, climb], strict=True))}))
 df = pd.concat(parts, ignore_index=True)
 
