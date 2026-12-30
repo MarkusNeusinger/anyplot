@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sparkline-basic: Basic Sparkline
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -23,6 +23,9 @@ from lets_plot import (
     ggsize,
     labs,
     scale_color_manual,
+    scale_size_manual,
+    scale_x_continuous,
+    scale_y_continuous,
     theme,
     theme_void,
 )
@@ -88,9 +91,14 @@ plot = (
     + geom_ribbon(aes(ymin="floor", ymax=VALUE), fill=BRAND, alpha=0.10, size=0)
     + geom_line(color=BRAND, size=1.3)
     # A single mapped point layer so min/max/latest get a real legend key.
-    + geom_point(data=dots, mapping=aes(color=KIND), size=4.2)
+    + geom_point(data=dots, mapping=aes(color=KIND, size=KIND))
     + scale_color_manual(name="", values={"minimum": LOW, "maximum": HIGH, "latest": BRAND})
-    + facet_wrap(METRIC, ncol=3, scales="free_y")
+    # Latest dot is smaller, so a blue maximum on the same point shows as a ring around it
+    + scale_size_manual(name="", values={"minimum": 6.5, "maximum": 6.5, "latest": 3.6})
+    # Room around the line so end dots are drawn whole and stay clear of the panel names
+    + scale_x_continuous(expand=[0.03, 0])
+    + scale_y_continuous(expand=[0.12, 0, 0.12, 0])
+    + facet_wrap(METRIC, ncol=2, scales="free_y")
     + labs(title="sparkline-basic · python · letsplot · anyplot.ai")
     + ggsize(800, 450)  # scale=4 on export -> 3200 x 1800 px (landscape)
     + theme_void()
@@ -101,6 +109,7 @@ plot = (
         strip_text=element_text(size=13, color=INK_SOFT, hjust=0),
         strip_background=element_blank(),  # drop the bordered strip frame (cleaner sparkline chrome)
         legend_position="bottom",  # compact key: red=min, blue=max, green=latest
+        panel_spacing_y=36,
         legend_text=element_text(size=12, color=INK_SOFT),
         legend_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         legend_key=element_rect(fill=PAGE_BG, color=PAGE_BG),
