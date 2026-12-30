@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-basic: Basic Histogram
 Library: pygal 3.1.3 | Python 3.14.9
 Quality: 83/100 | Updated: 2026-10-28
@@ -32,18 +32,18 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-N_BINS = 20  # enough bins to show the skew and the tails of 500 observations
+N_BINS = 20  # enough bins to show the skew and the tail of 500 observations
 
 # Columns: set these to your table's column names
-SCORE = "Exam score (points)"  # role: values
-COUNT = "Number of students"  # axis title for the frequency, derived from the values
+DURATION = "Commute duration (minutes)"  # role: values
+COUNT = "Number of commuters"  # axis title for the frequency, derived from the values
 
 # Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
 rng = np.random.default_rng(42)
-df = pd.DataFrame({SCORE: rng.beta(a=5, b=2, size=500) * 60 + 35})
+df = pd.DataFrame({DURATION: rng.lognormal(mean=3.3, sigma=0.4, size=500) + 4})
 
 # Plot: reads only df and the constants above
-counts, bin_edges = np.histogram(df[SCORE].dropna(), bins=N_BINS)
+counts, bin_edges = np.histogram(df[DURATION].dropna(), bins=N_BINS)
 hist_data = [
     (int(count), float(lo), float(hi)) for count, lo, hi in zip(counts, bin_edges[:-1], bin_edges[1:], strict=True)
 ]
@@ -55,12 +55,14 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
     font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
     title_font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
     title_font_size=66,
     label_font_size=56,
-    major_label_font_size=44,
+    major_label_font_size=56,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
@@ -74,7 +76,7 @@ chart = pygal.Histogram(
     height=1800,
     style=custom_style,
     title="histogram-basic · python · pygal · anyplot.ai",
-    x_title=SCORE,
+    x_title=DURATION,
     y_title=COUNT,
     show_legend=False,
     show_y_guides=True,
