@@ -1,7 +1,7 @@
 # anyplot.ai
 # sparkline-basic: Basic Sparkline
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 86/100 | Updated: 2026-12-30
 
 using CairoMakie
 using Colors
@@ -43,12 +43,15 @@ fig = Figure(
     backgroundcolor = PAGE_BG,
 )
 
+Label(
+    fig[1, 1], "sparkline-basic · julia · makie · anyplot.ai";
+    fontsize = 30, font = :bold, color = INK, halign = :center, tellwidth = false,
+)
+
+# A wide, short band (5:1) centered in the page below the title
 ax = Axis(
-    fig[1, 1];
-    title           = "sparkline-basic · julia · makie · anyplot.ai",
-    titlesize       = 30,
-    titlecolor      = INK,
-    titlegap        = 30,
+    fig[2, 1];
+    aspect          = 5,
     backgroundcolor = PAGE_BG,
 )
 hidedecorations!(ax)
