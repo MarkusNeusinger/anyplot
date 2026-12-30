@@ -36,20 +36,22 @@ const MONTH = "Month"; // role: month
 const TEMPERATURE = "Temperature (°C)"; // role: temperature
 const PRECIPITATION = "Precipitation (mm)"; // role: precipitation
 
-// Data: replace this block with your own records
+// Data: IPMA climate normals 1991-2020, station 'Lisboa / Geofísico'
+const STATION_NAME = "Lisboa / Geofísico, Portugal";
+const NORMALS = "1991–2020";
 const data = [
-  { [STATION]: "Lisbon, Portugal", [ELEVATION]: 77, [PERIOD]: "1991–2020", [MONTH]: "Jan", [TEMPERATURE]: 11.6, [PRECIPITATION]: 99 },
-  { [STATION]: "Lisbon, Portugal", [ELEVATION]: 77, [PERIOD]: "1991–2020", [MONTH]: "Feb", [TEMPERATURE]: 12.6, [PRECIPITATION]: 67 },
-  { [STATION]: "Lisbon, Portugal", [ELEVATION]: 77, [PERIOD]: "1991–2020", [MONTH]: "Mar", [TEMPERATURE]: 14.7, [PRECIPITATION]: 52 },
-  { [STATION]: "Lisbon, Portugal", [ELEVATION]: 77, [PERIOD]: "1991–2020", [MONTH]: "Apr", [TEMPERATURE]: 16.0, [PRECIPITATION]: 64 },
-  { [STATION]: "Lisbon, Portugal", [ELEVATION]: 77, [PERIOD]: "1991–2020", [MONTH]: "May", [TEMPERATURE]: 18.3, [PRECIPITATION]: 48 },
-  { [STATION]: "Lisbon, Portugal", [ELEVATION]: 77, [PERIOD]: "1991–2020", [MONTH]: "Jun", [TEMPERATURE]: 21.0, [PRECIPITATION]: 14 },
-  { [STATION]: "Lisbon, Portugal", [ELEVATION]: 77, [PERIOD]: "1991–2020", [MONTH]: "Jul", [TEMPERATURE]: 23.0, [PRECIPITATION]: 4 },
-  { [STATION]: "Lisbon, Portugal", [ELEVATION]: 77, [PERIOD]: "1991–2020", [MONTH]: "Aug", [TEMPERATURE]: 23.5, [PRECIPITATION]: 6 },
-  { [STATION]: "Lisbon, Portugal", [ELEVATION]: 77, [PERIOD]: "1991–2020", [MONTH]: "Sep", [TEMPERATURE]: 21.9, [PRECIPITATION]: 34 },
-  { [STATION]: "Lisbon, Portugal", [ELEVATION]: 77, [PERIOD]: "1991–2020", [MONTH]: "Oct", [TEMPERATURE]: 19.1, [PRECIPITATION]: 103 },
-  { [STATION]: "Lisbon, Portugal", [ELEVATION]: 77, [PERIOD]: "1991–2020", [MONTH]: "Nov", [TEMPERATURE]: 14.9, [PRECIPITATION]: 120 },
-  { [STATION]: "Lisbon, Portugal", [ELEVATION]: 77, [PERIOD]: "1991–2020", [MONTH]: "Dec", [TEMPERATURE]: 12.2, [PRECIPITATION]: 113 },
+  { [STATION]: STATION_NAME, [ELEVATION]: 77, [PERIOD]: NORMALS, [MONTH]: "Jan", [TEMPERATURE]: 11.8, [PRECIPITATION]: 103.8 },
+  { [STATION]: STATION_NAME, [ELEVATION]: 77, [PERIOD]: NORMALS, [MONTH]: "Feb", [TEMPERATURE]: 12.8, [PRECIPITATION]: 77.8 },
+  { [STATION]: STATION_NAME, [ELEVATION]: 77, [PERIOD]: NORMALS, [MONTH]: "Mar", [TEMPERATURE]: 14.9, [PRECIPITATION]: 68.7 },
+  { [STATION]: STATION_NAME, [ELEVATION]: 77, [PERIOD]: NORMALS, [MONTH]: "Apr", [TEMPERATURE]: 16.3, [PRECIPITATION]: 71.8 },
+  { [STATION]: STATION_NAME, [ELEVATION]: 77, [PERIOD]: NORMALS, [MONTH]: "May", [TEMPERATURE]: 18.8, [PRECIPITATION]: 57.8 },
+  { [STATION]: STATION_NAME, [ELEVATION]: 77, [PERIOD]: NORMALS, [MONTH]: "Jun", [TEMPERATURE]: 21.5, [PRECIPITATION]: 14.1 },
+  { [STATION]: STATION_NAME, [ELEVATION]: 77, [PERIOD]: NORMALS, [MONTH]: "Jul", [TEMPERATURE]: 23.2, [PRECIPITATION]: 2.6 },
+  { [STATION]: STATION_NAME, [ELEVATION]: 77, [PERIOD]: NORMALS, [MONTH]: "Aug", [TEMPERATURE]: 23.8, [PRECIPITATION]: 5.4 },
+  { [STATION]: STATION_NAME, [ELEVATION]: 77, [PERIOD]: NORMALS, [MONTH]: "Sep", [TEMPERATURE]: 22.1, [PRECIPITATION]: 38.6 },
+  { [STATION]: STATION_NAME, [ELEVATION]: 77, [PERIOD]: NORMALS, [MONTH]: "Oct", [TEMPERATURE]: 19.1, [PRECIPITATION]: 110.6 },
+  { [STATION]: STATION_NAME, [ELEVATION]: 77, [PERIOD]: NORMALS, [MONTH]: "Nov", [TEMPERATURE]: 15.0, [PRECIPITATION]: 133.9 },
+  { [STATION]: STATION_NAME, [ELEVATION]: 77, [PERIOD]: NORMALS, [MONTH]: "Dec", [TEMPERATURE]: 12.4, [PRECIPITATION]: 108.5 },
 ];
 
 // Plot: reads only data and the constants above
@@ -70,7 +72,7 @@ const precipScaled = precipitation.map((p) =>
 );
 
 const annualMeanTemp = (temperature.reduce((a, b) => a + b, 0) / data.length).toFixed(1);
-const annualTotalPrecip = precipitation.reduce((a, b) => a + b, 0);
+const annualTotalPrecip = Math.round(precipitation.reduce((a, b) => a + b, 0));
 
 const minDataVal = Math.min(0, ...temperature, ...precipScaled);
 const maxDataVal = Math.max(...temperature, ...precipScaled);
