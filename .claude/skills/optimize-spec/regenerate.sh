@@ -5,8 +5,8 @@
 #
 # <dir>/requests/<library>.txt holds the one-sentence change request of each library. Every file is checked before the
 # first dispatch. A library already in <dir>/regenerations.txt is not dispatched again, only waited for, so a run that
-# was cut off goes on with the same command. A second attempt needs the owner's word, and then its line taken out of
-# that file.
+# was cut off goes on with the same command. A second attempt at a refused picture takes a new directory with a better
+# request; a third one needs the owner's word.
 #
 # Final means that the newest generate run of the pair is through. The pipeline starts two kinds of runs by itself: a
 # retry after a failed run, and one follow-up after a merge whose review still names a defect (REGEN_REPAIR_ROUND).

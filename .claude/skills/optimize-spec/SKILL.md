@@ -22,10 +22,15 @@ The scripts of the check (`check_spec.py`, `check_spec.js`) live in
 
 - **Two stops for the owner.** He picks from the list (step 4), and he
   gives the word for the merge and the regenerations (steps 5 and 6),
-  each named: which pull request, which pictures. A second attempt at the
-  same picture is a new question. (The pipeline's own follow-up after a
-  merge isn't one: it runs without a request, and the gate keeps the
-  better picture.)
+  each named: which pull request, which pictures. A picture that the gate
+  refused gets one second attempt with a better request without a new
+  question; a third one is a new question. (The pipeline's own follow-up
+  after a merge isn't an attempt: it runs without a request, and the gate
+  keeps the better picture.)
+- **What is good stays.** The full treatment is for the most used plot
+  types. For the rest, a picture is drawn again only when it is wrong,
+  misleading, or hard to read. Leave small findings to `daily-regen`, and
+  say in the report how many pictures stay.
 - **Read-only until the first stop.** No dispatch, no pull request, no
   comment. Everything goes into `DIR`, outside every checkout.
 - **Pictures only through the pipeline.** Never edit a file under
@@ -34,8 +39,10 @@ The scripts of the check (`check_spec.py`, `check_spec.js`) live in
 - **Sources stay few.** The look at real sources is a fixed step, but
   the pages you read don't go into the spec. A source is linked when a
   sentence of the spec rests on it: the original paper, standard or book
-  first, a second one only when it adds something of its own. Most specs
-  need none. The place is the `sources` block in `specification.yaml`
+  first, a second one only when it adds something of its own. The clear
+  case is a plot that carries the name of the person who published it.
+  Most specs need none, and in doubt link none. The place is the
+  `sources` block in `specification.yaml`
   (`docs/reference/repository.md`, "The sources block").
 - **No topic lists.** Different examples per library come from
   `core/example_field.py`, not from a list in the spec.
@@ -119,7 +126,9 @@ change is a valid result.
    sentences that would have marked down six good funnels and the
    cleanest arrows of a pedigree chart, and it found that two new
    sentences of the ridge map worked against each other (higher
-   mountains hide the lake that has to be seen).
+   mountains hide the lake that has to be seen). After the last change of
+   wording, hold the final sentences once more against the pictures that
+   are meant to stay.
 4. Open the pull request with `/open-pr`. It merges on the owner's word,
    and only while no implementation pull request of that spec is open.
 
@@ -174,7 +183,8 @@ How a sentence is written:
    Start before 01:15 UTC or after `daily-regen` (02:17 UTC, about 45
    minutes), so that the two don't share a usage window. When the wait
    was cut off, run the same command again: it dispatches nothing twice
-   and goes on waiting.
+   and goes on waiting. Only one plot type is in the pipeline at a time;
+   the requests of the next ones can be drafted meanwhile.
 4. When the script prints a library's line, its picture is final. After a
    merge whose review still names a defect, the pipeline starts one more
    regeneration by itself (`docs/workflows/overview.md`, "Follow-up
@@ -203,8 +213,22 @@ How a sentence is written:
   first round (five specs, 75 pictures), the ten pictures with a serious
   defect, such as a funnel stage drawn two and a half times too wide,
   had merged with 78 to 89 points.
+- **Let a program check what a program can check.** Decode the code,
+  count the seats, recompute the projection. Ten Data Matrix plots that no
+  barcode reader could read had 79 to 84 points, a net with every plane
+  turned by 180 degrees had 83, and a parliament with 400 seats in its
+  legend drew 399.
+- **A real name promises real numbers.** Nine scatter matrices showed
+  simulated values under the names of the real iris species, and eleven of
+  twelve climate charts named after a real station did not match its
+  published normals (for the twelfth, none could be found). Compare such
+  a table with the published one. Then either the numbers become the
+  published ones or the name becomes an invented one.
 - **One regression keeps the old picture.** Ask for the most serious
-  results only; a long request gives the gate more to refuse.
+  results only; a long request gives the gate more to refuse. The gate
+  also refuses the whole picture when a single item of the request is
+  missed: a flow chart that was better in every other way stayed out
+  because its title lacked the two words asked for in front.
 - **Correct a nearly good draft instead of drawing it again.** When the
   gate refused a draft for one small thing, such as a label on a line,
   offer the owner that draft with the one point corrected. Take the file
@@ -238,7 +262,11 @@ How a sentence is written:
 - **Nobody in the pipeline opens the interactive page.** Hover boxes that
   named the wrong patient, legend clicks that broke the chart, and blank
   pages all passed the review. Open the page yourself, before the list
-  and after every repair.
+  and after every repair. Three traps: pygal's hover box shows the
+  internal position of a point that the code placed itself, an Altair line
+  with `filled=True` opens no box inside its shape (an area with two edges
+  does), and a hover text that the browser draws from an SVG `title` is
+  missing in a headless screenshot although it works.
 - **Text on the picture is where a new version fails.** A request for a
   new legend title cost one picture the words that explained its line
   widths, and the gate and the review passed it. Of 15 new Ashby charts,

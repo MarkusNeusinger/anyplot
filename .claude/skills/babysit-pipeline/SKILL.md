@@ -414,6 +414,12 @@ ends with a check, and the next spec waits for it.
   remote head, plain push) so GitHub re-syncs and recomputes
   mergeability, then re-dispatch `impl-merge.yml -f pr_number=N`;
   the merge itself stays with the workflow.
+- **A `Merge: PR #N` run that stands still in "Checkout repository" has
+  merged nothing yet.** Seen on #23994 (2026-12-25), 13 minutes in a step
+  that takes seconds. Look at the step list first. When every step from
+  "Merge PR to main" on is still pending, cancel that run
+  (`gh run cancel <run-id>`), wait until it is really cancelled, then
+  `gh workflow run impl-merge.yml --ref main -f pr_number=N` once.
 - **"Agent reports success, writes no file"** is a live intermittent
   failure (8 of 85 generate runs on 2026-08-24, ~9%): the Claude step
   ends `"subtype":"success","is_error":false` and the next step fails
