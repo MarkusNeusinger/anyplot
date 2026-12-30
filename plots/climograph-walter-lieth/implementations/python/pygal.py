@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-08
@@ -41,13 +41,13 @@ STATION = "Station"  # role: station_name
 ELEVATION = "Elevation (m)"  # role: elevation
 
 # Data: replace this block with your own table, for example df = pd.read_csv("station_normals.csv")
-# Athens, Greece — Mediterranean Csa (1991-2020 normals)
+# Belmarosa: an invented station with invented monthly values, Mediterranean-type (Csa) climate
 df = pd.DataFrame(
     {
         MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
         TEMPERATURE: [9.3, 10.3, 12.4, 16.3, 21.0, 26.1, 28.7, 28.5, 24.1, 19.2, 14.3, 10.7],
         PRECIPITATION: [48, 36, 33, 23, 17, 7, 6, 5, 11, 46, 54, 57],
-        STATION: "Athens, Greece",
+        STATION: "Belmarosa",
         ELEVATION: 107,
     }
 )
