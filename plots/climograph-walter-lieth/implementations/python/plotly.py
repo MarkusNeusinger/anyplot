@@ -1,7 +1,7 @@
 """ anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-30
 """
 
 import os
@@ -52,13 +52,13 @@ STATION = "Station"  # role: station_name
 ELEVATION = "Elevation (m a.s.l.)"  # role: elevation
 
 # Data: replace this block with your own table, for example df = pd.read_csv("climate.csv")
-# Naples, Italy — 1991–2020 climate normals (Mediterranean, dry summer)
+# Vallesmira — an invented station; its station name and monthly values are made up (Mediterranean, dry summer)
 df = pd.DataFrame(
     {
         MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
         TEMPERATURE: [9.2, 9.7, 11.5, 14.7, 19.2, 23.6, 26.8, 27.1, 23.8, 18.5, 14.1, 10.4],
         PRECIPITATION: [97, 80, 72, 63, 38, 22, 14, 26, 80, 142, 148, 120],
-        STATION: "Naples, Italy",
+        STATION: "Vallesmira",
         ELEVATION: 17,
     }
 )
@@ -223,7 +223,7 @@ for y_ref, ref_line in [
 ]:
     fig.add_shape(type="line", x0=-0.5, x1=n_months - 0.5, y0=y_ref, y1=y_ref, line=ref_line)
 
-# Frost bands — months with mean temperature below 0°C (none for Naples)
+# Frost bands — months with mean temperature below 0°C (none for this station)
 for i, t in enumerate(df[TEMPERATURE]):
     if t < 0:
         fig.add_shape(

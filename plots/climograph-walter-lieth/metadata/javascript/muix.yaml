@@ -2,13 +2,12 @@ library: muix
 language: javascript
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:35:07Z'
-updated: '2026-10-24T08:24:38Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40077217248
+updated: '2026-12-30T22:59:04Z'
+generated_by: claude-sonnet
+workflow_run: 52856785142
 issue: 8656
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.24.0
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/muix/plot-light.html
@@ -21,11 +20,12 @@ review:
     zeros sit on one baseline
   - Humid and arid fills switch at the exact interpolated crossings of the two curves
     (May–Jun and Sep), and above 100 mm the precipitation is compressed 10:1 with
-    a solid-blue perhumid band, as the spec asks
+    a solid-blue perhumid band for Jan and Oct–Dec
   - Right-axis valueFormatter maps the shared scale back to millimetres, so the precipitation
     ticks read 0–100 mm in conventional 20 mm steps
-  - Header computes annual mean (17.4 °C) and annual total (724 mm) from the data
-    rather than hard-coding them, alongside station, elevation and normals period
+  - Header computes annual mean (17.6 °C) and annual total (794 mm) from the published
+    IPMA 1991–2020 normals of Lisboa / Geofísico, alongside station, elevation and
+    normals period
   - 'Semantic Imprint red/blue for temperature/arid and precipitation/humid, identical
     in both themes; chrome from theme tokens reads cleanly on #FAF8F1 and #1A1A17'
   weaknesses:
@@ -34,19 +34,19 @@ review:
     temperatures that never occur.'
   - 'Suggestion: tint the two axis titles in the temperature red and precipitation
     blue to tie each curve to its axis without the legend.'
-  - 'Suggestion: the perhumid band is a thin sliver for 103–120 mm at 10:1; a right-axis
+  - 'Suggestion: the perhumid band is a thin sliver for 104–134 mm at 10:1; a right-axis
     tick inside the compressed range would signpost the scale change.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: bold title "climograph-walter-lieth · javascript · muix · anyplot.ai" centred at top; soft-ink header line "Lisbon, Portugal (77 m a.s.l.) · Annual mean 17.4 °C · Annual total 724 mm · Normals period: 1991–2020"; left axis "Temperature (°C)" 0–50, right axis "Precipitation (mm)" 0–100 aligned 10 °C ↔ 20 mm on one zero baseline; Jan–Dec x-axis; subtle horizontal grid. All text dark and readable.
-      Data: matte red (#AE3030) temperature line rising from 11.6 °C to 23.5 °C in August; blue (#4467A3) precipitation line from 99 mm in January down to 4 mm in July and above 100 mm Oct–Dec. Translucent blue humid fill Jan–May and Sep–Dec, translucent red arid fill Jun–Sep switching at the curve crossings, thin dense-blue perhumid band above 100 mm for Oct–Dec. Bottom legend: Temperature (°C), Precipitation (mm), Humid period, Arid period, Perhumid (> 100 mm, 10:1 scale). No frost months (Lisbon). Red/blue by the spec's semantic convention, no green first series needed.
+      Chrome: bold title "climograph-walter-lieth · javascript · muix · anyplot.ai" centred at top; soft-ink header "Lisboa / Geofísico, Portugal (77 m a.s.l.) · Annual mean 17.6 °C · Annual total 794 mm · Normals period: 1991–2020"; left axis "Temperature (°C)" 0–50, right axis "Precipitation (mm)" 0–100 aligned 10 °C ↔ 20 mm on one zero baseline; Jan–Dec x-axis; subtle horizontal grid. All text dark and readable.
+      Data: red temperature line from 11.8 °C (Jan) to 23.8 °C (Aug); blue precipitation line from 104 mm in January down to 3 mm in July and above 100 mm Oct–Dec. Translucent blue humid fill Jan–May and Sep–Dec, translucent red arid fill Jun–Sep switching at the curve crossings, dense-blue perhumid band above 100 mm at Jan and Oct–Dec. Bottom legend: Temperature (°C), Precipitation (mm), Humid period, Arid period, Perhumid (> 100 mm, 10:1 scale). No frost months. Red/blue by the spec's semantic convention.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, header line, axis titles, tick labels and legend text in light ink; grid subtle but visible; no dark-on-dark text.
-      Data: identical red and blue line colours and fill hues; humid fill reads as muted navy, arid fill as dark maroon, both clearly distinct from the page; perhumid band visible as a brighter blue strip.
+      Data: identical red and blue line colours and fill hues; humid fill reads as muted navy, arid fill as dark maroon, both distinct from the page; perhumid band visible as a brighter blue strip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,37 +58,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (title 22, subtitle 15, axis titles 16,
-          ticks/legend 14 CSS px, per the muix prompt's 14–16/22 guidance); all text
-          readable in both themes, X/Y titles and ticks balanced
+        comment: Font sizes explicitly set (title 22, header 15, axis titles 15, ticks
+          and legend 14 CSS px, per the muix prompt); all text readable in both themes,
+          X and Y ticks balanced
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in its own band below the x-axis
+        comment: No text collisions; the legend sits in its own band below the x-axis
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px lines for 12 monthly points, translucent humid/arid fills and
-          the denser perhumid band all visible on both backgrounds; legend swatches
-          match the fills' alpha and border
+        comment: 3 px lines for 12 monthly points; translucent humid and arid fills
+          and the denser perhumid band visible on both backgrounds; legend swatches
+          match each fill's alpha and border
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue pair is CVD-safe and the fills are also separated by their
+        comment: Red/blue pair is CVD-safe, and the fills are also separated by their
           position relative to the curves
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot spans the canvas width, header and legend sit close to it, margins
-          balanced, nothing cut off
+        comment: Plot spans the canvas width, header and legend sit close to it, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -100,9 +100,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception the spec names: Imprint matte red #AE3030 for
-          temperature/arid, Imprint blue #4467A3 for precipitation/humid, identical
-          in both themes; #FAF8F1 / #1A1A17 backgrounds and theme-token chrome'
+        comment: 'Semantic exception the spec names: Imprint red for temperature/arid,
+          Imprint blue for precipitation/humid, identical in both themes; #FAF8F1
+          / #1A1A17 backgrounds and theme-token chrome'
     design_excellence:
       score: 10
       max: 20
@@ -121,8 +121,8 @@ review:
         max: 6
         passed: false
         comment: 'Beyond the baseline: right axis line disabled so the frame is not
-          doubled, one horizontal grid that serves both axes through the shared 10
-          °C/20 mm ticks'
+          doubled; one horizontal grid serves both axes through the shared 10 °C /
+          20 mm ticks'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -139,24 +139,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Walter-Lieth climograph on one panel with twin axes
+        comment: Walter-Lieth climograph on one panel with twin axes; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against Notes and C1–C5: 2:1 scaling, red temperature line,
-          blue precipitation line, humid/arid fills switching at the interpolated
-          crossings (May–Jun, Sep), 10:1 compression above 100 mm with a solid-blue
-          perhumid band, header with station, elevation, annual mean and total; frost
-          logic present, no frost months in Lisbon data (permitted)'
+        comment: 'Checked Notes and C1–C5: 2:1 scaling, red temperature line, blue
+          precipitation line, humid/arid fills switching at the interpolated crossings
+          (May–Jun, Sep), 10:1 compression above 100 mm with a solid-blue perhumid
+          band, header with station, elevation, annual mean and total; frost logic
+          present, no frost months at this station (permitted)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Linear curves, every month at its value; right-axis valueFormatter
-          maps scaled values back to mm; both zeros on one baseline
+          maps the shared scale back to mm; both zeros on one baseline
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -180,15 +180,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Lisbon 1991–2020 climate normals, the spec's Mediterranean example
+        comment: Published IPMA 1991–2020 normals for Lisboa / Geofísico under that
+          real station name, the spec's Mediterranean example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: header annual mean 17.4 °C = mean of the 12 rows (208.8/12)
-          and total 724 mm = sum of the 12 rows, both computed in code; values plausible
-          for Lisbon (warm dry summer, wet winter)'
+        comment: 'Values plausible for a Mediterranean station (warm dry summer, wet
+          winter); checked: header 17.6 °C = 211.7/12 and 794 mm = round(793.6), both
+          computed in code from the 12 rows; Jan and Oct–Dec above 100 mm, Jun–Sep
+          arid, no frost month'
     code_quality:
       score: 10
       max: 10
@@ -226,7 +228,7 @@ review:
         max: 1
         passed: true
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation set,
-          community @mui/x-charts v9 API only
+          community @mui/x-charts v9 API
     library_mastery:
       score: 6
       max: 10
@@ -237,7 +239,8 @@ review:
         max: 5
         passed: true
         comment: 'MUI X composition API: ChartsContainer with LinePlot, ChartsGrid,
-          ChartsXAxis and two ChartsYAxis children bound by axis ids'
+          ChartsXAxis and two ChartsYAxis children bound by axis ids, plus the useXScale/useYScale
+          hooks for a custom layer on the same scales'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -248,25 +251,21 @@ review:
           and earns no credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-10-24T08:21:21Z'
-  last_kept:
-    pr: 19969
-    code: no_visible_improvement
-    note: '#19969 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
+  rendered_at: '2026-12-30T22:55:27Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
+  - manual-ticks
   - layer-composition
   - custom-legend
-  - manual-ticks
-  - patches
+  - hover-tooltips
   - html-export
   patterns: []
   dataprep:
-  - interpolation
   - normalization
+  - interpolation
   styling:
   - alpha-blending
+  - grid-styling

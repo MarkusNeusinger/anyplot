@@ -2,17 +2,17 @@ library: d3
 language: javascript
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:29:04Z'
-updated: '2026-12-13T08:30:53Z'
+updated: '2026-12-30T23:02:27Z'
 generated_by: claude-sonnet
-workflow_run: 49086847181
+workflow_run: 52857390093
 issue: 8656
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - SVG <pattern> + <mask> composition draws the dotted arid and hatched humid fills
@@ -26,20 +26,20 @@ review:
     across both renders
   weaknesses:
   - 'Suggestion: build the temperature and precipitation paths with d3.line() and
-    the fills with d3.area() instead of concatenating path strings by hand.'
+    the fill outlines with d3.area() instead of concatenating path strings by hand.'
   - 'Suggestion: a slightly lighter arid ground on the dark render would lift the
     dotted fill off the #1A1A17 page.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centered mandated title 'climograph-walter-lieth · javascript · d3 · anyplot.ai' in dark ink; header with bold 'Palermo', muted 'Sicily, Italy | 15 m a.s.l. | 1991–2020', and right-aligned '18.3 °C' (red) / '551 mm/yr' (blue) above a thin separator. Left axis 0–50 (Temperature (°C)), right axis 0–100 (Precipitation (mm)), months Jan–Dec below; subtle horizontal grid; plot border. Legend top-center: Arid (T > P/2) dotted red swatch, Humid (P > 2T) hatched blue swatch. All text readable.
+      Chrome: centered mandated title 'climograph-walter-lieth · javascript · d3 · anyplot.ai' in dark ink; header with bold 'Torvanella', muted '15 m a.s.l. | 1991–2020', and right-aligned '18.3 °C' (red) / '551 mm/yr' (blue) above a thin separator. Left axis 0–50 'Temperature (°C)', right axis 0–100 'Precipitation (mm)' (10 °C on 20 mm), months Jan–Dec below; subtle horizontal grid; thin plot border. Legend top-center: 'Arid (T > P/2)' dotted red swatch, 'Humid (P > 2T)' hatched blue swatch. All text readable.
       Data: temperature line #AE3030 and precipitation line #4467A3; hatched blue humid fill Jan–Apr and mid-Sep–Dec, dotted red arid fill late Apr–mid Sep, switching at the crossings. No frost months, no month above 100 mm.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, station name and axis titles in light ink, ticks and metadata in light soft ink; no dark-on-dark text. Separator and grid subtle but visible.
-      Data: same #AE3030 and #4467A3 lines and pattern fills as light; arid fill reads as dark-red dotted ground, humid as blue hatch, both visible.
+      Chrome: title, station name and axis titles in light ink, ticks, metadata and legend labels in light soft ink; no dark-on-dark text. Separator and grid subtle but visible.
+      Data: same #AE3030 and #4467A3 lines and pattern fills as in light; the arid fill reads as a dark-red dotted ground and the humid fill as blue hatching, both visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,41 +51,42 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes (22 title/station, 16 subtitle, 15 axis titles,
-          14 ticks and legend); all readable in both themes
+        comment: Explicit px sizes (22 title/station/annual stats, 16 metadata, 15
+          axis titles, 14 ticks and legend) per the d3 prompt's 14-22 px range; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend sits in the empty band above the summer curves, clear of both
-          lines; no text collisions
+        comment: Legend sits in the empty upper band clear of both curves; no text
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 2.5 px lines and pattern fills clearly visible in both themes; legend
-          swatches use the same patterns as the fills
+          swatches use the same patterns and outlines as the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue pair plus dots vs hatching gives a non-color redundancy
+        comment: Red/blue pair backed by dots vs hatching as a non-color cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills the canvas, header balanced, nothing
-          cut off
+        comment: Canvas gate passed; plot uses the canvas with a balanced header,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (°C) and Precipitation (mm) with units
+        comment: Temperature (°C) and Precipitation (mm), with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -104,21 +105,21 @@ review:
         max: 8
         passed: true
         comment: 'Header typography beyond baseline: bold station name, muted metadata
-          line, annual stats colored to match their series'
+          line, annual figures set in their series colors'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Header separator rule, legend placed in the empty upper band, no
-          vertical clutter
+        comment: Thin header separator rule and the legend placed in the empty upper
+          band; no vertical grid
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Series-colored annual figures in the header tie the summary to the
-          curves
+          two curves
     spec_compliance:
       score: 15
       max: 15
@@ -134,22 +135,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2:1 scaling, humid hatch/arid dots switching at crossings, header
-          with station, elevation, mean T, total P; perhumid band and frost blocks
-          coded (N/A for Palermo)
+        comment: 2:1 scaling, humid hatch / arid dots switching at the crossings,
+          header with station, elevation, mean T and total P; perhumid band and frost
+          blocks coded (N/A for this frost-free station under 100 mm, C6)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 10 °C aligns with 20 mm, shared zero baseline, every month at its
-          value
+        comment: 10 °C aligns with 20 mm on a shared zero; every month at its value;
+          marks placed by d3 scales
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names Arid and Humid fills
+        comment: Mandated title; legend names the Arid and Humid fills
     data_quality:
       score: 15
       max: 15
@@ -159,20 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both humid winter and arid summer periods with two crossings
+        comment: Humid winter and arid summer with two crossings
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Palermo 1991–2020 normals, neutral
+        comment: Invented station Torvanella over invented Mediterranean-style values,
+          as the spec's Data bullet asks; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked header: mean of the 12 temps = 18.3 °C, sum of precips =
-          551 mm, both computed from data'
+        comment: 'Checked header: mean of the 12 temps = 220.0/12 = 18.3 °C, precip
+          sum = 551 mm, both computed from the data'
     code_quality:
       score: 10
       max: 10
@@ -208,7 +210,7 @@ review:
         passed: true
         comment: Mount-node contract, D3 7 API, no animation
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -217,32 +219,30 @@ review:
         max: 5
         passed: true
         comment: scaleBand/scaleLinear, axis generators and a data join for frost
-          blocks; but line and fill paths are hand-concatenated strings rather than
-          d3.line/d3.area
+          blocks; line and fill paths are hand-concatenated strings rather than d3.line/d3.area
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
+        passed: false
         comment: SVG <pattern> + <mask> composition for arid/humid/perhumid fills;
-          right axis via tickFormat over the inverse precipitation mapping
+          right axis labelled via tickFormat over the inverse precipitation mapping
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T08:27:48Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-30T22:59:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - patches
-  - custom-legend
   - manual-ticks
+  - custom-legend
   - layer-composition
+  - annotations
   - html-export
   patterns:
   - data-generation
-  dataprep:
-  - groupby-aggregation
+  dataprep: []
   styling:
-  - alpha-blending
   - publication-ready
+  - alpha-blending
