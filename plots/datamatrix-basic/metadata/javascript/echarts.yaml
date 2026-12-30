@@ -12,15 +12,15 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatri
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-dark.html
-quality_score: 78
+quality_score: 77
 review:
   strengths:
   - Finder L solid on the left and bottom; clock tracks alternate in step from the
     finder, upper-right corner white
-  - 'The dark render keeps the symbol black on white with a #FAF8F1 tile covering
-    the symbol and its 2-module quiet zone, the permitted white tile'
+  - 'The dark render keeps the symbol black on white on a #FAF8F1 tile covering the
+    symbol and its 2-module quiet zone, the permitted white tile'
   - 'Idiomatic ECharts route: one custom series whose renderItem draws a rect per
-    dark module, sized with api.size([1, 1]) on a hidden category grid'
+    dark module, sized with api.size([1, 1]) on hidden category axes'
   - 'Mount contract met: animation off, __anyplotReady set on ''finished'''
   weaknesses:
   - 'DQ-01 (both): the data region is a mulberry32 pseudo-random fill seeded from
@@ -34,7 +34,7 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
       Chrome: centred title "datamatrix-basic · javascript · echarts · anyplot.ai" in dark ink, readable; no axes, ticks or grid.
-      Data: a 20x20 Data Matrix layout in near-black #1A1A17 modules: solid L finder on the left column and bottom row, clock tracks on the top row and right column (upper-right corner white), a pseudo-random data region, a 2-module quiet zone.
+      Data: a 20x20 Data Matrix layout in near-black #1A1A17 modules: solid L finder on the left column and bottom row, clock tracks on the top row and right column (upper-right corner white), a pseudo-random data region, a blank 2-module quiet zone. A standard reader (zxing-cpp) returns nothing.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -71,14 +71,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Two-tone black/white contrast, no color-only signal
+        comment: Two-tone black on white, maximum contrast, no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, symbol centred with a generous margin, nothing
-          cut off
+        comment: Square 2400x2400 canvas, symbol centred and large, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,8 +100,8 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: clean title, plain modules, a muted caption;
-          nothing beyond it'
+        comment: 'Style-guide baseline: clean title, plain modules; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -131,8 +130,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Finder L, in-phase clock tracks with a white upper-right corner,
-          black-on-white modules, quiet zone; the missing real encoding is a computation
+        comment: C1 finder L, C2 in-phase clock tracks with a white upper-right corner,
+          C4 quiet zone, C5 single symbol; the missing real encoding is a computation
           gap, routed to DQ-01
       - id: SC-03
         name: Data Mapping
@@ -148,16 +147,16 @@ review:
         comment: Title matches 'datamatrix-basic · javascript · echarts · anyplot.ai';
           no legend needed
     data_quality:
-      score: 11
+      score: 10
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 2
+        score: 1
         max: 6
         passed: false
         comment: 'The data region is a seeded pseudo-random fill, not the ECC 200
-          encoding of the content: a reader returns nothing (defect line)'
+          encoding of the content: a standard reader returns nothing (defect line)'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -170,7 +169,7 @@ review:
         max: 4
         passed: true
         comment: 20x20 is a valid ECC 200 square size; 2-module quiet zone; the comment
-          states honestly that the fill is a stand-in
+          honestly states the fill is a stand-in
     code_quality:
       score: 10
       max: 10
@@ -216,8 +215,7 @@ review:
         max: 5
         passed: false
         comment: 'Custom series with renderItem drawing a rect per dark module on
-          a hidden category grid, sized with api.size([1, 1]): idiomatic, default
-          credit'
+          hidden category axes, sized with api.size([1, 1]): idiomatic, default credit'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -229,9 +227,9 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
   rendered_at: '2026-12-13T17:43:48Z'
   last_kept:
-    pr: 24494
+    pr: 24737
     code: no_defect_improvement
-    note: '#24494 was kept because none of its visible changes fixed a defect the
+    note: '#24737 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
