@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-projections: World Map with Different Projections
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 88/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 82/100 | Updated: 2026-12-30
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -10,24 +10,18 @@ const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const TITLE = "map-projections · javascript · muix · anyplot.ai";
-const SUBTITLE = "The same coastlines, borders, graticule and Tissot circles — only the projection changes";
-const TITLE_BLOCK_HEIGHT = 72;
-const LEGEND_HEIGHT = 32;
-const BLOCK_GAP = 22;
-const PANEL_HEADER_HEIGHT = 60;
-const PANEL_NOTE_HEIGHT = 34;
-const PANEL_GAP = 20;
-const OUTER_PAD_X = 20;
+const SUBTITLE = "Four world projections, one set of coastlines, borders, graticule and Tissot circles";
+const TITLE_BLOCK_HEIGHT = 76;
+const LEGEND_HEIGHT = 34;
+const BLOCK_GAP = 14;
+const CELL_HEADER_HEIGHT = 46;
+const CELL_GAP_X = 28;
+const CELL_GAP_Y = 10;
+const OUTER_PAD_X = 36;
 const MAP_MARGIN = 3;
-const DOMAIN_PAD_SHARE = 0.015;
-const WIDTH_WEIGHT_EXP = 0.35;
+const DOMAIN_PAD_SHARE = 0.02;
 const DEG2RAD = Math.PI / 180;
-const SQRT2 = Math.SQRT2;
 const MAX_STEP_DEG = 2;
-const LIMB_STEP_RAD = 3 * DEG2RAD;
-const MERCATOR_LAT_CLIP = 85;
-const ORTHO_LON0 = 0;
-const ORTHO_LAT0 = 20;
 const TISSOT_RADIUS_KM = 550;
 const EARTH_RADIUS_KM = 6371;
 const TISSOT_RADIUS_RAD = TISSOT_RADIUS_KM / EARTH_RADIUS_KM;
@@ -41,25 +35,12 @@ const VERTICES = "Boundary coordinates (lon, lat)"; // role: coordinates
 
 // Data: replace this block with your own records
 const PROJECTIONS = [
-  {
-    id: "Mercator",
-    title: "Mercator (Cylindrical)",
-    subtitle: "Conformal — angles preserved",
-    note: "Area inflates as sec²(φ) toward the poles",
-  },
-  {
-    id: "Mollweide",
-    title: "Mollweide (Pseudocylindrical)",
-    subtitle: "Equal-area — true relative size",
-    note: "Shapes shear toward the outer limb",
-  },
-  {
-    id: "Orthographic",
-    title: "Orthographic (Azimuthal)",
-    subtitle: `Globe view centered at ${ORTHO_LAT0}°N, ${ORTHO_LON0}°E`,
-    note: "Foreshortened to zero at the horizon",
-  },
+  { id: "Robinson", title: "Robinson", property: "compromise — no property exact, none badly bent" },
+  { id: "EqualEarth", title: "Equal Earth", property: "equal-area — circles keep their area" },
+  { id: "LambertCylindrical", title: "Lambert Cylindrical", property: "equal-area — shapes squashed toward the poles" },
+  { id: "Sinusoidal", title: "Sinusoidal", property: "equal-area — shear grows toward the edges" },
 ];
+
 
 type LonLat = [number, number];
 type Feature = { [FEATURE_KIND]: "land" | "lake" | "border"; [FEATURE_NAME]: string; [VERTICES]: LonLat[] };
@@ -438,10 +419,6 @@ const data: Feature[] = [
 
 // Plot: reads only data and the constants above
 type XY = [number, number];
-type Vec3 = [number, number, number];
-
-const sinLat0 = Math.sin(ORTHO_LAT0 * DEG2RAD);
-const cosLat0 = Math.cos(ORTHO_LAT0 * DEG2RAD);
 
 // Insert vertices so that no segment spans more than MAX_STEP_DEG; straight edges then curve with the projection
 function densify(pts: LonLat[]): LonLat[] {
@@ -455,106 +432,37 @@ function densify(pts: LonLat[]): LonLat[] {
   return out;
 }
 
-// Auxiliary angle θ of Mollweide: 2θ + sin 2θ = π sin φ (Newton iteration)
-function mollweideTheta(phi: number): number {
-  if (Math.abs(Math.abs(phi) - Math.PI / 2) < 1e-7) return Math.sign(phi) * (Math.PI / 2);
-  let theta = phi;
-  const target = Math.PI * Math.sin(phi);
-  for (let it = 0; it < 12; it++) {
-    const d = (2 * theta + Math.sin(2 * theta) - target) / (2 + 2 * Math.cos(2 * theta));
-    theta -= d;
-    if (Math.abs(d) < 1e-9) break;
-  }
-  return theta;
-}
-
-const flatProjections: Record<string, (p: LonLat) => XY> = {
-  Mercator: ([lon, lat]) => {
-    const phi = Math.max(-MERCATOR_LAT_CLIP, Math.min(MERCATOR_LAT_CLIP, lat)) * DEG2RAD;
-    return [lon * DEG2RAD, Math.log(Math.tan(Math.PI / 4 + phi / 2))];
-  },
-  Mollweide: ([lon, lat]) => {
-    const theta = mollweideTheta(lat * DEG2RAD);
-    return [((2 * SQRT2) / Math.PI) * lon * DEG2RAD * Math.cos(theta), SQRT2 * Math.sin(theta)];
-  },
+// Robinson's tabulated parallel lengths X and plotting heights Y, every 5° of latitude from 0° to 90°
+const ROBINSON_X = [1, 0.9986, 0.9954, 0.99, 0.9822, 0.973, 0.96, 0.9427, 0.9216, 0.8962, 0.8679, 0.835, 0.7986, 0.7597, 0.7186, 0.6732, 0.6213, 0.5722, 0.5322];
+const ROBINSON_Y = [0, 0.062, 0.124, 0.186, 0.248, 0.31, 0.372, 0.434, 0.4958, 0.5571, 0.6176, 0.6769, 0.7346, 0.7903, 0.8435, 0.8936, 0.9394, 0.9761, 1];
+const robinsonAt = (table: number[], absLat: number) => {
+  const k = Math.min(table.length - 2, Math.floor(absLat / 5));
+  return table[k] + ((table[k + 1] - table[k]) * (absLat - 5 * k)) / 5;
 };
 
-// Orthographic point as a unit vector: x, y on the image plane, z ≥ 0 on the visible hemisphere
-function orthoVec([lon, lat]: LonLat): Vec3 {
-  const lam = (lon - ORTHO_LON0) * DEG2RAD;
-  const phi = lat * DEG2RAD;
-  return [
-    Math.cos(phi) * Math.sin(lam),
-    cosLat0 * Math.sin(phi) - sinLat0 * Math.cos(phi) * Math.cos(lam),
-    sinLat0 * Math.sin(phi) + cosLat0 * Math.cos(phi) * Math.cos(lam),
-  ];
-}
+// Equal Earth polynomial coefficients (Šavrič, Patterson & Jenny 2019)
+const EE_A1 = 1.340264;
+const EE_A2 = -0.081106;
+const EE_A3 = 0.000893;
+const EE_A4 = 0.003796;
 
-// Where segment a→b crosses the horizon, pushed out onto the limb circle
-function limbPoint(a: Vec3, b: Vec3): XY {
-  const s = a[2] / (a[2] - b[2]);
-  const x = a[0] + s * (b[0] - a[0]);
-  const y = a[1] + s * (b[1] - a[1]);
-  const r = Math.hypot(x, y);
-  return [x / r, y / r];
-}
-
-// Intermediate points along the limb from p to q, the short way round
-function limbArc(p: XY, q: XY): XY[] {
-  const a0 = Math.atan2(p[1], p[0]);
-  let d = Math.atan2(q[1], q[0]) - a0;
-  d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
-  const n = Math.ceil(Math.abs(d) / LIMB_STEP_RAD);
-  const arc: XY[] = [];
-  for (let k = 1; k < n; k++) arc.push([Math.cos(a0 + (d * k) / n), Math.sin(a0 + (d * k) / n)]);
-  return arc;
-}
-
-// Polyline → projected runs; on the globe a line is cut where it passes behind the horizon
-function projectLine(projId: string, pts: LonLat[]): XY[][] {
-  const dense = densify(pts);
-  if (projId !== "Orthographic") return [dense.map(flatProjections[projId])];
-  const v = dense.map(orthoVec);
-  const runs: XY[][] = [];
-  let cur: XY[] = [];
-  for (let i = 0; i < v.length; i++) {
-    const p = v[i];
-    const prev = v[i - 1];
-    if (p[2] >= 0) {
-      if (prev && prev[2] < 0) cur.push(limbPoint(prev, p));
-      cur.push([p[0], p[1]]);
-    } else if (prev && prev[2] >= 0) {
-      cur.push(limbPoint(prev, p));
-      runs.push(cur);
-      cur = [];
-    }
-  }
-  runs.push(cur);
-  return runs.filter((r) => r.length > 1);
-}
-
-// Closed ring → projected ring; on the globe it is clipped to the visible hemisphere (Sutherland–Hodgman)
-// and every stretch that runs behind the horizon is closed along the limb arc instead of a chord
-function projectRing(projId: string, pts: LonLat[]): XY[] {
-  const dense = densify([...pts, pts[0]]);
-  if (projId !== "Orthographic") return dense.map(flatProjections[projId]);
-  const v = dense.map(orthoVec);
-  const out: Array<{ p: XY; onLimb: boolean }> = [];
-  for (let i = 1; i < v.length; i++) {
-    const a = v[i - 1];
-    const b = v[i];
-    if (b[2] >= 0) {
-      if (a[2] < 0) out.push({ p: limbPoint(a, b), onLimb: true });
-      out.push({ p: [b[0], b[1]], onLimb: false });
-    } else if (a[2] >= 0) {
-      out.push({ p: limbPoint(a, b), onLimb: true });
-    }
-  }
-  return out.flatMap((cur, i) => {
-    const next = out[(i + 1) % out.length];
-    return cur.onLimb && next.onLimb ? [cur.p, ...limbArc(cur.p, next.p)] : [cur.p];
-  });
-}
+const flatProjections: Record<string, (p: LonLat) => XY> = {
+  Robinson: ([lon, lat]) => [
+    0.8487 * robinsonAt(ROBINSON_X, Math.abs(lat)) * lon * DEG2RAD,
+    1.3523 * Math.sign(lat) * robinsonAt(ROBINSON_Y, Math.abs(lat)),
+  ],
+  EqualEarth: ([lon, lat]) => {
+    const theta = Math.asin((Math.sqrt(3) / 2) * Math.sin(lat * DEG2RAD));
+    const t2 = theta * theta;
+    const t6 = t2 * t2 * t2;
+    return [
+      (2 * Math.sqrt(3) * lon * DEG2RAD * Math.cos(theta)) / (3 * (9 * EE_A4 * t6 * t2 + 7 * EE_A3 * t6 + 3 * EE_A2 * t2 + EE_A1)),
+      theta * (EE_A1 + EE_A2 * t2 + EE_A3 * t6 + EE_A4 * t6 * t2),
+    ];
+  },
+  LambertCylindrical: ([lon, lat]) => [lon * DEG2RAD, Math.sin(lat * DEG2RAD)],
+  Sinusoidal: ([lon, lat]) => [lon * DEG2RAD * Math.cos(lat * DEG2RAD), lat * DEG2RAD],
+};
 
 // Graticule, equator, prime meridian and Tissot circles (geodesic circles of equal radius)
 const graticule: LonLat[][] = [];
@@ -590,36 +498,38 @@ for (let latC = -60; latC <= 60; latC += GRATICULE_STEP_DEG) {
 const areas = data.filter((d) => d[FEATURE_KIND] !== "border");
 const borders = data.filter((d) => d[FEATURE_KIND] === "border");
 
-function outlineOf(projId: string): XY[] {
-  const steps = 120;
-  if (projId === "Mercator") {
-    const yMax = flatProjections.Mercator([0, MERCATOR_LAT_CLIP])[1];
-    return [[-Math.PI, -yMax], [Math.PI, -yMax], [Math.PI, yMax], [-Math.PI, yMax]];
-  }
-  const [rx, ry] = projId === "Mollweide" ? [2 * SQRT2, SQRT2] : [1, 1];
-  return Array.from({ length: steps }, (_, i) => [rx * Math.cos((i / steps) * 2 * Math.PI), ry * Math.sin((i / steps) * 2 * Math.PI)]);
-}
+// The map outline is the projected ±180° meridians joined at the poles
+const edgeLats = Array.from({ length: 91 }, (_, i) => -90 + 2 * i);
+const outlineLonLat: LonLat[] = [...edgeLats.map((lat): LonLat => [180, lat]), ...edgeLats.map((lat): LonLat => [-180, lat]).reverse()];
 
 const bundles = PROJECTIONS.map((meta) => {
-  const id = meta.id;
-  const outline = outlineOf(id);
+  const project = flatProjections[meta.id];
+  const outline = outlineLonLat.map(project);
   const xs = outline.map((p) => p[0]);
   const ys = outline.map((p) => p[1]);
+  const line = (pts: LonLat[]): XY[] => densify(pts).map(project);
   return {
     ...meta,
     outline,
     bboxMin: [Math.min(...xs), Math.min(...ys)],
     bboxMax: [Math.max(...xs), Math.max(...ys)],
     // Land and lakes share one even-odd fill, so a lake inside a landmass reads as water
-    landFill: areas.map((d) => projectRing(id, d[VERTICES])).filter((r) => r.length > 2),
-    coastlines: areas.flatMap((d) => projectLine(id, [...d[VERTICES], d[VERTICES][0]])),
-    borders: borders.flatMap((d) => projectLine(id, d[VERTICES])),
-    graticule: graticule.flatMap((line) => projectLine(id, line)),
-    equator: projectLine(id, equator),
-    primeMeridian: projectLine(id, primeMeridian),
-    tissot: tissotRings.map((ring) => projectRing(id, ring)).filter((r) => r.length > 2),
+    landFill: areas.map((d) => line([...d[VERTICES], d[VERTICES][0]])),
+    coastlines: areas.map((d) => line([...d[VERTICES], d[VERTICES][0]])),
+    borders: borders.map((d) => line(d[VERTICES])),
+    graticule: graticule.map(line),
+    equator: [line(equator)],
+    primeMeridian: [line(primeMeridian)],
+    tissot: tissotRings.map((ring) => line([...ring, ring[0]])),
   };
 });
+
+const LEGEND = [
+  { label: "Land & coastline", swatch: { width: 16, height: 14, borderRadius: 3, background: `${t.inkSoft}42`, border: `1.5px solid ${t.inkSoft}` } },
+  { label: "Country border", swatch: { width: 20, height: 0, borderTop: `1px solid ${t.inkSoft}` } },
+  { label: `Tissot indicatrix — ${TISSOT_RADIUS_KM} km circle on the globe`, swatch: { width: 14, height: 14, borderRadius: "50%", background: `${t.palette[0]}4D`, border: `1.5px solid ${t.palette[0]}` } },
+  { label: `${GRATICULE_STEP_DEG}° graticule`, swatch: { width: 20, height: 0, borderTop: `1px solid ${t.inkSoft}66` } },
+];
 
 function GeoOverlay({ bundleIndex }: { bundleIndex: number }) {
   const xScale = useXScale() as (v: number) => number;
@@ -640,49 +550,34 @@ function GeoOverlay({ bundleIndex }: { bundleIndex: number }) {
           <path d={outlineD} />
         </clipPath>
       </defs>
-      <path d={outlineD} fill={t.elevatedBg} />
+      <path d={outlineD} fill={t.pageBg} />
       <g clipPath={`url(#${clipId})`}>
-        <path d={pathOf(b.graticule, false)} {...guide} strokeOpacity={0.28} strokeWidth={0.8} />
-        <path d={pathOf(b.equator, false)} {...guide} strokeOpacity={0.6} strokeWidth={1.2} strokeDasharray="4 3" />
-        <path d={pathOf(b.primeMeridian, false)} {...guide} strokeOpacity={0.6} strokeWidth={1.2} strokeDasharray="4 3" />
+        <path d={pathOf(b.graticule, false)} {...guide} strokeOpacity={0.4} strokeWidth={0.8} />
+        <path d={pathOf(b.equator, false)} {...guide} strokeOpacity={0.4} strokeWidth={0.8} />
+        <path d={pathOf(b.primeMeridian, false)} {...guide} strokeOpacity={0.4} strokeWidth={0.8} />
         <path d={pathOf(b.landFill, true)} fill={t.inkSoft} fillOpacity={0.26} fillRule="evenodd" />
         <path d={pathOf(b.borders, false)} fill="none" stroke={t.inkSoft} strokeOpacity={0.7} strokeWidth={0.6} strokeLinejoin="round" />
         <path d={pathOf(b.coastlines, false)} fill="none" stroke={t.inkSoft} strokeOpacity={0.95} strokeWidth={0.9} strokeLinejoin="round" />
         <path d={pathOf(b.tissot, true)} fill={t.palette[0]} fillOpacity={0.3} stroke={t.palette[0]} strokeWidth={1.1} />
       </g>
-      <path d={outlineD} fill="none" stroke={t.inkSoft} strokeOpacity={0.75} strokeWidth={1.5} />
+      <path d={outlineD} fill="none" stroke={t.inkSoft} strokeOpacity={0.75} strokeWidth={1.3} />
     </g>
-  );
-}
-
-function LegendItem({ swatch, label }: { swatch: React.CSSProperties; label: string }) {
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-      <span style={{ display: "inline-block", ...swatch }} />
-      {label}
-    </span>
   );
 }
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
-  const maxMapH =
-    height - TITLE_BLOCK_HEIGHT - LEGEND_HEIGHT - 2 * BLOCK_GAP - PANEL_HEADER_HEIGHT - PANEL_NOTE_HEIGHT;
-  const rowWidth = width - OUTER_PAD_X * 2 - PANEL_GAP * (bundles.length - 1);
-  const aspects = bundles.map((b) => (b.bboxMax[0] - b.bboxMin[0]) / (b.bboxMax[1] - b.bboxMin[1]));
-  const weights = aspects.map((a) => Math.pow(a, WIDTH_WEIGHT_EXP));
-  const weightSum = weights.reduce((s, w) => s + w, 0);
-  // Each map takes its full panel width; its height follows from the projection's aspect ratio
-  const layouts = bundles.map((b, idx) => {
-    const panelW = Math.floor((rowWidth * weights[idx]) / weightSum);
+  const cellW = Math.floor((width - OUTER_PAD_X * 2 - CELL_GAP_X) / 2);
+  const cellMapH = Math.floor((height - TITLE_BLOCK_HEIGHT - LEGEND_HEIGHT - 2 * BLOCK_GAP - CELL_GAP_Y) / 2) - CELL_HEADER_HEIGHT;
+  // Each map takes its full cell width; its height follows from the projection's aspect ratio
+  const layouts = bundles.map((b) => {
     const dx = (b.bboxMax[0] - b.bboxMin[0]) * (1 + DOMAIN_PAD_SHARE);
     const dy = (b.bboxMax[1] - b.bboxMin[1]) * (1 + DOMAIN_PAD_SHARE);
-    const mapH = Math.min(maxMapH, Math.round(((panelW - 2 * MAP_MARGIN) * dy) / dx + 2 * MAP_MARGIN));
-    const drawAspect = (panelW - 2 * MAP_MARGIN) / (mapH - 2 * MAP_MARGIN);
+    const mapH = Math.min(cellMapH, Math.round(((cellW - 2 * MAP_MARGIN) * dy) / dx + 2 * MAP_MARGIN));
+    const drawAspect = (cellW - 2 * MAP_MARGIN) / (mapH - 2 * MAP_MARGIN);
     const halfW = Math.max(dx, dy * drawAspect) / 2;
-    return { panelW, mapH, halfW, halfH: halfW / drawAspect };
+    return { mapH, halfW, halfH: halfW / drawAspect };
   });
-  const mapBandH = Math.max(...layouts.map((l) => l.mapH)) + PANEL_NOTE_HEIGHT;
 
   return (
     <div
@@ -697,43 +592,28 @@ export default function Chart() {
         fontFamily: "Inter, system-ui, sans-serif",
       }}
     >
-      <div
-        style={{
-          height: TITLE_BLOCK_HEIGHT,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <div style={{ fontSize: 26, fontWeight: 600, color: t.ink }}>{TITLE}</div>
-        <div style={{ fontSize: 17, color: t.inkSoft, marginTop: 6 }}>{SUBTITLE}</div>
+      <div style={{ height: TITLE_BLOCK_HEIGHT, padding: `0 ${OUTER_PAD_X}px`, display: "flex", alignItems: "center", gap: 16 }}>
+        <div style={{ width: 6, alignSelf: "stretch", margin: "10px 0", borderRadius: 3, background: t.palette[0] }} />
+        <div>
+          <div style={{ fontSize: 28, fontWeight: 700, color: t.ink }}>{TITLE}</div>
+          <div style={{ fontSize: 17, color: t.inkSoft, marginTop: 4 }}>{SUBTITLE}</div>
+        </div>
       </div>
-      <div style={{ padding: `0 ${OUTER_PAD_X}px`, display: "flex", gap: PANEL_GAP }}>
+      <div style={{ padding: `0 ${OUTER_PAD_X}px`, display: "flex", flexWrap: "wrap", columnGap: CELL_GAP_X, rowGap: CELL_GAP_Y }}>
         {bundles.map((b, idx) => {
-          const { panelW, mapH, halfW, halfH } = layouts[idx];
+          const { mapH, halfW, halfH } = layouts[idx];
           const cx = (b.bboxMin[0] + b.bboxMax[0]) / 2;
           const cy = (b.bboxMin[1] + b.bboxMax[1]) / 2;
 
           return (
-            <div key={b.id} style={{ width: panelW, display: "flex", flexDirection: "column", alignItems: "center" }}>
-              <div
-                style={{
-                  height: PANEL_HEADER_HEIGHT,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "flex-end",
-                  paddingBottom: 8,
-                }}
-              >
-                <div style={{ fontSize: 20, fontWeight: 600, color: t.ink, lineHeight: 1.25 }}>{b.title}</div>
-                <div style={{ fontSize: 16, color: t.inkSoft, marginTop: 2 }}>{b.subtitle}</div>
+            <div key={b.id} style={{ width: cellW }}>
+              <div style={{ height: CELL_HEADER_HEIGHT, display: "flex", alignItems: "baseline", gap: 12, paddingTop: 6 }}>
+                <span style={{ fontSize: 22, fontWeight: 700, color: t.ink }}>{b.title}</span>
+                <span style={{ fontSize: 16, color: t.inkSoft }}>{b.property}</span>
               </div>
-              {/* Maps share one center line; each note sits directly under its own map */}
-              <div style={{ height: mapBandH, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
+              <div style={{ height: cellMapH, display: "flex", alignItems: "center", justifyContent: "center", borderTop: `1px solid ${t.grid}` }}>
                 <ChartsContainer
-                  width={panelW}
+                  width={cellW}
                   height={mapH}
                   margin={MAP_MARGIN}
                   skipAnimation
@@ -743,18 +623,6 @@ export default function Chart() {
                 >
                   <GeoOverlay bundleIndex={idx} />
                 </ChartsContainer>
-                <div
-                  style={{
-                    height: PANEL_NOTE_HEIGHT,
-                    display: "flex",
-                    alignItems: "center",
-                    fontSize: 16,
-                    fontStyle: "italic",
-                    color: t.inkSoft,
-                  }}
-                >
-                  {b.note}
-                </div>
               </div>
             </div>
           );
@@ -763,27 +631,20 @@ export default function Chart() {
       <div
         style={{
           height: LEGEND_HEIGHT,
+          padding: `0 ${OUTER_PAD_X}px`,
           display: "flex",
           alignItems: "center",
-          justifyContent: "center",
           gap: 32,
-          fontSize: 15,
+          fontSize: 16,
           color: t.inkSoft,
         }}
       >
-        <LegendItem
-          swatch={{ width: 16, height: 14, borderRadius: 3, background: t.inkSoft, opacity: 0.45, border: `1.5px solid ${t.inkSoft}` }}
-          label="Land & coastline"
-        />
-        <LegendItem swatch={{ width: 20, height: 0, borderTop: `1px solid ${t.inkSoft}` }} label="Country border" />
-        <LegendItem
-          swatch={{ width: 14, height: 14, borderRadius: "50%", background: t.palette[0], opacity: 0.6, border: `1.5px solid ${t.palette[0]}` }}
-          label={`Tissot indicatrix — circles of equal ${TISSOT_RADIUS_KM} km radius on the globe`}
-        />
-        <LegendItem
-          swatch={{ width: 20, height: 0, borderTop: `1.5px dashed ${t.inkSoft}` }}
-          label={`${GRATICULE_STEP_DEG}° graticule (equator & prime meridian dashed)`}
-        />
+        {LEGEND.map(({ label, swatch }) => (
+          <span key={label} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <span style={{ display: "inline-block", ...swatch }} />
+            {label}
+          </span>
+        ))}
       </div>
     </div>
   );
