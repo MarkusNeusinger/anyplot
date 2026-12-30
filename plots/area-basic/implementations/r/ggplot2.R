@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' area-basic: Basic Area Chart
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-10-29
+#' Quality: pending | Updated: 2026-10-29
 
 library(ggplot2)
 library(scales)
