@@ -13,20 +13,20 @@ const PRECIPITATION = "Precipitation (mm)";  // role: precipitation
 const STATION = "Station";  // role: station_name
 const ELEVATION = "Elevation (m a.s.l.)";  // role: elevation
 
-// Data: Kayseri, Turkey — continental Anatolia, 1991–2020 normals
+// Data: invented station "Orvelen" with invented continental-climate values, 1991–2020
 const data = [
-  { [MONTH]: "J", [TEMPERATURE]: -3, [PRECIPITATION]: 48, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "F", [TEMPERATURE]: -1, [PRECIPITATION]: 46, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "M", [TEMPERATURE]: 5, [PRECIPITATION]: 50, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "A", [TEMPERATURE]: 11, [PRECIPITATION]: 55, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "M", [TEMPERATURE]: 16, [PRECIPITATION]: 48, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "J", [TEMPERATURE]: 21, [PRECIPITATION]: 28, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "J", [TEMPERATURE]: 25, [PRECIPITATION]: 12, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "A", [TEMPERATURE]: 25, [PRECIPITATION]: 10, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "S", [TEMPERATURE]: 20, [PRECIPITATION]: 19, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "O", [TEMPERATURE]: 13, [PRECIPITATION]: 40, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "N", [TEMPERATURE]: 6, [PRECIPITATION]: 42, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
-  { [MONTH]: "D", [TEMPERATURE]: 0, [PRECIPITATION]: 52, [STATION]: "Kayseri, Turkey", [ELEVATION]: 1050 },
+  { [MONTH]: "J", [TEMPERATURE]: -3, [PRECIPITATION]: 48, [STATION]: "Orvelen", [ELEVATION]: 1050 },
+  { [MONTH]: "F", [TEMPERATURE]: -1, [PRECIPITATION]: 46, [STATION]: "Orvelen", [ELEVATION]: 1050 },
+  { [MONTH]: "M", [TEMPERATURE]: 5, [PRECIPITATION]: 50, [STATION]: "Orvelen", [ELEVATION]: 1050 },
+  { [MONTH]: "A", [TEMPERATURE]: 11, [PRECIPITATION]: 55, [STATION]: "Orvelen", [ELEVATION]: 1050 },
+  { [MONTH]: "M", [TEMPERATURE]: 16, [PRECIPITATION]: 48, [STATION]: "Orvelen", [ELEVATION]: 1050 },
+  { [MONTH]: "J", [TEMPERATURE]: 21, [PRECIPITATION]: 28, [STATION]: "Orvelen", [ELEVATION]: 1050 },
+  { [MONTH]: "J", [TEMPERATURE]: 25, [PRECIPITATION]: 12, [STATION]: "Orvelen", [ELEVATION]: 1050 },
+  { [MONTH]: "A", [TEMPERATURE]: 25, [PRECIPITATION]: 10, [STATION]: "Orvelen", [ELEVATION]: 1050 },
+  { [MONTH]: "S", [TEMPERATURE]: 20, [PRECIPITATION]: 19, [STATION]: "Orvelen", [ELEVATION]: 1050 },
+  { [MONTH]: "O", [TEMPERATURE]: 13, [PRECIPITATION]: 40, [STATION]: "Orvelen", [ELEVATION]: 1050 },
+  { [MONTH]: "N", [TEMPERATURE]: 6, [PRECIPITATION]: 42, [STATION]: "Orvelen", [ELEVATION]: 1050 },
+  { [MONTH]: "D", [TEMPERATURE]: 0, [PRECIPITATION]: 52, [STATION]: "Orvelen", [ELEVATION]: 1050 },
 ];
 
 // Plot
@@ -148,7 +148,7 @@ new Chart(canvas, {
       subtitle: {
         display: true,
         text: [
-          data[0][STATION] + '  ·  ' + data[0][ELEVATION] + ' m a.s.l.  ·  ' + PERIOD,
+          data[0][STATION] + ' · ' + data[0][ELEVATION] + ' m a.s.l. · ' + PERIOD,
           'Annual mean: ' + tempMean + ' °C   ·   Annual precipitation: ' + precipTotal + ' mm',
         ],
         color: t.inkSoft,
