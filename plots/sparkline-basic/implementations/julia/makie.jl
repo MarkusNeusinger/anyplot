@@ -43,12 +43,15 @@ fig = Figure(
     backgroundcolor = PAGE_BG,
 )
 
+Label(
+    fig[1, 1], "sparkline-basic · julia · makie · anyplot.ai";
+    fontsize = 30, font = :bold, color = INK, halign = :center, tellwidth = false,
+)
+
+# A wide, short band (5:1) centered in the page below the title
 ax = Axis(
-    fig[1, 1];
-    title           = "sparkline-basic · julia · makie · anyplot.ai",
-    titlesize       = 30,
-    titlecolor      = INK,
-    titlegap        = 30,
+    fig[2, 1];
+    aspect          = 5,
     backgroundcolor = PAGE_BG,
 )
 hidedecorations!(ax)
