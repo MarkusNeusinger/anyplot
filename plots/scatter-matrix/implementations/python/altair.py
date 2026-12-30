@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-30
@@ -38,13 +38,13 @@ n_per_group = 50
 group_params = {
     "Fern Beck": ((4, 10), 0.075, (1.15, 0.14)),
     "Gravel Run": ((8, 15), 0.055, (0.8, 0.1)),
-    "Reed River": ((14, 22), 0.092, (0.5, 0.09)),
+    "Reed River": ((14, 22), 0.08, (0.5, 0.09)),
 }
 rows = []
 for group, ((w_lo, w_hi), depth_gain, (speed_mu, speed_sd)) in group_params.items():
     width = np.sort(rng.uniform(w_lo, w_hi, n_per_group))
     width[[0, -1]] = w_lo, w_hi
-    depth = np.clip(0.3 + depth_gain * (width - 4) + rng.normal(0, 0.1, n_per_group), 0.3, 1.9)
+    depth = np.clip(0.3 + depth_gain * (width - 4) + rng.normal(0, 0.1, n_per_group), 0.1, 2.4)
     speed = np.clip(rng.normal(speed_mu, speed_sd, n_per_group), 0.3, 1.5)
     discharge = width * depth * speed * rng.normal(1, 0.05, n_per_group)
     for values in zip(width, depth, speed, discharge, strict=True):
