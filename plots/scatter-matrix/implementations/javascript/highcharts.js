@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-matrix: Scatter Plot Matrix
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-16
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2026-12-30
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -18,10 +18,12 @@ function mulberry32(seed) {
 
 // Columns: set these to your data's column names
 const VARIABLES = ["Bloom Diameter (cm)", "Petal Count", "Stem Length (cm)", "Fragrance Score"]; // role: variable_
-const CULTIVAR = "Cultivar"; // role: group
+const CULTIVAR = "Rose class"; // role: group
+const WHOLE = new Set(["Petal Count"]); // counts stay whole numbers
+const SCORE = { name: "Fragrance Score", min: 0, max: 10 }; // bounded score
 
 // Data: replace this block with your own records, one object per row.
-// Rose cultivar measurements: 3 cultivars, 4 traits, 45 specimens each.
+// Rose measurements: 3 rose classes, 4 traits, 45 specimens each.
 const rand = mulberry32(42);
 const randNormal = (mean, std) => {
   const u1 = Math.max(rand(), 1e-9);
@@ -36,7 +38,12 @@ const specs = [
 const data = specs.flatMap((s) =>
   Array.from({ length: 45 }, () => {
     const v = s.mean.map((m, i) => randNormal(m, s.std[i]));
-    return { [CULTIVAR]: s.name, ...Object.fromEntries(VARIABLES.map((name, i) => [name, v[i]])) };
+    const fixed = VARIABLES.map((name, i) => {
+      if (WHOLE.has(name)) return Math.round(v[i]);
+      if (name === SCORE.name) return Math.min(SCORE.max, Math.max(SCORE.min, Math.round(v[i] * 10) / 10));
+      return v[i];
+    });
+    return { [CULTIVAR]: s.name, ...Object.fromEntries(VARIABLES.map((name, i) => [name, fixed[i]])) };
   }),
 );
 
@@ -68,6 +75,7 @@ variables.forEach((v) => {
   const mag = 10 ** Math.floor(Math.log10(rough));
   const step = [1, 2, 5, 10].map((m) => m * mag).find((m) => m >= rough);
   v.decimals = step < 1 ? 1 : 0;
+  v.valueDecimals = WHOLE.has(v.key) ? 0 : 1;
   v.ticks = [];
   for (let tick = Math.ceil(v.min / step) * step; tick <= v.max; tick += step) v.ticks.push(tick);
 });
@@ -227,7 +235,7 @@ for (let row = 0; row < n; row++) {
         style: { color: t.inkSoft, fontSize: "14px" },
       },
       title:
-        isLeftCol
+        isLeftCol && row > 0
           ? { text: rowVar.label, style: { color: t.inkSoft, fontSize: "16px" } }
           : { text: null },
     });
@@ -260,12 +268,39 @@ for (let row = 0; row < n; row++) {
           marker: isHeadlinePair
             ? { radius: 4.6, symbol: "circle", fillOpacity: 0.8, lineWidth: 0.75, lineColor: t.ink }
             : { radius: 3.6, symbol: "circle", fillOpacity: 0.7, lineWidth: 0 },
-          showInLegend: row === 1 && col === 0,
+          // One legend entry (first cell) controls the same class in every cell
+          ...(row === 1 && col === 0 ? { id: `class-${cIdx}`, showInLegend: true } : { linkedTo: `class-${cIdx}`, showInLegend: false }),
+          custom: { xName: colVar.label, yName: rowVar.label, xDec: colVar.valueDecimals, yDec: rowVar.valueDecimals },
         });
       });
     }
   }
 }
+
+// The top-left cell is a histogram (counts), so its left edge gets a label-only
+// axis over the variable's own range: the top row shows 5 and 10 like the others.
+yAxes.push({
+  left: `${cellStart(0)}%`,
+  top: `${cellStart(0)}%`,
+  width: `${cellPct}%`,
+  height: `${cellPct}%`,
+  offset: 0,
+  min: variables[0].min,
+  max: variables[0].max,
+  startOnTick: false,
+  endOnTick: false,
+  tickPositions: variables[0].ticks,
+  gridLineWidth: 0,
+  lineWidth: 0,
+  tickColor: t.inkSoft,
+  labels: {
+    formatter: function () {
+      return Highcharts.numberFormat(this.value, variables[0].decimals);
+    },
+    style: { color: t.inkSoft, fontSize: "14px" },
+  },
+  title: { text: variables[0].label, style: { color: t.inkSoft, fontSize: "16px" } },
+});
 
 // --- Chart ---------------------------------------------------------------
 Highcharts.chart("container", {
@@ -289,7 +324,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "26px", fontWeight: "600" },
   },
   subtitle: {
-    text: `Rose cultivar bloom measurements · n=${data.length}, colored by cultivar`,
+    text: `Rose bloom measurements · n=${data.length}, colored by rose class`,
     align: "left",
     x: 10,
     style: { color: t.inkSoft, fontSize: "14px" },
@@ -311,7 +346,10 @@ Highcharts.chart("container", {
     series: { animation: false },
   },
   tooltip: {
-    pointFormat: "{series.name}<br/>x: {point.x:.1f}, y: {point.y:.1f}",
+    pointFormatter: function () {
+      const c = this.series.options.custom;
+      return `${this.series.name}<br/>${c.xName}: ${Highcharts.numberFormat(this.x, c.xDec)}<br/>${c.yName}: ${Highcharts.numberFormat(this.y, c.yDec)}`;
+    },
   },
   series,
 });

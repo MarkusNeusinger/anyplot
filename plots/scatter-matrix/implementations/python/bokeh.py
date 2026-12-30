@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-matrix: Scatter Plot Matrix
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-05
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-30
 """
 
 import os
@@ -29,30 +29,27 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-MEASURES = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]  # role: variable_
-SPECIES = "Species"  # role: group
+MEASURES = ["Average Power (W)", "Heart Rate (bpm)", "Speed (km/h)", "Climb (m)"]  # role: variable_
+ROUTE = "Route"  # role: group
 
-# Data: replace this block with your own table, for example df = pd.read_csv("iris.csv")
-np.random.seed(42)
-stats = {
-    MEASURES[0]: ([5.0, 5.9, 6.6], [0.35, 0.52, 0.64]),
-    MEASURES[1]: ([3.4, 2.8, 3.0], [0.38, 0.31, 0.32]),
-    MEASURES[2]: ([1.5, 4.3, 5.6], [0.17, 0.47, 0.55]),
-    MEASURES[3]: ([0.2, 1.3, 2.0], [0.10, 0.20, 0.27]),
-}
-df = pd.DataFrame(
-    {
-        SPECIES: np.repeat(["Setosa", "Versicolor", "Virginica"], 50),
-        **{
-            # Measurements are lengths, so none falls below 0.1 cm
-            name: np.maximum(np.concatenate([np.random.normal(m, s, 50) for m, s in zip(*cols, strict=True)]), 0.1)
-            for name, cols in stats.items()
-        },
-    }
-)
+# Data: replace this block with your own table, for example df = pd.read_csv("rides.csv")
+rng = np.random.default_rng(42)
+routes = ["Valley Road", "Hill Road", "Mountain Pass"]
+climb_mean = [200, 850, 1650]
+climb_sd = [40, 110, 230]
+power_mean = [185, 175, 165]
+n_rides = 50
+parts = []
+for route, c_mean, c_sd, p_mean in zip(routes, climb_mean, climb_sd, power_mean, strict=True):
+    power = np.clip(rng.normal(p_mean, 24, n_rides), 120, 230)
+    climb = np.maximum(rng.normal(c_mean, c_sd, n_rides), 20)
+    heart_rate = np.clip(122 + 0.36 * (power - 120) + 0.004 * climb + rng.normal(0, 3, n_rides), 120, 170)
+    speed = np.clip(30 + 0.035 * (power - 120) - 0.0075 * climb + rng.normal(0, 0.6, n_rides), 15, 32)
+    parts.append(pd.DataFrame({ROUTE: route, **dict(zip(MEASURES, [power, heart_rate, speed, climb], strict=True))}))
+df = pd.concat(parts, ignore_index=True)
 
 # Plot: reads only df and the constants above
-species = [str(s) for s in df[SPECIES].unique()]
+species = [str(s) for s in df[ROUTE].unique()]
 n_vars = len(MEASURES)
 
 # Canvas: 2400 x 2400 = title strip + a grid of equally sized plot frames
@@ -79,7 +76,7 @@ for i in range(n_vars):
         last_row = i == n_vars - 1
         if i == j:
             counts = [
-                np.histogram(df.loc[df[SPECIES] == sp, MEASURES[i]], bins=18, range=(ranges[i].start, ranges[i].end))[0]
+                np.histogram(df.loc[df[ROUTE] == sp, MEASURES[i]], bins=18, range=(ranges[i].start, ranges[i].end))[0]
                 for sp in species
             ]
             y_range = Range1d(0, max(c.max() for c in counts) * 1.8)
@@ -117,7 +114,7 @@ for i in range(n_vars):
                 )
         else:
             for k, sp in enumerate(species):
-                rows = ColumnDataSource(df[df[SPECIES] == sp])
+                rows = ColumnDataSource(df[df[ROUTE] == sp])
                 p.scatter(
                     x=MEASURES[j],
                     y=MEASURES[i],
@@ -167,7 +164,7 @@ for i in range(n_vars):
             p.legend.border_line_color = INK_SOFT
             p.legend.label_text_color = INK
             p.legend.label_text_font_size = "22pt"
-            p.legend.title = SPECIES
+            p.legend.title = ROUTE
             p.legend.title_text_color = INK
             p.legend.title_text_font_size = "22pt"
             p.legend.glyph_height = 28
@@ -185,7 +182,7 @@ for i in range(n_vars):
 title = figure(
     width=CANVAS,
     height=TITLE_H,
-    title="scatter-matrix · python · bokeh · anyplot.ai",
+    title="Bicycle Rides · scatter-matrix · python · bokeh · anyplot.ai",
     toolbar_location=None,
     tools="",
     min_border=0,
