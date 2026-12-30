@@ -2,53 +2,49 @@ library: pygal
 language: python
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:19:39Z'
-updated: '2026-11-08T22:36:46Z'
-generated_by: claude-opus-5-5
-adopted_from: 365ba75e404fcff41bbfe9ad1009cb74471b78d3 (365ba75e404fcff41bbfe9ad1009cb74471b78d3)
-workflow_run: 42526900811
+updated: '2026-12-30T23:03:26Z'
+generated_by: claude-sonnet
+workflow_run: 52857535356
 issue: 8656
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Correct Walter-Lieth 1:2 scaling: secondary_range is derived from the temperature
     ticks (MM_PER_DEGREE * temp_ticks), so 10/20/30 °C line up exactly with 20/40/60
     mm and both zeros share one baseline'
-  - Humid/arid fills are computed as polygons between the straight month-to-month
-    segments and split at the exact crossing points (Mar–Apr and Sep–Oct), so blue
-    and red switch precisely where the curves cross in both renders
+  - Humid/arid fills are polygons between the straight month-to-month segments, split
+    at the exact crossings (Mar-Apr, Sep-Oct), so blue and red switch precisely where
+    the curves cross in both renders
   - 'Two-line header: bold mandated title over a normal-weight station line with name,
     elevation, annual mean 18.4 °C and total 343 mm, both computed from the data'
-  - Semantic red (temperature) / blue (precipitation) from the Imprint palette, with
-    legend entries that name the axis each curve belongs to ('left axis' / 'right
-    axis') and the curve swatches restyled into opaque line strokes via injected CSS
-  - Native pygal XY chart with secondary=True axis, per-series value formatters ('°C'
-    / 'mm') for the HTML tooltips, and both PNG and interactive HTML output
-  - Realistic Athens 1991–2020 normals showing the textbook Mediterranean summer drought;
-    theme tokens threaded through Style so chrome flips cleanly between light and
-    dark
+  - Semantic Imprint red (temperature) / blue (precipitation), legend entries naming
+    each curve's axis, curve swatches restyled into opaque line strokes via injected
+    CSS
+  - Native pygal XY chart with secondary=True axis, per-series value formatters for
+    the HTML tooltips, PNG and interactive HTML output
   weaknesses:
-  - 'Suggestion: the code handles neither the >100 mm compression nor frost-month
-    marks; Athens needs neither, but a user swapping in a wet or continental station
-    would get neither the solid-blue perhumid band nor the baseline frost blocks.'
   - 'Suggestion: the legend labels start flush against their swatches; a few pixels
     of gap would let them breathe.'
+  - 'Suggestion: the code handles neither the >100 mm compression nor frost-month
+    marks; this station needs neither, but a wet or continental station swapped in
+    would get neither the solid-blue perhumid band nor the baseline frost blocks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: bold title "climograph-walter-lieth · python · pygal · anyplot.ai" with a normal-weight header line "Athens, Greece · 107 m a.s.l. · mean 18.4 °C · total 343 mm"; left axis "Temperature (°C)" with ticks 0/10/20/30 °C, right ticks 0/20/40/60 mm aligned to the same gridlines, x-axis "Month" with Jan–Dec; subtle horizontal guides; two-column legend at the bottom. All text dark and readable.
-      Data: red #AE3030 temperature line with dots, blue #4467A3 precipitation line with dots; translucent blue humid fill Jan–Mar and Oct–Dec, translucent red arid fill Apr–Sep, switching at the curve crossings. No frost months and no month above 100 mm (permitted).
+      Chrome: bold title "climograph-walter-lieth · python · pygal · anyplot.ai" over a normal-weight header "Belmarosa · 107 m a.s.l. · mean 18.4 °C · total 343 mm"; left axis "Temperature (°C)" with ticks 0/10/20/30 °C, right ticks 0/20/40/60 mm on the same gridlines, x-axis "Month" Jan-Dec; subtle horizontal guides; two-column legend at the bottom. All text dark and readable.
+      Data: red #AE3030 temperature line with dots, blue #4467A3 precipitation line with dots; translucent blue humid fill Jan-Mar and Oct-Dec, translucent red arid fill Apr-Sep, switching at the curve crossings. No frost months and no month above 100 mm (permitted).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, header line, axis titles, tick labels and legend text in light ink, all clearly readable; no dark-on-dark text; guides subtle.
-      Data: identical red and blue line colors; fills use the same hues at higher opacity, which reads as darker navy/maroon on the dark page and stays clearly distinguishable.
+      Chrome: title, header line, axis titles, tick labels and legend text in light ink, all readable; no dark-on-dark text; guides subtle.
+      Data: identical red and blue line colors; fills in the same hues at higher opacity, reading as deep navy/maroon, clearly distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,50 +56,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (56/44/42 px), title, ticks and legend readable
-          in both themes
+        comment: Explicit font sizes (56/46/44/42 px); title, header, ticks, axis
+          titles and legend readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels offset from the spine
+        comment: No text collisions; y tick labels offset from the spine
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 points with prominent dots, 5 px curves, fills visible in both
-          themes; legend glyphs match marks
+        comment: 12 months with prominent dots, 5 px curves, translucent fills visible
+          in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue pair is CVD-distinguishable; fills also separated by position
-          relative to curves
+        comment: Red/blue pair distinguishable under CVD; fills also separated by
+          position relative to the curves
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced plot area, nothing cut off
+        comment: 3200x1800, plot area uses the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (°C), Month, mm-unit right ticks; legend names each curve's
-          axis
+        comment: Temperature (°C), Month, °C and mm tick units; legend names each
+          curve's axis
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Semantic exception: Imprint red for temperature, Imprint blue for
-          precipitation; correct backgrounds in both themes'
+          precipitation; #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -111,20 +107,20 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Header hierarchy chosen beyond baseline: bold title over a smaller
-          normal-weight station line'
+        comment: 'Header hierarchy chosen beyond baseline: bold mandated title over
+          a smaller normal-weight station line'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Curve legend boxes restyled to line strokes, y tick labels pulled
-          off the spine, stray December guide turned into a clean right axis
+        comment: Curve legend boxes restyled into opaque line strokes, y tick labels
+          pulled off the spine, stray December guide turned into a clean right axis
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Displays what the spec prescribes; no extra hierarchy chosen
     spec_compliance:
       score: 15
@@ -141,22 +137,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scaling, red/blue curves, humid/arid fills switching at crossings,
-          header with all four fields, conventional ticks; frost and >100 mm band
-          conditional and not triggered
+        comment: C1-C3 and C5 header met; frost marks and >100 mm band conditional
+          and not triggered by the data (C6)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every value at its scale position, both zeros on one baseline, no
-          smoothing
+        comment: Every value at its scale position, both zeros on one baseline, straight
+          segments, no overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries readable and correct
+        comment: Mandated title; legend entries readable and name each curve's axis
     data_quality:
       score: 15
       max: 15
@@ -166,21 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both humid and arid periods with two crossings
+        comment: Humid and arid periods with two crossings
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Athens 1991-2020 normals, neutral and plausible
+        comment: Mediterranean (Csa) normals under the invented station name Belmarosa,
+          as the spec asks for invented values; neutral nature scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: annual mean 220.9/12 = 18.4 °C and total 343 mm computed
-          from the data match the header; 57 mm Dec plotted at 28.5 °C level; no Check
-          values in Notes'
+        comment: 'Checked: 220.9/12 = 18.4 °C and 343 mm computed from the data match
+          the header; Dec 57 mm sits at the 28.5 °C level; no Check values in the
+          Notes'
     code_quality:
       score: 10
       max: 10
@@ -208,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Crossing-split polygon construction is compact; no library call replaces
+        comment: Compact crossing-split polygon construction; no library call replaces
           it
       - id: CQ-05
         name: Output & API
@@ -232,26 +228,24 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: pygal's inline CSS injection to restyle legend swatches and fill
-          strokes; formatters for interactive HTML tooltips
+        comment: pygal inline CSS injection to restyle legend swatches and suppress
+          fill strokes; formatters for the interactive HTML tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-9afec7eaef
-  rendered_at: '2026-11-08T22:33:57Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-30T23:00:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - manual-ticks
-  - layer-composition
   - custom-legend
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - iteration-over-groups
   dataprep:
   - interpolation
-  - normalization
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
