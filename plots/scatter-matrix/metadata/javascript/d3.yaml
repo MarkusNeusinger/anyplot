@@ -2,41 +2,44 @@ library: d3
 language: javascript
 specification_id: scatter-matrix
 created: '2026-09-09T06:46:09Z'
-updated: '2026-12-13T13:47:26Z'
+updated: '2026-12-30T23:33:52Z'
 generated_by: claude-sonnet
-workflow_run: 49116799091
+workflow_run: 52861953246
 issue: 2035
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - Shared per-column x and per-row y scales keep every cell aligned, so the upper
     triangle mirrors the lower and a point can be traced across the grid
-  - Diagonal histograms are stacked per species with bin thresholds shared across
-    groups via d3.bin, in the same Imprint colors as the scatters
+  - Diagonal histograms are stacked per group with bin thresholds shared across groups
+    via d3.bin, in the same Imprint colors as the scatters
   - Faint inner cell borders under a single outer frame, with tick axes only on the
     outer edge, make the 4x4 grid read as one figure
   - 'Theme tokens reach every text and stroke: no dark-on-dark or light-on-light element
     in either render'
   weaknesses:
-  - 'Suggestion: a light count axis on the diagonal histograms would let readers compare
-    bar heights across variables.'
+  - 'CQ-04 (code): lines 107-117 stack the per-group histogram counts by hand with
+    a running `cum` → let `d3.stack()` compute the y0/y1 of each group''s segment
+    (the library prompt names it). Likely cause: the manual segments loop.'
+  - 'Suggestion: the West Mill blue reads dim at 0.55 opacity on the dark surface;
+    a slightly higher point opacity would lift it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold 24 px title "scatter-matrix · javascript · d3 · anyplot.ai" centered at top; legend Setosa / Versicolor / Virginica centered below it; variable names (18 px) along the bottom and rotated along the left; 14 px tick labels on the bottom row, the left column of rows 2-4, and for the top row on the left edge of its first scatter cell (4/6/8). All text dark and readable, nothing clipped.
-      Data: 4x4 grid, stacked per-species histograms on the diagonal, translucent r=2.3 points off-diagonal; Setosa #009E73, Versicolor purple, Virginica blue in Imprint order.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title "Guitar Top Wood · scatter-matrix · javascript · d3 · anyplot.ai" centered at top; legend North Mill / East Mill / West Mill below; variable names Density (kg/m³), Stiffness (GPa), Sound Speed (km/s), Damping (%) along the bottom and rotated along the left; 14 px tick values outside the frame, left of every row (top row included, beside its histogram) and below every column. All text dark and readable, nothing clipped.
+      Data: 4x4 grid; stacked per-mill histograms with shared bins on the diagonal, small translucent points off-diagonal; North Mill #009E73, East Mill purple, West Mill blue in Imprint order. Stiffness rises with density, sound speed falls with density, damping falls tightly with sound speed.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout; title and variable names in light ink, tick labels and legend text in light secondary ink, grid frame in a subtle grey. No dark-on-dark text.
-      Data: species colors identical to the light render; histograms and points read clearly on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: same layout; title and variable names in light ink, ticks and legend text in light secondary ink, frame in subtle grey. No dark-on-dark text.
+      Data: mill colors identical to the light render; West Mill blue points somewhat dim but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -48,15 +51,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: '24 px title, 18 px variable and legend text, 14 px ticks: at or
-          above the d3 references, readable in both themes'
+        comment: '24 px bold title, 18 px variable names and legend, 14 px ticks:
+          at or above the d3 references, readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; Versicolor/Virginica point overlap handled with
-          0.55 opacity
+        comment: No text collisions; tick labels of neighbouring cells stay apart;
+          point overlap handled with 0.55 opacity
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -82,13 +85,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Variable names with units (cm)
+        comment: Variable names with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Setosa #009E73 first, canonical Imprint order, #FAF8F1 / #1A1A17
+        comment: 'First group #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
           backgrounds, chrome flips correctly'
     design_excellence:
       score: 12
@@ -99,22 +102,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Diagonal histograms stacked per species in the scatter colors and
+        comment: Diagonal histograms stacked per group in the scatter colors plus
           a centered top legend make the matrix one coherent figure
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Inner cell borders at 0.35 opacity under a single 1.5 px outer frame;
+        comment: Faint inner cell borders at 0.35 opacity under one 1.5 px outer frame;
           tick axes only on the outer edge
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Coloring the diagonal stacks by species carries the separation story
-          into the distributions
+        comment: Coloring the diagonal stacks by group carries the group story into
+          the distributions
     spec_compliance:
       score: 15
       max: 15
@@ -130,22 +133,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Diagonal histograms, off-diagonal scatters, edge variable names,
-          group color with one legend, small translucent points, symmetric matrix
+        comment: Diagonal histograms with shared bin edges, off-diagonal scatters,
+          edge variable names, one legend, small translucent points, symmetric matrix
           (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shared per-column x and per-row y scales; every row and column has
-          readable ticks, row 0 on its first scatter cell; marks at their data values
+        comment: Shared per-column x and per-row y scales; marks at their data values;
+          every row and column carries its variable's scale, the top row's scale sits
+          left of its diagonal cell
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; one legend for the whole grid with species names
+        comment: Mandated title format; one legend for the whole grid with readable
+          group names
     data_quality:
       score: 15
       max: 15
@@ -155,22 +160,26 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Correlated, clustered and round pairs plus bimodal and unimodal diagonals
+        comment: Positive, negative, strong and weak pairs plus differently shaped
+          diagonals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris-like flower measurements, neutral
+        comment: Invented guitar-top spruce blanks from three mills under names of
+          their own, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Read off the axes: sepal length 4-8, sepal width 2-4.4, petal length
-          1-7, petal width 0-2.5 cm, plausible for Iris; no Check values in the Notes'
+        comment: 'Read off the axes: density 360-510 kg/m3, stiffness about 9-13.5
+          GPa, sound speed 4.75-5.6 km/s (computed as sqrt(E/rho) in the data code),
+          damping 0.6-0.8 %: plausible for spruce tonewood; no Check values in the
+          Notes'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -178,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; seeded generator in the Data block and a short
+        comment: Top-to-bottom script; seeded generator inside the Data block, short
           paddedExtent helper
       - id: CQ-02
         name: Reproducibility
@@ -194,10 +203,11 @@ review:
         comment: Only the global d3
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; d3.bin computes the bins
+        passed: false
+        comment: Diagonal stacking written out by hand (defect line); d3.bin computes
+          the bins
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,7 +225,7 @@ review:
         max: 5
         passed: false
         comment: selectAll().data().join(), scaleLinear/scaleOrdinal, axisBottom/axisLeft,
-          d3.extent
+          d3.extent, d3.bin
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -225,19 +235,19 @@ review:
           histograms
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T13:44:51Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-30T23:30:06Z'
 impl_tags:
   dependencies: []
   techniques:
-  - small-multiples
-  - stacked-histogram
+  - subplots
   - custom-legend
   patterns:
   - data-generation
-  - nested-loops
+  - matrix-construction
+  - iteration-over-groups
   dataprep:
   - binning
   styling:
   - alpha-blending
-  - minimal-chrome
+  - publication-ready
