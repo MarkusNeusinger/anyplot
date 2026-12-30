@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-matrix: Scatter Plot Matrix
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-30
 """
 
 import os
@@ -54,6 +54,7 @@ left = [j * (1 + gap) for j in range(n)]  # x of each column's cell
 bottom = [(n - 1 - i) * (1 + gap) for i in range(n)]  # y of each row's cell, row 0 on top
 
 grid, points, bars = [], [], []
+hover_text = {}  # scaled cell position -> the measured values, horizontal variable first
 for i, row_var in enumerate(VARIABLES):
     for j, col_var in enumerate(VARIABLES):
         x0, y0 = left[j], bottom[i]
@@ -77,7 +78,12 @@ for i, row_var in enumerate(VARIABLES):
             if 0.01 < y - y0 < 0.99:
                 grid += [(x0, y), (x0 + 1, y), (None, None)]
         pair = pd.DataFrame({"x": scaled[col_var], "y": scaled[row_var]}).dropna()
-        points += list(zip(x0 + pair["x"], y0 + pair["y"], strict=True))
+        cell_points = list(zip(x0 + pair["x"], y0 + pair["y"], strict=True))
+        points += cell_points
+        for point, x_value, y_value in zip(
+            cell_points, df.loc[pair.index, col_var], df.loc[pair.index, row_var], strict=True
+        ):
+            hover_text[point] = f"{col_var}: {x_value:g}, {row_var}: {y_value:g}"
 
 # Text set as pygal point labels: the label's baseline sits on its point
 x_ticks = [
@@ -108,6 +114,7 @@ custom_style = Style(
     major_label_font_size=40,
     value_font_size=0,
     value_label_font_size=40,
+    tooltip_font_size=36,
     opacity=0.5,
     opacity_hover=0.8,
     stroke_opacity=1,
@@ -144,7 +151,9 @@ chart = pygal.XY(
 )
 
 chart.add(None, grid)
-chart.add(None, points, stroke=False, show_dots=True, dots_size=8)
+chart.add(
+    None, points, stroke=False, show_dots=True, dots_size=8, formatter=lambda point: hover_text.get(tuple(point), "")
+)
 chart.add(None, bars, fill=True)
 for labels in (x_ticks, y_ticks, column_names, row_names):
     chart.add(None, labels, stroke=False, show_dots=True, dots_size=0)
