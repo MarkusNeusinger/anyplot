@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-basic: Basic Scatter Plot
-Library: bokeh 3.10.1 | Python 3.14.9
-Quality: 83/100 | Updated: 2026-10-31
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-30
 """
 
 import os
@@ -40,7 +40,7 @@ y_pad = (df[Y].max() - df[Y].min()) * 0.06
 p = figure(
     width=W,
     height=H,
-    title="scatter-basic · bokeh · anyplot.ai",
+    title="scatter-basic · python · bokeh · anyplot.ai",
     x_axis_label=X,
     y_axis_label=Y,
     toolbar_location=None,
@@ -92,7 +92,7 @@ p.xgrid.grid_line_width = 1
 p.ygrid.grid_line_width = 1
 
 # Save
-output_file(f"plot-{THEME}.html", title="scatter-basic · bokeh · anyplot.ai")
+output_file(f"plot-{THEME}.html", title="scatter-basic · python · bokeh · anyplot.ai")
 save(p)
 
 opts = Options()
@@ -110,6 +110,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
