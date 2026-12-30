@@ -44,9 +44,9 @@ TEMPERATURE   <- "Temperature (°C)"         # role: temperature
 PRECIPITATION <- "Precipitation (mm)"       # role: precipitation
 
 # Data: replace this block with your own table, for example df <- read.csv("climate.csv", check.names = FALSE)
-# Ankara, Turkey — continental climate with summer arid period (1991-2020 normals)
+# Korvenik — an invented station with invented values: continental climate with a summer arid period
 df <- tibble::tibble(
-  !!STATION       := "Ankara, Turkey",
+  !!STATION       := "Korvenik",
   !!ELEVATION     := 891,
   !!MONTH         := c("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
   !!TEMPERATURE   := c(-0.5,  1.0,  6.0, 11.5, 16.5, 20.0, 23.5, 23.5, 18.5, 12.5,  6.0,  2.0),
