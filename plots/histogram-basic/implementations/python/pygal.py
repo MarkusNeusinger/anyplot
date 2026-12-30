@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 histogram-basic: Basic Histogram
-Library: pygal 3.1.3 | Python 3.14.9
-Quality: pending | Updated: 2026-10-28
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-30
 """
 
 import sys
