@@ -1,18 +1,19 @@
 // anyplot.ai
 // scatter-matrix: Scatter Plot Matrix
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-30
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
 // Columns: set these to your data's column names
-const VARIABLES = ["Sepal Length (cm)", "Sepal Width (cm)", "Petal Length (cm)", "Petal Width (cm)"]; // role: variable_
-const SPECIES = "Species"; // role: group
+const VARIABLES = ["Density (kg/m³)", "Stiffness (GPa)", "Sound Speed (km/s)", "Damping (%)"]; // role: variable_
+const MILL = "Mill"; // role: group
 
 // Data: replace this block with your own records, one object per row
-// (deterministic Iris-like flower measurements from a seeded LCG)
+// (invented guitar-top spruce blanks from a seeded LCG; stiffness rises with density,
+// sound speed is the square root of stiffness over density, damping falls as it rises)
 const data = (() => {
   let s = 42;
   const rand = () => {
@@ -24,24 +25,26 @@ const data = (() => {
     const u2 = rand();
     return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   };
-  const profiles = [
-    { name: "Setosa", sepalLength: [5.0, 0.35], sepalWidth: [3.4, 0.38], petalLength: [1.5, 0.17], widthRatio: 0.168 },
-    { name: "Versicolor", sepalLength: [5.9, 0.52], sepalWidth: [2.77, 0.31], petalLength: [4.26, 0.47], widthRatio: 0.312 },
-    { name: "Virginica", sepalLength: [6.59, 0.64], sepalWidth: [2.97, 0.32], petalLength: [5.55, 0.55], widthRatio: 0.366 },
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  const mills = [
+    { name: "North Mill", density: [405, 22], speed: [5.3, 0.17] },
+    { name: "East Mill", density: [435, 22], speed: [5.15, 0.17] },
+    { name: "West Mill", density: [470, 22], speed: [5.0, 0.17] },
   ];
   const rows = [];
-  profiles.forEach((p) => {
+  mills.forEach((m) => {
     for (let i = 0; i < 50; i++) {
-      const sepalLength = p.sepalLength[0] + p.sepalLength[1] * gaussian();
-      const sepalWidth = p.sepalWidth[0] + p.sepalWidth[1] * gaussian();
-      const petalLength = Math.max(p.petalLength[0] + p.petalLength[1] * gaussian(), 0.1);
-      const petalWidth = Math.max(petalLength * p.widthRatio + 0.08 * gaussian(), 0.05);
+      const density = Math.round(clamp(m.density[0] + m.density[1] * gaussian(), 362, 508));
+      const targetSpeed = clamp(m.speed[0] + m.speed[1] * gaussian(), 4.7, 5.6);
+      const stiffness = Math.round(clamp((targetSpeed * targetSpeed * density) / 1000, 8.1, 15.9) * 100) / 100;
+      const soundSpeed = Math.sqrt((stiffness * 1e9) / density) / 1000;
+      const damping = clamp(0.8 - ((soundSpeed - 4.6) / 1.1) * 0.2 + 0.012 * gaussian(), 0.61, 0.79);
       rows.push({
-        [SPECIES]: p.name,
-        [VARIABLES[0]]: sepalLength,
-        [VARIABLES[1]]: sepalWidth,
-        [VARIABLES[2]]: petalLength,
-        [VARIABLES[3]]: petalWidth,
+        [MILL]: m.name,
+        [VARIABLES[0]]: density,
+        [VARIABLES[1]]: stiffness,
+        [VARIABLES[2]]: soundSpeed,
+        [VARIABLES[3]]: damping,
       });
     }
   });
@@ -50,10 +53,10 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 const n = VARIABLES.length;
-const groups = [...new Set(data.map((d) => d[SPECIES]))];
+const groups = [...new Set(data.map((d) => d[MILL]))];
 
 // Layout (square grid, centered, room for title/legend/axis labels)
-const margin = { top: 160, right: 60, bottom: 110, left: 140 };
+const margin = { top: 160, right: 60, bottom: 150, left: 200 };
 const gridBoxW = width - margin.left - margin.right;
 const gridBoxH = height - margin.top - margin.bottom;
 const cell = Math.min(gridBoxW, gridBoxH) / n;
@@ -98,7 +101,7 @@ for (let r = 0; r < n; r++) {
       const overallBins = d3.bin().domain(domain).thresholds(10)(data.map((d) => d[VARIABLES[c]]));
       const thresholds = overallBins.slice(1).map((b) => b.x0);
       const perGroupBins = groups.map((name) => {
-        const values = data.filter((d) => d[SPECIES] === name).map((d) => d[VARIABLES[c]]);
+        const values = data.filter((d) => d[MILL] === name).map((d) => d[VARIABLES[c]]);
         return d3.bin().domain(domain).thresholds(thresholds)(values);
       });
       const segments = [];
@@ -134,29 +137,26 @@ for (let r = 0; r < n; r++) {
         .attr("cx", (d) => colScales[c](d[VARIABLES[c]]))
         .attr("cy", (d) => rowScales[r](d[VARIABLES[r]]))
         .attr("r", 2.3)
-        .attr("fill", (d) => color(d[SPECIES]))
+        .attr("fill", (d) => color(d[MILL]))
         .attr("fill-opacity", 0.55);
     }
 
+    // Scale values sit outside the frame: below every column, left of every row
+    // (the top row included, whose first cell holds a histogram).
     if (r === n - 1) {
       const axis = g
         .append("g")
-        .attr("transform", `translate(0,${cell - inset})`)
-        .call(d3.axisBottom(colScales[c]).ticks(3).tickSize(4));
+        .attr("transform", `translate(0,${cell})`)
+        .call(d3.axisBottom(colScales[c]).ticks(3).tickSize(6));
       axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
       axis.selectAll("line").attr("stroke", t.grid);
-      axis.select(".domain").attr("stroke", t.grid);
+      axis.select(".domain").remove();
     }
-    // Left axis on the outer column; row 0 starts with a histogram (counts), so its
-    // value axis sits on the first scatter cell instead.
-    if (c === (r === 0 ? 1 : 0)) {
-      const axis = g
-        .append("g")
-        .attr("transform", `translate(${inset},0)`)
-        .call(d3.axisLeft(rowScales[r]).ticks(3).tickSize(4));
+    if (c === 0) {
+      const axis = g.append("g").call(d3.axisLeft(rowScales[r]).ticks(3).tickSize(6));
       axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
       axis.selectAll("line").attr("stroke", t.grid);
-      axis.select(".domain").attr("stroke", t.grid);
+      axis.select(".domain").remove();
     }
   }
 }
@@ -177,7 +177,7 @@ VARIABLES.forEach((v, c) => {
   svg
     .append("text")
     .attr("x", offsetX + c * cell + cell / 2)
-    .attr("y", offsetY + n * cell + 50)
+    .attr("y", offsetY + n * cell + 78)
     .attr("text-anchor", "middle")
     .attr("fill", t.ink)
     .style("font-size", "18px")
@@ -186,14 +186,14 @@ VARIABLES.forEach((v, c) => {
 VARIABLES.forEach((v, r) => {
   svg
     .append("text")
-    .attr("transform", `translate(${offsetX - 90},${offsetY + r * cell + cell / 2}) rotate(-90)`)
+    .attr("transform", `translate(${offsetX - 100},${offsetY + r * cell + cell / 2}) rotate(-90)`)
     .attr("text-anchor", "middle")
     .attr("fill", t.ink)
     .style("font-size", "18px")
     .text(v);
 });
 
-// Legend (one entry per group)
+// Legend (one entry per mill)
 const legendY = 96;
 const itemWidth = 200;
 const legendStartX = width / 2 - (groups.length * itemWidth) / 2 + itemWidth / 2;
@@ -218,4 +218,4 @@ svg
   .attr("fill", t.ink)
   .style("font-size", "24px")
   .style("font-weight", "600")
-  .text("scatter-matrix · javascript · d3 · anyplot.ai");
+  .text("Guitar Top Wood · scatter-matrix · javascript · d3 · anyplot.ai");
