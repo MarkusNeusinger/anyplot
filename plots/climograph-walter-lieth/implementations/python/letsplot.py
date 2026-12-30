@@ -1,7 +1,7 @@
 """ anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-01
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-30
 """
 
 import os
@@ -23,6 +23,7 @@ from lets_plot import (
     ggplot,
     ggsize,
     labs,
+    layer_tooltips,
     scale_color_manual,
     scale_linetype_manual,
     scale_x_continuous,
@@ -62,10 +63,11 @@ MONTH = "Month"  # role: month
 TEMPERATURE = "Temperature (°C)"  # role: temperature
 PRECIPITATION = "Precipitation (mm)"  # role: precipitation
 
-# Data: replace this block with your own table, for example df = pd.read_csv("climate.csv")
+# Data: Calavessa is an invented station; its elevation, normals period and monthly values are invented too.
+# Replace this block with your own table, for example df = pd.read_csv("climate.csv")
 df = pd.DataFrame(
     {
-        STATION: "Athens, Greece",
+        STATION: "Calavessa",
         ELEVATION: 107,
         PERIOD: "1991–2020",
         MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -88,6 +90,10 @@ df_fill = pd.DataFrame(
     {"x": x_fine, "temp": t_fine, "humid_top": np.maximum(t_fine, p_fine), "arid_bottom": np.minimum(t_fine, p_fine)}
 )
 
+# Hover text per month: both real values, never the scaled precipitation position
+tip_temp = [f"{m}: {t:.1f} °C" for m, t in zip(df[MONTH], temp, strict=True)]
+tip_precip = [f"{m}: {p:.0f} mm" for m, p in zip(df[MONTH], df[PRECIPITATION], strict=True)]
+
 # Long format so the two lines share one color + linetype legend
 df_lines = pd.concat(
     [
@@ -96,6 +102,8 @@ df_lines = pd.concat(
     ],
     ignore_index=True,
 )
+df_lines["tip_temp"] = tip_temp * 2
+df_lines["tip_precip"] = tip_precip * 2
 
 # Left axis spans the data (and the frost line); ticks every 10 °C
 y_low = min(np.nanmin(temp), np.nanmin(precip_scaled), FREEZING_C) - 4
@@ -138,24 +146,31 @@ anyplot_theme = theme(
     legend_text=element_text(color=INK_SOFT, size=10),
     legend_title=element_blank(),
     legend_position="bottom",
+    axis_tooltip=element_blank(),
 )
 
 plot = (
     ggplot(df_fill, aes(x="x"))
     # Humid fill (blue): precipitation curve above temperature curve
-    + geom_ribbon(aes(ymin="temp", ymax="humid_top"), fill=PRECIP_COLOR, alpha=RIBBON_ALPHA, size=0)
+    + geom_ribbon(aes(ymin="temp", ymax="humid_top"), fill=PRECIP_COLOR, alpha=RIBBON_ALPHA, size=0, tooltips="none")
     # Arid fill (red): temperature curve above precipitation curve
-    + geom_ribbon(aes(ymin="arid_bottom", ymax="temp"), fill=TEMP_COLOR, alpha=RIBBON_ALPHA, size=0)
+    + geom_ribbon(aes(ymin="arid_bottom", ymax="temp"), fill=TEMP_COLOR, alpha=RIBBON_ALPHA, size=0, tooltips="none")
     + geom_segment(
         data=pd.DataFrame({"x": [0.4], "xend": [x_rax], "y": [FREEZING_C], "yend": [FREEZING_C]}),
         mapping=aes(x="x", xend="xend", y="y", yend="yend"),
         color=INK_SOFT,
         size=0.5,
         linetype="dashed",
+        tooltips="none",
     )
     # Curves: color + linetype keep the legend readable without hue alone
-    + geom_line(data=df_lines, mapping=aes(x="x", y="y", color="series", linetype="series"), size=1.2)
-    + geom_point(data=df_lines, mapping=aes(x="x", y="y", color="series"), size=2.2)
+    + geom_line(data=df_lines, mapping=aes(x="x", y="y", color="series", linetype="series"), size=1.2, tooltips="none")
+    + geom_point(
+        data=df_lines,
+        mapping=aes(x="x", y="y", color="series"),
+        size=2.2,
+        tooltips=layer_tooltips().line("@tip_temp").line("@tip_precip"),
+    )
     + scale_color_manual(values={TEMPERATURE: TEMP_COLOR, PRECIPITATION: PRECIP_COLOR}, name=" ")
     + scale_linetype_manual(values={TEMPERATURE: "solid", PRECIPITATION: "dashed"}, name=" ")
     + scale_x_continuous(breaks=list(month_pos), labels=list(df[MONTH]), limits=(0.4, n_months + 2.1))
@@ -172,4 +187,4 @@ plot = (
 )
 
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
-ggsave(plot, f"plot-{THEME}.html")
+ggsave(plot, f"plot-{THEME}.html", path=".")
