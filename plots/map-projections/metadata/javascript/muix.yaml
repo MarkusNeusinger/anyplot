@@ -2,75 +2,56 @@ library: muix
 language: javascript
 specification_id: map-projections
 created: '2026-08-26T08:15:08Z'
-updated: '2026-10-24T11:11:47Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40087414283
+updated: '2026-12-30T02:37:40Z'
+generated_by: claude-sonnet
+workflow_run: 52663266517
 issue: 3771
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.24.0
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 82
 review:
   strengths:
-  - 'Three projections side by side cover the three distortion families: Mercator
-    (conformal), Mollweide (equal-area) and Orthographic (azimuthal). Each panel''s
-    subtitle names the property it preserves and its italic note names the distortion.'
-  - 'The Tissot indicatrices behave correctly: on Mercator they stay circular and
-    roughly double in radius at ±60° (sec φ), on Mollweide they keep their area and
-    shear into ellipses toward the limb, and on the globe they foreshorten toward
-    the horizon.'
-  - 'The orthographic clipping is careful work: lines are cut at the horizon and land
-    rings are closed along the limb arc instead of a chord, so the hemisphere reads
-    cleanly with no fill artefacts.'
-  - 'The line-weight hierarchy is clear: a faint 30° graticule, a dashed equator and
-    prime meridian, thin country borders, firmer coastlines and a framed outline.
-    The graticule sits visibly lighter than the coastlines, as the spec asks.'
-  - 'Uses the MUI X composition API: ChartsContainer with hidden linear axes supplies
-    the coordinate system, and a custom child component draws the geometry through
-    useXScale/useYScale.'
-  - 'Theme handling is clean: every chrome element comes from ANYPLOT_TOKENS (ink,
-    inkSoft, elevatedBg, pageBg), the Tissot green is t.palette[0] in both renders,
-    and skipAnimation is set.'
+  - 'Four projections in a 2x2 grid, each named with the property it keeps (compromise,
+    equal-area) so the Tissot circles read as the comparison: squashed on Lambert
+    Cylindrical, sheared on Sinusoidal, area-keeping on Equal Earth.'
+  - 'Projection math checks out: Robinson''s tabulated parallels, the Equal Earth
+    polynomial, Lambert and Sinusoidal; edges are densified every 2 deg so graticule
+    and coastlines curve with each projection.'
+  - 'Legend swatches match the marks exactly: land at the same 0x42 alpha, Tissot
+    as a 0x4D fill with an opaque green outline, graticule at the same faint stroke.'
+  - Clear line-weight ladder from faint graticule over thin borders to firmer coastlines
+    and the projection outline; land clipped to each outline.
+  - 'Theme handling is clean: every chrome colour comes from ANYPLOT_TOKENS, Tissot
+    green is t.palette[0] in both renders, skipAnimation is set.'
   weaknesses:
-  - 'VQ-03 (both): the legend glyphs do not match the marks they explain. The ''Land
-    & coastline'' swatch is filled at opacity 0.45, noticeably darker than the 0.26
-    land fill on the maps. The Tissot swatch applies opacity 0.6 to the whole element,
-    so it reads as a dull solid disc (especially on #1A1A17) instead of a 0.3 translucent
-    fill with a full-strength outline → use the same fill alpha and outline as the
-    map marks (backgroundColor at fillOpacity 0.26 / 0.3 with an opaque border, no
-    element-level opacity). Likely cause: LegendItem swatch styles at lines 775 and
-    780 use `opacity` instead of the GeoOverlay fill values.'
-  - 'CQ-01 (code): about ten module-level helper functions (densify, mollweideTheta,
-    orthoVec, limbPoint, limbArc, projectLine, projectRing, outlineOf, LegendItem,
-    plus the GeoOverlay component). GeoOverlay is needed for the hooks and the projection
-    math has no library call, but outlineOf (used once) and LegendItem (four uses
-    of a 3-line span) are helpers a flat structure does not need → inline outlineOf
-    into the bundles map and write the four legend spans directly. Likely cause: helper-function
-    decomposition beyond what the React component contract requires.'
-  - 'Suggestion: an equal-area Equal Earth or Robinson panel could replace one view
-    to show a compromise projection, which the spec lists among its examples.'
-  - 'Suggestion: the empty band below the legend (about 12 % of the canvas) is larger
-    than the band above the title; nudging the block down would balance the vertical
-    whitespace.'
+  - 'LM-01 (code): lines 534-566 draw every coastline, border, graticule line and
+    Tissot circle as raw SVG paths in GeoOverlay beside an empty series={[]} (line
+    620), so MUI X only supplies the scales → MUI X Charts has no geographic series
+    in its community surface; there is no call that would take the map data. Likely
+    cause: no geo/path series in @mui/x-charts.'
+  - 'Suggestion: landFill and coastlines (lines 517-518) compute the same projected
+    rings twice; one array could serve both paths.'
+  - 'Suggestion: a slightly heavier stroke or dashed style for the equator and prime
+    meridian would anchor the graticule as reference lines.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page. Each map interior is filled with the slightly lighter elevated surface, framed by a soft inkSoft outline (rectangle for Mercator, ellipse for Mollweide, circle for Orthographic).
-      Chrome: bold centered title "map-projections · javascript · muix · anyplot.ai" in dark ink with a grey subtitle beneath. Each panel has a bold title (Mercator (Cylindrical), Mollweide (Pseudocylindrical), Orthographic (Azimuthal)), a property subtitle and an italic distortion note under the map. A one-row legend at the bottom: Land & coastline, Country border, Tissot indicatrix (550 km radius), 30° graticule. All text is dark on light and fully readable; nothing is clipped.
-      Data: grey translucent land with darker coastlines and thin country borders. The faint graticule curves with each projection, with a dashed equator and prime meridian. Brand-green #009E73 translucent Tissot circles sit at 30° intervals: circular and growing toward ±60° on Mercator, sheared equal-area ellipses on Mollweide, foreshortened toward the limb on the globe (centered 20°N, 0°E). Antarctica is a wide band at the bottom of the Mercator map (clipped at 85°).
+      Background: warm off-white #FAF8F1 page; map interiors are page-colored inside a soft inkSoft projection outline (Robinson and Equal Earth rounded, Lambert Cylindrical rectangle, Sinusoidal lens with pointed poles).
+      Chrome: left-aligned bold title "map-projections · javascript · muix · anyplot.ai" in dark ink beside a green accent bar, grey subtitle beneath. Four panel headers (Robinson, Equal Earth, Lambert Cylindrical, Sinusoidal) in bold with a lighter property note and a hairline divider. One-row legend at the bottom: Land & coastline, Country border, Tissot indicatrix — 550 km circle on the globe, 30 deg graticule. All text dark on light and readable; nothing clipped.
+      Data: grey translucent land with darker coastlines and thin borders, faint curved graticule every 30 deg. Brand-green #009E73 translucent Tissot circles at 30 deg latitude x 60 deg longitude: mildly enlarged toward 60 deg on Robinson, area-keeping ellipses on Equal Earth, about 4:1 flat ellipses at +/-60 deg on Lambert, sheared ellipses toward the edges on Sinusoidal.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page with a slightly lifted elevated surface inside each map outline. The outlines are drawn in light inkSoft.
-      Chrome: title in light ink, subtitles, panel subtitles, notes and legend in light grey. No dark-on-dark text anywhere; all text readable.
-      Data: Tissot fill and outline are the same #009E73 as in the light render. Land is light grey at low alpha with light coastlines and borders, and the graticule is faint light grey. Only the chrome flipped.
+      Background: warm near-black #1A1A17 page and map interiors; outlines in light inkSoft.
+      Chrome: title in light ink, subtitles, property notes and legend in light grey; no dark-on-dark text anywhere.
+      Data: Tissot fill and outline are the same #009E73 as in the light render; land is light grey at low alpha with light coastlines and borders, graticule faint light grey. Only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -78,50 +59,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 26 px, panel titles 20 px, subtitles, notes and legend 15–17
-          px CSS. All readable in both themes.
+        comment: Title 28 px bold, panel titles 22 px, subtitle 17 px, property notes
+          and legend 16 px CSS; all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. Tissot circles over land are translucent by design.
+        comment: No text collisions; translucent Tissot circles over land are intended
+          and hide nothing.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All marks visible in both themes, but the land and Tissot legend
-          swatches use different alpha from the map marks (defect line).
+        comment: Coastlines, borders, graticule and Tissot circles visible in both
+          themes; legend swatches use the same alphas as the marks (land 0x42, Tissot
+          0x4D fill with opaque outline, graticule 0x66).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neutral grey land plus one green accent. No red-green reliance.
+        comment: Neutral grey land plus one green accent; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Three panels share one center line. Title well proportioned, nothing
-          overflows or clips.
+        comment: 2x2 grid fills the canvas; Robinson, Equal Earth and Sinusoidal take
+          the full cell height, Lambert its natural 3.1:1 strip; title and legend
+          sit near the edges.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design (N/A). Panel titles name each projection and its
-          family.
+        comment: No axes by design (N/A); each panel is named by its projection and
+          property.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Tissot circles use #009E73 in both themes, land is neutral, backgrounds
-          are #FAF8F1 / #1A1A17.'
+        comment: 'Tissot circles in #009E73 in both themes, neutral inkSoft land,
+          #FAF8F1 / #1A1A17 backgrounds.'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -129,23 +113,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'A four-level type hierarchy beyond the baseline: main title + subtitle,
-          bold panel titles with property subtitles, italic distortion notes.'
+        comment: 'Left-aligned title block with a green accent bar, inline bold panel
+          title plus a lighter property note, hairline dividers under each header:
+          a typographic hierarchy beyond the baseline.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Deliberate line-weight ladder (graticule 0.8 @0.28, borders 0.6,
-          coastlines 0.9, dashed equator and prime meridian), maps aligned on a shared
-          center line, width weights balanced by aspect ratio.
+        comment: Deliberate line-weight ladder (graticule 0.8 at 0.4, borders 0.6
+          at 0.7, coastlines 0.9, outline 1.3), map interiors painted page-colored
+          and clipped to the projection outline, maps centred in equal cells.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Each panel states the preserved property and the distortion it causes,
-          so the Tissot circles become the focal comparison across the row.
+        comment: Each panel's property note names what its Tissot circles show (keep
+          area, squash, shear), so the circles become the comparison across the grid.
     spec_compliance:
       score: 15
       max: 15
@@ -155,28 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: World maps in several projections, side by side.
+        comment: World maps in several projections side by side.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Coastlines and borders, 30° graticule lighter than the coastlines,
-          each map labelled by projection, optional Tissot indicatrices at regular
-          positions, neutral land.
+        comment: Coastlines and borders, 30 deg graticule lighter than coastlines,
+          every map labelled, optional Tissot indicatrices at regular positions, neutral
+          land (C1-C4 met).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Projection formulas correct (Mercator ln tan, Mollweide with a Newton
-          θ, orthographic with horizon clipping). Features sit at their coordinates.
+        comment: Robinson table interpolation, Equal Earth polynomial, Lambert and
+          Sinusoidal formulas are correct; densified edges curve with the projection;
+          features at their coordinates.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format. Legend entries match the drawn
+        comment: Title matches the mandated format; the legend names the four drawn
           layers.
     data_quality:
       score: 15
@@ -187,8 +173,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows conformal size inflation, equal-area shape shear and azimuthal
-          foreshortening.
+        comment: 'Shows compromise vs equal-area behaviour: area-keeping ellipses
+          squashed (Lambert), sheared (Sinusoidal) and mildly inflated circles at
+          60 deg on Robinson.'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -200,20 +187,19 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Mercator Tissot radius at 60° is about 2× the equator''s
-          (sec 60° = 2). Mollweide ellipses keep roughly equal area. Orthographic
-          centered at 20°N 0°E as labelled.'
+        comment: 'Checked: Lambert ellipses at +/-60 deg read about 4:1 wide (sec
+          60 / cos 60 = 4); Robinson outline aspect about 1.97:1 as published.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Many helper functions. outlineOf and LegendItem are not needed (defect
-          line).
+        comment: Top to bottom; densify and robinsonAt are short pure-math helpers,
+          GeoOverlay is the hook-reading layer component muix asks for.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -225,14 +211,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ChartsContainer, useXScale and useYScale are all used.
+        comment: ChartsContainer, useXScale and useYScale all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No available projection call (only @mui/x-charts/@mui/material),
-          so the hand-written projection math is justified.
+        comment: No projection call available in @mui/x-charts, so the projection
+          math is justified.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -241,37 +227,35 @@ review:
         comment: Default-exported component, skipAnimation, v9 ChartsContainer, hidden
           axes via position none.
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Uses the v9 composition API (ChartsContainer + child overlay reading
-          the scales) instead of fighting a high-level chart.
+        passed: false
+        comment: The file draws all data in a custom SVG layer beside series={[]}
+          (defect line); MUI X only supplies the scales.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: MUI X scale hooks (useXScale/useYScale) drive custom SVG inside the
-          chart's coordinate system, one ChartsContainer per panel.
+        passed: false
+        comment: The file draws the data, so no library feature is credited.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T11:08:24Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
+  rendered_at: '2026-12-30T02:33:25Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - layer-composition
   - custom-legend
-  - annotations
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
   - interpolation
