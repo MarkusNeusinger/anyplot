@@ -101,7 +101,10 @@ Highcharts.chart("container", {
     backgroundColor: t.elevatedBg,
     borderWidth: 0,
     style: { color: t.ink, fontSize: "14px" },
-    valueSuffix: "K DAU",
+    // Day heading, then the series name and the value with its thousands stated once
+    formatter() {
+      return `<b>Day ${this.point.index + 1}</b><br/>Daily active users: ${this.y.toFixed(1)}K`;
+    },
   },
   plotOptions: {
     series: { animation: false },
