@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-basic: Basic Line Plot
-Library: matplotlib 3.11.2 | Python 3.14.9
-Quality: 83/100 | Updated: 2026-11-01
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-30
 """
 
 import os
@@ -57,7 +57,10 @@ ax.tick_params(axis="both", labelsize=8, labelcolor=INK_SOFT, length=0)
 ax.set_xlabel(MONTH, fontsize=10, color=INK)
 ax.set_ylabel(TEMPERATURE, fontsize=10, color=INK)
 ax.set_title(
-    "Monthly Temperature Trend · line-basic · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK
+    "Monthly Temperature Trend · line-basic · python · matplotlib · anyplot.ai",
+    fontsize=11,
+    fontweight="medium",
+    color=INK,
 )
 
 ax.spines["top"].set_visible(False)
