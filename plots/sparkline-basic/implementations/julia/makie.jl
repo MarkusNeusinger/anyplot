@@ -1,7 +1,7 @@
 # anyplot.ai
 # sparkline-basic: Basic Sparkline
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: pending | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 86/100 | Updated: 2026-12-30
 
 using CairoMakie
 using Colors
