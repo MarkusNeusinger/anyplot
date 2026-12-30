@@ -60,9 +60,10 @@ What each runtime installs is what you compute with (see "Lean code" below). The
 
 **JavaScript libraries** run in the browser render harness with the charting library pre-loaded as a global (no `import`/`require`/CDN; exception: `muix` is `.tsx` and imports from `@mui/x-charts` / `@mui/material`, which the harness bundles). There are no data packages — generate data inline, deterministically (hard-coded arrays or a tiny fixed-seed PRNG; the browser has no seeded RNG). Never `fetch()` — the runtime is offline. See `prompts/library/{library}.md`.
 
-**Map sources** (basemaps, tiles and boundaries; only where the library's runtime can load them, so never in JavaScript):
-- Boundaries, coastlines and land: Natural Earth (public domain), the default for world and country maps.
-- Map tiles, only from these public, keyless services of US agencies, both in Web Mercator:
+**Map sources** (basemaps, tiles and boundaries):
+- Boundaries, coastlines and land: Natural Earth (public domain), the default for world and country maps; for US states and counties also the Census Bureau's cartographic boundary files (public domain).
+- Where the library's runtime cannot load them, as in JavaScript, the file carries the outlines itself: download them from that source while you write the code, simplify them until at most about 4,000 points are left, and put them into a constant whose comment names the source. Never draw a real coastline or border from memory.
+- Map tiles, only where the library's runtime can load them (so never in JavaScript) and only from these public, keyless services of US agencies, both in Web Mercator:
 
   | Source | URL template | Use it for | Credit on the plot |
   |---|---|---|---|
