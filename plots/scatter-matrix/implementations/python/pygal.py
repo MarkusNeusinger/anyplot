@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-matrix: Scatter Plot Matrix
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 84/100 | Updated: 2026-12-30
+Quality: 86/100 | Updated: 2026-12-30
 """
 
 import os
@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pygal
 from pygal.style import Style
+from sklearn.datasets import load_iris
 
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
@@ -25,17 +26,8 @@ VARIABLES = ["Sepal length (cm)", "Sepal width (cm)", "Petal length (cm)", "Peta
 SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH = VARIABLES
 
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
-# Iris-like flower measurements driven by one shared size factor; petals are log-normal, so never negative
-np.random.seed(42)
-size = np.random.randn(100)
-df = pd.DataFrame(
-    {
-        SEPAL_LENGTH: 5.8 + size * 0.8 + np.random.randn(100) * 0.3,
-        SEPAL_WIDTH: 3.0 - size * 0.4 + np.random.randn(100) * 0.25,
-        PETAL_LENGTH: 3.7 * np.exp(size * 0.25 + np.random.randn(100) * 0.08),
-        PETAL_WIDTH: 1.1 * np.exp(size * 0.33 + np.random.randn(100) * 0.12),
-    }
-).round(1)
+# The published Iris measurements: 150 flowers, four lengths and widths in cm
+df = pd.DataFrame(load_iris().data, columns=VARIABLES)
 
 # Plot: one pygal XY chart; each variable is scaled into a unit cell of a square grid
 n = len(VARIABLES)
