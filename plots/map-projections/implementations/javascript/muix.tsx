@@ -4,6 +4,7 @@
 // Quality: 82/100 | Updated: 2026-12-30
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { LinePlot } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -531,17 +532,41 @@ const LEGEND = [
   { label: `${GRATICULE_STEP_DEG}° graticule`, swatch: { width: 20, height: 0, borderTop: `1px solid ${t.inkSoft}66` } },
 ];
 
-function GeoOverlay({ bundleIndex }: { bundleIndex: number }) {
-  const xScale = useXScale() as (v: number) => number;
-  const yScale = useYScale() as (v: number) => number;
+// Strokes are line series of the chart; one run per polyline, null y values lift the pen between runs
+const STROKE_LAYERS = [
+  { key: "graticule", opacity: 0.4, width: 0.8, color: t.inkSoft },
+  { key: "borders", opacity: 0.7, width: 0.6, color: t.inkSoft },
+  { key: "coastlines", opacity: 0.95, width: 0.9, color: t.inkSoft },
+  { key: "tissot", opacity: 1, width: 1.1, color: t.palette[0] },
+  { key: "outline", opacity: 0.75, width: 1.3, color: t.inkSoft },
+] as const;
+
+const strokeRuns = (b: (typeof bundles)[number], key: (typeof STROKE_LAYERS)[number]["key"]): XY[][] =>
+  key === "outline" ? [[...b.outline, b.outline[0]]] : key === "graticule" ? [...b.graticule, ...b.equator, ...b.primeMeridian] : b[key];
+
+function flatten(runs: XY[][]) {
+  const xs: number[] = [];
+  const ys: (number | null)[] = [];
+  runs.forEach((run) => {
+    run.forEach(([x, y]) => {
+      xs.push(x);
+      ys.push(y);
+    });
+    xs.push(run[run.length - 1][0]);
+    ys.push(null);
+  });
+  return { xs, ys };
+}
+
+// Fills sit under the line series: page-colored map interior, land and Tissot circles
+function GeoFills({ bundleIndex }: { bundleIndex: number }) {
+  const xScale = useXScale("fill-x") as (v: number) => number;
+  const yScale = useYScale("y") as (v: number) => number;
   const b = bundles[bundleIndex];
   const clipId = `proj-clip-${b.id}`;
-  const pathOf = (runs: XY[][], close: boolean) =>
-    runs
-      .map((run) => run.map(([x, y], i) => `${i ? "L" : "M"}${xScale(x).toFixed(1)},${yScale(y).toFixed(1)}`).join("") + (close ? "Z" : ""))
-      .join("");
-  const outlineD = pathOf([b.outline], true);
-  const guide = { fill: "none", stroke: t.inkSoft };
+  const pathOf = (runs: XY[][]) =>
+    runs.map((run) => run.map(([x, y], i) => `${i ? "L" : "M"}${xScale(x).toFixed(1)},${yScale(y).toFixed(1)}`).join("") + "Z").join("");
+  const outlineD = pathOf([b.outline]);
 
   return (
     <g>
@@ -552,15 +577,9 @@ function GeoOverlay({ bundleIndex }: { bundleIndex: number }) {
       </defs>
       <path d={outlineD} fill={t.pageBg} />
       <g clipPath={`url(#${clipId})`}>
-        <path d={pathOf(b.graticule, false)} {...guide} strokeOpacity={0.4} strokeWidth={0.8} />
-        <path d={pathOf(b.equator, false)} {...guide} strokeOpacity={0.4} strokeWidth={0.8} />
-        <path d={pathOf(b.primeMeridian, false)} {...guide} strokeOpacity={0.4} strokeWidth={0.8} />
-        <path d={pathOf(b.landFill, true)} fill={t.inkSoft} fillOpacity={0.26} fillRule="evenodd" />
-        <path d={pathOf(b.borders, false)} fill="none" stroke={t.inkSoft} strokeOpacity={0.7} strokeWidth={0.6} strokeLinejoin="round" />
-        <path d={pathOf(b.coastlines, false)} fill="none" stroke={t.inkSoft} strokeOpacity={0.95} strokeWidth={0.9} strokeLinejoin="round" />
-        <path d={pathOf(b.tissot, true)} fill={t.palette[0]} fillOpacity={0.3} stroke={t.palette[0]} strokeWidth={1.1} />
+        <path d={pathOf(b.landFill)} fill={t.inkSoft} fillOpacity={0.26} fillRule="evenodd" />
+        <path d={pathOf(b.tissot)} fill={t.palette[0]} fillOpacity={0.3} />
       </g>
-      <path d={outlineD} fill="none" stroke={t.inkSoft} strokeOpacity={0.75} strokeWidth={1.3} />
     </g>
   );
 }
@@ -604,6 +623,7 @@ export default function Chart() {
           const { mapH, halfW, halfH } = layouts[idx];
           const cx = (b.bboxMin[0] + b.bboxMax[0]) / 2;
           const cy = (b.bboxMin[1] + b.bboxMax[1]) / 2;
+          const strokes = Object.fromEntries(STROKE_LAYERS.map((layer) => [layer.key, flatten(strokeRuns(b, layer.key))])) as Record<(typeof STROKE_LAYERS)[number]["key"], ReturnType<typeof flatten>>;
 
           return (
             <div key={b.id} style={{ width: cellW }}>
@@ -617,11 +637,38 @@ export default function Chart() {
                   height={mapH}
                   margin={MAP_MARGIN}
                   skipAnimation
-                  series={[]}
-                  xAxis={[{ position: "none", scaleType: "linear", min: cx - halfW, max: cx + halfW }]}
-                  yAxis={[{ position: "none", scaleType: "linear", min: cy - halfH, max: cy + halfH }]}
+                  sx={Object.fromEntries(
+                    STROKE_LAYERS.map((layer) => [
+                      `& path[data-series="${b.id}-${layer.key}"]`,
+                      { strokeWidth: layer.width, strokeOpacity: layer.opacity, strokeLinejoin: "round" },
+                    ]),
+                  )}
+                  series={STROKE_LAYERS.map((layer) => ({
+                    type: "line" as const,
+                    id: `${b.id}-${layer.key}`,
+                    xAxisId: `x-${layer.key}`,
+                    yAxisId: "y",
+                    data: strokes[layer.key].ys,
+                    color: layer.color,
+                    showMark: false,
+                    connectNulls: false,
+                    curve: "linear" as const,
+                  }))}
+                  xAxis={[
+                    { id: "fill-x", position: "none", scaleType: "linear", min: cx - halfW, max: cx + halfW },
+                    ...STROKE_LAYERS.map((layer) => ({
+                      id: `x-${layer.key}`,
+                      position: "none" as const,
+                      scaleType: "linear" as const,
+                      data: strokes[layer.key].xs,
+                      min: cx - halfW,
+                      max: cx + halfW,
+                    })),
+                  ]}
+                  yAxis={[{ id: "y", position: "none", scaleType: "linear", min: cy - halfH, max: cy + halfH }]}
                 >
-                  <GeoOverlay bundleIndex={idx} />
+                  <GeoFills bundleIndex={idx} />
+                  <LinePlot />
                 </ChartsContainer>
               </div>
             </div>
