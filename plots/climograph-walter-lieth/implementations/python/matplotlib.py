@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -44,13 +44,13 @@ ELEVATION = "Elevation (m a.s.l.)"  # role: elevation
 LATITUDE = "Latitude"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("climate.csv")
-# Erzurum, Turkey (1991–2020 climate normals, WMO 17096); 4 frost months (J, F, M, D)
+# Invented station "Halvereth" with invented monthly values (1991–2020 style normals); 4 frost months (J, F, M, D)
 df = pd.DataFrame(
     {
         MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
         TEMP: [-9.7, -8.0, -2.2, 7.0, 12.5, 16.8, 20.9, 20.7, 15.5, 9.2, 1.8, -5.3],
         PRECIP: [21, 19, 36, 58, 71, 36, 11, 10, 22, 47, 39, 27],
-        STATION: "Erzurum",
+        STATION: "Halvereth",
         ELEVATION: 1869,
         LATITUDE: "39°55′N",
     }
