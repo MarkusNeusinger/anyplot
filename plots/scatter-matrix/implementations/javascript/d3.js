@@ -104,17 +104,19 @@ for (let r = 0; r < n; r++) {
         const values = data.filter((d) => d[MILL] === name).map((d) => d[VARIABLES[c]]);
         return d3.bin().domain(domain).thresholds(thresholds)(values);
       });
-      const segments = [];
-      overallBins.forEach((b, i) => {
-        let cum = 0;
-        groups.forEach((name, gi) => {
-          const count = perGroupBins[gi][i].length;
-          if (count > 0) {
-            segments.push({ x0: b.x0, x1: b.x1, y0: cum, y1: cum + count, name });
-          }
-          cum += count;
-        });
-      });
+      const binRows = overallBins.map((b, i) => ({
+        x0: b.x0,
+        x1: b.x1,
+        ...Object.fromEntries(groups.map((name, gi) => [name, perGroupBins[gi][i].length])),
+      }));
+      const segments = d3
+        .stack()
+        .keys(groups)(binRows)
+        .flatMap((series) =>
+          series
+            .filter((seg) => seg[1] > seg[0])
+            .map((seg) => ({ x0: seg.data.x0, x1: seg.data.x1, y0: seg[0], y1: seg[1], name: series.key }))
+        );
       const yCount = d3
         .scaleLinear()
         .domain([0, d3.max(segments, (s) => s.y1) || 1])
