@@ -111,7 +111,7 @@ for i, var_y in enumerate(variables):
                     x=rows[var_x],
                     name=str(region),
                     marker=dict(color=region_colors[region]),
-                    opacity=0.75,
+                    opacity=0.5,
                     xbins=bins[var_x],
                     showlegend=(i == 0),
                     legendgroup=str(region),
