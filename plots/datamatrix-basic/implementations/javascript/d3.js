@@ -7,52 +7,162 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// Data: an illustrative Data Matrix layout seeded from the content below (not an encoded payload)
-// A Data Matrix encodes text into a square grid of modules bounded by an
-// L-shaped solid finder (left + bottom) and an alternating timing pattern
-// (top + right). MODULES=24 is a valid ISO/IEC 16022 symbol size, leaving a
-// 22x22 interior for payload + ECC 200 parity.
+// Data: the text the symbol encodes (replace it with your own content)
 const content = "PN-88214-REV3";
-const MODULES = 24;
+const MIN_MODULES = 24; // smallest symbol to draw; longer content takes the next size that holds it
 
-// Tiny deterministic LCG (the browser has no seeded RNG) seeded from the
-// content string, so the interior pattern is stable across light/dark runs.
-function hashString(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+// Plot
+// ECC 200 encoder (ISO/IEC 16022): ASCII codewords, padding, Reed-Solomon
+// check codewords over GF(256) with polynomial 0x12D, Annex F module placement.
+// Square symbols with one data block: [symbol size, data codewords, check codewords].
+const SIZES = [
+  [10, 3, 5],
+  [12, 5, 7],
+  [14, 8, 10],
+  [16, 12, 12],
+  [18, 18, 14],
+  [20, 22, 18],
+  [22, 30, 20],
+  [24, 36, 24],
+  [26, 44, 28],
+];
+
+// ASCII mode: a character is its code + 1, two digits in a row are 130 + their number.
+const codewords = [];
+for (let i = 0; i < content.length; i++) {
+  const pair = content.slice(i, i + 2);
+  if (/^\d\d$/.test(pair)) {
+    codewords.push(130 + Number(pair));
+    i++;
+  } else {
+    codewords.push(content.charCodeAt(i) + 1);
   }
-  return h >>> 0;
 }
-function makeRng(seed) {
-  let state = seed >>> 0 || 1;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-const rng = makeRng(hashString(content));
-
-// Build the module grid: true = dark module.
-const grid = Array.from({ length: MODULES }, () => new Array(MODULES).fill(false));
-
-// Interior region: seeded pseudo-random fill, an illustrative stand-in for payload + parity modules.
-for (let r = 1; r < MODULES - 1; r++) {
-  for (let c = 1; c < MODULES - 1; c++) {
-    grid[r][c] = rng() > 0.5;
+const [MODULES, dataLen, eccLen] = SIZES.find(([size, n]) => size >= MIN_MODULES && n >= codewords.length);
+// Padding: 129, then the 253-state randomised pad codewords.
+for (let pos = codewords.length + 1; pos <= dataLen; pos++) {
+  if (pos === codewords.length + 1) codewords.push(129);
+  else {
+    const v = 129 + ((149 * pos) % 253) + 1;
+    codewords.push(v > 254 ? v - 254 : v);
   }
 }
 
-// Timing (clock) pattern: alternating modules on the top row and right column.
+// GF(256) log tables for x^8 + x^5 + x^3 + x^2 + 1 (0x12D).
+const expT = new Array(512).fill(0);
+const logT = new Array(256).fill(0);
+for (let i = 0, x = 1; i < 255; i++) {
+  expT[i] = x;
+  logT[x] = i;
+  x <<= 1;
+  if (x & 0x100) x ^= 0x12d;
+}
+for (let i = 255; i < 512; i++) expT[i] = expT[i - 255];
+const gfMul = (a, b) => (a && b ? expT[logT[a] + logT[b]] : 0);
+
+// Generator polynomial with roots 2^1 .. 2^eccLen, then the remainder of data * x^eccLen.
+let gen = [1];
+for (let i = 1; i <= eccLen; i++) {
+  const next = new Array(gen.length + 1).fill(0);
+  gen.forEach((coef, j) => {
+    next[j] ^= coef;
+    next[j + 1] ^= gfMul(coef, expT[i]);
+  });
+  gen = next;
+}
+const ecc = new Array(eccLen).fill(0);
+for (const cw of codewords) {
+  const lead = cw ^ ecc[0];
+  ecc.shift();
+  ecc.push(0);
+  for (let j = 0; j < eccLen; j++) ecc[j] ^= gfMul(lead, gen[j + 1]);
+}
+const stream = codewords.concat(ecc);
+
+// Annex F placement of the codeword bits in the region inside the finder and clock lines.
+const N = MODULES - 2;
+const placed = Array.from({ length: N }, () => new Array(N).fill(-1));
+let pos = 0;
+function module(row, col, bit) {
+  if (row < 0) {
+    row += N;
+    col += 4 - ((N + 4) % 8);
+  }
+  if (col < 0) {
+    col += N;
+    row += 4 - ((N + 4) % 8);
+  }
+  placed[row][col] = (stream[pos] >> (8 - bit)) & 1;
+}
+function utah(row, col) {
+  [[-2, -2], [-2, -1], [-1, -2], [-1, -1], [-1, 0], [0, -2], [0, -1], [0, 0]].forEach(([dr, dc], k) =>
+    module(row + dr, col + dc, k + 1),
+  );
+}
+function corner(cells) {
+  cells.forEach(([r, c], k) => module(r < 0 ? N + r : r, c < 0 ? N + c : c, k + 1));
+}
+let row = 4;
+let col = 0;
+do {
+  if (row === N && col === 0) {
+    corner([[-1, 0], [-1, 1], [-1, 2], [0, -2], [0, -1], [1, -1], [2, -1], [3, -1]]);
+    pos++;
+  }
+  if (row === N - 2 && col === 0 && N % 4 !== 0) {
+    corner([[-3, 0], [-2, 0], [-1, 0], [0, -4], [0, -3], [0, -2], [0, -1], [1, -1]]);
+    pos++;
+  }
+  if (row === N - 2 && col === 0 && N % 8 === 4) {
+    corner([[-3, 0], [-2, 0], [-1, 0], [0, -2], [0, -1], [1, -1], [2, -1], [3, -1]]);
+    pos++;
+  }
+  if (row === N + 4 && col === 2 && N % 8 === 0) {
+    corner([[-1, 0], [-1, -1], [0, -3], [0, -2], [0, -1], [1, -3], [1, -2], [1, -1]]);
+    pos++;
+  }
+  do {
+    if (row < N && col >= 0 && placed[row][col] < 0) {
+      utah(row, col);
+      pos++;
+    }
+    row -= 2;
+    col += 2;
+  } while (row >= 0 && col < N);
+  row += 1;
+  col += 3;
+  do {
+    if (row >= 0 && col < N && placed[row][col] < 0) {
+      utah(row, col);
+      pos++;
+    }
+    row += 2;
+    col -= 2;
+  } while (row < N && col >= 0);
+  row += 3;
+  col += 1;
+} while (row < N || col < N);
+// Fixed 2x2 pattern in the lower right corner when the placement leaves it empty.
+if (placed[N - 1][N - 1] < 0) {
+  placed[N - 1][N - 1] = 1;
+  placed[N - 2][N - 2] = 1;
+  placed[N - 1][N - 2] = 0;
+  placed[N - 2][N - 1] = 0;
+}
+
+// Module grid: true = dark module. Data region first, then clock and finder lines.
+const grid = Array.from({ length: MODULES }, (_, r) =>
+  Array.from({ length: MODULES }, (_, c) =>
+    r >= 1 && r <= N && c >= 1 && c <= N ? placed[r - 1][c - 1] === 1 : false,
+  ),
+);
+// Clock pattern: alternating modules on the top row and right column.
 for (let c = 0; c < MODULES; c++) grid[0][c] = c % 2 === 0;
 for (let r = 0; r < MODULES; r++) grid[r][MODULES - 1] = r % 2 === 1;
-
 // L-shaped finder: solid modules on the left column and bottom row (drawn last so it wins corners).
 for (let r = 0; r < MODULES; r++) grid[r][0] = true;
 for (let c = 0; c < MODULES; c++) grid[MODULES - 1][c] = true;
 
-// Plot
 // --- SVG mount ---------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 
@@ -129,4 +239,4 @@ svg
   .attr("fill", t.inkSoft)
   .style("font-size", "18px")
   .style("font-family", "monospace")
-  .text(`Data Matrix · ${MODULES}×${MODULES} modules · sample pattern`);
+  .text(`Data Matrix · ${MODULES}×${MODULES} modules · encodes "${content}", not sample pattern`);
