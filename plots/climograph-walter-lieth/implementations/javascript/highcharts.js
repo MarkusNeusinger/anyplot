@@ -1,7 +1,7 @@
 // anyplot.ai
 // climograph-walter-lieth: Walter-Lieth Climate Diagram
-// Library: highcharts 13.1.1 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-30
 
 //# anyplot-orientation: landscape
 
@@ -24,21 +24,21 @@ const STATION = "Station"; // role: station_name
 const ELEVATION = "Elevation (m a.s.l.)"; // role: elevation
 
 // Data: replace this block with your own records, one object per month
-// Seville (Aeropuerto) climate normals 1991–2020, a Mediterranean station
-// with a pronounced summer arid period.
+// WMO climatological normals 1991-2020, Seville (San Pablo), 34 m a.s.l.
+// A Mediterranean station with a pronounced summer arid period.
 const data = [
-  { [MONTH]: "Jan", [TEMPERATURE]: 10.3, [PRECIPITATION]: 66, [STATION]: "Seville (Aeropuerto)", [ELEVATION]: 34 },
-  { [MONTH]: "Feb", [TEMPERATURE]: 12.0, [PRECIPITATION]: 61, [STATION]: "Seville (Aeropuerto)", [ELEVATION]: 34 },
-  { [MONTH]: "Mar", [TEMPERATURE]: 14.5, [PRECIPITATION]: 49, [STATION]: "Seville (Aeropuerto)", [ELEVATION]: 34 },
-  { [MONTH]: "Apr", [TEMPERATURE]: 16.5, [PRECIPITATION]: 53, [STATION]: "Seville (Aeropuerto)", [ELEVATION]: 34 },
-  { [MONTH]: "May", [TEMPERATURE]: 20.3, [PRECIPITATION]: 34, [STATION]: "Seville (Aeropuerto)", [ELEVATION]: 34 },
-  { [MONTH]: "Jun", [TEMPERATURE]: 25.0, [PRECIPITATION]: 11, [STATION]: "Seville (Aeropuerto)", [ELEVATION]: 34 },
-  { [MONTH]: "Jul", [TEMPERATURE]: 28.2, [PRECIPITATION]: 1, [STATION]: "Seville (Aeropuerto)", [ELEVATION]: 34 },
-  { [MONTH]: "Aug", [TEMPERATURE]: 28.4, [PRECIPITATION]: 5, [STATION]: "Seville (Aeropuerto)", [ELEVATION]: 34 },
-  { [MONTH]: "Sep", [TEMPERATURE]: 25.3, [PRECIPITATION]: 21, [STATION]: "Seville (Aeropuerto)", [ELEVATION]: 34 },
-  { [MONTH]: "Oct", [TEMPERATURE]: 20.2, [PRECIPITATION]: 70, [STATION]: "Seville (Aeropuerto)", [ELEVATION]: 34 },
-  { [MONTH]: "Nov", [TEMPERATURE]: 14.7, [PRECIPITATION]: 68, [STATION]: "Seville (Aeropuerto)", [ELEVATION]: 34 },
-  { [MONTH]: "Dec", [TEMPERATURE]: 11.2, [PRECIPITATION]: 72, [STATION]: "Seville (Aeropuerto)", [ELEVATION]: 34 },
+  { [MONTH]: "Jan", [TEMPERATURE]: 11.2, [PRECIPITATION]: 56.3, [STATION]: "Seville (San Pablo)", [ELEVATION]: 34 },
+  { [MONTH]: "Feb", [TEMPERATURE]: 12.6, [PRECIPITATION]: 46.2, [STATION]: "Seville (San Pablo)", [ELEVATION]: 34 },
+  { [MONTH]: "Mar", [TEMPERATURE]: 15.5, [PRECIPITATION]: 46.9, [STATION]: "Seville (San Pablo)", [ELEVATION]: 34 },
+  { [MONTH]: "Apr", [TEMPERATURE]: 17.6, [PRECIPITATION]: 54.0, [STATION]: "Seville (San Pablo)", [ELEVATION]: 34 },
+  { [MONTH]: "May", [TEMPERATURE]: 21.3, [PRECIPITATION]: 33.9, [STATION]: "Seville (San Pablo)", [ELEVATION]: 34 },
+  { [MONTH]: "Jun", [TEMPERATURE]: 25.3, [PRECIPITATION]: 5.8, [STATION]: "Seville (San Pablo)", [ELEVATION]: 34 },
+  { [MONTH]: "Jul", [TEMPERATURE]: 28.0, [PRECIPITATION]: 0.6, [STATION]: "Seville (San Pablo)", [ELEVATION]: 34 },
+  { [MONTH]: "Aug", [TEMPERATURE]: 28.1, [PRECIPITATION]: 2.5, [STATION]: "Seville (San Pablo)", [ELEVATION]: 34 },
+  { [MONTH]: "Sep", [TEMPERATURE]: 24.7, [PRECIPITATION]: 33.1, [STATION]: "Seville (San Pablo)", [ELEVATION]: 34 },
+  { [MONTH]: "Oct", [TEMPERATURE]: 20.4, [PRECIPITATION]: 75.4, [STATION]: "Seville (San Pablo)", [ELEVATION]: 34 },
+  { [MONTH]: "Nov", [TEMPERATURE]: 15.1, [PRECIPITATION]: 72.2, [STATION]: "Seville (San Pablo)", [ELEVATION]: 34 },
+  { [MONTH]: "Dec", [TEMPERATURE]: 12.1, [PRECIPITATION]: 77.2, [STATION]: "Seville (San Pablo)", [ELEVATION]: 34 },
 ];
 
 // Plot: reads only data and the constants above
@@ -193,7 +193,15 @@ Highcharts.chart("container", {
     symbolRadius: 2,
   },
 
-  tooltip: { shared: true },
+  // The line's two edge points sit at x = -0.5 and 11.5 (outside the category
+  // positions), so the tooltip maps any hover x back to its month's table row.
+  tooltip: {
+    shared: true,
+    formatter: function () {
+      const row = data[Math.min(n - 1, Math.max(0, Math.round(this.x)))];
+      return `<b>${row[MONTH]}</b><br/>${TEMPERATURE}: <b>${row[TEMPERATURE]}</b><br/>${PRECIPITATION}: <b>${row[PRECIPITATION]}</b>`;
+    },
+  },
 
   plotOptions: {
     series: { animation: false },
