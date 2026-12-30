@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatri
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/d3/plot-dark.html
-quality_score: 81
+quality_score: 80
 review:
   strengths:
   - The finder and clock patterns are geometrically correct for a 24x24 symbol, with
@@ -23,16 +23,17 @@ review:
     seamless module runs.
   weaknesses:
   - 'DQ-01 (both): the data region is a content-seeded random fill (lines 40-45),
-    not the codewords of ''PN-88214-REV3'', so a standard reader returns nothing;
-    this breaks the Notes'' MUST and the spec''s real-encoding property → compute
-    the ECC 200 symbol: ASCII codewords, padding, Reed-Solomon check codewords over
-    GF(256)/0x12D and ISO/IEC 16022 Annex F placement. Likely cause: makeRng/rng()
-    > 0.5 fill instead of an encoder.'
+    not the codewords of ''PN-88214-REV3''; an Annex F read of the render gives non-zero
+    Reed-Solomon syndromes, so a standard reader returns nothing, breaking the Notes''
+    MUST and the spec''s real-encoding property → compute the ECC 200 symbol: ASCII
+    codewords, padding, Reed-Solomon check codewords over GF(256)/0x12D and ISO/IEC
+    16022 Annex F placement. Likely cause: makeRng/rng() > 0.5 fill instead of an
+    encoder.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; a rounded #FAF8F1 plate with a faint hairline border holds the symbol and its 2-module quiet zone.
-      Chrome: the bold dark title 'datamatrix-basic · javascript · d3 · anyplot.ai' is centered at the top; the monospace caption 'Data Matrix · 24×24 modules · sample pattern' in ink-soft sits below the plate. All text is readable.
-      Data: 24x24 near-black square modules with crisp edges. A solid L finder runs along the left and bottom; the alternating clock runs along the top and right, with the upper right module white. The interior is a seeded random fill.
+      Chrome: the bold dark title 'datamatrix-basic · javascript · d3 · anyplot.ai' is centered at the top; the monospace ink-soft caption 'Data Matrix · 24×24 modules · sample pattern' sits below the plate. All text is readable.
+      Data: 24x24 near-black square modules with crisp edges. A solid L finder runs along the left and bottom; the alternating clock runs along the top and right, with the upper right module white. The interior is a seeded random fill; an Annex F read of the render gives codewords whose Reed-Solomon syndromes are not zero, so no reader returns the content.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -51,7 +52,7 @@ review:
         max: 8
         passed: true
         comment: Title 26px/600 and 18px monospace caption set explicitly; readable
-          in both themes. Title at about 46% of the width is no deduction (5d).
+          in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -63,8 +64,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 24x24 modules at about 55 px each with crispEdges; solid runs render
-          seamlessly and are clearly visible.
+        comment: 24x24 modules at about 69 px each with crispEdges; solid runs render
+          seamlessly.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -76,8 +77,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square symbol on the square 2400x2400 canvas (gate passed), balanced
-          margins, nothing cut off.
+        comment: Square symbol on the square 2400x2400 canvas, symmetric margins,
+          nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -90,8 +91,7 @@ review:
         max: 2
         passed: true
         comment: 'Backgrounds #FAF8F1 / #1A1A17; title and caption use theme tokens;
-          the symbol stays ink on paper in both themes (the white tile in the dark
-          theme is permitted by the spec).'
+          the symbol stays ink on paper in both themes.'
     design_excellence:
       score: 10
       max: 20
@@ -109,8 +109,7 @@ review:
         max: 6
         passed: false
         comment: The plate is sized exactly to the symbol plus its 2-module quiet
-          zone, the caption is anchored to the plate's bottom edge, and the whitespace
-          is symmetric.
+          zone and the caption is anchored to the plate's bottom edge.
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,9 +133,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Finder (C1), clock pattern (C2), sharp square modules (C3 form),
-          quiet zone (C4) and a single symbol (C5) are drawn; the missing encoding
-          is routed to DQ-01 because the fix is in the computation.
+        comment: Finder (C1), clock (C2), sharp square modules (C3 form), quiet zone
+          (C4) and a single symbol (C5) are drawn; the missing encoding is routed
+          to DQ-01 because the fix is in the computation.
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -151,16 +150,16 @@ review:
         comment: Title matches 'datamatrix-basic · javascript · d3 · anyplot.ai';
           no legend needed (N/A).
     data_quality:
-      score: 12
+      score: 11
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 3
+        score: 2
         max: 6
         passed: false
         comment: The data region is a seeded random fill (lines 40-45), not the content's
-          codewords, so a reader returns nothing. That breaks the Notes' MUST and
+          codewords, so a reader returns nothing; that breaks the Notes' MUST and
           C3 (defect line).
       - id: DQ-02
         name: Realistic Context
@@ -204,15 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, with no fake UI and no written-out algorithm
-          that a d3 call replaces.
+        comment: Appropriate complexity, no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container sized from ANYPLOT_SIZE, with no animation;
-          the harness saves plot-{theme}.png/html.'
+        comment: 'Mounts into #container sized from ANYPLOT_SIZE, no animation; the
+          harness saves plot-{theme}.png/html.'
     library_mastery:
       score: 4
       max: 10
@@ -235,9 +233,9 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
   rendered_at: '2026-12-13T09:02:00Z'
   last_kept:
-    pr: 24498
+    pr: 24736
     code: no_defect_improvement
-    note: '#24498 was kept because none of its visible changes fixed a defect the
+    note: '#24736 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies: []

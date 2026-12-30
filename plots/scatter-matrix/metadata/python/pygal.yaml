@@ -2,48 +2,51 @@ library: pygal
 language: python
 specification_id: scatter-matrix
 created: '2025-12-26T16:17:50Z'
-updated: '2026-12-04T09:33:45Z'
+updated: '2026-12-30T23:29:06Z'
 generated_by: claude-sonnet
-workflow_run: 47306754141
+workflow_run: 52861355245
 issue: 2035
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 84
 review:
   strengths:
   - 'Builds the full 4x4 SPLOM inside one pygal.XY chart: each variable is scaled
     into a unit cell, so columns share x ranges, rows share y ranges and the upper
     triangle mirrors the lower'
   - 'Uses pygal''s own mechanics for the grid: allow_interruptions with (None, None)
-    separators draws all frames, guides and histogram outlines as single series, and
-    print_labels point labels carry the tick and variable-name text'
-  - Diagonal histograms from np.histogram (Sturges bins) on each cell's own x scale,
-    filled as a step outline on the cell floor
-  - Bold variable names on the left and bottom edges, clear of the tick labels, with
-    three to five tick values per cell
-  - 'Theme tokens threaded through Style; both renders read cleanly, and #009E73 points
-    at 0.65 opacity show the 0.1 cm measurement lattice as darker overlaps'
+    separators draws frames, guides and histogram outlines as single series, and print_labels
+    point labels carry the tick and variable-name text'
+  - Diagonal histograms from np.histogram (Sturges bins) on each cell's own x scale;
+    the top-row diagonal keeps the variable's own scale on the left, never the counts
+  - Bold variable names on the left and bottom edges, clear of three to five tick
+    values per cell; theme tokens threaded through Style so both renders read cleanly
+  - 'Native pygal tooltips via a per-series formatter: hovering a point names both
+    variables with their measured values (e.g. ''Sepal width (cm): 2.9, Sepal length
+    (cm): 5.8'') at 36 px, nothing added to the still picture'
   weaknesses:
-  - 'Suggestion: the HTML tooltips show the scaled unit-cell coordinates instead of
-    the measurements; per-point labels carrying the original values would make the
-    hover useful.'
+  - 'DQ-02 (both): the data are 100 simulated rows labelled with the Iris variable
+    names (sepal/petal length and width), which the spec''s Data excludes (''the real
+    150 rows, never simulated ones'') → load the published Iris measurements, or give
+    the invented data names of its own. Likely cause: the np.random block under the
+    Iris column names.'
   - 'Suggestion: a little less empty space below the bottom variable names would balance
     the canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
-      Chrome: title "scatter-matrix · python · pygal · anyplot.ai" in dark ink at the top (~74 % width); bold dark variable names on the left (rows) and bottom (columns), now clearly separated from the y tick labels; soft-gray tick labels (3-5 per cell); thin gray cell frames and guides at tick positions. All text readable.
-      Data: 4x4 grid; 12 off-diagonal scatters of 100 #009E73 points at partial opacity (darker where rounded values coincide); filled green histograms on the diagonal. Positive sepal-length/petal correlations, negative sepal-width correlations; upper triangle mirrors lower.
+      Background: warm off-white #FAF8F1 across the 2400x2400 canvas.
+      Chrome: title "scatter-matrix · python · pygal · anyplot.ai" in dark ink (~74 % width); bold dark variable names left (rows) and bottom (columns); soft-gray tick labels, 3-5 per cell; thin gray cell frames and guides at tick positions. All text readable.
+      Data: 4x4 grid; 12 off-diagonal scatters of 100 #009E73 points at partial opacity (darker where rounded values coincide); filled green histograms on the diagonal; positive sepal-length/petal correlations, negative sepal-width ones; upper triangle mirrors lower.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and bold variable names in light ink; tick labels in light soft gray; frames and guides in a subtle light rule. No dark-on-dark text.
-      Data: identical #009E73 points and histograms (same opacity, so they read slightly darker on the dark surface); same layout and values as the light render.
+      Chrome: title and bold variable names in light ink, tick labels in light soft gray, frames and guides in a subtle light rule. No dark-on-dark text.
+      Data: the same #009E73 points and histograms at the same opacity (reading slightly darker on the dark page); same layout and values as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,14 +58,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66 px, names and ticks 40 px, bold variable names; readable
+        comment: Title 66 px, ticks and names 40 px with bold names; all text readable
           in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; row names now sit clear of the y tick labels
+        comment: No text collisions; row names clear of the y tick labels, tick labels
+          of neighbouring cells apart
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -75,14 +79,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Single green series with strong contrast on both surfaces
+        comment: Single green series, strong contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; the grid fills it; balanced tick and name
-          sizes; nothing cut off
+        comment: Square 2400x2400 canvas; grid fills it; balanced sizes; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -136,7 +140,8 @@ review:
         max: 4
         passed: true
         comment: 'C1-C4 met: diagonal histograms, off-diagonal scatters, names left/bottom,
-          small translucent points, symmetric triangles with shared row/column ranges'
+          small translucent points, shared row/column ranges; top-row diagonal carries
+          the variable''s own scale, not counts'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -151,7 +156,7 @@ review:
         passed: true
         comment: Mandated title; legend N/A for a single series
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -162,16 +167,17 @@ review:
         comment: Positive and negative correlations, differing distribution shapes
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Iris-like flower measurements, neutral
+        comment: Simulated measurements under the Iris variable names, which the spec's
+          Data excludes (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sepal length 3.8-7.6, width 2-3.9, petal length 2-6.1, width 0.5-2.3
+        comment: Sepal length 3.8-7.6, width 2-3.9, petal length 2.1-6.1, width 0.5-2.3
           cm read off the axes; plausible; spec has no Check values
     code_quality:
       score: 10
@@ -217,26 +223,28 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Style object for the theme, pygal.XY series; heavy hand-built coordinates
+        comment: Style object for the theme, pygal.XY series, per-series formatter
+          gives readable tooltips; heavy hand-built coordinates keep it at the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
         comment: allow_interruptions with (None, None) separators and print_labels
-          point labels used to build the grid inside one chart
+          point labels build the whole grid inside one XY chart
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-04T09:30:58Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-30T23:25:42Z'
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
   - manual-ticks
+  - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep:
   - binning
