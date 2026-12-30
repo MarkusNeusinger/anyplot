@@ -2,45 +2,50 @@ library: matplotlib
 language: python
 specification_id: scatter-matrix
 created: '2025-12-26T16:13:20Z'
-updated: '2026-12-04T09:26:25Z'
+updated: '2026-12-30T23:33:00Z'
 generated_by: claude-sonnet
-workflow_run: 47305702483
+workflow_run: 52861509808
 issue: 2035
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-matrix/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - Column x-limits and row y-limits are computed once from the data (limits dict),
-    so each column shares one x range and each row one y range; the upper triangle
-    mirrors the lower.
-  - A twinx() axis on the first diagonal cell carries row 1's Sepal Length scale,
-    so every row has a readable y scale on the left edge.
-  - Diagonal histograms share one set of bin edges per variable across species (np.histogram_bin_edges),
-    so the overlaid distributions compare directly.
-  - Small (s=9), translucent (alpha=0.6), edgeless points show the shape of each cloud
-    and the three species clusters.
+  - Column x-limits and row y-limits computed once from the data (limits dict), so
+    each column shares one x range and each row one y range; the upper triangle mirrors
+    the lower.
+  - A twinx() axis on the first diagonal cell carries row 1's Cement Share scale,
+    so every row has a readable y scale on its left edge and no histogram counts are
+    labelled.
+  - Diagonal histograms share one set of bin edges per variable across groups (np.histogram_bin_edges).
+  - Small (s=9), translucent (alpha=0.6), edgeless points show each cloud's shape
+    and the three cement-type bands.
   - MaxNLocator(nbins=3, prune='both') keeps tick labels sparse, so neighboring cells'
     labels never collide.
-  - Diagonal cells on the elevated surface token set the distributions apart; one
-    framed figure legend serves the whole grid.
+  - Row labels share one vertical line via set_label_coords; diagonal cells on the
+    elevated surface token; one framed figure legend for the whole grid.
   - All chrome uses theme tokens; both renders are theme-correct with identical Imprint
     data colors.
   weaknesses:
-  - 'Suggestion: fig.align_ylabels(axes[:, 0]) would line up the Petal Width (cm)
-    row label, which sits further right than the other three because its tick labels
-    are shorter.'
-  - 'Suggestion: the empty band between the legend and the top row could go to the
-    grid by raising top= in subplots_adjust.'
+  - 'DQ-03 (both): np.clip piles about 5 samples at exactly 18 % and about 6 at exactly
+    11 % cement share, drawing straight walls of points along the Cement Share edges
+    (row 1 top and bottom, column 1 left and right) → draw cement share inside its
+    range without clipping (e.g. a narrower normal or a uniform draw). Likely cause:
+    np.clip(rng.normal(14.5, 1.7, 50), 11, 18).'
+  - 'Suggestion: three overlapping filled histograms at alpha 0.65 blend into mixed
+    hues where Slag and Fly Ash coincide; step outlines (histtype=''step'') or lower
+    alpha would keep each group''s bars readable.'
+  - 'Suggestion: the legend is centered on the grid (x=0.545) while the title is centered
+    on the figure; one shared center would tidy the header.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; diagonal cells on the slightly lighter elevated surface #FFFDF6.
-      Chrome: title "scatter-matrix · python · matplotlib · anyplot.ai" centered at the top in dark ink (~65% of width); framed horizontal Species legend (Setosa, Versicolor, Virginica) below it; variable names with units along left and bottom edges; every row has y tick labels on its left edge (row 1 via a twin axis); soft-ink tick labels, two or three per axis; subtle grid, top/right spines removed. All text readable.
-      Data: square 4x4 grid on a 2400x2400 canvas. Off-diagonal cells show small translucent points: Setosa #009E73, Versicolor #C475FD, Virginica #4467A3. Setosa separates in every petal cell; petal length vs petal width shows a strong positive trend. Diagonal cells show overlaid per-species histograms with shared bins.
+      Chrome: title "Concrete Samples · scatter-matrix · python · matplotlib · anyplot.ai" centered at the top in dark ink (~75% of width); framed horizontal "Cement Type" legend (Portland, Slag, Fly Ash) below it; variable names with units along the left and bottom edges, the four row labels in one vertical line; soft-ink tick labels, two or three per axis; row 1's Cement Share scale on its left edge via a twin axis; subtle grid, top/right spines removed. All text readable.
+      Data: square 4x4 grid on a 2400x2400 canvas. Off-diagonal cells show small translucent points: Portland #009E73, Slag #C475FD, Fly Ash #4467A3. Porosity falls with cement share in three parallel bands (Fly Ash highest); density and strength fall tightly with porosity. Diagonal cells show overlaid per-type histograms with shared bins. Cement share values pile up at exactly 11 and 18 %.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -58,9 +63,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 12 pt, axis titles 8 pt, ticks 7.5
-          pt, legend 8 pt); all text reads clearly in the full-size render in both
-          themes
+        comment: Font sizes set explicitly (title 9.7 pt, axis titles 8 pt, ticks
+          7.5 pt, legend 8 pt); all text reads clearly in the full-size render in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -93,14 +98,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Variable names with units (cm); legend titled Species
+        comment: Variable names with units; legend titled for the reader
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-3 in canonical order (Setosa #009E73); backgrounds
-          #FAF8F1/#1A1A17; data colors identical in both themes'
+        comment: 'Imprint positions 1-3 in canonical order (first group #009E73);
+          backgrounds #FAF8F1/#1A1A17; data colors identical in both themes'
     design_excellence:
       score: 10
       max: 20
@@ -109,24 +114,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Diagonal cells on the elevated surface token set the distributions
-          apart from the scatters; framed horizontal figure legend centered above
-          the grid
+        passed: true
+        comment: 'Beyond the baseline: diagonal cells on the elevated surface token
+          set the distributions apart; one framed horizontal figure legend above the
+          grid'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Tight 0.08 cell spacing and 3-tick pruning chosen for small cells;
-          per-variable bin edges shared across species
+        comment: Row labels pinned to one vertical line with set_label_coords(-0.42,
+          0.5); tight 0.08 cell spacing and 3-tick pruning chosen for small cells
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with species coloring; no hierarchy chosen beyond
-          the Notes
+        comment: Data displayed with group coloring; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
       score: 15
       max: 15
@@ -143,23 +148,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets and C1-C4 met: square grid, shared column x /
-          row y ranges, edge labels, small translucent points, one legend'
+        comment: 'All Notes bullets and C1-C4 met: square grid, shared bin edges per
+          variable, row-1 scale via twin axis, shared column x / row y ranges, edge
+          labels, small translucent points, one legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their data values; limits from the data with 6% pad; row
-          1 gets its Sepal Length scale from a twin axis
+        comment: Marks at their data values; limits from the data with a 6% pad; the
+          first diagonal cell shows the row variable's scale, never histogram counts
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend title Species with matching entries
+        comment: Mandated title format with descriptive prefix; legend title and entries
+          match
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -167,21 +174,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Separated clusters (Setosa in petal cells), a strong correlation
-          (petal pair), weak pairs, overlapping and separated distributions
+        comment: Strong correlations, a moderate one, group separation and overlapping
+          distributions all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Iris-like flower measurements: neutral and plausible'
+        comment: Invented concrete samples (Portland, Slag, Fly Ash) under names of
+          their own; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Species means match iris (petal length ~1.5/4.3/5.5 cm, sepal length
-          ~5.0/5.9/6.6 cm); spec lists no Check values
+        passed: false
+        comment: Ranges and trends plausible (density 2,240-2,480 kg/m3, strength
+          ~33-65 MPa, Fly Ash most porous and weakest), but np.clip piles cement shares
+          at exactly 11 and 18 % (defect line)
     code_quality:
       score: 10
       max: 10
@@ -224,7 +233,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: plt.subplots grid with Axes methods, fig.legend for one figure-level
           legend, twinx() to give the first diagonal cell its row's scale
       - id: LM-02
@@ -233,16 +242,16 @@ review:
         max: 5
         passed: false
         comment: matplotlib.ticker.MaxNLocator(nbins=3, prune='both') thins ticks
-          in each cell
+          in every cell
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-04T09:23:39Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-30T23:29:00Z'
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
   - twin-axes
+  - subplots
   - custom-legend
   patterns:
   - data-generation
@@ -252,4 +261,5 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
-  - publication-ready
+  - minimal-chrome
+  - grid-styling
