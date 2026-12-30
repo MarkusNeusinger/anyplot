@@ -151,6 +151,7 @@ for (let row = 0; row < N; row++) {
         scaleAxis = {
           gridIndex: idx,
           type: "value",
+          position: "left",
           min: varRange[0][0],
           max: varRange[0][1],
           interval: varStep[0],
