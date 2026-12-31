@@ -1,7 +1,7 @@
 // anyplot.ai
 // piano-roll-midi: MIDI Piano Roll Visualization
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -9,6 +9,8 @@ const t = window.ANYPLOT_TOKENS;
 const BEATS_PER_MEASURE = 4; // 4/4 time: one measure line every four beats
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const BLACK_KEYS = [1, 3, 6, 8, 10]; // pitch classes of the black keys
+// Dynamic markings with their reference velocities, for naming the ends of the color bar
+const DYNAMICS = [['pp', 33], ['p', 49], ['mp', 64], ['mf', 80], ['f', 96], ['ff', 112]];
 
 // Columns: set these to your data's column names
 const START = 'Measure'; // role: start
@@ -62,6 +64,12 @@ function rampAt(v) {
   const f = (x - p0) / (p1 - p0);
   const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
   return '#' + [0, 1, 2].map(k => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, '0')).join('');
+}
+
+// Dynamic marking nearest to a velocity, with the velocity in brackets
+function dynamicLabel(vel) {
+  const [name] = DYNAMICS.reduce((a, b) => (Math.abs(b[1] - vel) < Math.abs(a[1] - vel) ? b : a));
+  return `${name} (${vel})`;
 }
 
 // Velocity spans the data's own range so the whole ramp is used
@@ -199,7 +207,7 @@ chart.setOption({
     {
       type: 'text',
       right: 40, top: 112,
-      style: { text: `ff (${maxVel})`, fill: t.inkSoft, fontSize: 14 },
+      style: { text: dynamicLabel(maxVel), fill: t.inkSoft, fontSize: 14 },
     },
     {
       type: 'rect',
@@ -213,10 +221,16 @@ chart.setOption({
         },
       },
     },
+    // Round velocity ticks beside the bar, placed on the same min..max scale as the ramp
+    ...Array.from({ length: Math.floor(maxVel / 10) - Math.ceil(minVel / 10) + 1 }, (_, i) => (Math.ceil(minVel / 10) + i) * 10).map(v => ({
+      type: 'text',
+      right: 8, top: 134 + ((maxVel - v) / (maxVel - minVel)) * 140 - 8,
+      style: { text: String(v), fill: t.inkSoft, fontSize: 14 },
+    })),
     {
       type: 'text',
       right: 40, top: 282,
-      style: { text: `pp (${minVel})`, fill: t.inkSoft, fontSize: 14 },
+      style: { text: dynamicLabel(minVel), fill: t.inkSoft, fontSize: 14 },
     },
   ],
 
