@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 89/100 | Created: 2026-12-31
@@ -151,27 +151,25 @@ seg_dy = np.diff(cy) / np.maximum(np.hypot(np.diff(cx), np.diff(cy)), 1e-9)
 clef_widths = (0.1 + 0.2 * np.clip(-seg_dy, 0, 1)) * pt
 
 
+# Accidentals as strokes around their center: x offsets, y offsets, width in staff spaces, cap style
+t = np.linspace(0, 1, 40)[:, None]
+bezier = [1, 3, 3, 1] * t ** [0, 1, 2, 3] * (1 - t) ** [3, 2, 1, 0]  # cubic Bernstein weights per curve sample
+ACCIDENTALS = {
+    "sharp": [([dx, dx], [-1.25 + dx * 0.3, 1.25 + dx * 0.3], 0.09, "projecting") for dx in (-0.19, 0.19)]
+    + [([-0.45, 0.45], [dy - 0.15, dy + 0.15], 0.28, "butt") for dy in (-0.42, 0.42)],
+    "natural": [([-0.2, -0.2], [-0.65, 1.35], 0.09, "projecting"), ([0.2, 0.2], [-1.35, 0.65], 0.09, "projecting")]
+    + [([-0.2, 0.2], [dy - 0.12, dy + 0.12], 0.28, "butt") for dy in (-0.38, 0.38)],
+    "flat": [
+        ([-0.22, -0.22], [-0.5, 1.75], 0.117, "projecting"),
+        (bezier @ [-0.22, 0.55, 0.35, -0.22], bezier @ [-0.5, -0.05, 0.75, 0.12], 0.21, "round"),
+    ],
+}
+
+
 def draw_accidental(sign, x, y, color):
-    """Sharp, flat or natural drawn from strokes, centered at (x, y)."""
-    thin, thick = 0.09 * pt, 0.28 * pt
-    if sign == "sharp":
-        for dx in (-0.19, 0.19):
-            ax.plot([x + dx, x + dx], [y - 1.25 + dx * 0.3, y + 1.25 + dx * 0.3], color=color, lw=thin)
-        for dy in (-0.42, 0.42):
-            ax.plot([x - 0.45, x + 0.45], [y + dy - 0.15, y + dy + 0.15], color=color, lw=thick, solid_capstyle="butt")
-    elif sign == "natural":
-        ax.plot([x - 0.2, x - 0.2], [y - 0.65, y + 1.35], color=color, lw=thin)
-        ax.plot([x + 0.2, x + 0.2], [y - 1.35, y + 0.65], color=color, lw=thin)
-        for dy in (-0.38, 0.38):
-            ax.plot([x - 0.2, x + 0.2], [y + dy - 0.12, y + dy + 0.12], color=color, lw=thick, solid_capstyle="butt")
-    else:
-        ax.plot([x - 0.22, x - 0.22], [y - 0.5, y + 1.75], color=color, lw=thin * 1.3)
-        t = np.linspace(0, 1, 40)
-        bx = (1 - t) ** 3 * (x - 0.22) + 3 * (1 - t) ** 2 * t * (x + 0.55) + 3 * (1 - t) * t**2 * (x + 0.35)
-        bx += t**3 * (x - 0.22)
-        by = (1 - t) ** 3 * (y - 0.5) + 3 * (1 - t) ** 2 * t * (y - 0.05) + 3 * (1 - t) * t**2 * (y + 0.75)
-        by += t**3 * (y + 0.12)
-        ax.plot(bx, by, color=color, lw=thick * 0.75, solid_capstyle="round")
+    """Sharp, flat or natural drawn from its strokes, centered at (x, y)."""
+    for xs, ys, width, cap in ACCIDENTALS[sign]:
+        ax.plot(np.add(xs, x), np.add(ys, y), color=color, lw=width * pt, solid_capstyle=cap)
 
 
 def draw_rest(base, x, y0, color, dotted):
