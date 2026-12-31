@@ -12,41 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bullet-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/pygal/plot-dark.html
-quality_score: 79
+quality_score: 78
 review:
   strengths:
   - 'Complete bullet chart: grayscale bands, a narrower one-color #009E73 measure
     bar and a thin ink target marker per metric, on one common 0-100 scale'
   - Theme-adaptive band grays in a steady light-to-dark progression and an ink target
     marker that contrasts in both renders
-  - Mixed-unit metric (Inventory Turnover 8x of 12x) correctly normalised while its
-    native value stays in the label
-  - Tidy Data block with role-named column constants and band edges derived from the
-    range columns
-  - Interactive pygal SVG/HTML output with tooltips on the band segments
+  - Mixed-unit metric (Inventory Turnover 8x of 12x) normalised while its native value
+    stays in the label
+  - The label column fits the metric labels, so the bullets use most of the canvas
+    width
   weaknesses:
   - 'LM-01 (code): the measure bars and target markers - the bullet''s main content
-    - are SVG rects the file writes into the rendered SVG (lines 147-176) beside the
+    - are SVG rects the file writes into the rendered SVG (lines 147-177) beside the
     None placeholder series Actual/Target (lines 130-131); pygal draws only the bands
-    → the data must go through chart.add(...) and be drawn by pygal; HorizontalStackedBar
-    has no call that draws a narrower measure bar over its bands, so a pygal-drawn
-    form (for example the measure as its own series) is needed. Likely cause: regex
-    SVG injection of the marks.'
+    → pass the measure and marker through chart.add() as stacked-bar segments so pygal
+    draws them. Likely cause: regex SVG injection of the marks.'
+  - 'CQ-04 (code): lines 137-177 parse the rendered SVG with regular expressions to
+    recover band coordinates and splice rect strings back in, about 40 lines a pygal
+    series would replace → feed measure and marker as series and delete the parsing
+    and splicing. Likely cause: drawing the marks outside pygal.'
   - 'Suggestion: center the bottom legend under the plot area or put all five entries
     on one row for a tidier footer.'
-  - 'Suggestion: a slightly larger lightness step between the dark-theme Poor band
-    and the page would lift the first band further off the background.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title 'bullet-basic · python · pygal · anyplot.ai' in dark ink at top; seven metric labels with native values on the left (e.g. 'Inventory Turnover (8x)'); x ticks 0-100 all at one size; x-axis title 'Performance (% of Maximum)'; bottom legend (Actual, Target, Poor (0-50%), Satisfactory (50-75%), Good (75-100%)) clearly below the axis title. All text readable.
-      Data: three warm-gray bands per row (light -> mid -> dark), a narrower #009E73 measure bar in every row, dark-ink target markers; one measure color throughout.
+      Chrome: title 'bullet-basic · python · pygal · anyplot.ai' in dark ink at top; seven metric labels with native values on the left (e.g. 'Inventory Turnover (8x)'), right-aligned beside the plot; x ticks 0-100 at one size; x-axis title 'Performance (% of Maximum)'; bottom legend (Actual, Target, Poor (0-50%), Satisfactory (50-75%), Good (75-100%)) below the axis title. All text readable.
+      Data: three warm-gray bands per row (light -> mid -> dark), a narrower #009E73 measure bar in every row, thin dark-ink target markers taller than the bar; one measure color throughout; page-colored gutters between bullets.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: all text in light cream ink, readable; no dark-on-dark; muted guides.
-      Data: identical #009E73 measure bars; bands as dark warm grays progressing toward lighter at 'Good', each distinguishable from the page; cream target markers contrast with bars and bands.
+      Chrome: all text in light cream ink, readable; no dark-on-dark; muted guides visible in the gutters.
+      Data: identical #009E73 measure bars; bands as dark warm grays progressing lighter toward 'Good', each distinguishable from the page; cream target markers contrast with bars and bands.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,50 +57,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 66, tick and category labels 48, legend 44: one size for all
-          x ticks, all text readable in both themes'
+        comment: Title 66, tick and metric labels 48, legend 44; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; a clear gap between the x-axis title and the
-          bottom legend
+        comment: No text collisions; axis title and legend clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Measure bars, target markers and bands clearly visible; legend swatches
-          at full opacity match the marks
+        comment: Bars, markers and bands clearly visible; legend swatches match the
+          marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green measure color, grayscale bands and ink target; contrast
-          adequate, no red-green signal
+        comment: Single green measure, grayscale bands, ink marker; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas well filled; nothing cut off; balanced axis and
-          tick label sizes
+        comment: 3200x1800 canvas well used; label column fits the labels; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis 'Performance (% of Maximum)' with unit; metric labels carry
-          their native units
+        comment: '''Performance (% of Maximum)'' says what 100 % is; labels carry
+          native units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Measure bar #009E73; neutral grayscale bands; #FAF8F1 / #1A1A17
-          backgrounds and theme-correct chrome in both renders'
+        comment: 'Measure #009E73; neutral bands; #FAF8F1 / #1A1A17 backgrounds, theme-correct
+          chrome'
     design_excellence:
       score: 9
       max: 20
@@ -110,21 +107,20 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline with consistent typography; nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Y-guides off so only the vertical x-guides show in the gutters between
-          bullets; zero spacing inside each bullet with a page-colored gutter between
-          rows
+        passed: false
+        comment: 'Grid chosen for this chart: y-guides off, x-guides show only in
+          the page-colored gutters between bullets'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed on a common scale; no hierarchy chosen beyond the
           Notes
     spec_compliance:
@@ -136,29 +132,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Bullet chart with exactly the basic variant''s three layers: bands,
-          one-color measure bar, target marker'
+        comment: Bullet chart with exactly the basic three layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Grayscale bands, thin perpendicular target marker, horizontal orientation,
-          actual value in each label, common scale; C1-C5 all met
+        comment: Grayscale bands, thin perpendicular target, horizontal, actual value
+          in labels, common scale; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars start at zero on a linear 0-100 scale; markers at their target
-          values; Inventory Turnover normalised 8/12 = 66.7, 10/12 = 83.3
+        comment: Bars from zero on a linear 0-100 scale; markers at targets; turnover
+          8/12=66.7, 10/12=83.3
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries read as text (Actual,
-          Target, band names with ranges)
+        comment: Mandated title; legend entries read as text
     data_quality:
       score: 15
       max: 15
@@ -168,24 +162,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Seven metrics with measures both short of and past their targets,
-          spanning the satisfactory and good bands
+        comment: Seven metrics short of and past their targets, across satisfactory
+          and good bands
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Manufacturing KPIs (OEE, First Pass Yield, Supplier On-Time) - realistic
-          and neutral
+        comment: Manufacturing KPIs; realistic and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible values; checked the turnover normalisation on the axis
-          (bar ends at ~66.7, marker ~83.3); no Check values in the spec
+        comment: Checked the turnover normalisation on the axis (bar ~66.7, marker
+          ~83.3); no Check values in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -193,14 +186,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> theme -> columns -> Data -> Plot -> Save top to bottom;
-          no functions or classes
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded data, deterministic
+        comment: Hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -210,17 +202,19 @@ review:
           pygal.py
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Proportionate; no algorithm that an available call computes
+        passed: false
+        comment: Regex parsing of the rendered SVG for band coordinates and string
+          splicing of marks (lines 137-177) where chart.add() series could carry the
+          data (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current pygal
-          3 API
+        comment: plot-{THEME}.png via render_to_png and plot-{THEME}.html, pygal 3
+          API
     library_mastery:
       score: 0
       max: 10
@@ -241,9 +235,17 @@ review:
         comment: The file draws the data, so 0 by the drawing route
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
   rendered_at: '2026-12-03T23:03:02Z'
   drawn_by_file: file
+  last_kept:
+    pr: 24937
+    code: regression
+    note: '#24937 was kept because the review found it worse than the live version
+      here: The plot area is narrower: a blank strip of about 530 px opens left of
+      the metric labels, and the bullets shrink from about 2280 px to about 1930 px
+      wide (left margin and all seven bullets, both rende. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
