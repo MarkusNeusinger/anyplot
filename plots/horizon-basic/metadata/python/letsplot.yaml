@@ -2,46 +2,45 @@ library: letsplot
 language: python
 specification_id: horizon-basic
 created: '2025-12-24T22:21:10Z'
-updated: '2026-11-08T22:49:58Z'
-generated_by: claude-opus-5-5
-adopted_from: 3913fe7bca0dffdd0ef81faab95d3275557f3cbf (3913fe7bca0dffdd0ef81faab95d3275557f3cbf)
-workflow_run: 42527607098
+updated: '2026-12-31T09:15:49Z'
+generated_by: claude-sonnet
+workflow_run: 52936250752
 issue: 1877
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/letsplot/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'True horizon folding: three equal-range bands per sign, exact band-edge crossings
-    interpolated so every band starts and ends on its edge, the darker band layered
-    over the paler ones'
-  - Same band ranges and color steps in every row; blue above and matte red below
-    from the Imprint diverging anchors, identical in both themes
-  - facet_grid(y=...) gives one compact labeled row per host on a shared time axis
-  - Legend states the value range of each band, ordered from strongest positive to
-    strongest negative
-  - Library-native layer_tooltips() shows host, band and deviation on hover in the
-    HTML version
+  - 'True horizon folding: three equal-range bands per sign with interpolated band-edge
+    crossings, the stronger band layered over the lower ones'
+  - 'Theme-correct band steps: tints darkening toward #4467A3/#AE3030 on the light
+    page and steps rising from the dark page to the anchors, so a stronger color stands
+    out more in both renders'
+  - facet_grid(y=...) gives one compact labeled row per host on a shared time axis,
+    same band ranges in every row
+  - Legend states each band's value range, ordered from strongest positive to strongest
+    negative
+  - Library-native layer_tooltips() names host, the band the deviation lies in and
+    the deviation in the HTML version
   weaknesses:
-  - 'Suggestion: a slightly larger strip label size (10 -> 11 pt) would match the
-    tick labels.'
+  - 'Suggestion: strip labels at 10 pt could match the 11 pt tick labels.'
   - 'Suggestion: the vertical day grid lines could be dropped to let the band colors
     carry the rows on their own.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: bold dark title "horizon-basic · python · letsplot · anyplot.ai" (~65% width), axis titles "Time" and "CPU deviation from baseline (%)", Mon...Mon day ticks, one "0" baseline tick per row, bold rotated host strip labels on the right, legend "Deviation band (%)" with six band ranges; all readable
-      Data: six horizon rows (api-02, db-primary, cache-01, web-02, web-01, api-01), three equal-range bands per sign, blue tints of #4467A3 above and matte-red tints of #AE3030 below the baseline, darker band over paler; diverging bands, so no #009E73 series by design
+      Chrome: bold dark title "horizon-basic · python · letsplot · anyplot.ai" (~65% width), axis titles "Time" and "CPU deviation from baseline (%)", Mon..Mon day ticks, one "0" tick per row, bold rotated host strip labels (api-02, db-primary, cache-01, web-02, web-01, api-01) on the right, legend "Deviation band (%)" with six band ranges; all readable
+      Data: six horizon rows, three equal-range bands per sign, pale-to-deep blue tints of #4467A3 above and pale-to-deep matte-red tints of #AE3030 below, darker band over paler; diverging bands, so no #009E73 series by design
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, strip labels, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark
-      Data: band fills identical to the light render; palest tints clearly visible against the dark page
+      Chrome: title, strip labels, axis titles, ticks and legend in light ink, all readable; no dark-on-dark
+      Data: band steps rise from the page toward the anchors (#283446, #364D74, #4467A3 and #4B211F, #7D2928, #AE3030), so the strongest band stands out most; lowest steps subtle but visible; legend keys match the rows
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,45 +52,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly; readable in both themes
+        comment: All font sizes set explicitly (title 20, axis titles 14, ticks 11,
+          strips 10, legend 10/12); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; single zero tick per row avoids neighbor clashes
+        comment: No text collisions; one zero tick per row keeps the thin rows clear
+          of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Every band step visible in both themes; legend keys match the borderless
+        comment: Every band step visible against its page; legend keys match the borderless
           bands
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue vs red hues plus lightness steps; CVD-safe
+        comment: Blue vs matte red plus lightness steps; neighbouring steps distinguishable
+          in both renders
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced rows and legend, nothing cut off
+        comment: 3200x1800; six rows and legend fill the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units
+        comment: '''Time'' and ''CPU deviation from baseline (%)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Band steps from the imprint_div anchors #4467A3/#AE3030; correct
-          theme backgrounds'
+        comment: 'Band steps of the imprint_div anchors #4467A3/#AE3030 with per-theme
+          steps; correct backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -100,21 +102,21 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Legend states each band's value range, ordered strongest positive
           to strongest negative
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Single zero tick per row and tuned panel/strip spacing keep thin
+        passed: false
+        comment: Single zero tick per row and tuned panel/strip spacing keep the thin
           rows uncluttered
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Rows ordered by descending volatility so the most erratic host leads
     spec_compliance:
       score: 15
@@ -131,14 +133,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3 equal-range bands, mirrored negatives in second hue, intensity
-          by magnitude, same scale in every row, labeled rows
+        comment: All Notes and good-version bullets met, incl. stronger color standing
+          out more from the page in both themes
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x, folded values exact with interpolated band crossings
+        comment: Time on x; folded values exact, band-edge crossings interpolated
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,14 +162,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hourly CPU deviation of named server hosts over a week
+        comment: Hourly CPU deviation of named server hosts over one week
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Deviations within about +/-30 %, plausible for CPU load; no Check
-          values in the spec
+        comment: Deviations within about +/-30 %, plausible for CPU load; the spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -177,7 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -195,7 +197,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Folding loop is necessary; lets-plot has no horizon geom
+        comment: Folding loop needed; lets-plot has no horizon geom
       - id: CQ-05
         name: Output & API
         score: 1
@@ -203,41 +205,38 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: facet_grid rows, paired manual fill/color scales, theme() chrome
+        passed: false
+        comment: facet_grid rows, paired manual fill/color scales with breaks, theme()
+          chrome
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips() with formatted band and deviation lines in the HTML
-          output
+        passed: false
+        comment: layer_tooltips() with title, formatted deviation and the band the
+          value lies in (HTML)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-c82e6bcb31
-  rendered_at: '2026-11-08T22:47:06Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-31T09:12:27Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
-  - layer-composition
-  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - time-series
-  - rolling-window
-  - interpolation
+  - normalization
   - binning
   styling:
-  - grid-styling
+  - publication-ready
