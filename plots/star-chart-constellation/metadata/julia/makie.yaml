@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: star-chart-constellation
 created: '2026-06-17T00:16:15Z'
-updated: '2026-12-31T08:34:30Z'
+updated: '2026-12-31T08:55:22Z'
 generated_by: claude-sonnet
-workflow_run: 52928675832
+workflow_run: 52932503232
 issue: 4560
 language_version: 1.13.6
 library_version: 0.24.16
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-char
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - Only real stars at their catalogue positions in a stereographic projection; RA
@@ -22,34 +22,28 @@ review:
     with the #009E73 accent on the translucent stick lines'
   - Constellation names sit beside their own figures inside the sky circle, clear
     of stars, lines and the coordinate labels
+  - 'Magnitude legend glyphs match the stars they explain: same full-ink fill and
+    page-colored halo'
   - 'Idiomatic Makie: the grid and every stick figure drawn as one NaN-separated lines!
     call each, DataAspect keeps the disc circular'
   weaknesses:
-  - 'VQ-03 (both): the magnitude legend''s dots are INK at alpha 0.75 with no stroke,
-    so they read grey beside the full-ink, page-haloed stars they explain → the stars''
-    own fill (INK, alpha 1) and PAGE_BG stroke. Likely cause: color = RGBAf(INK...,
-    0.75), strokewidth = 0 in the legend scatter!.'
-  - 'DQ-02 (code): the star_id column holds invented ids such as ''Ori 1'' and ''Hya
-    9'', while the spec asks for each star under its real name or catalogue number
-    → real names or HIP/Bayer ids (Betelgeuse, Alphard, 15 Lyn). Likely cause: ids
-    = "$(c.abbr) $i" in the table builder.'
   - 'Suggestion: the optional ecliptic as a faint dashed curve would add orientation
     across Tau, Gem and Cnc.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, printed-atlas style with a grey round sky boundary.
-      Chrome: title 'star-chart-constellation · julia · makie · anyplot.ai' in dark ink; bold dark names of 22 constellations (Ori, Tau, Gem, CMa, CMi, Aur, Per, Eri, Lep, Col, Mon, Cnc, Lyn, Hya, Pup, Cet, Ari, Pyx, Cae, Cam, And, Car) beside their figures inside the circle; soft-ink RA ticks 2h-9h outside the ring, Dec ticks +30°, 0°, -30° along the central meridian; magnitude legend (mag 0/2/4) top-left. All readable.
-      Data: 100 real stars in dark ink with a page-colored halo, sized by magnitude (Sirius and Canopus largest); stick lines in translucent #009E73; hairline RA/Dec grid clipped to the disc. No field stars.
+      Background: warm off-white #FAF8F1, printed-atlas style with a grey round sky boundary ring.
+      Chrome: title 'star-chart-constellation · julia · makie · anyplot.ai' in dark ink; bold dark names of 22 constellations beside their figures inside the circle; soft-ink RA ticks 2h-9h outside the ring, Dec ticks +30°, 0°, -30° along the central meridian; magnitude legend (mag 0/2/4) top-left. All readable.
+      Data: 100 real stars in full dark ink with a page-colored halo, sized by magnitude (Sirius and Canopus largest); legend dots in the same full ink and halo; stick lines in translucent #009E73; hairline RA/Dec grid clipped to the disc.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, names, ticks and legend in light ink tokens, all readable; no dark-on-dark.
-      Data: pale #F0EFE8 stars, the same #009E73 accent on the stick lines (alpha 0.8); layout identical to light.
+      Data: pale #F0EFE8 stars and legend dots, the same #009E73 accent on the stick lines (alpha 0.8); layout identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,23 +51,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 25, names 22 bold, tick and legend text 18 (x2 px_per_unit);
-          all readable in both themes
+        comment: Title 25, names 22 bold, ticks and legend 18 at px_per_unit 2; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Names placed clear of stars, stick lines and grid labels; no text
-          collisions
+        comment: Names placed clear of stars, stick lines and coordinate labels; no
+          text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Stars sized by magnitude, faintest still visible; Legend glyphs drawn
-          in INK at alpha 0.75 without the page-colored halo, so they read grey beside
-          the full-ink stars they explain (defect line)
+        passed: true
+        comment: Stars sized by magnitude, faintest still visible; legend dots use
+          the stars' own full-ink fill and page-colored halo
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -109,9 +102,9 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Typographic hierarchy: bold ink names over soft-ink coordinate ticks,
-          heavier boundary ring framing a hairline grid, stars with a page-colored
-          halo'
+        comment: 'Typographic hierarchy beyond the baseline: bold ink names over soft-ink
+          coordinate ticks, heavier boundary ring framing a hairline grid, stars with
+          a page-colored halo'
       - id: DE-02
         name: Visual Refinement
         score: 4
@@ -142,7 +135,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A-good-version bullets met: real stars only, projection,
+        comment: 'All Notes and A-good-version bullets met: real stars, projection,
           size by magnitude, theme-correct stars, thin translucent lines, names beside
           their figures, labeled RA/Dec grid'
       - id: SC-03
@@ -150,8 +143,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: RA grows to the left with north up (unmirrored); stars at their projected
-          values; magnitude inverted to size
+        comment: RA grows to the left with north up (unmirrored, Betelgeuse upper
+          left, Rigel lower right); stars at their projected catalogue values; magnitude
+          inverted to size
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -159,7 +153,7 @@ review:
         passed: true
         comment: Title format exact; magnitude legend present
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -167,23 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 22 constellations, 100 real stars, every star to about mag 2 inside
-          the boundary (Alphard, Canopus, Almach, Procyon included), grid and labels
+        comment: 22 constellations, 100 real stars, the bright stars to about mag
+          2 inside the boundary (Alphard, Canopus, Almach, Procyon, Hamal), grid and
+          labels
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Real catalogue positions and magnitudes, neutral; but the star_id
-          column holds invented ids 'Ori 1', 'Hya 9' instead of real names or catalogue
-          numbers (defect line)
+        passed: true
+        comment: Real catalogue positions and magnitudes under real names or Bayer/Flamsteed
+          ids (Betelgeuse, Alphard, 15 Lyn); neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code: Sirius 6.752 h -16.72 -1.46, Canopus 6.399 h -52.70
-          -0.72, Alphard 9.460 h -8.66 1.99, 15 Lyn RA 6.955 h, Lambda Cet Dec 8.91;
+        comment: 'Checked in code: Sirius 6.752 h -16.72 deg -1.46, Betelgeuse 5.919
+          h +7.41 0.42, Canopus 6.399 h -52.70 -0.72, Alphard 9.460 h -8.66 1.99;
           no Check values line in the spec'
     code_quality:
       score: 10
@@ -194,8 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> constants -> Data -> Plot -> Save; only small math helpers
-          (project, angdist, magsize, gridline!, clearance)
+        comment: Imports -> constants -> Data -> Plot -> Save; only small math/layout
+          helpers (project, angdist, magsize, gridline!, clearance)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,7 +201,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (Colors, DataFrames, Statistics.mean)
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -242,18 +236,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
-  rendered_at: '2026-12-31T08:30:13Z'
+  rendered_at: '2026-12-31T08:52:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - layer-composition
+  - manual-ticks
   patterns:
-  - explicit-figure
-  dataprep: []
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - coordinate-projection
   styling:
   - minimal-chrome
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
