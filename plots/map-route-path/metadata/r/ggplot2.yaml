@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: map-route-path
 created: '2026-05-21T05:52:13Z'
-updated: '2026-12-31T17:09:16Z'
+updated: '2026-12-31T17:17:59Z'
 generated_by: claude-sonnet
-workflow_run: 53004217149
+workflow_run: 53005824258
 issue: 3768
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,39 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-route
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Muted USGS topographic basemap via annotation_raster, blended into the page color
-    per theme so the route stays dominant in both renders, with a credit caption
+    per theme so the route stays dominant in both renders, with an attribution caption
   - Page-colored casing under the elevation-colored route separates it cleanly from
     the map
   - Direction arrows span seven waypoints, so all six point along the travel direction
-  - Elevation uses the current imprint_seq marks stops in each theme, explained by
-    a titled color bar with units
+  - Elevation uses the imprint_seq marks stops of each theme, explained by a titled
+    color bar with units
   - coord_fixed(ratio = 1 / cos(mean latitude)) derives the geographic aspect from
     the data
   - Start and End told apart by shape and color with halos, merged into one legend
   weaknesses:
-  - 'DQ-02 (both): on the real basemap the first stretch of the cycling route, from
-    the start at about 36.646° N, -121.945° to about -121.905°, runs over the open
-    water of Monterey Bay → generate the waypoints so the whole route lies on land
-    along the shore. Likely cause: the synthetic lon/lat formula in the Data block
-    was not fitted to the basemap''s coastline.'
+  - 'DQ-03 (code): the Data block''s comment says the anchor waypoints "follow the
+    shore on land", but the route turns inland after Monterey and reaches 36.573°
+    N at about -121.86°, roughly 3.5 km south of the bay shore → make the comment
+    describe the route (a ride from Pacific Grove through Monterey and over the hills
+    to Seaside), or move the anchors toward the shore. Likely cause: the comment on
+    anchor_lon / anchor_lat (lines 38–43).'
   - 'Suggestion: the basemap''s place labels are resampled into unreadable smudges
-    at 160 x 127 pixels; a finer grid or a label-free tile style would read cleaner.'
+    at 160 x 127 pixels; a label-free tile style would read cleaner.'
   - 'Suggestion: a short scale bar (e.g. 2 km) would give the route''s roughly 11
     km extent a sense of distance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the panel holds a muted USGS topographic basemap (pale blue bay, light grey-green land, faded red roads).
-      Chrome: title 'Coastal Cycling Route · map-route-path · r · ggplot2 · anyplot.ai' in dark ink; Longitude (°) / Latitude (°) axis titles and ticks in soft ink; left/bottom axis lines; Start/End legend and Elevation (m) color bar (20–80) in framed boxes on the right; caption 'Basemap: USGS The National Map'. All readable.
-      Data: route with a page-colored casing from a #009E73 start circle at the upper left, across the top, down the coast and through an S-curve to a #AE3030 end square at the right, colored green → navy → dark violet by elevation; six black closed arrows, all pointing along travel.
+      Background: warm off-white #FAF8F1 page; the panel holds a muted USGS topographic basemap (pale blue Monterey Bay at the top, light grey-green land, faded red roads).
+      Chrome: title 'Coastal Cycling Route · map-route-path · r · ggplot2 · anyplot.ai' in dark ink; Longitude (°) / Latitude (°) axis titles and ticks in soft ink; left and bottom axis lines; Start/End legend and Elevation (m) color bar (20–80) in framed boxes on the right; caption 'Basemap: USGS The National Map'. All readable.
+      Data: route on a page-colored casing from a #009E73 start circle at the upper left, south-east past Monterey, down to a low point near 36.573° N and up through an S-curve to a #AE3030 end square at the right, colored green → navy → dark violet by elevation; six black closed arrows along travel. The whole route lies on land.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; basemap blended down to a dim grey-blue bay and grey-brown land.
-      Chrome: title, axis titles, ticks and caption in light ink; legend boxes on the elevated dark surface with light text. No dark-on-dark text.
+      Background: warm near-black #1A1A17 page; basemap blended down to a dim grey bay and grey-brown land.
+      Chrome: title, axis titles, ticks and caption in light ink; legend boxes on the elevated dark surface with light text and light frames. No dark-on-dark text.
       Data: start #009E73 and end #AE3030 identical to light; route on a dark casing with the dark marks ramp olive → green → pale blue; arrows in light ink. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -64,29 +65,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; arrows and end markers clear
-          of the legends
+        comment: No text collides with text or data; arrows sit on the route by design,
+          end markers clear of the legends
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 2.2-width route on a page-colored casing stands out from the basemap
-          in both themes; six sparse arrows; legend glyphs filled and visible
+          in both themes; six sparse arrows; Start/End legend glyphs filled and visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Start and end told apart by shape as well as color; both ramps have
-          a clear lightness progression
+        comment: Start and End told apart by shape as well as color; both theme ramps
+          have a clear lightness progression
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Route and basemap fill the panel; legends to the right; nothing cut
-          off
+        comment: Route and basemap fill the panel at the geographic aspect; legends
+          beside it; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,9 +99,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Start #009E73, end #AE3030, current imprint_seq marks stops per
-          theme (green → navy → violet light, olive → green → pale blue dark), theme-correct
-          backgrounds'
+        comment: 'Start #009E73, End #AE3030 (semantic red anchor), imprint_seq marks
+          stops per theme (green → navy → violet light, olive → green → pale blue
+          dark); theme-correct backgrounds and chrome'
     design_excellence:
       score: 11
       max: 20
@@ -111,22 +112,22 @@ review:
         max: 8
         passed: false
         comment: 'Above default: the basemap is blended into the page color with a
-          per-theme strength so it stays quieter than the route in both themes'
+          per-theme strength (0.6 light, 0.3 dark), so it stays quiet in both themes;
+          muted attribution caption'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: 'Above default: a page-colored casing under the route and halos on
-          the end markers separate the marks from the map; muted credit caption aligned
-          to the panel'
+        comment: 'Above default: a page-colored casing under the route and halos around
+          the end markers separate the marks from the map'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Elevation gradient and basemap are what the Notes ask; no hierarchy
-          chosen beyond them
+        comment: Elevation gradient, markers and basemap are what the Notes ask; no
+          hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -136,22 +137,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: geom_path route map in sequence order
+        comment: geom_path route map in sequence order on a basemap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Continuous path (C1), start/end by shape and color (C2), elevation
-          gradient with titled color bar (C3), six sparse arrows all pointing along
-          travel (C4), muted topographic basemap fitted to the route (C5)
+          gradient with titled color bar (C3), six sparse arrows along travel (C4),
+          muted topographic basemap fitted to the route (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: lon→x, lat→y, sequence order, elevation→color; latitude-corrected
-          aspect; readable round ticks on both axes and the color bar
+          aspect; round readable ticks on both axes and the color bar
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,18 +173,19 @@ review:
           all shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Coastal cycling route near Monterey, CA, but on the real basemap
-          its first stretch runs over the bay's water (defect line)
+        passed: true
+        comment: 'Real, neutral scenario: a cycling route around Monterey, CA, on
+          a USGS basemap'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
+        passed: false
         comment: 'Checked: 240 waypoints (in 50–1000), about 11 km extent, elevation
-          2–85 m plausible for a coastal ride'
+          2–84 m plausible; the comment''s claim that the anchors follow the shore
+          contradicts the route, which runs up to ~3.5 km inland (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -212,8 +214,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: The embedded basemap is the only way to carry pixels without an image
-          decoder; nothing an available call replaces
+        comment: The embedded basemap is the only way to carry tile pixels without
+          an image decoder; nothing an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,7 +224,7 @@ review:
         comment: Saves plot-{THEME}.png with ragg at 8x4.5 in, 400 dpi; current linewidth
           API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -231,29 +233,32 @@ review:
         max: 5
         passed: false
         comment: 'Above default: annotation_raster for the basemap, coord_fixed with
-          a ratio from mean latitude, gradientn with stop positions'
+          a ratio derived from mean latitude, gradientn with stop positions, .data[[...]]
+          column access'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: 'Above default: shape and fill merged into one Start/End key via
-          matching guide_legend titles'
+        comment: 'Above default: shape and fill scales merged into one Start/End key
+          via matching guide_legend titles; two stacked geom_path layers build the
+          casing'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-31T17:04:31Z'
+  rendered_at: '2026-12-31T17:13:59Z'
 impl_tags:
   dependencies:
   - base64enc
   techniques:
   - colorbar
   - layer-composition
+  - custom-legend
   patterns:
   - data-generation
-  - matrix-construction
-  dataprep: []
+  - embedded-data
+  dataprep:
+  - interpolation
   styling:
   - publication-ready
   - custom-colormap
-  - edge-highlighting
