@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 donut-nested: Nested Donut Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 84/100 | Updated: 2026-12-31
@@ -116,7 +116,7 @@ departments = [
     (department, group.sort_values(BUDGET, ascending=False)) for department, group in df.groupby(DEPARTMENT, sort=False)
 ]
 CALLOUT_ROWS = max(1, max(len(group) - LABELED_RANKS for _, group in departments))
-CALLOUT_ROW_HEIGHT = 110
+CALLOUT_ROW_HEIGHT = 135
 CALLOUT_TOP_PAD = 50
 CALLOUT_HEIGHT = CALLOUT_TOP_PAD + CALLOUT_ROWS * CALLOUT_ROW_HEIGHT
 
@@ -222,7 +222,7 @@ def label_pill(x, y, width, height):
     """Light rounded plate behind a ring label, the same in both themes so dark text always reads."""
     return (
         f'<rect x="{x - width / 2:.1f}" y="{y:.1f}" width="{width:.1f}" height="{height}" rx="14" '
-        f'fill="{TINT_TARGET}" fill-opacity="0.72"/>'
+        f'fill="{TINT_TARGET}" fill-opacity="0.62"/>'
     )
 
 
@@ -255,21 +255,19 @@ for i, (department, group) in enumerate(departments):
         if rank < LABELED_RANKS:
             # Two lines (name, then value) keep neighbouring labels from colliding
             x, y = polar_to_xy(child_label_radius, child_mid_angle)
-            overlay.append(label_pill(x, y - 34, len(str(category)) * 16 + 20, 80))
-            overlay.append(svg_text(x, y - 6, 30, "#1A1A17", "middle", "normal", str(category)))
-            overlay.append(svg_text(x, y + 28, 30, "#1A1A17", "middle", "normal", f"${amount:g}K"))
+            overlay.append(label_pill(x, y - 44, len(str(category)) * 20 + 24, 96))
+            overlay.append(svg_text(x, y - 4, 36, "#1A1A17", "middle", "normal", str(category)))
+            overlay.append(svg_text(x, y + 32, 36, "#1A1A17", "middle", "normal", f"${amount:g}K"))
         else:
             # Callout legend entry for a smaller category: one column per department
             row = callout_rows.get(i, 0)
             callout_rows[i] = row + 1
             col_left = side_pad + col_width * i
             row_y = callout_top + row * CALLOUT_ROW_HEIGHT + CALLOUT_ROW_HEIGHT / 2
+            text_x = col_left + 2 * swatch_r + 16
             overlay.append(f'<circle cx="{col_left + swatch_r}" cy="{row_y}" r="{swatch_r}" fill="{color}"/>')
-            overlay.append(
-                svg_text(
-                    col_left + 2 * swatch_r + 16, row_y + 11, 32, INK, "start", "normal", f"{category} (${amount:g}K)"
-                )
-            )
+            overlay.append(svg_text(text_x, row_y - 6, 40, INK, "start", "normal", str(category)))
+            overlay.append(svg_text(text_x, row_y + 40, 40, INK, "start", "normal", f"${amount:g}K"))
         current_angle += child_angle
 
     dept_mid_angle = (dept_start_angle + current_angle) / 2
