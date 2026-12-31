@@ -1,7 +1,7 @@
 """ anyplot.ai
 andrews-curves: Andrews Curves for Multivariate Data
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 76/100 | Updated: 2026-11-21
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-31
 """
 
 import os
@@ -28,7 +28,7 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-CURVE_ALPHA = 0.7  # transparency so bundles of similar observations read as darker bands
+CURVE_ALPHA = 0.4  # transparency so bundles of similar observations read as darker bands
 CURVES_PER_GROUP = 15  # curves drawn per category, for clarity
 T_POINTS = 200  # samples along t, dense enough that no corners show
 
@@ -58,19 +58,11 @@ scaled = (df[VARIABLES] - df[VARIABLES].mean()) / df[VARIABLES].std(ddof=0)
 t = np.linspace(-np.pi, np.pi, T_POINTS)
 
 
-def andrews(row):
-    """Andrews transform: f(t) = x1/sqrt(2) + x2 sin t + x3 cos t + x4 sin 2t + x5 cos 2t + ..."""
-    values = np.full_like(t, row[0] / np.sqrt(2))
-    for k, x in enumerate(row[1:]):
-        harmonic = k // 2 + 1
-        values += x * (np.sin(harmonic * t) if k % 2 == 0 else np.cos(harmonic * t))
-    return values
-
-
-def with_alpha(hex_color, alpha):
-    r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
-    return f"rgba({r},{g},{b},{alpha})"
-
+# Andrews basis: 1/sqrt(2), sin t, cos t, sin 2t, cos 2t, ... one row per variable
+basis = np.array(
+    [np.full_like(t, 1 / np.sqrt(2))]
+    + [(np.sin if k % 2 == 0 else np.cos)((k // 2 + 1) * t) for k in range(len(VARIABLES) - 1)]
+)
 
 groups = list(dict.fromkeys(df[SPECIES]))
 
@@ -80,9 +72,12 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=tuple(with_alpha(IMPRINT_PALETTE[i], CURVE_ALPHA) for i in range(len(groups))),
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=IMPRINT_PALETTE,
+    stroke_opacity=str(CURVE_ALPHA),
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -105,6 +100,7 @@ chart = pygal.XY(
     legend_box_size=36,
     truncate_legend=-1,
     margin=40,
+    allow_interruptions=True,  # a None between curves ends one curve; nothing joins it to the next
 )
 chart.x_labels = [-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi]
 chart.x_value_formatter = lambda v: f"{v:.2f}"
@@ -116,7 +112,7 @@ for group in groups:
     for n, idx in enumerate(picks):
         if n:
             points.append(None)  # break between curves
-        points.extend(zip(t.tolist(), andrews(members[idx]).tolist(), strict=True))
+        points.extend(zip(t.tolist(), (members[idx] @ basis).tolist(), strict=True))
     chart.add(str(group), points, show_dots=False)
 
 # Output
