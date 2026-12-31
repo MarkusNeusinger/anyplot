@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' choropleth-basic: Choropleth Map with Regional Coloring
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-12-26
+#' Quality: pending | Updated: 2026-12-26
 
 library(ggplot2)
 library(dplyr)
