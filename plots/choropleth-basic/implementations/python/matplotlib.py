@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 choropleth-basic: Choropleth Map with Regional Coloring
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-31
@@ -62,6 +62,8 @@ COUNTRY = "Country (ISO alpha-3)"  # role: region_id
 LIFE_EXPECTANCY = "Life expectancy at birth, 2023 (years)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("life_expectancy.csv")
+# Source: World Bank, World Development Indicators, SP.DYN.LE00.IN (life expectancy at birth, total), 2023,
+# rounded to whole years; licence CC BY 4.0
 life_expectancy = {
     "AFG": 66.0, "AGO": 65.0, "ALB": 80.0, "ARE": 83.0, "ARG": 77.0, "ARM": 77.0, "AUS": 83.0, "AUT": 82.0,
     "AZE": 74.0, "BDI": 64.0, "BEL": 82.0, "BEN": 61.0, "BFA": 61.0, "BGD": 75.0, "BGR": 76.0, "BHS": 75.0,
