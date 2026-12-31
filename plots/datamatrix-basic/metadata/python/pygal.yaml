@@ -244,6 +244,14 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
   rendered_at: '2026-12-31T22:12:16Z'
   drawn_by_file: no_data
+  last_kept:
+    pr: 25153
+    code: regression
+    note: '#25153 was kept because the review found it worse than the live version
+      here: The detail caption ''Matrix: 18 × 18 | …'' moved from centered under the
+      symbol to a left-aligned legend entry with a swatch that is a stray black square
+      in light and invisible in dark (caption area bel. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies:
   - cairosvg
