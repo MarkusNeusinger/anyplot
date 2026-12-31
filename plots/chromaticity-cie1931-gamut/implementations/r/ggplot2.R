@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 89/100 | Created: 2026-12-31
+#' Quality: 88/100 | Created: 2026-12-31
 
 library(ggplot2)
 library(dplyr)
@@ -25,12 +25,12 @@ LAYER_LOCUS  <- "locus"
 LAYER_GAMUT  <- "gamut"
 LAYER_WHITE  <- "white point"
 LAYER_SAMPLE <- "sample"
-LABEL_NM     <- c(380, seq(460, 620, by = 10), 640, 700)  # dense in the middle, few at the crowded ends
+LABEL_NM     <- c(380, seq(460, 620, by = 10), 700)       # dense in the middle, few at the crowded ends
 FILL_STEPS   <- 450                                       # raster cells along the longer axis
 LABEL_PAD    <- 0.07                                      # axis room outside 0, as a share of the axis length
 LONG_NM      <- 610                                       # from here on the labels sit further out, clear of the red corners
-CHAR_W       <- 0.0098                                    # label width per character, in chromaticity units
-LABEL_H      <- 0.026                                     # label box height, in chromaticity units
+CHAR_W       <- 0.0114                                   # label width per character, in chromaticity units
+LABEL_H      <- 0.030                                    # label box height, in chromaticity units
 CLEARANCE    <- 0.012                                     # free space kept between a name label and any outline
 LABEL_GAPS   <- c(0.010, 0.030, 0.055, 0.085, 0.120)      # distances tried from the point; beyond the first, a leader line
 LEGEND_ZONE  <- c(0.54, 0.68)                             # the legend's lower-left corner, as shares of the panel
@@ -165,7 +165,7 @@ obstacles <- bind_rows(
 )
 span <- x_top + pad
 boxes <- bind_rows(
-  data.frame(x = marks$text_x, y = marks$text_y, w = nchar(marks$text) * CHAR_W + 0.01, h = LABEL_H),
+  data.frame(x = marks$text_x, y = marks$text_y, w = nchar(marks$text) * CHAR_W + 0.01, h = rep(LABEL_H, nrow(marks))),
   data.frame(x = (x_top + LEGEND_ZONE[1] * span - pad) / 2, y = (y_top + LEGEND_ZONE[2] * (y_top + pad) - pad) / 2,
              w = (1 - LEGEND_ZONE[1]) * span, h = (1 - LEGEND_ZONE[2]) * (y_top + pad))
 )
@@ -232,7 +232,7 @@ p <- ggplot() +
   geom_point(data = whites, aes(x = .data[[CIE_X]], y = .data[[CIE_Y]], shape = "White point"),
              size = 3.4, fill = "#FFFDF6", colour = HALO, stroke = 0.9) +
   scale_shape_manual(values = c("Sample (invented LED)" = 21, "White point" = 23), name = NULL) +
-  geom_label(data = named, aes(x = label_x, y = label_y, label = label), size = 2.4, lineheight = 0.85, colour = INK, fill = alpha(ELEVATED_BG, 0.88),
+  geom_label(data = named, aes(x = label_x, y = label_y, label = label), size = 2.8, lineheight = 0.85, colour = INK, fill = alpha(ELEVATED_BG, 0.88),
              linewidth = 0, label.padding = unit(0.12, "lines"), label.r = unit(0.1, "lines")) +
   coord_equal(xlim = c(-pad, x_top), ylim = c(-pad, y_top), expand = FALSE) +
   scale_x_continuous(breaks = scales::breaks_pretty(n = 8)) +

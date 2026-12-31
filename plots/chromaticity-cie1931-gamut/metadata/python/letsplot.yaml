@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: chromaticity-cie1931-gamut
 created: '2026-12-31T15:38:25Z'
-updated: '2026-12-31T15:54:22Z'
-generated_by: claude-opus
-workflow_run: 52990684466
+updated: '2026-12-31T21:33:54Z'
+generated_by: claude-sonnet
+workflow_run: 53040288931
 issue: 22912
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,43 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chromatic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/letsplot/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - 'The horseshoe fill is computed by the file itself: each chromaticity goes to
-    sRGB at Y = 1, is clipped and normalized, and is drawn as a geom_raster with scale_fill_identity.
-    A Delaunay mask keeps the fill inside the locus.'
-  - The gamut shares in the legend (sRGB 33.6 %, Rec. 2020 63.6 %) come from shoelace
-    areas of the coded locus and triangles, so the spec's check values fall out of
-    the computation
-  - 'Each gamut outline has a dark halo under its Imprint stroke (#009E73 for sRGB,
-    #C475FD for Rec. 2020), so both triangles read on the saturated fill in both themes'
+  - 'The horseshoe fill is computed in the file: each chromaticity goes to sRGB at
+    Y = 1, is clipped and normalized, and is drawn with geom_raster and scale_fill_identity;
+    fine cells along the outline make it end flush at the locus and the line of purples'
+  - The legend's gamut shares (sRGB 33.6 %, Rec. 2020 63.6 %) come from shoelace areas
+    of the coded locus and triangles, so the spec's check values fall out of the computation
+  - Each gamut outline has a dark halo under its Imprint stroke, so both triangles
+    read on the saturated fill in both themes
   - Wavelength ticks point outward along the locus normal, every 10 nm from 460 to
-    620 nm and only 380 and 700 at the crowded ends, and each label sits next to its
-    own mark
-  - The 65 NBS Monograph 104 locus points are written in with their source. The equal-scale
-    coord_fixed keeps the true horseshoe shape, and a dashed line of purples closes
-    it
+    620 nm and only 380 and 700 at the crowded ends, each label next to its own mark
+  - The 65 NBS Monograph 104 locus points are written in with their source, and coord_fixed
+    keeps the true horseshoe shape
   - Per-layer layer_tooltips name the gamut, its primaries, the wavelength and the
     sample in the HTML output
   weaknesses:
-  - 'Suggestion: the square raster cells along the line of purples leave a visible
-    staircase of fill just below the dashed line; a finer step, or cells masked by
-    their full extent, would make the fill end flush with the outline.'
   - 'Suggestion: the legend key backgrounds draw as faint rectangles in a slightly
     different tone from the legend box in both themes; setting legend_key to the box
     fill would make the legends sit cleaner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: the title "chromaticity-cie1931-gamut · python · letsplot · anyplot.ai" in dark ink spans about 78 % of the width. Axis titles "CIE x" and "CIE y", tick labels 0-0.8 and 0-0.9, a subtle grid, and a two-line muted caption at the bottom right, all readable. Two framed legends sit in the empty top-right corner: gamut lines with their coverage shares, and the white point (diamond) and sample (circle) shapes.
-      Data: the horseshoe locus in dark ink, filled with approximate sRGB colors (green top, cyan/blue left, red right, magenta along the dashed line of purples) and plain outside. Wavelength ticks and labels run 380, 460-620 every 10 nm, and 700. The sRGB triangle is green #009E73 with a dark halo, and the Rec. 2020 triangle is purple #C475FD with its corners on the locus at about 630/532/467 nm. D65 is a diamond, and seven invented LED samples are dark circles with light rings, each with a labeled box.
+      Background: warm off-white #FAF8F1 on a square 2400x2400 canvas, painted edge to edge.
+      Chrome: title "chromaticity-cie1931-gamut · python · letsplot · anyplot.ai" in dark ink at about 78 % width; axis titles CIE x / CIE y, ticks 0-0.8 and 0-0.9, subtle grid, two-line muted caption bottom right; two framed legends in the empty top-right corner (gamut lines with coverage shares; white-point diamond and sample circle). All readable.
+      Data: the horseshoe locus in dark ink closed by a solid straight line of purples, filled with approximate sRGB colors that end flush at the outline (no staircase), page plain outside. Wavelength ticks and labels at 380, 460-620 every 10 nm and 700. sRGB triangle #009E73 and Rec. 2020 triangle #C475FD, each over a dark halo, Rec. 2020 corners on the locus. D65 diamond and seven invented LED samples as dark circles with light rings, each labeled in a light box.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: the title, axis titles, ticks, wavelength labels and caption turn light, and all are readable with no dark-on-dark text. The legend boxes are elevated #242420 with light text, the point labels sit on dark boxes with light text, and the locus outline and line of purples are drawn in light ink.
-      Data: the gamut colors are identical to the light render (#009E73, #C475FD). The sRGB fill is the same quantity and is unchanged. The marks keep a dark core with a light ring, and the legend glyphs show the matching hollow-looking shapes on the dark box.
+      Chrome: title, axis titles, ticks, wavelength labels and caption in light ink, all readable, no dark-on-dark text; legend boxes elevated #242420 with light text; point labels on dark boxes with light text; locus and line of purples drawn in light ink.
+      Data: gamut colors identical to the light render (#009E73, #C475FD); the sRGB fill is the same quantity and unchanged; markers keep the dark core and light ring; the fill ends at the outline.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,48 +54,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (16/12/10/9, geom labels 4.6–4.8); all text
-          readable in both themes
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10, caption 9, wavelength
+          labels 4.6, point labels 4.8); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Wavelength and sample labels are clear of each other and of the triangles
+        comment: Wavelength labels sit outward of their ticks, sample labels clear
+          of markers, triangles and each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Haloed gamut outlines, ringed markers and legend glyphs visible in
-          both themes
+        comment: Haloed gamut outlines, ringed two-tone markers and legend glyphs
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Gamuts are told apart by hue plus legend; the markers are dark-core,
-          light-ring
+        comment: Gamuts differ by hue and legend; markers are dark core with light
+          ring, readable on every fill hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas fitted to the horseshoe; legends in the empty corner;
-          nothing clipped
+        comment: Square canvas fitted to the horseshoe, legends in the empty top-right
+          corner, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: CIE x / CIE y as the spec asks
+        comment: CIE x and CIE y as the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First gamut #009E73, second #C475FD; the sRGB fill is the spec-sanctioned
-          quantity; backgrounds correct'
+        comment: 'sRGB #009E73, Rec. 2020 #C475FD; the sRGB fill is the spec-sanctioned
+          quantity; page colors correct in both themes'
     design_excellence:
       score: 12
       max: 20
@@ -111,23 +106,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Haloed outlines, ringed two-tone markers and elevated label boxes
-          go beyond the baseline
+        comment: Dark halo under each Imprint gamut stroke, dark-core/light-ring markers
+          and elevated translucent label boxes go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: true
-        comment: Ticks along the locus normal with outward labels and a view fitted
-          to the locus; the raster staircase at the line of purples and the mismatched
-          legend key backgrounds hold it back
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Coverage shares computed into the legend make the sRGB-vs-Rec. 2020
-          comparison the focal point
+        comment: Ticks along the locus normal with outward labels, a view fitted to
+          the locus, and a fill that now ends flush at the outline and the line of
+          purples
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Coverage shares computed into the legend entries make the sRGB-vs-Rec.
+          2020 comparison the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -143,21 +138,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Locus from NBS 104, thinned nm marks, line of purples, equal scale,
-          sRGB fill, both named triangles, labeled D65, samples marked invented in
-          the caption
+        comment: Locus from NBS 104, thinned nm marks, solid line of purples, equal
+          scale, sRGB fill ending at the outline, both named triangles, labeled D65,
+          invented samples named in the caption
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes 0–0.8 / 0–0.9 with equal scale; marks at their values
+        comment: Equal-scale axes from 0 to 0.8 and 0 to 0.9; all marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legends name gamuts and point kinds
+        comment: Mandated title; legends name the gamuts with coverage and the point
+          kinds
     data_quality:
       score: 15
       max: 15
@@ -167,21 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Gamuts, white point, samples inside and outside sRGB
+        comment: Both gamuts, white point, samples inside and outside the sRGB triangle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented grocery-store LED chromaticities, plausible and neutral
+        comment: Invented grocery-store LED chromaticities, plausible and neutral,
+          marked as invented in the caption
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: sRGB 33.6 % and Rec. 2020 63.6 % computed by shoelace from
-          the coded data; Rec. 2020 corners sit on the locus at about 630/532/467
-          nm in the render'
+        comment: 'Checked: sRGB 33.6 % and Rec. 2020 63.6 % fall out of shoelace areas
+          of the coded locus and triangles; Rec. 2020 corners sit on the locus near
+          the 630, 530 and 470 nm marks in the render'
     code_quality:
       score: 10
       max: 10
@@ -191,7 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; one short shoelace helper
+        comment: Top to bottom; shoelace_area and cell_fill are short helpers above
+          their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,15 +207,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized conversion; Delaunay for the inside mask
+        comment: Vectorized conversion, Delaunay inside test, two-resolution raster
+          only along the outline as the change request asks
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html via ggsave
+        comment: plot-{THEME}.png and plot-{THEME}.html via ggsave
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -226,33 +225,29 @@ review:
         max: 5
         passed: true
         comment: geom_raster + scale_fill_identity for the computed colors, coord_fixed,
-          layered geoms with aes mappings
+          aes-mapped layered geoms, gggrid wrap per the library prompt
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips with titled per-layer lines, tooltips='none' on helper
-          layers
+        passed: false
+        comment: layer_tooltips with titled per-layer lines and tooltips='none' on
+          helper layers in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
-  rendered_at: '2026-12-31T15:50:56Z'
+  rendered_at: '2026-12-31T21:29:45Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
-  - iteration-over-groups
   - matrix-construction
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
-  - publication-ready
   - edge-highlighting
   - gradient-fill
