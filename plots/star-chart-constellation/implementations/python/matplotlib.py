@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -36,7 +36,7 @@ SEQ_MARKS = (
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Constants
-DEC_FLOOR = -48.0  # the chart shows the sky down to this declination
+DEC_FLOOR = -46.0  # the chart shows the sky down to this declination
 R_MAX = 90.0 - DEC_FLOOR  # radial distance of the circular chart boundary (colatitude, degrees)
 MAG_BRIGHT, MAG_FAINT = -1.5, 6.5  # the visual magnitude scale that maps to the size and colour range
 NAMED_MAG = 1.0  # stars brighter than this carry a halo and their own name
@@ -70,6 +70,33 @@ CONSTELLATION_NAMES = {
     "Dra": "Draco",
     "Her": "Hercules",
     "Sgr": "Sagittarius",
+}
+# Where each constellation name is centred on the sky (RA hours, Dec degrees); a constellation not listed
+# is named at the centre of its figure
+NAME_CENTRES = {
+    "Andromeda": (23.5, 38),
+    "Aquila": (20.4, 11),
+    "Auriga": (6.4, 41),
+    "Boötes": (13.9, 31),
+    "Canis Major": (7.1, -4),
+    "Cassiopeia": (0.2, 52),
+    "Cepheus": (3.4, 71),
+    "Corona Borealis": (15.9, 7),
+    "Cygnus": (19.9, 25),
+    "Draco": (17.8, 40),
+    "Gemini": (6.9, 40),
+    "Hercules": (16.0, 35),
+    "Leo": (10.9, 25),
+    "Lyra": (18.5, 28),
+    "Orion": (5.6, -19),
+    "Pegasus": (23.4, 11),
+    "Perseus": (4.0, 52),
+    "Scorpius": (16.9, -20),
+    "Sagittarius": (18.4, -9),
+    "Taurus": (5.1, 10),
+    "Ursa Major": (13.8, 60),
+    "Ursa Minor": (9.0, 78),
+    "Virgo": (12.4, 6),
 }
 
 
@@ -129,7 +156,7 @@ rows = [
     ("Schedar", 0.68, 56.54, 2.23, "Cas"),
     ("Caph", 0.15, 59.15, 2.27, "Cas"),
     ("Gamma Cas", 0.95, 60.72, 2.47, "Cas"),
-    ("Ruchbah", 1.36, 60.24, 2.68, "Cas"),
+    ("Ruchbah", 1.43, 60.24, 2.68, "Cas"),
     ("Segin", 1.91, 63.67, 3.37, "Cas"),
     ("Eta Cas", 0.82, 57.82, 3.44, "Cas"),
     # Cepheus
@@ -212,7 +239,7 @@ rows = [
     ("Aludra", 7.40, -29.30, 2.45, "CMa"),
     ("Furud", 6.34, -30.06, 3.02, "CMa"),
     ("Omicron2 CMa", 7.05, -23.83, 3.02, "CMa"),
-    ("Kappa CMa", 6.83, -32.51, 3.96, "CMa"),
+    ("Kappa CMa", 6.83, -32.51, 3.50, "CMa"),
     ("Nu2 CMa", 6.61, -19.26, 3.95, "CMa"),
     # Aquila
     ("Altair", 19.85, 8.87, 0.76, "Aql"),
@@ -316,6 +343,14 @@ rows = [
     ("Phi Sgr", 18.76, -26.99, 3.17, "Sgr"),
     ("Tau Sgr", 19.12, -27.67, 3.32, "Sgr"),
     ("Albaldah", 19.16, -21.02, 2.89, "Sgr"),
+    # Stars of no figure
+    ("Procyon", 7.66, 5.22, 0.40, ""),
+    ("Fomalhaut", 22.96, -29.62, 1.16, ""),
+    ("Alphard", 9.46, -8.66, 1.98, ""),
+    ("Hamal", 2.12, 23.46, 2.01, ""),
+    ("Diphda", 0.73, -17.99, 2.04, ""),
+    ("Menkent", 14.11, -36.37, 2.06, ""),
+    ("Rasalhague", 17.58, 12.56, 2.08, ""),
 ]
 
 # Constellation stick figures: each line is listed once, at one of its two stars
@@ -434,7 +469,7 @@ edges = [
     ("Gamma CrB", "Delta CrB"),
     # Pegasus (Great Square)
     ("Markab", "Scheat"),
-    ("Scheat", "Algenib"),
+    ("Alpheratz", "Algenib"),
     ("Markab", "Enif"),
     ("Markab", "Algenib"),
     # Andromeda
@@ -619,15 +654,23 @@ for i in np.flatnonzero(bright & np.isfinite(star_in).all(axis=1))[
 
 # Constellation names: seeded at the centroid of each figure, then pushed clear of everything fixed
 groups = df.groupby(CONSTELLATION, sort=False).indices
-seeds, labels = [], []
+seeds, labels, figures = [], [], []
 for abbr, members in groups.items():
+    if not abbr:
+        continue  # stars of no figure carry no constellation name
+    full_name = CONSTELLATION_NAMES.get(abbr, abbr)
     ct = np.arctan2(np.mean(np.sin(theta[members])), np.mean(np.cos(theta[members])))
-    seed = ax.transData.transform((ct, np.mean(colat[members]))) / fig.dpi
+    cr = np.mean(colat[members])
+    if full_name in NAME_CENTRES:
+        ra_h, dec_d = NAME_CENTRES[full_name]
+        ct, cr = ra_h * np.pi / 12.0, 90.0 - dec_d
+    seed = ax.transData.transform((ct, cr)) / fig.dpi
     seeds.append(seed)
+    figures.append(members)
     text = ax.text(
         0,
         0,
-        CONSTELLATION_NAMES.get(abbr, abbr),
+        full_name,
         ha="center",
         va="center",
         fontsize=8,
@@ -640,15 +683,26 @@ for abbr, members in groups.items():
 seeds = np.array(seeds)
 halves = np.array([text_half(t) for t in labels])
 obs_c, obs_h = np.vstack(fixed_c), np.vstack(fixed_h)
-search = np.arange(-1.0, 1.0001, 0.025)
+search = np.arange(-1.6, 1.6001, 0.04)
 shifts = np.array([(dx, dy) for dx in search for dy in search])
 shifts = shifts[np.argsort(np.hypot(shifts[:, 0], shifts[:, 1]))]  # nearest candidates first
+valid = np.isfinite(star_in).all(axis=1)
 for i in np.argsort(-halves[:, 0]):  # widest names choose first
     spots = seeds[i] + shifts
     pen = halves[i] + obs_h[None, :, :] - np.abs(spots[:, None, :] - obs_c[None, :, :])
     hits = (pen > 0).all(axis=2).sum(axis=1)
     outside = np.hypot(*(np.abs(spots - centre) + halves[i]).T) > disc_radius - 0.04
-    best = np.argmin(hits + 1000 * outside)  # first minimum = the nearest free spot
+    # a name stands nearer to the stars of its own figure than to those of any other
+    far = np.array([[1e6, 1e6]])  # stands in for a figure without a drawable star
+    reach = [
+        np.hypot(
+            *(spots[:, None, :] - np.vstack([star_in[members][valid[members]], far])[None, :, :]).transpose(2, 0, 1)
+        ).min(axis=1)
+        for members in figures
+    ]
+    others = np.min([r for k, r in enumerate(reach) if k != i] + [np.full(len(spots), 1e7)], axis=0)
+    wrong = reach[i] > others
+    best = np.argmin(100 * hits + 1000 * outside + 50 * wrong)  # first minimum = the nearest free spot
     place(labels[i], spots[best])
     obs_c = np.vstack([obs_c, spots[best]])
     obs_h = np.vstack([obs_h, halves[i]])
