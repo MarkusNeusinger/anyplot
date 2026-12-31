@@ -2,50 +2,46 @@ library: seaborn
 language: python
 specification_id: andrews-curves
 created: '2025-12-30T23:57:52Z'
-updated: '2026-11-21T20:48:08Z'
+updated: '2026-12-31T06:51:10Z'
 generated_by: claude-sonnet
-workflow_run: 44947513213
+workflow_run: 52918076305
 issue: 2859
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/andrews-curves/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/andrews-curves/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - 'Correct, vectorized Andrews transform: z-score normalization, the 1/√2, sin t,
-    cos t, sin 2t basis evaluated at 400 points, applied with one matrix product'
+  - 'Correct, vectorized Andrews transform: z-score normalization, the 1/sqrt(2),
+    sin t, cos t, sin 2t basis evaluated at 400 points, applied with one matrix product'
   - 'Seaborn-native layering: units= with estimator=None draws every observation,
     estimator=''mean'' with errorbar=None draws the per-species mean curve from the
     same long-form table'
   - Two-tier line hierarchy (faint 0.9 lw observations under 3.2 lw means) makes the
     three species read as separate bundles at a glance
-  - Exact 3200×1800 canvas, style-guide text sizes, and theme tokens threaded through
+  - Exact 3200x1800 canvas, style-guide text sizes, and theme tokens threaded through
     every chrome element in both renders
   weaknesses:
-  - 'VQ-02 (both): the legend box at upper right (framealpha 0.95) covers the peaks
-    of the setosa bundle near t≈2.5, f(t)≈3–4 → a legend clear of every curve, for
-    example outside the axes on the right (bbox_to_anchor=(1.01, 1), loc=''upper left'').
-    Likely cause: ax.legend(loc=''upper right'') inside the data area.'
   - 'Suggestion: a dataset other than Iris (wine cultivars, penguin species) would
     set this version apart from the other libraries'' renders.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200×1800.
-      Chrome: title 'andrews-curves · python · seaborn · anyplot.ai' in dark ink, axis labels 't' and 'f(t)', π-labelled x ticks (-π … π) and numeric y ticks in INK_SOFT, subtle grid, top/right spines removed, legend 'Species (bold = mean)' on an elevated panel at upper right. All readable.
-      Data: 150 faint Andrews curves (lw 0.9, alpha 0.3) colored setosa #009E73, versicolor #C475FD, virginica #4467A3, with a bold 3.2 lw mean curve per species. Setosa separates clearly below zero for t<π/2 and peaks near t≈2.5; versicolor and virginica overlap, virginica swinging higher mid-range. The legend box covers the top of the setosa peaks.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'andrews-curves · python · seaborn · anyplot.ai' in dark ink, axis labels 't' and 'f(t)', pi-labelled x ticks (-pi ... pi) and numeric y ticks in INK_SOFT, subtle grid, top/right spines removed, legend 'Species (bold = mean)' on an elevated panel in the empty upper-left corner, clear of every curve. All readable.
+      Data: 150 faint Andrews curves (lw 0.9, alpha 0.3) colored setosa #009E73, versicolor #C475FD, virginica #4467A3, each with a bold 3.2 lw mean curve. Setosa sits below zero for t<pi/2 and peaks near t~2.3 at about 4; versicolor and virginica overlap, virginica swinging higher mid-range (up to ~5.2).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis labels and ticks in light ink, legend on a #242420 panel with light text; no dark-on-dark text.
-      Data: identical colors to the light render; faint curves are dimmer against the dark page but the bundles and the bold mean curves read clearly; brand green visible.
+      Chrome: title, axis labels and ticks in light ink, legend on a #242420 panel with light text at the same place; no dark-on-dark text.
+      Data: identical categorical colors to the light render; faint curves dimmer against the dark page but bundles and bold mean curves read clearly; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -53,48 +49,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis labels 10 pt, ticks and legend 8 pt (style-guide
-          sizes), all set explicitly; readable in both themes
+        comment: Title 12 pt, axis labels 10 pt, ticks and legend 8 pt, all set explicitly;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text collisions, but the legend box covers the peaks of the setosa
-          bundle near t≈2.5 (defect line)
+        comment: No text collisions; the legend sits in the empty upper-left corner,
+          clear of every curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Faint individual curves (lw 0.9, alpha 0.3) read as bundles in both
-          themes; legend glyphs match the bold mean curves
+        comment: 150 faint curves (lw 0.9, alpha 0.3) read as bundles in both themes;
+          legend glyphs match the bold mean curves
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lilac/blue are CVD-distinguishable; no red-green signal
+        comment: Green, lilac and blue are CVD-distinguishable; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800 canvas (gate passed); balanced margins, title ~50% width,
-          nothing cut off
+        comment: 3200x1800 canvas (gate passed); balanced margins, title well under
+          90 % of the width, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: t and f(t) are the conventional Andrews-curve axis names; y without
-          unit is permitted (C6)
+        comment: t and f(t) are the conventional Andrews-curve axis names; a unitless
+          y axis is permitted (C6)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1–3 in canonical order from #009E73; #FAF8F1 /
+        comment: 'Imprint positions 1-3 in canonical order from #009E73; #FAF8F1 /
           #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
       score: 12
@@ -105,22 +101,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised one: a deliberate two-tier line hierarchy (0.9 lw faint observations
-          under 3.2 lw mean curves) beyond the baseline'
+        comment: 'Raised one: deliberate two-tier line hierarchy (0.9 lw faint observations
+          under 3.2 lw mean curves)'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Raised one: x range fitted exactly to one period with π-labelled
+        comment: 'Raised one: x range fitted exactly to one period with pi-labelled
           ticks; legend title documents the bold encoding'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Raised two: bold per-species mean curves give a focal shape per
-          group that makes the setosa/versicolor/virginica separation immediate'
+        comment: 'Raised two: bold per-species mean curves give each group a focal
+          shape, making the setosa / versicolor / virginica separation immediate'
     spec_compliance:
       score: 15
       max: 15
@@ -130,14 +126,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Andrews curves; mean curves are fine on this non-basic spec
-          and were asked for by the change request
+        comment: Correct Andrews curves; the mean curves are allowed on this non-basic
+          spec
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1–C5 met: 400-point smooth curves, -π..π, z-score
+        comment: 'All Notes and C1-C5 met: 400-point smooth curves, -pi..pi, z-score
           normalization, alpha 0.3, color by species with legend'
       - id: SC-03
         name: Data Mapping
@@ -152,7 +148,7 @@ review:
         max: 3
         passed: true
         comment: Title 'andrews-curves · python · seaborn · anyplot.ai' correct; legend
-          names the species
+          names the species and explains the bold lines
     data_quality:
       score: 15
       max: 15
@@ -162,21 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows tight setosa bundle, overlapping versicolor/virginica, merging
-          near t=-π and separating mid-range, and stray curves
+        comment: Tight setosa bundle, overlapping versicolor/virginica, merging near
+          t=-pi and separating mid-range, stray curves
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Iris dataset, neutral science context
+        comment: Real Iris dataset, neutral botanical context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; z-scores give f(t) within about ±5,
-          plausible for 4 standardized variables (checked range on the axis)
+        comment: No Check values in the spec; z-scored inputs give f(t) within about
+          +/-5 on the axis, plausible for 4 standardized variables
     code_quality:
       score: 10
       max: 10
@@ -186,7 +182,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear tokens → constants → data → plot → save, no functions
+        comment: Linear tokens -> constants -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,14 +200,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Fourier basis built once and applied by a matrix product; concise
+        comment: Fourier basis built once and applied with one matrix product; concise
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
-          API
+        comment: Saves plot-{THEME}.png at dpi=400; current API
     library_mastery:
       score: 7
       max: 10
@@ -221,20 +216,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised one: long-form melt into sns.lineplot with hue/palette dict,
-          sns.load_dataset, sns.despine'
+        comment: 'Raised one: long-form melt into sns.lineplot with hue and a palette
+          dict, sns.load_dataset, sns.despine'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
         comment: 'Raised two: units= with estimator=None for per-observation lines
-          and seaborn''s own estimator=''mean'', errorbar=None aggregation for the
-          mean curves'
+          and seaborn''s estimator=''mean'', errorbar=None aggregation for the mean
+          curves'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
-  rendered_at: '2026-11-21T20:44:01Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-31T06:47:45Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -244,6 +239,7 @@ impl_tags:
   - dataset-loading
   - wide-to-long
   - matrix-construction
+  - explicit-figure
   dataprep:
   - normalization
   styling:

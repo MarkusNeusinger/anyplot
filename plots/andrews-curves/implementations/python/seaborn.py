@@ -1,7 +1,7 @@
 """ anyplot.ai
 andrews-curves: Andrews Curves for Multivariate Data
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-21
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 89/100 | Updated: 2026-12-31
 """
 
 import os
@@ -95,7 +95,7 @@ ax.set_title("andrews-curves · python · seaborn · anyplot.ai", fontsize=12, f
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.set_xlim(-np.pi, np.pi)
 ax.set_xticks([-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi], ["-π", "-π/2", "0", "π/2", "π"])
-ax.legend(title="Species (bold = mean)", fontsize=8, title_fontsize=9, loc="upper right", framealpha=0.95)
+ax.legend(title="Species (bold = mean)", fontsize=8, title_fontsize=9, loc="best", framealpha=0.95)
 ax.grid(True, linewidth=0.5)
 sns.despine(ax=ax)
 
