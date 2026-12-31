@@ -34,10 +34,10 @@ const SHORE = [
   ],
 ];
 // Study area: San Francisco peninsula
-const LON_MIN = -122.58;
-const LON_MAX = -122.33;
-const LAT_MIN = 37.71;
-const LAT_MAX = 37.815;
+const LON_MIN = -122.53;
+const LON_MAX = -122.3;
+const LAT_MIN = 37.7;
+const LAT_MAX = 37.82;
 const HEX_RADIUS = 30; // hexagon size in pixels: balances detail against aggregation
 
 // Columns: set these to your data's column names
@@ -100,7 +100,7 @@ const data = (() => {
 
 // Plot: reads only data and the constants above
 // Geographic projection (mirrors the chart's linear value axes)
-const GRID = { left: 120, right: 260, top: 120, bottom: 110 };
+const GRID = { left: 250, right: 260, top: 120, bottom: 110 };
 const PLOT_W = size.width - GRID.left - GRID.right;
 const PLOT_H = size.height - GRID.top - GRID.bottom;
 
