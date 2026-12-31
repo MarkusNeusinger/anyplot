@@ -1,7 +1,7 @@
 """anyplot.ai
 map-connection-lines: Connection Lines Map (Origin-Destination)
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 86/100 | Updated: 2026-12-31
+Quality: pending | Updated: 2026-12-31
 """
 
 import os
