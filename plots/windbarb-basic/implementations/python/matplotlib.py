@@ -1,7 +1,7 @@
 """ anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-05
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import os
@@ -23,7 +23,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 BARB_INCREMENTS = {"half": 5, "full": 10, "flag": 50}  # knots per half barb, full barb and pennant
-BARB_SIZES = {"emptybarb": 0.15, "spacing": 0.15, "height": 0.5}
+BARB_SIZES = {"emptybarb": 0.15, "spacing": 0.2, "height": 0.45}
 KEY_ENTRIES = [("Calm (< 2.5 kt)", 0), ("Half: 5 kt", 5), ("Full: 10 kt", 10), ("Pennant: 50 kt", 50)]
 
 # Columns: set these to your table's column names
@@ -61,7 +61,7 @@ fig, (ax, key_ax) = plt.subplots(
     1, 2, figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG, gridspec_kw={"width_ratios": [4, 1.2], "wspace": 0.04}
 )
 ax.set_facecolor(PAGE_BG)
-barb_style = {"length": 5, "barb_increments": BARB_INCREMENTS, "sizes": BARB_SIZES, "linewidth": 1.4}
+barb_style = {"length": 5.5, "barb_increments": BARB_INCREMENTS, "sizes": BARB_SIZES, "linewidth": 1.4}
 
 ax.barbs(df[LONGITUDE], df[LATITUDE], df[WIND_U], df[WIND_V], color=IMPRINT_PALETTE[0], **barb_style)
 

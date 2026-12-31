@@ -1,13 +1,14 @@
 """ anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 79/100 | Updated: 2026-12-31
 """
 
 import math
 import os
-import xml.etree.ElementTree as ET
+import re
 
+import cairosvg
 import numpy as np
 import pandas as pd
 import pygal
@@ -26,7 +27,9 @@ IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 CALM_KT = 2.5  # winds below this speed are drawn as an open circle without a staff
-STAFF, BSPC, BFULL, BHALF = 50, 11, 30, 15  # barb geometry in canvas pixels
+STAFF, BSPC, BFULL, BHALF = 96, 18, 48, 24  # barb geometry in canvas pixels at full size
+MIN_STROKE = 6  # line width in canvas pixels
+PITCH_REF_PX = 150  # station spacing at which the glyphs keep full size
 
 # Columns: set these to your table's column names
 LONGITUDE = "Longitude"  # role: x
@@ -35,16 +38,17 @@ U_WIND = "Zonal wind u (kt)"  # role: u
 V_WIND = "Meridional wind v (kt)"  # role: v
 
 # Data: replace this block with your own table, for example df = pd.read_csv("winds.csv")
-# Synthetic surface winds on a 12 x 7 station grid circling a low-pressure centre
+# Synthetic surface winds on a 12 x 7 station grid around a low centred on 100°W, 40°N
 np.random.seed(42)
 lon_g, lat_g = np.meshgrid(np.linspace(-125, -70, 12), np.linspace(25, 55, 7))
 slons, slats = lon_g.ravel(), lat_g.ravel()
-dist = np.hypot(slons + 100.0, slats - 40.0) + 0.5
+dist = np.hypot(slons + 100.0, slats - 40.0) / 5.0  # distance from the low in station spacings
 from_dir = (
-    np.degrees(np.arctan2(slons + 100.0, slats - 40.0) + math.pi / 2) + np.random.normal(0, 12, slons.size)
+    np.degrees(np.arctan2(slons + 100.0, slats - 40.0) + math.pi / 2) + np.random.normal(0, 6, slons.size)
 ) % 360
-speed = np.clip(22 + 180 / dist + np.random.normal(0, 4, slons.size), 3, 70)
-speed[[10, 45]] = 1.5  # two calm stations
+# Winds peak near 60 kt on the ring around the low and fade to 5-15 kt toward the western and eastern edges
+speed = np.maximum(60 * (dist / 1.2) * np.exp(1 - dist / 1.2), 5)
+speed[dist == 0] = 1.5  # the low's own station is calm
 df = pd.DataFrame(
     {
         LONGITUDE: slons,
@@ -56,81 +60,14 @@ df = pd.DataFrame(
 
 
 # Plot: reads only df and the constants above
-def barb_elems(cx, cy, spd, dirn):
-    """Return SVG element strings for one wind barb: staff points toward the direction the wind comes from."""
-    if spd < CALM_KT:
-        return [f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="10" fill="none" stroke="{BRAND}" stroke-width="3"/>']
-    out = [f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4" fill="{BRAND}"/>']
-    dr = math.radians(dirn)
-    sdx, sdy = math.sin(dr), -math.cos(dr)
-    xt, yt = cx + sdx * STAFF, cy + sdy * STAFF
-    out.append(
-        f'<line x1="{cx:.1f}" y1="{cy:.1f}" x2="{xt:.1f}" y2="{yt:.1f}" '
-        f'stroke="{BRAND}" stroke-width="3" stroke-linecap="round"/>'
-    )
-    bpx, bpy = -sdy, sdx  # feathers on the left of the staff (Northern Hemisphere)
-    n50, rest = divmod(round(spd / 5) * 5, 50)
-    n10, rest = divmod(rest, 10)
-    n5 = rest // 5
-    pos = 0.0
-    for _ in range(n50):
-        bx, by = xt - sdx * pos, yt - sdy * pos
-        tx, ty = bx + bpx * BFULL, by + bpy * BFULL
-        nx, ny = bx - sdx * BSPC, by - sdy * BSPC
-        out.append(f'<polygon points="{bx:.1f},{by:.1f} {tx:.1f},{ty:.1f} {nx:.1f},{ny:.1f}" fill="{BRAND}"/>')
-        pos += BSPC
-    for count, length in ((n10, BFULL), (n5, BHALF)):
-        for _ in range(count):
-            bx, by = xt - sdx * pos, yt - sdy * pos
-            out.append(
-                f'<line x1="{bx:.1f}" y1="{by:.1f}" x2="{bx + bpx * length:.1f}" y2="{by + bpy * length:.1f}" '
-                f'stroke="{BRAND}" stroke-width="3" stroke-linecap="round"/>'
-            )
-            pos += BSPC
-    return out
-
-
-class WindBarbXY(pygal.XY):
-    """pygal.XY that overlays wind barbs, positioned with pygal's own data-to-pixel view."""
-
-    def __init__(self, winds, **kw):
-        self._winds = winds
-        super().__init__(**kw)
-
-    def _draw(self):
-        super()._draw()
-        layer = self.svg.node(self.nodes["plot"], tag="g", id="wind-barbs")
-        for lon, lat, spd, dirn in self._winds:
-            for s in barb_elems(self.view.x(lon), self.view.y(lat), spd, dirn):
-                layer.append(ET.fromstring(s))
-        self._draw_key()
-
-    def _draw_key(self):
-        """Key below the plot area: sample barbs for 5, 10, 20 and 50 kt plus the calm circle."""
-        samples = [(5, "5 kt"), (10, "10 kt"), (20, "20 kt"), (50, "50 kt"), (0, f"Calm (<{CALM_KT} kt)")]
-        left = self.margin_box.left
-        step = (self.width - self.margin_box.left - self.margin_box.right) / len(samples)
-        y = self.height - 60
-        key = self.svg.node(self.nodes["graph"], tag="g", id="wind-key")
-        for j, (spd, label) in enumerate(samples):
-            x = left + j * step
-            for s in barb_elems(x, y, spd if spd else 0.0, 0):
-                key.append(ET.fromstring(s))
-            txt = ET.SubElement(key, "text")
-            txt.set("x", f"{x + 70:.1f}")
-            txt.set("y", f"{y + 12:.1f}")
-            txt.set("fill", INK_MUTED)
-            txt.set("font-size", str(self.style.legend_font_size))
-            txt.set("font-family", "sans-serif")
-            txt.text = label
-
-
 speed_kt = np.hypot(df[U_WIND], df[V_WIND])
 from_deg = np.degrees(np.arctan2(-df[U_WIND], -df[V_WIND])) % 360
 winds = [w for w in zip(df[LONGITUDE], df[LATITUDE], speed_kt, from_deg, strict=True) if not np.isnan(w).any()]
 
 lons = sorted(df[LONGITUDE].dropna().unique())
 lats = sorted(df[LATITUDE].dropna().unique())
+KEY_SAMPLES = [(5, "5 kt"), (10, "10 kt"), (20, "20 kt"), (50, "50 kt"), (0, f"Calm (<{CALM_KT} kt)")]
+
 
 custom_style = Style(
     background=PAGE_BG,
@@ -149,8 +86,7 @@ custom_style = Style(
     stroke_width=2.5,
 )
 
-chart = WindBarbXY(
-    winds=winds,
+chart = pygal.XY(
     style=custom_style,
     width=3200,
     height=1800,
@@ -162,9 +98,9 @@ chart = WindBarbXY(
     show_legend=False,
     show_x_guides=True,
     show_y_guides=True,
-    margin_bottom=170,
+    margin_bottom=150,
     xrange=(min(lons) - 4, max(lons) + 4),
-    range=(min(lats) - 3, max(lats) + 3),
+    range=(min(lats) - 4, max(lats) + 4),
     x_value_formatter=lambda lon: f"{abs(lon):.0f}°{'W' if lon < 0 else 'E'}",
     value_formatter=lambda lat: f"{abs(lat):.0f}°{'N' if lat >= 0 else 'S'}",
 )
@@ -173,6 +109,71 @@ chart.add("range", [(min(lons), min(lats)), (max(lons), max(lats))])
 chart.x_labels = [float(lon) for lon in lons]
 chart.y_labels = [float(lat) for lat in lats]
 
-chart.render_to_png(f"plot-{THEME}.png")
-with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(chart.render())
+
+svg = chart.render().decode()
+# Pixel maps: the plot box and the guide lines pygal drew at the tick values give the linear data-to-pixel fit
+box_left, box_top = (float(v) for v in re.search(r'translate\(([\d.]+), ([\d.]+)\)" class="plot"', svg).groups())
+plot_w, plot_h = (
+    float(v) for v in re.search(r'class="plot">\s*<rect x="0" y="0" width="([\d.]+)" height="([\d.]+)"', svg).groups()
+)
+gx = [float(v) for v in re.findall(r'<path d="M([\d.]+) [\d.]+ v[\d.]+"', svg)]
+gx = [v for v in gx if 1 < v < plot_w - 1]
+gy = [float(v) for v in re.findall(r'<path d="M[\d.]+ ([\d.]+) h[\d.]+"', svg)]
+gy = [v for v in gy if 1 < v < plot_h - 1]
+fit_x = np.polyfit(lons, gx, 1)
+fit_y = np.polyfit(lats, gy, 1)
+
+# Glyphs shrink when the station grid gets denser, so neighbors never touch
+pitch = min(
+    np.diff(np.polyval(fit_x, lons)).min(initial=np.inf), np.abs(np.diff(np.polyval(fit_y, lats))).min(initial=np.inf)
+)
+k = min(1.0, pitch / PITCH_REF_PX)
+staff, bspc, bfull, bhalf = STAFF * k, BSPC * k, BFULL * k, BHALF * k
+sw = max(MIN_STROKE, MIN_STROKE * k)
+glyphs = [(np.polyval(fit_x, lon), np.polyval(fit_y, lat), spd, dirn) for lon, lat, spd, dirn in winds]
+# Key row below the plot area: sample barbs plus the calm circle, with a label each
+key_step = plot_w / len(KEY_SAMPLES)
+key_y = plot_h + 232
+glyphs += [(j * key_step, key_y, spd, 0.0) for j, (spd, _) in enumerate(KEY_SAMPLES)]
+parts = []
+for cx, cy, spd, dirn in glyphs:
+    if spd < CALM_KT:
+        parts.append(
+            f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{14 * k:.1f}" fill="none" stroke="{BRAND}" stroke-width="{sw}"/>'
+        )
+        continue
+    parts.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{sw * 1.2:.1f}" fill="{BRAND}"/>')
+    dr = math.radians(dirn)
+    sdx, sdy = math.sin(dr), -math.cos(dr)  # unit vector from the station toward the wind's origin
+    xt, yt = cx + sdx * staff, cy + sdy * staff
+    parts.append(
+        f'<line x1="{cx:.1f}" y1="{cy:.1f}" x2="{xt:.1f}" y2="{yt:.1f}" '
+        f'stroke="{BRAND}" stroke-width="{sw}" stroke-linecap="round"/>'
+    )
+    bpx, bpy = -sdy, sdx  # feathers on the left of the staff (Northern Hemisphere)
+    n50, rest = divmod(round(spd / 5) * 5, 50)
+    n10, n5 = divmod(rest, 10)
+    n5 //= 5
+    pos = 0.0
+    for count, length in ((n50, None), (n10, bfull), (n5, bhalf)):
+        for _ in range(count):
+            bx, by = xt - sdx * pos, yt - sdy * pos
+            if length is None:  # pennant: filled triangle
+                pts = f"{bx:.1f},{by:.1f} {bx + bpx * bfull:.1f},{by + bpy * bfull:.1f} {bx - sdx * bspc:.1f},{by - sdy * bspc:.1f}"
+                parts.append(f'<polygon points="{pts}" fill="{BRAND}"/>')
+            else:
+                parts.append(
+                    f'<line x1="{bx:.1f}" y1="{by:.1f}" x2="{bx + bpx * length:.1f}" y2="{by + bpy * length:.1f}" '
+                    f'stroke="{BRAND}" stroke-width="{sw}" stroke-linecap="round"/>'
+                )
+            pos += bspc
+for j, (_, label) in enumerate(KEY_SAMPLES):
+    parts.append(
+        f'<text x="{j * key_step + 70:.1f}" y="{key_y + 8:.1f}" fill="{INK_MUTED}" '
+        f'font-size="{custom_style.legend_font_size}" font-family="monospace">{label.replace("<", "&lt;")}</text>'
+    )
+layer = f'<g id="wind-barbs" transform="translate({box_left}, {box_top})">{"".join(parts)}</g>'
+svg = svg.replace("</svg>", layer + "</svg>")
+cairosvg.svg2png(bytestring=svg.encode(), write_to=f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
+    f.write(svg)
