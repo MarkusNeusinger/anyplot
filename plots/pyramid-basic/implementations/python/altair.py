@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 pyramid-basic: Basic Pyramid Chart
-Library: altair 6.3.0 | Python 3.14.9
-Quality: pending | Updated: 2026-11-01
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import importlib
