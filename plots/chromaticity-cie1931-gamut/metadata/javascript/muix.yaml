@@ -2,7 +2,7 @@ library: muix
 language: javascript
 specification_id: chromaticity-cie1931-gamut
 created: '2026-12-31T15:57:22Z'
-updated: '2026-12-31T16:01:29Z'
+updated: '2026-12-31T16:08:19Z'
 generated_by: claude-opus
 workflow_run: 52993408711
 issue: 22912
@@ -12,55 +12,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chromatic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 91
 review:
   strengths:
-  - The horseshoe is drawn from the 65 NBS Monograph 104 locus points as one closed
-    line series. Its line of purples, the per-point sRGB fill (a scatter series with
-    colorGetter, clipped to the locus polygon through the useXScale/useYScale hooks)
-    and the plain background outside it follow the Notes exactly.
-  - Equal scale on both axes, derived from one units-per-pixel value, keeps the true
-    shape of the horseshoe. The Rec. 2020 corners visibly touch the locus near 467,
-    532 and 630 nm.
-  - The gamut coverage shares in the legend (33.6 % sRGB, 63.6 % Rec. 2020) are computed
-    from the locus and the triangles with a shoelace area, not hard-coded. Both match
-    the spec's check values.
-  - The gamut outlines keep a page-colored halo under a 3.5 px stroke, and Rec. 2020
-    is dashed. Both triangles stay readable on the saturated fill in both themes.
-  - 'Native MUI X composition: ChartsContainer with ScatterPlot (svg-batch renderer
-    for the dense fill), LinePlot with one hidden x axis per outline, and an item
-    tooltip that names each sample, the white point and the fill chromaticity in the
-    HTML.'
-  - The side panel's legend glyphs match the marks in both themes, including the inverted
-    D65 disc. Its caption names the locus source and says that the samples are invented
-    and the fill is approximate.
+  - The 65 NBS Monograph 104 locus points are written in as given with their source,
+    and the coverage shares in the legend (sRGB 33.6 %, Rec. 2020 63.6 %) are computed
+    from the locus and triangle polygons, matching both check values without hard-coding
+  - Equal scale on both axes is derived from one units-per-pixel value, so the horseshoe
+    keeps its true shape and the Rec. 2020 corners visibly touch the locus near 630,
+    532 and 467 nm
+  - Chromaticity fill is computed per grid point (xy to XYZ to linear sRGB, clipped,
+    normalized, gamma-encoded) and clipped to the locus with a clipPath built from
+    the chart's own scales, so it ends exactly at the outline
+  - Gamut outlines carry a page-colored halo and sRGB solid vs Rec. 2020 dashed, so
+    both triangles stay readable on the saturated fill in both themes
+  - Wavelength labels thin out by a distance rule at the crowded ends and are placed
+    radially outward from the locus centroid, each beside its own tick mark
+  - 'Idiomatic MUI X v9 composition: ChartsContainer with one hidden x axis per line
+    series, useXScale/useYScale hooks for the overlay, svg-batch scatter renderer
+    with a per-point colorGetter, per-series sx styling via data-series, and an item
+    tooltip with valueFormatters'
   weaknesses:
-  - 'VQ-02 (both): the bold ''Rec. 2020'' name, placed 70 px below the triangle''s
-    top corner, spans the whole narrow tip of the triangle and crosses both its left
-    and right dashed edges near y = 0.73 → place it where the triangle is wider than
-    the text, so neither edge runs through the letters. Likely cause: the fixed 70
-    px offset from the top corner towards the centroid in Overlay().'
-  - 'Suggestion: the 4 px page-colored halo around light text in the dark render gives
-    the sample labels a heavy outlined look on the bright fill; a thinner halo (2–3
-    px) would read cleaner.'
-  - 'Suggestion: 470 nm is dropped by the crowding filter although the Notes suggest
-    every 10 nm between 460 and 620 nm; a slightly smaller LABEL_MIN_GAP would keep
-    it.'
+  - 'Suggestion: the y axis runs to about 1.03 while the locus tops out at 0.834,
+    and the legend panel is empty below its caption; a slightly narrower panel or
+    a tighter y range would let the horseshoe grow on the square canvas.'
+  - 'Suggestion: in the dark render the near-black halos behind the light sample labels
+    read heavy on the bright fill; a thinner halo stroke would keep them readable
+    with less weight.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 for the page, the plot area and the right-hand legend panel.
-      Chrome: bold dark title "chromaticity-cie1931-gamut · javascript · muix · anyplot.ai" with a softer subtitle. Axis titles "CIE x" (0.0–0.8) and "CIE y" (0.0–1.0), subtle grid, and dark ink-soft tick labels. All readable.
-      Data: horseshoe filled with saturated sRGB colors (green top, cyan/blue left, magenta/red bottom right, near-white around D65), outlined in dark ink and closed by a straight line of purples. Wavelength marks with outward ticks and labels: 380, 460, 480, 490, 500, 510, 520 … 620, 640. sRGB triangle in brand green #009E73 (solid, white halo), Rec. 2020 in Imprint lavender (dashed, white halo) with its corners on the locus. D65 is a black disc with a light ring and a bold label. Six blue sample dots carry dark labels on light halos. The legend panel lists both gamuts with their computed coverage (33.6 %, 63.6 %), the locus, the D65 point and "Samples (invented)", followed by a caption.
+      Background: warm off-white #FAF8F1 page, plain outside the horseshoe; subtle grey grid.
+      Chrome: bold title "chromaticity-cie1931-gamut · javascript · muix · anyplot.ai" with a grey subtitle, axis titles "CIE x" / "CIE y", tick labels 0.0-0.8 and 0.0-1.0 in dark grey; HTML legend panel on the right (sRGB 33.6 %, Rec. 2020 63.6 %, spectral locus, D65, samples marked invented) plus a source caption. All readable.
+      Data: horseshoe locus in near-black ink closed by the line of purples, filled with saturated approximate sRGB colors; wavelength ticks and labels 380, 460, 480-640 nm, thinned at the ends; sRGB triangle solid #009E73 with a light halo, Rec. 2020 dashed lavender with halo, corners on the locus; D65 dark disc with bold label; six blue sample dots with haloed names.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 everywhere.
-      Chrome: title, subtitle, axis titles, tick labels and the legend text are all light. No dark-on-dark text anywhere.
-      Data: the fill and the categorical colors are identical to the light render (green sRGB, lavender Rec. 2020, blue samples). The locus outline and wavelength ticks flip to light ink. Gamut halos and label halos flip to dark, so the overlay labels are light text with a dark outline and stay readable on the bright fill. The D65 mark is a dark disc with a light ring, matched by its legend glyph.
+      Background: warm near-black #1A1A17, plain outside the horseshoe.
+      Chrome: title, subtitle, axis titles, ticks and legend text all light on dark; no dark-on-dark text.
+      Data: identical fill, sRGB green and Rec. 2020 lavender gamut colors and blue samples as the light render; locus and wavelength ticks flip to light ink; gamut halos and label halos flip to the dark page color; D65 dark disc with light ring.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,78 +61,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (22 px title, 17 px axis titles, 14 px ticks and wavelength
-          labels), all readable in both themes; overlay labels carry theme-aware halos
+        comment: All font sizes set (22 px title, 17 px axis titles, 14 px ticks and
+          wavelength labels); every label readable in both themes, haloed labels readable
+          on the fill
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The 'Rec. 2020' label crosses both dashed edges of its own triangle
-          (defect line); everything else is clear
+        comment: No text collisions; wavelength labels at the 380/460 end stay apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Haloed gamut outlines, outlined sample and white-point markers, and
-          legend glyphs that match the marks in both themes
+        comment: Locus, haloed gamut outlines, D65 and sample markers all visible
+          on the fill; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Gamuts are told apart by solid versus dashed lines as well as color;
-          samples are outlined
+        comment: Gamuts differ by solid vs dashed line as well as color; halos give
+          contrast on the fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas; the equal-scale diagram fills the plot area beside
-          a compact legend panel, and nothing is cut off
+        comment: Square canvas used well by the equal-scale diagram plus legend panel;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: CIE x and CIE y, as the spec asks; chromaticity is unitless
+        comment: CIE x / CIE y as the spec asks (unitless quantities)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series sRGB in #009E73, then the Imprint positions for Rec.
-          2020 and the samples; the fill is the spec-mandated chromaticity color;
-          backgrounds are correct in both themes'
+        comment: 'First series sRGB #009E73, Rec. 2020 and samples from Imprint; fill
+          is the shown quantity (spec permits); correct backgrounds in both themes'
     design_excellence:
-      score: 13
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: 'Beyond baseline: a typographic hierarchy across title, subtitle,
-          legend titles with sub-lines and a caption; the white point is inverted
-          per theme so it reads on near-white fill'
+        comment: 'Clear typographic hierarchy: bold gamut names with halos, bold D65,
+          subtitle, HTML legend panel with coverage sub-lines and a source caption'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Wavelength labels pushed radially out from the locus centroid with
-          anchors chosen per side; tick marks oriented outward; round line joins;
-          sample labels flipped towards the middle on the warm side
+        comment: Halos on gamut outlines and labels, solid vs dashed gamut styling,
+          wavelength labels placed radially outward from the centroid with a distance-based
+          thinning rule, gamut names centred between edges
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: The legend states each gamut's computed share of the visible area,
-          which turns the triangles into a quantitative comparison the viewer reads
-          at once
+        comment: Computed coverage shares in the legend turn the gamut comparison
+          into a headline number the viewer reads first
     spec_compliance:
       score: 15
       max: 15
@@ -155,22 +145,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Locus from NBS 104 with source comment, line of purples, thinned
-          nm marks, equal scale, clipped sRGB fill, both named triangles with halos,
-          labeled D65, six invented samples marked as invented
+        comment: Locus with thinned nm marks and line of purples, equal scale, sRGB
+          fill clipped to outline, both named triangles, D65 labeled, six invented
+          samples labeled and marked invented
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Equal-scale linear axes from 0 with readable 0.1 ticks; marks at
-          their data values
+        comment: Equal scale; marks at their values; axes cover all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend panel keys every encoding
+        comment: Mandated title format; legend explains every encoding
     data_quality:
       score: 15
       max: 15
@@ -180,24 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Every layer: locus, two gamuts, white point, samples inside and
-          outside sRGB'
+        comment: Locus, fill, two gamuts, white point and samples all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented colorimeter readings of museum pigments and gallery lights,
-          plausible and neutral
+        comment: Museum pigments and a gallery LED, plausible chromaticities, marked
+          invented
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: coverage computed by polygonArea gives 33.6 % (sRGB) and
-          63.6 % (Rec. 2020), matching the check values; Rec. 2020 corners sit on
-          the locus between the 620/640, 530/540 and 460/480 marks, consistent with
-          630, 532 and 467 nm (read visually, not computed)'
+        comment: 'Checked: sRGB 33.6 % and Rec. 2020 63.6 % computed by polygonArea
+          from the locus and corners; Rec. 2020 corners sit on the locus near 630,
+          532 and 467 nm in the render'
     code_quality:
       score: 10
       max: 10
@@ -207,14 +194,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear constants, data and plot blocks; LocusClip and Overlay are
-          MUI X components the composition API requires
+        comment: Imports, constants, data, plot top to bottom; short helpers; MUI
+          X components are what the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic
+        comment: Fully deterministic, hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -226,16 +213,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Point-in-polygon and shoelace helpers are short, and no available
-          call provides them
+        comment: 'Written-out point-in-polygon and area are fine: no available call
+          computes them in @mui/x-charts'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component for the harness, v9 API, skipAnimation
+        comment: Default-exported component, skipAnimation, v9 API, harness saves
+          the outputs
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -243,31 +231,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ChartsContainer composition with ScatterPlot, LinePlot, ChartsGrid,
-          axes and tooltip; useXScale/useYScale hooks for the clip path and the overlay
+        comment: ChartsContainer composition with ScatterPlot/LinePlot, one hidden
+          x axis per line series, useXScale/useYScale hooks, per-series sx via data-series
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: svg-batch scatter renderer with a per-point colorGetter for the dense
-          fill; one hidden x axis per line series to draw closed outlines
-  verdict: REJECTED
+        comment: svg-batch scatter renderer with a per-point colorGetter for the fill,
+          scale hooks to build a clipPath inside the chart, item tooltip with valueFormatters
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2495c74f5b
-  rendered_at: '2026-12-31T15:58:05Z'
+  rendered_at: '2026-12-31T16:04:30Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   - layer-composition
-  - manual-ticks
-  - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - custom-colormap
+  - publication-ready
   - edge-highlighting
