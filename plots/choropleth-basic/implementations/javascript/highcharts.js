@@ -1,7 +1,7 @@
 // anyplot.ai
 // choropleth-basic: Choropleth Map with Regional Coloring
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: pending | Updated: 2026-12-31
+// Quality: 80/100 | Updated: 2026-12-31
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const SIZE = window.ANYPLOT_SIZE;
