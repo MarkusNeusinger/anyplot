@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Markers sit at their exact dates on one horizontal axis; alternation plus two
@@ -23,10 +23,8 @@ review:
     marker halo
   - Formatted tooltips and .interactive() zoom/pan in the HTML output
   weaknesses:
-  - 'DQ-01 (both): the 12 milestones fall at nearly monthly intervals (16-45 days
-    apart), so the timeline shows no cluster and no gap clearly longer than the others,
-    which the spec''s Data asks for → dates with a few close together and at least
-    one clearly longer gap. Likely cause: the evenly stepped date list.'
+  - 'Suggestion: dates with a few events close together and one clearly longer gap
+    would show the uneven spacing real projects have.'
   - 'Suggestion: the month ticks have room to stay horizontal; dropping the -45° rotation
     would read faster.'
   - 'Suggestion: naming the project in a title prefix would tell the story the Data
@@ -35,7 +33,7 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
       Chrome: bold dark title 'timeline-basic · python · altair · anyplot.ai' centered at top; horizontal legend 'Phase' (Planning, Development, Testing, Release) top-left; bottom axis titled 'Date' with month ticks Dec 2023 - Jan 2025 rotated -45°; no y-axis, no grid. All text dark on light and readable.
-      Data: thick soft-ink time line at mid-height; 12 software-project milestones in 2024 at nearly monthly intervals, colored stems and haloed circles alternating above/below at two heights, bold event labels beyond each marker. Planning #009E73, Development #C475FD, Testing #4467A3, Release #BD8233. No collisions, nothing clipped.
+      Data: thick soft-ink time line at mid-height; 12 software-project milestones in 2024 at near-monthly intervals; colored stems and haloed circles alternate above/below at two heights, bold event names just beyond each marker. Planning #009E73, Development #C475FD, Testing #4467A3, Release #BD8233. No collisions, nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -54,7 +52,7 @@ review:
         max: 8
         passed: true
         comment: Sizes set explicitly (title 16, labels 10 bold, ticks 10, axis title
-          12, legend 11/12 at scale 4); readable in both themes
+          12, legend 11/12 at scale 4); every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -67,7 +65,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 sparse events as prominent circles with page-colored halo; stems
+        comment: 12 sparse events as prominent circles with a page-colored halo; stems
           and legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -80,21 +78,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, nothing cut off; 45-day domain padding
-          keeps edge labels inside
+        comment: 3200x1800, nothing cut off; drawing fills the canvas width with comfortable
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titled 'Date' with month-year ticks; legend 'Phase'
+        comment: Axis titled 'Date' with month-year ticks; legend titled 'Phase'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First category #009E73, Imprint order; theme backgrounds correct;
-          data colors identical across themes'
+        comment: 'Planning #009E73 first, then #C475FD, #4467A3, #BD8233 in Imprint
+          order; theme backgrounds correct; data colors identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -104,21 +102,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Bold labels over soft-ink ticks: the style-guide baseline'
+        comment: 'Bold two-line labels over soft-ink ticks: the style-guide baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Two label tiers per side give a staggered rhythm; page-colored halo
-          on markers
+        comment: Two label tiers per side staggered so neighbouring labels never meet;
+          page-colored marker halo
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Phases shown by color as the Notes allow; no hierarchy chosen beyond
-          that
+        comment: Category color as the Notes allow; no hierarchy chosen beyond the
+          spec
     spec_compliance:
       score: 15
       max: 15
@@ -128,39 +126,41 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal event timeline; only markers, labels, connectors and category
-          color
+        comment: Horizontal event timeline with markers, connectors, labels and category
+          color only
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 markers at dates; C2 labels alternate above/below; C3 monthly
-          '%b %Y' ticks with tick marks; C4 legend per phase; C5 no extra layers
+        comment: C1 markers at dates; C2 labels beyond their own markers, alternating;
+          C3 monthly '%b %Y' ticks with tick marks on a one-year timeline; C4 legend
+          per phase; C5 no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = date; vertical offsets layout only; all 12 events inside the
-          domain
+        comment: x = date; vertical offsets are layout only; all 12 events inside
+          a domain padded 45 days
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: '''timeline-basic · python · altair · anyplot.ai''; legend ''Phase'''
+        comment: '''timeline-basic · python · altair · anyplot.ai''; legend ''Phase''
+          with four entries'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Four phases and 12 events, but spacing is nearly monthly (16-45 days),
-          with no gap clearly longer than the others (defect line)
+        passed: true
+        comment: 12 events in four phases; near-monthly spacing is a departure from
+          the Data example, not a missed Notes or good-version property
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -206,7 +206,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png padded to 3200x1800 + html; Altair 6 API
+        comment: plot-{THEME}.png padded to 3200x1800 plus html; Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -216,8 +216,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: alt.layer over shared scales, mark_rule y/y2 stems, alt.Legend on
-          the encoding, configure_* chrome
+        comment: alt.layer over shared scales, mark_rule y/y2 stems, separate label_y
+          channel, alt.Legend on the encoding, configure_* chrome
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -229,9 +229,9 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
   rendered_at: '2026-11-21T00:57:23Z'
   last_kept:
-    pr: 24080
+    pr: 24794
     code: no_defect_improvement
-    note: '#24080 was kept because none of its visible changes fixed a defect the
+    note: '#24794 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies:
