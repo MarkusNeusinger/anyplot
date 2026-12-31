@@ -1,14 +1,12 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-mandelbrot: Mandelbrot Set Fractal Visualization
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 81/100 | Updated: 2026-12-31
 """
 
-import base64
 import os
 import re
 import sys
-from io import BytesIO
 from pathlib import Path
 
 
@@ -17,7 +15,6 @@ sys.path = [p for p in sys.path if p != str(Path(__file__).parent)]
 import cairosvg  # noqa: E402
 import numpy as np  # noqa: E402
 import pygal  # noqa: E402
-from PIL import Image  # noqa: E402
 from pygal.style import Style  # noqa: E402
 
 
@@ -42,7 +39,7 @@ SEQ_FIELDS = (
 MARGIN_BASE = 330  # side margin before the equal-scale adjustment
 CANVAS_W, CANVAS_H = 3200, 1800  # landscape canvas
 BAILOUT = 256  # escape radius; large so the smooth iteration count is continuous
-LUT_SIZE = 1024  # entries of the color lookup table
+LUT_SIZE = 128  # color steps along the ramp; equal neighbours merge into one bar
 FONT = "sans-serif"
 TEXT_SIZE = 44  # tick labels, axis titles, colorbar ticks and legend
 NOTE_SIZE = 36  # annotations on the field
@@ -51,7 +48,7 @@ NOTE_SIZE = 36  # annotations on the field
 x_min, x_max = -2.5, 1.0
 y_min, y_max = -1.25, 1.25
 max_iter = 200
-grid_w, grid_h = 1400, 1000
+grid_w, grid_h = 840, 600
 
 # Plot
 real = np.linspace(x_min, x_max, grid_w)
@@ -77,21 +74,17 @@ t_vals = np.linspace(0, 1, LUT_SIZE)
 stop_pos = [p for p, _ in SEQ_FIELDS]
 stop_rgb = np.array([[int(h[k : k + 2], 16) for k in (1, 3, 5)] for _, h in SEQ_FIELDS], dtype=float)
 lut = np.stack([np.interp(t_vals, stop_pos, stop_rgb[:, ch]) for ch in range(3)], axis=1).round().astype(np.uint8)
+lut_hex = [f"#{r:02X}{g:02X}{b:02X}" for r, g, b in lut]
 
-# Log-normalized color mapping (exterior = Imprint seq; interior = black)
-cell_colors = np.zeros((*c.shape, 3), dtype=np.uint8)
+# Log-normalized color step per cell (exterior = Imprint seq; interior = -1, drawn black)
+step = np.full(c.shape, -1, dtype=int)
 log_min, log_max = 0.0, 1.0
 if np.any(exterior):
     log_vals = np.log(escape_iter[exterior] + 1)
     log_min, log_max = log_vals.min(), log_vals.max()
     span = log_max - log_min
     normalized = (log_vals - log_min) / span if span > 0 else np.zeros_like(log_vals)
-    cell_colors[exterior] = lut[np.clip((normalized * (LUT_SIZE - 1)).astype(int), 0, LUT_SIZE - 1)]
-
-# Encode the field as a PNG data URI to embed in the SVG
-buf = BytesIO()
-Image.fromarray(cell_colors).save(buf, format="PNG")
-heatmap_uri = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    step[exterior] = np.clip((normalized * (LUT_SIZE - 1)).astype(int), 0, LUT_SIZE - 1)
 
 # Axis ticks in coordinates of the complex plane, derived from the ranges
 x_ticks = [float(v) for v in np.arange(np.ceil(x_min * 2) / 2, x_max + 1e-9, 0.5)]
@@ -118,62 +111,90 @@ custom_style = Style(
     title_font_family=FONT,
     label_font_family=FONT,
     major_label_font_family=FONT,
-    # The axis titles are drawn by pygal at the label size, bold via the CSS below
+    opacity="1",
 )
 
+# The Histogram draws runs of equal color as bars (height, start, end). Row k of the grid is a bar from the
+# baseline up to the row's top edge, so rows are painted from the top down and each lower row covers the
+# bar above it. The imaginary axis is shifted by y_min to keep the heights positive.
+dx = (x_max - x_min) / (grid_w - 1)
+dy = (y_max - y_min) / (grid_h - 1)
+chart_args = {
+    "width": CANVAS_W,
+    "height": CANVAS_H,
+    "style": custom_style,
+    "title": title_str,
+    "x_title": "Real Axis (Re)",
+    "y_title": "Imaginary Axis (Im)",
+    "xrange": (x_min, x_max),
+    "range": (0, y_max - y_min),
+    "x_labels": x_ticks,
+    "y_labels": [v - y_min for v in y_ticks],
+    "x_value_formatter": lambda v: f"{v:.1f}",
+    "value_formatter": lambda v: "0.0i" if abs(v + y_min) < 1e-9 else f"{v + y_min:+.1f}i",
+    "show_legend": False,
+    "show_x_guides": False,
+    "show_y_guides": False,
+    "margin": 30,
+    "margin_top": 150,
+    "spacing": 40,
+}
 
-# The pygal XY chart supplies title, axes, ticks and axis titles for the complex plane
-chart = pygal.XY(
-    width=CANVAS_W,
-    height=CANVAS_H,
-    style=custom_style,
-    title=title_str,
-    x_title="Real Axis (Re)",
-    y_title="Imaginary Axis (Im)",
-    xrange=(x_min, x_max),
-    range=(y_min, y_max),
-    x_labels=x_ticks,
-    y_labels=y_ticks,
-    x_value_formatter=lambda v: f"{v:.1f}",
-    value_formatter=lambda v: f"{v:.1f}i" if v == 0 else f"{v:+.1f}i",
-    show_legend=False,
-    show_x_guides=False,
-    show_y_guides=False,
-    margin=30,
-    margin_left=MARGIN_BASE,
-    margin_right=MARGIN_BASE,
-    margin_top=150,
-    spacing=20,
-)
-chart.add("window", [(x_min, y_min), (x_max, y_max)], stroke=False, dots_size=0.1)  # corner probes of the window
-
-
-def plot_box(svg):
-    """Origin (x, y) and size (w, h) of the plot rectangle in canvas pixels, read from pygal's SVG."""
-    ox, oy = map(float, re.search(r'translate\(([\d.]+), ([\d.]+)\)" class="plot"', svg).groups())
-    # Two invisible probe dots sit at the corners of the complex-plane window; pygal pads its axes
-    (x0, y0), (x1, y1) = [(float(a), float(b)) for a, b in re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)"', svg)]
-    return ox + x0, oy + y1, x1 - x0, y0 - y1
-
-
-# First pass finds the plot rectangle; the second narrows it to the equal-scale aspect of the complex plane
+# The plot rectangle of the field, measured from a probe chart with one bar over the whole window
 ASPECT = (x_max - x_min) / (y_max - y_min)
-svg_text = chart.render().decode()
-ox, oy, pw, ph = plot_box(svg_text)
-slack = pw - ph * ASPECT
-for _ in range(2):
-    # Plot + colorbar block sits centered: the slack is shared by the left margin and the right margin
-    chart.margin_left = MARGIN_BASE + slack / 2 - 120
-    chart.margin_right = MARGIN_BASE + slack / 2 + 120
-    svg_text = chart.render().decode()
-    ox, oy, pw, ph = plot_box(svg_text)
-    slack += pw - ph * ASPECT
 
-# pygal's zero line spans the whole plot height and would stick out above the field; Im = 0 is drawn by the overlay
-svg_text = re.sub(r'<path[^>]*class="(?:axis )?line"[^>]*/>', "", svg_text)
+
+def field_box(margin_left, margin_right):
+    """Pixel box (x, y, w, h) of the field on the canvas for the given side margins."""
+    probe = pygal.Histogram(margin_left=margin_left, margin_right=margin_right, **chart_args)
+    probe.add("probe", [(y_max - y_min, x_min, x_max)])
+    svg = probe.render().decode()
+    ox, oy = map(float, re.search(r'translate\(([\d.]+), ([\d.]+)\)" class="plot"', svg).groups())
+    bx, by, bw, bh = map(
+        float,
+        re.search(r'<rect x="([\d.]+)" y="([\d.]+)" rx="0" ry="0" width="([\d.]+)" height="([\d.]+)"', svg).groups(),
+    )
+    return ox + bx, oy + by, bw, bh
+
+
+# Narrow the plot rectangle to the equal-scale aspect of the complex plane; the slack goes to the side margins
+margin_left = margin_right = MARGIN_BASE
+px, py, pw, ph = field_box(margin_left, margin_right)
+for _ in range(3):
+    slack = pw - ph * ASPECT
+    # Plot + colorbar block sits centered: the slack is shared by the left margin and the right margin
+    margin_left += slack / 2 - (120 if _ == 0 else 0)
+    margin_right += slack / 2 + (120 if _ == 0 else 0)
+    px, py, pw, ph = field_box(margin_left, margin_right)
+
+chart = pygal.Histogram(margin_left=margin_left, margin_right=margin_right, **chart_args)
+for row in range(grid_h):
+    cells = step[row]
+    starts = np.concatenate(([0], np.flatnonzero(np.diff(cells)) + 1))
+    ends = np.concatenate((starts[1:], [grid_w]))
+    top = (y_max - y_min) - row * dy + dy / 2
+    bars = []
+    for s, e in zip(starts, ends, strict=True):
+        left = real[s] - dx / 2 if s > 0 else x_min
+        right = min(real[e - 1] + dx * 1.5, x_max) if e < grid_w else x_max  # overlap the next run: no seams
+        mean_it = escape_iter[row, s:e].mean()
+        text = (
+            f"Re {real[s]:+.3f}, Im {imag[row]:+.3f}i: in set"
+            if cells[s] < 0
+            else f"Re {real[s]:+.3f}, Im {imag[row]:+.3f}i: {mean_it:.1f} iterations"
+        )
+        bars.append(
+            {
+                "value": (min(top, y_max - y_min), left, right),
+                "color": "#000000" if cells[s] < 0 else lut_hex[cells[s]],
+                "formatter": lambda _, t=text: t,
+            }
+        )
+    chart.add(None, bars)
+
+svg_text = chart.render().decode()
 
 # Map complex-plane coordinates to canvas pixels
-px, py = ox, oy
 sx, sy = pw / (x_max - x_min), ph / (y_max - y_min)
 
 
@@ -192,11 +213,9 @@ def note(x, y, s, size, fill, anchor="start", extra=""):
     )
 
 
-# Overlay: the field, its frame, the formula subtitle, annotations, colorbar and the in-set key
+# Overlay: the field's frame, the formula subtitle, annotations, colorbar and the in-set key
 parts = [
-    '<g xmlns:xlink="http://www.w3.org/1999/xlink" class="mandelbrot-overlay">',
-    f'<image x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="{ph:.1f}" preserveAspectRatio="none" '
-    f'xlink:href="{heatmap_uri}"/>',
+    '<g class="mandelbrot-overlay">',
     f'<rect x="{px:.1f}" y="{py:.1f}" width="{pw:.1f}" height="{ph:.1f}" '
     f'style="fill:none;stroke:{INK_SOFT};stroke-width:2"/>',
     note(
@@ -215,23 +234,21 @@ parts = [
 ]
 
 # Period-2 bulb annotation: placed in the exterior above the bulb, leader line down to its top edge
-bulb_col = real[np.argmin(np.abs(real - (-1.0)))]
-bulb_rows = np.where(~exterior[:, np.argmin(np.abs(real - bulb_col))])[0]
+bulb_col = np.argmin(np.abs(real - (-1.0)))
+bulb_rows = np.where(~exterior[:, bulb_col])[0]
 bulb_top_im = imag[bulb_rows.min()]
 ann_y = to_y(bulb_top_im + 0.18)
 parts.append(
-    f'<line x1="{to_x(bulb_col):.1f}" y1="{ann_y + 10:.1f}" x2="{to_x(bulb_col):.1f}" y2="{to_y(bulb_top_im) - 8:.1f}" '
-    f'style="stroke:{INK};stroke-width:2;opacity:0.6"/>'
+    f'<line x1="{to_x(real[bulb_col]):.1f}" y1="{ann_y + 10:.1f}" x2="{to_x(real[bulb_col]):.1f}" '
+    f'y2="{to_y(bulb_top_im) - 8:.1f}" style="stroke:{INK};stroke-width:2;opacity:0.6"/>'
 )
-parts.append(note(to_x(bulb_col), ann_y, "Period-2 bulb", NOTE_SIZE, INK, "middle", "opacity:0.85"))
+parts.append(note(to_x(real[bulb_col]), ann_y, "Period-2 bulb", NOTE_SIZE, INK, "middle", "opacity:0.85"))
 
 # Colorbar: gradient in the log-normalized iteration scale
 cb_x, cb_w = px + pw + 40, 44
 cb_top, cb_h = py + 30, ph - 150
 grad = "".join(
-    f'<stop offset="{k / 40:.4f}" style="stop-color:#{lut[int((1 - k / 40) * (LUT_SIZE - 1))][0]:02x}'
-    f'{lut[int((1 - k / 40) * (LUT_SIZE - 1))][1]:02x}{lut[int((1 - k / 40) * (LUT_SIZE - 1))][2]:02x}"/>'
-    for k in range(41)
+    f'<stop offset="{k / 40:.4f}" style="stop-color:{lut_hex[int((1 - k / 40) * (LUT_SIZE - 1))]}"/>' for k in range(41)
 )
 parts.append(f'<defs><linearGradient id="cbar" x1="0" y1="0" x2="0" y2="1">{grad}</linearGradient></defs>')
 parts.append(f'<rect x="{cb_x:.1f}" y="{cb_top:.1f}" width="{cb_w}" height="{cb_h:.1f}" style="fill:url(#cbar)"/>')
