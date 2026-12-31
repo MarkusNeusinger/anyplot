@@ -131,15 +131,28 @@ const mix = (a, b, f) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(a, k) + (ch(b, k) - ch(a, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 
-// Sky from the zenith (top) to the horizon (bottom), and the rock from the nearest ridge to the farthest
+// Imprint blue, blended with the page color, is the sky from the zenith (top) to the horizon (bottom)
+const IMPRINT_BLUE = "#4467A3";
 const sky = THEME === "dark"
-  ? { top: "#1F3358", mid: "#3D5E96", bottom: "#7C93BC" }
-  : { top: "#5B7FB5", mid: "#9DB6D9", bottom: "#E3EBF5" };
-const rock = THEME === "dark" ? "#0A0A09" : "#1B1A17";
-const hazeEnd = THEME === "dark" ? "#6F84AA" : "#8FA3C2";
-const layerColor = (ridge) => mix(rock, hazeEnd, (ridges.length - 1 - ridges.indexOf(ridge)) / ridges.length);
+  ? { top: mix(t.pageBg, IMPRINT_BLUE, 0.3), mid: mix(t.pageBg, IMPRINT_BLUE, 0.65), bottom: IMPRINT_BLUE }
+  : { top: mix(IMPRINT_BLUE, t.pageBg, 0.6), mid: mix(IMPRINT_BLUE, t.pageBg, 0.8), bottom: mix(IMPRINT_BLUE, t.pageBg, 0.93) };
+// Distance layers step through the imprint_seq marks ramp (low -> high); the nearest layer is the strongest
+const SEQ_MARKS = THEME === "dark"
+  ? [[0, "#6F7E20"], [0.21, "#009E73"], [1, "#CDD9FF"]]
+  : [[0, "#009E73"], [0.687, "#024582"], [1, "#351E45"]];
+const rampAt = (p) => {
+  const j = Math.max(1, SEQ_MARKS.findIndex(([pos]) => pos >= p));
+  const [p0, c0] = SEQ_MARKS[j - 1];
+  const [p1, c1] = SEQ_MARKS[j];
+  return mix(c0, c1, (p - p0) / (p1 - p0));
+};
+// Light page: far = low end of the ramp, near = high end; dark page: the ramp runs dark -> bright, so near = low end
+const layerColor = (ridge) => {
+  const nearness = ridges.indexOf(ridge) / (ridges.length - 1); // ridges run far to near: 0 = farthest
+  return rampAt(THEME === "dark" ? 1 - nearness : nearness);
+};
 const labelInk = t.ink;
-const rockInk = THEME === "dark" ? "#E8E6DC" : "#F2EFE4";
+const rockInk = THEME === "dark" ? t.ink : t.pageBg;
 
 const titleText = "Tödi and the Glarus Alps from Uetliberg · area-mountain-panorama · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.max(14, Math.round(22 * Math.min(1.0, 67 / titleText.length)));
