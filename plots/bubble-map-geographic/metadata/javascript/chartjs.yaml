@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: bubble-map-geographic
 created: '2026-09-01T18:39:52Z'
-updated: '2026-12-21T02:38:59Z'
+updated: '2026-12-31T19:04:05Z'
 generated_by: claude-sonnet
-workflow_run: 50715113716
+workflow_run: 53020452716
 issue: 3625
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,37 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-ma
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Bubble area, not radius, scales with population (radius ∝ sqrt), and the size
-    legend uses the same radiusForPop function, so the reference circles match the
-    data marks exactly
-  - 'Library draws the data: four native Chart.js bubble datasets with per-point raw
-    objects that the tooltip callback reuses for name, population and coordinates'
-  - Basemap drawn in a beforeDatasetsDraw plugin through scale.getPixelForValue, tinted
-    from the ink token so it stays quieter than the bubbles in both themes
-  - 'Imprint palette in canonical order (Northeast #009E73 first) with 0.6-alpha fills
-    and solid outlines that keep overlapping Northeast bubbles distinguishable'
-  - Degree/hemisphere tick labels (°W, °N) and real US city data give a credible,
-    readable map
+  - 'Library draws the data: four native Chart.js bubble datasets, one per region,
+    with per-point raw objects (label, population) that the tooltip callback reuses
+    for city, exact population and coordinates in the HTML view'
+  - Bubble area, not radius, scales with population (radius ∝ sqrt, 8 px minimum),
+    and the size legend reuses radiusForPop so the 500K / 3M / 8M reference circles
+    match the data marks exactly
+  - 'Real US Census state boundaries (about 2,700 points) projected through scale.getPixelForValue
+    in a beforeDatasetsDraw hook: every city bubble sits on land, including coastal
+    Boston, Seattle and Jacksonville, and the ink-token fill at 6 % and stroke at
+    30 % keep the basemap quieter than the bubbles in both themes'
+  - Map extent derived from the outlines with a cos(mid-latitude) correction and an
+    afterLayout aspect hook, so one degree of longitude and latitude keep a true proportion
+    and the US shape is not stretched
+  - afterBuildTicks restricts both axes to round 10° ticks with °W / °N formatters,
+    so the axes read like a map frame without boundary-tick clutter
+  - 'Imprint palette in order of appearance (Northeast #009E73 first) with 0.6-alpha
+    fills and solid outlines that keep the overlapping New York and Philadelphia bubbles
+    distinguishable'
   weaknesses:
-  - 'Suggestion: the basemap is a 36-vertex rough outline without the Great Lakes
-    or state borders; a more detailed coastline polygon would make the map read more
-    like geography.'
-  - 'Suggestion: ticks only at multiples of 10° (e.g. an afterBuildTicks filter) would
-    drop the crowded 51°N/50°N pair and the 23°N, 128°W and 65°W boundary ticks.'
+  - 'Suggestion: drawing the smaller bubbles above the larger ones (order the points
+    by population) would keep Philadelphia''s outline crisp where it sits on the New
+    York bubble.'
+  - 'Suggestion: the x tick formatter always writes °W; a sign-aware formatter (°W
+    / °E) would keep the axis right for data east of Greenwich.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "bubble-map-geographic · javascript · chartjs · anyplot.ai" bold dark ink at top centre; region legend (Northeast, South, Midwest, West) with circle swatches below it; "Longitude"/"Latitude" axis titles; degree tick labels 128°W–65°W and 23°N–51°N; subtle grid; bottom-left "Population" size legend with three grey reference circles labelled 500K, 3M, 8M at 15px. All text dark and readable.
-      Data: rough continental-US outline with a faint tint and grey stroke beneath 25 bubbles; Northeast #009E73 (New York largest), South lavender, Midwest blue, West ochre, each at 0.6 alpha with a solid outline. New York and Philadelphia overlap but both outlines stay visible.
+      Chrome: bold dark title "bubble-map-geographic · javascript · chartjs · anyplot.ai" centred at top; region legend (Northeast, West, Midwest, South) with circle swatches below it; "Longitude" and "Latitude" axis titles; round 10° ticks 120°W–70°W and 30°N/40°N in soft ink; subtle grid; bottom-left "Population" size legend over empty ocean/Mexico area with three grey reference circles labelled 500K, 3M, 8M. All text dark and readable; nothing clipped.
+      Data: detailed contiguous-US state boundaries (Great Lakes, Florida, Chesapeake visible) in a faint ink tint with thin grey borders under 24 city bubbles; Northeast #009E73 (New York the largest), West lavender, Midwest blue, South ochre, each 0.6 alpha with a solid outline. Every bubble sits on land at its city; Philadelphia overlaps New York and both outlines stay visible. The map keeps a true lon/lat proportion with padding at the sides.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same title, legends, axis titles and ticks in light ink; size-legend circles outlined in light ink; grid faint but visible; no dark-on-dark text.
-      Data: bubble hues identical to the light render; only the basemap tint/stroke and chrome flipped.
+      Chrome: same title, region legend, axis titles and ticks in light ink; size-legend circles outlined in light ink with readable labels; grid faint but visible; no dark-on-dark text.
+      Data: bubble hues identical to the light render; only the basemap tint and border strokes flipped to light ink; brand green New York bubble clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,76 +61,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes at or above the JS references (title 22, axis
-          titles 16, ticks 14, legends 15–16px); all text readable in both themes
+        comment: Explicit sizes (title 22, axis titles and legend 16, ticks 14, size
+          legend 15 CSS px at 2x); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; bubble overlap in the Northeast (New York/Philadelphia)
-          is permitted by the spec and handled with 0.6 alpha and outlines
+        comment: No text collisions; New York/Philadelphia overlap is permitted (C6)
+          and handled with alpha and outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 25 sparse bubbles at 10–46 px radius, clearly visible; size-legend
-          circles visible with ink outline in both themes
+        comment: 24 sparse bubbles at 8–46 px radius clearly visible; size-legend
+          circles outlined in ink in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four Imprint hues with darker outlines, CVD-safe; no red-green as
-          sole signal
+        comment: Four Imprint hues with darker outlines; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the plot area with balanced margins; legends fit; nothing
+        comment: Map at true proportion fills the plot height; legends fit; nothing
           clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude/Latitude axis titles with degree-and-hemisphere tick labels
-          (°W, °N)
+        comment: Longitude/Latitude with °W/°N tick labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Northeast is #009E73, then Imprint positions 2–4 in canonical order;
-          #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
+        comment: 'First group #009E73, Imprint order; #FAF8F1/#1A1A17 backgrounds,
+          theme-correct chrome'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: degree/hemisphere tick formatter turns raw coordinates
-          into map-reading labels; landmass tint derived from the ink token keeps
-          the basemap quieter than the bubbles in both themes'
+        passed: false
+        comment: 'Beyond baseline: cos(latitude) true-proportion map frame and °W/°N
+          map-style tick labels'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met; boundary ticks (51°N next to 50°N, 23°N,
-          128°W, 65°W) add clutter, so nothing beyond the default
+        comment: Round 10° grid chosen for the map, size legend placed in the empty
+          ocean corner, thin round-joined state borders
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with size and region color; no hierarchy chosen beyond
-          the Notes
+        comment: Data displayed by size and region; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,29 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Geographic bubble map: Chart.js bubble chart over a basemap'
+        comment: Geographic bubble map over a state-boundary basemap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Area-proportional sizing (sqrt), size legend, alpha 0.6, coastline
-          basemap, minimum radius, hover tooltips with name, value and coordinates
-          — all Notes and C1–C5 met
+        comment: Area scaling, size legend, 0.6 alpha, boundary basemap, minimum radius,
+          hover tooltips; C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: lon→x, lat→y, every bubble at its coordinates; no displacement; all
-          points inside the axis range
+        comment: lon→x, lat→y, every bubble at its coordinates, no displacement; round
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; region legend separate from the 'Population'
-          size legend with readable labels
+        comment: Exact mandated title; region legend separate from the Population
+          size legend
     data_quality:
       score: 15
       max: 15
@@ -165,22 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide value range (430K–8.8M), dense Northeast and sparse West, overlapping
-          neighbours, four categories
+        comment: 430K–8.8M range, dense Northeast vs sparse West, overlapping neighbours,
+          four categories
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real US cities with plausible populations and correct coordinates;
-          neutral
+        comment: Real US cities with plausible populations; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: coordinates match the cities (e.g. New York 40.7°N 74.0°W),
-          populations in realistic magnitude; no Check values in the spec'
+        comment: 'Checked: coordinates match cities (New York 40.7°N 74.0°W, Seattle
+          47.6°N 122.3°W) and bubbles land on them; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -190,8 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-down: data, sizing helper, two Chart.js plugin objects (exempt),
-          chart config; small helpers only'
+        comment: Constants → columns → data → plot; Chart.js plugin objects are exempt
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,13 +204,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the Chart global per the harness contract
+        comment: No imports; Chart global per harness contract
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI, no dead code
+        comment: Growth is the boundary constant; no dead code or fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,29 +225,29 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Library draws the data: native bubble datasets with per-point raw
-          objects reused in the tooltip callback; basemap projected through scale.getPixelForValue
-          so it tracks the axes'
+        passed: false
+        comment: Native bubble datasets with raw point objects reused by tooltip callbacks;
+          afterBuildTicks scale hook
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Chart.js plugin hooks (beforeDatasetsDraw, afterDraw) layer the basemap
-          under and the size legend over the native datasets
+        comment: Chart.js plugin lifecycle (beforeDatasetsDraw, afterLayout, afterDraw)
+          layering basemap and size legend around native datasets
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-5ee43a5243
-  rendered_at: '2026-12-21T02:35:43Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7943863565
+  rendered_at: '2026-12-31T18:59:41Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - hover-tooltips
+  - html-export
+  - custom-legend
+  - manual-ticks
   - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
