@@ -105,7 +105,7 @@ nodes <- tibble::tibble(node = node_ids, group = factor(node_group, levels = gro
 
 # Each name sits beside its node, on the side (right, left, above or below) where
 # it touches the fewest edges, nodes and other names
-LABEL_W <- 0.1; LABEL_H <- 0.2; GAP <- 0.17
+LABEL_W <- 0.1; LABEL_H <- 0.2; GAP <- 0.24
 cand <- list(c(1, 0), c(-1, 0), c(0, 1), c(0, -1), c(1, 1), c(1, -1), c(-1, 1), c(-1, -1))
 seg_hits_box <- function(a, b, box) {
   t <- seq(0, 1, length.out = 60)
@@ -162,9 +162,9 @@ p <- ggplot() +
     range = c(0.4, 4), breaks = \(lim) pretty(lim, n = 3), name = WEIGHT,
     guide = guide_legend(override.aes = list(alpha = 0.85, colour = INK_MUTED))
   ) +
-  coord_equal(expand = TRUE) +
-  scale_x_continuous(expand = expansion(mult = 0.22)) +
-  scale_y_continuous(expand = expansion(mult = 0.08)) +
+  coord_equal(expand = TRUE, clip = "off") +
+  scale_x_continuous(expand = expansion(mult = c(0.06, 0.2))) +
+  scale_y_continuous(expand = expansion(mult = 0.04)) +
   labs(title = "Company Messages · network-weighted · r · ggplot2 · anyplot.ai") +
   theme_minimal(base_size = 8) +
   theme(
