@@ -1,7 +1,7 @@
 """ anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-04
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2026-12-31
 """
 
 import os
@@ -165,14 +165,19 @@ for i, p in enumerate(pitches_top_down):
         ax.axhspan(i + 0.92, i + 1, color=BLACK_KEY_EDGE, zorder=0, alpha=0.6)
 
 # Hierarchical beat grid and octave lines, drawn behind the notes
+n_measures = total_beats // BEATS_PER_MEASURE
+measure_step = max(1, int(np.ceil(n_measures / 16)))  # long pieces: lines and names in wider steps
 for beat in range(total_beats + 1):
     x_pos = beat / resolution
     if beat % BEATS_PER_MEASURE == 0:
-        ax.axvline(x_pos, color=INK_SOFT, linewidth=1.0, alpha=0.5, zorder=0.5)
+        if (beat // BEATS_PER_MEASURE) % measure_step == 0:
+            ax.axvline(x_pos, color=INK_SOFT, linewidth=1.0, alpha=0.5, zorder=0.5)
+    elif measure_step > 1:
+        continue
     elif beat % 2 == 0:
-        ax.axvline(x_pos, color=INK_SOFT, linewidth=0.5, alpha=0.2, zorder=0.5)
+        ax.axvline(x_pos, color=INK_SOFT, linewidth=0.5, alpha=0.2, zorder=0.5)  # beat 3
     else:
-        ax.axvline(x_pos, color=INK_SOFT, linewidth=0.25, alpha=0.12, zorder=0.5)
+        ax.axvline(x_pos, color=INK_SOFT, linewidth=0.5, alpha=0.15, zorder=0.5)  # beats 2 and 4
 for i, p in enumerate(pitches_top_down):
     if p % 12 == 0:
         ax.axhline(i, color=INK_SOFT, linewidth=0.7, alpha=0.3, zorder=0.5)
@@ -197,12 +202,14 @@ for _, note in df.iterrows():
         ax.vlines(edge / resolution, row + 0.04, row + 0.96, color=PAGE_BG, linewidth=0.6, zorder=2)
 
 # Measure labels on the x-axis and chord names above the grid
-n_measures = total_beats // BEATS_PER_MEASURE
 measure_width = BEATS_PER_MEASURE / resolution
-ax.set_xticks([(m + 0.5) * measure_width for m in range(n_measures)])
-ax.set_xticklabels([f"M{m + 1}" for m in range(n_measures)], fontsize=8, color=INK_SOFT)
+labeled = range(0, n_measures, measure_step)
+ax.set_xticks([(m + 0.5) * measure_width for m in labeled])
+ax.set_xticklabels([f"M{m + 1}" for m in labeled], fontsize=8, color=INK_SOFT)
 chord_by_measure = df.dropna(subset=[CHORD]).groupby(df[START] // BEATS_PER_MEASURE)[CHORD].first()
 for measure, chord_name in chord_by_measure.items():
+    if measure % measure_step:
+        continue
     ax.annotate(
         chord_name.replace("7", "⁷"),
         xy=((measure + 0.5) * measure_width, 1),
@@ -225,12 +232,19 @@ cbar.set_label(VELOCITY, fontsize=9, labelpad=8, color=INK)
 cbar.outline.set_visible(False)
 
 # Dynamic markings, both set in empty rows above the notes they describe:
-# ff above the loudest note, pp in the measure whose melody is softest on average
+# each mark is the dynamic name nearest to the velocity it describes
+DYNAMICS = {"pp": 33, "p": 49, "mp": 64, "mf": 80, "f": 96, "ff": 112}
+
+
+def nearest_dynamic(velocity):
+    return min(DYNAMICS, key=lambda name: abs(DYNAMICS[name] - velocity))
+
+
 loudest = df.loc[df[VELOCITY].idxmax()]
 ax.text(
     (loudest[START] + loudest[DURATION] / 2) / resolution,
     pitch_max - loudest[PITCH] - 0.5,
-    "ff",
+    nearest_dynamic(loudest[VELOCITY]),
     fontsize=8,
     fontweight="bold",
     color=FF_COLOR,
@@ -239,12 +253,13 @@ ax.text(
 )
 melody_df = df[df[CHORD].isna()]
 if not melody_df.empty:
-    softest_measure = int(melody_df.groupby(melody_df[START] // BEATS_PER_MEASURE)[VELOCITY].mean().idxmin())
+    measure_means = melody_df.groupby(melody_df[START] // BEATS_PER_MEASURE)[VELOCITY].mean()
+    softest_measure = int(measure_means.idxmin())
     in_measure = df[df[START] // BEATS_PER_MEASURE == softest_measure]
     ax.text(
         (softest_measure + 0.5) * measure_width,
         pitch_max - (in_measure[PITCH].max() + 2) + 0.5,
-        "pp",
+        nearest_dynamic(measure_means.min()),
         fontsize=8,
         fontstyle="italic",
         color=PP_COLOR,
