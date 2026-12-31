@@ -293,7 +293,7 @@ the visitors it was meant to protect.
 | `python.anyplot.ai` | nothing today — `server_name` in `app/nginx.conf`, but no DNS record and no domain mapping (checked 2026-09-04) | add it in the same breath as the DNS record |
 | `anyplot-app-r3tvmejsmq-ez.a.run.app` | direct | none — this is the door being closed |
 | `anyplot-app-239660669828.europe-west4.run.app` | direct, the same service's second URL | none, same door |
-| `candidate---anyplot-app-r3tvmejsmq-ez.a.run.app` | direct, the pre-traffic tag URL | none — `app/cloudbuild.yaml` sends the header itself |
+| `candidate---anyplot-app-r3tvmejsmq-ez.a.run.app` | direct, the pre-traffic tag URL | none — `app/deploy_smoke.sh` sends the header itself |
 
 The rule is a **Set**, not an Add: a caller that supplies its own
 `X-Origin-Secret` must have it replaced, not appended.
@@ -305,7 +305,7 @@ carries the header itself.
 
 | Caller | What it now sends |
 |---|---|
-| `app/cloudbuild.yaml` pre-traffic smoke | reads `ORIGIN_SECRET` from Secret Manager **inside the step** (not `availableSecrets`, which resolves at build start) and sends `X-Origin-Secret` on every probe. The build service account `239660669828-compute@developer.gserviceaccount.com` already holds `roles/secretmanager.secretAccessor` on the secret — it is the same account both triggers run as, and the API build already reads it. |
+| `app/cloudbuild.yaml` pre-traffic smoke | reads `ORIGIN_SECRET` from Secret Manager **inside the step** (not `availableSecrets`, which resolves at build start) and hands it to `app/deploy_smoke.sh`, which sends `X-Origin-Secret` on every probe. The build service account `239660669828-compute@developer.gserviceaccount.com` already holds `roles/secretmanager.secretAccessor` on the secret — it is the same account both triggers run as, and the API build already reads it. |
 | `.github/workflows/bot-serving-check.yml` | sends the header from the `ORIGIN_SECRET` repository secret — the same one `sync-postgres.yml` already uses — and reads `/_health` first, so a missing or half-rotated secret fails with a message naming itself instead of reddening all ~42 checks. |
 | the apex Worker, `/api/event` | stamps from its own `ORIGIN_SECRET` binding (see above). |
 | Cloud Run startup probe | nothing, and needs nothing: it is a `tcpSocket` check on 8080, not an HTTP probe (verified 2026-09-04). |
