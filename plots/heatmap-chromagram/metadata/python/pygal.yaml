@@ -244,6 +244,14 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
   rendered_at: '2026-12-31T17:25:37Z'
   drawn_by_file: no_data
+  last_kept:
+    pr: 25045
+    code: regression
+    note: '#25045 was kept because the review found it worse than the live version
+      here: Dashed chord dividers no longer sit on the chord changes: 11, 25 and 38
+      px right of the cell boundaries at 2, 4 and 6 s, where the predecessor''s dividers
+      were exact (chord dividers, most visible at 6. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
