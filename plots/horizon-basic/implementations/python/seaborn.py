@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 horizon-basic: Horizon Chart
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: pending | Updated: 2026-12-31
+Quality: 83/100 | Updated: 2026-12-31
 """
 
 import os
