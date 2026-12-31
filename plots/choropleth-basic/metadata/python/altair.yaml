@@ -2,48 +2,54 @@ library: altair
 language: python
 specification_id: choropleth-basic
 created: '2025-12-31T13:54:48Z'
-updated: '2026-11-21T19:13:02Z'
+updated: '2026-12-31T20:30:36Z'
 generated_by: claude-sonnet
-workflow_run: 44939152652
+workflow_run: 53032796617
 issue: 3069
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/altair/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - 'Imprint sequential ramp (#009E73 -> #4467A3) on a continuous rate, with identical
-    data colors in both themes and correct #FAF8F1 / #1A1A17 chrome'
-  - 'Idiomatic Altair geodata: topo_feature counties joined to the rate table with
-    transform_lookup and projected with albersUsa'
-  - Missing rates handled with alt.condition(isValid(...)) to a neutral gray, distinct
-    from every color of the ramp
-  - Page-colored hairline county boundaries stay quieter than the fills and keep similar
-    neighbors apart in both themes
+  - Color scale on the current Imprint imprint_seq fields stops per theme (mint ->
+    brand green -> deep blue -> violet on light, olive -> brand green -> pale blue
+    on dark), blended in rgb as the style guide asks, so counties spread across the
+    whole ramp
+  - Open-ended scale from 2 % to '16 % or more' with clamp=True and a labelExpr on
+    the color bar, so the few counties near 30 % no longer flatten the rest into one
+    shade and every color can be read off a labelled tick
+  - 'Idiomatic Altair geodata: topo_feature counties joined to the BLS-derived rate
+    table with transform_lookup, projected with the albersUsa composite projection
+    (Alaska and Hawaii insets)'
+  - Missing rates routed to a neutral gray with alt.condition(isValid(...)), set off
+    from every ramp color
+  - autosize fit with padding fills the 3200x1800 canvas without a pad frame; page-colored
+    hairline boundaries stay quieter than the fills in both themes
   - Tooltips with county id and formatted rate in the HTML output
   weaknesses:
-  - 'SC-02 (both): the color bar labels 10%, 20% and 30% but leaves its lower end
-    unlabeled, so the legend does not show where the value range starts (C2) → a labelled
-    lower bound, for example by letting the scale include zero so a 0% tick is drawn.
-    Likely cause: alt.Scale(range=IMPRINT_SEQ) without zero=True or nice bounds, so
-    the minimum (~1%) gets no tick.'
-  - 'Suggestion: the ramp''s narrow lightness range leaves most counties in similar
-    mid teals; a larger gradientLength and legend tick count would make reading individual
-    values easier.'
+  - 'DQ-02 (code): the data comment says only ''US unemployment rate by county'' and
+    names no source, while the spec requires the openly usable source of real values
+    to be named in the code → name it, e.g. ''US Bureau of Labor Statistics LAUS,
+    via vega-datasets''. Likely cause: the Data block comment.'
+  - 'Suggestion: the legend box is much wider than its color bar and labels because
+    of the title; a shorter two-line legend title would tighten it.'
+  - 'Suggestion: a slightly darker boundary on the dark render''s low olive counties
+    would separate them a little more.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas
-      Chrome: bold dark title 'US County Unemployment · choropleth-basic · python · altair · anyplot.ai' centered above the map; legend box on the right (#FFFDF6 fill, INK_SOFT frame) with title 'Unemployment rate' and labels 10%, 20%, 30%; all text readable
-      Data: US counties in Albers USA (Alaska and Hawaii inset) shaded on the imprint_seq ramp from brand green #009E73 (low) to blue #4467A3 (high); thin page-colored county boundaries; highs visible in the Southwest, Michigan and the Southeast
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas
+      Chrome: bold dark title 'US County Unemployment · choropleth-basic · python · altair · anyplot.ai' top left (~75 % of the width); legend box on the right (#FFFDF6 fill, INK_SOFT frame) titled 'Unemployment rate, 2009' with a tall color bar labelled 2%, 4%, ... 14%, '16% or more'; all text dark and readable
+      Data: US counties in Albers USA with Alaska and Hawaii insets, filling the canvas width; fields ramp pale mint (low, Great Plains) -> brand green #009E73 -> deep blue -> dark violet (Michigan, Carolinas, Central Valley, Appalachia); thin page-colored county boundaries; no gray no-data counties visible
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title in light ink, legend box #242420 with light frame, light title and labels; no dark-on-dark text
-      Data: county fills identical to the light render; boundaries now in the dark page color and still separate neighbors; brand green clearly visible
+      Chrome: title in light ink, legend box #242420 with light frame, light title and soft-light labels; no dark-on-dark text
+      Data: same counties on the dark fields stops: dark olive (low) -> brand green -> pale blue (high), so high-unemployment counties stand out brightly; continuous ramp correctly flips per theme; boundaries in the dark page color still separate neighbors; brand green clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,48 +61,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title (~16 pt x4), legend title 12 pt and labels 11 pt explicitly
-          set; all readable in both themes (dark ink on #FAF8F1, light ink on #1A1A17)'
+        comment: Title ~17 pt, legend title 13 pt and labels 12 pt set explicitly;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits clear of the map
+        comment: No text collisions; legend clear of the map
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Every county fill visible; page-colored 0.3 px boundaries keep neighbors
+        comment: Every county fill visible; 0.3 px page-colored boundaries keep neighbors
           apart in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp is CVD-safe; no red-green signal
+        comment: Lightness-ordered ramp, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas; map, title and legend balanced; title ~73%
-          of width (expected for the long mandated title); nothing cut off
+        comment: autosize fit fills 3200x1800; map spans the width beside the legend;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive legend title with percentage-formatted labels; no axes
-          on a map (N/A)
+        comment: Legend title names measure and year; % labels; no axes on a map
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous data on imprint_seq (#009E73 -> #4467A3); backgrounds
-          #FAF8F1 / #1A1A17; no-data gray #8A8A84; data colors identical across themes'
+        comment: 'imprint_seq fields stops for each theme, rgb interpolation; #FAF8F1
+          / #1A1A17 backgrounds; no-data gray'
     design_excellence:
       score: 8
       max: 20
@@ -113,16 +118,17 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Quiet page-colored boundaries are what the Notes ask; no further
-          refinement beyond baseline
+        comment: Quiet boundaries and the legend frame are what the Notes and style
+          guide ask; no further refinement
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The data is displayed; no hierarchy chosen beyond the Notes
+        comment: The open last step is the Notes' own remedy; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -130,31 +136,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct single-layer choropleth with geoshape; no unasked layers
+        comment: Single shaded geoshape layer with boundaries and legend; Alaska/Hawaii
+          insets allowed; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Legend, Albers USA projection, quiet boundaries and a no-data gray
-          via isValid condition are all present; the color bar's lower end carries
-          no label, so the range reads only from the top (defect line, C2)
+        passed: true
+        comment: Legend names measure, unit and year with labelled bounds and open
+          end (C2); Albers USA (C1); quiet boundaries (C3); no-data gray via isValid
+          (C4); basic layer only (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rates joined to county shapes with transform_lookup; every county
-          shaded by its own value; scale domain from the data
+        comment: Rates joined to counties by id; values above 16 % clamp to the labelled
+          open end
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'US County Unemployment · choropleth-basic · python · altair
-          · anyplot.ai' matches the format; legend title readable
+          · anyplot.ai' in the format; legend text for a reader
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -162,22 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All choropleth aspects shown: real county outlines, continuous shading,
-          color bar, regional pattern (Appalachia, Michigan, Southwest highs)'
+        comment: Real county outlines, continuous shading with readable pattern (Plains
+          lows, Michigan/Southeast highs)
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Real US county unemployment rates — a neutral economic rate, not
-          a raw total
+        comment: Real 2009 county unemployment rates, neutral; the source is not named
+          in the code (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Rates of about 1-30% are plausible for US counties; domain from the
-          data, % format; no Check values in the spec
+        comment: Rates ~2-30 % plausible for 2009 counties; checked the 2 %-16 % domain
+          against the color bar ticks; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -199,42 +206,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, altair, altair.datasets and PIL all used
+        comment: os, altair, altair.datasets, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; pad block follows the library prompt
+        comment: Domain derived from the stop positions; pad block is the library
+          prompt's
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current altair.datasets
-          API
+        comment: Saves plot-{THEME}.png and .html; current altair.datasets API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Idiomatic topo_feature + transform_lookup join and alt.condition
-          with isValid for missing data — beyond what the prompt mandates
+        passed: true
+        comment: topo_feature + transform_lookup join and alt.condition(isValid) for
+          missing data
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: Vega-Lite's render-time lookup join of tabular data onto TopoJSON
-          shapes and the albersUsa composite projection
+        passed: true
+        comment: Vega-Lite render-time lookup join onto TopoJSON, albersUsa composite
+          projection, Vega expression labelExpr for the open end
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-21T19:08:54Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-18bb9e5e9e
+  rendered_at: '2026-12-31T20:26:37Z'
+  last_kept:
+    pr: 25113
+    code: no_visible_improvement
+    note: '#25113 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies:
   - pillow
@@ -247,4 +259,3 @@ impl_tags:
   dataprep: []
   styling:
   - custom-colormap
-  - edge-highlighting
