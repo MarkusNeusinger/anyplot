@@ -635,6 +635,15 @@ jobs:
         if: steps.inputs.outputs.language == 'javascript'
         uses: ./.github/actions/setup-node
 
+      # The interactive Python libraries render without Node; only the page
+      # check of the session (Step 3d) needs it. So a failed setup costs the
+      # check and never the run.
+      - name: Setup Node for the page check
+        if: contains(fromJSON('["altair","bokeh","letsplot","plotly","pygal"]'), steps.inputs.outputs.library) && steps.inputs.outputs.source_ref == ''
+        continue-on-error: true
+        timeout-minutes: 8
+        uses: ./.github/actions/setup-node
+
       # ========================================================================
       # Generate: Create implementation branch and code
       # ========================================================================
@@ -1121,6 +1130,32 @@ jobs:
           LAUNCHER
           chmod +x "$JSC/js-check"
           echo "::notice::JavaScript checks: the form check and the smoke run of ${GITHUB_SHA} run as ${JSC}/js-check"
+
+      # The session's check of the interactive page: Step 3d of
+      # impl-generate-claude.md opens plot-light.html in Chromium with this
+      # script, hovers it and clicks its legend. The copy comes from this
+      # workflow's ref and lives outside the workspace, at a path the prompt
+      # names. The script imports playwright from node_modules two levels
+      # above itself, so the copy links to the packages the workspace has.
+      # Without them there is no copy, and the session reads that as "cannot
+      # run".
+      - name: Prepare the page check
+        if: contains(fromJSON('["altair","bokeh","chartjs","d3","echarts","highcharts","letsplot","muix","plotly","pygal"]'), steps.inputs.outputs.library) && steps.inputs.outputs.source_ref == ''
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          PAGE: /tmp/anyplot-page-check
+        run: |
+          rm -rf "$PAGE"; mkdir -p "$PAGE"
+          if [ ! -d "$GITHUB_WORKSPACE/node_modules/playwright" ] \
+             || ! git archive "$GITHUB_SHA" automation/scripts/page_check.mjs | tar -x -C "$PAGE" \
+             || [ ! -f "$PAGE/automation/scripts/page_check.mjs" ]; then
+            echo "::warning::the page check found no script at ${GITHUB_SHA} or no installed playwright; the session reports it as not run"
+            rm -rf "$PAGE"
+            exit 0
+          fi
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$PAGE/node_modules"
+          echo "::notice::page check: the script from ${GITHUB_SHA} is at ${PAGE}"
 
       # The session's own readiness check (Python only): Step 3c of
       # impl-generate-claude.md runs `readiness_scan.py check` on the file it

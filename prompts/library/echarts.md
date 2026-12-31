@@ -301,5 +301,10 @@ block, as the script skeleton shows.
   ramp (`visualMap` keeps the 80 %), for sparse markers and for a page-colored
   center. Dense points keep a lower value, as the style guide's density rules
   ask; add `label: { opacity: 1 }` so their labels don't fade too.
-- Toolbox/dataZoom/tooltip are interactive-only and won't appear in the static
-  PNG; that's expected — don't try to force them open for the screenshot.
+- **Without a `tooltip` option the page answers no hover.** Set
+  `tooltip: { trigger: "item" }`, or `"axis"` for lines and grouped bars, with a
+  `valueFormatter: (value) => value.toFixed(1)` that rounds as the labels do. A
+  `custom` series and points given as arrays show bare numbers: write a
+  `formatter` that names them.
+- Toolbox/dataZoom/tooltip don't appear in the static PNG; that's expected —
+  don't try to force them open for the screenshot.

@@ -405,8 +405,14 @@ styling, so write against v9:
   mid-tween frame (bars not yet at full height).
 - Size with `width`/`height` from `window.ANYPLOT_SIZE`; don't hard-code 3200 px
   (that's the post-`deviceScaleFactor` size, not the CSS mount size).
-- Tooltip / hover highlighting is interactive-only and won't appear in the static
-  PNG — that's expected; don't force it open for the screenshot.
+- **A chart composed from `ChartsContainer` or `ChartsDataProvider` has no
+  tooltip until you add one:** put `<ChartsTooltip trigger="item" />` (from
+  `@mui/x-charts/ChartsTooltip`) into it. The ready charts (`BarChart`,
+  `LineChart`, …) bring theirs. A `valueFormatter` on each series rounds the
+  values; without one the tooltip prints raw floats. Shapes you draw yourself
+  as SVG answer through a `<title>` child.
+- The tooltip doesn't appear in the static PNG — that's expected; don't force it
+  open for the screenshot.
 - MUI X measures real SVG text (getBBox) for axis/legend layout, which is exactly
   why the browser harness is used — verify labels aren't clipped or truncated at
   the final resolution and give the axis a larger `height` / `width` if they are.

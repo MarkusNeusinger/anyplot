@@ -359,8 +359,12 @@ block, as the script skeleton shows.
 - Call `Highcharts.chart("container", …)` with **no** explicit `chart.width` /
   `chart.height` — it auto-sizes to the pre-sized mount.
 - `credits: { enabled: false }` — drop the highcharts.com watermark.
-- Tooltip / drilldown / zoom are interactive-only and won't appear in the static
-  PNG; that's expected — don't try to force them open for the screenshot.
+- Tooltip / drilldown / zoom don't appear in the static PNG; that's expected —
+  don't try to force them open for the screenshot, and don't set
+  `tooltip: { enabled: false }`: the HTML page needs the tooltip. Round with
+  `valueDecimals`. **A line whose x runs back** (a loop, a polar curve, a
+  vertical profile) names a wrong point, because the nearest one is searched by
+  x alone: set `findNearestPointBy: "xy"` on that series.
 - Highcharts renders SVG (the harness's draw check passes on `<svg>`); you may
   set `window.__anyplotReady = true` after the chart call for precise timing, but
   with `animation: false` the harness's fonts-ready + double-rAF settle is enough.

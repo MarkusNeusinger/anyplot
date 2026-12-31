@@ -314,8 +314,12 @@ block, not merged into it, as the script skeleton shows.
   config (the page already runs at 2×).
 - Append exactly one canvas to `#container`; do not leave stray DOM nodes.
 - No `import`/`require` and no `<script src=…>` — `Chart` is already a global.
-- Tooltips/hover are interactive-only and never appear in the static PNG; that is
-  expected. Do not try to force a tooltip open for the screenshot.
+- Tooltips never appear in the static PNG; that is expected. Do not try to force
+  a tooltip open for the screenshot, and **do not switch
+  `plugins.tooltip` off either**: the HTML page needs it. Where the default text
+  says too little (points of a scatter chart, stacked helpers), write
+  `callbacks.label`, and `filter` out helper datasets. A callback runs for every
+  dataset, so it must not read a field that only one of them has.
 - Under the pointer a point takes `pointHoverRadius`, 4 by default, so a larger
   marker shrinks on the HTML page. Set it to at least `pointRadius`. A `bubble`
   chart adds the value to each `r` instead: leave it out there.

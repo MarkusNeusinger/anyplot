@@ -77,7 +77,7 @@ for i, line in enumerate(lines):
 p.legend.title = PRODUCT_LINE
 ```
 
-In a tooltip, wrap a column name with spaces in braces: `tooltips=[(SALES, f"@{{{SALES}}}")]`. A `HoverTool` answers on every glyph by default and shows `???` for a column a glyph does not have. When helper glyphs (a band, a guide, a leader line) share the plot, use `p.add_tools(HoverTool(renderers=[...], tooltips=[...]))` with only the glyphs that carry the data.
+In a tooltip, wrap a column name with spaces in braces: `tooltips=[(SALES, f"@{{{SALES}}}")]`. A `HoverTool` answers on every glyph by default and shows `???` for a column a glyph does not have. When helper glyphs (a band, a guide, a leader line) share the plot, use `p.add_tools(HoverTool(renderers=[...], tooltips=[...]))` with only the glyphs that carry the data. Every plot needs one: without a `HoverTool` the page answers no hover. Give floats a format (`@{Sales}{0.0}`), and keep rows without a value out of its source, because they show as `NaN`.
 
 Ranges come from the data (`Range1d(0, df[SALES].max() * 1.15)`) or stay automatic, never typed numbers. The `0` there is the baseline of a bar or area chart, where the length of the mark is the value; a line or point axis takes both limits from the data, a little outside its smallest and largest value, or stays automatic.
 

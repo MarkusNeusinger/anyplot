@@ -97,7 +97,7 @@ fig.write_image(f'plot-{THEME}.png', width=800, height=450, scale=4)         # l
 
 ## Interactivity
 
-Plotly is interactive by default (hover, zoom, pan).
+Plotly is interactive by default (hover, zoom, pan). Write a `hovertemplate` with the units and a number format (`%{y:.1f} kg`), and set `hoverinfo="skip"` only on helper traces.
 For static outputs → `write_image()`.
 
 ## Colors

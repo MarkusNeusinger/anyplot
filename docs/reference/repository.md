@@ -629,6 +629,7 @@ plt.savefig(f'plot-{THEME}.png', dpi=200)
 - `scripts/adaptability_check.py` - The adaptability checker as one generated standard-library file for the workflow runner (impl-review.yml, "Adaptability check (record-only)")
 - `scripts/adapt_record.py` - Combines the checker mirror's record and the staged smoke run into one adapt record per source (used by impl-review.yml)
 - `scripts/regen_writeback.py` - Stores a kept regeneration's re-score as the live implementation's review (used by impl-review.yml and impl-merge.yml)
+- `scripts/page_check.mjs` - Opens a plot's interactive page in Chromium, hovers it, clicks its legend and names what doesn't work (used by the sessions of impl-generate.yml and impl-repair.yml)
 - `gcp/budget-guard/` - Cloud Run function that disables the Vertex AI API when its Cloud Billing budget is reached; a deploy unit, not a Python package (see [GCP budget guard](gcp-budget-guard.md))
 
 **Principle**: Only contains components actively used by workflows or deployed as GCP automation. One-time or manual scripts belong in `scripts/`.
