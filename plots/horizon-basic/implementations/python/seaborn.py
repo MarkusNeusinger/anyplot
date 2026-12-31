@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 horizon-basic: Horizon Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-12-04
@@ -24,9 +24,9 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # imprint_div marks ramp below instead of categorical colors
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# imprint_div on marks: matte red <- grey midpoint -> blue, with the theme's midpoint
-DIV_MARKS = [(0.0, "#AE3030"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#4467A3")]
-imprint_div = LinearSegmentedColormap.from_list("imprint_div", DIV_MARKS)
+# imprint_div for filled areas: red <- page color midpoint -> blue, so a higher band stands out more from the page
+DIV_FIELDS = [(0.0, "#AE3030"), (0.5, PAGE_BG), (1.0, "#4467A3")]
+imprint_div = LinearSegmentedColormap.from_list("imprint_div", DIV_FIELDS)
 
 # Constants
 N_BANDS = 3  # equal value ranges folded into each row, per polarity
@@ -137,8 +137,8 @@ g.fig.text(0.5, 0.895, DEVIATION, ha="center", va="top", fontsize=13, color=INK_
 legend_patches = []
 for band_idx in range(N_BANDS):
     low, high = band_idx * band_height, (band_idx + 1) * band_height
-    legend_patches.append(mpatches.Patch(color=gain_colors[band_idx], label=f"Gain {low:g}-{high:g} pp"))
-    legend_patches.append(mpatches.Patch(color=loss_colors[band_idx], label=f"Loss {low:g}-{high:g} pp"))
+    legend_patches.append(mpatches.Patch(color=gain_colors[band_idx], label=f"{low:g}-{high:g} pp above"))
+    legend_patches.append(mpatches.Patch(color=loss_colors[band_idx], label=f"{low:g}-{high:g} pp below"))
 g.fig.legend(
     handles=legend_patches,
     loc="lower center",
