@@ -27,9 +27,9 @@ A psychrometric chart plots dry-bulb temperature against humidity ratio, overlai
 - Relative humidity curves (10%-100%) should be drawn as smooth curves between the saturation line and x-axis
 - Wet-bulb and enthalpy lines run diagonally from upper-left to lower-right, and each wet-bulb line meets the saturation curve at its own temperature
 - Specific volume lines run at a slightly different diagonal angle
-- No property line crosses the area above the saturation curve; only line values and a scale may stand there
-- Include at least one example HVAC process path that a real system can follow, as an arrow or highlighted line segment between two state points: cooling and dehumidification ends close to the saturation curve (about 90-100% RH), and reheating is a horizontal step of its own
-- Name the states as the trade does: outdoor, return or mixed air enters the cooler, and supply air is the conditioned air that leaves the system
+- No property line runs through the area above the saturation curve, except short lead lines to an enthalpy scale; line values, the scale, state labels and a legend may stand there
+- Include at least one example HVAC process path that a real system can follow, as an arrow or highlighted line segment between two state points: on a cooling coil, cooling and dehumidification ends close to the saturation curve (about 85-100% RH); reheating, if shown, is a horizontal step of its own
+- State names, where given, fit the process: outdoor, return or mixed air enters the cooler, and supply air is the conditioned air that leaves the system; neutral names such as 1 and 2 or A and B are fine
 - A comfort zone region (approximately 20-26 C, 30-60% RH) should be highlighted as a shaded area whose upper and lower edges follow the 60% and 30% relative humidity curves, so it is not an upright rectangle
 - All property lines should be labeled directly on the chart, not just in a legend
 - Use standard sea-level atmospheric pressure (101.325 kPa) for calculations

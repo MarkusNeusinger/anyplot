@@ -25,7 +25,7 @@ A world map demonstrating different cartographic projections and their distortio
 - Display graticule (latitude/longitude grid lines) at regular intervals (e.g., every 30 degrees)
 - Show clean coastlines and country borders with appropriate styling
 - Optional: Include Tissot indicatrices (circles that show distortion) to visualize how the projection affects area and shape
-- Keep the true proportions of each projection, with one unit across as long as one unit up: an orthographic globe is a circle, and a Mollweide map is twice as wide as it is high
+- Keep the true proportions of each projection, with the projected x and y drawn at one scale: an orthographic globe is a circle, a full Mollweide map is twice as wide as it is high, and a Mercator map cut near 85 degrees is about square
 - Use a neutral color scheme for land masses when not showing data values
 - Consider showing the same map in multiple projections side-by-side for comparison, or a single projection with clear title indicating which one
 
