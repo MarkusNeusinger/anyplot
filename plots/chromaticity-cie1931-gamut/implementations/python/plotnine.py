@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-31
@@ -58,6 +58,11 @@ XYZ_TO_LINEAR_SRGB = np.array(
 def polygon_area(px, py):
     """Shoelace area of a closed polygon."""
     return 0.5 * abs(np.dot(px, np.roll(py, -1)) - np.dot(py, np.roll(px, -1)))
+
+
+def box_hits(cx, cy, w, h, ox, oy):
+    """Number of obstacle points inside a label box centered at (cx, cy)."""
+    return int(np.sum((np.abs(ox - cx) < w / 2) & (np.abs(oy - cy) < h / 2)))
 
 
 # Columns: set these to your table's column names
@@ -147,12 +152,12 @@ gamuts = [
 ]
 # Invented chromaticities of light sources around the home, not measurements
 samples = [
-    ("Warm-white desk lamp", 0.46, 0.41),
-    ("Aquarium actinic LED", 0.16, 0.10),
-    ("Salt-lamp orange LED", 0.52, 0.30),
-    ("Garden lantern green", 0.22, 0.62),
-    ("Fish-tank cyan LED", 0.07, 0.38),
-    ("Party-string violet", 0.30, 0.15),
+    ("Desk lamp", 0.46, 0.41),
+    ("Aquarium LED", 0.24, 0.21),
+    ("Salt lamp", 0.52, 0.30),
+    ("Green LED", 0.08, 0.68),
+    ("Cyan LED", 0.08, 0.47),
+    ("Party string", 0.40, 0.26),
 ]
 df = pd.concat(
     [
@@ -255,6 +260,37 @@ white_df = points[point_role == WHITE_POINT]
 sample_df = points[point_role == SAMPLE]
 sample_df = sample_df.assign(label=sample_df[NAME].astype(str) + "*")
 
+# Sample labels: each takes the offset (above, below, right, left) whose box crosses the fewest outline points
+edges = [np.column_stack([lx, ly]), np.column_stack([lx[[-1, 0]], ly[[-1, 0]]])]
+edges += [t[[CIE_X, CIE_Y]].to_numpy(float) for _, t in gamut_closed.groupby("Gamut", sort=False)]
+ox, oy = [], []
+for e in edges:
+    for (ax0, ay0), (ax1, ay1) in zip(e[:-1], e[1:], strict=True):
+        t = np.linspace(0, 1, 60)
+        ox.append(ax0 + t * (ax1 - ax0))
+        oy.append(ay0 + t * (ay1 - ay0))
+ox, oy = np.concatenate(ox), np.concatenate(oy)
+for wx, wy in white_df[[CIE_X, CIE_Y]].to_numpy(float):  # keep clear of the white point and its label
+    ox = np.append(ox, wx + np.linspace(-0.01, 0.12, 30) * span)
+    oy = np.append(oy, np.full(30, wy))
+mark_x, mark_y = sample_df[CIE_X].to_numpy(float), sample_df[CIE_Y].to_numpy(float)
+ox, oy = np.append(ox, np.repeat(mark_x, 5)), np.append(oy, np.repeat(mark_y, 5))  # labels never cover a sample mark
+char_w, box_h, gap = 0.0125 * span, 0.042 * span, 0.025 * span
+label_x, label_y = [], []
+for sx, sy, text in sample_df[[CIE_X, CIE_Y, "label"]].itertuples(index=False):
+    w = len(text) * char_w + 0.02 * span
+    options = [
+        (sx + kx * (gap + w / 2), sy + ky * (gap + box_h / 2))
+        for kx, ky in [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1)]
+    ]
+    cx, cy = min(options, key=lambda c: box_hits(c[0], c[1], w, box_h, ox, oy))
+    label_x.append(cx)
+    label_y.append(cy)
+    # placed boxes become obstacles for the next label
+    bx, by = np.meshgrid(np.linspace(cx - w / 2, cx + w / 2, 20), np.linspace(cy - box_h / 2, cy + box_h / 2, 4))
+    ox, oy = np.append(ox, bx.ravel()), np.append(oy, by.ravel())
+sample_df = sample_df.assign(label_x=label_x, label_y=label_y)
+
 title = "chromaticity-cie1931-gamut · python · plotnine · anyplot.ai"
 title_size = round(12 * (67 / len(title) if len(title) > 67 else 1.0))
 
@@ -265,16 +301,15 @@ plot = (
     + geom_path(locus_df, aes(x=CIE_X, y=CIE_Y), color=INK, size=0.9)
     + geom_path(purples, aes(x=CIE_X, y=CIE_Y), color=INK, size=0.9)
     + geom_segment(marks, aes(x="x0", y="y0", xend="x1", yend="y1"), color=INK, size=0.7)
-    + geom_text(marks, aes(x="tx", y="ty", label="label"), color=INK_SOFT, size=7)
+    + geom_text(marks, aes(x="tx", y="ty", label="label"), color=INK_SOFT, size=8)
     + geom_path(gamut_closed, aes(x=CIE_X, y=CIE_Y, group="Gamut"), color=PAGE_BG, size=2.6)
     + geom_path(gamut_closed, aes(x=CIE_X, y=CIE_Y, color="Gamut"), size=1.3)
     + scale_color_manual(values=IMPRINT_PALETTE, limits=gamut_order, name="Display gamut")
     + geom_point(sample_df, aes(x=CIE_X, y=CIE_Y), shape="D", fill=INK, color=PAGE_BG, size=3.2, stroke=0.8)
     + geom_label(
         sample_df,
-        aes(x=CIE_X, y=CIE_Y, label="label"),
-        nudge_y=0.04 * span,
-        size=7,
+        aes(x="label_x", y="label_y", label="label"),
+        size=8,
         color=INK,
         fill=ELEVATED_BG,
         label_size=0,
@@ -285,7 +320,7 @@ plot = (
         white_df,
         aes(x=CIE_X, y=CIE_Y, label=NAME),
         nudge_x=0.06 * span,
-        size=8,
+        size=9,
         color=INK,
         fill=ELEVATED_BG,
         label_size=0,
@@ -301,7 +336,7 @@ plot = (
     )
     + labs(
         title=title,
-        caption="* invented sample chromaticities  ·  locus: NBS Monograph 104 (1968), Table 2(a)  ·  fill approximate outside sRGB",
+        caption="* invented samples  ·  locus: NBS Monograph 104 (1968), Table 2(a)  ·  fill approximate outside sRGB",
     )
     + theme_minimal()
     + theme(
@@ -314,7 +349,7 @@ plot = (
         axis_title=element_text(color=INK, size=10),
         axis_text=element_text(color=INK_SOFT, size=8),
         plot_title=element_text(color=INK, size=title_size),
-        plot_caption=element_text(color=INK_SOFT, size=6.5),
+        plot_caption=element_text(color=INK_SOFT, size=8),
         legend_position=(0.97, 0.97),
         legend_justification=(1, 1),
         legend_background=element_rect(fill=ELEVATED_BG, color="none"),
