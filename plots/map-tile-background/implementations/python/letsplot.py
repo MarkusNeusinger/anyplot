@@ -1,12 +1,15 @@
 """ anyplot.ai
 map-tile-background: Map with Tile Background
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2026-12-31
 """
 
+import io
 import math
 import os
+import urllib.request
 
+import numpy as np
 import pandas as pd
 from lets_plot import (
     LetsPlot,
@@ -14,10 +17,10 @@ from lets_plot import (
     coord_fixed,
     element_rect,
     element_text,
+    geom_imshow,
+    geom_label,
     geom_livemap,
     geom_point,
-    geom_polygon,
-    geom_segment,
     gggrid,
     ggplot,
     ggsize,
@@ -26,9 +29,10 @@ from lets_plot import (
     scale_size,
     theme,
     theme_void,
-    tilesets,
 )
 from lets_plot.export import ggsave
+from lets_plot.settings_utils import maptiles_zxy
+from PIL import Image
 
 
 LetsPlot.setup_html()
@@ -40,13 +44,6 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint palette position 1 — the first (and only) series
-
-# Simulated tile colors adapt to the theme
-WATER = "#D3DDE0" if THEME == "light" else "#20282B"
-TILE_BORDER = "#BFCBCF" if THEME == "light" else "#2D373B"
-LAND = "#EFECE3" if THEME == "light" else "#2E2E29"
-LAND_BORDER = "#CBC7B9" if THEME == "light" else "#46463E"
-PARK = "#D5E2C8" if THEME == "light" else "#2A3828"
 
 # Column constants
 STATION = "station"  # role: label
@@ -90,17 +87,37 @@ df = pd.DataFrame(
 
 # Plot
 TITLE = "map-tile-background · python · letsplot · anyplot.ai"
-CAPTION = "Simplified basemap outline, not provider tiles | HTML version: © OpenStreetMap contributors, © CARTO"
-lon_min, lon_max = df[LON].min() - 0.025, df[LON].max() + 0.033
-lat_min, lat_max = df[LAT].min() - 0.015, df[LAT].max() + 0.015
-lat_mid = (lat_min + lat_max) / 2
+CREDIT = "Basemap: USGS The National Map"
+CAPTION = "Illustrative trip numbers, not published statistics."
+TILE_URL = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
+TILE_ALPHA = 0.55  # the tiles are drawn translucent over the page color, quieter than the data
+ZOOM = 14
+TRIP_BREAKS = [600, 1200, 1800]
 
-# Interactive HTML — geom_livemap fetches real tiles, fitted to the data bounds
-map_tiles = tilesets.LETS_PLOT_DARK if THEME == "dark" else tilesets.CARTO_POSITRON
+lon_min, lon_max = df[LON].min() - 0.012, df[LON].max() + 0.012
+lat_min, lat_max = df[LAT].min() - 0.010, df[LAT].max() + 0.010
+
+
+def tile_xy(lon, lat, zoom):
+    """Fractional tile column and row of a coordinate (Web Mercator)."""
+    n = 2**zoom
+    x = (lon + 180) / 360 * n
+    y = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n
+    return x, y
+
+
+def merc(lon, lat):
+    """Web Mercator meters, the coordinates the tile image and the stations share."""
+    r = 6378137.0
+    return r * np.radians(lon), r * np.arcsinh(np.tan(np.radians(lat)))
+
+
+# Interactive HTML: geom_livemap loads the USGS tiles, fitted to the data bounds
+usgs_tiles = maptiles_zxy(url=TILE_URL, attribution=CREDIT, min_zoom=1, max_zoom=16)
 
 plot_interactive = (
     ggplot()
-    + geom_livemap(location=[lon_min, lat_min, lon_max, lat_max], tiles=map_tiles)
+    + geom_livemap(location=[lon_min, lat_min, lon_max, lat_max], tiles=usgs_tiles)
     + geom_point(
         aes(x=LON, y=LAT, size=TRIPS),
         data=df,
@@ -111,11 +128,12 @@ plot_interactive = (
         stroke=2,
         tooltips=layer_tooltips().title(f"@{STATION}").line(f"{TRIPS_LABEL}|@{TRIPS}"),
     )
-    + scale_size(range=[5, 18], name=TRIPS_LABEL)
-    + labs(title=TITLE)
+    + scale_size(range=[5, 18], name=TRIPS_LABEL, breaks=TRIP_BREAKS)
+    + labs(title=TITLE, caption=f"{CREDIT} | {CAPTION}")
     + ggsize(800, 450)
     + theme(
         plot_title=element_text(size=16, color=INK),
+        plot_caption=element_text(size=10, color=INK_MUTED),
         legend_title=element_text(size=10, color=INK),
         legend_text=element_text(size=10, color=INK_SOFT),
         legend_background=element_rect(fill=ELEVATED_BG),
@@ -126,105 +144,69 @@ plot_interactive = (
 
 ggsave(plot_interactive, f"plot-{THEME}.html", path=".")
 
-# Static PNG — a simulated tile basemap (water, land, park, tile seams) for raster export
-shapes = {
-    "Manhattan": [
-        (-74.0145, 40.7005),
-        (-74.0160, 40.7080),
-        (-74.0140, 40.7150),
-        (-74.0130, 40.7250),
-        (-74.0090, 40.7350),
-        (-74.0075, 40.7450),
-        (-74.0050, 40.7550),
-        (-74.0000, 40.7650),
-        (-73.9930, 40.7740),
-        (-73.9850, 40.7870),
-        (-73.9780, 40.7990),
-        (-73.9750, 40.8100),
-        (-73.9330, 40.8100),
-        (-73.9345, 40.8000),
-        (-73.9440, 40.7800),
-        (-73.9590, 40.7600),
-        (-73.9710, 40.7450),
-        (-73.9740, 40.7250),
-        (-73.9740, 40.7120),
-        (-73.9830, 40.7090),
-        (-73.9960, 40.7060),
-        (-74.0030, 40.7010),
-    ],
-    "Brooklyn and Queens": [
-        (-74.0020, 40.6800),
-        (-74.0000, 40.6980),
-        (-73.9950, 40.7030),
-        (-73.9880, 40.7040),
-        (-73.9780, 40.7015),
-        (-73.9700, 40.7040),
-        (-73.9650, 40.7140),
-        (-73.9600, 40.7290),
-        (-73.9570, 40.7430),
-        (-73.9500, 40.7510),
-        (-73.9440, 40.7580),
-        (-73.9330, 40.7720),
-        (-73.9200, 40.7830),
-        (-73.8000, 40.7830),
-        (-73.8000, 40.6800),
-    ],
-    "Jersey City and Hoboken": [
-        (-74.0700, 40.6800),
-        (-74.0430, 40.6800),
-        (-74.0450, 40.6950),
-        (-74.0350, 40.7100),
-        (-74.0290, 40.7250),
-        (-74.0270, 40.7380),
-        (-74.0230, 40.7500),
-        (-74.0170, 40.7650),
-        (-74.0120, 40.7800),
-        (-74.0050, 40.8000),
-        (-74.0000, 40.8100),
-        (-74.0700, 40.8100),
-    ],
-}
-park_shape = [(-73.9730, 40.7644), (-73.9818, 40.7681), (-73.9582, 40.8003), (-73.9493, 40.7968)]
+# Static PNG: the same tiles, fetched, stitched and drawn as an image layer in Web Mercator
+x0, y0 = tile_xy(lon_min, lat_max, ZOOM)
+x1, y1 = tile_xy(lon_max, lat_min, ZOOM)
+col_lo, col_hi, row_lo, row_hi = int(x0), int(x1), int(y0), int(y1)
+mosaic = Image.new("RGB", ((col_hi - col_lo + 1) * 256, (row_hi - row_lo + 1) * 256))
+for col in range(col_lo, col_hi + 1):
+    for row in range(row_lo, row_hi + 1):
+        url = TILE_URL.format(z=ZOOM, y=row, x=col)
+        request = urllib.request.Request(url, headers={"User-Agent": "anyplot-render"})
+        with urllib.request.urlopen(request, timeout=30) as response:
+            tile = Image.open(io.BytesIO(response.read())).convert("RGB")
+        mosaic.paste(tile, ((col - col_lo) * 256, (row - row_lo) * 256))
 
+# Translucent over the page color
+page_rgb = np.array([int(PAGE_BG[i : i + 2], 16) for i in (1, 3, 5)], dtype=float)
+image = (np.asarray(mosaic, dtype=float) * TILE_ALPHA + page_rgb * (1 - TILE_ALPHA)).astype(np.uint8)
 
-df_land = pd.concat(
-    [
-        pd.DataFrame({LON: [p[0] for p in outline], LAT: [p[1] for p in outline], "area": name})
-        for name, outline in shapes.items()
-    ],
-    ignore_index=True,
+# Image extent in Web Mercator meters: outer edges of the mosaic's tiles
+n_tiles = 2**ZOOM
+world = 2 * math.pi * 6378137.0
+left = (col_lo / n_tiles - 0.5) * world
+right = ((col_hi + 1) / n_tiles - 0.5) * world
+top = (0.5 - row_lo / n_tiles) * world
+bottom = (0.5 - (row_hi + 1) / n_tiles) * world
+
+df_map = df.assign(
+    mx=merc(df[LON].to_numpy(), df[LAT].to_numpy())[0], my=merc(df[LON].to_numpy(), df[LAT].to_numpy())[1]
 )
-df_park = pd.DataFrame({LON: [p[0] for p in park_shape], LAT: [p[1] for p in park_shape], "area": "Central Park"})
-
-# Tile seams: square on screen, so a latitude step is the longitude step times cos(latitude)
-tile_lon = 0.02
-tile_lat = tile_lon * math.cos(math.radians(lat_mid))
-seams_lon = [lon_min + k * tile_lon for k in range(1, int((lon_max - lon_min) / tile_lon) + 1)]
-seams_lat = [lat_min + k * tile_lat for k in range(1, int((lat_max - lat_min) / tile_lat) + 1)]
-df_seams = pd.DataFrame(
-    [{"x": x, "xend": x, "y": lat_min, "yend": lat_max} for x in seams_lon]
-    + [{"x": lon_min, "xend": lon_max, "y": y, "yend": y} for y in seams_lat]
-)
+x_lo, y_hi = merc(lon_min, lat_max)
+x_hi, y_lo = merc(lon_max, lat_min)
 
 plot_static = (
     ggplot()
-    + geom_polygon(aes(x=LON, y=LAT, group="area"), data=df_land, fill=LAND, color=LAND_BORDER, size=0.5)
-    + geom_polygon(aes(x=LON, y=LAT, group="area"), data=df_park, fill=PARK, color=PARK, size=0.3)
-    + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=df_seams, color=TILE_BORDER, size=0.3, alpha=0.7)
-    + geom_point(aes(x=LON, y=LAT, size=TRIPS), data=df, fill=BRAND, color=PAGE_BG, alpha=0.85, shape=21, stroke=1.5)
-    + scale_size(range=[4, 13], name=TRIPS_LABEL)
-    + coord_fixed(ratio=1 / math.cos(math.radians(lat_mid)), xlim=[lon_min, lon_max], ylim=[lat_min, lat_max])
+    + geom_imshow(image, extent=[left, right, bottom, top])
+    + geom_point(
+        aes(x="mx", y="my", size=TRIPS), data=df_map, fill=BRAND, color=PAGE_BG, alpha=0.85, shape=21, stroke=1.5
+    )
+    + geom_label(
+        x=x_hi,
+        y=y_lo,
+        label=CREDIT,
+        hjust=1,
+        vjust=0,
+        size=3.5,
+        color=INK_SOFT,
+        fill=ELEVATED_BG,
+        alpha=0.9,
+        label_padding=0.4,
+        label_r=0,
+        label_size=0,
+    )
+    + scale_size(range=[4, 13], name=TRIPS_LABEL, breaks=TRIP_BREAKS)
+    + coord_fixed(xlim=[x_lo, x_hi], ylim=[y_lo, y_hi])
     + labs(title=TITLE, caption=CAPTION)
     + theme_void()
     + theme(
         plot_title=element_text(size=16, color=INK),
-        plot_caption=element_text(size=10, color=INK_MUTED),
+        plot_caption=element_text(size=10, color=INK_SOFT),
         legend_title=element_text(size=10, color=INK),
         legend_text=element_text(size=10, color=INK_SOFT),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
         legend_position="bottom",
-        panel_background=element_rect(fill=WATER, color=LAND_BORDER),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     )
 )
