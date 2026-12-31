@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-31
+Quality: 88/100 | Created: 2026-12-31
 """
 
 import os
