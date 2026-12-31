@@ -2,11 +2,11 @@ library: pygal
 language: python
 specification_id: heatmap-stripes-climate
 created: '2026-03-06T02:36:57Z'
-updated: '2026-11-30T17:08:51Z'
+updated: '2026-12-31T18:14:06Z'
 generated_by: claude-sonnet
-workflow_run: 46468952277
+workflow_run: 53014063747
 issue: 4423
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/pygal/plot-dark.png
@@ -22,8 +22,8 @@ review:
   - Colour limits symmetric around zero at the maximum |anomaly|, so no year clips
     and the recent decades keep their year-to-year variation
   - 'Theme-adaptive chrome: dark title on #FAF8F1, light title on #1A1A17'
-  - 'Native pygal SVG tooltips (year: anomaly) via per-value label dicts in the HTML
-    output'
+  - 'Native pygal SVG tooltips (year: anomaly in degC) via per-value label dicts in
+    the HTML output, which fills the window width'
   weaknesses:
   - 'Suggestion: trimming margin_top and margin_bottom would bring the stripe band
     closer to the spec''s ~3:1 or let it fill the 16:9 canvas edge to edge.'
@@ -33,13 +33,13 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 around the stripe band.
       Chrome: title 'heatmap-stripes-climate · python · pygal · anyplot.ai' in dark ink, centred at the top; no axes, ticks, labels or grid (per spec). Readable.
-      Data: 175 opaque touching vertical stripes on the imprint_div fields ramp: muted greyish blues 1850-1960 with interleaved paler years, near-page off-white stripes around zero, then pinks to matte red #AE3030 at the right; the last two decades keep visible year-to-year variation. Continuous ramp, no categorical series.
+      Data: 175 opaque touching vertical stripes on the imprint_div fields ramp: pale greyish blues 1850-1960 with interleaved paler and near-page years, near-page off-white stripes around zero, then pinks deepening to matte red #AE3030 at the right; the last decades keep visible year-to-year variation. Continuous ramp, no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title in light ink, clearly readable; no dark-on-dark text.
-      Data: same stripes on the dark fields stops: dark slate blues on the left, near-page near-black stripes around zero, dark maroon rising to matte red #AE3030 at the right. The ramp's midpoint is the dark page, as the style guide prescribes for fields.
+      Data: same stripes on the dark fields midpoint: dark slate blues on the left, near-page near-black stripes around zero, dark maroon rising to matte red #AE3030 at the right. The ramp's midpoint is the dark page, as the style guide prescribes for fields.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,50 +51,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Only text is the mandated title at an explicit 66 px size; readable
+        comment: The only text is the mandated title at an explicit 66 px; readable
           in both themes; no axes or labels per spec.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with anything; title sits clear above the stripe
+        comment: No text collides with anything; the title sits clear above the stripe
           band.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 175 opaque, touching stripes, full height of the band, visible in
-          both themes; near-zero stripes take the page colour by design of the fields
-          ramp.
+        comment: 175 opaque, touching stripes running the full height of the band
+          in both themes; near-zero stripes approach the page colour by design of
+          the fields ramp.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-to-red with a lightness ramp toward the page midpoint; no red-green
+        comment: Blue-to-red with lightness rising toward the page midpoint; no red-green
           signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed); band fills the width with even side
-          margins, title above, nothing cut off.
+        comment: 3200x1800 canvas (gate passed); the band spans the width with even
+          side margins and is about 2.1:1, title above, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (spec forbids them); mandated title present.
+        comment: N/A for axes (the spec forbids them); mandated title present.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields ramp (DIV_FIELDS: #AE3030, page-colour midpoint,
-          #4467A3) with theme stops; backgrounds #FAF8F1/#1A1A17 correct.'
+        comment: 'imprint_div fields ramp (#AE3030, page-colour midpoint, #4467A3)
+          with per-theme midpoint; backgrounds #FAF8F1 / #1A1A17 correct.'
     design_excellence:
       score: 8
       max: 20
@@ -103,21 +103,23 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline; the minimalist look is what the spec prescribes.
+        passed: false
+        comment: 'Default: the style-guide baseline; the minimalism is what the spec
+          prescribes.'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Removing all chrome is a spec Note; default only.
+        comment: 'Default: removing all chrome is a spec Note, nothing refined beyond
+          it.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The warming trend is the spec's own story; no hierarchy chosen beyond
-          the Notes.
+        comment: 'Default: the warming trend is the spec''s own story; no hierarchy
+          chosen beyond the Notes.'
     spec_compliance:
       score: 15
       max: 15
@@ -134,21 +136,21 @@ review:
         max: 4
         passed: true
         comment: No axes/labels/ticks/grid; diverging blue-to-red centred on zero
-          with symmetric limits; equal-width touching stripes; band wider than tall.
-          All present.
+          with symmetric limits; equal-width touching stripes; band wider than tall
+          (C1-C4 met).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Years left to right in order; vmax = max |anomaly| so no year clips
-          and every stripe keeps its own colour.
+        comment: Years left to right in order; vmax = max |anomaly| so no year clips;
+          all marks at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; no legend, which the spec permits.
+        comment: Title in the mandated format; no legend, which the spec permits (C5).
     data_quality:
       score: 15
       max: 15
@@ -159,7 +161,7 @@ review:
         max: 6
         passed: true
         comment: '175 years: cool early period, near-zero mid-century, strong warm
-          end, with warm/cool interleaving.'
+          end, with warm/cool interleaving (C4).'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -172,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Anomalies about -0.5 to +1.4 °C, plausible for 1850-2024 global means;
-          no Check values in the spec.
+        comment: Anomalies about -0.5 to +1.4 degC, plausible for 1850-2024 global
+          means; the spec has no Check values.
     code_quality:
       score: 10
       max: 10
@@ -184,7 +186,7 @@ review:
         max: 3
         passed: true
         comment: Flat Imports -> Data -> Plot -> Save; ramp_color is the helper the
-          pygal prompt provides; sys.path guard is mandated.
+          pygal prompt provides.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,13 +205,14 @@ review:
         max: 2
         passed: true
         comment: Uses the library prompt's ramp_color helper; shared _base config
-          avoids duplication.
+          avoids duplication between PNG and HTML charts.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.png via cairosvg and plot-{THEME}.html.
+        comment: 'Writes plot-{THEME}.png via cairosvg and plot-{THEME}.html; the
+          wrapper gives the figure width: 100% so the SVG fills the page.'
     library_mastery:
       score: 5
       max: 10
@@ -219,25 +222,26 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: pygal.Bar with per-value dict colours and a Style object; default
-          (relies on private _series_margin/_serie_margin).
+        comment: 'Default: pygal.Bar with per-value dict colours and a Style object;
+          relies on private _series_margin/_serie_margin for touching bars.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: 'Raised to 2: per-value ''label'' dicts give native pygal SVG tooltips
-          (year: anomaly) and major-only x labels in the HTML output.'
+          (year: anomaly) with value_formatter blanking the placeholder value, and
+          major-only x labels in the HTML output.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-11-30T17:05:39Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
+  rendered_at: '2026-12-31T18:10:50Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep:
