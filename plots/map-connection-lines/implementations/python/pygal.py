@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-connection-lines: Connection Lines Map (Origin-Destination)
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 87/100 | Updated: 2026-12-31
+Quality: 88/100 | Updated: 2026-12-31
 """
 
 import os
@@ -48,7 +48,7 @@ def ramp_color(stops, t):
 TIER_EDGES = (2000, 3000)
 TIER_RAMP_POSITIONS = (0.1, 0.5, 1.0)
 TIER_WIDTHS = (4, 9, 16)
-TIER_OPACITY = 0.7
+TIER_OPACITY = (1.0, 0.8, 0.6)  # opacity falls from 1 at the low end to 0.6 at the busiest class
 POINTS_PER_ROUTE = 48  # samples along each great circle
 HOVER_RADIUS = 14  # invisible hover target on every sample
 
@@ -1615,8 +1615,8 @@ chart = pygal.XY(
         "inline:.axis.x text { transform: translate(0, 26px); }",
         "inline:.axis.y text { transform: translate(-14px, 0); }",
         *[
-            f"inline:.series.serie-{k + 1} .line {{ stroke-width: {w}px !important; stroke-opacity: {TIER_OPACITY} !important; }}"
-            for k, w in enumerate(TIER_WIDTHS)
+            f"inline:.series.serie-{k + 1} .line {{ stroke-width: {w}px !important; stroke-opacity: {a} !important; }}"
+            for k, (w, a) in enumerate(zip(TIER_WIDTHS, TIER_OPACITY, strict=True))
         ],
     ],
 )
@@ -1630,7 +1630,7 @@ chart.add(
     allow_interruptions=True,
     stroke_style={"width": 2.5, "opacity": 0.55},
 )
-for name, width, pts in zip(tier_names, TIER_WIDTHS, tier_lines, strict=True):
+for name, width, alpha, pts in zip(tier_names, TIER_WIDTHS, TIER_OPACITY, tier_lines, strict=True):
     chart.add(
         name,
         pts,
@@ -1638,7 +1638,7 @@ for name, width, pts in zip(tier_names, TIER_WIDTHS, tier_lines, strict=True):
         show_dots=True,
         formatter=lambda p: f"{abs(p[1]):.1f}°{'N' if p[1] >= 0 else 'S'}, {abs(p[0]):.1f}°{'E' if p[0] >= 0 else 'W'}",
         allow_interruptions=True,
-        stroke_style={"width": width, "linecap": "round", "opacity": TIER_OPACITY},
+        stroke_style={"width": width, "linecap": "round", "opacity": alpha},
     )
 chart.add(
     "Airports",
