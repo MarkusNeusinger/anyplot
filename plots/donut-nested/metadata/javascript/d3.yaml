@@ -2,40 +2,42 @@ library: d3
 language: javascript
 specification_id: donut-nested
 created: '2026-08-18T07:08:18Z'
-updated: '2026-12-13T09:14:52Z'
+updated: '2026-12-31T00:07:44Z'
 generated_by: claude-sonnet
-workflow_run: 49090963279
+workflow_run: 52866769556
 issue: 2015
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
   - 'Canonical D3 hierarchy idiom: d3.group -> d3.hierarchy().sum() -> d3.partition()
     feeds d3.arc through one data join, so every child segment sits exactly inside
     its parent''s arc and both rings close the full circle.'
   - 'One Imprint hue per department (Engineering on #009E73, canonical order) with
-    d3.hsl-lightened children keeps each family readable; data colors identical in
-    both themes.'
-  - Segment label ink is chosen per fill by relative luminance, independent of the
-    theme, so every inline label reads well on its segment in both renders.
+    d3.hsl-lightened children; data colors identical in both themes.'
+  - Siblings spread evenly in lightness when the parent hue is light, so all four
+    Marketing children (Advertising, Events, Content, Tools) carry distinct shades
+    and each legend swatch matches exactly one segment.
+  - Segment label ink chosen per fill by relative luminance, independent of the theme,
+    so every inline label reads on its segment in both renders.
   - Labels only on segments wide enough to hold them; the four thin slices are listed
     in a 'Smaller categories' legend with parent, child and value.
   - Center 'Total Budget / $1,660K' gives the chart a clear focal point in both themes.
   weaknesses:
-  - 'Suggestion: the legend comment (lines 148-149) still says the rows are centered
-    on cy, while legendTop is now a fixed 150; update the comment to match.'
+  - 'Suggestion: the legend comment above legendItems still says the rows are centered
+    on cy, while legendTop is a fixed 150; update the comment to match.'
   - 'Suggestion: d3.lab(fill).l could replace the hand-written WCAG luminance function
-    (lines 78-85) for the label-ink decision.'
+    for the label-ink decision.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold dark title "donut-nested · javascript · d3 · anyplot.ai", grey subtitle "Annual budget by department and expense category", "Total Budget / $1,660K" in the hole, "Smaller categories" legend with four entries in the top-right corner; all readable.
-      Data: large two-ring donut centered below the title; inner ring Engineering (#009E73), Marketing (lavender), Sales (blue), Operations (ochre); outer ring children in lightened shades of each parent, aligned under the parent arcs, with an even page-colored gap between rings. Parent labels bold (dark on Engineering/Marketing/Operations, light on Sales); all child labels in dark ink on their mid and light fills, good contrast.
+      Data: two-ring donut centered below the title; inner ring Engineering (#009E73), Marketing (lavender), Sales (blue), Operations (ochre); outer ring children in shades of each parent aligned under the parent arcs, with an even page-colored gap between rings. Marketing's four children run from a deeper violet (Advertising) through Events and Content to a pale lilac Tools that still stands out from the page; every sibling has its own shade. Parent labels bold (dark on Engineering/Marketing/Operations, light on Sales); child labels in dark ink, readable.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -53,22 +55,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit px sizes at or above references; chrome readable in both
-          themes; label ink follows the fill (dark on all mid and light tones, light
-          on the dark Sales parent), readable in both renders.
+        comment: Explicit px sizes (26 title, 18/15 segment labels, 17 legend) readable
+          in both themes; segment label ink chosen per fill by luminance, dark on
+          every mid and light shade, light on the dark Sales parent.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or segment edges; legend sits in
-          the free top-right corner clear of the ring.
+        comment: No text collides with other text or segment edges; the legend sits
+          in the free top-right corner clear of the ring.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 15 child segments and 4 parents visible, including the thin Training/Tools/Software/Insurance
+        comment: All 4 parents and 15 children visible, including the thin Training/Tools/Software/Insurance
           slices; legend swatches match their segments in both themes.
       - id: VQ-04
         name: Color Accessibility
@@ -82,24 +84,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Ring (outer radius 440 of the 1200 px mount) centered below the title,
-          legend in the free top-right corner; only the corners around the circle
-          are empty.
+        comment: Ring (outer radius 440 of the 1200 px mount) fills the square canvas
+          below the title; legend in the free corner; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (ring layout); descriptive subtitle and center total
+        comment: N/A for axes (ring layout); descriptive subtitle and the center total
           carry the unit ($K).
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Engineering = #009E73, departments in canonical Imprint order (green,
-          lavender, blue, ochre), identical data colors in both themes, backgrounds
-          #FAF8F1 / #1A1A17, chrome theme-correct.'
+        comment: 'Engineering = #009E73, departments in canonical Imprint order, identical
+          data colors in both themes, backgrounds #FAF8F1 / #1A1A17, chrome theme-correct.'
     design_excellence:
       score: 12
       max: 20
@@ -109,23 +109,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: bold 18px parent vs regular 15px child label typography
-          and a two-tier center total (14px caption over 26px bold value).'
+        comment: 'Beyond baseline: bold 18px parent vs regular 15px child labels and
+          a two-tier center total (14px caption over 26px bold value).'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
         comment: 'Beyond baseline: padAngle + cornerRadius with page-colored strokes
-          give an even ring gap and clean separations; radial labels flipped to stay
+          give clean separations and an even ring gap; radial labels flipped to stay
           upright.'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Center '$1,660K' total chosen as a focal point that the Notes do
-          not ask for.
+        comment: Center '$1,660K' total chosen as a focal point the Notes do not ask
+          for.
     spec_compliance:
       score: 15
       max: 15
@@ -141,9 +141,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Color families per parent (C3), children aligned under parent arcs
-          (C2), labels on large segments + legend for small ones (C4), even ring gap
-          with no axes or grid (C5), two levels.
+        comment: Color families per parent with every sibling at its own lightness
+          (C3), children aligned under parent arcs (C2), labels on large segments
+          + legend for small ones (C4), even ring gap, no axes or grid (C5).
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -157,7 +157,8 @@ review:
         max: 3
         passed: true
         comment: Title 'donut-nested · javascript · d3 · anyplot.ai'; legend 'Smaller
-          categories' with entries 'Parent · Child ($K)'.
+          categories' with entries 'Parent · Child ($K)', each swatch matching exactly
+          one segment.
     data_quality:
       score: 15
       max: 15
@@ -180,8 +181,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Values $20K-$420K, total $1,660K computed from the hierarchy sum
-          (checked 665+335+335+325=1660); no Check values in the spec.
+        comment: Values $20K-$420K; checked total 665+335+335+325 = 1660, computed
+          by the hierarchy sum; no Check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -219,7 +220,7 @@ review:
         passed: true
         comment: Mount-node contract, svg sized from ANYPLOT_SIZE, D3 7 API, no transitions.
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -231,25 +232,23 @@ review:
           via a data join: the canonical D3 sunburst idiom.'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: d3.arc padAngle/cornerRadius with per-depth radius accessors and
           d3.hsl lightness shading.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T09:11:30Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
+  rendered_at: '2026-12-31T00:04:20Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
-  - layer-composition
-  - html-export
+  - custom-legend
   patterns:
-  - groupby-aggregation
+  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
-  - edge-highlighting
+  - publication-ready
