@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-loss-training: Training Loss Curve
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-21
@@ -44,12 +44,15 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
     title_font_size=66,
     label_font_size=56,
-    major_label_font_size=44,
+    major_label_font_size=56,
     legend_font_size=44,
     value_font_size=36,
+    tooltip_font_size=38,
     stroke_width=5,
 )
 
@@ -73,8 +76,15 @@ chart = pygal.Line(
 # Label every 5th epoch so the axis stays readable
 chart.x_labels = [str(e) if e % 5 == 0 else "" for e in df[EPOCH]]
 
-chart.add(TRAIN_LOSS, df[TRAIN_LOSS].tolist())
-chart.add(VAL_LOSS, df[VAL_LOSS].tolist())
+# Hover text of every point: its curve, epoch and loss with three decimals
+for name in (TRAIN_LOSS, VAL_LOSS):
+    chart.add(
+        name,
+        [
+            {"value": v, "label": f"{name}, Epoch {e}", "formatter": lambda v: f"{v:.3f}"}
+            for e, v in zip(df[EPOCH], df[name], strict=True)
+        ],
+    )
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
