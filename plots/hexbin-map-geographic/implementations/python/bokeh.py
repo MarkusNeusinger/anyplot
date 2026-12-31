@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hexbin-map-geographic: Hexagonal Binning Map
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
@@ -21,10 +21,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, WMTSTileSource
+from bokeh.models import ColorBar, ColumnDataSource, HoverTool, Label, LinearColorMapper, WMTSTileSource
 from bokeh.plotting import figure
 from bokeh.transform import transform
-from bokeh.util.hex import hexbin
+from bokeh.util.hex import axial_to_cartesian, hexbin
+from matplotlib.path import Path as LandPath
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -40,10 +41,19 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 LON = "Longitude"  # role: lon
 LAT = "Latitude"  # role: lat
 
+# Manhattan's land outline (lon, lat), kept a little inside the shore so that pickups stay off the water
+MANHATTAN = [
+    (-74.0120, 40.7060), (-74.0120, 40.7140), (-74.0095, 40.7220), (-74.0070, 40.7300),
+    (-74.0045, 40.7400), (-74.0015, 40.7500), (-73.9965, 40.7600), (-73.9930, 40.7700),
+    (-73.9880, 40.7790), (-73.9830, 40.7900), (-73.9760, 40.7960), (-73.9460, 40.7960),
+    (-73.9620, 40.7600), (-73.9740, 40.7340), (-73.9770, 40.7230), (-73.9800, 40.7130),
+    (-73.9890, 40.7100), (-73.9990, 40.7070), (-74.0070, 40.7050), (-74.0110, 40.7040),
+]  # fmt: skip
+manhattan = LandPath(MANHATTAN)
+
 # Data: simulated NYC taxi pickup GPS coordinates; replace this block with your own table,
 # for example df = pd.read_csv("pickups.csv")
 np.random.seed(42)
-n_points = 8000
 
 cluster_centers = [
     (-73.984, 40.754),  # Times Square / Midtown
@@ -55,10 +65,15 @@ cluster_centers = [
 
 lon_list = []
 lat_list = []
-for cx, cy in cluster_centers:
-    n = n_points // len(cluster_centers) + np.random.randint(-300, 300)
-    lon_list.extend(np.random.normal(cx, 0.018, n))
-    lat_list.extend(np.random.normal(cy, 0.014, n))
+cluster_sizes = [1402, 1867, 1633, 1386, 1888]  # 8176 pickups in all
+for (cx, cy), n in zip(cluster_centers, cluster_sizes, strict=True):
+    # draw until n pickups fall on land
+    pts = np.empty((0, 2))
+    while len(pts) < n:
+        cand = np.column_stack([np.random.normal(cx, 0.018, n), np.random.normal(cy, 0.014, n)])
+        pts = np.vstack([pts, cand[manhattan.contains_points(cand)]])
+    lon_list.extend(pts[:n, 0])
+    lat_list.extend(pts[:n, 1])
 
 df = pd.DataFrame({LON: lon_list, LAT: lat_list})
 
@@ -72,15 +87,27 @@ merc_x = lon * (K * np.pi / 180.0)
 merc_y = np.log(np.tan((90.0 + lat) * np.pi / 360.0)) * K
 
 # Hexagonal binning (size in Web Mercator meters)
-hex_size = 650
+hex_size = 320
 bins = hexbin(merc_x, merc_y, hex_size)
-source = ColumnDataSource(data={"q": np.array(bins.q), "r": np.array(bins.r), "counts": np.array(bins.counts)})
+# Cell centers back in degrees for the tooltip
+cell_x, cell_y = axial_to_cartesian(np.array(bins.q), np.array(bins.r), hex_size, "pointytop", 1)
+cell_lon = np.degrees(cell_x / K)
+cell_lat = np.degrees(2 * np.arctan(np.exp(cell_y / K)) - np.pi / 2)
+source = ColumnDataSource(
+    data={
+        "q": np.array(bins.q),
+        "r": np.array(bins.r),
+        "counts": np.array(bins.counts),
+        "lon": cell_lon,
+        "lat": cell_lat,
+    }
+)
 
-# imprint_seq colormap (marks stops of the current theme), 256 even steps for LinearColorMapper
-SEQ_MARKS = (
-    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+# imprint_seq colormap (fields stops of the current theme: the cells fill the map), 256 even steps for LinearColorMapper
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
-    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
 )
 
 
@@ -96,7 +123,7 @@ def ramp_color(stops, t):
     )
 
 
-imprint_seq = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
+imprint_seq = [ramp_color(SEQ_FIELDS, k / 255) for k in range(256)]
 mapper = LinearColorMapper(palette=imprint_seq, low=float(bins.counts.min()), high=float(bins.counts.max()))
 
 # Map viewport: the data extent plus a modest pad, widened on the short side so the
@@ -113,11 +140,11 @@ y_range = (float(cy - half_h), float(cy + half_h))
 # Title — 51 chars, under 67 baseline, no scaling needed
 title = "hexbin-map-geographic · python · bokeh · anyplot.ai"
 
-# Keyless Esri canvas tiles for geographic context, light or dark to match the theme
-canvas = "World_Dark_Gray_Base" if THEME == "dark" else "World_Light_Gray_Base"
+# Keyless USGS The National Map topographic tiles, the same in both themes and drawn translucent
+# over the page color so that the map stays quieter than the data
 tile_source = WMTSTileSource(
-    url=f"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{canvas}/MapServer/tile/{{Z}}/{{Y}}/{{X}}",
-    attribution="Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors",
+    url="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{Z}/{Y}/{X}",
+    attribution="Basemap: USGS The National Map",
     max_zoom=16,
 )
 
@@ -140,7 +167,19 @@ p = figure(
 )
 
 # Geographic base layer
-p.add_tile(tile_source)
+p.add_tile(tile_source, alpha=0.5)
+credit = Label(
+    x=16,
+    y=16,
+    x_units="screen",
+    y_units="screen",
+    text="Basemap: USGS The National Map",
+    text_font_size="26pt",
+    text_color=INK_SOFT,
+    background_fill_color=PAGE_BG,
+    background_fill_alpha=0.8,
+)
+p.add_layout(credit)
 
 # Hex tiles
 p.hex_tile(
@@ -148,7 +187,7 @@ p.hex_tile(
 )
 
 # Hover tooltip
-hover = HoverTool(tooltips=[("Taxi Pickups", "@counts"), ("Hex Cell", "(@q, @r)")], mode="mouse")
+hover = HoverTool(tooltips=[("Taxi Pickups", "@counts"), (LON, "@lon{0.0000}°"), (LAT, "@lat{0.0000}°")], mode="mouse")
 p.add_tools(hover)
 
 # Color bar
@@ -221,6 +260,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(5)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
