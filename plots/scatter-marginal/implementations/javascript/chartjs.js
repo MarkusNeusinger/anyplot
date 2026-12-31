@@ -21,12 +21,18 @@ const randn = () => {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 };
 const RHO = -0.72;
-const data = Array.from({ length: 400 }, () => {
-  const z1 = randn();
-  const z2 = randn();
-  const zy = RHO * z1 + Math.sqrt(1 - RHO * RHO) * z2;
-  return { [DISPLACEMENT]: Math.max(1.0, 2.8 + z1 * 1.0), [FUEL_ECONOMY]: Math.max(10, 32 + zy * 6.5) };
-});
+// Displacement is right-skewed (a positive shift plus a chi-square tail); cars outside the
+// plotted ranges are drawn again, so no value piles up on an axis bound.
+const drawCar = () => {
+  for (;;) {
+    const chi2 = randn() ** 2 + randn() ** 2 + randn() ** 2 + randn() ** 2;
+    const z1 = (chi2 - 4) / Math.sqrt(8);
+    const zy = RHO * z1 + Math.sqrt(1 - RHO * RHO) * randn();
+    const car = { [DISPLACEMENT]: 1.05 + 0.45 * chi2, [FUEL_ECONOMY]: 32 + zy * 6.5 };
+    if (car[DISPLACEMENT] <= 6.8 && car[FUEL_ECONOMY] >= 12 && car[FUEL_ECONOMY] <= 48.2) return car;
+  }
+};
+const data = Array.from({ length: 400 }, drawCar);
 
 // Plot: reads only data and the constants above
 const rows = data.filter((d) => Number.isFinite(d[DISPLACEMENT]) && Number.isFinite(d[FUEL_ECONOMY]));
@@ -211,7 +217,7 @@ new Chart(makeCanvas(topCell), {
         borderRadius: { topLeft: 2, topRight: 2 },
         borderSkipped: false,
         barPercentage: 1.0,
-        categoryPercentage: 0.95,
+        categoryPercentage: 1.0,
       },
     ],
   },
@@ -225,6 +231,7 @@ new Chart(makeCanvas(topCell), {
         type: "linear",
         min: xDomain.min,
         max: xDomain.max,
+        offset: false,
         display: true,
         ticks: { display: false },
         grid: { display: false },
@@ -258,7 +265,7 @@ new Chart(makeCanvas(rightCell), {
         borderRadius: { topRight: 2, bottomRight: 2 },
         borderSkipped: false,
         barPercentage: 1.0,
-        categoryPercentage: 0.95,
+        categoryPercentage: 1.0,
       },
     ],
   },
@@ -285,6 +292,7 @@ new Chart(makeCanvas(rightCell), {
         type: "linear",
         min: yDomain.min,
         max: yDomain.max,
+        offset: false,
         display: true,
         ticks: { display: false },
         grid: { display: false },
