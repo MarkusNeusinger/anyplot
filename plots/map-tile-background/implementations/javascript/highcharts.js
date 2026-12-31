@@ -6,7 +6,7 @@
 const t = window.ANYPLOT_TOKENS;
 const DARK = t.theme === "dark";
 
-// Street-tile style: a light "Positron"-like look on the light page, a "Dark Matter"-like look on the dark page
+// Street style: a light, pale-land look on the light page, a dark-land look on the dark page
 const TILE = DARK
   ? { land: "#20201D", water: "#1E2B38", park: "#25301F", casing: "#2E2E2A", street: "#3B3B36" }
   : { land: "#EEEBE2", water: "#B7D0DD", park: "#D3E3C3", casing: "#D6D1C4", street: "#FFFFFF" };
@@ -19,7 +19,7 @@ const mercY = (lat) => {
 };
 const toPath = (lines) => lines.flatMap((line) => [...line.map(([lat, lon]) => [mercX(lon), mercY(lat)]), null]);
 
-// Constants: the tile layer of central Paris, drawn offline because the runtime has no network ([lat, lon] vertices)
+// Constants: the street layer of central Paris, drawn in code with no map provider ([lat, lon] vertices)
 const SEINE = [
   [[48.8170, 2.4050], [48.8245, 2.3930], [48.8325, 2.3830], [48.8380, 2.3770], [48.8445, 2.3655],
    [48.8510, 2.3605], [48.8525, 2.3570], [48.8546, 2.3550], [48.8558, 2.3490], [48.8571, 2.3414],
@@ -93,27 +93,40 @@ const STREETS = [
   [[48.8500, 2.3480], [48.8440, 2.3520], [48.8390, 2.3500]],
 ];
 
-// Minor streets: a deterministic block fabric of short, slightly jittered segments that fills the land between
-// the main streets, as a street tile shows at this zoom (water and parks are drawn over it)
+// Minor streets: a deterministic block fabric of short, irregular segments between the main streets; it ends
+// at the Seine, the parks and the Bois de Boulogne, where a street map has no streets
 const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 const rand = seeded(42);
 const FABRIC_LAT = [48.808, 48.912, 0.0024];
-const FABRIC_LON = [2.215, 2.445, 0.0036];
+const FABRIC_LON = [2.256, 2.445, 0.0036];
+const LON_SCALE = Math.cos((48.86 * Math.PI) / 180);
+const segDist = ([la, lo], [la1, lo1], [la2, lo2]) => {
+  const [px, py, ax, ay, bx, by] = [lo * LON_SCALE, la, lo1 * LON_SCALE, la1, lo2 * LON_SCALE, la2];
+  const len2 = (bx - ax) ** 2 + (by - ay) ** 2;
+  const u = len2 ? Math.min(Math.max(((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / len2, 0), 1) : 0;
+  return Math.hypot(px - ax - u * (bx - ax), py - ay - u * (by - ay));
+};
+const nearLines = (pt, lines, reach) =>
+  lines.some((line) => line.slice(1).some((v, i) => segDist(pt, line[i], v) < reach));
+const noStreet = (pt) =>
+  nearLines(pt, SEINE, 0.0017) || nearLines(pt, CANAL, 0.0008) || nearLines(pt, PARKS.slice(0, 6).concat(PARKS.slice(7)), 0.0017) ||
+  nearLines(pt, [PARKS[6]], 0.0075);
 const nodes = [];
 for (let lat = FABRIC_LAT[0]; lat <= FABRIC_LAT[1]; lat += FABRIC_LAT[2]) {
   nodes.push([]);
   for (let lon = FABRIC_LON[0]; lon <= FABRIC_LON[1]; lon += FABRIC_LON[2]) {
-    nodes.at(-1).push([lat + (rand() - 0.5) * FABRIC_LAT[2] * 0.25, lon + (rand() - 0.5) * FABRIC_LON[2] * 0.25]);
+    nodes.at(-1).push([lat + (rand() - 0.5) * FABRIC_LAT[2] * 0.6, lon + (rand() - 0.5) * FABRIC_LON[2] * 0.6]);
   }
 }
-const MINOR = nodes.flatMap((row, r) =>
-  row.flatMap((node, c) => [
-    ...(c + 1 < row.length && rand() < 0.82 ? [[node, row[c + 1]]] : []),
-    ...(r + 1 < nodes.length && rand() < 0.82 ? [[node, nodes[r + 1][c]]] : []),
-  ]),
-);
-const ATTRIBUTION =
-  "Tiles: offline street layer in the style of CARTO basemaps · Geography after © OpenStreetMap contributors";
+const MINOR = nodes
+  .flatMap((row, r) =>
+    row.flatMap((node, c) => [
+      ...(c + 1 < row.length && rand() < 0.72 ? [[node, row[c + 1]]] : []),
+      ...(r + 1 < nodes.length && rand() < 0.72 ? [[node, nodes[r + 1][c]]] : []),
+    ]),
+  )
+  .filter((seg) => !seg.some(noStreet));
+const ATTRIBUTION = "Basemap: schematic streets drawn in code, no map provider";
 
 // Columns: set these to your data's column names
 const LAT = "Latitude";  // role: y
@@ -159,7 +172,6 @@ const centerX = (Math.max(...xs) + Math.min(...xs)) / 2;
 const centerY = (Math.max(...ys) + Math.min(...ys)) / 2;
 const halfW = plotW / pxPerUnit / 2;
 const halfH = plotH / pxPerUnit / 2;
-const zoom = Math.log2(pxPerUnit);
 
 // Marker colour from the value, low → high on the Imprint marks ramp; colorAxis lives in a module the core
 // bundle lacks, so the ramp is tweened between the theme's stops with Highcharts' own Color class
@@ -233,7 +245,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: `Paris landmarks by annual visitors · street tiles at zoom ${zoom.toFixed(1)}`,
+    text: `Paris landmarks by annual visitors · schematic street map`,
     align: "left",
     x: 20,
     style: { color: t.inkSoft, fontSize: "14px" },
