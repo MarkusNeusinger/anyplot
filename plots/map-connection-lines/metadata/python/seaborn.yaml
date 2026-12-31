@@ -2,65 +2,53 @@ library: seaborn
 language: python
 specification_id: map-connection-lines
 created: '2026-01-21T16:30:46Z'
-updated: '2026-11-26T17:01:29Z'
+updated: '2026-12-31T17:57:53Z'
 generated_by: claude-sonnet
-workflow_run: 45863152234
+workflow_run: 53011377955
 issue: 3746
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 85
 review:
   strengths:
-  - Antimeridian handling unwraps longitudes and splits the Pacific routes at ±180°,
-    so the transpacific corridor reads as one continuous lane
-  - Line width encodes annual cargo with a normalized 1.2–6.2 pt range and a key that
-    names the min/mid/max values with units
-  - Translucent arcs (alpha 0.55) build up into visibly busier corridors where Rotterdam
-    and Shanghai routes overlap
-  - 'Full theme adaptation: land fill, land edges, label ink and the callout box flip
-    cleanly between light and dark'
-  - Port markers via sns.scatterplot with a page-colored ring keep endpoints distinct
-    from the lines meeting there
+  - Arcs are true great circles (spherical interpolation), so Shanghai→Rotterdam and
+    Busan→Rotterdam bow far north to about 61° and 65° as geodesics do
+  - Base map from simplified Natural Earth land outlines, quieter than the green arcs
+    in both themes
+  - Each arc is drawn in three world copies, so the transpacific lane leaves one map
+    edge and re-enters at the other as one continuous band
+  - Line width encodes annual cargo through np.interp, and the key uses the same widths
+    and alpha 0.55 as the arcs it explains
+  - Port markers via sns.scatterplot with a page-colored ring stay distinct from the
+    arcs meeting there
+  - Each city label sits at its own port, aligned with ha/va on the side away from
+    its neighbours
   weaknesses:
-  - 'SC-04 (both): direct city labels sit nearer another port''s marker than their
-    own — "New York" (offset -65, +8 pt) lands beside the Los Angeles dot, "Dubai"
-    beside the Mumbai dot and "Mumbai" beside the Dubai dot, "Shanghai" under the
-    Busan dot → each label adjacent to its own marker on the side away from its neighbour.
-    Likely cause: the label_offsets dict (New York, Mumbai, Shanghai, Dubai entries).'
-  - 'SC-02 (both): the arcs are quadratic Bézier curves with a fixed 13 % northward
-    bow in lon/lat space, not great circles (C1) — Shanghai→Rotterdam peaks near 52°N
-    where the great circle reaches 61.5°N, Busan→Rotterdam near 53°N vs 65°N, Shanghai→Los
-    Angeles near 42°N vs 52°N (about −10° each) → sample the great-circle path (slerp
-    between the two unit vectors) instead of the Bézier control point. Likely cause:
-    curve_height = dist * 0.13 and the Bézier formula.'
-  - 'VQ-03 (both): the cargo legend''s line samples are drawn at alpha 0.7 and widths
-    1.5/3.5/6.0 while the routes use alpha 0.55 and widths 1.2/3.7/6.2 pt, so the
-    key reads darker than the arcs it explains → the same alpha (0.55) and the widths
-    the line_width formula gives for 3.5/8.3/13.2. Likely cause: hard-coded linewidth
-    and alpha in legend_elements.'
-  - 'Suggestion: the hand-drawn six-polygon continents are very coarse (no India,
-    no Japan, Europe and Asia distorted); a Natural Earth coastline would read as
-    a real base map.'
-  - 'Suggestion: Mumbai has a port marker but no route, and the Singapore→Dubai arc
-    runs straight through it, so it reads as connected; give it a route or drop the
-    marker.'
-  - 'Suggestion: the callout arrow tip ends on the "Busan" label; end it on the Pacific
-    arc east of Japan, clear of the label.'
+  - 'VQ-02 (both): the bold ''Mumbai'' label is set below-right of its marker, straight
+    across the Mumbai→Singapore and Rotterdam→Singapore arcs, and ''Shanghai'' starts
+    on the Rotterdam→Singapore arc → place both labels clear of the arcs (e.g. Mumbai
+    to the left/below-left of its marker, Shanghai further left or above-left). Likely
+    cause: the Mumbai (7, -8, ''left'', ''top'') and Shanghai (-7, -8, ''right'',
+    ''top'') entries of label_offsets.'
+  - 'Suggestion: Mumbai has a port marker but no route, and the Dubai→Singapore arc
+    runs through it, so it reads as a stop; give it a route or drop the marker.'
+  - 'Suggestion: a Robinson-like projection, which the Notes suggest, would temper
+    the stretched high latitudes of the equirectangular view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, map fills the canvas after tight_layout
-      Chrome: title "map-connection-lines · python · seaborn · anyplot.ai" in dark ink at 12 pt, axis titles Longitude (°) / Latitude (°) at 10 pt, ticks at 8 pt in INK_SOFT, bold dark city labels, cargo legend bottom-left on an elevated frame, callout box top-right — all readable
-      Data: ten translucent #009E73 arcs with widths 1.2–6.2 pt over beige hand-drawn continents with grey edges; eight #4467A3 port markers with off-white rings; Pacific routes split at the antimeridian
+      Background: warm off-white #FAF8F1; the equirectangular world map (lon -180..180, lat -60..80) fills the axes after tight_layout
+      Chrome: title 'map-connection-lines · python · seaborn · anyplot.ai' in dark ink, Longitude (°) / Latitude (°) axis titles, INK_SOFT ticks, bold dark city labels, 'Annual Cargo' width legend bottom-left and a 'World's busiest lane / Shanghai → Los Angeles / 13.2M TEU' callout box over the eastern Pacific with an arrow to the arc — all readable
+      Data: Natural Earth coastlines in stone #D8D3C4 with grey edges; ten translucent #009E73 great-circle arcs (1.2–6.2 pt), Asia–Rotterdam routes bowing up to about 61–65°N; Shanghai/Busan–Los Angeles leaves the right edge and re-enters at the left; eight #4467A3 port markers with off-white rings. The 'Mumbai' label crosses the Mumbai→Singapore arc
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles, ticks, city labels, legend and callout text all in light ink; no dark-on-dark text; continents a dark olive with light-grey edges
-      Data: arcs #009E73 and markers #4467A3 identical to the light render; marker rings now dark page color
+      Chrome: title, axis titles, ticks, city labels, legend and callout text all in light ink; no dark-on-dark text; land a dark olive #2D2D26 with light-grey edges
+      Data: arcs #009E73 and markers #4467A3 identical to the light render; marker rings switch to the dark page color
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -72,36 +60,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 12 pt, axis labels 10 pt, ticks/legend/city labels 8 pt, annotation
-          8.5 pt: all at or above the style-guide sizes and readable in both themes'
+        comment: 'Title 12 pt, axis titles 10 pt, ticks, city labels and legend 8
+          pt, callout 8.5 pt: at or above the style-guide sizes and readable in both
+          themes'
       - id: VQ-02
         name: No Overlap
-        score: 6
-        max: 6
-        passed: true
-        comment: No text collides with other text; route bundling at hubs is permitted
-          by the spec
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Arcs and port markers clearly visible; the legend's line samples
-          are drawn at alpha 0.7 and widths 1.5/3.5/6.0 while the routes they explain
-          use alpha 0.55 and 1.2/3.7/6.2 pt (defect line)
+        comment: The bold 'Mumbai' label sits across the Mumbai→Singapore and Rotterdam→Singapore
+          arcs, and 'Shanghai' starts on the Rotterdam→Singapore arc (defect line);
+          no text-on-text collision
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Arcs 1.2–6.2 pt at alpha 0.55 and 220-size port markers with a page-colored
+          ring are clearly visible; legend line samples use the same widths and alpha
+          as the arcs in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green arcs and blue markers, CVD-safe; no red-green signal
+        comment: Green arcs and blue markers, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: plt.tight_layout() fills the 3200x1800 canvas; margins hold title,
-          labels and legend and little else
+        comment: tight_layout fills the 3200x1800 canvas; the map spans the axes,
+          margins hold only title, labels and legend
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -114,34 +104,37 @@ review:
         max: 2
         passed: true
         comment: 'Routes #009E73 (first Imprint color), ports #4467A3; backgrounds
-          #FAF8F1 / #1A1A17, chrome theme-correct in both renders'
+          #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
     design_excellence:
-      score: 9
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline; the hand-drawn continent outlines are crude,
-          nothing typographic beyond the baseline
+        comment: 'Real Natural Earth coastlines in a quiet stone tone under the lines,
+          bold city labels against regular-weight chrome, an elevated callout box:
+          decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: 'Top/right spines removed, subtle y-grid only: the baseline; city-label
-          placement is not refined (labels sit nearer neighbouring markers)'
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: A self-chosen focal callout on the busiest lane plus the width hierarchy
-          guide the eye to the Shanghai–LA–Rotterdam corridor
+        comment: Each city label placed with ha/va on the side of its marker away
+          from its neighbours; arcs continue across the map edge via world copies
+          so the transpacific lane reads as one band
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: false
+        comment: A self-chosen callout anchored on the busiest lane over the Pacific
+          plus the width hierarchy lead the eye to the Shanghai–Los Angeles and Asia–Rotterdam
+          corridors
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,29 +142,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct origin-destination connection map on a base map
+        comment: Origin-destination connection map on a world base map
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Markers, width encoding, translucency and base map present; arcs
-          are quadratic Bézier curves with a fixed 13 % northward bow, not great circles
-          (C1, defect line)
+        passed: true
+        comment: 'Great-circle arcs (slerp; Shanghai→Rotterdam peaks near 61°N, Busan→Rotterdam
+          near 65°N), width encodes cargo, markers at every endpoint, alpha 0.55,
+          Natural Earth coastlines in an equirectangular global view: all Notes and
+          C1–C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Lon/lat axes cover the world, markers at their true coordinates,
-          cargo mapped to width, antimeridian split correct
+          cargo mapped linearly to width, arcs at their geodesic positions
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title exact, legend explains the width encoding; several direct city
-          labels sit nearer another port's marker than their own (defect line)
+        passed: true
+        comment: Title exact; width legend names min/mid/max in M TEU; every city
+          label stands at its own port
     data_quality:
       score: 15
       max: 15
@@ -181,8 +175,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varied weights, a hub (Shanghai, Rotterdam), a Pacific antimeridian
-          crossing and overlapping corridors are all exhibited
+        comment: Varied weights, two hubs (Shanghai, Rotterdam), an antimeridian crossing,
+          long and short routes and bundled corridors
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -194,9 +188,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked port coordinates against the real ports (Shanghai 31.2/121.5,
-          Rotterdam 51.9/4.5, Singapore 1.3/103.8, Jebel Ali 25.0/55.1 etc.): all
-          correct; legend values 3.5/8.3/13.2 match min/mid/max of the data'
+        comment: No Check values in the spec; checked port coordinates (Shanghai 31.2/121.5,
+          Rotterdam 51.9/4.5, Singapore 1.3/103.8, LA 33.7/-118.3, NY 40.7/-74.0)
+          and the legend's 3.5/8.3/13.2 against min/mid/max of the data; arc peaks
+          match the great-circle maxima in the render
     code_quality:
       score: 10
       max: 10
@@ -206,13 +201,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script Imports → Data → Plot → Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data, seed set
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -224,14 +219,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized Bézier evaluation and a compact antimeridian split; no
-          available call replaces them without a new geo dependency
+        comment: Closed-form slerp, np.interp for widths; cartopy is not available,
+          so the embedded Natural Earth outline is the available route
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'
+        comment: Saves plot-{THEME}.png at dpi=400, current API
     library_mastery:
       score: 4
       max: 10
@@ -241,8 +236,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'sns.set_theme rc block and sns.scatterplot for the ports; geography
-          drawn in plain matplotlib: the default'
+        comment: 'sns.set_theme rc block and sns.scatterplot for the ports; arcs and
+          land in matplotlib: the default'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -251,18 +246,21 @@ review:
         comment: Nothing seaborn-specific beyond the mandated theme and one scatterplot
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-daeae5c713
-  rendered_at: '2026-11-26T16:57:04Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-31T17:53:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - normalization
+  - interpolation
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
