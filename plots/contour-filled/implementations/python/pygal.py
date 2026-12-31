@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-filled: Filled Contour Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-03
@@ -238,11 +238,10 @@ html_content = f"""<!DOCTYPE html>
     <title>{title}</title>
     <style>
         body {{ margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: {PAGE_BG}; }}
-        .chart {{ max-width: 100%; height: auto; }}
     </style>
 </head>
 <body>
-    <figure class="chart">
+    <figure class="chart" style="width: 100%; margin: 0;">
         {output_svg}
     </figure>
 </body>
