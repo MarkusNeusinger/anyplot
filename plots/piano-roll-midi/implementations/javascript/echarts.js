@@ -221,6 +221,12 @@ chart.setOption({
         },
       },
     },
+    // Round velocity ticks beside the bar, placed on the same min..max scale as the ramp
+    ...Array.from({ length: Math.floor(maxVel / 10) - Math.ceil(minVel / 10) + 1 }, (_, i) => (Math.ceil(minVel / 10) + i) * 10).map(v => ({
+      type: 'text',
+      right: 8, top: 134 + ((maxVel - v) / (maxVel - minVel)) * 140 - 8,
+      style: { text: String(v), fill: t.inkSoft, fontSize: 14 },
+    })),
     {
       type: 'text',
       right: 40, top: 282,
