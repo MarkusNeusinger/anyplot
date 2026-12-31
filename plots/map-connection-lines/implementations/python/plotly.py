@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-connection-lines: Connection Lines Map (Origin-Destination)
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-31
@@ -117,7 +117,13 @@ for leg_label, leg_pass in [("Low (1.6M/yr)", 1600), ("Medium (2.9M/yr)", 2900),
 
 # Airport codes: most sit beside their marker; the three crowded European hubs get
 # their label out in open water or land on a thin leader line, the marker stays at its true coordinates
-text_positions = {"JFK": "bottom right", "LAX": "bottom left", "SYD": "bottom center"}
+text_positions = {
+    "JFK": "bottom right",
+    "LAX": "bottom left",
+    "SYD": "bottom center",
+    "SIN": "bottom left",
+    "NRT": "middle right",
+}
 label_anchor = {"LHR": (60.0, -17.0), "CDG": (38.0, -10.0), "FRA": (60.0, 20.0)}
 label_position = {"LHR": "middle left", "CDG": "middle left", "FRA": "middle right"}
 
@@ -144,7 +150,7 @@ fig.add_trace(
         lon=[airports[c][1] for c in airport_codes],
         lat=[airports[c][0] for c in airport_codes],
         mode="markers+text",
-        marker={"size": 5, "color": AIRPORT_COLOR, "line": {"width": 1, "color": INK}},
+        marker={"size": 8, "color": AIRPORT_COLOR, "line": {"width": 1, "color": INK}},
         text=[c if c not in label_anchor else "" for c in airport_codes],
         textposition=[text_positions.get(c, "top center") for c in airport_codes],
         textfont={"size": 10, "color": INK, "family": "Arial"},
