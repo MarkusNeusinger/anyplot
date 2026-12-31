@@ -2,65 +2,62 @@ library: matplotlib
 language: python
 specification_id: map-route-path
 created: '2026-01-19T17:53:20Z'
-updated: '2026-11-27T17:24:41Z'
+updated: '2026-12-31T17:07:14Z'
 generated_by: claude-sonnet
-workflow_run: 46040865991
+workflow_run: 53004374195
 issue: 3768
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-route-path/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - Per-segment LineCollection with set_array/Normalize gives a smooth progression
-    gradient along the route, explained by a colorbar naming 'Trail progress (waypoint)'
-  - Imprint sequential marks ramp with each theme's stops (brand green → blue → deep
-    violet on light, olive → brand green → pale blue on dark); every leg reads against
-    its page
-  - Start (green circle) and End (purple square) differ by shape and color, legend
-    in an elevated themed frame
-  - 'Full theme threading: INK/INK_SOFT on title, labels, ticks, colorbar outline,
-    legend text and basemap tints; arrows flip to light ink on dark'
-  - Five sparse direction arrows along the path point in the direction of travel without
-    hiding the line
-  - Geographically proportioned axes via ax.set_aspect(1/cos(mean latitude)), with
-    the colorbar placed from the aspect-applied axes box
+  - Real USGS topographic basemap stitched from Web-Mercator tiles and placed with
+    ax.imshow(extent=...) at alpha 0.55, quieter than the route in the light render,
+    with the required credit line in a small rounded box in the lower right corner
+  - Per-segment LineCollection with set_array + Normalize gives a smooth progression
+    gradient on the Imprint sequential marks ramp of each theme, explained by a colorbar
+    named 'Trail progress (waypoint)'
+  - A page-colored LineCollection casing under the gradient line with round caps and
+    joins makes the route one unbroken line that separates cleanly from the busy basemap
+  - View fitted to the route and shaped like the axes box with set_aspect(1/cos(lat)),
+    so the map fills the square canvas at equal ground scale without letterboxing
+  - Start (green circle) and End (purple square) differ by shape and color, with a
+    themed legend; five sparse direction arrows flip to light ink on dark
+  - 'Full theme threading: INK/INK_SOFT on title, labels, ticks, spines, colorbar
+    and legend; no dark-on-dark text'
   weaknesses:
-  - 'SC-02 (both): the basemap gives little geographic context (C5): the bay is a
-    ~2 % sliver at the west edge, the park rectangle at alpha 0.10 is near invisible,
-    and the 14×24 street lines read as a dense coordinate grid → water, green space
-    and streets large and opaque enough to read as map features while staying quieter
-    than the route. Likely cause: shore_x placed just west of lon.min(), park alpha=0.10,
-    a uniform street grid of 14×24 lines.'
-  - 'VQ-03 (both): the gradient route shows a light notch at nearly every segment
-    join, so the line reads as dashed rather than continuous → seamless joins. Likely
-    cause: LineCollection with the default butt capstyle and alpha=0.95; set capstyle=''round''
-    (and joinstyle) and alpha=1.'
-  - 'VQ-05 (both): the aspect-locked map is anchored west after a 27 % left margin
-    and spans only about a third of the canvas width, leaving wide empty bands left
-    of the y axis and right of the colorbar → let the map and colorbar use the width
-    (smaller left margin, centred anchor, a wider longitude view around the route).
-    Likely cause: subplots_adjust(left=0.27), set_anchor(''W'') and x-limits at 10
-    % of the route''s narrow longitude span.'
-  - 'Suggestion: a third longitude tick would make longitudes easier to read off.'
+  - 'VQ-07 (dark): the light USGS tile at alpha 0.55 over #1A1A17 makes the land and
+    water a mid grey far above the style guide''s ground ceiling of about 1.25:1 from
+    the dark page, so the olive low end of the dark marks ramp sits on a bright ground
+    and only its casing keeps it apart → darken the ground in the dark render (for
+    example a lower tile alpha or a dark overlay) to within about 1.25:1 of the page.
+    Likely cause: TILE_ALPHA = 0.55 used for both themes.'
+  - 'DQ-02 (both): on the real map, much of the simulated ''San Francisco coastal
+    path'' hiking track (the whole eastern lobe and the End marker) runs over the
+    open water of the bay, which no hiking trail does → generate the track over land,
+    along the shore. Likely cause: the lon/lat offsets of the synthetic track were
+    chosen before a real basemap was drawn.'
+  - 'Suggestion: a third longitude tick (only -122.40 and -122.36 are labelled) would
+    make longitudes easier to read off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas
-      Chrome: title 'map-route-path · python · matplotlib · anyplot.ai' in dark ink at top; 'Longitude (°)' / 'Latitude (°)' in ink, ticks (-122.395, -122.380; 37.72–37.78) in soft ink; colorbar 'Trail progress (waypoint)' 0–140 right of the tall, narrow aspect-locked axes; Start/End legend in an elevated frame top-left — all readable
-      Data: 150-waypoint looping route with two crossings, colored brand green at the start through teal/blue to deep violet at the end; green circle start, purple #C475FD square end; five dark arrows; hand-drawn basemap: a thin grey water band at the west edge, a faint green park rectangle near the centre, and a dense faint street grid. Light notches at the segment joins make the line look slightly dashed. Map occupies only about a third of the canvas width
+      Background: warm off-white #FAF8F1 page, square 2400x2400 canvas; the axes box is filled by a translucent USGS topographic map of eastern San Francisco (streets, freeways, neighbourhood names, the bay in pale blue)
+      Chrome: title 'map-route-path · python · matplotlib · anyplot.ai' in dark ink at top; 'Longitude (°)' / 'Latitude (°)' in ink; ticks -122.40, -122.36 and 37.71-37.79 in soft ink; colorbar 'Trail progress (waypoint)' 0-140 right of the map; Start/End legend in an elevated frame top-left; 'Basemap: USGS The National Map' credit lower right - all readable
+      Data: 150-waypoint looping route with crossings, brand green at the start through teal and blue to deep violet, on a page-colored casing - one unbroken line; green circle start, purple #C475FD square end; five dark arrows along the direction of travel. The eastern lobe and the end marker lie over the open water of the bay
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: title, axis titles, ticks, colorbar label/ticks and legend text in light ink — no dark-on-dark text
-      Data: same geometry; route uses the dark marks stops (olive → brand green → pale blue); Start #009E73 and End #C475FD identical to light; arrows in light ink; basemap water band, park and street grid as faint light tints
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17 page; the same tile map at alpha 0.55 reads as a mid-grey land and grey-blue water, much brighter than the page
+      Chrome: title, axis titles, ticks, colorbar label/ticks, legend text and credit in light ink - no dark-on-dark text
+      Data: same geometry; route on the dark marks stops (olive -> brand green -> pale blue) with a dark casing that keeps it apart from the grey ground; Start #009E73 and End #C475FD identical to the light render; arrows in light ink
+      Legibility verdict: PASS (ground brighter than the style guide's dark ground ceiling, see VQ-07)
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -69,23 +66,21 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 12, axis titles 10, ticks/legend 8, colorbar
-          10/8); all text readable in both themes
+          10/8, credit 7); all chart text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; route self-crossings are permitted by C6; arrows
-          sit on the line by design
+        comment: No chart text collides; basemap labels under the route are map content;
+          crossings permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Line width 2.5 and s=150 start/end markers visible; five sparse arrows
-          visible. Visible light notches at nearly every segment join of the gradient
-          route in both renders (LineCollection butt caps at alpha 0.95) break the
-          line into dashes (defect line)
+        passed: true
+        comment: Width-3 gradient line on a 5.5 page-colored casing reads as one unbroken
+          line; s=150 start/end markers and five arrows visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -94,13 +89,11 @@ review:
         comment: Start/End differ by shape and color; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square canvas is right for the aspect-locked map, but the axes are
-          anchored west after a 27 % left margin and the drawing spans only about
-          a third of the canvas width, leaving wide empty bands left and right (defect
-          line)
+        passed: true
+        comment: Map fills the square canvas between y labels and colorbar; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,39 +102,39 @@ review:
         comment: Longitude (°) / Latitude (°) with units; colorbar names the variable
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Start #009E73, End #C475FD (Imprint 1, 2); route uses imprint_seq
-          marks stops of each theme; backgrounds #FAF8F1 / #1A1A17; basemap tinted
-          with INK and a faint #009E73 park'
+        passed: false
+        comment: 'Start #009E73, End #C475FD, imprint_seq marks stops per theme, page
+          backgrounds correct; but in the dark render the light tile at alpha 0.55
+          leaves the ground far brighter than the ~1.25:1 ground ceiling (defect line)'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint colors;
-          nothing decided beyond it'
+        comment: 'Raised: page-colored casing halo and a translucent tile that recedes
+          behind the route give a deliberate figure/ground hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine rules met; the basemap is the layer C5 asks for, not refinement
-          beyond it; nothing beyond
+        comment: 'Raised: view shaped to the axes box so the map needs no letterboxing;
+          credit in a small rounded box tucked in the corner'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Gradient, start/end markers and arrows are what the Notes ask for;
-          no hierarchy chosen beyond them
+        comment: Gradient, markers and arrows are what the Notes ask for; no hierarchy
+          chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,34 +142,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Route path map: one continuous line through the waypoints in sequence
-          order'
+        comment: 'Route path map: one continuous line in sequence order'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1–C4 met; C5 only partly: a hand-drawn basemap (water band, park,
-          street grid) is quieter than the route and fitted to it, but the bay is
-          a ~2 % sliver at the west edge, the park at alpha 0.10 is near invisible,
-          and the 14×24 street lines read as a dense coordinate grid, so little geographic
-          context comes across (defect line)'
+        passed: true
+        comment: 'C1-C5 met: continuous ordered line, distinct start/end, gradient
+          with named colorbar, sparse arrows, real topographic basemap quieter than
+          the route and fitted to it'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = longitude, y = latitude, all data in view, marks at their values;
-          aspect 1/cos(mean latitude)
+        comment: x = longitude, y = latitude, marks at their values, equal ground
+          scale via 1/cos(lat)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; Start/End legend matches the markers; colorbar names
+        comment: Mandated title; Start/End legend matches markers; colorbar names
           the variable
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -187,11 +177,11 @@ review:
         comment: Looping route with crossings, out-and-back legs, start/end and progression
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Simulated hiking GPS track around San Francisco coordinates: neutral
-          and plausible'
+        passed: false
+        comment: Neutral hiking GPS track, but on the real map its eastern lobe and
+          end run over the open water of the bay (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -214,26 +204,27 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.seed(42); fixed tile source and zoom
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (io, math, os, urllib, PIL for the tiles)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: LineCollection segments and a short arrow loop, short basemap block;
-          nothing an available call replaces
+        comment: Tile fetch and Web-Mercator math are short and no available package
+          (contextily/cartopy absent) computes them; growth 145 -> 188 lines carries
+          the real basemap
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches, current API
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches; current API
     library_mastery:
       score: 6
       max: 10
@@ -243,33 +234,33 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Raised: LineCollection with set_array + Normalize, ax.add_collection,
-          fig.colorbar on the collection, annotate with arrowprops, apply_aspect/get_position
-          to place the colorbar against the aspect-locked axes'
+        comment: 'Raised: LineCollection with set_array + Normalize, ax.imshow with
+          a geographic extent, fig.colorbar on the collection, apply_aspect/get_position
+          to place the colorbar'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Raised: per-segment colored LineCollection is a distinctive matplotlib
-          technique for a gradient path'
+        comment: 'Raised: per-segment colored LineCollection over a cased LineCollection,
+          a distinctive matplotlib technique for a gradient path'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-11-27T17:21:16Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-31T17:03:41Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
   - colorbar
   - annotations
-  - patches
-  - layer-composition
+  - custom-legend
+  - basemap-tiles
   patterns:
   - data-generation
-  - explicit-figure
+  - iteration-over-groups
   dataprep:
-  - cumulative-sum
+  - coordinate-projection
   styling:
-  - custom-colormap
   - alpha-blending
   - edge-highlighting
