@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 90/100 | Updated: 2026-12-05
@@ -42,7 +42,7 @@ SNAME_COLOR = "#2A2A26" if THEME == "light" else "#D6DCE6"  # bright star names
 BRIGHT_STAR_MAG = 1.0  # stars brighter than this (first magnitude) get a name label
 MAGNITUDE_STEPS = [0, 1, 2, 3, 4]  # magnitudes shown in the size legend
 DEC_STEP = 30  # declination grid spacing (degrees)
-LINE_SAMPLES = 6  # points per stick-figure line that names avoid when they are placed
+LINE_SAMPLES = 8  # points per stick-figure line that names avoid when they are placed
 SOUTHMOST_DEC = -80  # the stereographic disc grows without bound toward the south pole
 # the sky boundary is never drawn north of the celestial equator
 # IAU abbreviation -> full constellation name; an abbreviation not listed is shown as it is
@@ -81,10 +81,8 @@ MAGNITUDE = "Magnitude"  # role: magnitude
 CONSTELLATION = "Constellation"  # role: constellation
 LINKS = "Links"  # role: links
 
-# Data: bright stars of 24 constellations plus random background stars; replace this block with your own
+# Data: real bright stars of 24 constellations plus five that belong to none; replace this block with your own
 # star table, for example df = pd.read_csv("stars.csv")
-np.random.seed(42)
-
 # Star catalog: (name, RA in hours, Dec in degrees, magnitude, constellation, stick-figure links)
 stars_data = [
     # Orion
@@ -169,12 +167,12 @@ stars_data = [
     ("Sarin", 17.25, 24.84, 3.14, "Her", "Rasalgethi"),
     ("Rasalgethi", 17.24, 14.39, 3.48, "Her", ""),
     # Ophiuchus
-    ("Rasalhague", 17.58, 12.56, 2.08, "Oph", "Cebalrai;Marfik"),
+    ("Rasalhague", 17.58, 12.56, 2.08, "Oph", "Cebalrai;Kappa Oph"),
     ("Cebalrai", 17.72, 4.57, 2.77, "Oph", "Sabik"),
     ("Sabik", 17.17, -15.72, 2.43, "Oph", "Zeta Oph"),
     ("Zeta Oph", 16.62, -10.57, 2.56, "Oph", "Yed Prior"),
-    ("Yed Prior", 16.24, -3.69, 3.03, "Oph", "Marfik"),
-    ("Marfik", 16.96, 9.38, 3.20, "Oph", ""),
+    ("Yed Prior", 16.24, -3.69, 3.03, "Oph", "Kappa Oph"),
+    ("Kappa Oph", 16.96, 9.38, 3.20, "Oph", ""),
     # Scorpius
     ("Antares", 16.49, -26.43, 0.96, "Sco", "Pi Sco"),
     ("Dschubba", 16.01, -22.62, 2.32, "Sco", "Antares"),
@@ -238,14 +236,14 @@ stars_data = [
     ("Algenib", 0.22, 15.18, 2.84, "Peg", ""),
 ]
 
-# Background stars, spread evenly over the visible sphere (dec = arcsin of a uniform value)
-n_bg = 260
-bg_ra = np.random.uniform(0, 24, n_bg)
-bg_dec = np.rad2deg(np.arcsin(np.random.uniform(np.sin(np.deg2rad(-30)), 1, n_bg)))
-bg_mag = 3.6 + 1.4 * np.sqrt(np.random.uniform(0, 1, n_bg))  # faint stars outnumber bright ones
-bg_hip = np.random.choice(np.arange(1000, 118000), n_bg, replace=False)
-for hip, ra, dec, mag in zip(bg_hip, bg_ra, bg_dec, bg_mag, strict=True):
-    stars_data.append((f"HIP {hip}", round(ra, 3), round(dec, 2), round(mag, 2), "", ""))
+# Bright stars that belong to no stick figure, in the same look as the rest
+stars_data += [
+    ("Fomalhaut", 22.96, -29.62, 1.16, "", ""),
+    ("Alphard", 9.46, -8.66, 1.98, "", ""),
+    ("Hamal", 2.12, 23.46, 2.01, "", ""),
+    ("Diphda", 0.73, -17.99, 2.04, "", ""),
+    ("Nunki", 18.92, -26.30, 2.05, "", ""),
+]
 
 df = pd.DataFrame(stars_data, columns=[STAR, RA, DEC, MAGNITUDE, CONSTELLATION, LINKS])
 
@@ -399,26 +397,41 @@ line_px = (np.outer(1 - t_samples, proj_x[seg_from]) + np.outer(t_samples, proj_
 line_py = (np.outer(1 - t_samples, proj_y[seg_from]) + np.outer(t_samples, proj_y[seg_to])).ravel()
 obstacle_x = np.concatenate([proj_x, line_px]) * px_per_unit
 obstacle_y = np.concatenate([proj_y, line_py]) * px_per_unit
-obstacle_r = np.concatenate([sizes / 2 + 9, np.full(line_px.size, 3.0)])
-obstacle_w = np.concatenate([5 + sizes / 4, np.full(line_px.size, 0.4)])
+obstacle_r = np.concatenate([sizes / 2 + 12, np.full(line_px.size, 6.0)])
+obstacle_w = np.concatenate([8 + sizes / 4, np.full(line_px.size, 1.0)])
+star_owner = np.array(constellations, dtype=object)
+obstacle_owner = np.concatenate([star_owner, np.repeat(star_owner[seg_from], LINE_SAMPLES)])
 placed_boxes = []
 
 
 def label_cost(cx, cy, w, h):
-    gap_x = np.maximum(np.abs(obstacle_x - cx) - w / 2, 0)
-    gap_y = np.maximum(np.abs(obstacle_y - cy) - h / 2, 0)
-    cost = np.sum(obstacle_w * (gap_x**2 + gap_y**2 < obstacle_r**2))
+    # cx and cy are one position or an array of candidate positions; the result has their shape
+    cx, cy = np.asarray(cx, dtype=float), np.asarray(cy, dtype=float)
+    gap_x = np.maximum(np.abs(obstacle_x - cx[..., None]) - w / 2, 0)
+    gap_y = np.maximum(np.abs(obstacle_y - cy[..., None]) - h / 2, 0)
+    cost = np.sum(obstacle_w * (gap_x**2 + gap_y**2 < obstacle_r**2), axis=-1)
     for bx, by, bw, bh in placed_boxes:
-        if abs(cx - bx) < (w + bw) / 2 + 6 and abs(cy - by) < (h + bh) / 2 + 4:
-            cost += 100
+        cost = cost + 100 * ((np.abs(cx - bx) < (w + bw) / 2 + 6) & (np.abs(cy - by) < (h + bh) / 2 + 4))
     return cost + 100 * (np.hypot(cx, cy) + w / 2 > r_limit * px_per_unit)
+
+
+def own_figure_cost(cx, cy, w, h, owner, ratio):
+    # a name must stand nearer to its own figure than to any other (box edge to the nearest star or line sample)
+    dist = np.hypot(
+        np.maximum(np.abs(obstacle_x - cx[:, None]) - w / 2, 0), np.maximum(np.abs(obstacle_y - cy[:, None]) - h / 2, 0)
+    )
+    is_own = obstacle_owner == owner
+    is_other = ~is_own & (obstacle_owner != "")
+    own = np.min(dist, axis=1, where=is_own, initial=np.inf)
+    other = np.min(dist, axis=1, where=is_other, initial=np.inf)
+    return 300 * (own * ratio >= other) + 0.3 * own
 
 
 STAR_LABEL_PT, CONST_LABEL_PT, GRID_LABEL_PT = 24, 22, 30
 star_font_px, const_font_px, grid_font_px = STAR_LABEL_PT * 4 / 3, CONST_LABEL_PT * 4 / 3, GRID_LABEL_PT * 4 / 3
 
 # Declination labels: one column along the half-hour direction between meridians that crosses the fewest stars
-dec_label_r = np.array(circle_r + [r_limit - 0.05])
+dec_label_r = np.array(circle_r + [r_limit - 0.09])
 dec_text = [f"{d:+d}°" for d in dec_circles + [dec_limit]]
 dec_w = 0.55 * grid_font_px * max(len(t) for t in dec_text)
 dec_h = grid_font_px * 1.1
@@ -445,7 +458,47 @@ p.add_layout(
     )
 )
 
-# Bright named stars (first magnitude): above, below, beside or diagonal to their star
+# Constellation names near the centroid of their stars
+cx_list, cy_list, ctext, cxo, cyo = [], [], [], [], []
+spots = np.array(
+    [
+        (d * np.cos(a), d * np.sin(a))
+        for d in list(range(0, 120, 10)) + list(range(120, 325, 25))
+        for a in np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    ]
+)
+name_order = pd.Series([c for c in constellations if c]).value_counts().index.tolist()
+centroids = {
+    c: (np.mean(proj_x[[i for i, cn in enumerate(constellations) if cn == c]]) * px_per_unit,
+        np.mean(proj_y[[i for i, cn in enumerate(constellations) if cn == c]]) * px_per_unit)
+    for c in name_order
+}  # fmt: skip
+# crowding: stars and line samples of other figures within 170 px of a figure's centroid
+crowding = {
+    c: np.sum((np.hypot(obstacle_x - gx, obstacle_y - gy) < 170) & (obstacle_owner != c) & (obstacle_owner != ""))
+    for c, (gx, gy) in centroids.items()
+}
+crowded = sorted(name_order, key=lambda c: -crowding[c])[:2]
+for c in sorted(name_order, key=lambda c: c not in crowded):  # the two most crowded choose first, then the largest
+    name = IAU_NAMES.get(c, c)
+    w, h = 0.55 * const_font_px * len(name), const_font_px * 1.1
+    gx, gy = centroids[c]
+    ratio = 2 if c in crowded else 1.25
+    cand_x, cand_y = gx + spots[:, 0], gy + spots[:, 1]
+    total = (
+        label_cost(cand_x, cand_y, w, h)
+        + own_figure_cost(cand_x, cand_y, w, h, c, ratio)
+        + 0.02 * np.hypot(spots[:, 0], spots[:, 1])
+    )
+    ox, oy = spots[np.argmin(total)]
+    placed_boxes.append((gx + ox, gy + oy, w, h))
+    cx_list.append(gx / px_per_unit)
+    cy_list.append(gy / px_per_unit)
+    ctext.append(name)
+    cxo.append(ox)
+    cyo.append(oy)
+
+# Bright named stars (first magnitude), placed after the constellation names: above, below, beside or diagonal
 bright = [i for i in np.argsort(magnitudes) if magnitudes[i] < BRIGHT_STAR_MAG]
 bx, by, btext, bxo, byo = [], [], [], [], []
 for i in bright:
@@ -460,22 +513,6 @@ for i in bright:
     btext.append(star_names[i])
     bxo.append(ox)
     byo.append(oy)
-
-# Constellation names near the centroid of their stars
-cx_list, cy_list, ctext, cxo, cyo = [], [], [], [], []
-spots = [(d * np.cos(a), d * np.sin(a)) for d in range(0, 175, 25) for a in np.linspace(0, 2 * np.pi, 36)]
-for c in pd.Series([c for c in constellations if c]).value_counts().index:  # largest figures choose first
-    idxs = [i for i, cn in enumerate(constellations) if cn == c]
-    name = IAU_NAMES.get(c, c)
-    w, h = 0.55 * const_font_px * len(name), const_font_px * 1.1
-    gx, gy = np.mean(proj_x[idxs]) * px_per_unit, np.mean(proj_y[idxs]) * px_per_unit
-    ox, oy = min(spots, key=lambda o: label_cost(gx + o[0], gy + o[1], w, h) + 0.02 * np.hypot(*o))
-    placed_boxes.append((gx + ox, gy + oy, w, h))
-    cx_list.append(gx / px_per_unit)
-    cy_list.append(gy / px_per_unit)
-    ctext.append(name)
-    cxo.append(ox)
-    cyo.append(oy)
 
 p.add_layout(
     LabelSet(
