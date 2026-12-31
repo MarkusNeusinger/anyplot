@@ -1,11 +1,12 @@
 """ anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import os
 
+import numpy as np
 import pandas as pd
 from lets_plot import *
 from lets_plot.export import ggsave
@@ -68,62 +69,197 @@ group_colors = dict(zip(groups, IMPRINT_PALETTE))
 rows = []
 for group in groups:
     members = df[df[GROUP] == group].sort_values(START, kind="stable")
-    rows.append({TASK: group, START: members[START].min(), END: members[END].max(), GROUP: group, "header": True})
-    rows.extend({**m, "header": False} for m in members[[TASK, START, END, GROUP]].to_dict("records"))
+    rows.append({TASK: group, START: members[START].min(), END: members[END].max(), GROUP: group, "src": -1})
+    rows.extend({TASK: m[TASK], START: m[START], END: m[END], GROUP: group, "src": i} for i, m in members.iterrows())
 rows = pd.DataFrame(rows)
+rows["header"] = rows["src"] < 0
 n_rows = len(rows)
 rows["y"] = n_rows - 1 - rows.index
 rows["duration"] = (rows[END] - rows[START]).dt.days
+x_min = rows[START].min()
+x_max = rows[END].max()
+rows["s"] = (rows[START] - x_min).dt.total_seconds() / 86400  # bar start, days from the first start
+rows["e"] = (rows[END] - x_min).dt.total_seconds() / 86400  # bar end, days from the first start
 headers = rows[rows["header"]]
 tasks = rows[~rows["header"]]
-y_of = rows.set_index(TASK)["y"]
-start_of = rows.set_index(TASK)[START]
-end_of = rows.set_index(TASK)[END]
+span = float(rows["e"].max())
 
-# Dependency arrows, attached to the bar ends their type names
-arrow_rows = []
-for _, item in df[df[DEPENDS_ON].notna() & (df[DEPENDS_ON] != "")].iterrows():
+# Layout estimates on the 800x450 canvas (px), which size every gap and lane below
+PANEL_W_PX, PANEL_H_PX = 700, 290
+BAR_PX, LANE_PX, CLEAR_PX = 8, 4.8, 2.5
+legend_y = -1.0
+y_low = legend_y - 0.75
+y_high = n_rows - 0.5
+px_per_row = PANEL_H_PX / (y_high + 0.05 - y_low)
+name_px = 4.6 * df[TASK].str.len().max() + 8  # width of the longest task name
+pad_right = 5.0
+pad_left = name_px * (span + pad_right) / (PANEL_W_PX - name_px) + 4.0
+px_per_day = PANEL_W_PX / (span + pad_left + pad_right)
+lane_x = LANE_PX / px_per_day  # least distance between parallel vertical lines, in days
+stub = 7.0 / px_per_day  # run from a bar end to its first turn, long enough for the arrowhead
+x_line_lo, x_line_hi = -stub, span + pad_right - 1.0
+bar_half = BAR_PX / 2 / px_per_row
+room = 0.5 - bar_half - CLEAR_PX / px_per_row  # free half-height of a row gap on each side of its center
+
+# Dependency links as (row of predecessor, row of successor, type), attached to the bar ends their type names
+first_row = tasks.drop_duplicates(TASK).set_index(TASK)
+y_of_src = tasks.set_index("src")
+links = []
+for i, item in df[df[DEPENDS_ON].notna() & (df[DEPENDS_ON] != "")].iterrows():
     preds = str(item[DEPENDS_ON]).split(";")
     kinds = (str(item[DEP_TYPES]).split(";") if pd.notna(item[DEP_TYPES]) else []) + [
         next(iter(DEPENDENCY_STYLES))
     ] * len(preds)
     for pred, kind in zip(preds, kinds):
-        if pred not in y_of.index or item[TASK] not in y_of.index:
-            continue  # a link to a task that is not in the table is not drawn
-        x_from = start_of[pred] if kind.startswith("S") else end_of[pred]
-        x_to = end_of[item[TASK]] if kind.endswith("F") else start_of[item[TASK]]
-        arrow_rows.append(
+        if pred not in first_row.index or i not in y_of_src.index:
+            continue  # a link to a task that is not drawn is not drawn
+        p, t = first_row.loc[pred], y_of_src.loc[i]
+        from_left, to_right = kind.startswith("S"), kind.endswith("F")
+        links.append(
             {
-                "x": x_from,
-                "y": y_of[pred],
-                "xend": x_to,
-                "yend": y_of[item[TASK]],
+                "id": len(links),
                 "kind": kind,
-                "link": f"{pred} → {item[TASK]}",
+                "text": f"{pred} → {item[TASK]}",
+                "from": ("L" if from_left else "R", p["y"], p["s"] if from_left else p["e"], p["y"]),
+                "to": ("R" if to_right else "L", t["y"], t["e"] if to_right else t["s"], t["y"]),
             }
         )
-arrows = pd.DataFrame(arrow_rows, columns=["x", "y", "xend", "yend", "kind", "link"])
 
-x_min = rows[START].min()
-x_max = rows[END].max()
-pad_left = pd.Timedelta(days=22)
-label_gap = pd.Timedelta(days=2)
+# Orthogonal routing: leave the bar end, turn into the row gap next to it, run along the gaps, enter the
+# successor from the gap next to it. Long vertical legs use columns free of bars; every parallel line keeps its lane.
+verticals = []  # placed vertical lines: x, y0, y1, ids of the links using them, share key
+
+
+def place(x_pref, sign, y0, y1, link_id, key, lo=x_line_lo, hi=x_line_hi):
+    """x of a vertical line near x_pref that keeps a lane's distance to the other vertical lines."""
+    for v in verticals:
+        if v["key"] == key:  # links that leave or reach the same bar end share its line
+            v["ids"].add(link_id)
+            v["y0"], v["y1"] = min(v["y0"], y0), max(v["y1"], y1)
+            return v["x"]
+    x = x_pref
+    for _ in range(200):
+        busy = any(
+            v["key"] != key
+            and link_id not in v["ids"]
+            and abs(v["x"] - x) < lane_x
+            and v["y0"] - 0.3 < y1
+            and y0 < v["y1"] + 0.3
+            for v in verticals
+        )
+        if not busy:
+            break
+        x += sign * lane_x
+        if not lo <= x <= hi:
+            x = x_pref
+            break
+    verticals.append({"x": x, "y0": y0, "y1": y1, "ids": {link_id}, "key": key})
+    return x
+
+
+bars_s, bars_e, bars_y = rows["s"].to_numpy(), rows["e"].to_numpy(), rows["y"].to_numpy()
+grid_x = np.arange(x_line_lo, x_line_hi, lane_x / 4)
+for link in links:
+    side_a, y_a, x_a, name_a = link["from"]
+    side_b, y_b, x_b, name_b = link["to"]
+    down = 1 if y_b < y_a else -1  # successor below the predecessor: the gap is half a row below its row
+    gap_a, gap_b = y_a - down * 0.5, y_b + down * 0.5
+    sign_a, sign_b = (1 if side_a == "R" else -1), (1 if side_b == "R" else -1)
+    link["xa"] = place(
+        x_a + sign_a * stub, sign_a, min(y_a, gap_a), max(y_a, gap_a), link["id"], ("a", name_a, side_a, link["kind"])
+    )
+    link["xb"] = place(
+        x_b + sign_b * stub, sign_b, min(y_b, gap_b), max(y_b, gap_b), link["id"], ("b", name_b, side_b, link["kind"])
+    )
+    link["gaps"] = [gap_a] if gap_a == gap_b else [gap_a, gap_b]
+    if gap_a == gap_b:
+        continue
+    # the long leg: a column that crosses no bar of the rows between, as close as possible to both stubs
+    between = (bars_y > min(y_a, y_b)) & (bars_y < max(y_a, y_b))
+    free = ~((bars_s[between, None] - 0.8 <= grid_x) & (grid_x <= bars_e[between, None] + 0.8)).any(axis=0)
+    cost = np.abs(grid_x - link["xa"]) + np.abs(grid_x - link["xb"])
+    order = [k for k in np.argsort(cost, kind="stable") if free[k]] or [int(np.argmin(cost))]
+    y0, y1 = min(gap_a, gap_b), max(gap_a, gap_b)
+    link["xc"] = None
+    for k in order:
+        x = float(grid_x[k])
+        if not any(
+            abs(v["x"] - x) < lane_x and link["id"] not in v["ids"] and v["y0"] - 0.3 < y1 and y0 < v["y1"] + 0.3
+            for v in verticals
+        ):
+            link["xc"] = x
+            break
+    link["xc"] = float(grid_x[order[0]]) if link["xc"] is None else link["xc"]
+    verticals.append({"x": link["xc"], "y0": y0, "y1": y1, "ids": {link["id"]}, "key": ("c", link["id"])})
+
+# Horizontal runs along the row gaps, one lane each where they overlap
+runs = []
+for link in links:
+    if len(link["gaps"]) == 1:
+        runs.append((link["gaps"][0], link["xa"], link["xb"], link["id"], 0))
+    else:
+        runs.append((link["gaps"][0], link["xa"], link["xc"], link["id"], 0))
+        runs.append((link["gaps"][1], link["xc"], link["xb"], link["id"], 1))
+lane_y = {}
+for gap in sorted({r[0] for r in runs}):
+    lanes = []  # right end of the last run in each lane
+    mine = sorted((r for r in runs if r[0] == gap), key=lambda r: min(r[1], r[2]))
+    for _, xa_, xb_, link_id, part in mine:
+        lo, hi = min(xa_, xb_), max(xa_, xb_)
+        lane = next((k for k, end in enumerate(lanes) if lo > end + lane_x), len(lanes))
+        lanes[lane : lane + 1] = [hi]
+        lane_y[(gap, link_id, part)] = lane
+    n_lanes = len(lanes)
+    step = min(LANE_PX / px_per_row, 2 * room / max(n_lanes - 1, 1))
+    for key in [k for k in lane_y if k[0] == gap]:
+        lane_y[key] = gap + ((n_lanes - 1) / 2 - lane_y[key]) * step
+
+# Path points per link: bar end → stub → gap → (long leg → gap) → stub → successor edge
+points = []
+for link in links:
+    side_a, y_a, x_a, _ = link["from"]
+    side_b, y_b, x_b, _ = link["to"]
+    if len(link["gaps"]) == 1:
+        h1 = h2 = lane_y[(link["gaps"][0], link["id"], 0)]
+        xc = link["xb"]
+    else:
+        h1, h2 = lane_y[(link["gaps"][0], link["id"], 0)], lane_y[(link["gaps"][1], link["id"], 1)]
+        xc = link["xc"]
+    path = [
+        (x_a, y_a),
+        (link["xa"], y_a),
+        (link["xa"], h1),
+        (xc, h1),
+        (xc, h2),
+        (link["xb"], h2),
+        (link["xb"], y_b),
+        (x_b, y_b),
+    ]
+    path = [pt for k, pt in enumerate(path) if k == 0 or pt != path[k - 1]]
+    for k, (x, y) in enumerate(path):
+        points.append(
+            {
+                "id": link["id"],
+                "k": k,
+                "x": x_min + pd.to_timedelta(x, unit="D"),
+                "y": y,
+                "kind": link["kind"],
+                "link": link["text"],
+            }
+        )
+points = pd.DataFrame(points, columns=["id", "k", "x", "y", "kind", "link"])
+
+label_x = x_min - pd.to_timedelta(stub + 2 * lane_x, unit="D")
+x_lo = x_min - pd.to_timedelta(pad_left, unit="D")
+x_hi = x_min + pd.to_timedelta(span + pad_right, unit="D")
+edge = pd.Timedelta(hours=2)  # a band whose edge lies on a limit is dropped, so the limits reach past it
 
 plot = ggplot()
 
-# Alternating phase bands without outlines
+# Alternating phase bands without outlines, from left of the task names to the right end of the plot
 for i, group in enumerate(groups):
     ys = rows.loc[rows[GROUP] == group, "y"]
-    band = pd.DataFrame(
-        [
-            {
-                "xmin": x_min - pad_left,
-                "xmax": x_max + pd.Timedelta(days=12),
-                "ymin": ys.min() - 0.5,
-                "ymax": ys.max() + 0.5,
-            }
-        ]
-    )
+    band = pd.DataFrame([{"xmin": x_lo + edge, "xmax": x_hi - edge, "ymin": ys.min() - 0.5, "ymax": ys.max() + 0.5}])
     band_fill = ("#EDECEA" if THEME == "light" else ELEVATED_BG) if i % 2 == 0 else PAGE_BG
     plot += geom_rect(
         aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
@@ -132,13 +268,15 @@ for i, group in enumerate(groups):
         alpha=0.8,
         size=0,
         color=band_fill,
+        tooltips="none",
     )
 
 # Group header bars (aggregate span) and task bars, thinner than the row pitch so rows keep a gap
+bar_size = BAR_PX / 2.13  # lets-plot line size to px
 plot += geom_segment(
     aes(x=START, xend=END, y="y", yend="y"),
     data=headers,
-    size=6,
+    size=bar_size,
     color=INK,
     alpha=0.92,
     tooltips=layer_tooltips().title(f"@{TASK}").line(f"@{START} — @{END}").line("Duration: @duration days"),
@@ -146,7 +284,7 @@ plot += geom_segment(
 plot += geom_segment(
     aes(x=START, xend=END, y="y", yend="y", color=GROUP),
     data=tasks,
-    size=5,
+    size=bar_size,
     alpha=0.9,
     tooltips=layer_tooltips()
     .title(f"@{TASK}")
@@ -157,77 +295,97 @@ plot += geom_segment(
 )
 plot += scale_color_manual(values=list(group_colors.values()), breaks=groups)
 
-# Dependency arrows: one color and one line style per type
+# Dependency links: thin right-angled lines, one color and one line style per type
 for kind, (label, color, line_style) in DEPENDENCY_STYLES.items():
-    of_kind = arrows[arrows["kind"] == kind]
+    of_kind = points[points["kind"] == kind]
     if of_kind.empty:
         continue
-    plot += geom_segment(
-        aes(x="x", xend="xend", y="y", yend="yend"),
+    plot += geom_path(
+        aes(x="x", y="y", group="id"),
         data=of_kind,
-        size=1.5,
+        size=0.7,
         color=color,
         linetype=line_style,
-        alpha=0.9,
+        alpha=0.95,
+        tooltips=layer_tooltips().line("@link").line(f"Type: {label}"),
+    )
+    # the closed arrowhead sits on the last piece of each link, which enters the successor's bar edge
+    last = (
+        of_kind.groupby("id")
+        .tail(2)
+        .groupby("id")
+        .agg(x=("x", "first"), xend=("x", "last"), y=("y", "first"), yend=("y", "last"), link=("link", "first"))
+    )
+    plot += geom_segment(
+        aes(x="x", xend="xend", y="y", yend="yend"),
+        data=last.reset_index(),
+        size=0.7,
+        color=color,
+        linetype="solid",
+        alpha=0.95,
         arrow=arrow(angle=25, length=6, type="closed"),
         tooltips=layer_tooltips().line("@link").line(f"Type: {label}"),
     )
 
-# Labels: phase names right of the header bars, task names left of the task bars
+# Names: one right-aligned column left of the first bar, phase names in bold
 plot += geom_text(
     aes(x="label_x", y="y", label=TASK),
-    data=headers.assign(label_x=headers[END] + label_gap),
-    hjust=0,
+    data=headers.assign(label_x=label_x),
+    hjust=1,
     size=5,
     fontface="bold",
     color=INK,
 )
 plot += geom_text(
-    aes(x="label_x", y="y", label=TASK),
-    data=tasks.assign(label_x=tasks[START] - label_gap),
-    hjust=1,
-    size=4,
-    color=INK_SOFT,
+    aes(x="label_x", y="y", label=TASK), data=tasks.assign(label_x=label_x), hjust=1, size=4, color=INK_SOFT
 )
 
-# Dependency legend below the last row: color and line style per type
-legend_x = x_max - pd.Timedelta(days=12)
-legend_xend = legend_x + pd.Timedelta(days=5)
-legend_text_x = legend_xend + pd.Timedelta(days=1)
-used_kinds = [kind for kind in DEPENDENCY_STYLES if kind in set(arrows["kind"])]
-legend_ys = [-1.4 - 0.7 * i for i in range(len(used_kinds))]
+# Dependency legend on one line below the last row: color and line style per type
+used_kinds = [kind for kind in DEPENDENCY_STYLES if kind in set(points["kind"])]
+sample_days = 6 / px_per_day * 4  # sample arrow length
+cursor = 0.0
 plot += geom_text(
     aes(x="x", y="y", label="label"),
-    data=pd.DataFrame([{"x": legend_x, "y": -0.7, "label": "Dependencies:"}]),
+    data=pd.DataFrame([{"x": x_min + pd.to_timedelta(cursor, unit="D"), "y": legend_y, "label": "Dependencies:"}]),
     hjust=0,
     size=4,
     fontface="bold",
     color=INK,
 )
-for kind, legend_y in zip(used_kinds, legend_ys):
+cursor += (5.4 * len("Dependencies:") + 16) / px_per_day
+for kind in used_kinds:
     label, color, line_style = DEPENDENCY_STYLES[kind]
+    sample = pd.DataFrame(
+        [
+            {
+                "x": x_min + pd.to_timedelta(cursor, unit="D"),
+                "xend": x_min + pd.to_timedelta(cursor + sample_days, unit="D"),
+                "y": legend_y,
+            }
+        ]
+    )
     plot += geom_segment(
         aes(x="x", xend="xend", y="y", yend="y"),
-        data=pd.DataFrame([{"x": legend_x, "xend": legend_xend, "y": legend_y}]),
-        size=1.5,
+        data=sample,
+        size=0.8,
         color=color,
         linetype=line_style,
-        arrow=arrow(angle=25, length=6, type="closed"),
+        arrow=arrow(angle=25, length=5, type="closed"),
     )
+    cursor += sample_days + 6 / px_per_day
     plot += geom_text(
         aes(x="x", y="y", label="label"),
-        data=pd.DataFrame([{"x": legend_text_x, "y": legend_y, "label": label}]),
+        data=pd.DataFrame([{"x": x_min + pd.to_timedelta(cursor, unit="D"), "y": legend_y, "label": label}]),
         hjust=0,
         size=4,
         color=INK_SOFT,
     )
+    cursor += (4.6 * len(label) + 16) / px_per_day
 
 # Scales and labels
-x_breaks = pd.date_range(start=x_min, end=x_max + pd.Timedelta(days=10), freq="W-MON").tolist()
-plot += scale_x_datetime(format="%b %d", limits=[x_min - pad_left, x_max + pd.Timedelta(days=12)], breaks=x_breaks)
-plot += scale_y_continuous(
-    breaks=[], labels=[], expand=[0, 0], limits=[min(legend_ys, default=-0.7) - 0.6, n_rows - 0.5]
-)
+x_breaks = pd.date_range(start=x_min, end=x_hi, freq="W-MON").tolist()
+plot += scale_x_datetime(format="%b %d", limits=[x_lo, x_hi], breaks=x_breaks)
+plot += scale_y_continuous(breaks=[], labels=[], expand=[0, 0], limits=[y_low, y_high + 0.05])
 plot += labs(
     x=f"Project timeline ({x_min.year})",
     y="",
@@ -240,7 +398,7 @@ plot += theme_minimal()
 plot += theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     panel_background=element_rect(fill=PAGE_BG, size=0),
-    axis_title_x=element_text(size=12, color=INK_SOFT),
+    axis_title_x=element_text(size=12, color=INK_SOFT, margin=[10, 0, 0, 0]),
     axis_title_y=element_blank(),
     axis_text_x=element_text(size=10, angle=45, color=INK_SOFT),
     axis_text_y=element_blank(),
@@ -250,7 +408,7 @@ plot += theme(
     panel_grid_minor=element_blank(),
     panel_grid_major_x=element_line(color=GRID, size=0.3),
     panel_border=element_blank(),
-    plot_margin=[20, 15, 15, 80],
+    plot_margin=[20, 15, 15, 15],
 )
 plot += ggsize(800, 450)
 
