@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 89/100 | Created: 2026-12-31
@@ -129,23 +129,46 @@ y_top = locus[CIE_Y].max() * 1.08
 x_low = min(locus[CIE_X].min(), 0) - x_top * 0.06
 y_low = min(locus[CIE_Y].min(), 0) - x_top * 0.05
 
-# Fill: each grid cell's chromaticity at luminance Y = 1 converted to sRGB, clipped and normalized
-step = x_top / 200
-gx, gy = np.meshgrid(np.arange(step / 2, x_top, step), np.arange(step / 2, y_top, step))
-cells = np.column_stack([gx.ravel(), gy.ravel()])
-# The locus closed by the line of purples is convex, so its triangulation covers exactly the inside
-cells = cells[Delaunay(locus[[CIE_X, CIE_Y]].to_numpy()).find_simplex(cells) >= 0]
-xyz = np.column_stack([cells[:, 0] / cells[:, 1], np.ones(len(cells)), (1 - cells.sum(axis=1)) / cells[:, 1]])
-rgb = np.clip(xyz @ XYZ_TO_LINEAR_SRGB.T, 0, None)
-rgb = rgb / rgb.max(axis=1, keepdims=True)
-rgb = np.where(rgb <= 0.0031308, 12.92 * rgb, 1.055 * rgb ** (1 / 2.4) - 0.055)
-fill = pd.DataFrame(
-    {
-        CIE_X: cells[:, 0],
-        CIE_Y: cells[:, 1],
-        "fill": [f"#{r:02X}{g:02X}{b:02X}" for r, g, b in np.round(rgb * 255).astype(int)],
-    }
+# Fill: each cell's chromaticity at luminance Y = 1 converted to sRGB, clipped and normalized.
+# A cell is kept only when its whole extent lies inside the locus (a convex outline, so its four corners decide).
+# Coarse cells fill the interior; fine cells fill only the narrow band along the outline, which keeps the page light.
+RATIO = 5
+FINE = x_top / 800
+n_x = int(np.ceil(x_top / (FINE * RATIO))) * RATIO
+n_y = int(np.ceil(y_top / (FINE * RATIO))) * RATIO
+hull = Delaunay(locus[[CIE_X, CIE_Y]].to_numpy())
+lattice_y = np.arange(n_y + 1) * FINE
+# One lattice column at a time keeps the point-in-hull lookup small
+corner_in = np.array(
+    [hull.find_simplex(np.column_stack([np.full(n_y + 1, i * FINE), lattice_y])) >= 0 for i in range(n_x + 1)]
 )
+fine_in = corner_in[:-1, :-1] & corner_in[1:, :-1] & corner_in[:-1, 1:] & corner_in[1:, 1:]
+coarse_in = fine_in.reshape(n_x // RATIO, RATIO, n_y // RATIO, RATIO).all(axis=(1, 3))
+fine_touch = corner_in[:-1, :-1] | corner_in[1:, :-1] | corner_in[:-1, 1:] | corner_in[1:, 1:]
+under_coarse = np.kron(coarse_in, np.ones((RATIO, RATIO), dtype=bool)).astype(bool)
+fine_in &= ~under_coarse
+# Backing cells touching the outline: the outline's stroke covers their overhang, so no blended edge shows
+# and the coarse cells beside the band, so the coarse edge blends into color instead of the page
+padded = np.pad(coarse_in, 1)
+deep = np.all([np.roll(np.roll(padded, i, 0), j, 1) for i in (-1, 0, 1) for j in (-1, 0, 1)], axis=0)[1:-1, 1:-1]
+fine_back = fine_touch & ~np.kron(deep, np.ones((RATIO, RATIO), dtype=bool)).astype(bool)
+
+
+def cell_fill(mask, step):
+    """Colors of the cells where mask is True, as a frame of centers and hex fills."""
+    ix, iy = np.nonzero(mask)
+    cells = np.column_stack([(ix + 0.5) * step, (iy + 0.5) * step])
+    xyz = np.column_stack([cells[:, 0] / cells[:, 1], np.ones(len(cells)), (1 - cells.sum(axis=1)) / cells[:, 1]])
+    rgb = np.clip(xyz @ XYZ_TO_LINEAR_SRGB.T, 0, None)
+    rgb = rgb / rgb.max(axis=1, keepdims=True)
+    rgb = np.where(rgb <= 0.0031308, 12.92 * rgb, 1.055 * rgb ** (1 / 2.4) - 0.055)
+    hexes = [f"#{r:02X}{g:02X}{b:02X}" for r, g, b in np.round(rgb * 255).astype(int)]
+    return pd.DataFrame({CIE_X: cells[:, 0], CIE_Y: cells[:, 1], "fill": hexes})
+
+
+fill_coarse = cell_fill(coarse_in, FINE * RATIO)
+fill_fine = cell_fill(fine_in, FINE)
+fill_back = cell_fill(fine_back, FINE)
 
 # Gamut triangles closed through their first primary, named with their share of the locus area
 gamut_label = {}
@@ -205,7 +228,9 @@ anyplot_theme = theme(
 
 plot = (
     ggplot()
-    + geom_raster(aes(x=CIE_X, y=CIE_Y, fill="fill"), data=fill, tooltips="none")
+    + geom_raster(aes(x=CIE_X, y=CIE_Y, fill="fill"), data=fill_back, tooltips="none")
+    + geom_raster(aes(x=CIE_X, y=CIE_Y, fill="fill"), data=fill_coarse, tooltips="none")
+    + geom_raster(aes(x=CIE_X, y=CIE_Y, fill="fill"), data=fill_fine, tooltips="none")
     + scale_fill_identity()
     + geom_path(aes(x=CIE_X, y=CIE_Y), data=locus, color=INK, size=1.0, tooltips="none")
     + geom_segment(
@@ -215,7 +240,6 @@ plot = (
         yend=ends[CIE_Y].iloc[1],
         color=INK,
         size=1.0,
-        linetype="dashed",
     )
     + geom_segment(aes(x=CIE_X, y=CIE_Y, xend="tick_x", yend="tick_y"), data=marks, color=INK_SOFT, size=0.6)
     + geom_point(
@@ -260,7 +284,7 @@ plot = (
     + scale_y_continuous(name=CIE_Y, expand=[0, 0])
     + labs(
         title="chromaticity-cie1931-gamut · python · letsplot · anyplot.ai",
-        caption="Locus wavelengths in nm (NBS Monograph 104, 1968); dashed: line of purples.\n"
+        caption="Locus wavelengths in nm (NBS Monograph 104, 1968); straight edge: line of purples.\n"
         "Fill is approximate sRGB, clipped outside the sRGB triangle. Samples are invented store LEDs.",
     )
     + anyplot_theme
