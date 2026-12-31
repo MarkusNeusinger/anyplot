@@ -1,0 +1,29 @@
+# Specification-level metadata for sheet-music-melody
+# Auto-synced to PostgreSQL on push to main
+
+spec_id: sheet-music-melody
+title: Sheet Music with One Melody on a Five-Line Staff
+
+# Specification tracking
+created: "2026-12-31T18:15:21Z"
+updated: null
+issue: 25062
+suggested: MarkusNeusinger
+
+# Classification tags (applies to all library implementations)
+# See docs/reference/tagging-system.md for detailed guidelines
+tags:
+  plot_type:
+    - point
+  data_type:
+    - discrete
+    - ordinal
+    - timeseries
+  domain:
+    - music
+    - education
+  features:
+    - annotated
+    - symbolic
+    - temporal
+    - printable
