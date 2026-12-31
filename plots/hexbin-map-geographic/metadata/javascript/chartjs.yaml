@@ -2,58 +2,68 @@ library: chartjs
 language: javascript
 specification_id: hexbin-map-geographic
 created: '2026-08-25T02:04:20Z'
-updated: '2026-12-15T08:13:22Z'
+updated: '2026-12-31T19:47:51Z'
 generated_by: claude-sonnet
-workflow_run: 49493903380
+workflow_run: 53026579165
 issue: 3767
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
   - Genuine axial hex binning (cube rounding) of raw lat/lon handed to Chart.js as
-    one scatter dataset, each cell drawn as a per-point HTMLCanvasElement pointStyle
-  - hexSize plugin (beforeDatasetsUpdate) sizes every hexagon from HEX_SIZE through
-    the scales' pixel extents, so neighbouring cells share edges and tile the grid
-    at any canvas size
-  - imprint_seq fields ramp with each theme's stops (t.seqFields), opacity falling
-    from 1 to 0.7 toward dense cells, and a colorbar gradient carrying the same opacity
-    with round ticks 0-80 and a title naming the statistic
-  - Coastline drawn over the cells via dataset order and keyed by a real line sample
-    in the legend (usePointStyle + generateLabels)
-  - Peak cell callout '84' picks dark or light ink from the cell as drawn (top stop
-    blended at 0.7 alpha), readable in both themes
+    one scatter dataset, each cell a per-point canvas pointStyle sized in a beforeDatasetsUpdate
+    hook so neighbouring cells share edges
+  - Real Natural Earth coastline (448 points, source named) with San Francisco Bay,
+    the Delta and Monterey Bay, a quiet land tint and the two named towns give true
+    geographic context
+  - Longitude scaled by cos(latitude) for both the binning and the plot area, so the
+    hexagons are regular on the ground and on the map
+  - imprint_seq fields ramp with each theme's stops and a colorbar on the empty land
+    carrying the same opacity, with round ticks and a title naming the statistic
+  - Peak cell callout '91' picks dark or light ink from the cell as drawn, readable
+    in both themes
   - Tooltip surfaces count, pod-size sum and mean and the cell-center coordinates
     in the HTML
-  - 'Realistic, neutral scenario: gray whale sightings around real Central California
-    feeding grounds, filtered to the ocean side of the coast, fixed-seed LCG'
+  - 'Realistic, neutral scenario: gray whale sightings at real Central California
+    feeding grounds, filtered to the ocean by a point-in-polygon test, fixed-seed
+    LCG'
   weaknesses:
-  - 'Suggestion: the x axis autoskips 124 and 120 next to the 124.6 and 119.6 end
-    ticks, leaving uneven tick spacing; whole-degree ticks only (bounds rounded outward)
-    would read more evenly.'
-  - 'Suggestion: about 790 sightings survive the ocean filter, a little under the
-    spec''s 1,000-point lower bound; a larger sample would sit inside the Data range.'
-  - 'Suggestion: a subtle land fill east of the coastline would anchor the geography
-    more strongly.'
+  - 'SC-02 (both): the low-count cells, most of the grid, are drawn fully opaque (alpha
+    1.0, falling only to 0.7 at the peak), so the land tint and grid do not show through
+    them as C4 and the Notes'' transparency ask → a translucent fill across the whole
+    ramp, about 0.75-0.85 alpha (−0.15 to −0.25). Likely cause: seqColor''s alpha
+    1 - 0.3 * ratio.'
+  - 'VQ-02 (both): the ''Monterey'' label runs across the pale cell east of the town
+    (about 36.55°N, 121.6°W) → set it clear of the cells, e.g. on the land side above
+    or below its marker. Likely cause: townLabelPlugin''s fixed +14 px x offset with
+    textAlign left.'
+  - 'DQ-03 (code): 857 sightings survive the filters, below the spec''s Data size
+    of 1,000-100,000+ points (−143) → raise the hotspot weights so at least 1,000
+    remain. Likely cause: hotspot weights summing to 910 plus 45 background points
+    before the land filter.'
+  - 'Suggestion: the axis ends add non-round ticks (124.4 next to 123.5, 33.7 next
+    to 34), leaving uneven tick spacing; bounds rounded outward to whole ticks would
+    read more evenly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'hexbin-map-geographic · javascript · chartjs · anyplot.ai' in dark bold ink at about 37% of the width; 'Coastline' legend with a dark line sample below it; axis titles 'Longitude (°W)' / 'Latitude (°N)' and tick labels (124.6–119.6, 33.7–38.6) dark and readable; subtle warm grid; colorbar in the free upper-right corner titled 'Sightings per hex (count)' with ticks 0, 20, 40, 60, 80.
-      Data: about 75 pointy-top hexagons (wide under the projection) that now tessellate: neighbouring cells share edges with a thin page-colored seam. Colored by the imprint_seq light fields ramp, pale mint for low counts through brand green and deep blue to a muted violet peak; four clusters (Cordell Bank, Monterey canyon, Big Sur, Point Conception) plus scattered single cells; dark-grey smoothed coastline drawn over the cells. Peak cell labelled '84' in light ink on the violet cell, clearly readable. No cells north of the coastline's start on land.
+      Background: warm off-white #FAF8F1, not pure white; land east of the coast tinted a quiet warm grey.
+      Chrome: square canvas; title 'hexbin-map-geographic · javascript · chartjs · anyplot.ai' bold dark ink at about half the width; 'Coastline' legend with a dark line sample; axis titles 'Longitude (°W)' / 'Latitude (°N)' and ticks (124.4-119.9, 33.7-38.7) dark and readable; subtle grid; colorbar on the land in the upper right titled 'Sightings per hex (count)' with ticks 0-80.
+      Data: 59 pointy-top hexagons at true ground proportion, tessellated with thin page-colored seams, colored by the imprint_seq light fields ramp from pale mint through brand green and blue to a muted violet peak; clusters at Cordell Bank, Monterey Bay, Big Sur and Point Conception plus scattered single cells. A detailed Natural Earth coastline (San Francisco Bay, Delta, Monterey Bay, Point Conception) is drawn dark over the cells; San Francisco and Monterey marked with dots and bold haloed names. The peak cell '91' sits in Monterey Bay, light ink on violet, readable. 'Monterey' runs across the pale cell east of the town.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, 'Coastline' legend (light line sample), axis titles, tick labels and colorbar text all in light ink and readable; no dark-on-dark text; grid subtle.
-      Data: same cells at the same positions, colored with the dark fields stops (dark olive for low counts through brand green to pale blue-lavender at the peak), as a continuous ramp should flip; cells separated by thin dark seams; light-grey coastline; peak '84' in dark ink on the pale lavender cell, readable.
+      Background: warm near-black #1A1A17, not pure black; land tinted a slightly lighter warm grey.
+      Chrome: title, legend, axis titles, ticks, colorbar text and town names in light ink and readable; no dark-on-dark text; grid subtle.
+      Data: same cells at the same positions with the dark fields stops (dark olive through brand green to pale blue-lavender peak), as a continuous ramp should flip; dark seams; light-grey coastline; peak '91' in dark ink on the pale lavender cell, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -61,23 +71,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly (title 22, legend/axis titles/colorbar 16, ticks
-          14) and readable in both themes; peak '84' takes the ink that reads on the
-          drawn cell
+        comment: Sizes set explicitly (title 22, legend/axis titles/colorbar 16, town
+          names bold 18, ticks 14 CSS px at 2x) and readable in both themes; peak
+          '91' picks the ink that reads on the drawn cell
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text collides with text or data; colorbar sits in the empty upper-right
-          corner
+        passed: false
+        comment: The 'Monterey' label runs across the pale cell east of Monterey (defect
+          line); its page-colored halo keeps it readable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells clearly visible in both themes; Coastline legend shows a line
-          sample matching the 2.5 px line
+        comment: 59 cells clearly visible in both themes with page-colored seams;
+          Coastline legend sample matches the 2 px line; town markers outlined
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,7 +99,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas, nothing cut off
+        comment: Square canvas suits the tall coast at true proportion; the map fills
+          the height, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,10 +112,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops of each theme via t.seqFields; backgrounds
+        comment: 'imprint_seq fields stops per theme via t.seqFields; backgrounds
           #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -112,25 +123,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: a colorbar whose gradient carries the cells''
-          opacity fall-off, rotated statistic title and tick marks typeset to match
-          the axes'
+        comment: 'Beyond the baseline: a quiet land tint that separates land from
+          sea, haloed bold town names, a colorbar whose gradient carries the cells''
+          opacity fall-off'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Thin page-colored seams between tessellated cells; colorbar placed
-          in the free corner
+        comment: Colorbar placed on the empty land rather than over data; page-colored
+          seams between cells; town labels set with a page-colored halo
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The labelled peak cell (Monterey canyon) gives a focal point the
-          implementation chose itself
+        comment: The labelled peak cell in Monterey Bay plus the named towns give
+          the reader anchors; land/sea contrast frames the offshore clusters
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -138,31 +149,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Hexagonal binning map: axial hex binning of lat/lon over a coastline'
+        comment: 'Hexagonal binning map: axial hex binning of lat/lon over a real
+          coastline'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: C1 regular tessellated grid with shared edges, C2 ~75 cells via HEX_COLUMNS,
-          C3 sequential ramp + colorbar naming count, C4 coastline base map with partially
-          translucent cells; tooltip with count/sum/mean/coordinates
+        passed: false
+        comment: 'C1 regular grid with shared edges, C2 59 cells via HEX_COLUMNS,
+          C3 ramp + colorbar naming count, tooltip with count/sum/mean/coordinates;
+          C4 only in part: low-count cells are fully opaque (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lat/lon mapped correctly, axes fit the cells, colorbar ticks 0-80
-          readable
+        comment: Lat/lon mapped correctly at an equal ground scale; axes fit the cells;
+          colorbar ticks 0-80 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; Coastline legend entry and colorbar title name
-          what is drawn
+        comment: Title format exact; Coastline legend entry, towns labelled directly,
+          colorbar title names the statistic
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -171,6 +183,7 @@ review:
         max: 6
         passed: true
         comment: Four dense hotspots plus sparse background give a wide count range
+          (1-91)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,12 +193,13 @@ review:
           neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Checked: coordinates offshore (filter now drops points north of
-          the coastline start), pod sizes 1-6, counts per cell plausible; no Check
-          values in the spec'
+        passed: false
+        comment: 'Checked: San Francisco 37.77N/122.42W and Monterey 36.60N/121.89W
+          in the code match the real towns, sightings all offshore, pod sizes 1-6;
+          857 sightings, below the spec''s 1,000-point lower bound (defect line);
+          no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -195,8 +209,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers (toHex, hexCenter, rampRgb, seqColor,
-          hexIcon) and Chart.js plugins
+        comment: Top to bottom; short math helpers (toHex, hexCenter, rampRgb, isLand,
+          hexIcon) and Chart.js plugins, which CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,7 +228,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Binning written out is fine (Chart.js has no binning); no dead code
+        comment: Binning written out is fine (Chart.js has no binning); the long COASTLINE
+          array is data, not code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,19 +245,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Mixed scatter + line with dataset order layering, custom generateLabels
-          with usePointStyle, multi-line tooltip callbacks
+        comment: Mixed line + scatter datasets with order layering, custom generateLabels
+          with usePointStyle, multi-line tooltip callbacks, layout-padding plugin
+          for the map aspect
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
         comment: Per-point pointStyle array of canvas hexagons sized in a beforeDatasetsUpdate
-          plugin hook from the scales' pixel extents
+          hook from the scales' pixel extents
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T08:09:08Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7943863565
+  rendered_at: '2026-12-31T19:43:19Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -253,10 +269,9 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
+  - explicit-figure
   dataprep:
   - binning
-  - hexagonal-binning
   styling:
   - alpha-blending
   - edge-highlighting

@@ -2,49 +2,52 @@ library: matplotlib
 language: python
 specification_id: hexbin-map-geographic
 created: '2026-01-20T21:15:01Z'
-updated: '2026-11-28T08:51:47Z'
+updated: '2026-12-31T19:51:41Z'
 generated_by: claude-sonnet
-workflow_run: 46127383425
+workflow_run: 53027264717
 issue: 3767
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - Hand-built base map with water and simplified coastline polygons for New Jersey,
-    Manhattan, the Bronx and western Long Island, in theme-adapted water and land
-    tones, gives geographic context the translucent cells (alpha 0.65) let show through
+  - Census-derived county shorelines cut by the area-water polygons (Hudson, East
+    River, harbor, Jamaica Bay) form a real base map in theme-adapted water and land
+    tones, visible through the alpha 0.65 cells
   - ax.hexbin with C, reduce_C_function=np.mean, extent and mincnt aggregates natively,
     and GRIDSIZE makes the hexagon size configurable
   - 'The hexbin uses the style guide''s imprint_seq fields stops in both themes: pale
     mint to deep blue and violet on light, dark olive to brand green to pale blue
     on dark'
+  - Pickups are rejection-sampled on borough land and outside every water polygon
+    with Path.contains_points on compound paths, so every trip starts on land
   - Fare grows with the distance from Midtown, so the mean-fare cells show a clear
     spatial gradient from Manhattan to outer Queens and southern Brooklyn
-  - Each cluster is rejection-sampled inside its own borough outline with Path.contains_points,
-    so pickups sit on plausible land
   - Degree-formatted °W/°N ticks via FuncFormatter, and every chrome element flips
     correctly between themes
   weaknesses:
-  - 'Suggestion: placing the Manhattan label over Manhattan itself (its box sits over
-    the East River at the (25, 19) pt offset) would read more naturally.'
-  - 'Suggestion: the colorbar label ''Mean Trip fare ($)'' mixes capitalisation; ''Mean
-    trip fare ($)'' would read more cleanly.'
+  - 'Suggestion: equal-degree axes stretch the map about twice in longitude at 40.75°N;
+    ax.set_aspect(1 / np.cos(np.radians(40.75))) would give Manhattan its true proportions.'
+  - 'Suggestion: drawing the water polygons without edges (or one merged water path)
+    would remove the straight seams where adjacent water polygons meet in the Long
+    Island Sound and the lower bay.'
+  - 'Suggestion: ''Mean trip fare ($)'' in sentence case would read more cleanly in
+    the colorbar label.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; map area light-blue water with beige land polygons (New Jersey, Manhattan, the Bronx, western Long Island) and grey coastline outlines
-      Chrome: title 'hexbin-map-geographic · python · matplotlib · anyplot.ai', Longitude/Latitude axis titles, °W/°N ticks and the colorbar 'Mean Trip fare ($)' (about 12 to 65) in dark ink, all readable; faint dashed grid
-      Data: about 550 translucent hexagons (alpha 0.65, thin grey edges) over Manhattan, Brooklyn and Queens; pale mint in Midtown Manhattan grading through brand green to deep blue in southern Brooklyn and outer Queens, a few dark violet cells at the far ends; coastlines visible through the cells; three borough label boxes
+      Background: warm off-white #FAF8F1 page; map area light-blue water with beige land from the Census county shorelines (New Jersey with Hudson piers, Manhattan, the Bronx, Brooklyn, Queens, Nassau, Jamaica Bay and the harbor) and grey outlines
+      Chrome: title 'hexbin-map-geographic · python · matplotlib · anyplot.ai', Longitude/Latitude axis titles, °W/°N ticks and the colorbar 'Mean Trip fare ($)' (about 12 to 68) in dark ink, all readable; faint dashed grid
+      Data: about 600 translucent hexagons (alpha 0.65, thin grey edges) over Manhattan, Brooklyn and Queens; pale mint in Midtown grading through brand green to deep blue in southern Brooklyn and outer Queens, a few violet cells at the far east; shorelines visible through the cells; three borough label boxes
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; dark navy water, dark olive land, light grey coastlines
+      Background: warm near-black #1A1A17 page; dark navy water, dark olive land, light grey shorelines
       Chrome: title, axis titles, ticks and colorbar text in light ink, readable; no dark-on-dark
-      Data: the same cells with the dark fields ramp: dark olive in Midtown Manhattan, brand green across Brooklyn and western Queens, pale blue-grey in the outer cells (high fares bright, as the dark ramp runs dark to bright); cell edges keep the olive Manhattan cells distinct from the land; borough boxes on dark elevated fill with light text
+      Data: the same cells with the dark fields ramp: dark olive in Midtown, brand green across Brooklyn and western Queens, pale blue-grey in the outer cells; cell edges keep the olive Manhattan cells distinct from the land; borough boxes on dark elevated fill with light text
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,22 +59,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8-9 pt, borough labels 8 pt
-          bold, all set explicitly and readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, colorbar 9-10 pt, borough
+          labels 8 pt bold; all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; borough label boxes at alpha 0.6 let the cells
-          under them show
+        comment: No text collisions; the three borough boxes sit over cells at alpha
+          0.6 and stay readable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 35-across grid with thin INK_MUTED edges; cells clearly visible over
-          land and water in both themes; colorbar visible
+        comment: About 600 cells at a 35-across grid with thin INK_MUTED edges, clearly
+          visible in both themes, including the olive low-fare Manhattan cells on
+          dark land
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,15 +94,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Longitude/Latitude with degree-formatted ticks; colorbar names statistic
-          and unit
+        comment: Longitude / Latitude with degree-formatted °W/°N ticks; colorbar
+          names statistic and unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1/#1A1A17; hexbin uses the style guide''s imprint_seq
-          fields stops in both themes'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; imprint_seq fields stops per theme;
+          chrome flips correctly'
     design_excellence:
       score: 11
       max: 20
@@ -108,22 +112,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised: hand-built water/land base map in theme-adapted tones and
-          cartographic degree-formatted ticks'
+        comment: 'Raised: a Census-derived shoreline base map (piers, Jamaica Bay,
+          harbor) in theme-adapted water and land tones, with cartographic degree
+          ticks'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Raised: thin hex edges that keep the grid legible, styled colorbar
-          outline, faint dashed grid tuned for the map'
+        comment: 'Raised: thin hex edges that keep the grid legible over the shorelines,
+          a faint dashed grid tuned for a map, styled colorbar outline'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Raised: the chosen fare model makes a clear focal gradient, cheap
-          Midtown cells to expensive outer-borough cells'
+        comment: 'Raised: the chosen fare model gives a clear focal gradient from
+          cheap Midtown cells to expensive outer-borough cells'
     spec_compliance:
       score: 15
       max: 15
@@ -139,15 +144,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Configurable GRIDSIZE, mean aggregation, sequential colormap with
-          colorbar, base map with coastlines showing through at alpha 0.65 (C1-C4
-          met)
+        comment: Configurable GRIDSIZE, mean aggregation via reduce_C_function, sequential
+          colormap with colorbar, coastlines showing through at alpha 0.65; C1-C4
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lon on x, lat on y; extent matches the axes; cells at their positions;
+        comment: Lon on x, lat on y; extent equals the axes; cells at their positions;
           readable map and colorbar ticks
       - id: SC-04
         name: Title & Legend
@@ -166,21 +171,21 @@ review:
         max: 6
         passed: true
         comment: Hexagonal aggregation, mean reduction, empty gaps and a spatially
-          structured aggregated value all shown
+          structured value all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NYC taxi pickups stay inside their own borough outlines on land;
-          fares rise with distance from Midtown
+        comment: NYC taxi pickups rejection-sampled on borough land and outside the
+          Census water polygons; shorelines follow the real coast
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Mean fares about $12-65, plausible for NYC taxis; 5,000 points inside
-          the spec's range; no Check values in the spec
+        comment: Mean fares about $12-68, plausible for NYC taxis by distance from
+          Midtown; 5,000 points inside the spec's range; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -190,7 +195,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script; one short rings_to_path helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,8 +213,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Rejection sampling with Path.contains_points is concise; no hand-rolled
-          aggregation
+        comment: Coordinate block is the requested shoreline data; rejection sampling
+          with Path.contains_points is concise; no hand-rolled aggregation
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,7 +222,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png; current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -226,32 +231,30 @@ review:
         max: 5
         passed: true
         comment: 'Raised: ax.hexbin with C, reduce_C_function, extent and mincnt;
-          fig.colorbar on the PolyCollection; FuncFormatter ticks'
+          compound Path in PathPatch; fig.colorbar on the PolyCollection; FuncFormatter
+          ticks'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Raised: hexbin''s native reduce_C_function aggregation and matplotlib.path.Path.contains_points
-          for on-land rejection sampling'
+        passed: false
+        comment: 'Raised: hexbin''s native reduce_C_function aggregation and Path.make_compound_path
+          / contains_points for the land-and-water mask'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-11-28T08:48:48Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-31T19:47:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - patches
-  - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
+  - iteration-over-groups
   dataprep:
   - binning
   styling:
-  - custom-colormap
   - alpha-blending
-  - edge-highlighting
+  - custom-colormap
   - grid-styling
