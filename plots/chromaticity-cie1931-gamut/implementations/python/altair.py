@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-31
@@ -131,11 +131,10 @@ gamuts = {
 }
 # Invented chromaticities of display and device light sources (not measurements)
 samples = {
-    "Phone OLED green": (0.12, 0.62),
-    "Status LED amber": (0.54, 0.41),
-    "Night-mode white": (0.40, 0.37),
-    "Status LED cyan": (0.10, 0.33),
-    "Keyboard LED violet": (0.23, 0.09),
+    "OLED green": (0.19, 0.635),
+    "Warm white": (0.40, 0.39),
+    "Magenta LED": (0.40, 0.32),
+    "Violet LED": (0.22, 0.18),
 }
 rows = [("locus", "Spectral locus", nm, x, y) for nm, x, y in locus]
 rows += [("gamut", name, np.nan, x, y) for name, corners in gamuts.items() for x, y in corners]
