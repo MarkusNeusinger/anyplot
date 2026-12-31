@@ -2,11 +2,11 @@ library: altair
 language: python
 specification_id: gantt-dependencies
 created: '2026-01-15T21:08:15Z'
-updated: '2026-12-04T00:16:21Z'
+updated: '2026-12-31T12:43:40Z'
 generated_by: claude-sonnet
-workflow_run: 47233282742
+workflow_run: 52965190931
 issue: 3830
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/altair/plot-dark.png
@@ -15,36 +15,40 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dep
 quality_score: 87
 review:
   strengths:
-  - Elbow connectors built as ordered 8-point paths (detail + order on mark_line)
-    leave the predecessor's end, drop into the row gap, descend in a column free of
-    bars and enter the successor's left edge, so no connector crosses a task or header
-    bar
+  - Gap-routed elbow connectors drawn as ordered multi-point paths (mark_line with
+    detail + order) leave each predecessor's end, run through the row gaps and enter
+    the successor's left edge; a column and lane allocation keeps every vertical clear
+    of bars and of the verticals of unrelated links, so all 12 links stay traceable
+    in both themes
   - Rows on a quantitative row-index scale with a labelExpr lookup let the connectors
-    sit exactly at the half-row gaps while the axis still reads as named rows
+    sit at half-row gaps while the axis still reads as named rows
   - alt.ExprRef label expressions give the group header rows a bold, larger label
-    in the same sans family, so the hierarchy reads from the axis alone
-  - Thin theme-adaptive INK aggregate bars set the phase spans apart from the Imprint-colored
-    task bars in both themes
+    in the same sans family, and thin theme-adaptive INK aggregate bars set the phase
+    spans apart from the Imprint-colored task bars
+  - 'Dependency links, arrowheads and key sample use the theme-adaptive muted ink
+    (#6B6A63 / #A8A79F), so they sit behind the phase colors and keep good contrast
+    on both pages'
   - Typed tooltips on task and group bars in the HTML output
   weaknesses:
-  - 'Suggestion: where two gap-routed connectors share a column (UI/UX Design → Frontend
-    Development beside the arrow into Backend Development near Feb 15; API Integration
-    → Integration Testing beside the arrow into Unit Testing near Mar 25), a slightly
-    different descent column would make each path easier to tell apart.'
+  - 'Suggestion: the offset lanes (LANE_STEP = 0.24 against a bar half-height of 0.18)
+    put two horizontals only a few pixels under a bar, Database Design → Backend Development
+    under the Database Design bar and Frontend Development → Unit Testing under the
+    Frontend Development bar; a lane offset nearer the gap centre would keep them
+    from reading as bar underlines.'
   - 'Suggestion: the leading spaces of the task labels add no visible indentation
     on the right-aligned y axis; a labelAlign or labelOffset expression could indent
     the task rows.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: bold dark centered title 'gantt-dependencies · python · altair · anyplot.ai'; 18 row labels in INK_SOFT, the five group headers (Requirements, Design, Development, Testing, Deployment) bold and slightly larger; x ticks every 4 weeks (Jan 14 ... May 05); bold axis title 'Project Timeline (2024)'; subtle dashed vertical grid; dashed amber key 'Finish-to-start dependency' with arrowhead in the empty top-right corner; framed phase legend at the bottom. All text readable.
-      Data: task bars colored by phase in Imprint order (#009E73 first, then #C475FD, #4467A3, #BD8233, #AE3030); thinner near-black aggregate bars on each header row; dashed amber elbow connectors that leave each predecessor's end, drop into the row gap, descend in a column free of bars and enter the successor's left edge with a small amber arrowhead. No connector crosses a bar; two pairs of connectors run in neighbouring columns near Backend Development and Unit Testing.
+      Chrome: bold dark centered title 'gantt-dependencies · python · altair · anyplot.ai'; 18 row labels in INK_SOFT, the five group headers (Requirements, Design, Development, Testing, Deployment) bold and slightly larger; x ticks every 4 weeks (Jan 14 ... May 05); bold axis title 'Project Timeline (2024)'; subtle dashed vertical grid; solid grey key 'Finish-to-start dependency' with arrowhead in the empty top-right corner; framed phase legend at the bottom left. All text readable.
+      Data: task bars colored by phase in Imprint order (#009E73 first, then #C475FD, #4467A3, #BD8233, #AE3030); thinner near-black aggregate bars on each header row spanning each phase; 12 solid muted-grey (#6B6A63) elbow connectors leave each predecessor's right end, run through the row gaps, descend in columns free of bars (the two long descents near Feb 1 and near Mar 22 now in clearly separate columns) and enter the successor's left edge with a filled grey arrowhead. No connector crosses a bar; unrelated links no longer share a line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis title in light ink, row labels and ticks in light INK_SOFT, no dark-on-dark; grid subtle; legend on the elevated dark fill with a light frame.
-      Data: phase colors identical to the light render; aggregate bars flip to light ink; amber connectors and arrowheads identical and clearly visible.
+      Chrome: title and axis title in light ink, row labels and ticks in light INK_SOFT, no dark-on-dark; grid subtle; phase legend on the elevated dark fill with a light frame.
+      Data: phase colors identical to the light render; aggregate bars flip to light ink; connectors, arrowheads and key sample flip to the lighter muted ink #A8A79F and are clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,29 +61,28 @@ review:
         max: 8
         passed: true
         comment: All text sized explicitly (title 16, row labels 10/11, axis title
-          12, key 11) and readable in both themes
+          12, key and legend 11) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; arrowhead tips meet the successor's left edge;
-          connectors run in the row gaps and do not cover bars or labels
+        comment: No text collisions; arrowheads meet the successor's left edge; connectors
+          run in the row gaps without covering bars or labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Task bars, thinner INK aggregate bars, dashed amber connectors and
-          arrowheads visible in both themes; the 3-day Production Deploy bar stays
-          visible
+        comment: Task bars, thinner aggregate bars, 1.5 px connectors and filled arrowheads
+          visible in both themes; the 3-day Production Deploy bar stays visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Phases also told apart by row position and bold headers; no red-green
-          as sole signal
+        comment: Muted ink links keep good contrast on both pages; phases also told
+          apart by row position and bold headers
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -98,8 +101,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-5 for the phases starting with #009E73; amber
-          caution anchor for dependencies; #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'Imprint positions 1-5 for the phases starting with #009E73; links
+          in the theme-adaptive muted anchor; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -108,16 +111,17 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Bold, larger group-header labels via ExprRef plus thin INK aggregate
           bars form a typographic hierarchy beyond the baseline, in one sans family
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Dependency key placed in the empty top-right corner on the first
-          row; 4-week tick interval chosen for this span; short end stubs
+          row; 4-week tick interval chosen for this span; lane and column allocation
+          keeps parallel connector runs visibly apart
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -139,9 +143,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: FS arrows from end to start, group headers with aggregate spans above
-          their children (C4), key for the line style; connectors run through the
-          row gaps and around bars (C3)
+        comment: FS arrows from end to start (C2), group headers with aggregate spans
+          above their children (C4), key for the line style; connectors run through
+          the gaps, around bars, and share a line only with links of the same task
+          (C3)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -177,8 +182,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked all 12 links in the data: every FS successor starts the
-          day after its predecessor ends; durations 3-35 days. No Check values in
-          the Notes'
+          day after its predecessor ends; aggregate bars match each group''s earliest
+          start and latest end; durations 3-35 days. No Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -188,14 +193,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, Data, Plot, Save top to bottom; one short layout helper
-          (blocked) above its first use
+        comment: Imports, Data, Plot, Save top to bottom; two short layout helpers
+          (shares, pick_lane) above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic data and routing
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -207,7 +212,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Routing complexity matches what the spec asks; vectorised numpy column
+          search; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,10 +228,10 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Layered charts on a shared quantitative row-index scale (labelExpr
           lookup), x/x2 + y/y2 temporal bars, detail + order encodings drawing ordered
-          multi-point connector paths through the row gaps
+          multi-point connector paths
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -235,20 +241,22 @@ review:
           labelExpr row lookup; typed tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-04T00:12:31Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-31T12:39:00Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
   - custom-legend
+  - manual-ticks
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - groupby-aggregation
+  - time-series
   styling:
-  - grid-styling
+  - publication-ready

@@ -16,7 +16,7 @@ quality_score: 83
 review:
   strengths:
   - All three dependency types anchored at the bar ends their type names, each with
-    its own colour and line style (solid FS, dashed SS, dotted FF) and a legend explaining
+    its own color and line style (solid FS, dashed SS, dotted FF) and a legend explaining
     them
   - Ink aggregate header bars with bold phase names above each group's tasks; bars
     thinner than the row pitch keep a gap per row
@@ -29,31 +29,36 @@ review:
     segments that cut across other bars: Architecture Design → Backend API crosses
     the UI/UX Mockups, Database Schema, Development header and Frontend Components
     bars, Document Specs → UI/UX Mockups crosses the Architecture Design bar, Frontend
-    Components → Integration runs over the Backend API bar, and the vertical Database
-    Schema → Backend API and Integration → Integration Testing links run over the
-    Development and Testing header bars, so near Jan 30 the arrows are hard to trace
-    → route each link through the row gaps (a short horizontal stub off the bar end,
-    the horizontal run in the gap, a vertical leg in a column free of bars, then into
-    the successor''s edge). Likely cause: one geom_segment per link from (x, y) to
-    (xend, yend).'
+    Components → Integration runs over the Backend API bar, and the Database Schema
+    → Backend API and Integration → Integration Testing links run over the Development
+    and Testing header bars → route each link through the row gaps (a short stub off
+    the bar end, a horizontal run in the gap, a vertical leg in a column free of bars,
+    then into the successor''s edge). Likely cause: one geom_segment per link from
+    (x, y) to (xend, yend).'
+  - 'VQ-02 (both): near Jan 30 three red arrowheads (UI/UX Mockups → Frontend Components,
+    Architecture Design and Database Schema → Backend API) stack onto the starts of
+    Frontend Components and Backend API over the end of the Development header bar
+    and cover each other → each head reaches its bar edge on its own, clear of the
+    others. Likely cause: straight segments converging from nearby bar ends at the
+    same angle.'
   - 'Suggestion: map aes(color=''kind'', linetype=''kind'') on one arrow layer with
     scale_color_manual / scale_linetype_manual to get the dependency legend natively
     instead of hand-built segments and texts.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; Requirements and Development bands a faint warm grey without outlines, no panel frame
-      Chrome: bold dark title 'gantt-dependencies · python · letsplot · anyplot.ai', grey subtitle, grey 45° weekly date ticks Jan 01–Mar 25, x title 'Project timeline (2024)'; faint vertical grid; all text readable
-      Data: four ink header bars with bold phase names to their right; task bars green #009E73, lavender #C475FD, blue #4467A3, ochre #BD8233 per phase, each on its own row with a gap; thick straight arrows red solid FS, cyan dashed SS, rose dotted FF with closed heads, drawn bar end to bar end; several cut across task and header bars, and near Jan 30 three red arrows converge into a hard-to-trace bundle; 'Dependencies:' legend lower right
+      Chrome: bold dark title 'gantt-dependencies · python · letsplot · anyplot.ai', grey subtitle, grey 45° weekly date ticks Jan 01–Mar 25, x title 'Project timeline (2024)'; faint vertical grid; task names left of each bar; all text readable
+      Data: four ink header bars with bold phase names to their right; task bars green #009E73, lavender #C475FD, blue #4467A3, ochre #BD8233 per phase; thick straight arrows red solid FS, cyan dashed SS, rose dotted FF with closed heads, bar end to bar end; several cut across task and header bars, and near Jan 30 three red arrowheads stack onto the Frontend Components and Backend API starts; three-line 'Dependencies:' legend lower right
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; bands #242420, subtle but visible
       Chrome: light title, grey subtitle, ticks and axis title readable; no dark-on-dark text
-      Data: task and arrow colours identical to light; header bars flip to light ink with light bold phase names; legend text readable
+      Data: task and arrow colors identical to light; header bars flip to light ink with light bold phase names; legend text readable
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -62,22 +67,22 @@ review:
         max: 8
         passed: true
         comment: Sizes set explicitly (title 16, subtitle 13, axis title 12, ticks
-          10, phase labels geom_text 5, task labels 4); every text readable in both
-          themes
+          10, phase labels 5, task labels 4); every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Task labels clear of the arrowheads; phase names clear of the header
-          bars; legend in the empty lower-right corner
+        passed: false
+        comment: Near Jan 30 three red arrowheads stack onto the starts of Frontend
+          Components and Backend API over the end of the Development header bar and
+          cover each other (defect line); task labels clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars thinner than the row pitch keep a gap per row; arrows at 1.5
-          with closed heads visible on both surfaces; legend samples match the arrows
+        comment: Bars thinner than the row pitch keep a gap per row; 1.5-width arrows
+          with closed heads visible on both surfaces; legend samples match
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,7 +95,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Panel fills the canvas, y limit ends just under the legend; nothing
+        comment: Panel fills the canvas; legend in the empty lower-right corner; nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -105,8 +110,7 @@ review:
         max: 2
         passed: true
         comment: 'Phases in Imprint positions 1-4 from #009E73, dependency types in
-          positions 5-7, identical in both themes; backgrounds #FAF8F1 / #1A1A17,
-          chrome theme-correct'
+          positions 5-7, identical in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -115,24 +119,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Clear typographic hierarchy beyond the baseline: bold ink phase
-          names at the header bar ends, softer grey task names, ink header bars set
-          apart from the coloured task bars'
+        passed: false
+        comment: 'Typographic hierarchy beyond the baseline: bold ink phase names
+          at the header bar ends, softer grey task names, ink header bars set apart
+          from the colored task bars'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Default: outline-free alternating phase bands and the vertical-only
-          weekly grid; legend in the empty lower-right corner'
+        passed: false
+        comment: Outline-free alternating phase bands behind the groups and a vertical-only
+          weekly grid; legend tucked in the empty lower-right corner
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: 'Default: the phase hierarchy and the arrow chain are what the spec
-          asks for; no focal point chosen beyond it'
+          asks for; the straight arrows tangle the chain instead of guiding it'
     spec_compliance:
       score: 13
       max: 15
@@ -149,8 +153,7 @@ review:
         max: 4
         passed: false
         comment: 'C1, C2, C4, C5 met; C3 missed: straight bar-end-to-bar-end arrows
-          cut across task and header bars and converge illegibly near Jan 30 (defect
-          line)'
+          cut across task and header bars (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -163,8 +166,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; dependency legend explains colour and line
-          style; phase colours named by the header labels
+        comment: Title format correct with descriptive subtitle; dependency legend
+          explains color and line style; phase colors named by the header labels
     data_quality:
       score: 15
       max: 15
@@ -190,8 +193,8 @@ review:
         comment: 'Checked every FS link in data and render: Document Specs Jan 10
           = Stakeholder end, Architecture Jan 17 / UI Jan 20 >= Jan 17, Backend Jan
           31 >= Jan 31 and Jan 27, Frontend Jan 30 = UI end, Integration Feb 18 =
-          Frontend end, Integration Testing Feb 28, UAT Mar 8; FF Integration end
-          Feb 28 >= Backend end Feb 21; group spans match min start / max end'
+          Frontend end, Integration Testing Feb 28, UAT Mar 8; SS starts after predecessor
+          starts; FF Integration end Feb 28 >= Backend end Feb 21'
     code_quality:
       score: 10
       max: 10
@@ -201,8 +204,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom in the six zones, no functions or classes; the adaptability-check
-          advisory on line 28 is no CQ-01 deduction
+        comment: Top to bottom in the zones, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,8 +222,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Complexity matches the chart; no written-out algorithm an available
-          call computes
+        comment: Complexity matches the chart; every layer has a visible effect
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,34 +231,34 @@ review:
         comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html, current
           API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'Default: geom_segment layers with arrow(); the dependency legend
-          is hand-built from geoms rather than a mapped linetype/colour scale'
+          is hand-built from geoms rather than a mapped scale'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: true
+        passed: false
         comment: layer_tooltips() with .title()/.line() on header bars, task bars
           and every arrow (link and type) in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
   rendered_at: '2026-12-03T11:43:08Z'
   last_kept:
-    pr: 17628
+    pr: 24969
     code: regression
-    note: '#17628 was kept because the review found it worse than the live version
-      here: The dashed Backend API → Unit Testing link now drops through the ''Integration''
-      task label; the predecessor''s diagonal passed left of the label (''Integration''
-      row label at about Feb 8, both renders). Keep these as the live version has
+    note: '#24969 was kept because the review found it worse than the live version
+      here: The outline-free alternating phase bands behind the Requirements and Development
+      groups are gone; the band layer is still in the code but clipped away at the
+      x limits (background behind the Requiremen. Keep these as the live version has
       them.'
 impl_tags:
   dependencies: []
