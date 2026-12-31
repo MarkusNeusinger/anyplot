@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: area-mountain-panorama
 created: '2026-04-25T21:39:22Z'
-updated: '2026-12-31T20:21:37Z'
+updated: '2026-12-31T23:37:41Z'
 generated_by: claude-sonnet
-workflow_run: 53031645575
+workflow_run: 53055805416
 issue: 5365
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,47 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-moun
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/pygal/plot-dark.html
-quality_score: 91
+quality_score: 90
 review:
   strengths:
-  - 'Real, factually grounded scenario: 13 Bernese Oberland summits seen from Bern
-    with correct elevations (Finsteraarhorn 4,274 m, Jungfrau 4,158 m, Eiger 3,967
-    m, Wildstrubel 3,244 m) on bearings that turn clockwise left to right'
-  - 'Skyline built from asymmetric tent functions over a midpoint-displacement ridge:
-    sharp apexes, steep linear flanks with per-summit slope asymmetry, saddles cut
-    250 m below the lower neighbour so every summit stands clear'
-  - 'Photo-like depth: a dark solid silhouette in front of a lighter, hazier background
-    range, under a sky gradient that fades into the page color in both themes'
-  - Two-level label typography (bold name over muted elevation in meters) with thin
-    leader lines on staggered tiers; no label collides, and the Jungfrau anchor gets
-    its own top tier, larger bold type and a stronger leader
-  - pygal draws all data through four XY series with fill and per-value dicts; each
-    summit dot carries its name as label and a per-series formatter for the elevation,
-    giving a native 'name / 4,158 m' hover tooltip in the HTML
-  - 'The HTML page shows the chart at full window width in both themes (figure with
-    width: 100%)'
+  - 'Real outline: all four ridge lines are the supplied swisstopo DHM25 values (4
+    × 521 bearings) drawn unmodified, with shoulders, notches and near ridges hiding
+    parts of the range'
+  - Four layers drawn far to near, each filled to the lower edge, with rock tones
+    blended per layer and per theme under a sky gradient that fades into the page
+  - Collision-free staggered label tiers with the name over the height in meters;
+    Jungfrau gets a bold label, its own top tier and a stronger leader
+  - Axis range pulled in by pygal's Box.margin so the rock meets the plot frame on
+    every side
+  - pygal.XY with fill and a zero baseline draws the layers; per-value labels and
+    a per-series formatter on invisible summit dots give native name/height tooltips
+    in the HTML
+  - '''Heights: © swisstopo'' small print inside the picture and the viewpoint named
+    in the title'
   weaknesses:
-  - 'Suggestion: the silhouette and the background range stop short of the plot frame,
-    leaving a sky-colored strip of about 50 px at the left and right edges and below
-    the 2,400 m floor; letting the fill reach the frame (x range equal to the data
-    range, y range floor equal to the fill baseline) would read more like a photograph.'
-  - 'Suggestion: the 18 m Gaussian noise on every one of the ~1,040 samples gives
-    the low ridges a fine hair-like fuzz rather than rocky notches; coarser jitter
-    on a sparser set of segment points would read more like rock.'
-  - 'Suggestion: the summit dots are found by a regex over the rendered SVG to derive
-    the pixel scale for the labels; checking that exactly one dot per summit was found
-    would make the label layer less fragile when the data changes.'
+  - 'Suggestion: in the dark render the rock stops #4F6A60 → #3A5262 leave only about
+    7 RGB units between neighbouring layers; a slightly wider lightness spread would
+    make ridges 2 and 3 separate more crisply.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the plot area carries a sky gradient from pale blue (#BDD8EC) at the top into the page color at the bottom.
-      Chrome: two-line title "Bernese Oberland · area-mountain-panorama · python · pygal · anyplot.ai" / "13 peaks seen from Bern, looking south-east · anchor: Jungfrau (4,158 m)" in dark ink; y title "Elevation (m)" with ticks 2,500–5,000 every 500; x ticks SE and SSE; subtle dashed horizontal grid. All text dark and readable.
-      Data: dark slate silhouette (#2E3B37) with a thin #009E73 ridgeline, a lighter grey-green background range behind it, 13 sharp asymmetric tent peaks with purple #C475FD summit dots, thin grey leader lines up to labels on staggered tiers (bold name over muted elevation); Jungfrau sits on its own top tier with larger bold type and a darker leader. First data series in Imprint green.
+      Background: warm off-white #FAF8F1 page; plot area filled with a sky gradient from pale blue #BDD8EC at the top into the page color.
+      Chrome: title "The Bernese Alps from Gurten near Bern · area-mountain-panorama · python · pygal · anyplot.ai" in dark ink, x ticks 120°, 135° SE, 150°, 165°, x title "Bearing (degrees, clockwise from north)"; no vertical axis, no grid. All text dark and readable.
+      Data: four filled ridge layers from far (light blue-grey #93A5AF) to near (near-black #26302D), each reaching both side edges and the lower edge; jagged real outline with shoulders and notches; ridge 1 shows as two small dark humps at the lower left and right. 11 summits with thin grey leaders to staggered labels (name over "NNNN m"); Jungfrau bold with a darker leader on the top tier. "Heights: © swisstopo" in light small print on the rock at lower left. The #009E73 series is the invisible hover dots.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; plot area sky gradient from deep navy (#1B2A3D) at the top into the page color.
-      Chrome: title, subtitle, y title, tick labels and peak labels in light ink (#F0EFE8 / #B8B7B0 / #A8A79F); grid subtle but visible; no dark-on-dark text.
-      Data: identical #009E73 ridgeline and #C475FD summit dots; the silhouette takes its dark-theme rock tone (#3F514B), a solid mass that stands out against the dark sky, with the background range darker and fading toward the sky. Jungfrau leader near-white and bold.
+      Background: warm near-black #1A1A17 page; plot area sky gradient from deep navy #1B2A3D into the page color.
+      Chrome: title, ticks, x title and summit labels in light ink (#F0EFE8 / #B8B7B0); no dark-on-dark text.
+      Data: same layers with the dark-theme rock stops, from the far slate blue #3A5262 to the near green-grey #4F6A60; the skyline layer now stands clearly off the navy sky, and every layer is lighter than the sky. Labels, leaders and small print identical in position to the light render; the layer tones flip per theme as semantic stops.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,52 +55,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 54, ticks 44, peak labels 38/36 px (anchor 48/40), all set
-          explicitly and readable in both themes
+        comment: Title ~49 px, ticks and x title 44 px, summit names 38/36 px (Jungfrau
+          48/40 bold), small print 34 px; all set explicitly and readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: The tier search keeps all 13 labels and their leaders clear of each
-          other and of the anchor's leader
+        comment: Tier search keeps the 11 labels apart; no leader runs through a name;
+          Jungfrau's leader passes clear of the Mönch label
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Silhouette, ridgeline, summit dots and thin leaders all visible in
-          both themes
+        comment: 'All four layers stand clear of each other and of the sky in both
+          themes; the far layer #3A5262 reads clearly against the dark navy sky'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Dark silhouette against a light sky (light) and a lighter rock mass
-          against a dark sky (dark); purple dots contrast with the rock
+        comment: Layers differ by lightness, not hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape canvas well used; label tiers fill the sky above the ridge;
-          margins balanced
+        comment: Layers fill edge to edge and down to the lower edge; the sky above
+          holds the label tiers; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Elevation (m)'' with unit; compass bearings on x'
+        comment: '''Bearing (degrees, clockwise from north)''; no vertical axis, as
+          the spec asks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ridgeline #009E73, summit dots #C475FD (Imprint 1-2); semantic rock
-          tones for the required dark fill; page colors and chrome correct in both
-          themes'
+        comment: 'Semantic rock tones per layer and theme, Imprint #009E73 on the
+          hover-dot series; #FAF8F1 / #1A1A17 pages; both renders theme-correct'
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -117,24 +108,22 @@ review:
         score: 6
         max: 8
         passed: true
-        comment: 'Beyond baseline: a sky gradient fading into the page, a hazy background
-          range for depth, bold-name/muted-elevation label typography, rock tones
-          chosen per theme'
+        comment: Sky gradient fading into the page, rock tones blended per layer and
+          per theme, two-level name/height typography with a bold focal label
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Label tiers solved so no label or leader collides, x guides off,
-          faint leaders for minor summits against a stronger anchor leader
+        comment: Axis range pulled in by Box.margin so the rock meets the plot frame
+          on every side, no grid, leader opacity hierarchy, collision-free tier search
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Anchor emphasis is prescribed by the Notes; own choices: a subtitle
-          naming viewpoint, direction and anchor, and foreground/background depth
-          layering'
+        comment: 'Beyond the spec''s bold label: Jungfrau gets its own top tier and
+          a stronger, darker leader, so the eye lands on it first'
     spec_compliance:
       score: 15
       max: 15
@@ -144,30 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled mountain panorama silhouette with labeled summits
+        comment: 'Mountain panorama: bearing vs viewing angle, layered filled ridges'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Jagged tent peaks with asymmetric flanks (C1), dark solid fill with
-          lighter background range (C2), leaders with name over elevation on staggered
-          tiers (C3), deep saddles and focal anchor (C4), meter y axis with a 2,400
-          m floor and clockwise compass bearings (C5)
+        comment: 'C1 real DHM25 outline; C2 four layers far to near, filled to the
+          lower edge; C3 leaders with name over height, staggered; C4 no meter axis,
+          bearings clockwise; C5 skyline uses most of the height, bold Jungfrau, ''Heights:
+          © swisstopo'' inside; viewpoint (Gurten) in the title'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each apex and dot sits at its bearing and elevation; no marks displaced;
-          round 500 m ticks with separators
+        comment: Ridge values drawn unmodified at their bearings; leaders end at each
+          summit's sample; degree ticks every 15°
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; no legend needed, summits
-          directly labeled
+        comment: Title with descriptive prefix and the correct format; legend N/A
+          (direct labels)
     data_quality:
       score: 15
       max: 15
@@ -177,23 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 13 peaks with varied heights and asymmetry, cols, sub-peaks, background
-          range
+        comment: Shoulders, notches, unnamed tops, near ridges hiding parts of the
+          range, 11 summits
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Bernese Oberland panorama seen from Bern
+        comment: Real view from Gurten near Bern, ridge lines from swisstopo DHM25
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: summit elevations read off the axis and in code match real
-          values (Finsteraarhorn 4,274, Jungfrau 4,158, Eiger 3,967, Wildstrubel 3,244
-          m); left-to-right order Schreckhorn-Finsteraarhorn-Eiger-Mönch-Jungfrau
-          with bearings increasing clockwise; no Check values in the spec'
+        comment: 'Checked by script: 4 ridges × 521 bearings and 11 summits, inside
+          the spec''s ranges; summit heights are the familiar values (Jungfrau 4158,
+          Eiger 3967, Finsteraarhorn 4274); the DEM values themselves were not recomputed;
+          no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -203,14 +192,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; midpoint_displacement sits in the Data block, fits/place
-          are pure layout helpers that draw nothing
+        comment: Top to bottom; blend, fits and place are pure color/layout helpers
+          that draw nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: default_rng(42)
+        comment: Deterministic embedded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -222,14 +211,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: The label tier search has no available call; no fake UI
+        comment: Bulk is the required data; pygal has no annotation API, so the label
+          overlay has no available call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via cairosvg and plot-{THEME}.html whose figure
-          has width:100%, so the page shows the chart
+        comment: plot-{THEME}.png via cairosvg and plot-{THEME}.html
     library_mastery:
       score: 7
       max: 10
@@ -239,32 +228,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.XY with fill and per-series overrides (fill, stroke, show_dots,
-          formatter), Style tokens, value dicts with labels
+        comment: pygal.XY with fill and a zero baseline, xrange/range, x_labels value
+          dicts, per-series show_dots/fill/stroke overrides, Style tokens
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Per-value label dicts plus a per-series formatter become pygal's
-          native hover tooltips; plot_background accepts an SVG gradient url; x_labels
-          as value/label dicts
+        comment: Per-value label plus per-series formatter give native name/height
+          tooltips; per-value node opacity hides the dots; plot_background takes an
+          SVG gradient url
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
-  rendered_at: '2026-12-31T20:18:13Z'
+  rendered_at: '2026-12-31T23:33:54Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - annotations
-  - layer-composition
   - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
-  dataprep:
-  - interpolation
+  - iteration-over-groups
+  dataprep: []
   styling:
   - gradient-fill
+  - minimal-chrome

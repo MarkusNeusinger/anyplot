@@ -2,59 +2,53 @@ library: highcharts
 language: javascript
 specification_id: area-mountain-panorama
 created: '2026-06-30T22:19:28Z'
-updated: '2026-12-14T19:36:00Z'
+updated: '2026-12-31T23:14:23Z'
 generated_by: claude-sonnet
-workflow_run: 49372518642
+workflow_run: 53052710959
 issue: 5365
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/highcharts/plot-dark.html
-quality_score: 83
+quality_score: 89
 review:
   strengths:
-  - Area series carries the whole 1001-sample ridgeline; plotBackgroundColor linearGradient
-    draws the sky behind it
-  - Jagged piecewise-linear ridge from control points plus LCG noise, with summit
-    samples kept exact so every apex sits at its labelled elevation
-  - Collision-checked label tiers keep the 16 two-line labels clear of each other
-    and of the ridge, with straight leader lines
-  - Dark theme brightens the sky toward the horizon so the near-black rock stands
-    out as a dusk silhouette
-  - Matterhorn reads as the focal summit through a larger, heavier label and thicker
-    leader
+  - 'Real ridge lines from swisstopo DHM25 copied as given: four layers of 521 bearings
+    each, filled from far to near down to the lower edge with the area series'' threshold'
+  - Depth ramp from near-black rock to sky-grey interpolated with Highcharts.color().tweenTo,
+    plus a lighter rim line per ridge, so the layers read in both themes
+  - Summit labels placed above the highest skyline point under each label's width
+    with alternating tiers; straight leaders never cross a name
+  - 'Piz Bernina stands out through a larger, extra-bold label; the source credit
+    ''Heights: © swisstopo'' sits small and legible on the near rock'
+  - Hover on a summit shows its name and height through the Summits series tooltip
   weaknesses:
-  - 'VQ-02 (both): the Allalinhorn and Rimpfischhorn leader lines cross (Allalinhorn''s
-    label sits right of Rimpfischhorn''s although its apex is left of it), so the
-    two labels read as swapped → leaders that do not cross, Allalinhorn''s label left
-    of Rimpfischhorn''s. Likely cause: the greedy tier/dx search checks leader points
-    inside boxes but not leader-leader intersections.'
-  - 'VQ-05 (both): an empty band of about 150 CSS px sits between the title and the
-    top of the plot, while all peak labels sit inside the plot → about 60–80 px (−90
-    px) so the panorama fills the canvas. Likely cause: chart.margin top 170.'
-  - 'SC-02 (both): Allalinhorn (4027 m) rises only about 80–130 m above its neighbouring
-    saddles (3900 / 3950 m) and disappears in the ±27 m ridge noise, so its long leader
-    points at an unrecognizable bump (C4) → saddles at least ~250 m below the summit.
-    Likely cause: ctrlPts [908, 3900] and [942, 3950].'
-  - 'Suggestion: a lighter background ridge fading toward the sky (Notes allow it)
-    would add photographic depth.'
+  - 'CQ-04 (code): line 145 builds the bearing ticks in one line that recomputes Math.min/Math.max
+    over all 2084 rows three times before xMin/xMax are defined on lines 148-149 →
+    compute xMin/xMax first and derive the ticks from them (one short expression).
+    Likely cause: the tick expression written before the range constants.'
+  - 'Suggestion: the title at 15px is well below the 22px reference because of the
+    long descriptive prefix; a shorter prefix or a subtitle for the viewpoint would
+    let it return to full size.'
+  - 'Suggestion: in the dark render the near ridges (ridge 1 and 2) sit close in lightness;
+    a slightly lighter ROCK_FAR end would spread the ramp further.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; plot area holds a sky gradient from light blue (#BBD5E8) at the top to the page colour at the horizon.
-      Chrome: title 'Wallis Alps Panorama · area-mountain-panorama · javascript · highcharts · anyplot.ai' in dark ink, y-axis 'Elevation (m)' with 2500–5000 ticks every 500 m, compass bearings S/SW/W/NW on x; all readable.
-      Data: single near-black (#29261F) area silhouette, jagged piecewise-linear ridge from Monte Rosa (left) to Strahlhorn (right); 16 two-line labels (bold name, soft elevation) on straight leaders; Matterhorn label larger. Allalinhorn and Rimpfischhorn leaders cross in the right cluster. ~150 px empty band between title and plot top.
+      Background: page #FAF8F1 around the plot; plot area is a sky gradient from light blue at the top to the page tone at the horizon.
+      Chrome: title 'Piz Bernina from Muottas Muragl · area-mountain-panorama · javascript · highcharts · anyplot.ai' in dark ink (about 46% of the width), x ticks 165°, 180° S, 195°, 210°, axis title 'Bearing, clockwise from north'; no y axis, no grid. All readable.
+      Data: four filled ridge layers - far ridge light blue-grey, then mid grey, dark grey, and the nearest near-black - each reaching the lower edge; skyline with real notches and shoulders. Seven summits marked by #009E73 dots with ink outline and straight leaders to two-line labels (bold name, height in m); Piz Bernina larger and extra-bold. 'Heights: © swisstopo' in small light text on the near rock at lower left.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; plot sky gradient from deep navy (#16222D) at the top to a slate glow (#55646C) at the horizon.
-      Chrome: title, axis title, tick and compass labels in light ink tokens; no dark-on-dark text.
-      Data: rock fill #0E0D0B with a grey outline stands out strongly against the glowing sky; same geometry and label layout as light; labels in light ink. Single non-categorical series, so no palette colours to compare.
+      Background: page #1A1A17; plot sky gradient from deep navy at the top to a slate-blue glow at the horizon.
+      Chrome: title, ticks and axis title in light ink; labels and leaders in light ink; no dark-on-dark text.
+      Data: same geometry; ridge tones shift to the dark set (slate far ridge to near-black near ridge) with light rim lines, layers still separable; summit dots identical #009E73; credit readable on the near rock.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,77 +56,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks 14/16px, peak names 13px bold
-          (Matterhorn 15px), elevations 12px; all readable in both themes
+        comment: 'Explicit sizes: title 15px bold (shrunk for the long prefix), axis
+          title and ticks 16px, summit names 14px bold (Piz Bernina 17px extra-bold),
+          heights 13-14px, credit 14px; all readable in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Allalinhorn and Rimpfischhorn leader lines cross each other (defect
-          line); no text-on-text or text-on-ridge collisions elsewhere
+        passed: true
+        comment: No text collisions; leaders run straight up and never cross a name
+          or each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ridge outline and dark fill clearly visible against the sky gradient
-          in both themes; leader lines thin but visible
+        comment: Four ridge layers clearly apart in light; in dark the rim lines keep
+          ridge 1 and 2 separable; summit dots and leaders visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series dark silhouette on light/glowing sky; strong luminance
-          contrast, no color-only encoding
+        comment: Depth is a luminance ramp, no hue-only signal; strong contrast of
+          labels on the sky
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Empty band of about 150 CSS px between title and plot top (chart.margin
-          top 170) leaves the drawing smaller than the canvas allows (defect line)
+        passed: true
+        comment: Plot fills the canvas edge to edge with tight margins; labels sit
+          inside the stretched sky; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Elevation (m) with unit; compass bearings S/SW/W/NW on x
+        comment: Bearing axis titled 'Bearing, clockwise from north', ticks in degrees
+          with 'S' at 180°; no vertical axis by spec
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Page surfaces correct (#FAF8F1 / #1A1A17); spec-mandated dark rock
-          fill and sky gradient, no categorical series; chrome uses theme tokens'
+        comment: 'Summit markers in #009E73; sky and rock are thematic non-categorical
+          tones the spec asks for; page #FAF8F1 / #1A1A17, chrome from theme tokens'
     design_excellence:
-      score: 10
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
-        passed: false
-        comment: 'Beyond baseline: a two-weight label typography (bold ink name over
-          inkSoft elevation, larger focal label) and a dark-theme sky that brightens
-          toward the horizon so the near-black rock reads like a dusk silhouette'
+        passed: true
+        comment: 'Beyond baseline: a rock ramp interpolated near-to-far with Highcharts.color().tweenTo
+          plus a rim tint per ridge, a sky gradient that differs per theme, and a
+          two-weight label typography with a heavier focal label'
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Beyond baseline: label heights computed from the skyline under each
+          label''s width so labels clear the ridge, alternating tiers, no y axis and
+          no grid so the panorama runs edge to edge'
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: collision-checked label tiers that keep labels
-          clear of the ridge and each other, x grid removed for a clean horizon'
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: Matterhorn emphasis is what the Notes prescribe; no further hierarchy
-          chosen
+        comment: 'Beyond the Notes: brand-green summit dots tie each label to its
+          exact top and lead the eye along the skyline; focal emphasis itself is spec-prescribed'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,30 +137,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled area silhouette panorama, correct type
+        comment: Layered mountain panorama, view angle against bearing
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Jagged piecewise-linear ridge, dark fill, sky gradient, leader lines
-          with name/elevation, staggered tiers, compass bearings, 2500 m floor, Matterhorn
-          focal; C4 missed for Allalinhorn (defect line)
+        passed: true
+        comment: 'All Notes and C1-C5 met: real DHM25 outline, viewpoint in title,
+          four layers far to near filled to the lower edge, name over height labels
+          staggered, stretched vertical scale, bold focal Piz Bernina, ''Heights:
+          © swisstopo'' inside the picture'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = panorama position, y = elevation; summits sit exactly at their
-          elevations (noise off at summit samples); area from axis floor at 2500 m
-          acceptable per Notes
+        comment: x = bearing 160.05-212.05°, y = view angle from -0.1° floor; values
+          drawn as given, linear area (no spline); all data visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Wallis Alps Panorama · area-mountain-panorama · javascript
-          · highcharts · anyplot.ai'; single series, no legend needed (N/A)
+        comment: Title 'Piz Bernina from Muottas Muragl · area-mountain-panorama ·
+          javascript · highcharts · anyplot.ai'; layers need no key (depth reads directly);
+          no legend N/A
     data_quality:
       score: 15
       max: 15
@@ -173,23 +171,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 16 peaks, cols, sub-peaks, notches, deep Zermatt valley saddles
+        comment: Shoulders, notches, unnamed tops, near ridge occluding the range,
+          gap down to the valley at ~195°
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Wallis panorama with the spec's peaks
+        comment: Real view from Muottas Muragl over the Bernina range
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked all 16 label elevations against the spec list (Matterhorn
-          4478, Dom 4545, Monte Rosa 4634, Strahlhorn 4190, …): all match and apexes
-          sit at those values on the 2500–5000 m axis'
+        comment: 'Checked: 521 values per ridge and all 7 summits match the change-request
+          data byte for byte; Piz Bernina 4048 m at 176.65° is the skyline maximum
+          5.744°; heights 3899/3995/4048/3545/3584/3414/3121 m'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -197,66 +196,75 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports/constants → Data → Plot → label overlay, top to bottom; short
-          helpers only
+        comment: Constants → Data → Plot top to bottom; tone() is a short helper;
+          formatters are library callbacks
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic LCG seed 42
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; the label placement is a layout pass, no
-          core call replaces it
+        passed: false
+        comment: Tick array one-liner recomputes the data min/max three times (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container'), animation off, no explicit size, credits
-          off
+        comment: Highcharts.chart('container'), animation off, credits off, no explicit
+          size
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Area series takes the data; xAxis.toPixels/yAxis.toPixels to anchor
-          overlays, tickPositions + formatter for compass bearings
+        passed: true
+        comment: Area series with threshold for fills to the lower edge, a line series
+          with null breaks for leaders, scatter dataLabels with formatter for labels,
+          tooltip pointFormat on point.custom
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: plotBackgroundColor linearGradient for the sky; renderer leader lines
-          are a small extra beside library marks
+        passed: true
+        comment: plotBackgroundColor linearGradient for the sky, Highcharts.color().tweenTo
+          for the depth ramp, HTML-styled dataLabels
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T19:31:55Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
+  rendered_at: '2026-12-31T23:09:23Z'
+  last_kept:
+    pr: 25168
+    code: no_visible_improvement
+    note: '#25168 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
-  - manual-ticks
+  - gradient-fill
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep:
-  - interpolation
+  - iteration-over-groups
+  dataprep: []
   styling:
-  - gradient-fill
-  - publication-ready
+  - custom-colormap
+  - edge-highlighting
+  - minimal-chrome
