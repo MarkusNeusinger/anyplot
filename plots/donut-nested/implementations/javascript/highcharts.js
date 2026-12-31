@@ -50,9 +50,12 @@ const outerData = units.flatMap((unit, u) => {
   }));
 });
 
-// Only the largest product-line slices earn a direct inline label; the rest
-// fall back to the legend, per the spec's "labels on larger segments" guidance.
-const outerLabelThreshold = 15; // percent of the outer ring's total
+// Ring geometry in percent of the pie diameter. A pie label's distance is
+// measured from its series' outer radius, so the middle of a ring band sits at
+// -(1 - (outer + inner) / 2 / outer) of that radius.
+const innerRing = { inner: 38, outer: 64 };
+const outerRing = { inner: 68, outer: 96 };
+const bandMiddle = (ring) => `${-(1 - (ring.outer + ring.inner) / 2 / ring.outer) * 100}%`;
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -88,6 +91,8 @@ Highcharts.chart("container", {
   plotOptions: {
     series: { animation: false },
     pie: {
+      // Clicking a legend entry must not hide a slice: all 15 stay in place.
+      point: { events: { legendItemClick: () => false } },
       borderWidth: 2,
       borderColor: t.pageBg,
       borderRadius: 3,
@@ -96,14 +101,17 @@ Highcharts.chart("container", {
   series: [
     {
       name: BUSINESS_UNIT,
-      innerSize: "38%",
-      size: "64%",
+      innerSize: `${innerRing.inner}%`,
+      size: `${innerRing.outer}%`,
       showInLegend: false,
       data: innerData,
       dataLabels: {
         enabled: true,
-        distance: -55,
-        format: "{point.name}",
+        distance: bandMiddle(innerRing),
+        // Break multi-word names so they stay within their ring band.
+        formatter() {
+          return this.point.name.replace(" ", "<br>");
+        },
         style: {
           color: t.ink,
           fontSize: "14px",
@@ -114,16 +122,14 @@ Highcharts.chart("container", {
     },
     {
       name: PRODUCT_LINE,
-      innerSize: "68%",
-      size: "96%",
+      innerSize: `${outerRing.inner}%`,
+      size: `${outerRing.outer}%`,
       showInLegend: true,
       data: outerData,
       dataLabels: {
         enabled: true,
-        distance: -55,
-        formatter() {
-          return this.percentage > outerLabelThreshold ? this.point.name : null;
-        },
+        distance: bandMiddle(outerRing),
+        format: "{point.name}",
         style: {
           color: t.ink,
           fontSize: "14px",
