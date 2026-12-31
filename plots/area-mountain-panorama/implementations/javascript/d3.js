@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2026-12-31
+// Quality: pending | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
