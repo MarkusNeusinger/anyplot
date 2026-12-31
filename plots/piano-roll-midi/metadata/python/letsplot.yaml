@@ -2,46 +2,46 @@ library: letsplot
 language: python
 specification_id: piano-roll-midi
 created: '2026-03-07T19:47:43Z'
-updated: '2026-11-30T19:29:40Z'
+updated: '2026-12-31T12:16:28Z'
 generated_by: claude-sonnet
-workflow_run: 46494317738
+workflow_run: 52961360141
 issue: 4565
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/letsplot/plot-dark.html
-quality_score: 88
+quality_score: 90
 review:
   strengths:
   - 'Authentic DAW piano roll: black-key rows shaded behind the notes, subtle beat
     lines with visibly stronger measure lines, all drawn under the notes'
-  - Every white-key row is labeled with its note name (A2 to G5, including C3, C4
-    = middle C, C5, F3, F4, F5), so each note's pitch can be read off the axis
+  - Every white-key row labeled with its note name (A2 to G5, C4 = middle C), so each
+    pitch reads off the axis
   - Velocity on Imprint imprint_seq with the theme's marks stops, sampled through
-    ramp_color into scale_fill_gradientn; loud notes stand out on both pages
-  - 'Two-voice hierarchy: melody notes taller, opaque and ink-outlined, accompaniment
+    ramp_color into scale_fill_gradientn
+  - 'Two-voice hierarchy: melody notes taller, opaque and ink-outlined; accompaniment
     thinner and translucent with page-colored outlines that keep touching repeated
     notes distinct'
-  - Theme-adaptive chrome throughout; all text readable in both renders
-  - layer_tooltips() gives note name, velocity and beat span in the HTML output
+  - Grid drawn as geom_segment layers that end at the top key row, leaving a clean
+    caption band above
+  - layer_tooltips() gives note name, velocity and beat span on hover in the HTML,
+    with tooltips switched off on chrome layers and axes
   weaknesses:
   - 'Suggestion: add ''soft''/''loud'' end labels to the velocity colorbar so its
-    direction reads without musical knowledge.'
-  - 'Suggestion: shift the section labels off the measure lines at beats 12, 20 and
-    28, which run through ''Response'', ''Restart'' and ''Climax''.'
+    direction reads without MIDI knowledge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; black-key rows in a slightly darker #E4E3DC stripe, the keyboard pattern clear.
-      Chrome: bold dark title 'piano-roll-midi · python · letsplot · anyplot.ai' (~55% width), 'Time (beats)' and 'Pitch' axis titles in dark ink, x ticks 0-32 at every measure, y ticks on every white key A2…G5 including C3, C4, C5, F3, F4, F5, italic muted section labels 'pp — Building', 'f — Response', 'pp — Restart', 'fff — Climax' above the top row, bold 'Melody'/'Accomp.' at the right edge, Velocity colorbar 40-120 in an elevated frame. All readable.
-      Data: melody notes outlined in dark ink, from teal-green (soft) through deep blue to dark violet at the fff climax G5; accompaniment bars translucent green-teal to blue with page-colored outlines. The ramp is the imprint_seq light marks stops, starting at #009E73. Beat lines subtle, measure lines stronger.
+      Background: warm off-white #FAF8F1; black-key rows in a slightly darker #E4E3DC stripe, keyboard pattern clear.
+      Chrome: bold dark title 'piano-roll-midi · python · letsplot · anyplot.ai' (~55% width), 'Time (beats)' and 'Pitch' axis titles in dark ink, x ticks 0-32 at each measure, y ticks on every white key A2…G5; italic muted captions 'mf — Opening', 'mf — Response', 'mp — Restart', 'ff — Climax' in a headroom band above the top row, with no grid line running through them; bold 'Melody'/'Accomp.' at the right edge; Velocity colorbar 40-120 in an elevated frame. All readable.
+      Data: melody notes outlined in dark ink, teal-green (soft) through deep blue to dark violet at the climax G5; accompaniment bars translucent teal to blue with page-colored outlines. Ramp starts at #009E73. Beat lines subtle, measure lines stronger, both ending at the top key row.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with black-key rows in #252522, subtle but visible.
-      Chrome: title, axis titles, ticks (all white keys labeled), section and role labels in light ink; colorbar frame #242420 with light text. No dark-on-dark text.
-      Data: same layout; the continuous ramp takes the dark marks stops (olive #6F7E20 for the softest accompaniment, brand green, pale blue/lavender for loud), as required for a continuous ramp; melody outlines light. Every note distinguishable from both row shades.
+      Chrome: title, axis titles, ticks, captions and role labels in light ink; colorbar frame #242420 with light text. No dark-on-dark text.
+      Data: same layout; the continuous ramp takes the dark marks stops (olive #6F7E20 for the softest accompaniment, brand green, pale blue/lavender for loud); melody outlines light. Every note distinguishable from both row shades.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,23 +53,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, x ticks 10, y ticks 9, legend 10, annotations
-          size 5/4.5, all set explicitly; every label reads clearly in the full-size
-          render in both themes
+        comment: Title 16, axis titles 12, x ticks 10, y ticks 9, legend 10, captions
+          size 5/4.5, all explicit; every label reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with notes; section labels in
-          the headroom above G5, role labels in empty space at the right edge
+        comment: No text collides with text, notes or lines; the beat and measure
+          lines end at the top key row, so the section captions stand clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Note rectangles visible at every duration; touching repeated notes
-          kept apart by outlines; colorbar visible in both themes
+        comment: Every note visible at every duration; touching repeated notes kept
+          apart by outlines; colorbar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,8 +81,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the panel fills the canvas with the
-          colorbar at the right, nothing cut off
+        comment: Canvas gate passed (3200x1800); panel fills the canvas with the colorbar
+          at the right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,31 +98,32 @@ review:
           dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17; chrome from
           theme tokens'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond the baseline: a two-voice typographic hierarchy (lead notes
-          taller, opaque, ink-outlined; accompaniment thinner, translucent, page-outlined)
-          and italic muted dynamics labels against bold role labels'
+        passed: false
+        comment: 'Beyond the baseline: a two-voice hierarchy (lead notes taller, opaque,
+          ink-outlined; accompaniment thinner, translucent, page-outlined) and italic
+          muted captions against bold role labels'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Panel grid replaced by data-driven beat and measure lines only, ticks
-          at measures only on x, key-row shading confined to the note span
+        passed: false
+        comment: Panel grid replaced by data-driven beat and measure segments confined
+          to the keyboard rows, a clear headroom band for the captions, x ticks at
+          measures only
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: The melody is made the focal layer through height, opacity and outline,
-          chosen beyond the Notes
+        passed: false
+        comment: Melody made the focal layer by height, opacity and outline; section
+          captions trace the dynamic arc to the ff climax
     spec_compliance:
       score: 15
       max: 15
@@ -139,16 +139,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Note names on y, black/white key row shading, beat lines with stronger
-          measure lines, sequential velocity scale with colorbar, pitch range auto-fitted
-          with a one-semitone margin
+        comment: Note names on y, keyboard row shading, beat lines with stronger measure
+          lines, sequential velocity scale with colorbar, pitch range fitted with
+          one semitone margin; dynamic names (mf, mf, mp, ff) sit near their sections'
+          velocities
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every note sits at its onset, duration and pitch; every white-key
-          row is labeled so a pitch can be read off the axis
+        comment: Every note at its onset, duration and pitch; no snapping; axes fitted
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,15 +171,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A C–Am–F–G progression with a melody and real dynamic markings; neutral
-          and plausible
+        comment: C–Am–F–G progression with melody and dynamic markings; neutral and
+          plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: MIDI 60 = C4 naming (p//12-1), pitch range A2 (45) to G5
-          (79), velocities within 0-127, 32 beats = 8 measures of 4/4'
+        comment: 'Checked: MIDI 60 = C4 (p//12-1), range A2 (45) to G5 (79), velocities
+          in 0-127, 32 beats = 8 measures of 4/4, captions near section velocities
+          (about 66, 78, 55, 95)'
     code_quality:
       score: 10
       max: 10
@@ -217,40 +218,43 @@ review:
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current export
           API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Grammar of graphics beyond the mandate: several geom_rect layers
-          with their own data, a data-driven geom_vline grid, scale_fill_gradientn
+          with their own data, a data-driven geom_segment grid, scale_fill_gradientn
           with guide_colorbar, coord_cartesian'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: true
-        comment: layer_tooltips() with note name, velocity and beat span in the HTML
-          output
+        passed: false
+        comment: layer_tooltips() with note name, velocity and beat span, tooltips='none'
+          on chrome layers and axis_tooltip blank in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  rendered_at: '2026-11-30T19:26:24Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-31T12:12:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - layer-composition
+  - hover-tooltips
   - html-export
+  - manual-ticks
+  - custom-colormap
   patterns:
   - data-generation
-  - explicit-encoding
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
-  - custom-colormap
   - alpha-blending
-  - edge-highlighting
+  - grid-styling
+  - minimal-chrome
