@@ -102,40 +102,15 @@ const criticalSeries = {
   type: "scatter",
   data: criticalSpeeds,
   color: t.palette[4], // matte red — semantic anchor for critical/error
+  zIndex: 10, // drawn in front of the mode and order lines
   marker: {
     enabled: true,
     symbol: "diamond",
-    radius: 5,
-    lineColor: t.pageBg,
+    radius: 10, // 20 CSS px across, 40 px in the 3200 px picture
+    lineColor: t.ink, // thin outline in the text color: dark on light, light on dark
     lineWidth: 1,
   },
 };
-
-// Crossings that sit close together in both RPM and Hz (overlapping diamonds)
-// are grouped into a shaded critical-speed zone.
-const ZONE_RPM_TOL = 60;
-const ZONE_HZ_TOL = 3;
-const ZONE_MARGIN = 30; // RPM padding around a cluster
-const clusters = [];
-[...criticalSpeeds]
-  .sort((a, b) => a[0] - b[0])
-  .forEach(([speed, freq]) => {
-    const last = clusters[clusters.length - 1];
-    const [lastSpeed, lastFreq] = last ? last[last.length - 1] : [];
-    if (last && speed - lastSpeed < ZONE_RPM_TOL && Math.abs(freq - lastFreq) < ZONE_HZ_TOL) {
-      last.push([speed, freq]);
-    } else {
-      clusters.push([[speed, freq]]);
-    }
-  });
-const criticalZones = clusters
-  .filter((cluster) => cluster.length > 1)
-  .map((cluster) => ({
-    from: Math.min(...cluster.map(([speed]) => speed)) - ZONE_MARGIN,
-    to: Math.max(...cluster.map(([speed]) => speed)) + ZONE_MARGIN,
-    color: "rgba(174, 48, 48, 0.08)", // matte red at low alpha
-    zIndex: 0,
-  }));
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
@@ -159,7 +134,6 @@ Highcharts.chart("container", {
     tickColor: t.inkSoft,
     gridLineColor: t.grid,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    plotBands: criticalZones,
   },
   yAxis: {
     title: { text: FREQUENCY, style: { color: t.inkSoft, fontSize: "16px" } },
@@ -173,7 +147,10 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: { enabled: false },
+  tooltip: {
+    headerFormat: "",
+    pointFormat: `<b>{series.name}</b><br/>${SPEED}: {point.x:.0f}<br/>${FREQUENCY}: {point.y:.1f}`,
+  },
   plotOptions: {
     series: { animation: false },
   },
