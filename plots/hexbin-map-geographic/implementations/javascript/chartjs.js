@@ -110,10 +110,10 @@ function isLand(lat, lon) {
   return inside;
 }
 
-// the two towns the map names: [name, lat, lon]
+// the two towns the map names: [name, lat, lon, label offset in px]
 const TOWNS = [
-  ["San Francisco", 37.7749, -122.4194],
-  ["Monterey", 36.6002, -121.8947],
+  ["San Francisco", 37.7749, -122.4194, 14],
+  ["Monterey", 36.6002, -121.8947, 78], // clears the cell east of the town
 ];
 
 // Columns: set these to your data's column names
@@ -134,10 +134,10 @@ const data = (() => {
   };
   const box = { latMin: 34.0, latMax: 38.5, lonMin: -124.6, lonMax: -119.6 };
   const hotspots = [
-    { lat: 37.85, lon: -123.55, weight: 260 }, // Cordell Bank / Farallones
-    { lat: 36.78, lon: -122.25, weight: 300 }, // Monterey Bay submarine canyon
-    { lat: 35.35, lon: -121.35, weight: 190 }, // offshore Big Sur / Cambria
-    { lat: 34.3, lon: -120.8, weight: 160 }, // Point Conception approach
+    { lat: 37.85, lon: -123.55, weight: 340 }, // Cordell Bank / Farallones
+    { lat: 36.78, lon: -122.25, weight: 390 }, // Monterey Bay submarine canyon
+    { lat: 35.35, lon: -121.35, weight: 250 }, // offshore Big Sur / Cambria
+    { lat: 34.3, lon: -120.8, weight: 210 }, // Point Conception approach
   ];
   const points = [];
   for (const spot of hotspots) {
@@ -145,7 +145,7 @@ const data = (() => {
       points.push({ lat: gaussian(spot.lat, 0.24), lon: gaussian(spot.lon, 0.24) });
     }
   }
-  for (let i = 0; i < 45; i++) {
+  for (let i = 0; i < 60; i++) {
     points.push({
       lat: box.latMin + rand() * (box.latMax - box.latMin),
       lon: box.lonMin + rand() * (box.lonMax - box.lonMin),
@@ -227,8 +227,8 @@ const rampRgb = (stops, v) => {
   const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
   return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
 };
-// opaque at the low end, falling to 0.7 at the high end so the coastline shows through dense cells
-const seqColor = (ratio) => `rgba(${rampRgb(t.seqFields, ratio).join(", ")}, ${1 - 0.3 * ratio})`;
+// translucent across the whole ramp (0.85 falling to 0.75) so the land tint and the grid show through every cell
+const seqColor = (ratio) => `rgba(${rampRgb(t.seqFields, ratio).join(", ")}, ${0.85 - 0.1 * ratio})`;
 
 // --- Hexagon marker icons (pointy-top, sized from the cell's data extent) ---
 // the icon is drawn at its canvas size, so each bin's canvas is w x h pixels of one cell
@@ -263,9 +263,9 @@ function hexIcon(color, w, h) {
 }
 
 const peakBin = hexBins.find((b) => b.count === maxCount);
-// peak callout ink: the dark page color on a light cell, the light page color on a dark one (cell judged as drawn: top stop at 0.7 alpha over the page)
+// peak callout ink: the dark page color on a light cell, the light page color on a dark one (cell judged as drawn: top stop at 0.75 alpha over the page)
 const hexRgb = (hex) => [0, 1, 2].map((k) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16));
-const [pr, pg, pb] = rampRgb(t.seqFields, 1).map((c, k) => 0.7 * c + 0.3 * hexRgb(t.pageBg)[k]);
+const [pr, pg, pb] = rampRgb(t.seqFields, 1).map((c, k) => 0.75 * c + 0.25 * hexRgb(t.pageBg)[k]);
 const peakInk = 0.299 * pr + 0.587 * pg + 0.114 * pb > 128 ? "#1A1A17" : "#FAF8F1";
 
 // --- Mount -------------------------------------------------------------------
@@ -385,8 +385,8 @@ const townLabelPlugin = {
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
     ctx.lineWidth = 5;
-    for (const [name, lat, lon] of TOWNS) {
-      const tx = scales.x.getPixelForValue(lon) + 14;
+    for (const [name, lat, lon, dx] of TOWNS) {
+      const tx = scales.x.getPixelForValue(lon) + dx;
       const ty = scales.y.getPixelForValue(lat);
       ctx.strokeStyle = t.pageBg;
       ctx.strokeText(name, tx, ty);
