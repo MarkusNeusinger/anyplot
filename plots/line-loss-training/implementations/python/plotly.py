@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-loss-training: Training Loss Curve
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-21
@@ -31,12 +31,10 @@ LOSS_NAME = "Cross-Entropy Loss"  # extra: loss function shown as the y-axis tit
 # Data: replace this block with your own table, for example df = pd.read_csv("history.csv")
 np.random.seed(42)
 epochs = np.arange(1, 71)
-train_base = 2.0 - 0.025 * epochs + np.random.normal(0, 0.025, len(epochs))
-val_base = 2.0 - 0.020 * epochs + np.random.normal(0, 0.04, len(epochs))
-divergence = np.where(epochs > 45, 0.015 * np.sqrt(np.maximum(epochs - 45, 0)), 0)
-df = pd.DataFrame(
-    {EPOCH: epochs, TRAIN_LOSS: np.maximum(train_base, 0.1), VAL_LOSS: np.maximum(val_base + divergence, 0.15)}
-)
+train_loss = 0.2 + 2.0 * np.exp(-epochs / 11) + np.random.normal(0, 0.012, len(epochs))
+overfit = 0.00033 * np.maximum(epochs - 40, 0) ** 2
+val_loss = 0.47 + 1.73 * np.exp(-epochs / 9) + overfit + np.random.normal(0, 0.008, len(epochs))
+df = pd.DataFrame({EPOCH: epochs, TRAIN_LOSS: train_loss, VAL_LOSS: val_loss})
 
 # Plot: reads only df and the constants above
 best = df.loc[df[VAL_LOSS].idxmin()]
