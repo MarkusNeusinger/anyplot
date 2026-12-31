@@ -2,56 +2,48 @@ library: plotly
 language: python
 specification_id: horizon-basic
 created: '2025-12-24T22:16:35Z'
-updated: '2026-11-12T02:47:44Z'
+updated: '2026-12-31T09:05:57Z'
 generated_by: claude-sonnet
-workflow_run: 43143081609
+workflow_run: 52935533654
 issue: 1877
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - Folded bands use light-to-dark steps of Imprint blue and Imprint red, all three
-    steps distinguishable on both backgrounds
+  - Folded bands use steps of Imprint blue and Imprint red with per-theme order, so
+    the strongest color is the largest magnitude on both pages and the key sentence
+    is true in both themes
   - A single global band size keeps band ranges and color steps identical across all
     six rows, and the key states the step (15.7 points)
-  - Theme tokens threaded through title, ticks, axis line and the row-label chips;
-    both renders fully readable
-  - Idiomatic make_subplots stack with shared_xaxes and domain-relative annotation
-    refs for row labels
-  - 'Compact folding: one loop over sign and band with np.clip builds every trace'
+  - Row labels sit in the left margin, right-anchored before hour 0 with domain-relative
+    refs, clear of all data
+  - Idiomatic make_subplots stack with shared_xaxes and layered fill='tozeroy' traces
+    built in one loop over sign and band with np.clip
+  - Theme tokens threaded through title, ticks, axis lines, labels and key; both renders
+    fully readable
   weaknesses:
-  - 'VQ-02 (both): the row-label chips (page color, opacity 0.85) cover the first
-    ~1.5 h of every row and Server F''s label meets the red spike at about 1.8 h →
-    keep labels clear of the data, e.g. in a left margin right-anchored at x=0 (margin
-    l about +60 px). Likely cause: fig.add_annotation(x=0.008, xanchor=''left'', bgcolor=PAGE_BG)
-    inside the plot domain.'
-  - 'DQ-02 (both): rows are labelled ''Server A''–''Server F'', which reads generic
-    → realistic host names such as ''web-01'', ''web-02'', ''db-primary'', ''cache-01''.
-    Likely cause: the name list in the data block.'
-  - 'Suggestion: the IMPRINT_PALETTE constant is defined but never used; it could
-    be dropped.'
-  - 'Suggestion: slightly larger row labels (about 12–13 pt) would carry better in
-    the thumbnail.'
+  - 'Suggestion: the lowest dark-page steps (#1F3358, #5E1515) sit close to the #1A1A17
+    page; a slightly lighter first step would lift quiet rows a little more.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across paper and plot areas.
-      Chrome: title 'horizon-basic · python · plotly · anyplot.ai' centered in dark ink; muted key line top right ('Above baseline: blue | Below baseline: red | each shade step = 15.7 points, darker = larger'); x ticks 0-20 and 'Hour of day' title in dark gray; six bold row labels Server A-F on page-colored chips at the left of each row. All readable.
-      Data: six stacked horizon rows on a shared 0-24 h axis; positive values in three Imprint-blue steps (#B4C3DC, #4467A3, #1F3358), negative values mirrored in three Imprint-red steps (#E2AEAE, #AE3030, #5E1515); peaks flat-topped where they fold into darker bands. No green because the encoding is a two-hue diverging ramp.
+      Chrome: centered title 'horizon-basic · python · plotly · anyplot.ai' in dark ink; muted key line top right ('Above baseline: blue | Below baseline: red | each shade step = 15.7 points, stronger color = larger'); x ticks 0-20 and 'Hour of day' in dark gray; six bold row labels (web-01, web-02, api-gateway, db-primary, cache-01, queue-worker) in the left margin, right-anchored before hour 0. All readable.
+      Data: six stacked horizon rows on a shared 0-24 h axis; positive values in three Imprint-blue steps light to dark (#B4C3DC, #4467A3, #1F3358), negative mirrored in three Imprint-red steps (#E2AEAE, #AE3030, #5E1515); peaks flat-topped where they fold into stronger bands. No green: two-hue diverging ordered steps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, ticks, axis title and key switch to light ink; row-label chips switch to the dark page color with light bold text, readable; no dark-on-dark text.
-      Data: band colors identical to the light render; all six steps distinguishable against the dark background.
+      Chrome: title, labels, ticks, axis title and key in light ink; no dark-on-dark text.
+      Data: ordered steps reversed for the dark page (#1F3358 → #4467A3 → #B4C3DC, #5E1515 → #AE3030 → #E2AEAE), so the highest band is the brightest; all six steps distinguishable against the page, the lowest ones subtle but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,15 +51,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 16, row labels 11, ticks 10, key
-          10); all text readable in both themes, row-label chips switch with the theme
+        comment: Font sizes set explicitly (title 16, row labels 12/11, ticks 10,
+          key 10); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Row-label chips sit over the first ~1.5 h of data in every row and
-          Server F's label meets a red spike at about 1.8 h (defect line)
+        comment: Row labels sit in the left margin, right-anchored before hour 0,
+          clear of all bands; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -80,28 +72,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Blue/red pair is CVD-safe and intensity adds a second cue
+        comment: Blue/red pair is CVD-safe; intensity adds a second cue; neighbouring
+          steps read as distinct colors in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 passes the gate; balanced margins, rows fill the
-          width, title at about 37% width
+        comment: 3200x1800 canvas; rows fill the width, balanced margins, title well
+          proportioned
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Hour of day'' x-axis title; the key states the step size in points'
+        comment: '''Hour of day'' x-axis title; the key states the step size in points;
+          rows need no value axis (permitted)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bands are light-to-dark steps of Imprint blue #4467A3 and Imprint
-          red #AE3030; backgrounds #FAF8F1/#1A1A17; data colors identical in both
-          renders'
+        comment: 'Steps of Imprint blue #4467A3 and Imprint red #AE3030 with per-theme
+          order (dark page: #1F3358→#4467A3→#B4C3DC); backgrounds #FAF8F1/#1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -111,15 +104,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold row-label chips in the page color and a muted, bold-keyed color
-          key line create a deliberate typographic hierarchy beyond the baseline
+        comment: 'Bold row labels against a muted key line whose leads (''Above baseline:'',
+          ''Below baseline:'') are bold: a deliberate typographic hierarchy beyond
+          the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Tight 0.015 vertical spacing with grid removed entirely and the baseline
-          drawn as an axis line gives a clean strip stack
+        comment: Tight 0.015 vertical spacing with no grid at all and each baseline
+          drawn as a soft axis line gives a clean strip stack
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,24 +135,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3 bands, mirrored blue/red, intensity rises with magnitude, zero
-          baseline; C1-C5 all present
+        comment: 3 bands, mirrored blue/red, zero baseline; stronger color = larger
+          in both themes (C2 holds on the dark page too); C1-C5 present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shared 0-24 h axis, global band size so every row uses the same scale,
-          marks at their values
+        comment: Shared 0-24 h axis; one global band size (max|value|/3) so every
+          row uses the same scale; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'horizon-basic · python · plotly · anyplot.ai' correct; legend
-          N/A, the key line explains the encoding
+        comment: Title 'horizon-basic · python · plotly · anyplot.ai' correct; no
+          legend needed, the key line explains the encoding
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -170,18 +164,19 @@ review:
           and busy rows
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Server CPU load scenario is plausible, but the rows are labelled
-          Server A-F (defect line)
+        comment: Server CPU load scenario with realistic host names (web-01, api-gateway,
+          db-primary, …)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Deviations of about ±47 points around a baseline are plausible for
-          CPU load; checked band step 15.7 = max|value|/3 in code and key
+        comment: Deviations of about ±47 points around a zero baseline plausible for
+          CPU load; checked band step 15.7 = max|value|/3 in code and key (no Check
+          values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -191,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script Imports → Data → Plot → Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: One loop over sign and band computes all folded traces with np.clip;
+        comment: One loop over sign and band computes every folded trace with np.clip;
           compact
       - id: CQ-05
         name: Output & API
@@ -226,19 +221,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: make_subplots with shared_xaxes, fill='tozeroy' layered traces, update_xaxes/update_yaxes
-          bulk styling
+        comment: make_subplots with shared_xaxes, layered fill='tozeroy' traces, bulk
+          update_xaxes/update_yaxes styling
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Domain-relative annotation refs ('x2 domain') to anchor row labels
-          independent of data range; HTML export
+        comment: Domain-relative annotation refs ('x2 domain') anchor the row labels
+          independent of the data range; HTML export with hover skipped on fills
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-dd574aaf58
-  rendered_at: '2026-11-12T02:44:03Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-a25892e7d1
+  rendered_at: '2026-12-31T09:02:33Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -250,6 +245,7 @@ impl_tags:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - cumulative-sum
+  - time-series
   styling:
   - minimal-chrome
+  - custom-colormap
