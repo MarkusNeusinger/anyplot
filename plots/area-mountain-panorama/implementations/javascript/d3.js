@@ -14,8 +14,6 @@ const theme = window.ANYPLOT_THEME;
 const ANCHOR = "Les Diablerets"; // the best-known summit of the view, drawn in bold
 const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 const HEADROOM = 0.6; // share of the angle range kept free above the skyline for the labels
-// Rock tones from the farthest layer (toward the sky) to the nearest one, per theme
-const ROCK = theme === "light" ? ["#7B95AD", "#101C28"] : ["#2A4258", "#060A0E"];
 const SKY = theme === "light"
   ? [["0%", "#6FB2D2"], ["65%", "#BDD9EE"], ["100%", "#DCEEF8"]]
   : [["0%", "#14283D"], ["65%", "#2A4A68"], ["100%", "#3F6485"]];
@@ -142,7 +140,8 @@ const y = d3.scaleLinear().domain([angleMin, angleMax + HEADROOM * (angleMax - a
 
 // Ridge layers from the farthest (largest number) to the nearest, each filled down to the lower edge
 const ridges = d3.groups(data, (d) => d[RIDGE]).sort((a, b) => b[0] - a[0]);
-const rock = d3.scaleLinear().domain([0, 1]).range(ROCK).interpolate(d3.interpolateRgb);
+// Distance order as steps of the Imprint marks ramp, the farthest layer at its low end
+const rock = d3.scaleLinear().domain(t.seqMarks.map(([p]) => p)).range(t.seqMarks.map(([, c]) => c)).clamp(true);
 const area = d3.area().x((d) => x(d[BEARING])).y0(ih).y1((d) => y(d[ANGLE])).defined((d) => Number.isFinite(d[ANGLE]) && Number.isFinite(d[BEARING])).curve(d3.curveLinear);
 const edge = d3.line().x((d) => x(d[BEARING])).y((d) => y(d[ANGLE]))
   .defined((d) => Number.isFinite(d[ANGLE]) && Number.isFinite(d[BEARING]) && d[ANGLE] > angleMin).curve(d3.curveLinear);
@@ -244,7 +243,7 @@ peaks.append("circle")
 
 // Source, small print on the rock
 g.append("text").attr("x", iw * 0.55).attr("y", ih - 14).attr("text-anchor", "start")
-  .attr("fill", "#E3E8EC").style("font-size", "15px").text("Heights: © swisstopo");
+  .attr("fill", t.pageBg).style("font-size", "15px").text("Heights: © swisstopo");
 
 // Title
 svg.append("text").attr("x", width / 2).attr("y", 50).attr("text-anchor", "middle")
