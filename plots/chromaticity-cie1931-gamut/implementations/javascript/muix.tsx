@@ -270,15 +270,18 @@ function Overlay() {
         );
       })}
       {gamuts.map((g) => {
-        // name sits inside the triangle, a fixed distance from its top corner towards the triangle's centre
-        const top = g.corners.reduce((a, b) => (b.y > a.y ? b : a));
-        const tx = xScale(top.x) ?? 0;
-        const ty = yScale(top.y) ?? 0;
-        const mx = (xScale(g.corners.reduce((s, p) => s + p.x, 0) / g.corners.length) ?? 0) - tx;
-        const my = (yScale(g.corners.reduce((s, p) => s + p.y, 0) / g.corners.length) ?? 0) - ty;
-        const len = Math.hypot(mx, my) || 1;
+        // name sits below the top corner on the first row where the triangle is wider than the text,
+        // centred between the two edges, so neither edge runs through the letters
+        const px = g.corners.map((p) => ({ x: xScale(p.x) ?? 0, y: yScale(p.y) ?? 0 }));
+        const top = px.reduce((a, b) => (b.y < a.y ? b : a));
+        const [ea, eb] = px.filter((p) => p !== top);
+        const edgeX = (e: { x: number; y: number }, y: number) => top.x + ((e.x - top.x) * (y - top.y)) / (e.y - top.y);
+        const need = g.name.length * 16 * 0.62 + 36; // estimated text width plus clearance on both sides
+        let baseline = top.y + 30;
+        while (baseline < Math.min(ea.y, eb.y) && Math.abs(edgeX(ea, baseline - 13) - edgeX(eb, baseline - 13)) < need) baseline += 2;
+        const midX = (edgeX(ea, baseline - 13) + edgeX(eb, baseline - 13)) / 2;
         return (
-          <text key={g.name} x={tx + (mx / len) * 70} y={ty + (my / len) * 70} fill={t.ink} textAnchor="middle"
+          <text key={g.name} x={midX} y={baseline} fill={t.ink} textAnchor="middle"
             fontSize={16} fontWeight={700} {...haloText}>
             {g.name}
           </text>
