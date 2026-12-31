@@ -109,6 +109,12 @@ const centroidSeries = groups.map((group, groupIndex) => {
   };
 });
 
+// y limits hug the drawn curves (with a small margin) instead of rounding out to the next tick
+const allValues = [...individualSeries, ...centroidSeries].flatMap((s) => s.data.map((p) => p[1]));
+const yLo = Math.min(...allValues);
+const yHi = Math.max(...allValues);
+const yPad = (yHi - yLo) * 0.04;
+
 const piLabels = { [-Math.PI]: "-π", [-Math.PI / 2]: "-π/2", 0: "0", [Math.PI / 2]: "π/2", [Math.PI]: "π" };
 
 Highcharts.chart("container", {
@@ -157,6 +163,10 @@ Highcharts.chart("container", {
       text: "f(t) (curve value)",
       style: { color: t.inkSoft, fontSize: "16px" },
     },
+    min: yLo - yPad,
+    max: yHi + yPad,
+    startOnTick: false,
+    endOnTick: false,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
     lineWidth: 0,
     gridLineColor: t.grid,
