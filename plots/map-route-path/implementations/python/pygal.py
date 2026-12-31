@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-route-path: Route Path Map
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-31
@@ -314,8 +314,16 @@ MINUTES = "Elapsed time (min)"  # role: timestamp
 np.random.seed(42)
 n_points = 100
 t = np.linspace(0, 2 * np.pi, n_points)
-base_lon = -73.97 + 0.015 * np.sin(t)
-base_lat = 40.77 + 0.025 * np.cos(t) * (1 + 0.3 * np.sin(2 * t))
+# The loop follows the park's long axis, which runs north-east by about 29 degrees; its extent
+# is in degrees of latitude, and the longitude is divided by cos(latitude) to give true ground width
+axis_angle = np.radians(29)
+half_long, half_short = 0.0150, 0.0032  # about 1.7 km and 0.35 km
+along = half_long * np.cos(t) * (1 + 0.08 * np.sin(2 * t))
+across = half_short * np.sin(t)
+east = along * np.sin(axis_angle) + across * np.cos(axis_angle)
+north = along * np.cos(axis_angle) - across * np.sin(axis_angle)
+base_lon = -73.9652 + east / np.cos(np.radians(40.7826))
+base_lat = 40.7826 + north
 df = pd.DataFrame(
     {
         LON: base_lon + np.random.normal(0, 0.0005, n_points),
