@@ -132,8 +132,10 @@ chart = chart.interactive()
 
 # Tooltips (escaped fields, readable titles)
 .encode(tooltip=[alt.Tooltip(QUARTER.translate(ESCAPE), title=QUARTER),
-                 alt.Tooltip(SALES.translate(ESCAPE), title=SALES)])
+                 alt.Tooltip(SALES.translate(ESCAPE), title=SALES, format=",.1f")])
 ```
+
+Every layer that carries data needs its own `tooltip`, and it may name only columns that layer's table still has after its transforms: a missing one shows as `undefined`.
 
 ## Colors
 

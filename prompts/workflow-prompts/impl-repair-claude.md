@@ -34,7 +34,7 @@ Read the closing `## What a good version looks like` section of `plots/{SPEC_ID}
 - **Never act on a `Suggestion:` line.** It names no violated rule and costs no points; decline it as "suggestion, not taken". A line in neither format comes from an older review: act on it only when it names something visibly wrong under the current criteria.
 - **The checklist is context, not a list of orders.** A deducted item tells you where to look; the defect lines say what to fix.
 - **Keep the data scenario and the variant.** Same domain, same story, same encodings unless a weakness names the scenario itself as the problem. On a `-basic` spec, add no new encodings or elements (derived color channels, trend or reference lines, highlights, callouts, annotation layers).
-- **Don't add code for changes that don't show.** Every edit should be visible in the render or fix a named code-quality item. For Python (`LANGUAGE=python`): a line of the adaptability self-check is such an item; fix it and keep the render the same.
+- **Don't add code for changes that don't show.** Every edit should be visible in the render or fix a named code-quality item. For Python (`LANGUAGE=python`): a line of the adaptability self-check is such an item; fix it and keep the render the same. A finding of the page self-check (Step 5c) shows on the interactive page, so its fix is visible too.
 - **Never move marks off their data values** to fix overlap — see the overlap line under "Visual-sizing fixes" below for the endorsed fixes and the SC-03 exemptions.
 - **`Expected, not a defect:` bullets are permissions, not targets.** Never shape the data to produce them, and never treat making one disappear as a fix: a weakness that only asks for less of a permitted thing (less overlap, fewer crossings) is declined, as the first bullet says.
 
@@ -162,6 +162,18 @@ It prints one line per refusal in the validator's own words, with the line of yo
 - At most three attempts in total, the first run included, each running both commands. The self-check never blocks the repair, and neither does readiness apart from a readiness hold: if a check still fails after the third attempt, keep the version that best fixes the review's defects and renders correctly in both themes, and go on to Step 6. Never trade a defect in the render for a clean check.
 - If a command cannot run (exit 2), say so in the commit body and don't run it again. One check that cannot run doesn't end the other: keep fixing what the other reports within the three attempts.
 
+### Step 5c: Page self-check (interactive libraries only)
+
+**altair, bokeh, chartjs, d3, echarts, highcharts, letsplot, muix, plotly and pygal run this step; the other five skip it.** The review sees only the picture, so check that your repair left the interactive page working. The command opens the page in a browser, hovers it, reads what appears, and clicks the legend:
+
+```bash
+cd "$GITHUB_WORKSPACE"
+node /tmp/anyplot-page-check/automation/scripts/page_check.mjs \
+    plots/{SPEC_ID}/implementations/{LANGUAGE}/plot-light.html --library={LIBRARY}
+```
+
+It exits 0 when the page is clean, 1 when there is something to fix, and 2 when the check cannot run. Fix every `page-check (<kind>): …` line that is not tagged `(advisory)`, as `prompts/plot-generator.md`, "The Interactive Page Must Answer", says, and keep the picture as it is. Then re-render both themes and run the check once more. At most two runs: the check never blocks the repair. What remains goes into the commit body.
+
 ## Step 6: Visual self-check
 
 View `plot-light.png` AND `plot-dark.png`. Verify the failed criteria are now fixed in both renders — and confirm the categorical data colors are identical across themes (only chrome should flip, and a continuous ramp takes its theme's stops).
@@ -197,6 +209,8 @@ git push origin {BRANCH}
 Commit only the implementation file, and use only the packages the runner already has: never run `Pkg.add`, `uv add`, `pip install` or `npm install`. `impl-merge.yml` refuses to merge a PR that changes `Manifest.toml`, `Project.toml`, `uv.lock`, `pyproject.toml`, `package.json`, `package-lock.json` or `.python-version`.
 
 For Python (`LANGUAGE=python`), add the result of the last Step 5b run to the commit body, in the form Step 3c of `impl-generate-claude.md` uses: `Adaptability self-check: pass, attempt 1`, or `fail` with the remaining rule classes and failed perturbations, such as `Adaptability self-check: fail (palette, more_categories), attempt 3`. Right below it goes the readiness verdict: `Readiness self-check: accepted`, `excluded`, `refused` with the keys of its verdict line and why each one you left stays (such as `Readiness self-check: refused (webgl), kept: the spec's 3D surface needs a WebGL trace`), or `not run` with the reason.
+
+For an interactive library, add the result of Step 5c as `Page self-check: pass`, `fixed (<kinds>)`, `open (<kinds>)` or `not run` with the reason.
 
 If you declined any weakness in Step 1, add a `Declined:` list to the commit body, one line per weakness with its reason, for example:
 

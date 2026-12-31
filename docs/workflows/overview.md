@@ -215,6 +215,18 @@ Implementations in every language (Python, R, Julia and JavaScript) follow the D
 
 `impl-merge.yml` promotes only the `plot-*` files from staging, so `adapt/` never reaches production; its cleanup removes `adapt/` with the rest of staging.
 
+#### Page check
+
+The review judges the picture, so it can't see an interactive page whose hover is silent, shows `undefined`, or throws. For the ten interactive libraries, the generation session (Step 3d) and the repair session (Step 5c) therefore run `automation/scripts/page_check.mjs` on `plot-light.html`. It opens the page in Chromium, hovers up to 90 marks and places picked from the picture, reads what appears, clicks the legend, and prints one line per finding. The session fixes what it can in two runs and names the rest in the commit body (`Page self-check:`). What only might be a fault, such as a missing map tile or a legend click without an effect, is tagged `(advisory)` and doesn't count. A page that hangs ends the check after 110 seconds with exit code 2. The check never fails a run, and neither the review nor the regen gate reads its result. A regeneration therefore brings a new hover to the site only when something else carries it past the [regen gate](#regen-gate-regenerations): a visible improvement, or a change request that named the hover.
+
+"Prepare the page check" copies the script from the workflow's own ref to `/tmp/anyplot-page-check` and links the installed packages next to it. The Python libraries render without Node, so "Setup Node for the page check" installs it for them. When either step fails, the session reports the check as not run. To run it yourself, use the Node setup of the render harness ([Development](../development.md)):
+
+```bash
+node automation/scripts/page_check.mjs path/to/plot-light.html --library=plotly
+```
+
+`agents/renderer/page_probe.mjs` looks similar and answers another question: whether a page of the agent chat stays inside its sandbox.
+
 #### Readiness scan (record-only)
 
 The agent chat adapts a catalogue file only when its validator accepts the file: the SECURITY profile, the theme block, and the save target (`agents/anyplot/code/readiness.py`). A regeneration or a repair can add a construct the validator refuses. The render then gets better while the pair stops working in the chat. `impl-generate.yml` and `impl-repair.yml` therefore run "Readiness scan (record-only)" right after the smoke run, for Python implementations.

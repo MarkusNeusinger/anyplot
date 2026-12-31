@@ -394,6 +394,14 @@ jobs:
         if: steps.lang.outputs.language == 'javascript'
         uses: ./.github/actions/setup-node
 
+      # For the page check alone (Step 5c), as in impl-generate.yml: a failed
+      # setup costs the check and never the repair.
+      - name: Setup Node for the page check
+        if: contains(fromJSON('["altair","bokeh","letsplot","plotly","pygal"]'), inputs.library)
+        continue-on-error: true
+        timeout-minutes: 8
+        uses: ./.github/actions/setup-node
+
       # This text is the repair session's brief, so only the reviewing app's
       # comment is taken: the last "AI Review" comment of `claude[bot]`, as
       # "Extract quality score" in impl-review.yml selects the review comment.
@@ -444,6 +452,26 @@ jobs:
         run: |
           gh pr edit "$PR_NUM" --remove-label "ai-rejected" 2>/dev/null || true
           gh pr edit "$PR_NUM" --remove-label "ai-repair-paused" 2>/dev/null || true
+
+      # The session's check of the interactive page, as impl-generate prepares
+      # it: Step 5c of impl-repair-claude.md runs this copy.
+      - name: Prepare the page check
+        if: contains(fromJSON('["altair","bokeh","chartjs","d3","echarts","highcharts","letsplot","muix","plotly","pygal"]'), inputs.library)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          PAGE: /tmp/anyplot-page-check
+        run: |
+          rm -rf "$PAGE"; mkdir -p "$PAGE"
+          if [ ! -d "$GITHUB_WORKSPACE/node_modules/playwright" ] \
+             || ! git archive "$GITHUB_SHA" automation/scripts/page_check.mjs | tar -x -C "$PAGE" \
+             || [ ! -f "$PAGE/automation/scripts/page_check.mjs" ]; then
+            echo "::warning::the page check found no script at ${GITHUB_SHA} or no installed playwright; the session reports it as not run"
+            rm -rf "$PAGE"
+            exit 0
+          fi
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$PAGE/node_modules"
+          echo "::notice::page check: the script from ${GITHUB_SHA} is at ${PAGE}"
 
       # The session's own readiness check (Python only), as impl-generate
       # prepares it: Step 5b of impl-repair-claude.md runs

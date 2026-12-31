@@ -489,6 +489,21 @@ Code MUST NOT contain comments like:
 
 ---
 
+## The Interactive Page Must Answer
+
+This section is for the ten interactive libraries: altair, bokeh, chartjs, d3, echarts, highcharts, letsplot, muix, plotly and pygal. Visitors open `plot-{THEME}.html` on the site, and they run the code themselves. What the page offers has to work there, not only look like it.
+
+1. **A hover on a data mark shows its values:** the name and the value, with the unit where the data has one, rounded as the labels of the plot are. This needs no words in the spec. It is part of the output, like the axis labels.
+2. **No broken text:** no `???`, `undefined` or `NaN`, no unfilled placeholder, no float with ten decimals, no unit printed twice.
+3. **Helper marks stay out of it.** Bands, guides, and leader lines show no tooltip of their own, and they never hide the one of the mark below. An invisible mark is fine where it carries the tooltip of a data point, such as a transparent circle on a line without markers.
+4. **A legend that reacts to a click takes back with the second click what the first one did.** Where a click would break the plot, because shapes you drew yourself would stay behind, switch the click off.
+5. **Use the library's own tooltip.** `prompts/library/{LIBRARY}.md` names the option. For D3 it is one `<title>` per mark. Don't build a tooltip box by hand, and add no zoom, menu or button the spec doesn't ask for.
+6. **The picture stays complete without the page.** Never move a label the plot needs into the tooltip.
+
+Step 3d of `prompts/workflow-prompts/impl-generate-claude.md` checks the page in a browser.
+
+---
+
 ## Code Style: Clean and Pythonic
 
 ### Variable Naming
