@@ -1,7 +1,7 @@
 """ anyplot.ai
 campbell-basic: Campbell Diagram
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-04
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-31
 """
 
 import os
@@ -25,7 +25,7 @@ CRITICAL_COLOR = "#AE3030"  # semantic red for resonance
 
 # Constants
 ENGINE_ORDERS = [1, 2, 3]  # excitation orders drawn as lines from the origin
-LINE_DASHES = ["solid", "dash", "dot", "dashdot"]  # second cue besides hue, cycled per mode
+EO_DASH = "9px,6px"  # engine order lines are the only dashed lines; short dashes so a legend sample shows several
 
 # Columns: set these to your table's column names
 SPEED = "Rotational Speed (RPM)"  # role: speed
@@ -65,16 +65,6 @@ for order in ENGINE_ORDERS:
 
 fig = go.Figure()
 
-# Shaded zones around the three highest-frequency critical speeds
-for i in np.argsort(critical_freqs)[::-1][:3]:
-    fig.add_vrect(
-        x0=critical_speeds[i] - 40,
-        x1=critical_speeds[i] + 40,
-        fillcolor="rgba(174,48,48,0.08)",
-        line_width=0,
-        layer="below",
-    )
-
 # Natural frequency curves
 for i, mode in enumerate(MODES):
     fig.add_trace(
@@ -83,7 +73,7 @@ for i, mode in enumerate(MODES):
             y=df[mode],
             mode="lines",
             name=mode,
-            line={"color": IMPRINT_PALETTE[i], "width": 3.5, "dash": LINE_DASHES[i % len(LINE_DASHES)]},
+            line={"color": IMPRINT_PALETTE[i], "width": 3.5, "dash": "solid"},
             hovertemplate=f"<b>{mode}</b><br>Speed: %{{x:.0f}} RPM<br>Freq: %{{y:.1f}} Hz<extra></extra>",
         )
     )
@@ -98,7 +88,7 @@ for order in ENGINE_ORDERS:
             y=eo_y[visible],
             mode="lines",
             name=f"{ENGINE_ORDER} {order}x",
-            line={"color": INK_SOFT, "width": 2, "dash": "dash"},
+            line={"color": INK_SOFT, "width": 2.5, "dash": EO_DASH},
             hovertemplate=f"<b>EO {order}x</b><br>Speed: %{{x:.0f}} RPM<br>Freq: %{{y:.1f}} Hz<extra></extra>",
         )
     )
@@ -172,6 +162,9 @@ fig.update_layout(
         "xanchor": "center",
         "yanchor": "top",
         "itemsizing": "constant",
+        "itemwidth": 50,
+        "entrywidth": 80,
+        "entrywidthmode": "pixels",
     },
     margin={"l": 80, "r": 40, "t": 60, "b": 90},
     hovermode="closest",
