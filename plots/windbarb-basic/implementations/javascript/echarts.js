@@ -1,7 +1,7 @@
 // anyplot.ai
 // windbarb-basic: Wind Barb Plot for Meteorological Data
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -33,6 +33,10 @@ const BARB_GAP = 8;
 const FULL_SPAN = 15;
 const HALF_SPAN = 8;
 const CALM_KT = 2.5;
+// Barbs lean outward: 120° between barb and the staff toward the station.
+const LEAN_ALONG = 0.5;
+const LEAN_ACROSS = Math.sin(Math.PI / 3);
+const PENNANT_GAP = 5;
 
 function speedToCounts(speedKt) {
   const rounded = Math.round(speedKt / 5) * 5;
@@ -88,15 +92,16 @@ function renderBarb(params, api) {
   for (let i = 0; i < pennants; i++) {
     children.push({
       type: "polygon",
-      shape: { points: [toPixel(pos, 0), toPixel(pos - BARB_GAP, 0), toPixel(pos - BARB_GAP / 2, -FULL_SPAN)] },
+      shape: { points: [toPixel(pos, 0), toPixel(pos - BARB_GAP, 0), toPixel(pos - BARB_GAP / 2, FULL_SPAN)] },
       style: fillStyle,
     });
     pos -= BARB_GAP;
   }
+  if (pennants > 0 && (fulls > 0 || half)) pos -= PENNANT_GAP;
   for (let i = 0; i < fulls; i++) {
     children.push({
       type: "polyline",
-      shape: { points: [toPixel(pos, 0), toPixel(pos - FULL_SPAN * 0.35, -FULL_SPAN)] },
+      shape: { points: [toPixel(pos, 0), toPixel(pos + FULL_SPAN * LEAN_ALONG, FULL_SPAN * LEAN_ACROSS)] },
       style: lineStyle,
     });
     pos -= BARB_GAP;
@@ -104,7 +109,7 @@ function renderBarb(params, api) {
   if (half) {
     children.push({
       type: "polyline",
-      shape: { points: [toPixel(pos, 0), toPixel(pos - HALF_SPAN * 0.35, -HALF_SPAN)] },
+      shape: { points: [toPixel(pos, 0), toPixel(pos + HALF_SPAN * LEAN_ALONG, HALF_SPAN * LEAN_ACROSS)] },
       style: lineStyle,
     });
   }
