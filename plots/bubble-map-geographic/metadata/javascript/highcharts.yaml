@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: bubble-map-geographic
 created: '2026-09-01T18:57:15Z'
-updated: '2026-12-21T02:55:12Z'
+updated: '2026-12-31T19:02:28Z'
 generated_by: claude-sonnet
-workflow_run: 50716852820
+workflow_run: 53020875763
 issue: 3625
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,22 +12,23 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-ma
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
+  - The basemap is Natural Earth 1:110m land, so Great Britain, Iceland, Japan, Sri
+    Lanka, Taiwan and New Zealand exist and every city bubble (London, Reykjavik,
+    Tokyo, Auckland, Singapore, Jakarta) sits on its real land, centered on its longitude
+    and latitude with no displacement.
   - Bubble area is proportional to sales (radius = MAX_R * sqrt(value / max)) with
     a MIN_R floor that keeps Reykjavik ($9M) visible, and the size legend reuses the
     same radius function, alpha and page-colored outline as the data marks.
-  - Every bubble sits at its city's longitude/latitude with no displacement; overlap
-    (London/Paris, Toronto/New York, Beijing/Shanghai) stays readable through 0.62
-    alpha, page-colored outlines and a big-first draw order per series.
-  - 'The coastline polygons now place every coastal city on or at its shore: Central
-    America connects Mexico to South America, Lima sits on the Pacific coast, Singapore
-    on the tip of the Malay peninsula and Jakarta on Java.'
-  - Basemap tones are chosen per theme (beige land on pale ocean, olive land on navy)
-    so the map stays quieter than the bubbles in both renders.
+  - Overlap (London/Paris, Toronto/New York, Beijing/Shanghai) stays readable through
+    0.62 alpha, page-colored outlines and a big-first draw order per series.
+  - Theme-specific land and ocean tones (beige on pale blue, olive on navy) with a
+    thin land edge keep the detailed coastlines quieter than the bubbles in both renders.
   - Scatter series carry per-point marker objects built with Highcharts.color().setOpacity(),
-    and a pointFormatter tooltip shows city, sales and region in the HTML.
+    axis.toPixels projects the basemap onto the same axes, and a pointFormatter tooltip
+    shows city, sales and region in the HTML.
   - The Region legend is separate from the size legend, which carries its units ('Annual
     sales (million USD)', $100M/$50M/$10M).
   weaknesses:
@@ -37,15 +38,15 @@ review:
     outselling Europe) would give the map a focal point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a pale-blue ocean plot area with beige land polygons outlined in soft brown.
-      Chrome: bold dark title 'bubble-map-geographic · javascript · highcharts · anyplot.ai', gray subtitle, axis titles 'Longitude (°)' / 'Latitude (°)', ticks -180..180 and -60..60, subtle grid; 'Region' legend at the bottom, lower-left size-legend box 'Annual sales (million USD)' with $100M/$50M/$10M gray circles. All text readable.
-      Data: 40 translucent city bubbles: Americas #009E73, Europe #C475FD, Asia-Pacific #4467A3, Africa & Middle East #BD8233; Tokyo/Shanghai/Beijing largest, Reykjavik smallest but visible; white page-colored outlines; Central America, Malay peninsula, Sumatra and Java now drawn so Lima, Singapore and Jakarta sit on land/shore.
+      Background: warm off-white #FAF8F1 page around a pale-blue ocean plot area; beige Natural Earth land with a thin soft-brown edge, real coastlines incl. Great Britain, Ireland, Iceland, Japan, Taiwan, Sri Lanka, Indonesia, Philippines, New Zealand and the Arctic archipelago.
+      Chrome: bold dark title 'bubble-map-geographic · javascript · highcharts · anyplot.ai', gray subtitle, axis titles 'Longitude (°)' / 'Latitude (°)', ticks -180..180 and -60..60, subtle grid; 'Region' legend centered at the bottom; lower-left size-legend box 'Annual sales (million USD)' with $100M/$50M/$10M gray circles. All text readable.
+      Data: 40 translucent city bubbles: Americas #009E73, Europe #C475FD, Asia-Pacific #4467A3, Africa & Middle East #BD8233; Tokyo/Shanghai/Beijing largest, Reykjavik smallest but visible on Iceland; page-colored outlines; London on Great Britain, Tokyo on Honshu, Auckland on the North Island.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page around a dark navy ocean with dark olive land.
+      Background: warm near-black #1A1A17 page around a dark navy ocean with dark olive land and a faint edge.
       Chrome: title, subtitle, axis titles, ticks, Region legend and size legend all in light text, no dark-on-dark; grid subtle but visible; size-legend box on the elevated dark surface.
-      Data: categorical colors identical to the light render; bubble outlines in the dark page color.
+      Data: categorical colors identical to the light render; bubble outlines in the dark page color; basemap stays quieter than the bubbles.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,7 +66,8 @@ review:
         max: 6
         passed: true
         comment: No text collisions; bubble overlap (London/Paris, Toronto/New York,
-          Beijing/Shanghai) stays readable via alpha and outlines, permitted by C6
+          Beijing/Shanghai) stays readable via alpha and outlines, permitted by the
+          spec
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -100,7 +102,7 @@ review:
         comment: 'Americas #009E73 first, then Imprint positions 2-4; #FAF8F1/#1A1A17
           page; data colors identical across themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,20 +110,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Theme-specific land/ocean tones keep the basemap quieter than the
-          bubbles; size-legend box with a bold title and a units sub-caption
+        comment: Theme-specific land/ocean tones keep the detailed coastline basemap
+          quieter than the bubbles; size-legend box with a bold title and a units
+          sub-caption
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Page-colored bubble outlines separate overlapping bubbles in both
-          themes; legend tucked into empty ocean
+          themes; size legend tucked into empty ocean
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed with an explanatory subtitle; no focal point chosen
           beyond the Notes
     spec_compliance:
@@ -140,7 +143,8 @@ review:
         max: 4
         passed: true
         comment: Size legend, alpha, minimum size, tooltips, area-proportional sizing
-          and a coastline basemap that places every coastal city on its shore
+          and a real Natural Earth coastline basemap on which every city sits on its
+          land (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -177,9 +181,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: city coordinates match their real positions (e.g. Lima
-          -12.05/-77.04, Singapore 1.35/103.82); $9M-$171M plausible; legend values
-          100/50/10 derived from the data maximum'
+        comment: 'Checked: city coordinates match their real positions (e.g. Tokyo
+          35.68/139.69, Lima -12.05/-77.04, Singapore 1.35/103.82); $9M-$171M plausible;
+          legend values 100/50/10 derived from the data maximum'
     code_quality:
       score: 10
       max: 10
@@ -189,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; smoothPolygon is a pure math helper and drawContinents
-          a short helper; the size legend is written out in the library's load callback
+        comment: Top to bottom; drawContinents and radiusFor are short helpers; the
+          size legend is written out in the library's load callback
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,8 +212,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Corner-cutting smoothing has no core Highcharts equivalent; no dead
-          code
+        comment: The Natural Earth rings are data, not an algorithm; core Highcharts
+          has no map module to replace the projection loop; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,28 +230,29 @@ review:
         max: 5
         passed: true
         comment: Per-point marker objects on scatter series, Highcharts.color().setOpacity(),
-          axis.toPixels to project the basemap
+          axis.toPixels to project the basemap onto the same axes
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: pointFormatter tooltip reading a custom point field (sales) for the
           HTML; renderer basemap and size legend are a file-drawn extra and earn nothing
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-61624e3655
-  rendered_at: '2026-12-21T02:52:08Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
+  rendered_at: '2026-12-31T18:58:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - hover-tooltips
+  - html-export
   - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - alpha-blending
   - edge-highlighting
