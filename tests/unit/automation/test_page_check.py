@@ -80,8 +80,38 @@ def legend_page(on_click: str) -> str:
     return page(hover("North: 12.5") + click, legend=entry)
 
 
+MARKERS = [90 + 110 * i for i in range(8)]
+LINE_WITH_TITLES = '<path d="M60 45H900" stroke="#009E73" stroke-width="4"/>' + "".join(
+    f'<circle cx="{x}" cy="45" r="5" fill="{{fill}}"><title>Week {i}: 12.5</title></circle>'
+    for i, x in enumerate(MARKERS)
+)
+LINE_IN_CANVAS = f"""
+const canvas = document.body.appendChild(document.createElement("canvas"));
+canvas.width = 1000; canvas.height = 90; canvas.style.cssText = "position:absolute;left:0;top:0";
+const pen = canvas.getContext("2d"); pen.fillStyle = "#009E73"; pen.fillRect(60, 43, 840, 4);
+const spots = {MARKERS};
+spots.forEach((x) => {{ pen.beginPath(); pen.arc(x, 45, 6, 0, 7); pen.fill(); }});
+canvas.onmousemove = (event) => {{
+  const near = spots.some((x) => Math.hypot(event.offsetX - x, event.offsetY - 45) <= 6);
+  document.getElementById("tip").textContent = near ? "Week: 12.5" : "";
+}};
+"""
+
 PAGES = {
     "answers": page(hover("North: 12.5")),
+    "markers-on-a-line": page(legend=LINE_WITH_TITLES.format(fill="#009E73")),
+    "transparent-markers": page(legend=LINE_WITH_TITLES.format(fill="transparent")),
+    "markers-in-a-canvas": page(LINE_IN_CANVAS),
+    "null-with-unit": page(hover("Weight: null kg")),
+    "undefined-with-unit": page(hover("Weight: undefined kg")),
+    "infinity-with-unit": page(hover("Distance: Infinity km")),
+    "labels-pass-the-mouse": page(
+        hover("North: 12.5") + "document.getElementById('entry').onclick = () => { missingName(); };",
+        legend="".join(
+            f'<text x="{60 + 100 * i}" y="30" style="pointer-events: none">Label {i}</text>' for i in range(4)
+        )
+        + '<rect id="entry" style="cursor: pointer" x="700" y="20" width="120" height="24" fill="#4A4A44"/>',
+    ),
     "silent": page(),
     "only-chart-title": page(
         legend='<svg x="650" y="10" width="300" height="80"><title>Pygal</title><rect width="300" height="80" fill="#4A4A44"/></svg>'
@@ -199,7 +229,19 @@ def reports(checkout: Checkout, tmp_path_factory: pytest.TempPathFactory) -> dic
 
 
 @pytest.mark.parametrize(
-    "name", ["answers", "svg-title", "in-frame", "in-shadow", "opens-late", "words-not-values", "legend-toggles"]
+    "name",
+    [
+        "answers",
+        "svg-title",
+        "in-frame",
+        "in-shadow",
+        "opens-late",
+        "words-not-values",
+        "legend-toggles",
+        "markers-on-a-line",
+        "transparent-markers",
+        "markers-in-a-canvas",
+    ],
 )
 def test_a_page_that_works_is_clean(reports: dict[str, Report], name: str) -> None:
     report = reports[name]
@@ -216,6 +258,9 @@ def test_a_page_that_works_is_clean(reports: dict[str, Report], name: str) -> No
         ("only-page-control", "silent", "answers a hover"),
         ("undefined", "text", "undefined"),
         ("null", "text", "null"),
+        ("undefined-with-unit", "text", "undefined"),
+        ("null-with-unit", "text", "null"),
+        ("infinity-with-unit", "text", "Infinity"),
         ("nan", "text", "NaN"),
         ("placeholder", "text", "a placeholder"),
         ("unfilled", "text", "an unfilled placeholder"),
@@ -235,10 +280,17 @@ def test_a_fault_is_named(reports: dict[str, Report], name: str, kind: str, word
     assert any(line.startswith(f"page-check ({kind}): ") and words in line for line in report.lines)
 
 
-def test_a_legend_click_that_throws_is_named_with_its_entry(reports: dict[str, Report]) -> None:
-    report = reports["legend-throws"]
+def test_every_marker_of_a_line_is_hovered(reports: dict[str, Report]) -> None:
+    for name in ("markers-on-a-line", "transparent-markers"):
+        assert len(reports[name].data["hover"]["answers"]) == len(MARKERS)
+
+
+@pytest.mark.parametrize("name", ["legend-throws", "labels-pass-the-mouse"])
+def test_a_legend_click_that_throws_is_named_with_its_entry(reports: dict[str, Report], name: str) -> None:
+    report = reports[name]
     assert report.code == 1
     assert report.kinds() == ["script-error", "legend"]
+    assert len(report.data["legend"]) == 1
 
 
 @pytest.mark.parametrize(

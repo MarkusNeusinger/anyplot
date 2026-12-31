@@ -80,7 +80,7 @@ The file follows the six zones of `prompts/adaptable-code.md`: the block still e
 
 An XY tooltip prints raw floats, for example `1.791759469: 8.735338985`. For the tooltip alone, pass `formatter=lambda p: f"{p[0]:.2f}, {p[1]:.1f}"` in `add`: on an XY chart it gets the whole point, and `print_values=True` prints the same text in the picture. `x_value_formatter` and `value_formatter` on the chart also rewrite the tick labels, so use them only with the format the axes should show.
 
-The tooltip hangs on dots, bars and slices, never on a line or a fill. With `show_dots=False` on every series, or `js=[]` in the chart, the page answers no hover: keep small dots on the series that carries the data.
+The tooltip hangs on dots, bars and slices, never on a line or a fill. With `show_dots=False` on every series, or `js=[]` in the chart, the page answers no hover. Where the plot shows no dots, keep the picture and give the series that carries the data invisible ones: `show_dots=True` for it, and each point as `{"value": v, "node": {"r": 9, "opacity": 0}}`. The PNG stays the same, and the page shows the value.
 
 A `None` between the points does not break a line. pygal joins the end of one piece to the start of the next, and the picture shows a connection that is not in the data. A series that holds several separate pieces, such as the links of a network, needs `allow_interruptions=True`, in `add` or on the whole chart.
 

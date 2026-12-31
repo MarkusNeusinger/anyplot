@@ -5,8 +5,9 @@
 // The pipeline judges a plot by its picture, so a page whose hover shows
 // "undefined", names no value at all or throws on a legend click looks exactly
 // like a good one. This check uses the page the way a visitor does: it opens
-// plot-<theme>.html in Chromium, hovers places picked from the picture, reads
-// every text that appears, clicks the legend, and reports what doesn't work.
+// plot-<theme>.html in Chromium, hovers marks and places picked from the
+// picture, reads every text that appears, clicks the legend, and reports what
+// doesn't work.
 // It reads the page and never the code, so one check serves all ten
 // interactive libraries (INTERACTIVE_LIBRARIES in core/constants.py).
 //
@@ -43,10 +44,13 @@ const LOAD_TIMEOUT_MS = 45000;
 const SETTLE_MS = 1200;
 const HOVER_MS = 60;
 const SLOW_HOVER_MS = 350; // a tooltip that opens with a delay, such as Bokeh's on a busy page
-const HOVER_BUDGET_MS = 45000;
+const HOVER_BUDGET_MS = 40000;
+const SLOW_HOVER_BUDGET_MS = 25000; // of its own, so a page that is slow to read still gets the patient round
 const TIME_LIMIT_S = 110; // for the whole check: a shell command of the generating session ends after 120 s
 const MAX_PLACES = 90;
 const MIN_PLACES = 30; // a page with fewer different places than this holds no plot
+const MAX_MARKS = 30; // of the places, those the document names as marks
+const SMALL_MARK_PX = 24;
 const MAX_LEGEND_CLICKS = 4;
 const DEAD_CLICK_PX = 40; // fewer changed pixels than this: the click did nothing
 const STUCK_CLICK_PX = 2000; // redrawn edges and anti-aliasing stay well below this
@@ -54,10 +58,12 @@ const MAX_WINDOW = { width: 3400, height: 2600 }; // a Bokeh page is as large as
 const BAD_TEXTS = [
   [/\?\?\?/, "a placeholder"],
   [/\bNaN\b/, "NaN"],
-  [/\bundefined\b(?! [a-z])/, "undefined"],
+  // After a colon, an equals sign or at the start of a text stands a value, so "Weight: undefined kg" is one with its
+  // unit. Elsewhere a word that follows makes it prose: "undefined behavior", "null hypothesis", "Infinity Pool".
+  [/(^|[:=|]\s*)undefined\b|\bundefined\b(?! [a-z])/, "undefined"],
   [/\[object /, "an object instead of a value"],
-  [/(^|[:=(|,]\s*)null\b(?! [a-z])/, "null"], // where a value stands, so "null model" passes
-  [/(^|[:=(|,]\s*)[-+]?Infinity\b(?! [A-Za-z])/, "Infinity"],
+  [/(^|[:=|]\s*)null\b(?! (model|hypothesis|distribution|deviance)\b)|[(,]\s*null\b(?! [a-z])/, "null"],
+  [/[:=|]\s*[-+]?Infinity\b|(^|[(,]\s*)[-+]?Infinity\b(?! [A-Za-z])/, "Infinity"],
   [/[@%$]\{/, "an unfilled placeholder"],
   [/<\/?(b|br|i|span|div)\b[^>]*>/, "visible markup"],
   [/\d\.\d{7,}/, "a raw number"],
@@ -66,7 +72,7 @@ const BAD_TEXTS = [
 const PLAIN_LEGEND_SELECTORS = {
   altair: null, // a Vega legend reacts only when the spec binds a selection to it
   bokeh: null, // a Bokeh legend reacts only with a click policy, and it draws into a canvas
-  d3: 'svg [style*="pointer"], svg [cursor="pointer"], button',
+  d3: 'svg [style*="cursor"], svg [cursor="pointer"], button',
   highcharts: "g.highcharts-legend-item",
   letsplot: null, // a Lets-Plot legend never reacts
   muix: '[class*="MuiChartsLegend-series"], [class*="MuiChartsLegend-item"] button',
@@ -180,58 +186,97 @@ function readLegend({ library, selector }) {
   return [...document.querySelectorAll(selector)].flatMap((element) => {
     const box = element.getBoundingClientRect();
     if (box.width <= 1 || box.height <= 1) return [];
-    if (library === "muix" && getComputedStyle(element).cursor !== "pointer") return [];
+    if (["d3", "muix"].includes(library) && element.tagName !== "BUTTON" && getComputedStyle(element).cursor !== "pointer") return [];
     return [entry(element.textContent || element.parentElement.textContent, box.left, box.top, box.width, box.height)];
   });
 }
 
-// Runs in the helper page. Places to hover: the picture's colors in groups, and a few places far apart for each
-// group, more for the colorful ones, since those are the marks.
-async function pickPlaces({ picture, limit }) {
+// Runs in the page. The centers of the marks a color can't lead to: shapes with a <title>, which may be transparent,
+// and small shapes, which vanish on a line of their own color. Spread over the document, the titled ones first.
+function readMarks({ limit, small }) {
+  const titled = [];
+  const tiny = [];
+  for (const shape of document.querySelectorAll("svg :is(circle, ellipse, rect, path, polygon, use, g)")) {
+    const hasTitle = [...shape.children].some((child) => child.tagName === "title");
+    if (!hasTitle && shape.tagName === "g") continue;
+    const box = shape.getBoundingClientRect();
+    if (Math.min(box.width, box.height) < 3) continue; // a tick or a gridline
+    const isSmall = Math.max(box.width, box.height) <= small;
+    if (hasTitle || isSmall) (hasTitle ? titled : tiny).push([box.left + box.width / 2, box.top + box.height / 2]);
+  }
+  const spread = (centers, count) => centers.filter((_, at) => Math.floor((at * count) / centers.length) !== Math.floor(((at - 1) * count) / centers.length));
+  const first = spread(titled, limit);
+  return [...first, ...spread(tiny, limit - Math.min(limit, first.length))];
+}
+
+// Runs in the helper page. Places to hover, from three sources in turn: the marks the document names, the thickest
+// spots of each color, which are the markers on a line, and places far apart for each color, more for the colorful
+// ones, since those are the marks. `colors` is the number of the last kind: a page with few of them is empty.
+async function pickPlaces({ picture, limit, marks }) {
   const image = new Image();
   image.src = `data:image/png;base64,${picture}`;
   await image.decode();
   const context = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true });
   context.drawImage(image, 0, 0);
   const pixels = context.getImageData(0, 0, image.width, image.height).data;
+  const colorAt = (x, y) => {
+    const at = 4 * (y * image.width + x);
+    return (pixels[at] >> 5) * 64 + (pixels[at + 1] >> 5) * 8 + (pixels[at + 2] >> 5);
+  };
   const groups = new Map();
   for (let y = 6; y < image.height - 6; y += 3) {
     for (let x = 6; x < image.width - 6; x += 3) {
-      const at = 4 * (y * image.width + x);
-      const [red, green, blue] = [pixels[at], pixels[at + 1], pixels[at + 2]];
-      const key = (red >> 5) * 64 + (green >> 5) * 8 + (blue >> 5);
-      if (!groups.has(key)) groups.set(key, { saturation: 0, places: [] });
+      const key = colorAt(x, y);
+      if (!groups.has(key)) groups.set(key, { key, saturation: 0, places: [] });
       const group = groups.get(key);
-      group.saturation += Math.max(red, green, blue) - Math.min(red, green, blue);
+      const color = pixels.subarray(4 * (y * image.width + x), 4 * (y * image.width + x) + 3);
+      group.saturation += Math.max(...color) - Math.min(...color);
       group.places.push([x, y]);
     }
   }
   let seed = 7; // the same picture gives the same places on every run
   const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
-  const ranked = [];
+  const pickApart = (places, wanted) => {
+    const picked = [];
+    while (picked.length < Math.min(wanted, places.length)) {
+      let best = null;
+      let farthest = -1;
+      for (let draw = 0; draw < 12; draw += 1) {
+        const place = places[Math.floor(random() * places.length)];
+        const nearest = Math.min(1e9, ...picked.map(([x, y]) => (x - place[0]) ** 2 + (y - place[1]) ** 2));
+        if (nearest > farthest) [farthest, best] = [nearest, place];
+      }
+      if (farthest <= 36) break;
+      picked.push(best);
+    }
+    return picked;
+  };
+  // How much of the 13 x 13 pixels around a place has the color of the group: a marker has more of it than its line.
+  const thickness = (key, x, y) => {
+    let same = 0;
+    for (let down = -6; down <= 6; down += 2) for (let right = -6; right <= 6; right += 2) same += colorAt(x + right, y + down) === key;
+    return same;
+  };
+  const ranked = { colors: [], thick: [] };
+  const rank = (into, places, order) => places.forEach((place, turn) => ranked[into].push({ turn, order, place }));
   [...groups.values()]
     .sort((a, b) => b.places.length - a.places.length)
-    .forEach((group, rank) => {
-      const isPage = rank === 0;
-      const wanted = isPage ? 8 : group.saturation / group.places.length > 30 ? 14 : 7;
-      const picked = [];
-      while (picked.length < Math.min(wanted, group.places.length)) {
-        let best = null;
-        let farthest = -1;
-        for (let draw = 0; draw < 12; draw += 1) {
-          const place = group.places[Math.floor(random() * group.places.length)];
-          const nearest = Math.min(1e9, ...picked.map(([x, y]) => (x - place[0]) ** 2 + (y - place[1]) ** 2));
-          if (nearest > farthest) [farthest, best] = [nearest, place];
-        }
-        if (farthest <= 36) break;
-        ranked.push({ turn: picked.length, rank, place: best });
-        picked.push(best);
-      }
+    .forEach(({ key, saturation, places }, order) => {
+      const isColorful = saturation / places.length > 30;
+      rank("colors", pickApart(places, order === 0 ? 8 : isColorful ? 14 : 7), order);
+      if (order === 0) return; // the page itself
+      const measured = places.map((place) => ({ place, thick: thickness(key, ...place) }));
+      const most = measured.reduce((largest, { thick }) => Math.max(largest, thick), 0);
+      const thickest = measured.filter(({ thick }) => thick >= 0.85 * most).map(({ place }) => place);
+      rank("thick", pickApart(thickest, isColorful ? 14 : 3), order);
     });
-  return ranked
-    .sort((a, b) => a.turn - b.turn || a.rank - b.rank)
-    .slice(0, limit)
-    .map(({ place }) => place);
+  const inTurn = (list) => list.sort((a, b) => a.turn - b.turn || a.order - b.order).map(({ place }) => place);
+  const sources = [marks, inTurn(ranked.thick), inTurn(ranked.colors)];
+  const places = new Map();
+  for (let turn = 0; places.size < limit && sources.some((source) => turn < source.length); turn += 1) {
+    for (const source of sources) if (turn < source.length && places.size < limit) places.set(String(source[turn]), source[turn]);
+  }
+  return { colors: ranked.colors.length, places: [...places.values()] };
 }
 
 // Runs in the helper page. The number of pixels that differ between two pictures, the given boxes left out.
@@ -257,18 +302,35 @@ async function countChanges({ before, after, boxes }) {
   return changed;
 }
 
-async function allTexts(page) {
-  const found = [];
+// The frames of the page with their place in the window.
+async function framesOf(page) {
+  const frames = [];
   for (const frame of page.frames()) {
     const isMain = frame === page.mainFrame();
     const offset = isMain ? { x: 0, y: 0 } : await frame.frameElement().then((element) => element.boundingBox()).catch(() => null);
-    if (!offset) continue;
-    const { x, y } = offset;
+    if (offset) frames.push({ frame, x: offset.x, y: offset.y });
+  }
+  return frames;
+}
+
+async function allTexts(page) {
+  const found = [];
+  for (const { frame, x, y } of await framesOf(page)) {
     for (const { text, count, boxes } of await frame.evaluate(readTexts).catch(() => [])) {
       found.push({ text, count, boxes: boxes.map(([left, top, right, bottom]) => [left + x, top + y, right + x, bottom + y]) });
     }
   }
   return found;
+}
+
+async function allMarks(page) {
+  const window = page.viewportSize();
+  const marks = [];
+  for (const { frame, x, y } of await framesOf(page)) {
+    const centers = await frame.evaluate(readMarks, { limit: MAX_MARKS, small: SMALL_MARK_PX }).catch(() => []);
+    marks.push(...centers.map(([left, top]) => [Math.round(left + x), Math.round(top + y)]));
+  }
+  return marks.filter(([x, y]) => x > 0 && y > 0 && x < window.width && y < window.height).slice(0, MAX_MARKS);
 }
 
 async function fitWindow(page) {
@@ -283,9 +345,11 @@ async function hoverPlaces(page, places) {
   const before = new Map((await allTexts(page)).map(({ text, count }) => [text, count]));
   const window = page.viewportSize();
   const answers = new Map();
+  const tried = new Set();
   let answered = 0;
   let cut = 0;
   const hover = async (place, wait) => {
+    tried.add(place);
     await page.mouse.move(...place);
     await page.waitForTimeout(wait);
     const fresh = (await allTexts(page)).filter(({ text, count }) => count > (before.get(text) || 0));
@@ -300,10 +364,13 @@ async function hoverPlaces(page, places) {
     const leaves = ([left, top, right, bottom]) => left < -2 || top < -2 || right > window.width + 2 || bottom > window.height + 2;
     if (fresh.some(({ boxes }) => leaves(boxes.at(-1)))) cut += 1;
   };
-  const end = Date.now() + HOVER_BUDGET_MS;
-  for (const place of places) if (Date.now() < end) await hover(place, HOVER_MS);
-  if (!answered) for (const place of places.slice(0, 40)) if (Date.now() < end) await hover(place, SLOW_HOVER_MS);
-  return { places: places.length, answered, cut, answers: [...answers].map(([text, place]) => ({ text, place })) };
+  const hoverAll = async (some, wait, budget) => {
+    const end = Date.now() + budget;
+    for (const place of some) if (Date.now() < end) await hover(place, wait);
+  };
+  await hoverAll(places, HOVER_MS, HOVER_BUDGET_MS);
+  if (!answered) await hoverAll(places.slice(0, 40), SLOW_HOVER_MS, SLOW_HOVER_BUDGET_MS);
+  return { places: tried.size, answered, cut, answers: [...answers].map(([text, place]) => ({ text, place })) };
 }
 
 async function clickLegend(page, helper, library, errors) {
@@ -376,8 +443,9 @@ async function check(browser, file, library) {
   await fitWindow(page);
   await page.mouse.move(2, 2);
   await page.waitForTimeout(SETTLE_MS);
-  const places = await helper.evaluate(pickPlaces, { picture: (await page.screenshot()).toString("base64"), limit: MAX_PLACES });
-  report.blank = places.length < MIN_PLACES;
+  const picture = (await page.screenshot()).toString("base64");
+  const { colors, places } = await helper.evaluate(pickPlaces, { picture, limit: MAX_PLACES, marks: await allMarks(page) });
+  report.blank = colors < MIN_PLACES;
   if (!report.blank) {
     report.hover = await hoverPlaces(page, places);
     report.legend = await clickLegend(page, helper, library, report.errors);
@@ -404,8 +472,9 @@ async function main() {
     const lines = findings(report);
     for (const { kind, what, advisory } of lines) console.log(`page-check (${kind}): ${what}${advisory ? " (advisory)" : ""}`);
     const counted = lines.filter(({ advisory }) => !advisory).length;
-    const { answered, places } = report.hover;
-    console.log(`page check: ${counted ? `${counted} to fix` : "clean"} (${answered} of ${places} places answer, ${report.legend.length} legend entries clicked)`);
+    const { answered, places, answers } = report.hover;
+    const hovered = `${answered} of ${places} places answer with ${answers.length} different texts`;
+    console.log(`page check: ${counted ? `${counted} to fix` : "clean"} (${hovered}, ${report.legend.length} legend entries clicked)`);
     const example = report.hover.answers[0];
     if (example) console.log(`example: "${example.text.slice(0, 200)}"`);
     const out = flag("out");

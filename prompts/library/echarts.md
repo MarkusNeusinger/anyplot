@@ -303,8 +303,10 @@ block, as the script skeleton shows.
   ask; add `label: { opacity: 1 }` so their labels don't fade too.
 - **Without a `tooltip` option the page answers no hover.** Set
   `tooltip: { trigger: "item" }`, or `"axis"` for lines and grouped bars, with a
-  `valueFormatter: (value) => value.toFixed(1)` that rounds as the labels do. A
-  `custom` series and points given as arrays show bare numbers: write a
-  `formatter` that names them.
+  `valueFormatter: (value) => value?.toFixed(1) ?? "–"` that rounds as the labels
+  do; without the guard a gap in a line throws. A `custom` series and points
+  given as arrays show bare numbers: write a `formatter` that names them. In
+  `"item"` mode a line answers only on its symbols, so with `symbol: "none"` use
+  `"axis"`.
 - Toolbox/dataZoom/tooltip don't appear in the static PNG; that's expected —
   don't try to force them open for the screenshot.
