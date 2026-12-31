@@ -1,17 +1,19 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-map-geographic: Scatter Map with Geographic Points
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-22
 """
 
+import math
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, LinearColorMapper, WMTSTileSource
+from bokeh.models import ColorBar, ColumnDataSource, HoverTool, Label, LinearColorMapper, WMTSTileSource
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -24,19 +26,26 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: position 1 is the brand green
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp for marks (colored points on the page), stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 
-def lerp_hex(c0, c1, t):
-    r0, g0, b0 = (int(c0[i : i + 2], 16) for i in (1, 3, 5))
-    r1, g1, b1 = (int(c1[i : i + 2], 16) for i in (1, 3, 5))
-    r, g, b = (round(a + (b - a) * t) for a, b in ((r0, r1), (g0, g1), (b0, b1)))
-    return f"#{r:02X}{g:02X}{b:02X}"
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
 
-# Imprint sequential ramp (single polarity): green to blue
-IMPRINT_SEQ256 = [lerp_hex("#009E73", "#4467A3", t / 255.0) for t in range(256)]
+# LinearColorMapper takes evenly spaced colors, so sample the stops at 256 even steps
+IMPRINT_SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 
 # Columns: set these to your table's column names
 CITY = "City"  # role: label
@@ -213,19 +222,13 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 EARTH_RADIUS = 6378137  # Web Mercator sphere radius in meters
-MARKER_MIN, MARKER_MAX = 20, 62  # marker diameter in px at the extremes of the size variable
+PX_PER_ROOT_MILLION = 12.4  # circle diameter in px per sqrt(million people): area is proportional to population
+SIZE_KEY_VALUES = (1, 10, 25)  # population values (millions) shown in the size key
+TILE_ALPHA = 0.5 if THEME == "light" else 0.25  # basemap opacity over the page color
 
 df["x"] = np.radians(df[LONGITUDE]) * EARTH_RADIUS
 df["y"] = np.log(np.tan(np.pi / 4 + np.radians(df[LATITUDE]) / 2)) * EARTH_RADIUS
-
-
-def marker_size(pop):
-    return MARKER_MIN + (pop - df[POPULATION].min()) / (df[POPULATION].max() - df[POPULATION].min()) * (
-        MARKER_MAX - MARKER_MIN
-    )
-
-
-df["marker"] = marker_size(df[POPULATION])
+df["marker"] = PX_PER_ROOT_MILLION * np.sqrt(df[POPULATION])
 source = ColumnDataSource(df)
 
 # View: data extent with padding, aspect kept by Web Mercator
@@ -244,40 +247,44 @@ p = figure(
     title="scatter-map-geographic · python · bokeh · anyplot.ai",
     x_axis_label="Longitude (°)",
     y_axis_label="Latitude (°)",
-    tools="pan,wheel_zoom,box_zoom,reset,hover,save",
+    tools="pan,wheel_zoom,box_zoom,reset,save",
     toolbar_location=None,
-    tooltips=[
-        ("City", f"@{{{CITY}}}"),
-        (POPULATION, f"@{{{POPULATION}}}{{0.0}}"),
-        (ELEVATION, f"@{{{ELEVATION}}}"),
-        ("Coordinates", f"(@{{{LATITUDE}}}, @{{{LONGITUDE}}})"),
-    ],
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
     min_border_right=50,
 )
 
-# Quiet gray basemap matched to the theme, so the points stay the loudest layer
-basemap = "World_Light_Gray_Base" if THEME == "light" else "World_Dark_Gray_Base"
+# Quiet topographic basemap, translucent over the page color so the points stay the loudest layer
 p.add_tile(
     WMTSTileSource(
-        url=f"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{basemap}/MapServer/tile/{{Z}}/{{Y}}/{{X}}"
-    )
+        url="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{Z}/{Y}/{X}", max_zoom=8
+    ),
+    alpha=TILE_ALPHA,
 )
 
 color_mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=df[ELEVATION].min(), high=df[ELEVATION].max())
 
-p.scatter(
+cities = p.scatter(
     x="x",
     y="y",
     source=source,
     size="marker",
     fill_color={"field": ELEVATION, "transform": color_mapper},
-    fill_alpha=0.78,
+    fill_alpha=1.0,
     line_color=INK,
     line_width=2,
-    line_alpha=0.85,
+)
+p.add_tools(
+    HoverTool(
+        renderers=[cities],
+        tooltips=[
+            ("City", f"@{{{CITY}}}"),
+            (POPULATION, f"@{{{POPULATION}}}{{0.0}}"),
+            (ELEVATION, f"@{{{ELEVATION}}}"),
+            ("Coordinates", f"(@{{{LATITUDE}}}, @{{{LONGITUDE}}})"),
+        ],
+    )
 )
 
 p.add_layout(
@@ -323,20 +330,40 @@ p.text(
     text_color=INK,
     text_baseline="top",
 )
-for k, ref in enumerate((df[POPULATION].min(), df[POPULATION].median(), df[POPULATION].max())):
+for k, ref in enumerate(SIZE_KEY_VALUES):
     mx = key_left + key_width * (0.1 + 0.3 * k)
     my = key_bottom + (key_top - key_bottom) * 0.32
     p.scatter(
-        x=[mx], y=[my], size=float(marker_size(ref)), fill_color=INK_SOFT, fill_alpha=0.35, line_color=INK, line_width=2
+        x=[mx],
+        y=[my],
+        size=float(PX_PER_ROOT_MILLION * math.sqrt(ref)),
+        fill_color=INK_SOFT,
+        fill_alpha=0.35,
+        line_color=INK,
+        line_width=2,
     )
     p.text(
         x=[mx + key_width * 0.07],
         y=[my],
-        text=[f"{ref:.1f}"],
+        text=[f"{ref}"],
         text_font_size="26pt",
         text_color=INK_SOFT,
         text_baseline="middle",
     )
+
+# Basemap credit in the lower-right corner of the map
+p.add_layout(
+    Label(
+        x=df["x"].max() + pad_x * 0.95,
+        y=df["y"].min() - span_y_total * 0.265,
+        text="Basemap: USGS The National Map",
+        text_font_size="22pt",
+        text_color=INK,
+        text_align="right",
+        background_fill_color=PAGE_BG,
+        background_fill_alpha=0.75,
+    )
+)
 
 # Chrome
 p.title.text_font_size = "50pt"
@@ -383,6 +410,9 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
-time.sleep(4)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
+time.sleep(5)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
