@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -148,9 +148,14 @@ df[NOTE] = df[PITCH].round().astype(int).apply(lambda p: f"{NOTE_NAMES[p % 12]}{
 df[LAYER] = df[PITCH].apply(lambda p: "Bass" if p < BASS_MAX_PITCH else ("Chords" if p < CHORD_MAX_PITCH else "Melody"))
 total_beats = int(np.ceil(df[NOTE_END].max()))
 
-# Displayed pitch rows: every used pitch with one semitone of margin on both sides
-used_pitches = set(df[PITCH].round().astype(int).unique())
-all_pitches = sorted({q for p in used_pitches for q in (p - 1, p, p + 1)})
+# Displayed pitch rows: every semitone from one below the lowest to one above the highest pitch
+rounded_pitches = df[PITCH].round().astype(int)
+lowest_row = rounded_pitches.min() - 1
+all_pitches = list(range(lowest_row, min(rounded_pitches.max() + 2, lowest_row + 128)))
+# Name every row up to 40 rows; on a wider range only every 2nd or 3rd row keeps its name
+label_step = 1 if len(all_pitches) <= 40 else 2 if len(all_pitches) <= 80 else 3
+pitch_labels = [f"{NOTE_NAMES[p % 12]}{p // 12 - 1}" for p in reversed(all_pitches)]  # low pitch at the bottom
+named_rows = pitch_labels[::label_step]
 pitch_labels = [f"{NOTE_NAMES[p % 12]}{p // 12 - 1}" for p in reversed(all_pitches)]  # low pitch at the bottom
 
 # Piano key background rows
@@ -215,7 +220,7 @@ note_bars = (
             type="nominal",
             sort=pitch_labels,
             title="Pitch",
-            axis=alt.Axis(labelFontSize=10, titleFontSize=12),
+            axis=alt.Axis(labelFontSize=9, titleFontSize=12, values=named_rows),
         ),
         color=alt.Color(
             VELOCITY.translate(ESCAPE),
