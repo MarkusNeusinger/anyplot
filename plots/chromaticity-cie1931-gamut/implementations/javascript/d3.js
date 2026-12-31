@@ -70,13 +70,13 @@ const gamuts = [
 ];
 // Invented LED chromaticities of sports-venue lighting, for illustration only
 const samples = [
-  ["Floodlight (cool white)", 0.348, 0.362],
-  ["Arena (warm white)", 0.42, 0.385],
-  ["Scoreboard red LED", 0.682, 0.303],
-  ["Scoreboard green LED", 0.18, 0.705],
-  ["Pool underwater cyan LED", 0.1, 0.46],
-  ["Court-line amber LED", 0.565, 0.418],
-  ["Bowling lane blue LED", 0.152, 0.042],
+  ["Cool-white floodlight", 0.348, 0.362],
+  ["Warm-white arena", 0.455, 0.38],
+  ["Scoreboard red", 0.6, 0.316],
+  ["Scoreboard green", 0.235, 0.68],
+  ["Pool cyan", 0.205, 0.43],
+  ["Court amber", 0.52, 0.4],
+  ["Lane blue", 0.205, 0.165],
 ];
 const data = [
   ...locus.map(([nm, x, y]) => ({ [LAYER]: LOCUS, [NAME]: "Spectral locus", [WAVELENGTH]: nm, [CX]: x, [CY]: y })),
@@ -246,23 +246,41 @@ const white = points.selectAll("g.white").data(whiteRows).join("g").attr("class"
 white.append("circle").attr("r", 10).attr("fill", t.ink).attr("stroke", t.pageBg).attr("stroke-width", 2.5);
 white.append("circle").attr("r", 3.5).attr("fill", t.pageBg);
 white.append("title").text((d) => `${d[NAME]} white point: x ${fmt(d[CX])}, y ${fmt(d[CY])}`);
-// A sample's label goes to the side with more room inside the outline at its height
-const closed = [...locusRows, locusRows[0]];
-const labelLeft = (d) => {
-  const xs = d3.pairs(closed)
-    .filter(([a, b]) => (a[CY] - d[CY]) * (b[CY] - d[CY]) <= 0 && a[CY] !== b[CY])
-    .map(([a, b]) => a[CX] + ((d[CY] - a[CY]) / (b[CY] - a[CY])) * (b[CX] - a[CX]));
-  return xs.length > 1 && d[CX] - d3.min(xs) > d3.max(xs) - d[CX];
+// Each label takes the first side of its mark (right, left, below, above) that crosses no line
+// and no other label or mark; with no clear side it takes the one with the fewest collisions
+const toPx = (d) => [x(d[CX]), y(d[CY])];
+const segments = [locusRows, ...gamutGroups.map(([, c]) => c)]
+  .flatMap((ring) => d3.pairs([...ring, ring[0]]).map(([a, b]) => [toPx(a), toPx(b)]));
+const inBox = (b, [px, py]) => px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1;
+const crosses = (b, [[x1, y1], [x2, y2]]) => {
+  const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 3);
+  return d3.range(n + 1).some((i) => inBox(b, [x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n]));
 };
+const overlaps = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+const taken = [...whiteRows, ...sampleRows, ...gamutGroups.flatMap(([, c]) => c)].map((d) => {
+  const [mx, my] = toPx(d);
+  return { x0: mx - 10, x1: mx + 10, y0: my - 10, y1: my + 10 };
+});
 const labels = g.append("g").style("font-size", "15px");
 labels.selectAll("text").data([...whiteRows, ...sampleRows]).join("text")
-  .attr("x", (d) => (d[LAYER] === whiteLayer ? x(d[CX]) : x(d[CX]) + (labelLeft(d) ? -14 : 14)))
-  .attr("y", (d) => y(d[CY]) + (d[LAYER] === whiteLayer ? 30 : 0))
-  .attr("dy", "0.35em")
-  .attr("text-anchor", (d) => (d[LAYER] === whiteLayer ? "middle" : labelLeft(d) ? "end" : "start"))
   .attr("fill", t.ink).style("font-weight", (d) => (d[LAYER] === whiteLayer ? 600 : 400))
+  .attr("dy", "0.35em")
   .text((d) => d[NAME])
-  .each(function () { halo(d3.select(this)); });
+  .each(function (d) {
+    const { width: w, height: h } = this.getBBox();
+    const [mx, my] = toPx(d);
+    const sides = d[LAYER] === whiteLayer
+      ? [[mx - w / 2, my + 30 - h / 2]]
+      : [[mx + 14, my - h / 2], [mx - 14 - w, my - h / 2], [mx - w / 2, my + 14], [mx - w / 2, my - 14 - h]];
+    const boxes = sides.map(([x0, y0]) => ({ x0: x0 - 3, x1: x0 + w + 3, y0: y0 - 2, y1: y0 + h + 2 }));
+    const own = (b) => inBox(b, [mx, my]);
+    const cost = (b) => segments.filter((s) => crosses(b, s)).length
+      + taken.filter((o) => !own(o) && overlaps(b, o)).length;
+    const best = boxes[d3.minIndex(boxes, (b, i) => cost(b) * 10 + i)];
+    taken.push(best);
+    d3.select(this).attr("x", best.x0 + 3).attr("y", (best.y0 + best.y1) / 2);
+    halo(d3.select(this));
+  });
 
 // Legend in the empty corner above the long-wavelength side of the locus
 const legend = g.append("g").attr("transform", `translate(${x(xMax * 0.6)},${y(yMax * 0.96)})`);
