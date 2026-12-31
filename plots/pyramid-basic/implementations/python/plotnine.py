@@ -1,7 +1,7 @@
 """ anyplot.ai
 pyramid-basic: Basic Pyramid Chart
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 81/100 | Updated: 2026-12-31
+Quality: 82/100 | Updated: 2026-12-31
 """
 
 import os
@@ -63,6 +63,10 @@ long["Population (thousands)"] = long["Population (thousands)"].where(
 
 # One symmetric scale: equal distance from the center means equal amounts
 reach = df[sides].max().max() * 1.05
+# Ticks every 2,000 on each side, out to the last step inside the range
+tick_step = 2000
+tick_top = int(reach // tick_step) * tick_step
+tick_values = list(range(-tick_top, tick_top + 1, tick_step))
 
 anyplot_theme = theme(
     figure_size=(8, 4.5),
@@ -88,7 +92,9 @@ plot = (
     + geom_col(width=0.85)
     + scale_x_discrete(limits=df[AGE_GROUP].tolist())
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=sides)
-    + scale_y_continuous(limits=(-reach, reach), labels=lambda breaks: [f"{abs(b):,.0f}" for b in breaks])
+    + scale_y_continuous(
+        limits=(-reach, reach), breaks=tick_values, labels=lambda breaks: [f"{abs(b):,.0f}" for b in breaks]
+    )
     + labs(title="Population by Age & Gender · pyramid-basic · python · plotnine · anyplot.ai", fill="Gender")
     + theme_minimal()
     + anyplot_theme
