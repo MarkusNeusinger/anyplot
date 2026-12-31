@@ -12,40 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choroplet
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 81
 review:
   strengths:
-  - 'Every country is a filled polygon of its real Natural Earth outline in precomputed
-    Robinson coordinates, carried by Chart.js line datasets with the native filler
-    mode fill: "shape"; null points split multipolygons inside one dataset'
-  - 'Five bounded classes along the theme''s imprint_seq fields stops (t.seqFields):
-    mint to violet on the light page, olive to lavender on the dark page, each neighbouring
-    step clearly separable'
-  - Missing data drawn in a theme-adaptive gray with its own 'No data' legend entry,
-    distinct from every bin; countries without a row stay unfilled outlines in the
-    grid color, so they never read as no data
-  - Region boundaries in the page color at 1.2 px read as quiet gaps between neighbours
-    of similar shade, in both themes
+  - 'Every country is a filled polygon of its real Natural Earth outline in Robinson
+    coordinates, carried by Chart.js line datasets with the native filler mode fill:
+    "shape"'
+  - Five bounded classes along the theme's imprint_seq fields stops; each neighbouring
+    step clearly separable in both themes
+  - A theme-adaptive gray No data class with its own legend entry, distinct from every
+    bin
+  - Region boundaries in the page colour at 1.2 px read as quiet gaps between neighbours
   - The y range is widened to the plot area's aspect after the first layout, so the
-    projection is drawn at equal scale and not stretched
+    projection is drawn at equal scale
   - One dataset per class gives Chart.js's native legend of bounded class swatches,
-    with a legend filter that hides the context layer
-  - Realistic, neutral renewable-electricity shares for 33 countries on every continent,
-    1–98 %
+    with a legend filter hiding the context layer
   weaknesses:
-  - 'Suggestion: enable Chart.js tooltips (country code and share) so the HTML view
-    lets a reader read each country''s exact value.'
+  - 'SC-02 (both): about 140 countries of the world map have no value but are left
+    as unfilled outlines in the page colour, unexplained, so they read as water or
+    background → give every country of the mapped area a value, or draw the valueless
+    ones in the explained No data gray (C4). Likely cause: the CONTEXT layer with
+    backgroundColor ''transparent'' and no legend entry.'
+  - 'SC-02 (both): neither the legend nor the title names the year of the renewable
+    shares → name the year in the legend or title. Likely cause: legend labels and
+    MEASURE carry no year.'
+  - 'DQ-02 (code): no source and no year are named for the values, and Nigeria and
+    Indonesia are drawn as No data although published renewable electricity shares
+    exist for both → take all values from one named source and year and give every
+    listed country its value. Likely cause: hand-typed values with two set to null.'
+  - 'LM-01 (code): tooltip: { enabled: false } switches off the Chart.js tooltip,
+    so the HTML view cannot show a country''s value; the library prompt says not to
+    switch it off → keep the tooltip with a label callback naming country and share.
+    Likely cause: plugins.tooltip.enabled = false.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "Renewable Electricity Share · choropleth-basic · javascript · chartjs · anyplot.ai" in dark ink, top centre; bottom legend with six square swatches (< 10 %, 10–25 %, 25–40 %, 40–65 %, ≥ 65 % renewable, No data) in dark ink; no axes or grid. All text readable.
-      Data: a Robinson world map of real country outlines filling the landscape canvas. 33 countries filled by class along the light imprint_seq fields stops: pale mint (SA, ZA, KR), green (US, MX, RU, IN, EG, MA, PL, JP, TH), teal (FR, CN, AR, AU, VN), deep blue (GB, DE, ES, IT, TR, PE, CL), dark violet (CA, BR, CO, NO, SE, KE, NZ). Nigeria and Indonesia in dark gray (No data). Other countries are unfilled outlines in the light grid color; filled countries are separated by thin page-colored borders.
+      Chrome: title "Renewable Electricity Share · choropleth-basic · javascript · chartjs · anyplot.ai" in dark ink, top centre; bottom legend with six square swatches (< 10% renewable … ≥ 65% renewable, No data); no axes or grid. All text readable.
+      Data: a Robinson world map filling the landscape canvas. 33 countries filled by class along the light imprint_seq fields stops (pale mint SA, ZA, KR; green US, MX, RU, IN, EG, MA, PL, JP, TH; teal FR, CN, AR, AU, VN; deep blue GB, DE, ES, IT, TR, PE, CL; dark violet CA, BR, CO, NO, SE, KE, NZ); Nigeria and Indonesia in dark gray (No data). All other countries are unfilled outlines in the grid colour, in the page colour inside.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and legend in light ink, clearly readable; no dark-on-dark text. Context outlines in the dark grid color, subtle but visible.
-      Data: same map and classes; the ramp uses the dark fields stops as intended: dark olive (< 10 %), green, brand green #009E73 (25–40 %), light teal, pale lavender (≥ 65 %); No data in light gray, distinct from every class. Borders in the dark page color separate neighbours.
+      Chrome: title and legend in light ink, readable; no dark-on-dark text. Context outlines in the dark grid colour.
+      Data: same map and classes on the dark fields stops (dark olive to pale lavender, brand green #009E73 at 25–40%); No data in light gray, distinct from every class.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,35 +66,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title (22 px CSS) and legend (18 px) explicitly sized, readable in
-          both themes
+        comment: Title (~19 px CSS) and legend (18 px) explicitly sized, readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; legend sits below the map clear of the data
+        comment: No text collides; legend below the map clear of the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Filled outlines visible down to KR and GB; legend swatches match
-          the fills in both themes
+        comment: Filled outlines visible down to South Korea and the UK; legend swatches
+          match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring classes differ in lightness and hue in both themes;
-          gray No data distinct
+        comment: Neighbouring classes differ in lightness in both themes; gray No
+          data distinct
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map at equal scale fills the landscape canvas; title and legend fit;
-          nothing cut off
+        comment: Robinson world map at equal scale fills the landscape canvas; title
+          and legend fit
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,17 +117,16 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: a two-tier outline hierarchy (page-colored borders
-          around data countries, grid-colored outlines for context countries) keeps
-          the data layer dominant'
+        passed: false
+        comment: 'Beyond baseline: a two-tier outline hierarchy keeps the data layer
+          dominant'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Equal-scale aspect correction after layout so the projection is not
-          stretched; page-colored borders read as gaps rather than lines
+        passed: false
+        comment: Equal-scale aspect correction after layout; page-coloured borders
+          read as gaps
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -126,7 +134,7 @@ review:
         passed: false
         comment: Data displayed in classes; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -137,11 +145,12 @@ review:
         comment: A choropleth of filled real country outlines; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Color legend with class bounds, Robinson projection, quiet visible
-          boundaries, gray no-data; C1–C5 all met
+        passed: false
+        comment: Most countries of the world map have no value yet sit as unfilled
+          outlines in the page colour, unexplained (C4); neither legend nor title
+          names the data year (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -157,7 +166,7 @@ review:
         comment: Mandated title with descriptive prefix; legend lists five bounded
           classes plus No data
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -165,20 +174,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Every class populated, all continents, two missing values shown
+        comment: Every class populated, all continents, a no-data style shown
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: 'Renewable share of electricity by country: real, neutral, plausible'
+        passed: false
+        comment: No source or year named in the code, and Nigeria and Indonesia are
+          drawn as No data although published renewable shares exist for both (defect
+          line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Shares in percent track public figures (NO 98, BR 84, SA 1, KR 9);
-          no Check values in the spec
+        comment: Shares in percent plausible (NO 98, BR 84, SA 1, KR 9); no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -215,27 +226,36 @@ review:
         passed: true
         comment: 'Mount-node contract, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: 'Line datasets carry the polygons, null points break rings within
-          one dataset, parsing: false, legend filter callback'
+        passed: false
+        comment: 'Line datasets carry the polygons with parsing: false and a legend
+          filter, but tooltip: { enabled: false } switches off the HTML tooltip the
+          library prompt requires (defect line)'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'The filler plugin''s fill: "shape" mode used to close arbitrary
-          polygons'
+        comment: 'The filler plugin''s fill: "shape" closes arbitrary polygons; nothing
+          further'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7943863565
   rendered_at: '2026-12-27T02:51:05Z'
+  last_kept:
+    pr: 25108
+    code: regression
+    note: '#25108 was kept because the review found it worse than the live version
+      here: The map uses much less of the canvas: the predecessor''s world map filled
+      the landscape canvas, the new near-square region leaves empty bands of about
+      a quarter of the width on each side (left and righ. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
