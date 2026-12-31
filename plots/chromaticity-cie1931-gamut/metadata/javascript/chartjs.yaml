@@ -1,0 +1,252 @@
+library: chartjs
+language: javascript
+specification_id: chromaticity-cie1931-gamut
+created: '2026-12-31T15:47:23Z'
+updated: '2026-12-31T15:50:48Z'
+generated_by: claude-opus
+workflow_run: 52992057996
+issue: 22912
+language_version: 22.24.0
+library_version: 4.6.1
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/javascript/chartjs/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/javascript/chartjs/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/javascript/chartjs/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/javascript/chartjs/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - 'Check values (2) and (3) fall out of the code: shoelace areas of the triangles
+    over the locus polygon (lines 41-42, 133) give 63.6 % for Rec. 2020 and 33.6 %
+    for sRGB, printed in the legend entries'
+  - The chromaticity fill is computed per cell from x, y through the XYZ-to-sRGB matrix,
+    normalized and gamma-encoded, and ends exactly at the outline with a plain page
+    outside it
+  - Equal axis scale is enforced after layout from chart.chartArea (lines 341-348),
+    so the horseshoe keeps its true shape on the square canvas
+  - Gamut outlines carry a page-coloured halo dataset beneath them and stay readable
+    on the bright fill in both themes; Rec. 2020 corners visibly touch the locus near
+    530, between 625 and 630, and between 460 and 470 nm
+  - Wavelength labels are placed along the outward normal of the locus via an afterDatasetsDraw
+    plugin, each sitting next to its own mark, thinned to every 10 nm from 460 to
+    620 plus the 380 and 700 ends
+  - White point and sample marks use a dark body with a light edge that reads on the
+    fill in both themes; the legend names the samples as invented
+  - Custom legend generateLabels turns line datasets into line glyphs and filters
+    helper datasets; tooltips report wavelength and coordinates in the HTML
+  weaknesses:
+  - 'Suggestion: the legend wraps a lone ''Line of purples'' onto a second row; folding
+    it into the ''Spectral locus'' entry or shortening the area suffixes would keep
+    the legend on one row'
+  - 'Suggestion: the equal-scale widening leaves an empty band left of x = 0; centring
+    the widened x range on the locus rather than on the padded data range would balance
+    the left and right margins'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, plain outside the horseshoe.
+      Chrome: title "chromaticity-cie1931-gamut · javascript · chartjs · anyplot.ai" at top, dark and readable; two-row legend (White point, Samples (invented), Wavelength marks, sRGB · 33.6 % of the area, Rec. 2020 · 63.6 % of the area, Spectral locus, Line of purples); axis titles "CIE x" / "CIE y", tick labels 0.0-0.8 in soft ink; subtle grid.
+      Data: horseshoe locus in dark ink closed by a straight line of purples, filled with saturated approximate sRGB colours ending at the outline; wavelength marks with labels 380, 460-620 every 10 nm, 700; sRGB triangle in #009E73 and Rec. 2020 in Imprint purple, both with white halos; D65 dark triangle and four dark diamond samples (Green phosphor, Cyan LED, Warm-white lab LED, Magenta phosphor) with haloed bold labels.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, legend, axis titles and ticks in light ink, all readable; no dark-on-dark text. Locus outline and wavelength marks flip to light ink.
+      Data: identical fill; sRGB green and Rec. 2020 purple identical to the light render, now with dark halos; marks keep a dark body with a light edge, labels light with dark halos, all readable on the fill.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 22, legend 16, ticks 14, labels 15-16 px at the library prompt's
+          reference; readable in both themes, haloed labels readable on the fill
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; wavelength labels sit beside their marks
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Marks, outlines with halos and legend glyphs visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Gamut lines green vs purple with halos; fill is the quantity shown
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Equal-scale horseshoe fills the square plot area; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: CIE x / CIE y as the spec asks (unitless quantities)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'sRGB #009E73 first, Rec. 2020 second Imprint colour; fill exempt
+          per spec; correct backgrounds'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Bold haloed point labels vs regular wavelength labels form a clear
+          type hierarchy; dark-body/light-edge marks chosen for the fill
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Wavelength labels placed on the locus's outward normal, name labels
+          flipped toward the open inside, x/y grid at 0.1 matching the diagram
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Coverage percentages put into the legend entries make the gamut comparison
+          readable at a glance
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: CIE 1931 chromaticity diagram with gamut triangles
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Locus with thinned nm marks, line of purples, equal scale, sRGB fill,
+          both named triangles with halos, labelled D65, four invented samples flagged
+          in the legend
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: NBS Monograph 104 points as given; equal scale; marks at their values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend entries readable text
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows the full locus, both gamuts, white point and samples inside
+          and outside sRGB
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Plausible invented LEDs and phosphors of a teaching lab, labelled
+          invented
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: Rec. 2020 63.6 % and sRGB 33.6 % computed by shoelace over
+          the locus; Rec. 2020 corners read on the locus near 630, 532 and 467 nm
+          against the neighbouring marks'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; short math helpers and a Chart.js plugin only
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: No imports; all constants used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Appropriate complexity; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Mount-node contract, animation:false, Chart.js 4 API
+    library_mastery:
+      score: 6
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Scatter datasets with showLine, dataset order, per-point colour arrays,
+          options rebuilt and chart.update() after reading chartArea
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: afterDatasetsDraw plugin hook and custom legend generateLabels/filter
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7943863565
+  rendered_at: '2026-12-31T15:48:05Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - custom-legend
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - edge-highlighting
+  - publication-ready
