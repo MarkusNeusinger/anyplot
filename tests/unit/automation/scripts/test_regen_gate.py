@@ -513,6 +513,25 @@ class TestRegressions:
         regen = _regen(scenario_changed=True, change_request_applied=False)
         assert decide(_inp(spec_id="bubble-basic", regen=regen, change_request_present=True)).verdict == KEEP
 
+    def test_a_requested_new_example_is_no_regression_when_another_point_was_missed(self):
+        asked = {"spec_id": "bubble-basic", "change_request_present": True, "new_example_requested": True}
+
+        def judge(**overrides):
+            regen = _regen(scenario_changed=True, change_request_applied=False, **overrides)
+            return decide(_inp(regen=regen, **asked))
+
+        assert judge().verdict == MERGE
+        # It clears the subject alone: not an added encoding, not a listed loss, and it carries nothing itself.
+        encoded = judge(encodings_added=["color by region"])
+        assert encoded.verdict == KEEP
+        assert "color by region" in encoded.reason and "data scenario replaced" not in encoded.reason
+        assert judge(regressions=[{"what": "Legend lost", "where_visible": "right margin"}]).verdict == KEEP
+        assert judge(improvements=[]).verdict == KEEP
+
+    def test_a_new_example_without_a_change_request_does_not_exempt(self):
+        inp = _inp(spec_id="bubble-basic", regen=_regen(scenario_changed=True), new_example_requested=True)
+        assert decide(inp).verdict == KEEP
+
     def test_scenario_changed_on_non_basic_is_not_a_regression(self):
         regen = _regen(scenario_changed=True, encodings_added=["trend line"])
         assert decide(_inp(spec_id="scatter-annotated", regen=regen)).verdict == MERGE

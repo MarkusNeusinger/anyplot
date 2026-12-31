@@ -853,6 +853,26 @@ class TestRegenContextRun:
         assert (outputs["follow_up_of"], outputs["follow_up_kind"]) == ("14231", "repair")
         assert (outputs["change_request_present"], outputs["change_request"]) == ("true", "a hint")
         assert outputs["prev_meta_blob"] == "n/a" and outputs["prev_impl_blob"] == "n/a"
+        assert "new_example" not in outputs
+
+    @pytest.mark.parametrize(
+        ("request_text", "named"),
+        [
+            ("New example: reservoir levels by month; keep the layout.", True),
+            ("new example: reservoir levels by month", True),
+            ("Fix the legend. New example: reservoir levels", False),
+            ("Use a different data scenario from the sibling.", False),
+        ],
+    )
+    def test_only_a_request_that_opens_with_the_marker_names_a_new_example(self, tmp_path, shell, request_text, named):
+        body = f"**Model:** sonnet\n**Change request:** {request_text}\n"
+        _, _, outputs = self._go(tmp_path, shell, json.dumps({"number": 14300, "body": body}))
+        assert outputs["change_request"] == request_text
+        assert outputs.get("new_example") == ("true" if named else None)
+        for name, flags in (("Regen gate", "FLAGS"), (RETRY_STEP, "NOTE_FLAGS")):
+            step = _step("impl-review.yml", name)
+            assert step["env"]["NEW_EXAMPLE"] == "${{ steps.regen_ctx.outputs.new_example || 'false' }}"
+            assert f'[ "$NEW_EXAMPLE" = "true" ] && {flags}+=(--new-example-requested)' in step["run"]
 
     def test_a_pr_without_a_body_names_no_predecessor(self, tmp_path, shell):
         result, _, outputs = self._go(tmp_path, shell, json.dumps({"number": 14300, "body": None}))
