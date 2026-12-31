@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -46,11 +46,12 @@ GRID_COLOR = INK
 
 # Constants
 CENTER_RA_H = 12.0  # stereographic projection centre: right ascension in hours
-CENTER_DEC_DEG = 30.0  # ... and declination in degrees (northern sky)
-RADIUS_LIMIT = 3.5  # circular sky boundary in projection units
+CENTER_DEC_DEG = 50.0  # ... and declination in degrees (northern sky)
+REACH_DEG = 123.0  # angular distance from the centre to the circular sky boundary
+RADIUS_LIMIT = 2.0 * np.tan(np.radians(REACH_DEG) / 2.0)  # the same boundary in projection units
 RA_LABEL_GAP = 0.2  # distance of the RA labels outside the boundary
 DEC_LABEL_RA_H = 12.0  # meridian that carries the declination tick labels
-DEC_RINGS = [-40, -20, 0, 20, 40, 60]  # declination grid circles, degrees
+DEC_RINGS = [-60, -40, -20, 0, 20, 40, 60]  # declination grid circles, degrees
 RA_POLAR_DEC = -50  # declination where meridians that run into the south pole carry their label
 RA_STEP_H = 3  # right ascension grid meridians every 3 hours
 
@@ -79,9 +80,9 @@ CONSTELLATION_NAMES = {
     "UMi": "URSA MINOR",
     "Dra": "DRACO",
 }
-LABEL_CHAR_W = 0.115  # approximate label width per character, projection units
-LABEL_H = 0.21  # approximate label height, projection units
-LABEL_REACH = 0.9  # farthest a label may sit from its centroid
+LABEL_CHAR_W = 0.13  # approximate label width per character, projection units
+LABEL_H = 0.24  # approximate label height, projection units
+LABEL_REACH = 2.2  # farthest a label may sit from its centroid
 
 
 def project(ra_hours, dec_deg):
@@ -128,7 +129,7 @@ catalog = [
     ("Schedar", 0.68, 56.54, 2.23, "Cas"),
     ("Caph", 0.15, 59.15, 2.27, "Cas"),
     ("Gamma Cas", 0.95, 60.72, 2.47, "Cas"),
-    ("Ruchbah", 1.36, 60.24, 2.68, "Cas"),
+    ("Ruchbah", 1.43, 60.24, 2.68, "Cas"),
     ("Segin", 1.91, 63.67, 3.37, "Cas"),
     # Leo
     ("Regulus", 10.14, 11.97, 1.35, "Leo"),
@@ -324,13 +325,118 @@ catalog += [
     ("Rasalhague", 17.58, 12.56, 2.07, None),
     ("Sabik", 17.17, -15.72, 2.43, None),
     ("Enif", 21.74, 9.88, 2.39, None),
-    ("Alderamin", 21.31, 62.59, 2.45, None),
     ("Fomalhaut", 22.96, -29.62, 1.16, None),
-    ("Alphirk", 21.48, 70.56, 3.23, None),
     ("Algenubi", 9.76, 23.77, 2.97, None),
     ("Acubens", 8.97, 11.86, 4.25, None),
     ("Tarf", 8.28, 9.19, 3.52, None),
-    ("Dziban", 15.00, 61.51, 3.50, None),
+    ("Dziban", 17.70, 72.15, 4.57, None),
+    ("Athebyne", 16.40, 61.51, 2.74, None),
+    ("Rigil Kentaurus", 14.66, -60.83, -0.01, None),
+    ("Hadar", 14.06, -60.37, 0.61, None),
+    ("Acrux", 12.44, -63.10, 0.77, None),
+    ("Mimosa", 12.80, -59.69, 1.25, None),
+    ("Gacrux", 12.52, -57.11, 1.59, None),
+    ("Gamma Vel", 8.16, -47.34, 1.75, None),
+    ("Avior", 8.38, -59.51, 1.86, None),
+    ("Alsephina", 8.75, -54.71, 1.93, None),
+    ("Pi Pup", 7.29, -37.10, 2.70, None),
+    ("Rho Pup", 8.12, -24.30, 2.81, None),
+    ("Tau Pup", 6.83, -50.61, 2.94, None),
+    ("Nu Pup", 6.63, -43.20, 3.17, None),
+    ("Upsilon Car", 9.78, -65.07, 2.97, None),
+    ("Iota Cen", 13.34, -36.71, 2.75, None),
+    ("Nu Cen", 13.83, -41.69, 3.41, None),
+    ("Mu Cen", 13.83, -42.47, 3.04, None),
+    ("Kappa Sco", 17.71, -39.03, 2.41, None),
+    ("Iota Sco", 17.79, -40.13, 3.03, None),
+    ("Mu Sco", 16.86, -38.05, 3.04, None),
+    ("Tau Sco", 16.60, -28.22, 2.82, None),
+    ("Eta Sgr", 18.29, -36.76, 3.11, None),
+    ("Phi Sgr", 18.76, -26.99, 3.17, None),
+    ("Tau Sgr", 19.12, -27.67, 3.32, None),
+    ("Acamar", 2.97, -40.30, 2.90, None),
+    ("Phact", 5.66, -34.07, 2.64, None),
+    ("Wazn", 5.85, -35.77, 3.12, None),
+    ("Omicron CMa", 7.05, -23.83, 3.02, None),
+    ("Furud", 6.34, -30.06, 3.02, None),
+    ("Mu Lep", 5.22, -16.21, 3.31, None),
+    ("Epsilon Lep", 5.09, -22.37, 3.19, None),
+    ("Gamma Lep", 5.74, -22.45, 3.60, None),
+    ("Pi Sco", 15.98, -26.11, 2.89, None),
+    ("Delta Lup", 15.36, -40.65, 3.22, None),
+    ("Epsilon Lup", 15.38, -44.69, 3.37, None),
+    ("Delta Cen", 12.14, -50.72, 2.60, None),
+    ("Kappa Cen", 14.99, -42.10, 3.13, None),
+    ("Zeta Lup", 15.20, -52.10, 3.41, None),
+    ("Eta Lup", 16.00, -38.40, 3.41, None),
+    # Fainter catalogue stars (magnitude 5 and brighter) in no stick figure
+    ("Muscida", 8.51, 60.72, 3.36, None),
+    ("Psi UMa", 11.16, 44.50, 3.01, None),
+    ("Adhafera", 10.28, 23.42, 3.44, None),
+    ("Eta Cas", 0.82, 57.82, 3.44, None),
+    ("Errai", 23.66, 77.63, 3.21, None),
+    ("Zeta Cep", 22.18, 58.20, 3.35, None),
+    ("Aldhibah", 17.15, 65.71, 3.17, None),
+    ("Edasich", 15.42, 59.03, 3.29, None),
+    ("Seginus", 14.53, 38.31, 3.03, None),
+    ("Mu Her", 17.77, 27.72, 3.42, None),
+    ("Yed Prior", 16.24, -3.69, 2.74, None),
+    ("Yed Posterior", 16.30, -4.69, 3.19, None),
+    ("Zeta Oph", 16.62, -10.57, 2.56, None),
+    ("Zeta Cyg", 21.22, 30.23, 3.20, None),
+    ("Matar", 22.72, 30.22, 2.94, None),
+    ("Homam", 22.69, 10.83, 3.40, None),
+    ("Delta And", 0.66, 30.86, 3.27, None),
+    ("Beta Tri", 2.16, 34.99, 3.00, None),
+    ("Mothallah", 1.88, 29.58, 3.41, None),
+    ("Sheratan", 1.91, 20.81, 2.64, None),
+    ("Gamma Per", 3.08, 53.51, 2.93, None),
+    ("Rho Per", 3.05, 38.84, 3.39, None),
+    ("Almaaz", 5.03, 43.82, 3.00, None),
+    ("Haedus", 5.11, 41.23, 3.18, None),
+    ("Propus", 6.25, 22.51, 3.28, None),
+    ("Xi Gem", 6.75, 12.90, 3.35, None),
+    ("Theta Tau", 4.48, 15.87, 3.40, None),
+    ("Pi3 Ori", 4.83, 6.96, 3.19, None),
+    ("Eta Ori", 5.41, -2.40, 3.36, None),
+    ("Hatysa", 5.59, -5.91, 2.75, None),
+    ("Zeta Hya", 8.92, 5.95, 3.11, None),
+    ("Epsilon Hya", 8.78, 6.42, 3.38, None),
+    ("Gamma Hya", 13.32, -23.17, 3.00, None),
+    ("Nu Hya", 10.83, -16.19, 3.11, None),
+    ("Heze", 13.58, -0.60, 3.37, None),
+    ("Auva", 12.93, 3.40, 3.38, None),
+    ("Gienah", 12.26, -17.54, 2.59, None),
+    ("Kraz", 12.57, -23.40, 2.65, None),
+    ("Algorab", 12.50, -16.52, 2.94, None),
+    ("Minkar", 12.17, -22.62, 3.00, None),
+    ("Zubeneschamali", 15.28, -9.38, 2.61, None),
+    ("Zubenelgenubi", 14.85, -16.04, 2.75, None),
+    ("Sigma Lib", 15.07, -25.28, 3.29, None),
+    ("Cor Caroli", 12.56, 38.32, 2.89, None),
+    ("Sadalsuud", 21.53, -5.57, 2.91, None),
+    ("Sadalmelik", 22.10, -0.32, 2.96, None),
+    ("Skat", 22.91, -15.82, 3.27, None),
+    ("Deneb Algedi", 21.78, -16.13, 2.87, None),
+    ("Dabih", 20.35, -14.78, 3.05, None),
+    ("Cursa", 5.13, -5.09, 2.79, None),
+    ("Zaurak", 3.97, -13.51, 2.95, None),
+    ("Arneb", 5.55, -17.82, 2.58, None),
+    ("Nihal", 5.47, -20.76, 2.84, None),
+    ("Naos", 8.06, -40.00, 2.25, None),
+    ("Menkent", 14.11, -36.37, 2.06, None),
+    ("Muhlifain", 12.69, -48.96, 2.17, None),
+    ("Epsilon Cen", 13.66, -53.47, 2.30, None),
+    ("Eta Cen", 14.59, -42.16, 2.31, None),
+    ("Zeta Cen", 13.93, -47.29, 2.55, None),
+    ("Alpha Lup", 14.70, -47.39, 2.30, None),
+    ("Beta Lup", 14.98, -43.13, 2.68, None),
+    ("Gamma Lup", 15.59, -41.17, 2.78, None),
+    ("Imai", 12.25, -58.75, 2.80, None),
+    ("Markeb", 9.37, -55.01, 2.50, None),
+    ("Suhail", 9.13, -43.43, 2.21, None),
+    ("Aspidiske", 9.28, -59.28, 2.25, None),
+    ("Miaplacidus", 9.22, -69.72, 1.68, None),
 ]
 
 links = {}
@@ -389,44 +495,68 @@ for ra_h in range(0, 24, RA_STEP_H):
         ra_rows.append({"x": float(px), "y": float(py) - 0.14, "label": f"{ra_h}h"})
 df_ra_ticks = pd.DataFrame(ra_rows)
 
-# Dec tick labels on the DEC_LABEL_RA_H meridian, just beside each ring's crossing
+# Dec tick labels sit beside each ring's crossing of the DEC_LABEL_RA_H meridian; constellation names
+# at the free spot nearest each group's centroid. Every label box must clear the stars, the figure lines
+# and the labels already placed (only labels move, never stars); degree labels are placed first.
 tx, ty = project(np.full(len(DEC_RINGS), DEC_LABEL_RA_H), np.array(DEC_RINGS, dtype=float))
 keep = np.hypot(tx, ty) < RADIUS_LIMIT - 0.1
-df_dec_ticks = pd.DataFrame(
-    {"x": tx[keep] + 0.06, "y": ty[keep] + 0.1, "label": [f"{d}°" for d in np.array(DEC_RINGS)[keep]]}
-)
-
-# Constellation names at the free spot nearest each group's centroid: the label box must clear the
-# stars, the figure lines, the tick labels and the labels already placed (only labels move, never stars)
 named_stars = df_stars[df_stars[CONSTELLATION].notna()]
 centroids = named_stars.groupby(CONSTELLATION, sort=False)[["x", "y"]].mean()
+requests = [
+    (f"{d}°", x, y + 0.08, 1.0, None) for d, x, y in zip(np.array(DEC_RINGS)[keep], tx[keep], ty[keep], strict=True)
+] + [
+    (CONSTELLATION_NAMES.get(abbr, abbr.upper()).replace(" ", "\n"), row["x"], row["y"], LABEL_REACH, abbr)
+    for abbr, row in centroids.iterrows()
+]
 obstacles = [df_stars[["x", "y"]].to_numpy()]
 for t in np.linspace(0, 1, 25):
     obstacles.append(df_edges[["x", "y"]].to_numpy() * (1 - t) + df_edges[["xend", "yend"]].to_numpy() * t)
-obstacles.append(df_dec_ticks[["x", "y"]].to_numpy() + [0.15, 0.0])
-obstacles.append(df_dec_ticks[["x", "y"]].to_numpy() + [0.3, 0.0])
 obstacles = np.vstack(obstacles)
-offsets = [(0.0, 0.0)] + [
-    (r * np.cos(a), r * np.sin(a))
-    for r in np.linspace(0.12, LABEL_REACH, 10)
-    for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)
+# Greedy first pass, then a few passes that re-place each name against the others' final boxes
+slots = [None] * len(requests)
+for sweep in range(4):
+    for i, (text, ax, ay, reach, abbr) in enumerate(requests):
+        if sweep and abbr is None:
+            continue
+        own = named_stars.loc[named_stars[CONSTELLATION] == abbr, ["x", "y"]].to_numpy()
+        other = named_stars.loc[named_stars[CONSTELLATION] != abbr, ["x", "y"]].to_numpy()
+        lines = text.split("\n")
+        half_w, half_h = LABEL_CHAR_W * max(map(len, lines)) / 2 + 0.05, LABEL_H * len(lines) / 2 + 0.05
+        others = [slot for j, slot in enumerate(slots) if slot is not None and j != i]
+        radii = np.linspace(0.0, reach, 33)
+        angles = np.linspace(0, 2 * np.pi, 32, endpoint=False)
+        dx = np.concatenate([[0.0], np.outer(radii[1:], np.cos(angles)).ravel()])
+        dy = np.concatenate([[0.0], np.outer(radii[1:], np.sin(angles)).ravel()])
+        cx, cy = ax + dx, ay + dy
+        # Stars under each candidate box, boxes already placed, and the circular sky boundary
+        hits = (
+            (np.abs(obstacles[:, 0][None, :] - cx[:, None]) < half_w)
+            & (np.abs(obstacles[:, 1][None, :] - cy[:, None]) < half_h)
+        ).sum(axis=1)
+        clash = np.zeros(len(cx))
+        for px, py, pw, ph in others:
+            clash += (np.abs(cx - px) < half_w + pw) & (np.abs(cy - py) < half_h + ph)
+        corner = np.hypot(np.abs(cx) + half_w, np.abs(cy) + half_h) > RADIUS_LIMIT
+        cost = 2000 * hits + 100000 * clash + 100000 * corner + 2 * np.hypot(dx, dy)
+        if abbr is not None:
+            own_d = np.hypot(
+                np.maximum(np.abs(own[:, 0][None, :] - cx[:, None]) - half_w, 0),
+                np.maximum(np.abs(own[:, 1][None, :] - cy[:, None]) - half_h, 0),
+            ).min(axis=1)
+            other_d = np.hypot(
+                np.maximum(np.abs(other[:, 0][None, :] - cx[:, None]) - half_w, 0),
+                np.maximum(np.abs(other[:, 1][None, :] - cy[:, None]) - half_h, 0),
+            ).min(axis=1)
+            cost = cost + 40 * own_d + 30000 * (own_d > other_d)
+        best = (None, cx[np.argmin(cost)], cy[np.argmin(cost)])
+        slots[i] = (best[1], best[2], half_w, half_h)
+label_rows = [
+    {"x": slot[0], "y": slot[1], "label": request[0], "is_dec": request[4] is None}
+    for slot, request in zip(slots, requests, strict=True)
 ]
-placed, label_rows = [], []
-for abbr, row in centroids.iterrows():
-    text = CONSTELLATION_NAMES.get(abbr, abbr.upper())
-    half_w, half_h = LABEL_CHAR_W * len(text) / 2 + 0.04, LABEL_H / 2 + 0.03
-    best = None
-    for dx, dy in offsets:
-        cx, cy = row["x"] + dx, row["y"] + dy
-        hits = np.sum((np.abs(obstacles[:, 0] - cx) < half_w) & (np.abs(obstacles[:, 1] - cy) < half_h))
-        clash = sum(abs(cx - px) < half_w + pw and abs(cy - py) < half_h + ph for px, py, pw, ph in placed)
-        corner = np.hypot(abs(cx) + half_w, abs(cy) + half_h) > RADIUS_LIMIT
-        cost = hits + 50 * clash + 50 * corner + 2 * np.hypot(dx, dy)
-        if best is None or cost < best[0]:
-            best = (cost, cx, cy)
-    placed.append((best[1], best[2], half_w, half_h))
-    label_rows.append({"x": best[1], "y": best[2], "label": text})
 df_labels = pd.DataFrame(label_rows)
+df_dec_ticks = df_labels[df_labels["is_dec"]]
+df_labels = df_labels[~df_labels["is_dec"]]
 
 # Title (mandated format; fontsize scales if it ever runs long)
 TITLE = "star-chart-constellation · python · plotnine · anyplot.ai"
@@ -450,14 +580,14 @@ plot = (
         df_labels,
         aes(x="x", y="y", label="label"),
         color=INK_SOFT,
-        size=7,
+        size=8,
         alpha=0.9,
         fontstyle="italic",
         fontweight="bold",
     )
     # RA / Dec tick labels
-    + geom_text(df_ra_ticks, aes(x="x", y="y", label="label"), color=INK_MUTED, size=7)
-    + geom_text(df_dec_ticks, aes(x="x", y="y", label="label"), color=INK_MUTED, size=7, ha="left")
+    + geom_text(df_ra_ticks, aes(x="x", y="y", label="label"), color=INK_MUTED, size=8)
+    + geom_text(df_dec_ticks, aes(x="x", y="y", label="label"), color=INK_MUTED, size=8)
     + coord_fixed(
         ratio=1,
         xlim=(-RADIUS_LIMIT - RA_LABEL_GAP - 0.15, RADIUS_LIMIT + RA_LABEL_GAP + 0.15),
@@ -475,8 +605,8 @@ plot = (
         legend_direction="vertical",
         legend_key_spacing_y=0.5,
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_MUTED),
-        legend_title=element_text(color=INK, size=7, ha="left"),
-        legend_text=element_text(color=INK_SOFT, size=7),
+        legend_title=element_text(color=INK, size=8, ha="left"),
+        legend_text=element_text(color=INK_SOFT, size=8),
         legend_key=element_blank(),
         plot_margin=0.01,
     )
