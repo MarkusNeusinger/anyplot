@@ -1,0 +1,259 @@
+library: plotly
+language: python
+specification_id: chromaticity-cie1931-gamut
+created: '2026-12-31T15:20:50Z'
+updated: '2026-12-31T15:33:26Z'
+generated_by: claude-opus
+workflow_run: 52987937592
+issue: 22912
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/plotly/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - The fill is a single go.Image trace in the rgba colormodel, placed with x0/dx/y0/dy
+    so it sits exactly on the data axes, with the alpha channel masked to the inside
+    of the locus so the fill ends at the outline and the background stays plain
+  - Equal axis scale through scaleanchor='x', scaleratio=1 and constrain='domain'
+    keeps the horseshoe in its true shape on the square canvas
+  - 'Check values follow from the data: the Rec. 2020 corners land on the locus at
+    630, about 532 and about 467 nm, and the triangles cover 63.6 % (Rec. 2020) and
+    33.6 % (sRGB) of the area of the locus written into the code'
+  - Gamut outlines in Imprint colors over a theme-inverted halo (dark in light, light
+    in dark) stay readable on the bright fill in both renders
+  - Wavelength labels are thinned by distance along the curve and pushed outward from
+    the centroid, so the crowded 380-460 and 620-700 nm ends show only 380 and 630
+    and every label sits beside its own mark
+  - Hover templates with units and customdata on the locus, gamut corners, white point
+    and samples, the samples marked as invented in both the legend and the hover
+  weaknesses:
+  - 'VQ-03 (both): the wavelength marks at 540, 580, 590 and 600 nm sit under the
+    6 px Rec. 2020 halo and its 3 px outline, so the 600 nm dot is nearly hidden and
+    the others show only half their disc → each mark fully visible on the locus. Likely
+    cause: the wavelength-mark trace (lines 161-171) is added before the gamut traces
+    (lines 185-207), so the triangles draw over it.'
+  - 'Suggestion: inside_polygon (lines 37-43) could be replaced by matplotlib.path.Path(outline).contains_points
+    if that package is guaranteed in the plotly environment.'
+  - 'Suggestion: a short caption under the plot could name the NBS Monograph 104 source
+    of the locus for readers of the PNG.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 page and plot area, square 2400x2400 canvas.
+      Chrome: title "chromaticity-cie1931-gamut · python · plotly · anyplot.ai" in dark ink at the top, about 66 % of the width; axis titles "CIE x" and "CIE y"; ticks 0-0.8 on both axes at equal scale; subtle grey grid; legend at the top right on an elevated box (Spectral locus, sRGB gamut, Rec. 2020 gamut, White point, Samples (invented)). All text readable.
+      Data: horseshoe spectral locus as a heavy dark line closed by the straight line of purples, filled with approximate sRGB colors (green top, cyan left, blue/violet bottom, red right, pale centre); wavelength dots with grey labels 380, 470-610 every 10 nm, and 630. sRGB triangle in #009E73 and Rec. 2020 triangle in #C475FD, each over a dark halo, with corner markers; the Rec. 2020 corners touch the locus. D65 as a circle-cross with label, six black diamond samples with labels on translucent light boxes. The marks at 540, 580, 590 and 600 nm are partly covered by the Rec. 2020 outline.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17 page and plot area.
+      Chrome: title, axis titles, ticks and wavelength labels in light ink; grid subtle; legend on a #242420 box with light text. No dark-on-dark text.
+      Data: identical fill and identical categorical colors (#009E73 sRGB, #C475FD Rec. 2020); the locus line and triangle halos flip to light ink. Sample and D65 labels keep dark text on light translucent boxes, readable on the fill. Same partial coverage of the 540-600 nm marks by the Rec. 2020 outline.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 29
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Font sizes set explicitly (16/12/10/9/11); all text readable in both
+          themes, labels on the fill sit on light boxes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with text, marks or the legend
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: true
+        comment: Wavelength marks at 540-600 nm partly hidden under the Rec. 2020
+          outline (defect line)
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Gamuts differ in hue and lightness and are named in the legend; halos
+          give contrast on the fill
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Square canvas, horseshoe fills the plot area, legend in the empty
+          top-right corner
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: CIE x / CIE y as the spec asks (dimensionless)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'First series #009E73, second #C475FD; the fill is the spec-mandated
+          sRGB quantity; backgrounds correct in both themes'
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Theme-inverted halos under the gamut outlines, light label boxes
+          on the fill and a circle-cross white point go beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Distance-based thinning of wavelength labels, outward offset from
+          the centroid, sample labels flipped to the left of points right of D65
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Clear layering fill < triangles < marks, D65 emphasized with a larger
+          label so the nesting of sRGB inside Rec. 2020 inside the locus reads at
+          once
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: CIE 1931 chromaticity diagram with gamut triangles
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Locus from NBS 104 with source, line of purples, thinned nm marks,
+          equal scale, sRGB fill clipped to the outline, both named triangles, D65
+          labeled, six labeled invented samples
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: x 0-0.8, y 0-0.88, marks at their values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend names every layer, samples marked invented
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Shows the full locus, gamuts, white point and samples spread across
+          the diagram
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Marine and weather-station light sources, plausible and neutral,
+          marked invented
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: 65 locus rows match the Notes; Rec. 2020 corners on the
+          locus at 630 (0.7079,0.2920), ~532 and ~467 nm; areas from the coded locus
+          63.6 % and 33.6 %'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom zones; inside_polygon is a short helper above its first
+          use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fully deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: os, numpy, pandas, plotly all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Vectorized fill conversion; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html, current API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: graph_objects traces with groupby, scaleanchor/constrain for equal
+          aspect, hovertemplates with customdata
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: go.Image with colormodel='rgba' and data-space x0/dx placement as
+          a masked raster fill under vector traces
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
+  rendered_at: '2026-12-31T15:29:57Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - annotations
+  - hover-tooltips
+  - layer-composition
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - normalization
+  styling:
+  - publication-ready
+  - edge-highlighting
