@@ -1,7 +1,7 @@
 # anyplot.ai
 # windbarb-basic: Wind Barb Plot for Meteorological Data
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 84/100 | Updated: 2026-12-31
 
 using CairoMakie
 using Colors
@@ -19,8 +19,8 @@ const BRAND    = colorant"#009E73"  # Imprint palette position 1 — single seri
 const CALM_KNOTS = 2.5  # below this speed a station is drawn as an open circle
 
 # Columns: set these to your table's column names
-const EAST  = "Distance east of vortex center (km)"   # role: x
-const NORTH = "Distance north of vortex center (km)"  # role: y
+const EAST  = "Distance east of the grid's south-west corner (km)"   # role: x
+const NORTH = "Distance north of the grid's south-west corner (km)"  # role: y
 const WIND_U = "Zonal wind u (knots)"                  # role: u
 const WIND_V = "Meridional wind v (knots)"             # role: v
 
@@ -70,7 +70,7 @@ staff_len    = 0.055 * span
 full_len     = staff_len * 0.5
 half_len     = full_len * 0.5
 tick_spacing = staff_len * 0.2
-barb_offset  = -3π / 4  # Northern Hemisphere: feathers on the left of the wind-from direction, pointing back toward the station
+barb_offset  = -π / 3  # feathers lean outward, away from the station: 120° from the staff measured back toward it, on the same side as before
 
 staff_points   = Point2f[]
 barb_points    = Point2f[]
