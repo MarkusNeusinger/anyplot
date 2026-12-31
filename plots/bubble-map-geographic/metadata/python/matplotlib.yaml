@@ -2,52 +2,46 @@ library: matplotlib
 language: python
 specification_id: bubble-map-geographic
 created: '2026-01-10T06:08:37Z'
-updated: '2026-11-22T14:20:04Z'
+updated: '2026-12-31T19:03:56Z'
 generated_by: claude-sonnet
-workflow_run: 45031665242
+workflow_run: 53021146761
 issue: 3625
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-map-geographic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 84
 review:
   strengths:
-  - Size legend built from proxy ax.scatter handles with the same scaling, alpha and
-    outline as the data bubbles
-  - Theme-adaptive ocean/land colors keep the basemap quieter than the brand-green
-    bubbles in both renders
-  - Exact 3200×1800 canvas via figsize=(8, 4.5), dpi=400 and subplots_adjust instead
+  - Bubble area proportional to GDP from zero (scatter s = GDP × k), with the size
+    legend built from the same k, so $1.5T reads as six times $250B
+  - Natural Earth 110m land rings give a recognisable basemap on which London, Jakarta
+    and Singapore sit on their landmasses; land fill and hairline coastlines stay
+    quieter than the bubbles in both themes
+  - Size legend built from proxy ax.scatter handles with the same color, alpha and
+    page-colored outline as the data bubbles
+  - Page-colored bubble outlines keep overlapping East-Asian and European bubbles
+    distinguishable
+  - Exact 3200x1800 canvas via figsize=(8, 4.5), dpi=400 and subplots_adjust instead
     of bbox_inches='tight'
-  - Page-colored bubble outlines keep overlapping East-Asian bubbles distinguishable
   weaknesses:
-  - 'SC-02, SC-03 (both): bubble area is an affine min-max rescale, not proportional
-    to GDP: the $250B legend bubble is about 25 pt² and the $1.5T one about 175 pt²
-    (area ratio 7.0 for a value ratio of 6.0), and Delhi ($220B, about 21 pt²) against
-    Mumbai ($400B, about 43 pt²) shows a 2.0× area for a 1.8× value → area = value
-    × k (e.g. s = df[GDP] * MAX_SIZE / df[GDP].max(), legend sizes from the same k),
-    so twice the value is twice the area. Likely cause: sizes = MIN_SIZE + (GDP −
-    min) / span × (MAX_SIZE − MIN_SIZE).'
-  - 'SC-02 (both): the hand-drawn basemap omits Great Britain, Indonesia and the Philippines,
-    so the London and Jakarta bubbles sit in open sea, and it draws stray spikes (Alaska''s
-    outline running out to −168°/52°, a loose segment at 88–92° E / 22° N) → coastlines
-    that include these landmasses and closed outlines without spikes. Likely cause:
-    the continents polygon list.'
+  - 'Suggestion: drop np.random.seed(42) — nothing in the script is random.'
+  - 'Suggestion: draw the land rings as one matplotlib.collections.PolyCollection
+    instead of one Polygon patch per ring.'
   - 'Suggestion: name the two or three largest cities with small labels placed clear
     of the East-Asian cluster.'
-  - 'Suggestion: drop np.random.seed(42) — nothing in the script is random.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a pale-blue ocean map panel (#C8DDF0) with light grey land (#E5E5E0), thin grey coastlines and a faint dotted 30° graticule.
+      Background: warm off-white #FAF8F1 page around a pale-blue ocean map panel (#C8DDF0) with light grey land (#E5E5E0), thin grey Natural Earth coastlines (Great Britain, Japan, Indonesia, the Philippines and the Canadian archipelago visible) and a faint dotted 30° graticule.
       Chrome: title 'City GDP by Location · bubble-map-geographic · python · matplotlib · anyplot.ai' (~70 % of width), axis titles 'Longitude (°)' / 'Latitude (°)', ticks −150…150 and −60…80 in dark grey; size legend 'Metro GDP' ($250B / $750B / $1.5T) lower left on an elevated off-white frame. All text readable.
-      Data: 25 brand-green #009E73 bubbles at alpha 0.6 with off-white outlines, Tokyo and New York largest; dense overlap around Tokyo/Osaka/Seoul/Shanghai.
+      Data: 25 brand-green #009E73 bubbles at alpha 0.6 with off-white outlines, Tokyo and New York largest; London sits on Great Britain, Jakarta on Java; overlap around Tokyo/Osaka/Seoul and London/Paris.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page around a navy ocean panel (#1E3050) with dark olive land (#3A3A34).
-      Chrome: title, axis titles in light #F0EFE8, ticks and legend entries in #B8B7B0, legend frame dark elevated with light border. No dark-on-dark text.
+      Background: warm near-black #1A1A17 page around a navy ocean panel (#1E3050) with dark olive land (#3A3A34) and darker coastlines.
+      Chrome: title and axis titles in light #F0EFE8, ticks and legend entries in #B8B7B0, legend frame dark elevated with a light border. No dark-on-dark text.
       Data: identical #009E73 bubbles, positions and sizes as the light render; outlines flip to the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
@@ -60,48 +54,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 10 pt (scaled for the 80-char title), axis titles 10 pt, ticks
-          and legend 8 pt; all readable in both themes
+        comment: Title 10 pt (sized for the 80-character title), axis titles 10 pt,
+          ticks and legend 8 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; the East-Asian bubble overlap is permitted by
-          the spec (C6) and handled with alpha and outline
+          the spec (C6) and handled with alpha 0.6 and page-colored outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 25 bubbles visible on land and ocean in both themes; size-legend
-          glyphs drawn like the data marks
+        comment: All 25 bubbles visible over land and ocean in both themes; the $250B
+          legend glyph and the smallest city bubbles (Frankfurt, Delhi) stay visible;
+          legend glyphs drawn like the data marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series, size is the encoding; CVD-safe
+        comment: Single brand-green series, size is the encoding; CVD-safe and contrasts
+          with both ocean fills
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800 canvas, map fills the plot area, legend in empty ocean,
-          nothing cut off
+        comment: 3200x1800 canvas, map fills the plot area edge to edge, legend in
+          empty South Pacific ocean, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°) / Latitude (°) with units, descriptive title prefix
+        comment: Longitude (°) / Latitude (°) with units; descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: '#009E73 bubbles in both renders; #FAF8F1 / #1A1A17 page; chrome
-          from theme tokens'
+          and legend frame from theme tokens'
     design_excellence:
       score: 10
       max: 20
@@ -111,15 +107,17 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Theme-adaptive ocean/land pair chosen for each theme and an elevated
-          legend surface with an INK title over INK_SOFT entries — beyond the baseline
+        comment: 'Beyond the baseline: a theme-adaptive ocean/land pair chosen per
+          theme with the land fill kept quiet under the bubbles, and an elevated legend
+          surface with an INK title over INK_SOFT entries'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 30° dotted graticule as the grid density chosen for a world map;
-          page-colored bubble outlines separate overlapping bubbles
+        comment: Page-colored bubble outlines separate the overlapping East-Asian
+          and Western-European bubbles; 30° dotted graticule as the grid density chosen
+          for a world map; hairline coastlines
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -127,7 +125,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,24 +136,26 @@ review:
         comment: Geographic bubble map with size as the primary encoding
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: Size legend, alpha 0.6, minimum size and basemap present; area not
-          proportional (C2) and basemap missing landmasses (defect lines)
+        comment: Area-proportional sizing (C2), size legend with reference bubbles
+          in the value's units (C3), alpha 0.6 with outlines (C4), Natural Earth coastline
+          basemap quieter than the bubbles (C1) — all present
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Bubbles at their lon/lat; the affine size scale overstates large
-          values relative to small ones (defect line)
+        comment: Bubbles at their lon/lat; scatter s = GDP × k from zero, so $1.5T
+          has 6× the area of $250B; legend uses the same k
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with prefix; legend 'Metro GDP' with $B/$T labels
+        comment: Title format correct with prefix; legend 'Metro GDP' with $250B /
+          $750B / $1.5T labels
     data_quality:
       score: 15
       max: 15
@@ -165,21 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 25 cities on six continents, GDP range spans ~9×, dense East-Asian
-          cluster shows overlap handling
+        comment: 25 cities on six continents, GDP spans about 9×, dense East-Asian
+          and European clusters exercise overlap handling
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real metro areas with plausible GDP; neutral economic topic
+        comment: Real metro areas with plausible metro GDP; neutral economic topic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: GDP $210B–$1.92T plausible; city coordinates correct (checked Tokyo,
-          New York, Sydney, São Paulo); no Check values in the spec
+        comment: GDP $210B–$1.92T plausible; checked coordinates of Tokyo, New York,
+          London, Jakarta and Sydney against their positions on the basemap (London
+          on Great Britain, Jakarta on Java); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -189,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: 'Flat script: imports, tokens, data, land rings, plot, legend, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,8 +208,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the hand-drawn coastline is data, cartopy
-          is not available
+        comment: Appropriate complexity; the 3,000 lines of embedded Natural Earth
+          rings are data that no available package provides (cartopy and geopandas
+          are not installed)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,16 +218,17 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Axes methods throughout, Polygon patches via ax.add_patch, proxy
-          scatter handles for the size legend, tidy df with column constants
+        comment: 'Correct Axes API: Polygon patches via ax.add_patch, proxy scatter
+          handles for the size legend, tidy df with column constants — but one patch
+          per ring in a loop rather than a single collection'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -234,17 +237,17 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
-  rendered_at: '2026-11-22T14:15:46Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-31T18:59:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - patches
   patterns:
-  - data-generation
-  dataprep:
-  - normalization
+  - explicit-figure
+  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling

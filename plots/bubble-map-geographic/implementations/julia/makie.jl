@@ -1,7 +1,7 @@
 # anyplot.ai
 # bubble-map-geographic: Bubble Map with Sized Geographic Markers
-# Library: makie 0.24.16 | Julia 1.13.5
-# Quality: 83/100 | Updated: 2026-12-21
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 84/100 | Updated: 2026-12-31
 
 using CairoMakie
 using Colors
@@ -71,12 +71,11 @@ df = DataFrame(
 # Plot: reads only df and the constants above
 regions = unique(df[!, REGION])
 
-# Area-proportional bubble size: markersize scales with sqrt(population), not
-# population itself, so visual AREA (not radius) tracks the data value.
-pop_min = minimum(skipmissing(df[!, POP]))
+# Area-proportional bubble size: the diameter grows with sqrt(population) from
+# zero, so visual AREA (not radius) is proportional to the data value.
 pop_max = maximum(skipmissing(df[!, POP]))
-const SIZE_MIN, SIZE_MAX = 15.0, 150.0
-bubble_size(p) = SIZE_MIN + (SIZE_MAX - SIZE_MIN) * (sqrt(p) - sqrt(pop_min)) / (sqrt(pop_max) - sqrt(pop_min))
+const SIZE_MAX = 150.0
+bubble_size(p) = SIZE_MAX * sqrt(p / pop_max)
 
 # --- Simplified continent basemap (own approximate coastlines) ---------------
 # poly! auto-closes each polygon (last point connects back to first).
@@ -176,12 +175,12 @@ ax = Axis(
     titlecolor        = INK,
     xlabel            = LON,
     ylabel            = LAT,
-    xlabelsize        = 14,
-    ylabelsize        = 14,
+    xlabelsize        = 20,
+    ylabelsize        = 20,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
-    xticklabelsize    = 12,
-    yticklabelsize    = 12,
+    xticklabelsize    = 18,
+    yticklabelsize    = 18,
     xticklabelcolor   = INK_SOFT,
     yticklabelcolor   = INK_SOFT,
     xtickcolor        = INK_SOFT,
@@ -228,33 +227,33 @@ end
 legend_col = fig[1, 2] = GridLayout()
 
 Legend(legend_col[1, 1], ax, REGION;
-    titlesize      = 13,
+    titlesize      = 20,
     titlecolor     = INK,
-    labelsize      = 12,
+    labelsize      = 18,
     labelcolor     = INK_SOFT,
     framevisible   = false,
-    patchsize      = (14, 14),
+    patchsize      = (20, 20),
     rowgap         = 4,
 )
 
-# Reference bubbles span the data: smallest, middle and largest population
-legend_pops = round.([pop_min, (pop_min + pop_max) / 2, pop_max]; digits = 1)
+# Reference bubbles at round populations, sized by the same rule as the data
+legend_pops = [5.0, 15.0, 35.0]
 size_elements = [
     MarkerElement(color = RGBAf(INK_MUTED.r, INK_MUTED.g, INK_MUTED.b, 0.65f0),
                   marker = :circle, markersize = bubble_size(p), strokewidth = 0)
     for p in legend_pops
 ]
 
-Legend(legend_col[2, 1], size_elements, ["$(p)M" for p in legend_pops], "Population";
-    titlesize    = 13,
+Legend(legend_col[2, 1], size_elements, ["$(round(Int, p))M" for p in legend_pops], "Population";
+    titlesize    = 20,
     titlecolor   = INK,
-    labelsize    = 12,
+    labelsize    = 18,
     labelcolor   = INK_SOFT,
     framevisible = false,
     patchsize    = (160, 160),
     rowgap       = 10,
 )
 
-colsize!(fig.layout, 2, Fixed(190))
+colsize!(fig.layout, 2, Fixed(250))
 
 save("plot-$(THEME).png", fig; px_per_unit = 2)
