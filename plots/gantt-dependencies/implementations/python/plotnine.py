@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 90/100 | Updated: 2026-12-04
@@ -45,7 +45,12 @@ MILESTONE_RED = IMPRINT_PALETTE[4]
 
 # Constants
 DEPENDS_SEP = ";"  # separator between predecessor names in the depends_on column
-BEND_GAP_DAYS = 1.5  # a link's vertical leg runs this many days before the successor starts
+BEND_GAP_DAYS = 1.5  # a link's preferred vertical leg runs this many days before the successor starts
+LEG_CLEARANCE_DAYS = 0.5  # a leg keeps this far from the predecessor's end and the successor's start
+LANE_STEP_DAYS = 0.25  # resolution of the lane search
+MIN_LANE_PX = 17  # least distance between two legs on the finished picture
+CANVAS_PX = 3200  # width of the saved picture
+PANEL_SHARE = 0.6  # lower bound of the plot panel's share of the canvas width
 
 # Columns: set these to your table's column names
 TASK = "Task"  # role: task
@@ -175,12 +180,42 @@ rows["ymax"] = rows["y"] + rows["half"]
 task_rows = rows[rows["kind"] != "group"]
 y_of = dict(zip(task_rows["task"], task_rows["y"], strict=True))
 
-# Dependency links: leave the predecessor's end, drop through the gap before the successor, enter its start
 links = []
+# Dependency links: leave the predecessor's end, drop through the gap before the successor, enter its start.
+# Each vertical leg takes the free lane nearest its preferred spot: links that share neither a predecessor nor a
+# successor and pass the same rows stay MIN_LANE_DAYS apart, and a leg crosses no bar its preferred spot clears.
+span_days = (rows["end"].max() - rows["start"].min()).days + 6
+min_lane_days = MIN_LANE_PX * span_days / (PANEL_SHARE * CANVAS_PX)
+bars = [(b.start, b.end, b.y) for b in rows.itertuples()]
+planned = []
+lane_of_succ = {}
 for _, task in df.iterrows():
     for pred in preds_of[task[TASK]]:
-        x_bend = task[START] - timedelta(days=BEND_GAP_DAYS)
         y_pred, y_succ = y_of[pred], y_of[task[TASK]]
+        y_lo, y_hi = min(y_pred, y_succ), max(y_pred, y_succ)
+        room_lo, room_hi = (
+            end_of[pred] + timedelta(days=LEG_CLEARANCE_DAYS),
+            task[START] - timedelta(days=LEG_CLEARANCE_DAYS),
+        )
+        preferred = task[START] - timedelta(days=BEND_GAP_DAYS)
+        clear_of = {(s, e, y) for s, e, y in bars if y_lo < y < y_hi and not s < preferred < e}
+        steps = int((room_hi - room_lo) / timedelta(days=LANE_STEP_DAYS)) + 1
+        candidates = [room_lo + timedelta(days=LANE_STEP_DAYS * i) for i in range(steps)]
+        candidates = [x for x in candidates if x <= room_hi and not any(s < x < e for s, e, y in clear_of)]
+        candidates.sort(key=lambda x: abs(x - preferred))
+        if task[TASK] in lane_of_succ and lane_of_succ[task[TASK]] in candidates:
+            candidates.insert(0, lane_of_succ[task[TASK]])
+        neighbours = [
+            (o_pred, o_succ, o_x, o_lo, o_hi)
+            for o_pred, o_succ, o_x, o_lo, o_hi in planned
+            if o_pred != pred and o_succ != task[TASK] and o_lo < y_hi and y_lo < o_hi
+        ]
+        free = [
+            x for x in candidates if all(abs(x - o_x) >= timedelta(days=min_lane_days) for *_, o_x, _, _ in neighbours)
+        ]
+        x_bend = (free or candidates or [preferred])[0]
+        lane_of_succ.setdefault(task[TASK], x_bend)
+        planned.append((pred, task[TASK], x_bend, y_lo, y_hi))
         is_critical = pred in critical and task[TASK] in critical
         path = [(end_of[pred], y_pred), (x_bend, y_pred), (x_bend, y_succ), (task[START], y_succ)]
         for x, y in path:
