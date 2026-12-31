@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -74,22 +74,17 @@ max_freq = outer[:, -1].max()
 max_radius = max_freq * 1.15
 axis_range = [-max_radius - 5, max_radius + 5]
 
-# Stacked wedges as closed polygons: inner arc left to right, outer arc right to left
+# Stacked wedges as arcs: bearing of each edge in degrees, inner and outer radius in percent
 seg_dir, seg_speed = np.nonzero(freq > 0)
-sweep = np.linspace(-0.5, 0.5, 21) * SECTOR_WIDTH
-theta = np.radians(sector_angle[seg_dir][:, None] + np.concatenate([sweep, sweep[::-1]]))
-radius = np.where(
-    np.arange(2 * len(sweep)) < len(sweep), inner[seg_dir, seg_speed][:, None], outer[seg_dir, seg_speed][:, None]
-)
 wedge_df = pd.DataFrame(
     {
-        "x": (radius * np.sin(theta)).ravel(),
-        "y": (radius * np.cos(theta)).ravel(),
-        "path_order": np.tile(np.arange(theta.shape[1]), len(seg_dir)),
-        "segment_id": np.repeat(np.arange(len(seg_dir)), theta.shape[1]),
-        "direction": np.repeat(np.array(COMPASS)[seg_dir], theta.shape[1]),
-        "speed_range": np.repeat(np.array(speed_labels)[seg_speed], theta.shape[1]),
-        "frequency": np.repeat(freq[seg_dir, seg_speed], theta.shape[1]),
+        "start": sector_angle[seg_dir] - SECTOR_WIDTH / 2,
+        "end": sector_angle[seg_dir] + SECTOR_WIDTH / 2,
+        "inner": inner[seg_dir, seg_speed],
+        "outer": outer[seg_dir, seg_speed],
+        "direction": np.array(COMPASS)[seg_dir],
+        "speed_range": np.array(speed_labels)[seg_speed],
+        "frequency": freq[seg_dir, seg_speed],
     }
 )
 
@@ -157,12 +152,16 @@ spokes = (
     .encode(x=x_enc, y=y_enc, x2="x2:Q", y2="y2:Q")
 )
 
+# Arc marks are hit-tested on their whole fill, so the tooltip opens anywhere on a segment; theta is the
+# compass bearing (0 at north, clockwise) and radius is linear in percent, matching the x/y scale of the rings
 wedges = (
     alt.Chart(wedge_df)
-    .mark_line(strokeWidth=1, stroke=PAGE_BG, filled=True)
+    .mark_arc(stroke=PAGE_BG, strokeWidth=1)
     .encode(
-        x=x_enc,
-        y=y_enc,
+        theta=alt.Theta("start:Q", scale=alt.Scale(type="linear", domain=[0, 360], range=[0, 2 * np.pi])),
+        theta2="end:Q",
+        radius=alt.Radius("outer:Q", scale=alt.Scale(type="linear", domain=[0, axis_range[1]], range=[0, VIEW / 2])),
+        radius2="inner:Q",
         fill=alt.Fill(
             "speed_range:N",
             title=SPEED,
@@ -180,8 +179,6 @@ wedges = (
                 padding=8,
             ),
         ),
-        order="path_order:O",
-        detail="segment_id:N",
         tooltip=[
             alt.Tooltip("direction:N", title="Direction"),
             alt.Tooltip("speed_range:N", title=SPEED),
