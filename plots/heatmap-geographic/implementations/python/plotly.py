@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-31
@@ -27,6 +27,7 @@ IMPRINT_SEQ = (
 
 # Basemap: USGS The National Map topographic tiles, the same in both themes, drawn translucent over the page color
 TILE_URL = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
+TILE_OPACITY = 0.5 if THEME == "light" else 0.25
 TILE_CREDIT = "Basemap: USGS The National Map"
 
 # Columns: set these to your table's column names
@@ -80,13 +81,13 @@ fig = go.Figure(
         lat=df[LATITUDE],
         lon=df[LONGITUDE],
         z=df[INTENSITY],
-        radius=13,
+        radius=18,
         zmin=0,
-        zmax=df[INTENSITY].sum() / 50,
+        zmax=df[INTENSITY].sum() / 40,
         colorscale=IMPRINT_SEQ,
-        opacity=0.8,
+        opacity=0.9,
         colorbar={
-            "title": {"text": INTENSITY, "font": {"size": 12, "color": INK}},
+            "title": {"text": f"{INTENSITY},<br>nearby stations", "font": {"size": 12, "color": INK}},
             "tickfont": {"size": 10, "color": INK_SOFT},
             "len": 0.6,
             "thickness": 14,
@@ -109,7 +110,7 @@ fig.update_layout(
             "sources": {},
             "layers": [{"id": "page", "type": "background", "paint": {"background-color": PAGE_BG}}],
         },
-        "layers": [{"sourcetype": "raster", "source": [TILE_URL], "below": "traces", "opacity": 0.55}],
+        "layers": [{"sourcetype": "raster", "source": [TILE_URL], "below": "traces", "opacity": TILE_OPACITY}],
         "center": {
             "lat": (df[LATITUDE].min() + df[LATITUDE].max()) / 2,
             "lon": (df[LONGITUDE].min() + df[LONGITUDE].max()) / 2,
