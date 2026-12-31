@@ -11,7 +11,7 @@
 // interactive libraries (INTERACTIVE_LIBRARIES in core/constants.py).
 //
 // Usage:
-//   node automation/scripts/page_check.mjs <plot.html> --library=<id> [--out=<report.json>]
+//   node automation/scripts/page_check.mjs <plot.html> --library=<id> [--out=<report.json>] [--limit=<seconds>]
 //
 // It prints one `page-check (<kind>): <what>` line per finding and a verdict as
 // the last line. A line tagged `(advisory)` doesn't count for the verdict.
@@ -42,7 +42,8 @@ const LOAD_TIMEOUT_MS = 45000;
 const SETTLE_MS = 1200;
 const HOVER_MS = 60;
 const SLOW_HOVER_MS = 350; // a tooltip that opens with a delay, such as Bokeh's on a busy page
-const HOVER_BUDGET_MS = 90000;
+const HOVER_BUDGET_MS = 45000;
+const TIME_LIMIT_S = 110; // for the whole check: a shell command of the generating session ends after 120 s
 const MAX_PLACES = 90;
 const MIN_PLACES = 30; // a page with fewer different places than this holds no plot
 const MAX_LEGEND_CLICKS = 4;
@@ -125,7 +126,11 @@ function readTexts() {
 // Runs in the page. The browser's own tooltip at a place: an SVG <title> or a title attribute.
 function readNativeTitle([x, y]) {
   for (let element = document.elementFromPoint(x, y); element && element !== document.body; element = element.parentElement) {
-    if (element.tagName === "svg" && !element.ownerSVGElement) break; // the title of the whole chart
+    if (element.matches("button, summary")) break; // a control of the page, such as Altair's export menu
+    if (element.tagName === "svg") {
+      if (element.ownerSVGElement) continue; // one of several charts in a drawing: its title is no answer either
+      break; // the title of the whole chart
+    }
     const title = [...element.children].find((child) => child.tagName === "title");
     if (title) return title.textContent.trim();
     if (element.getAttribute("title")) return element.getAttribute("title");
@@ -378,10 +383,16 @@ async function main() {
   const library = flag("library");
   if (!file || !LIBRARIES.includes(library)) throw new Error(`usage: page_check.mjs <plot.html> --library=<${LIBRARIES.join("|")}> [--out=<report.json>]`);
   if (!existsSync(file)) throw new Error(`no such page: ${file}`);
+  const seconds = Number(flag("limit") || TIME_LIMIT_S);
   const { chromium } = await import("playwright");
   const browser = await chromium.launch();
+  let timer;
+  // A script that never returns keeps the page from answering, and a mouse move or an evaluate has no timeout of its own.
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`the page took longer than ${seconds} seconds; it may hang on a hover or a click`)), seconds * 1000);
+  });
   try {
-    const report = await check(browser, path.resolve(file), library);
+    const report = await Promise.race([check(browser, path.resolve(file), library), limit]);
     const lines = findings(report);
     for (const { kind, what, advisory } of lines) console.log(`page-check (${kind}): ${what}${advisory ? " (advisory)" : ""}`);
     const counted = lines.filter(({ advisory }) => !advisory).length;
@@ -393,6 +404,7 @@ async function main() {
     if (out) writeFileSync(out, `${JSON.stringify({ v: 1, ...report, findings: lines })}\n`);
     return counted ? 1 : 0;
   } finally {
+    clearTimeout(timer);
     await browser.close();
   }
 }

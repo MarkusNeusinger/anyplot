@@ -83,6 +83,11 @@ def legend_page(on_click: str) -> str:
 PAGES = {
     "answers": page(hover("North: 12.5")),
     "silent": page(),
+    "only-chart-title": page(legend='<svg x="650" y="10" width="300" height="80"><title>Pygal</title><rect width="300" height="80" fill="#4A4A44"/></svg>'),
+    "only-page-control": page(
+        "document.body.insertAdjacentHTML('beforeend', '<details><summary title=\"Click to view actions\""
+        ' style="position:absolute;left:650px;top:10px;width:300px;height:80px;background:#4A4A44"></summary></details>\');'
+    ),
     "undefined": page(hover("North: undefined")),
     "nan": page(hover("Count: NaN")),
     "placeholder": page(hover("Distance: ???")),
@@ -186,6 +191,8 @@ def test_a_page_that_works_is_clean(reports: dict[str, Report], name: str) -> No
     ("name", "kind", "words"),
     [
         ("silent", "silent", "answers a hover"),
+        ("only-chart-title", "silent", "answers a hover"),
+        ("only-page-control", "silent", "answers a hover"),
         ("undefined", "text", "undefined"),
         ("nan", "text", "NaN"),
         ("placeholder", "text", "a placeholder"),
@@ -233,6 +240,13 @@ def test_a_check_that_cannot_run_exits_2(checkout: Checkout, tmp_path: Path, arg
     done = checkout.run(PAGE_CHECK, *args, cwd=tmp_path)
     assert done.returncode == 2
     assert done.stderr.startswith("page check: not run (")
+
+
+def test_a_page_that_hangs_ends_at_the_time_limit(checkout: Checkout, tmp_path: Path) -> None:
+    (tmp_path / "plot.html").write_text(page(HOVER.format(on="while (true) {}")), encoding="utf-8")
+    done = checkout.run(PAGE_CHECK, "plot.html", "--library=d3", "--limit=8", cwd=tmp_path)
+    assert done.returncode == 2
+    assert "took longer than 8 seconds" in done.stderr
 
 
 def test_the_check_knows_every_interactive_library() -> None:
