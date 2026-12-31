@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-04
@@ -36,7 +36,7 @@ SEQ_MARKS = (
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Constants
-DEC_FLOOR = -48.0  # the chart shows the sky down to this declination
+DEC_FLOOR = -46.0  # the chart shows the sky down to this declination
 R_MAX = 90.0 - DEC_FLOOR  # radial distance of the circular chart boundary (colatitude, degrees)
 MAG_BRIGHT, MAG_FAINT = -1.5, 6.5  # the visual magnitude scale that maps to the size and colour range
 NAMED_MAG = 1.0  # stars brighter than this carry a halo and their own name
@@ -101,8 +101,8 @@ rows = [
     ("Meissa", 5.59, 9.93, 3.47, "Ori"),
     ("Eta Ori", 5.41, -2.40, 3.36, "Ori"),
     ("Pi3 Ori", 4.83, 6.96, 3.19, "Ori"),
-    ("Pi4 Ori", 4.91, 5.60, 3.69, "Ori"),
-    ("Pi5 Ori", 4.99, 2.44, 3.72, "Ori"),
+    ("Pi4 Ori", 4.85, 5.60, 3.69, "Ori"),
+    ("Pi5 Ori", 4.90, 2.44, 3.72, "Ori"),
     ("Tau Ori", 5.30, -6.84, 3.60, "Ori"),
     # Ursa Major
     ("Dubhe", 11.06, 61.75, 1.79, "UMa"),
@@ -129,7 +129,7 @@ rows = [
     ("Schedar", 0.68, 56.54, 2.23, "Cas"),
     ("Caph", 0.15, 59.15, 2.27, "Cas"),
     ("Gamma Cas", 0.95, 60.72, 2.47, "Cas"),
-    ("Ruchbah", 1.36, 60.24, 2.68, "Cas"),
+    ("Ruchbah", 1.43, 60.24, 2.68, "Cas"),
     ("Segin", 1.91, 63.67, 3.37, "Cas"),
     ("Eta Cas", 0.82, 57.82, 3.44, "Cas"),
     # Cepheus
@@ -189,7 +189,7 @@ rows = [
     ("Tejat", 6.38, 22.51, 2.88, "Gem"),
     ("Propus", 6.25, 22.51, 3.28, "Gem"),
     ("Kappa Gem", 7.74, 24.40, 3.57, "Gem"),
-    ("Lambda Gem", 7.18, 16.54, 3.58, "Gem"),
+    ("Lambda Gem", 7.30, 16.54, 3.58, "Gem"),
     ("Xi Gem", 6.75, 12.90, 3.35, "Gem"),
     ("Mekbuda", 7.07, 20.57, 3.79, "Gem"),
     # Taurus
@@ -212,7 +212,7 @@ rows = [
     ("Aludra", 7.40, -29.30, 2.45, "CMa"),
     ("Furud", 6.34, -30.06, 3.02, "CMa"),
     ("Omicron2 CMa", 7.05, -23.83, 3.02, "CMa"),
-    ("Kappa CMa", 6.83, -32.51, 3.96, "CMa"),
+    ("Kappa CMa", 6.83, -32.51, 3.50, "CMa"),
     ("Nu2 CMa", 6.61, -19.26, 3.95, "CMa"),
     # Aquila
     ("Altair", 19.85, 8.87, 0.76, "Aql"),
@@ -284,7 +284,7 @@ rows = [
     ("Delta And", 0.66, 30.86, 3.27, "And"),
     ("Mu And", 0.95, 38.50, 3.87, "And"),
     ("Nu And", 0.83, 41.08, 4.53, "And"),
-    ("Upsilon And", 1.64, 41.41, 4.09, "And"),
+    ("Upsilon And", 1.61, 41.41, 4.09, "And"),
     # Draco
     ("Eltanin", 17.94, 51.49, 2.24, "Dra"),
     ("Rastaban", 17.51, 52.30, 2.79, "Dra"),
@@ -316,6 +316,14 @@ rows = [
     ("Phi Sgr", 18.76, -26.99, 3.17, "Sgr"),
     ("Tau Sgr", 19.12, -27.67, 3.32, "Sgr"),
     ("Albaldah", 19.16, -21.02, 2.89, "Sgr"),
+    # Bright stars outside the stick figures
+    ("Procyon", 7.66, 5.22, 0.40, ""),
+    ("Fomalhaut", 22.96, -29.62, 1.16, ""),
+    ("Alphard", 9.46, -8.66, 1.98, ""),
+    ("Hamal", 2.12, 23.46, 2.01, ""),
+    ("Diphda", 0.73, -17.99, 2.04, ""),
+    ("Menkent", 14.11, -36.37, 2.06, ""),
+    ("Rasalhague", 17.58, 12.56, 2.08, ""),
 ]
 
 # Constellation stick figures: each line is listed once, at one of its two stars
@@ -434,7 +442,7 @@ edges = [
     ("Gamma CrB", "Delta CrB"),
     # Pegasus (Great Square)
     ("Markab", "Scheat"),
-    ("Scheat", "Algenib"),
+    ("Algenib", "Alpheratz"),
     ("Markab", "Enif"),
     ("Markab", "Algenib"),
     # Andromeda
@@ -519,6 +527,7 @@ ax.contourf(
 )
 
 # Constellation stick figures: thin and fainter than the stars, joining exactly the linked pairs
+figure_points = {}  # per constellation: points along its stars and lines, in (theta, colatitude)
 for i, targets in enumerate(df[LINKS].fillna("").astype(str)):
     for target in filter(None, (t.strip() for t in targets.split(";"))):
         j = position.get(target)
@@ -531,6 +540,10 @@ for i, targets in enumerate(df[LINKS].fillna("").astype(str)):
         elif theta[i] - t_end > np.pi:
             t_end += 2 * np.pi
         ax.plot([theta[i], t_end], [colat[i], colat[j]], color=INK_SOFT, linewidth=0.9, alpha=0.55, zorder=2)
+        along = np.linspace(0.0, 1.0, 14)[:, None]
+        figure_points.setdefault(df[CONSTELLATION][i], []).append(
+            np.hstack([theta[i] + along * (t_end - theta[i]), colat[i] + along * (colat[j] - colat[i])])
+        )
 
 # Ecliptic: the great circle tilted by the obliquity, traced in RA/Dec and projected
 ecl_lon = np.linspace(0, 2 * np.pi, 720)
@@ -617,13 +630,26 @@ for i in np.flatnonzero(bright & np.isfinite(star_in).all(axis=1))[
     fixed_c.append(best[1][None, :])
     fixed_h.append(half[None, :])
 
-# Constellation names: seeded at the centroid of each figure, then pushed clear of everything fixed
-groups = df.groupby(CONSTELLATION, sort=False).indices
-seeds, labels = [], []
+# Constellation names: seeded at the centroid of each figure, then moved to the free spot nearest to its own figure
+# that is clear of every star, line and name and lies nearer to its own figure than to any other
+groups = {abbr: members for abbr, members in df.groupby(CONSTELLATION, sort=False).indices.items() if abbr}
+
+
+def figure_inches(abbr, members):
+    """The figure's stars and points along its lines, in inches."""
+    pts = [np.column_stack([theta[members], colat[members]])] + [p.reshape(-1, 2) for p in figure_points.get(abbr, [])]
+    return ax.transData.transform(np.vstack(pts)) / fig.dpi
+
+
+own_pts = {abbr: figure_inches(abbr, members) for abbr, members in groups.items()}
+line_pts = np.vstack([ax.transData.transform(p.reshape(-1, 2)) / fig.dpi for ps in figure_points.values() for p in ps])
+fixed_c.append(line_pts)  # stick figures are obstacles too: a name never sits on a line
+fixed_h.append(np.full(line_pts.shape, 0.008))
+seeds, labels, keys = [], [], []
 for abbr, members in groups.items():
     ct = np.arctan2(np.mean(np.sin(theta[members])), np.mean(np.cos(theta[members])))
-    seed = ax.transData.transform((ct, np.mean(colat[members]))) / fig.dpi
-    seeds.append(seed)
+    seeds.append(ax.transData.transform((ct, np.mean(colat[members]))) / fig.dpi)
+    keys.append(abbr)
     text = ax.text(
         0,
         0,
@@ -640,18 +666,53 @@ for abbr, members in groups.items():
 seeds = np.array(seeds)
 halves = np.array([text_half(t) for t in labels])
 obs_c, obs_h = np.vstack(fixed_c), np.vstack(fixed_h)
-search = np.arange(-1.0, 1.0001, 0.025)
+search = np.arange(-1.2, 1.2001, 0.04)
 shifts = np.array([(dx, dy) for dx in search for dy in search])
 shifts = shifts[np.argsort(np.hypot(shifts[:, 0], shifts[:, 1]))]  # nearest candidates first
-for i in np.argsort(-halves[:, 0]):  # widest names choose first
+
+
+def gap_to(spots, half, points):
+    """Distance from each name box (centred on a spot) to the nearest point, over the points within reach."""
+    reach = np.abs(spots.max(axis=0) - spots.min(axis=0)) / 2 + half + 0.3
+    near = points[(np.abs(points - spots.mean(axis=0)) < reach).all(axis=1)]
+    if len(near) == 0:
+        return np.full(len(spots), np.inf)
+    out = np.empty(len(spots))
+    for start in range(0, len(spots), 400):
+        gap = np.maximum(np.abs(spots[start : start + 400, None, :] - near[None, :, :]) - half, 0.0)
+        out[start : start + 400] = np.hypot(gap[..., 0], gap[..., 1]).min(axis=1)
+    return out
+
+
+spots_of, penalty = {}, {}
+for i, abbr in enumerate(keys):
     spots = seeds[i] + shifts
-    pen = halves[i] + obs_h[None, :, :] - np.abs(spots[:, None, :] - obs_c[None, :, :])
-    hits = (pen > 0).all(axis=2).sum(axis=1)
     outside = np.hypot(*(np.abs(spots - centre) + halves[i]).T) > disc_radius - 0.04
-    best = np.argmin(hits + 1000 * outside)  # first minimum = the nearest free spot
-    place(labels[i], spots[best])
-    obs_c = np.vstack([obs_c, spots[best]])
-    obs_h = np.vstack([obs_h, halves[i]])
+    own_d = gap_to(spots, halves[i], own_pts[abbr])
+    other = np.vstack([pts for k, pts in own_pts.items() if k != abbr])
+    other_d = gap_to(spots, halves[i], other)
+    nearer_other = other_d < own_d + 0.005  # the name must stand clearly nearer to its own figure
+    spots_of[i], penalty[i] = spots, 1000 * outside + 500 * nearer_other + own_d
+
+
+def blocked(i, centre_xy, half_xy):
+    """Candidate spots of name i that overlap a box."""
+    return (halves[i] + half_xy - np.abs(spots_of[i] - centre_xy) > 0).all(axis=1)
+
+
+hits = {
+    i: (halves[i] + obs_h[None, :, :] - np.abs(spots_of[i][:, None, :] - obs_c[None, :, :]) > 0).all(axis=2).sum(axis=1)
+    for i in spots_of
+}
+pending = list(range(len(keys)))
+while pending:  # the name with the fewest good spots left chooses first
+    costs = {i: 1000 * hits[i] + penalty[i] for i in pending}
+    i = min(pending, key=lambda k: ((costs[k] < 500).sum(), -halves[k, 0]))
+    best = np.argmin(costs[i])
+    pending.remove(i)
+    for k in pending:
+        hits[k] = hits[k] + blocked(k, spots_of[i][best], halves[i])
+    place(labels[i], spots_of[i][best])
 
 # Legends sit in the bottom corners, outside the circular chart
 feature_legend = ax.legend(
