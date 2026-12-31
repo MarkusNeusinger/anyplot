@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-connection-lines: Connection Lines Map (Origin-Destination)
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-29
+// Quality: pending | Updated: 2026-12-29
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
