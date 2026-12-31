@@ -28,8 +28,9 @@ Who fetched decides what the fetch is:
   owner's section on /debug shows it, so a new platform is noticed.
 
 Only the production service counts (`settings.is_production`): a test or a
-local request for an image counts nothing. The count is written after the
-image was served and never delays or fails it.
+local request for an image counts nothing. A `HEAD` counts nothing either,
+because it takes no image. The count is written after the image was served and
+never delays or fails it.
 """
 
 import asyncio
@@ -53,6 +54,10 @@ logger = logging.getLogger(__name__)
 # A fetch by a client that is neither a preview platform nor a known crawler.
 OTHER = "other"
 
+# Set in the ASGI scope of a request that arrived as a HEAD. `HeadAsGetMiddleware`
+# (`api/main.py`) hands the routes a GET, so the method no longer tells the two apart.
+HEAD_SCOPE_KEY = "anyplot.head"
+
 # The window of both readers, in UTC days, today included: the same as the
 # visitors strip and the machine-readers tile on /stats.
 WINDOW_DAYS = 28
@@ -66,7 +71,9 @@ TOP_ENTRIES = 5
 # for. The first match wins, so the order matters where one name contains
 # another's. WhatsApp is not in the table: `_whatsapp` tells it from the apps
 # that borrow its name. Checked against a week of the API's request log
-# (2026-11-04 to 2026-11-11), which is where the image proxies come from.
+# (2026-11-04 to 2026-11-11), which is where the image proxies come from. No
+# token may hold the name of a crawler in `AI_AGENTS` (`api/analytics.py`):
+# `record_share` asks for the crawlers first, so such a token never counts.
 SHARE_TOKENS: tuple[tuple[str, str], ...] = (
     # Telegram signs as "TelegramBot (like TwitterBot)": before Twitter, or
     # every Telegram share is counted there.
@@ -97,12 +104,10 @@ SHARE_TOKENS: tuple[tuple[str, str], ...] = (
     # GitHub shows an image linked in a README, an issue or a comment through
     # its image proxy.
     ("github-camo", "github"),
-    # Link preview services
+    # Link preview services. Not Outbrain, which crawls for its recommendations,
+    # and not Rogerbot, Moz's site audit: neither fetches for a person who shared.
     ("embedly", "embedly"),
     ("quora link preview", "quora"),
-    ("outbrain", "outbrain"),
-    ("rogerbot", "rogerbot"),
-    ("showyoubot", "showyoubot"),
 )
 
 # Apple's Messages app, told by its two borrowed names (`share_platform`).
@@ -204,6 +209,8 @@ def record_share(request: Request, *, page: str, spec_id: str = "", language: st
     existing spec and implementation.
     """
     if not settings.is_production or page not in SHARE_PAGES:
+        return
+    if request.scope.get(HEAD_SCOPE_KEY):
         return
     user_agent = request.headers.get("user-agent", "")
     if detect_ai_agent(user_agent) is not None:
