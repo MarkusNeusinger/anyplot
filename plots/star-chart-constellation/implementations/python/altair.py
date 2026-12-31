@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-04
@@ -21,14 +21,13 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Sky disc: dark in both themes, so every mark inside it keeps one color per theme
 SKY = "#0D1322"
 SKY_INK = "#F0EFE8"  # text on the sky
-SKY_SOFT = "#A9ADBD"  # grid, field stars
+SKY_SOFT = "#A9ADBD"  # grid
 STAR = "#FFF4CC"  # pale-yellow stars
 BRAND = "#009E73"  # Imprint position 1 — constellation figures
 AMBER = "#DDCC77"  # Imprint amber anchor — Summer Triangle highlight
 
 # Constants
-FIELD = "field"  # constellation value of stars that belong to no stick figure
-SKY_EDGE_DEC = -18  # declination of the circular sky boundary
+SKY_EDGE_DEC = -20  # declination of the circular sky boundary
 
 # Columns: set these to your table's column names
 STAR_ID = "star_id"  # role: star_id
@@ -39,8 +38,6 @@ CONSTELLATION = "constellation"  # role: constellation
 LINKS = "links"  # role: links
 
 # Data: replace this block with your own table, for example df = pd.read_csv("stars.csv")
-np.random.seed(42)
-
 # Major constellation stars with RA (hours) and Dec (degrees)
 stars_data = [
     # Orion
@@ -63,7 +60,7 @@ stars_data = [
     ("Schedar", 0.68, 56.54, 2.23, "Cas"),
     ("Caph", 0.15, 59.15, 2.27, "Cas"),
     ("Gamma Cas", 0.95, 60.72, 2.47, "Cas"),
-    ("Ruchbah", 1.36, 60.24, 2.68, "Cas"),
+    ("Ruchbah", 1.43, 60.24, 2.68, "Cas"),
     ("Segin", 1.91, 63.67, 3.37, "Cas"),
     # Leo
     ("Regulus", 10.14, 11.97, 1.35, "Leo"),
@@ -85,7 +82,7 @@ stars_data = [
     ("Castor", 7.58, 31.89, 1.58, "Gem"),
     ("Pollux", 7.76, 28.03, 1.14, "Gem"),
     ("Alhena", 6.63, 16.40, 1.93, "Gem"),
-    ("Wasat", 7.07, 21.98, 3.53, "Gem"),
+    ("Wasat", 7.34, 21.98, 3.53, "Gem"),
     ("Mebsuta", 6.73, 25.13, 2.98, "Gem"),
     # Taurus
     ("Aldebaran", 4.60, 16.51, 0.85, "Tau"),
@@ -158,6 +155,13 @@ stars_data = [
     ("Hamal", 2.12, 23.46, 2.01, "Ari"),
     ("Sheratan", 1.91, 20.81, 2.64, "Ari"),
     ("Mesarthim", 1.89, 19.29, 3.88, "Ari"),
+    # Real stars outside the stick figures (hover box, no name on the sky)
+    ("Sirius", 6.75, -16.72, -1.46, "CMa"),
+    ("Mirzam", 6.38, -17.96, 1.98, "CMa"),
+    ("Spica", 13.42, -11.16, 0.97, "Vir"),
+    ("Alphard", 9.46, -8.66, 1.98, "Hya"),
+    ("Diphda", 0.73, -17.99, 2.04, "Cet"),
+    ("Rasalhague", 17.58, 12.56, 2.08, "Oph"),
     # Delphinus
     ("Sualocin", 20.66, 15.91, 3.77, "Del"),
     ("Gamma Del", 20.78, 16.12, 4.27, "Del"),
@@ -166,25 +170,7 @@ stars_data = [
     ("Epsilon Del", 20.55, 11.30, 4.03, "Del"),
 ]
 
-# Background field stars: uniform on the sphere above the sky boundary, fainter than mag 5
-n_field = 200
-field_ra = np.random.uniform(0, 24, n_field)
-field_dec = np.degrees(
-    np.arcsin(np.random.uniform(np.sin(np.radians(SKY_EDGE_DEC + 3)), np.sin(np.radians(85)), n_field))
-)
-field_mag = np.random.uniform(3.8, 5.0, n_field)
-
 df = pd.DataFrame(stars_data, columns=[STAR_ID, RA, DEC, MAGNITUDE, CONSTELLATION])
-field = pd.DataFrame(
-    {
-        STAR_ID: [f"field-{i + 1:03d}" for i in range(n_field)],
-        RA: field_ra,
-        DEC: field_dec,
-        MAGNITUDE: field_mag,
-        CONSTELLATION: FIELD,
-    }
-)
-df = pd.concat([df, field], ignore_index=True)
 
 # Constellation line edges (pairs of star names)
 edges_list = [
@@ -220,7 +206,7 @@ edges_list = [
     # Cygnus (Northern Cross)
     ("Deneb", "Sadr"),
     ("Sadr", "Gienah Cyg"),
-    ("Gienah Cyg", "Albireo"),
+    ("Sadr", "Albireo"),
     ("Sadr", "Delta Cyg"),
     # Lyra
     ("Vega", "Sheliak"),
@@ -311,8 +297,6 @@ df = df.join(pd.Series(links, name=LINKS), on=STAR_ID)
 LON, LAT, LON2, LAT2 = "lon", "lat", "lon2", "lat2"
 df[LON] = df[RA] * 15.0  # right ascension in degrees
 df[LAT] = df[DEC]
-named_stars = df[df[CONSTELLATION] != FIELD]
-field_stars = df[df[CONSTELLATION] == FIELD]
 
 # Stick figures: one row per star pair, both ends looked up by name
 coords = df.set_index(STAR_ID)[[LON, LAT]]
@@ -334,7 +318,7 @@ def centroid(rows):
 
 
 # Constellation names sit at the centroid of their stars, nudged (degrees) where figures crowd
-label_df = named_stars.groupby(CONSTELLATION)[[LON, LAT]].apply(centroid).reset_index()
+label_df = df.groupby(CONSTELLATION)[[LON, LAT]].apply(centroid).reset_index()
 constellation_names = {
     "Ori": "Orion",
     "UMa": "Ursa Major",
@@ -360,9 +344,9 @@ constellation_names = {
     "Del": "Delphinus",
 }
 label_df["name"] = label_df[CONSTELLATION].map(constellation_names)
+label_df = label_df.dropna(subset=["name"]).reset_index(drop=True)  # stars without a stick figure carry no name
 label_nudge = {
     "Cyg": (-6, -5),
-    "Lyr": (-9, 0),
     "Her": (6, 0),
     "CrB": (14, -3),
     "Per": (-8, 0),
@@ -370,6 +354,11 @@ label_nudge = {
     "Aql": (6, -5),
     "Del": (14, 0),
 }  # (degrees of right ascension, degrees of declination)
+# Names that stand beside one bright star of their figure
+label_anchor = {"Lyr": "Vega", "Tau": "Aldebaran", "Aur": "Capella"}
+for abbr, star in label_anchor.items():
+    mask = label_df[CONSTELLATION] == abbr
+    label_df.loc[mask, [LON, LAT]] = df.loc[df[STAR_ID] == star, [LON, LAT]].to_numpy()
 for abbr, (dlon, dlat) in label_nudge.items():
     mask = label_df[CONSTELLATION] == abbr
     label_df.loc[mask, LON] += dlon
@@ -381,14 +370,15 @@ label_shift = {
     "Her": (45, 13),
     "Dra": (0, -9),
     "UMi": (-53, 16),
-    "Cyg": (-12, 49),
+    "Cyg": (-4, 49),
     "Per": (-2, -14),
     "Peg": (-7, 42),
-    "And": (46, 11),
+    "And": (40, 11),
     "Cas": (0, 31),
     "Cep": (12, -8),
-    "Tau": (0, -21),
-    "Aur": (0, -11),
+    "Tau": (-21, 28),
+    "Aur": (31, 14),
+    "Lyr": (19, 6),
     "Ori": (3, -19),
     "Gem": (-2, -11),
     "Aql": (0, 10),
@@ -417,7 +407,7 @@ dec_ticks["text"] = dec_ticks[LAT].astype(int).astype(str) + "°"
 
 # Projection: north celestial pole at the center, east turning clockwise as seen from inside the sphere
 projection = alt.Projection(
-    type="stereographic", rotate=[0, -90, 0], reflectX=True, clipAngle=90 - SKY_EDGE_DEC, scale=186
+    type="stereographic", rotate=[0, -90, 0], reflectX=True, clipAngle=90 - SKY_EDGE_DEC, scale=179
 )
 
 sky = alt.Chart(alt.sphere()).mark_geoshape(fill=SKY, stroke=INK_SOFT, strokeWidth=1.5)
@@ -459,11 +449,6 @@ star_size = alt.Size(
     ),
 )
 
-field_points = (
-    alt.Chart(field_stars)
-    .mark_circle(color=STAR, opacity=0.45)
-    .encode(longitude=f"{LON}:Q", latitude=f"{LAT}:Q", size=star_size)
-)
 lines = (
     alt.Chart(edges_df)
     .mark_rule(strokeWidth=1.5, opacity=0.8, color=BRAND)
@@ -475,7 +460,7 @@ triangle_lines = (
     .encode(longitude=f"{LON}:Q", latitude=f"{LAT}:Q", longitude2=f"{LON2}:Q", latitude2=f"{LAT2}:Q")
 )
 star_points = (
-    alt.Chart(named_stars)
+    alt.Chart(df)
     .mark_circle(color=STAR, opacity=1, stroke=SKY, strokeWidth=0.8)
     .encode(
         longitude=f"{LON}:Q",
@@ -499,14 +484,12 @@ names = [
 ]
 triangle_name = (
     alt.Chart(triangle_label)
-    .mark_text(fontSize=13, fontStyle="italic", fontWeight="bold", color=AMBER, dx=121, dy=-15)
+    .mark_text(fontSize=13, fontStyle="italic", fontWeight="bold", color=AMBER, dx=83, dy=-8)
     .encode(longitude=f"{LON}:Q", latitude=f"{LAT}:Q", text="text:N")
 )
 
 chart = (
-    alt.layer(
-        sky, grid, rim_labels, dec_labels, field_points, lines, triangle_lines, star_points, *names, triangle_name
-    )
+    alt.layer(sky, grid, rim_labels, dec_labels, lines, triangle_lines, star_points, *names, triangle_name)
     .project(**projection.to_dict())
     .properties(
         width=600,
