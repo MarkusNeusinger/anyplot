@@ -18,13 +18,15 @@ Sheet music writes a melody as signs on a staff of five horizontal lines: the he
 - `pitch` (string) - letter, accidental and octave of the sounding note, for example `F#4`, `Bb4` or `C5`; empty for a rest
 - `duration` (numeric) - length in quarter notes: 4 whole, 3 dotted half, 2 half, 1.5 dotted quarter, 1 quarter, 0.5 eighth
 - Key and time signature are two constants of the chart, not columns, for example D major and 4/4; the time signature counts quarter notes: 2/4, 3/4 or 4/4
-- Size: 8 to 16 measures with about 30 to 65 rows, among them half, quarter and eighth notes, at least one dotted note, at least one rest and at least one note that needs a ledger line
+- Size: 8 to 16 measures with about 30 to 65 rows and at least three different note lengths, eighth notes among them. Prefer a tune that by itself also has some of these: a dotted note, a rest, an accidental, a note on a ledger line
 - Example: the beginning of the Ode to Joy in D major, rows `measure,beat,pitch,duration`: `1,1,F#4,1`; `1,2,F#4,1`; `1,3,G4,1`; `1,4,A4,1`; its fourth measure `4,1,F#4,1.5`; `4,2.5,E4,0.5`; `4,3,E4,2`
-- The choice of the melody is free: an invented one, or a folk song or classical theme in the public domain. A known melody is written note for note as it is known, and when in doubt the melody is invented. No song that is still protected, and no lyrics
-- The Ode to Joy as it is known has no rest, so on its own it does not meet the size line; a chart then takes an invented melody or another public-domain tune that has one, and never adds a rest to a known melody
+- The melody is a real one that many people know by ear: a folk song, a carol, a children's song or a classical theme. It is free of rights everywhere: traditional, or published before 1900 by a composer who died before 1950. No lyrics
+- The tune is written note for note as it is known, so choose one whose every note and length is certain. Nothing is added to show one more sign: a tune without a rest has none on the sheet
+- Choose a passage that starts on the first beat of a measure and needs no sixteenth note, triplet, tie or slur. The key may be moved so that the notes fit the staff, and a repeat is written out
 
 ## Notes
 
+- The name of the tune stands in the title, and its composer and year, or the word traditional with the country, stand small at the right above the first staff
 - Each staff has five thin lines at equal distance, drawn in the ink color. The melody runs over 2 to 4 staves with about four measures each; all staves are equally wide, stacked with even gaps, and every measure lies whole on one staff
 - The height of a note follows from its letter and octave alone: one step of the scale is half the distance between two lines, counted from E4 on the bottom line. A sharp, flat or natural never changes the height
 - Check values, counted in half line distances from the bottom line: E4 is 0, F♯4 is 1, G4 is 2, B4 is 4 on the middle line, F5 is 8 on the top line, D4 is -1 just below the staff, C4 is -2 on the first ledger line, and A3 is -4 on the second ledger line. In every measure the durations add up to the time signature, for example 1.5 + 0.5 + 2 = 4 in the fourth measure of the Ode to Joy; a chart computes both from its data, never hard-coded
@@ -48,9 +50,10 @@ Sheet music writes a melody as signs on a staff of five horizontal lines: the he
 
 ## What a good version looks like
 
+- A good version shows: a well-known melody that is free of rights, named with its composer or origin, whose pitches and lengths match the tune as people know it.
 - A good version shows: staves of five equally spaced lines, each starting with a treble clef whose curl circles the G line and the key signature at its usual places, the time signature stacked on the first staff only, and no axes or ticks.
 - A good version shows: every note head at the height its letter and octave give, filled or hollow by its length; single notes with stems up on the right below the middle line and down on the left from it, eighth pairs in one beat joined by a beam in one shared direction, single eighths with a flag.
 - A good version shows: ledger lines only as many as a note needs, dots in a space to the right of their heads, accidentals only where a note differs from the key signature, and rests drawn as their own signs.
 - A good version shows: thin bar lines between measures whose lengths add up to the time signature, a thin and a thick line at the end, and notes spaced by length so that no head, dot or sign touches a bar line or a neighbor.
 - A good version shows: notation in the ink color of the theme, with any color marking something in the data, such as a returning phrase, explained by a short key.
-- Expected, not a defect: no axes, ticks or grid, uneven gaps between notes, stems of beamed notes with different lengths, and a last staff that holds fewer notes than the others.
+- Expected, not a defect: no axes, ticks or grid, a tune without a rest, an accidental or a ledger line, uneven gaps between notes, stems of beamed notes with different lengths, and a last staff that holds fewer notes than the others.
