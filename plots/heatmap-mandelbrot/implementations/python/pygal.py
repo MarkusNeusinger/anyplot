@@ -272,7 +272,8 @@ html_content = f"""<!DOCTYPE html>
     <style>
         body {{ margin: 0; display: flex; justify-content: center; align-items: center;
                min-height: 100vh; background: {PAGE_BG}; }}
-        .chart {{ max-width: 100%; height: auto; }}
+        .chart {{ width: 100%; margin: 0; }}
+        .chart svg {{ display: block; width: 100%; height: auto; }}
     </style>
 </head>
 <body>
