@@ -1,7 +1,7 @@
 // anyplot.ai
 // gantt-dependencies: Gantt Chart with Dependencies
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 
