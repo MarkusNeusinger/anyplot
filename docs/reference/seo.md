@@ -106,7 +106,7 @@ The category list covers 12,032 of the 13,525 and the six SEO tokens another
 
 To check the verified path, ask the raw origin, where the gate's secret stands
 for the edge: `bot-serving-check.yml` and the deploy smoke in
-`app/cloudbuild.yaml` send a browser's user agent with
+`app/deploy_smoke.sh` send a browser's user agent with
 `X-Verified-Bot-Category: Search Engine Crawler` and expect the page's
 canonical link, and with `Monitoring & Analytics` and expect the app shell.
 Through the edge the header can't be set by a client, so a manual probe there

@@ -149,7 +149,7 @@ Two residuals are known:
   unverified by construction, never as a forged verdict.
 
 `source` needs no header from the client. Both smoke checks of this repository, `bot-serving-check.yml` and the
-deploy smoke in `app/cloudbuild.yaml`, probe the raw `*.run.app` origin, where Google's front end answers a
+deploy smoke in `app/deploy_smoke.sh`, probe the raw `*.run.app` origin, where Google's front end answers a
 foreign `Host` itself, so the host can't be forged. nginx maps a `run.app` host to `synthetic` and passes it on
 the hop; the API derives the same from its own `Host` header. Anyone else who knocks on a raw origin is
 `synthetic` too, which keeps them out of every `source = 'live'` count.

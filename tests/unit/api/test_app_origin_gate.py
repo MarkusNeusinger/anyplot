@@ -1,4 +1,4 @@
-"""The APP container's origin gate, held against the six files it is spread over.
+"""The APP container's origin gate, held against the seven files it is spread over.
 
 `api/origin_gate.py` closes the API service's door and says, in as many words,
 that the app service has a second one: its nginx relays a crawler user agent to
@@ -18,9 +18,10 @@ The reason it needs a test at all is that no single file contains it:
    would publish the secret the gate exists to keep.
 3. **`app/Dockerfile`** is what makes the rendering happen, and carries the two
    defaults without which the container does not boot at all.
-4. **`app/cloudbuild.yaml`** and **`.github/workflows/bot-serving-check.yml`**
-   are the two legitimate callers that reach this origin WITHOUT the edge, by
-   design, and would each be 403'd into silence.
+4. **`app/cloudbuild.yaml`** with its **`app/deploy_smoke.sh`**, and
+   **`.github/workflows/bot-serving-check.yml`**, are the two legitimate
+   callers that reach this origin WITHOUT the edge, by design, and would each
+   be 403'd into silence.
 5. **`infra/cloudflare/anyplot-api-proxy.js`** forwards exactly one path to this
    container, and a Worker subrequest skips its own zone's Transform Rules — so
    it has to stamp that path itself or arming the gate takes site analytics down.
@@ -45,6 +46,7 @@ NGINX_CONF = ROOT / "app" / "nginx.conf"
 GATE_TEMPLATE = ROOT / "app" / "origin-gate.conf.template"
 APP_DOCKERFILE = ROOT / "app" / "Dockerfile"
 APP_CLOUDBUILD = ROOT / "app" / "cloudbuild.yaml"
+APP_DEPLOY_SMOKE = ROOT / "app" / "deploy_smoke.sh"
 BOT_CHECK = ROOT / ".github" / "workflows" / "bot-serving-check.yml"
 WORKER = ROOT / "infra" / "cloudflare" / "anyplot-api-proxy.js"
 
@@ -309,8 +311,12 @@ def test_the_deploy_smoke_carries_the_header():
         "app/cloudbuild.yaml never reads ORIGIN_SECRET, so its smoke probes the "
         "candidate bare and would be 403'd the moment the gate is armed."
     )
-    bare = [line for line in build.splitlines() if re.search(r'curl -fsS \$\$RETRY (?!"\$\$\{HDR\[@\]\}")', line)]
-    assert not bare, f"these smoke probes do not send the origin header: {bare}"
+    assert 'ORIGIN_SECRET="$$ORIGIN_SECRET" bash app/deploy_smoke.sh' in build, (
+        "app/cloudbuild.yaml reads ORIGIN_SECRET but does not hand it to the script that probes the candidate."
+    )
+    probes = [line for line in APP_DEPLOY_SMOKE.read_text(encoding="utf-8").splitlines() if "curl -" in line]
+    bare = [line for line in probes if not line.lstrip().startswith("#") and '"${HDR[@]}"' not in line]
+    assert probes and not bare, f"these smoke probes do not send the origin header: {bare}"
 
 
 def test_the_bot_monitor_carries_the_header_and_fails_loudly_without_it():
