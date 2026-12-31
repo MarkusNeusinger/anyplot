@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: choropleth-basic
 created: '2025-12-31T13:54:42Z'
-updated: '2026-12-31T20:44:11Z'
+updated: '2026-12-31T20:52:16Z'
 generated_by: claude-sonnet
-workflow_run: 53034559603
+workflow_run: 53035612954
 issue: 3069
 language_version: 3.14.11
 library_version: 0.13.2
@@ -12,42 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choroplet
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - Real 2020 US Census population densities for the 50 states and DC, with the source
-    named in the code
-  - 'Composite Albers Equal Area projection: lower 48 on parallels 29.5/45.5, Alaska
-    and Hawaii on their own parameters, Aleutians across the antimeridian handled'
-  - LogNorm from 1 to 1,300 with an open-ended top step (extend arrow) for DC, so
-    the states use the whole imprint_seq ramp
-  - imprint_seq with the fields stops of each theme; state codes switch between dark
-    and light ink by WCAG contrast with their fill
+  - sns.heatmap draws the state fills from a rasterized value grid, with norm and
+    cbar_kws carrying the log scale and the extend arrow
+  - Real 2020 US Census population densities for the 50 states and DC, source named
+    in the code
+  - Composite Albers Equal Area projection with Alaska and Hawaii on their own parameters
+    and the Aleutians handled across the antimeridian
+  - LogNorm from 1 to 1,300 with an open-ended top step for DC, so the states use
+    the whole imprint_seq ramp
+  - imprint_seq with the fields stops of each theme; state codes switch ink by WCAG
+    contrast with their fill
   - Boundaries as 0.4 pt page-colored gaps keep neighbours apart in both themes without
     competing with the fills
-  - State codes at the interior point farthest from the outline, only on parts large
-    enough to hold them
   - Colorbar labelled 'People per square mile, 2020' with round, thousand-separated
     ticks and no outline
   weaknesses:
-  - 'LM-01 (code): the map is a matplotlib PolyCollection added with ax.add_collection
-    (lines 194-197) and seaborn only sets the theme → seaborn has no call that takes
-    geographic data, so the drawing route stays the file''s. Likely cause: seaborn
-    has no geographic plot type.'
-  - 'Suggestion: DC is too small to see; its value is only readable from the extend
-    arrow, so a plain ''DC'' label beside the Mid-Atlantic would tie the arrow to
-    its region.'
+  - 'Suggestion: DC is too small to see and its value is only readable from the extend
+    arrow; a plain ''DC'' region label beside the Mid-Atlantic would tie the arrow
+    to its region.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "choropleth-basic · python · seaborn · anyplot.ai" in dark ink, centered at the top; vertical colorbar at the right with an extend arrow on top, log ticks 1 / 10 / 100 / 1,000 in INK_SOFT, labelled "People per square mile, 2020". No axes by design. All text readable.
-      Data: Albers Equal Area map of the lower 48 with Alaska and Hawaii insets at the lower left. Fills run on the light fields stops of imprint_seq: mint (AK) through green #009E73 (MT, WY, ND, NM) and teal/blue to deep purple (NJ, RI, MA, CT). Thin off-white boundaries. Bold state codes: dark ink on the light greens (MT, ND, ID, WY, NV, NM, AK), light ink on the darker fills.
+      Chrome: title "choropleth-basic · python · seaborn · anyplot.ai" in dark ink at the top; vertical colorbar at the right with an extend arrow on top, log ticks 1 / 10 / 100 / 1,000 in INK_SOFT, labelled "People per square mile, 2020". No axes by design. All text readable.
+      Data: Albers Equal Area map of the lower 48 filling most of the canvas, Alaska and Hawaii placed at the lower left. Fills on the light fields stops of imprint_seq: mint (AK), green #009E73 (MT, WY, ND, NM), teal/blue through deep purple (NJ, RI, MA, CT). Thin off-white boundaries. Bold codes: dark ink on light greens, light ink on darker fills.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, colorbar label and ticks flip to light ink; no dark-on-dark text.
-      Data: the ramp uses the dark fields stops: olive #404C02 (AK) through dark green (MT, WY) and #009E73 to pale lavender #CDD9FF (NJ, Northeast); boundaries are thin near-black gaps. Codes are dark on the light teal fills and light on the dark greens (AK, WY, MT, SD), readable everywhere.
+      Chrome: title, colorbar label and ticks in light ink; no dark-on-dark text.
+      Data: dark fields stops: olive #404C02 (AK) through dark green (MT, WY), #009E73, to pale lavender #CDD9FF (NJ, Northeast); boundaries are thin near-black gaps. Codes dark on light teal fills, light on dark greens (AK, WY, MT, SD, ND).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,9 +55,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 12 pt, colorbar label 9 pt, ticks 8 pt, state codes 6.5 pt
-          bold; each code takes the ink (#1A1A17 or #F0EFE8) with the higher contrast
-          against its fill, readable in both themes'
+        comment: Title 12 pt, colorbar label 9 pt, ticks 8 pt, bold 6.5 pt state codes;
+          each code takes the ink with the higher WCAG contrast to its fill; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -73,28 +69,28 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Every state filled; DC and small Northeast states are hard to make
-          out, which the spec permits
+        comment: Every state filled; DC and the small Northeast states are hard to
+          make out, which the spec permits
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: No red-green signal; neighbouring states separated by page-colored
-          gaps
+        comment: Single-hue-family ramp with lightness change, no red-green signal;
+          neighbours separated by page-colored gaps
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the composite map fills the canvas, colorbar close to
-          it
+        comment: 3200x1800 canvas; the composite map and colorbar fill it, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar labelled with measure and unit; no axes by design
+        comment: Colorbar labelled with measure, unit and year; no axes by design
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -112,7 +108,7 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: outline-free colorbar with zero-length ticks and
-          thousand separators, bold state codes, medium-weight title'
+          thousand separators, bold contrast-switched state codes, medium-weight title'
       - id: DE-02
         name: Visual Refinement
         score: 4
@@ -120,7 +116,7 @@ review:
         passed: false
         comment: 'Beyond baseline: page-colored boundary gaps that adapt to the theme,
           codes at each part''s interior point farthest from its outline, compact
-          composite insets'
+          Alaska/Hawaii placement'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,14 +134,15 @@ review:
         max: 5
         passed: true
         comment: Single shaded choropleth layer with state codes and Alaska/Hawaii
-          insets, as the spec allows
+          insets, as the spec allows; no unasked additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Legend names measure, unit and year; Albers Equal Area; log scale
-          with open-ended top step; quiet boundaries; no region without a value
+          with open-ended top step; quiet boundaries; no region without a value, so
+          no no-data style needed
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -168,20 +165,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four orders of magnitude, strong regional pattern
+        comment: Four orders of magnitude and a strong regional pattern
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 2020 US Census population density, named in the code
+        comment: 2020 US Census population density, source named in the code
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked NJ 1263, RI 1061.4, AK 1.3, DC 11280, IL 230.8, LA 107.8,
-          MI 178.0, PA 290.6, SC 170.2, WY 5.9 against the 2020 Census table
+        comment: Checked NJ 1263, RI 1061.4, MA 901.2, AK 1.3, WY 5.9, DC 11280 against
+          the 2020 Census table; the render shades match the colorbar
     code_quality:
       score: 10
       max: 10
@@ -191,8 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; albers() is a pure math helper and luminance() a 3-line
-          helper, neither hides drawing
+        comment: Top to bottom; albers(), luminance() and to_cells() are pure math
+          helpers that hold no drawing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,8 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No geo package is installed; the projection and label placement replace
-          no available call
+        comment: No geo package is installed; the projection, rasterization and label
+          placement replace no available call
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,36 +216,37 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at dpi 400, no bbox_inches='tight'
     library_mastery:
-      score: 0
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
         passed: false
-        comment: 'The file draws the data: matplotlib PolyCollection, seaborn has
-          no geographic plot (defect line)'
+        comment: sns.heatmap draws the fills from a value grid with norm and cbar_kws;
+          the rasterization is a workaround, not beyond the default
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: The file draws the data; no seaborn feature carries the map
+        comment: No seaborn-specific feature beyond heatmap itself
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-31T20:40:16Z'
-  drawn_by_file: unused
+  rendered_at: '2026-12-31T20:48:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - manual-ticks
   patterns:
+  - matrix-construction
   - explicit-figure
-  dataprep: []
+  dataprep:
+  - binning
   styling:
-  - publication-ready
   - minimal-chrome
+  - custom-colormap
+  - edge-highlighting
