@@ -1,7 +1,7 @@
 """anyplot.ai
 pyramid-basic: Basic Pyramid Chart
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 81/100 | Updated: 2026-12-31
+Quality: pending | Updated: 2026-12-31
 """
 
 import os
