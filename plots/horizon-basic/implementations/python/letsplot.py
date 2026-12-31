@@ -1,7 +1,7 @@
 """ anyplot.ai
 horizon-basic: Horizon Chart
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-08
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-31
 """
 
 import os
@@ -53,7 +53,8 @@ df = pd.concat(records, ignore_index=True)
 series_order = df.groupby(HOST, sort=False)[CPU].std().sort_values(ascending=False).index.tolist()
 
 # Fold values into bands of equal range on both sides of the zero baseline
-band_size = df[CPU].abs().max() / N_BANDS
+# A table of all zeros still gets a drawable scale
+band_size = (df[CPU].abs().max() or 1.0) / N_BANDS
 levels = band_size * np.arange(-(N_BANDS - 1), N_BANDS)
 
 # Legend label per sign and band, with the band's value range
@@ -81,6 +82,8 @@ for series in series_order:
         crossings.append(t[k] + s[k] / (s[k] - s[k + 1]) * (t[k + 1] - t[k]))
     tt = np.unique(np.concatenate(crossings))
     vv = np.interp(tt, t, v)
+    # The band each deviation lies in, named in the hover box
+    reading = [band_labels[f"{'pos' if x >= 0 else 'neg'}{min(int(abs(x) // band_size), N_BANDS - 1)}"] for x in vv]
 
     for band in range(N_BANDS):
         for key, (sign, _) in signs.items():
@@ -92,6 +95,7 @@ for series in series_order:
                         TIME: start + pd.to_timedelta(tt, unit="h"),
                         "folded": folded,
                         "deviation": vv,
+                        "reading": reading,
                         HOST: series,
                         "level": band,
                         "band": band_labels[f"{key}{band}"],
@@ -102,19 +106,25 @@ for series in series_order:
 horizon_df = pd.concat(horizon_frames, ignore_index=True)
 horizon_df[HOST] = pd.Categorical(horizon_df[HOST], categories=series_order, ordered=True)
 
-# Band intensity colors: steps of the Imprint diverging ramp (imprint_div),
-# blue above the baseline and matte red below, tinted toward white so band
-# colors stay theme-independent while a darker fill means a larger magnitude.
+# Band intensity colors: steps of the Imprint diverging ramp (imprint_div), blue
+# above the baseline and matte red below. Light: tints of the anchors toward white,
+# a darker fill means a larger magnitude. Dark: steps rising from the page toward the
+# anchors, so a stronger color stands out more from the page and also means more.
 above_rgb = tuple(int(IMPRINT[2][i : i + 2], 16) for i in (1, 3, 5))
 below_rgb = tuple(int(IMPRINT[4][i : i + 2], 16) for i in (1, 3, 5))
+dark_steps = {"pos": ["#283446", "#364D74", "#4467A3"], "neg": ["#4B211F", "#7D2928", "#AE3030"]}
 
 colors = {}
 for band_idx in range(N_BANDS):
     frac = (band_idx + 1) / N_BANDS
     pos_rgb = tuple(round(255 + (above_rgb[c] - 255) * frac) for c in range(3))
     neg_rgb = tuple(round(255 + (below_rgb[c] - 255) * frac) for c in range(3))
-    colors[band_labels[f"pos{band_idx}"]] = "#{:02X}{:02X}{:02X}".format(*pos_rgb)
-    colors[band_labels[f"neg{band_idx}"]] = "#{:02X}{:02X}{:02X}".format(*neg_rgb)
+    pos_hex = f"#{pos_rgb[0]:02X}{pos_rgb[1]:02X}{pos_rgb[2]:02X}"
+    neg_hex = f"#{neg_rgb[0]:02X}{neg_rgb[1]:02X}{neg_rgb[2]:02X}"
+    if THEME == "dark":
+        pos_hex, neg_hex = dark_steps["pos"][band_idx], dark_steps["neg"][band_idx]
+    colors[band_labels[f"pos{band_idx}"]] = pos_hex
+    colors[band_labels[f"neg{band_idx}"]] = neg_hex
 
 # Legend from the strongest positive band down to the strongest negative one
 legend_order = [band_labels[f"pos{b}"] for b in reversed(range(N_BANDS))] + [
@@ -126,7 +136,7 @@ horizon_tooltips = (
     layer_tooltips()
     .title(f"@{{{HOST}}}")
     .format("@deviation", ".1f")
-    .line("Band (%)|@band")
+    .line("Band (%)|@reading")
     .line("Deviation (%)|@deviation")
 )
 
