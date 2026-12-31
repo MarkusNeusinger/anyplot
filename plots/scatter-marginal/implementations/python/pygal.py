@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-marginal: Scatter Plot with Marginal Distributions
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-20
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-31
 """
 
 import io
@@ -28,6 +28,11 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 N_BINS = 12  # histogram bins per marginal
+RATED_KW = 2000.0  # rated output of the turbine
+CUT_IN = 3.0  # m/s, below this the rotor stands still
+ROTOR_AREA = np.pi * 45.0**2  # m^2, a 90 m rotor
+AIR_DENSITY = 1.225  # kg/m^3
+BETZ = 0.59  # no turbine takes more than this share of the wind's power
 
 # Columns: set these to your table's column names
 WIND_SPEED = "Wind speed (m/s)"  # role: x
@@ -35,10 +40,14 @@ POWER = "Power output (kW)"  # role: y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("turbine.csv")
 rng = np.random.default_rng(42)
-speed = np.clip(rng.weibull(2.3, 220) * 8.5, 2.0, 22.0)
-rated_kw = 2000.0
-power = rated_kw / (1 + np.exp(-(speed - 8.5) / 1.5)) + rng.normal(0, 120, speed.size)
-df = pd.DataFrame({WIND_SPEED: speed.round(2), POWER: np.clip(power, 0, rated_kw * 1.05).round(0)})
+speed = np.clip(rng.weibull(2.3, 220) * 8.5, 2.0, 22.0).round(2)
+curve = np.where(speed < CUT_IN, 0.0, RATED_KW / (1 + np.exp(-(speed - 8.5) / 1.5)))
+# readings stray by a tenth of the curve, less towards rated output
+taper = np.clip((RATED_KW - curve) / (0.25 * RATED_KW), 0, 1)
+power = curve * (1 + rng.normal(0, 0.1, speed.size) * taper)
+wind_power_kw = 0.5 * AIR_DENSITY * ROTOR_AREA * speed**3 / 1000
+power = np.clip(power, 0, np.minimum(RATED_KW, BETZ * wind_power_kw))
+df = pd.DataFrame({WIND_SPEED: speed, POWER: np.floor(power)})
 
 # Plot: reads only df and the constants above
 x, y = df[WIND_SPEED].to_numpy(), df[POWER].to_numpy()
@@ -75,12 +84,16 @@ def style(colors, opacity):
         foreground=INK,
         foreground_strong=INK,
         foreground_subtle=INK_MUTED,
+        guide_stroke_color=INK_MUTED,
+        major_guide_stroke_color=INK_MUTED,
         colors=colors,
         title_font_size=56,
         label_font_size=56,
-        major_label_font_size=44,
+        major_label_font_size=56,
         opacity=opacity,
         opacity_hover=opacity,
+        dot_opacity=0.65,
+        tooltip_font_size=56,
         stroke_width=2,
     )
 
@@ -186,6 +199,47 @@ for i, line in enumerate(lines):
 
 canvas.save(f"plot-{THEME}.png", "PNG")
 
-# Interactive HTML: the scatter panel as SVG
-with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(scatter.render())
+
+# Interactive HTML: the whole picture in one page that scales to the window.
+# Every box is placed in percent of the 3200 x 1800 canvas and every size in
+# container units, so the page is the PNG layout at any window size.
+def pct(value, whole):
+    return f"{100 * value / whole:.4f}%"
+
+
+def box(left, top, width, height):
+    return f"left:{pct(left, W)};top:{pct(top, H)};width:{pct(width, W)};height:{pct(height, H)}"
+
+
+def cqw(px):
+    return f"{100 * px / W:.4f}cqw"
+
+
+def inline_svg(chart):
+    return re.sub(r"^<\?xml[^>]*\?>\s*", "", chart.render(is_unicode=True))
+
+
+summary_html = "".join(f"<div>{line}</div>" for line in lines)
+page = f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>{title}</title>
+<style>
+html, body {{ margin: 0; height: 100%; background: {PAGE_BG}; overflow: hidden; }}
+body {{ display: flex; align-items: center; justify-content: center; }}
+#stage {{ position: relative; container-type: inline-size; aspect-ratio: {W} / {H};
+  width: min(100vw, 100vh * {W} / {H}); background: {PAGE_BG}; font-family: DejaVu Sans, sans-serif; }}
+#stage > * {{ position: absolute; }}
+#stage svg {{ width: 100%; height: 100%; display: block; }}
+h1 {{ margin: 0; left: 0; width: 100%; top: {pct(28, H)}; text-align: center; color: {INK};
+  font-size: {cqw(title_size)}; font-weight: bold; line-height: 1.2; }}
+#card {{ background: {ELEVATED_BG}; border: {cqw(2)} solid {INK_MUTED}; border-radius: {cqw(16)};
+  box-sizing: border-box; padding: {cqw(22)} {cqw(28)}; color: {INK_SOFT}; font-size: {cqw(36)}; line-height: {cqw(52)}; }}
+#card b {{ display: block; color: {INK}; font-size: {cqw(42)}; line-height: {cqw(66)}; }}
+</style></head><body><div id="stage">
+<h1>{title}</h1>
+<div style="{box(PAD, TITLE_H, scatter_w, TOP_H)}">{inline_svg(x_margin)}</div>
+<div style="{box(PAD + scatter_w + GAP, scatter_y, RIGHT_W, scatter_h)}">{inline_svg(y_margin)}</div>
+<div style="{box(scatter_x, scatter_y, scatter_w, scatter_h)}">{inline_svg(scatter)}</div>
+<div id="card" style="{box(card[0][0], card[0][1], card[1][0] - card[0][0], card[1][1] - card[0][1])}"><b>Summary</b>{summary_html}</div>
+</div></body></html>"""
+with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
+    f.write(page)
