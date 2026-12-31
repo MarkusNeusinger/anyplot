@@ -1,7 +1,7 @@
 // anyplot.ai
 // gantt-dependencies: Gantt Chart with Dependencies
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -102,26 +102,176 @@ const barData = rows.map((row) => [row.start, row.end]);
 const barBackground = rows.map((row) => (row.isHeader ? "transparent" : row.color));
 const barBorder = rows.map((row) => row.color);
 const barBorderWidth = rows.map((row) => (row.isHeader ? 3 : 0));
+const CATEGORY_PCT = 0.8;
+const BAR_PCT = 0.7;
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Find a day offset in [loX, hiX] for the elbow's vertical segment that
-// avoids passing through any of the given task bars (each a [start, end]
-// range), preferring the value closest to the midpoint.
-function freeElbowX(loX, hiX, blockingRanges) {
-  const mid = (loX + hiX) / 2;
-  const isBlocked = (x) => blockingRanges.some(([s, e]) => x > s && x < e);
-  if (!isBlocked(mid)) return mid;
-  const step = 0.1;
-  for (let d = step; d <= (hiX - loX) / 2 + step; d += step) {
-    const right = mid + d;
-    if (right <= hiX && !isBlocked(right)) return right;
-    const left = mid - d;
-    if (left >= loX && !isBlocked(left)) return left;
+// --- Link routing: orthogonal finish-to-start links, one channel each --------
+// A link leaves its predecessor's end, runs in the gap between two rows and
+// crosses the rows in between only where no bar or group span stands, so no
+// link cuts through a bar it does not belong to. Parallel lines keep SPACING
+// pixels apart; only links that leave or reach the same task share a line.
+const ARROW = 11; // arrowhead length, px
+const LEAD = 18; // straight run before the arrowhead tip, px
+const STUB = 10; // run beyond the predecessor's end, px
+const CLEAR = 6; // distance kept between a vertical leg and a bar edge, px
+const SPACING = 8; // distance between parallel lines, px
+
+const mergeRanges = (ranges) => {
+  const merged = [];
+  for (const [s, e] of [...ranges].sort((a, b) => a[0] - b[0])) {
+    if (merged.length && s <= merged[merged.length - 1][1]) merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], e);
+    else merged.push([s, e]);
   }
-  return mid;
+  return merged;
+};
+
+// Drops repeated points and the middle point of three on one line.
+const simplify = (points) => {
+  const out = [];
+  for (const p of points) {
+    const prev = out[out.length - 1];
+    if (prev && Math.abs(prev[0] - p[0]) < 0.01 && Math.abs(prev[1] - p[1]) < 0.01) continue;
+    const before = out[out.length - 2];
+    if (before && prev && ((before[0] === prev[0] && prev[0] === p[0]) || (before[1] === prev[1] && prev[1] === p[1]))) out.pop();
+    out.push(p);
+  }
+  return out;
+};
+
+function routeLinks(scales) {
+  const px = (day) => scales.x.getPixelForValue(day);
+  const rowY = (i) => scales.y.getPixelForValue(i);
+  const gapY = (g) => (rowY(g) + rowY(g + 1)) / 2;
+  const pitch = Math.abs(rowY(1) - rowY(0));
+  const gapHalf = pitch / 2 - (pitch * CATEGORY_PCT * BAR_PCT) / 2 - 3; // room for lanes either side of a gap's middle
+  const spans = rows.map((row) => [px(row.start) - CLEAR, px(row.end) + CLEAR]);
+  const lo = scales.x.left + CLEAR;
+  const hi = scales.x.right - CLEAR;
+  const grid = [];
+  for (let x = Math.ceil(lo); x <= hi; x += 2) grid.push(x);
+
+  const links = [];
+  for (const succ of tasks) {
+    for (const pred of succ.dependsOn) {
+      const from = taskRowIndex.get(pred);
+      const to = taskRowIndex.get(succ.task);
+      if (from === to) continue;
+      const dir = Math.sign(to - from);
+      const fx = px(tasksByName.get(pred).end);
+      const tx = px(succ.start);
+      links.push({
+        pred, succ: succ.task, from, to, fx, tx, fy: rowY(from), ty: rowY(to),
+        x1: fx + STUB, x2: tx - LEAD,
+        gA: Math.min(from, from + dir), gB: Math.min(to - dir, to),
+        blocked: mergeRanges(spans.slice(Math.min(from, to) + 1, Math.max(from, to))),
+        critical: criticalEdges.has(`${pred}=>${succ.task}`),
+      });
+    }
+  }
+
+  const isFree = (link, x) => !link.blocked.some(([s, e]) => x > s && x < e);
+  const verticals = [];
+  const addVertical = (link, x, ya, yb) => verticals.push({ x, y0: Math.min(ya, yb), y1: Math.max(ya, yb), pred: link.pred, succ: link.succ });
+  const addFixed = (link) => {
+    addVertical(link, link.x1, link.fy, gapY(link.gA));
+    addVertical(link, link.x2, gapY(link.gB), link.ty);
+  };
+  // The x in [a, b] with the lowest cost that is free of bars and clear of other verticals;
+  // a tier below the strict one is the fallback when the strict one is empty.
+  const choose = (link, a, b, ya, yb, cost, strictOnly) => {
+    const y0 = Math.min(ya, yb);
+    const y1 = Math.max(ya, yb);
+    const near = verticals.filter((v) => v.y1 + SPACING / 2 > y0 && v.y0 - SPACING / 2 < y1);
+    const clear = (x) =>
+      near.every((v) => {
+        const d = Math.abs(v.x - x);
+        return d >= SPACING || (d < 0.5 && (v.pred === link.pred || v.succ === link.succ));
+      });
+    const xs = [...grid, ...near.map((v) => v.x)].filter((x) => x >= a && x <= b).sort((p, q) => p - q);
+    const tiers = strictOnly ? [(x) => isFree(link, x) && clear(x)] : [(x) => isFree(link, x) && clear(x), (x) => isFree(link, x), () => true];
+    for (const ok of tiers) {
+      let best = null;
+      for (const x of xs) if (ok(x) && (best === null || cost(x) < cost(best))) best = x;
+      if (best !== null) return best;
+    }
+    return null;
+  };
+
+  // A link whose rows in between leave room runs straight: one vertical leg.
+  for (const link of links) {
+    link.direct = link.fx + SPACING <= link.tx - LEAD && grid.some((x) => x >= link.fx + SPACING && x <= link.tx - LEAD && isFree(link, x));
+    if (!link.direct) addFixed(link);
+  }
+  for (const link of [...links].sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from))) {
+    if (link.direct) {
+      const a = link.fx + SPACING;
+      const b = link.tx - LEAD;
+      link.xc = choose(link, a, b, link.fy, link.ty, (x) => Math.abs(x - (a + b) / 2), true);
+      if (link.xc !== null) {
+        addVertical(link, link.xc, link.fy, link.ty);
+        continue;
+      }
+      link.direct = false;
+      addFixed(link);
+    }
+    if (link.gA === link.gB) continue;
+    link.xc = choose(link, lo, hi, gapY(link.gA), gapY(link.gB), (x) => Math.abs(x - link.x1) + Math.abs(x - link.x2), false);
+    addVertical(link, link.xc, gapY(link.gA), gapY(link.gB));
+  }
+
+  // Horizontal runs in a gap between two rows take lanes; only runs that leave
+  // or reach the same task may share one.
+  const runs = [];
+  for (const link of links) {
+    if (link.direct) continue;
+    const run = (gap, xa, xb, tags) => {
+      if (Math.abs(xa - xb) < 0.01) return null;
+      const r = { gap, xa, xb, lo: Math.min(xa, xb), hi: Math.max(xa, xb), tags };
+      runs.push(r);
+      return r;
+    };
+    if (link.gA === link.gB) link.runA = run(link.gA, link.x1, link.x2, [`p:${link.pred}`, `s:${link.succ}`]);
+    else {
+      link.runA = run(link.gA, link.x1, link.xc, [`p:${link.pred}`]);
+      link.runB = run(link.gB, link.xc, link.x2, [`s:${link.succ}`]);
+    }
+  }
+  const laneCount = new Map();
+  for (const gap of new Set(runs.map((r) => r.gap))) {
+    const lanes = [];
+    for (const r of runs.filter((q) => q.gap === gap).sort((p, q) => p.lo - q.lo)) {
+      const conflicts = (o) => !o.tags.some((tag) => r.tags.includes(tag)) && o.hi + SPACING > r.lo && r.hi + SPACING > o.lo;
+      let k = lanes.findIndex((lane) => !lane.some(conflicts));
+      if (k < 0) k = lanes.push([]) - 1;
+      lanes[k].push(r);
+      r.lane = k;
+    }
+    laneCount.set(gap, lanes.length);
+  }
+  const laneY = (r, gap) => {
+    if (!r) return gapY(gap);
+    const n = laneCount.get(gap);
+    const step = n > 1 ? Math.min(SPACING, (2 * gapHalf) / (n - 1)) : 0;
+    return gapY(gap) + (r.lane - (n - 1) / 2) * step;
+  };
+
+  for (const link of links) {
+    const end = [link.tx - ARROW, link.ty];
+    if (link.direct) link.points = [[link.fx, link.fy], [link.xc, link.fy], [link.xc, link.ty], end];
+    else {
+      const yA = laneY(link.runA, link.gA);
+      const yB = link.gA === link.gB ? yA : laneY(link.runB, link.gB);
+      const xc = link.gA === link.gB ? link.x2 : link.xc;
+      link.points = [[link.fx, link.fy], [link.x1, link.fy], [link.x1, yA], [xc, yA], [xc, yB], [link.x2, yB], [link.x2, link.ty], end];
+    }
+    link.points = simplify(link.points);
+  }
+  // The critical path is drawn last, on top of every other link.
+  return [...links.filter((link) => !link.critical), ...links.filter((link) => link.critical)];
 }
 
 // --- Dependency-arrow plugin (finish-to-start connectors) --------------------
@@ -130,51 +280,22 @@ const dependencyArrows = {
   afterDatasetsDraw(chart) {
     const { ctx, scales } = chart;
     ctx.save();
-    const arrowSize = 11;
-    for (const task of tasks) {
-      if (!task.dependsOn.length) continue;
-      const toRow = taskRowIndex.get(task.task);
-      const toY = scales.y.getPixelForValue(toRow);
-      const toX = scales.x.getPixelForValue(task.start);
-      for (const depName of task.dependsOn) {
-        const pred = tasks.find((candidate) => candidate.task === depName);
-        if (!pred) continue;
-        const fromRow = taskRowIndex.get(pred.task);
-        const fromY = scales.y.getPixelForValue(fromRow);
-        const fromX = scales.x.getPixelForValue(pred.end);
+    ctx.lineJoin = "round";
+    for (const link of routeLinks(scales)) {
+      ctx.strokeStyle = link.critical ? t.ink : t.inkSoft;
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.lineWidth = link.critical ? 3 : 2;
+      ctx.beginPath();
+      link.points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
 
-        // Route the elbow's vertical segment through a day offset not
-        // covered by any task bar strictly between the two rows, so the
-        // connector doesn't cut across unrelated tasks.
-        const rowLo = Math.min(fromRow, toRow);
-        const rowHi = Math.max(fromRow, toRow);
-        const blockingRanges = rows
-          .slice(rowLo + 1, rowHi)
-          .filter((row) => !row.isHeader)
-          .map((row) => [row.start, row.end]);
-        const midDay = freeElbowX(pred.end, task.start, blockingRanges);
-        const midX = scales.x.getPixelForValue(midDay);
-
-        const isCritical = criticalEdges.has(`${depName}=>${task.task}`);
-        ctx.strokeStyle = isCritical ? t.ink : t.inkSoft;
-        ctx.fillStyle = isCritical ? t.ink : t.inkSoft;
-        ctx.lineWidth = isCritical ? 3 : 2;
-
-        ctx.beginPath();
-        ctx.moveTo(fromX, fromY);
-        ctx.lineTo(midX, fromY);
-        ctx.lineTo(midX, toY);
-        ctx.lineTo(toX - arrowSize, toY);
-        ctx.stroke();
-
-        // Arrowhead pointing into the successor bar's start edge.
-        ctx.beginPath();
-        ctx.moveTo(toX, toY);
-        ctx.lineTo(toX - arrowSize, toY - arrowSize / 2);
-        ctx.lineTo(toX - arrowSize, toY + arrowSize / 2);
-        ctx.closePath();
-        ctx.fill();
-      }
+      // Arrowhead pointing into the successor bar's start edge.
+      ctx.beginPath();
+      ctx.moveTo(link.tx, link.ty);
+      ctx.lineTo(link.tx - ARROW, link.ty - ARROW / 2);
+      ctx.lineTo(link.tx - ARROW, link.ty + ARROW / 2);
+      ctx.closePath();
+      ctx.fill();
     }
     ctx.restore();
   },
@@ -193,8 +314,8 @@ new Chart(canvas, {
         borderColor: barBorder,
         borderWidth: barBorderWidth,
         borderSkipped: false,
-        barPercentage: 0.7,
-        categoryPercentage: 0.8,
+        barPercentage: BAR_PCT,
+        categoryPercentage: CATEGORY_PCT,
       },
     ],
   },
