@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 80/100 | Created: 2026-12-31
@@ -147,7 +147,7 @@ others = [
     (SAMPLE, "Surgical light 4500 K", 0.362, 0.366),
     (SAMPLE, "Exam lamp 3000 K", 0.437, 0.404),
     (SAMPLE, "Phototherapy blue LED", 0.148, 0.070),
-    (SAMPLE, "Pulse oximeter red LED", 0.680, 0.305),
+    (SAMPLE, "Pulse oximeter red LED", 0.660, 0.315),
     (SAMPLE, "Retinal camera green LED", 0.200, 0.680),
     (SAMPLE, "Dental curing LED", 0.165, 0.032),
 ]
@@ -221,7 +221,7 @@ for _, row in marked.iterrows():
         textcoords="offset points",
         ha="left" if direction[0] > 0.4 else "right" if direction[0] < -0.4 else "center",
         va="bottom" if direction[1] > 0.4 else "top" if direction[1] < -0.4 else "center",
-        fontsize=6.5,
+        fontsize=7.5,
         color=INK_SOFT,
         path_effects=[pe.withStroke(linewidth=2, foreground=PAGE_BG)],
         zorder=8,
@@ -276,24 +276,46 @@ sns.scatterplot(
     ax=ax,
     zorder=6,
 )
-x_top = np.nanmax(df[CIE_X])
-red_end = 0.8 * x_top  # labels near the crowded red end go to the left, below the point
-right_half = 0.55 * x_top  # labels here go to the left so they don't run into the locus and its marks
+LED_SUFFIX = "LED"  # names ending in this sit outside the horseshoe, on a leader line
+# Where each LED name goes, in data coordinates: (x, y, horizontal alignment, leader start on the text box)
+led_spots = {
+    "Retinal camera green LED": (0.40, 0.70, "left", (0.0, 0.5)),
+    "Pulse oximeter red LED": (0.67, 0.13, "center", (0.5, 1.0)),
+    "Phototherapy blue LED": (0.36, 0.045, "left", (0.0, 0.5)),
+    "Dental curing LED": (0.33, 0.010, "left", (0.0, 0.5)),
+}
+leader = {"arrowstyle": "-", "color": INK_SOFT, "linewidth": 0.8, "shrinkA": 1, "shrinkB": 3}
 for _, row in pd.concat([whites, samples]).iterrows():
-    on_red_end = row[CIE_X] > red_end
-    to_left = row[CIE_X] > right_half
-    ax.annotate(
-        row[NAME],
-        xy=(row[CIE_X], row[CIE_Y]),
-        xytext=(-7, -9) if on_red_end else (-7, 4) if to_left else (7, 4),
-        textcoords="offset points",
-        ha="right" if to_left else "left",
-        va="top" if on_red_end else "baseline",
-        fontsize=7,
-        color=INK,
-        path_effects=halo_text,
-        zorder=7,
-    )
+    name = row[NAME]
+    if name.endswith(LED_SUFFIX):
+        text_x, text_y, ha, relpos = led_spots[name]
+        ax.annotate(
+            name,
+            xy=(row[CIE_X], row[CIE_Y]),
+            xytext=(text_x, text_y),
+            textcoords="data",
+            ha=ha,
+            va="center",
+            fontsize=8,
+            color=INK,
+            arrowprops={**leader, "relpos": relpos},
+            zorder=7,
+        )
+    else:
+        # Temperature names break before the number ("Exam lamp / 3000 K"); both labels sit right beside their points
+        label = name.rsplit(" ", 2)[0] + "\n" + name.split()[-2] + " K" if name.endswith(" K") else name
+        ax.annotate(
+            label,
+            xy=(row[CIE_X], row[CIE_Y]),
+            xytext=(7, 4) if row[LAYER] == WHITE_POINT else (-8, 7) if row[CIE_Y] > 0.39 else (8, 0),
+            textcoords="offset points",
+            ha="right" if row[CIE_Y] > 0.39 and row[LAYER] != WHITE_POINT else "left",
+            va="baseline" if row[LAYER] == WHITE_POINT else "center",
+            fontsize=8,
+            color=INK,
+            path_effects=halo_text,
+            zorder=7,
+        )
 
 # Style
 ax.set_aspect("equal")
@@ -306,7 +328,7 @@ ax.tick_params(axis="both", labelsize=8)
 ax.grid(True, linewidth=0.6)
 ax.set_axisbelow(True)
 sns.despine(ax=ax)
-ax.legend(fontsize=7.5, loc="upper right", frameon=True, title=None)
+ax.legend(fontsize=8, loc="upper right", frameon=True, title=None)
 
 plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
