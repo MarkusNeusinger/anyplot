@@ -154,6 +154,9 @@ OUTSIDE_THE_RULE = {
     "/tmp/anyplot-julia-checks/julia-check": "the launcher of the generator's Julia checks, which it runs, never reads",
     "/tmp/anyplot-prev-src/{LIBRARY}{EXT}": "the same for a JavaScript file (`.js`, or `.tsx` for muix)",
     "/tmp/anyplot-js-checks/js-check": "the launcher of the generator's JavaScript checks, which it runs, never reads",
+    "/tmp/anyplot-page-check/automation/scripts/page_check.mjs": (
+        "the check of the interactive page, which the generator and the repair run, never read"
+    ),
 }
 
 
