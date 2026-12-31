@@ -2,11 +2,11 @@ library: chartjs
 language: javascript
 specification_id: horizon-basic
 created: '2026-08-18T01:18:17Z'
-updated: '2026-12-16T12:56:08Z'
+updated: '2026-12-31T10:39:23Z'
 generated_by: claude-sonnet
-workflow_run: 49800381741
+workflow_run: 52948770659
 issue: 1877
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/javascript/chartjs/plot-dark.png
@@ -17,34 +17,33 @@ review:
   strengths:
   - 'Genuine horizon fold with core Chart.js: each band is a Line dataset with fill:''start''
     on a y-scale clamped to its band window, so the library''s own scale clipping
-    folds values into bands.'
+    folds the values.'
   - Imprint diverging poles (divFields) blended from the page color give three pale-to-intense
     steps per polarity, blue above and red below the baseline, distinguishable in
     both themes.
-  - Band span derived from the data (90th percentile of |deviation| / 3 = 9 pp) and
-    stated in the subtitle.
+  - Band span derived from the data (largest deviation / 3 = 15 pp) and stated in
+    the subtitle; the three bands reach the largest reading.
   - Rows ordered by peak magnitude put the most volatile services (search-index, cache-replica)
     at the top of the stack.
   - animation:false on every instance; seeded LCG data; role constants and records
     keep the data block replaceable.
   weaknesses:
-  - 'DQ-03 (code): deviations are unbounded — amplitude up to 30 pp plus spikes of
-    1.4x amplitude plus noise reach about 75 pp from the 50% baseline, i.e. CPU loads
-    above 100% and below 0% → keep every reading within +/-45 pp (about -30 pp at
-    the extremes). Likely cause: wave + noise + spike stored without a bound.'
+  - 'Suggestion: BAND_HEIGHT is floored at a whole 1 pp, so a table whose largest
+    deviation is under about 3 pp would not fill the three bands; dropping the Math.ceil/Math.max(1,
+    …) integer step would keep the fold for any scale.'
   - 'Suggestion: a slightly stronger gap between rows in the dark theme would separate
     the darkest low-band fills from the gutters more clearly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; each row strip sits on a light warm-grey tint.
-      Chrome: bold title 'horizon-basic · javascript · chartjs · anyplot.ai', subtitle 'CPU deviation (pp) from 50% baseline · each band = 9 pp · 10 services · 5-minute samples over 10 hours', inline legend with two 3-step ramps, ten right-aligned service labels (search-index on top), time ticks 00:00-10:00. All text dark and readable.
-      Data: ten horizon rows ordered by peak magnitude; the top rows are dominated by the saturated #4467A3 / #AE3030 third band with flat-topped plateaus, lower rows mostly in the pale and middle bands.
+      Chrome: bold title 'horizon-basic · javascript · chartjs · anyplot.ai', subtitle 'CPU deviation (pp) from 50% baseline · each band = 15 pp · 10 services · 5-minute samples over 10 hours', inline legend with two 3-step ramps (blue above, red below), ten right-aligned service labels (search-index on top, db-primary at the bottom), time ticks 00:00-10:00. All text dark and readable.
+      Data: ten horizon rows ordered by peak magnitude; most area in the pale first band, the middle band in broad humps on the top four rows, the saturated #4467A3 / #AE3030 third band only in narrow spikes. Lower rows show mostly the first band.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; row strips on a dark grey tint.
       Chrome: same title, subtitle, legend, labels and ticks in light ink; no dark-on-dark text.
-      Data: same fold and row order; low bands navy / maroon, top band the bright poles; every step distinguishable from the row tint.
+      Data: same fold and row order; low bands navy / maroon, the top band the bright blue and red poles, so intensity rises with magnitude on the dark page too; every step distinguishable from the row tint.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,15 +55,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, subtitle and row labels 16px, legend and ticks 15px,
-          all set explicitly; readable in both themes
+        comment: Title 22px bold, subtitle and row labels 16px, legend and ticks 15px,
+          all set explicitly; dark ink on light, light ink on dark, readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; row labels in their own 160px column, legend
-          on its own line
+          on its own line under the subtitle
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -77,28 +77,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Blue versus red polarity plus intensity steps; no red-green pair;
-          neighbouring steps read as distinct colors in both themes
+        comment: Blue versus red polarity plus three intensity steps each; no red-green
+          pair; neighbouring steps read as two colors in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Ten rows fill the canvas under a compact header; nothing cut off
+        comment: Ten rows fill the canvas under a compact header; nothing cut off;
+          canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Subtitle names the metric with unit (pp), baseline and band span
-          (9 pp); time ticks in hh:mm
+        comment: Subtitle names the metric with unit (pp), the 50% baseline and the
+          band span; time ticks in hh:mm
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_div field poles (divFields) blended from the page-colored
-          midpoint; theme-correct backgrounds and chrome
+        comment: Bands blended from the page color to the imprint_div field poles
+          (divFields) of each theme; theme-correct backgrounds and chrome
     design_excellence:
       score: 11
       max: 20
@@ -108,23 +109,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Header hierarchy decided beyond baseline: bold title, soft subtitle
-          carrying the band scale, inline segmented band legend'
+        comment: 'Beyond baseline: bold title over a soft subtitle that carries the
+          band scale, and an inline segmented band legend in the header'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Right-aligned labels hugging their strips, even 5px gutters on a
-          tinted row background, ticks aligned to the strip column
+        comment: Right-aligned labels hugging their strips, even 5px gutters between
+          tinted row strips, time ticks aligned to the strip column
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
         comment: 'Rows ordered by peak magnitude, a hierarchy the implementation chose
-          itself: the most volatile services (search-index, cache-replica) lead the
-          stack'
+          itself: the most volatile services lead the stack'
     spec_compliance:
       score: 15
       max: 15
@@ -134,30 +134,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizon chart; no overlay line, reference line or callouts
+        comment: Correct horizon chart; no overlay line, reference line, highlight
+          or callout
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: labeled rows on a shared time axis, equal 9 pp bands
-          rising in intensity, mirrored red below the baseline, same steps in every
-          row, no extra layers; flat-topped peaks are permitted by C6'
+        comment: 'Notes and C1-C5 met: labeled rows on a shared time axis, equal-range
+          bands rising in intensity, mirrored red below the baseline, same steps in
+          every row, legend in the row colors, no extra layers'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x for all rows; each band clamps its own window so values
-          fold correctly; no displaced marks
+        comment: Time on x for all rows; each band layer clamps its own value window
+          so values fold correctly; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; inline legend keys both ramps with the row colors
+        comment: Title format exact; inline legend keys both ramps with the colors
+          as they appear in the rows
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -165,24 +167,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ten series with varied amplitude, period and spikes reach every band
-          of both polarities; quiet and volatile rows both shown
+        comment: Ten series with varied amplitude, period and spikes; the volatile
+          rows reach all three bands of both polarities, quiet rows stay in the lower
+          bands (permitted by C6)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Backend service CPU deviation from a 50% baseline; realistic, neutral,
-          named services
+        comment: Backend service CPU deviation from a 50% baseline; plausible, neutral,
+          real-sounding service names
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked in code: wave amplitude up to 30 pp plus spikes of 1.4x
-          amplitude plus noise give deviations up to about 75 pp from the 50% baseline,
-          i.e. CPU loads above 100% and below 0% (defect line); band span 9 pp from
-          the 90th percentile matches the subtitle'
+        passed: true
+        comment: 'Checked: largest deviation 44.8 pp (computed from the data code,
+          not placed), so CPU stays within 5-95%; band = ceil(44.8/3) = 15 pp, matching
+          the subtitle; the strongest band reaches the largest reading'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +194,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; Chart instances created in the row loop; only short
+        comment: Top to bottom; Chart instances created in the row loop; only short
           helpers (lcg, hexToRgb, mix, legendGroup)
       - id: CQ-02
         name: Reproducibility
@@ -205,61 +207,55 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; global Chart only
+        comment: No imports; uses the global Chart only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity matches the fold technique; no fake UI
+        comment: Complexity matches the fold technique; Chart.js has no color helpers,
+          so the short mix() blend is fine; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected via a wrapper; animation:false on every
-          instance; Chart.js 4 API
+        comment: Mount-node contract respected via a wrapper div; animation:false
+          on every instance; Chart.js 4 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: Line datasets with fill:'start' on category/linear scales; the library's
-          own fill and canvas clipping rather than a paint plugin
+        comment: Line datasets with fill:'start' on category and linear scales; the
+          library's own fill and canvas clipping draw the bands, no paint plugin
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-instance clamped y-scale min/max uses Chart.js scale clipping
-          to fold values into bands
+        comment: Per-instance y-scale min/max clamps each layer to a band window,
+          using Chart.js scale clipping to fold values
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
-  rendered_at: '2026-12-16T12:52:48Z'
-  last_kept:
-    pr: 24900
-    code: regression
-    note: '#24900 was kept because the review found it worse than the live version
-      here: Row order by peak lost its focal point: six services tie at the 45 pp
-      clamp, so the stack now opens with the comparatively quiet auth-service (alphabetical
-      among ties) instead of the most volatile sea. Keep these as the live version
-      has them.'
+  rendered_at: '2026-12-31T10:35:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - custom-legend
+  - subplots
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - binning
   - time-series
   styling:
   - minimal-chrome
+  - custom-colormap

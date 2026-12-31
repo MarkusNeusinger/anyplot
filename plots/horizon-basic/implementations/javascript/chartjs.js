@@ -1,7 +1,7 @@
 // anyplot.ai
 // horizon-basic: Horizon Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-16
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-31
 //# anyplot-orientation: landscape
 
 // Chart.js has no native "horizon chart" type, so this snippet builds one out
@@ -45,6 +45,8 @@ const names = [
   "cdn-edge",
   "websocket-gw",
 ];
+// Every reading sits 0.65 times as far from the baseline as the raw wave + noise + spike
+const SCALE = 0.65;
 const data = names.flatMap((name, k) => {
   const rnd = lcg(1000 + k * 37);
   const amplitude = 15 + (k % 4) * 5;
@@ -58,7 +60,7 @@ const data = names.flatMap((name, k) => {
     rows.push({
       [SERVICE]: name,
       [TIME]: new Date(Date.UTC(2024, 0, 1) + i * 5 * 60000).toISOString(),
-      [CPU]: wave + noise + spike,
+      [CPU]: SCALE * (wave + noise + spike),
     });
   }
   return rows;
@@ -77,10 +79,10 @@ const times = data.filter((d) => d[SERVICE] === services[0]).map((d) => d[TIME])
 const labels = times.map((iso) => iso.slice(11, 16));
 const N_POINTS = labels.length;
 
-// Three bands per polarity; each spans a third of the 90th percentile of |deviation|
+// Three bands per polarity; together they reach the largest deviation, so no row is cut flat
 const N_BANDS = 3;
-const magnitudes = data.map((d) => Math.abs(d[CPU])).filter(Number.isFinite).sort((a, b) => a - b);
-const BAND_HEIGHT = Math.max(1, Math.round(magnitudes[Math.floor(0.9 * (magnitudes.length - 1))] / N_BANDS));
+const MAX_DEVIATION = Math.max(...data.map((d) => Math.abs(d[CPU])).filter(Number.isFinite));
+const BAND_HEIGHT = Math.max(1, Math.ceil(MAX_DEVIATION / N_BANDS));
 
 // Imprint diverging ramp, page-colored midpoint: pale steps for small deviations, poles for large
 const BLUE = t.divFields[t.divFields.length - 1][1];
