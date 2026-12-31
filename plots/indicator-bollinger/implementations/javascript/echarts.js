@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-bollinger: Bollinger Bands Indicator Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-31
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -57,12 +57,15 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-const PERIOD = 20;
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const NUM_DAYS = data.length;
 const dates = data.map((d) => {
   const day = new Date(d[DATE]);
   return `${MONTH_NAMES[day.getUTCMonth()]} ${day.getUTCDate()}`;
+});
+const fullDates = data.map((d) => {
+  const day = new Date(d[DATE]);
+  return `${MONTH_NAMES[day.getUTCMonth()]} ${day.getUTCDate()}, ${day.getUTCFullYear()}`;
 });
 const closes = data.map((d) => d[CLOSE]);
 const sma = data.map((d) => d[SMA]);
@@ -88,11 +91,10 @@ const yMax = Math.ceil(dataMax + yPad);
 
 // Locate the tightest squeeze (minimum band spread) to annotate the key
 // Bollinger pattern instead of leaving the story purely implicit in color.
-// Search starts one full period after warm-up so the low-variance edge right
-// at the SMA's first valid bar isn't mistaken for a genuine volatility squeeze.
+// Every day that has both bands is a candidate.
 let squeezeIndex = -1;
 let minSpread = Infinity;
-for (let i = PERIOD * 2; i < NUM_DAYS; i += 1) {
+for (let i = 0; i < NUM_DAYS; i += 1) {
   if (bandSpread[i] !== null && bandSpread[i] < minSpread) {
     minSpread = bandSpread[i];
     squeezeIndex = i;
@@ -121,13 +123,12 @@ chart.setOption({
   tooltip: {
     trigger: "axis",
     formatter: (params) =>
-      params
-        .filter((p) => !p.seriesName.includes("band fill"))
-        .map(
-          (p) =>
-            `${p.marker} ${p.seriesName}: $${p.value == null ? "-" : p.value.toFixed(2)}`,
-        )
-        .join("<br/>"),
+      [
+        fullDates[params[0].dataIndex],
+        ...params
+          .filter((p) => !p.seriesName.includes("band fill"))
+          .map((p) => `${p.marker} ${p.seriesName}: $${p.value == null ? "-" : p.value.toFixed(2)}`),
+      ].join("<br/>"),
   },
   xAxis: {
     type: "category",
