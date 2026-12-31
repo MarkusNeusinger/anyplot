@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -228,6 +228,7 @@ chart_usable_width_px = 3200 - 220 - 60
 px_per_char = 24  # monospace glyph ≈ 0.6 em at 36 px, plus slack for the bar edge stroke
 
 # Add one series per stack-column position; each value carries its own bar color + label
+tooltips = {}  # (series, depth) -> "function (samples)" for the interactive page
 for col in range(max_segs):
     values = []
     for d in range(num_levels):
@@ -243,6 +244,7 @@ for col in range(max_segs):
             continue
         color = depth_colors[d]
         with_value = f"{label} ({int(value)})"
+        tooltips[(col, d)] = with_value
         bar_px = (value / total_samples) * chart_usable_width_px
         if len(with_value) * px_per_char <= bar_px:
             display = with_value
@@ -290,6 +292,31 @@ label_pattern = re.compile(r'<text\b([^>]*\bclass="label"[^>]*)>([^<]*)')
 svg_content = label_pattern.sub(_recolor_label, svg_content)
 
 cairosvg.svg2png(bytestring=svg_content.encode("utf-8"), write_to=f"plot-{THEME}.png")
+
+
+# Interactive page only (the PNG is already written): every frame's hover box shows
+# "function (samples)" once under its row name, and the transparent spacers open none.
+def _tooltip_bar(match, series):
+    bar = match.group(0)
+    if "opacity: 0" in match.group(1):
+        return bar.replace(" tooltip-trigger", "")
+    depth = int(re.search(r'<desc class="x_label">Depth (\d+)</desc>', bar).group(1))
+    bar = re.sub(r'<desc class="label">[^<]*</desc>', "", bar)
+    bar = re.sub(r'<desc class="value">[^<]*</desc>', '<desc class="value"></desc>', bar)
+    return bar.replace("<rect ", f'<desc class="label">{tooltips[(series, depth)]}</desc><rect ', 1)
+
+
+bar_pattern = re.compile(r'<g class="bar" style="([^"]*)">.*?</g>', re.S)
+series_chunks = re.split(r'(?=<g class="series serie-\d+ )', svg_content)
+html_svg = "".join(
+    bar_pattern.sub(lambda m, s=int(head.group(1)): _tooltip_bar(m, s), chunk)
+    if (head := re.match(r'<g class="series serie-(\d+) ', chunk))
+    else chunk
+    for chunk in series_chunks
+)
+# The row names carry a native <title> with the row's raw axis position; drop it
+html_svg = re.sub(r"<title>[0-9.]+</title>", "", html_svg)
+
 html_content = f"""<!DOCTYPE html>
 <html>
 <head>
@@ -298,12 +325,13 @@ html_content = f"""<!DOCTYPE html>
     <style>
         body {{ margin: 0; display: flex; justify-content: center;
                align-items: center; min-height: 100vh; background: {PAGE_BG}; }}
-        .chart {{ max-width: 100%; height: auto; margin: 0; }}
+        .chart {{ width: 100%; margin: 0; }}
+        .bar[style*="opacity: 0"], .text-overlay, .tooltip {{ pointer-events: none !important; }}
     </style>
 </head>
 <body>
     <figure class="chart">
-        {svg_content}
+        {html_svg}
     </figure>
 </body>
 </html>
