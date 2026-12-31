@@ -1,7 +1,7 @@
 // anyplot.ai
 // bullet-basic: Basic Bullet Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 const theme = window.ANYPLOT_THEME || "light";
@@ -126,6 +126,19 @@ new Chart(canvas, {
         text: "Quarterly KPI Dashboard · bullet-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 22 },
+      },
+      // Hover box (interactive page only): metric name, then Actual and Target lines
+      tooltip: {
+        backgroundColor: t.elevatedBg,
+        titleColor: t.ink,
+        bodyColor: t.ink,
+        borderColor: t.grid,
+        borderWidth: 1,
+        displayColors: false,
+        callbacks: {
+          title: (items) => items[0].label,
+          label: (item) => [`${ACTUAL}: ${data[item.dataIndex][ACTUAL]}%`, `${TARGET}: ${data[item.dataIndex][TARGET]}%`],
+        },
       },
       legend: {
         position: "bottom",
