@@ -127,6 +127,19 @@ new Chart(canvas, {
         color: t.ink,
         font: { size: 22 },
       },
+      // Hover box (interactive page only): metric name, then Actual and Target lines
+      tooltip: {
+        backgroundColor: t.elevatedBg,
+        titleColor: t.ink,
+        bodyColor: t.ink,
+        borderColor: t.grid,
+        borderWidth: 1,
+        displayColors: false,
+        callbacks: {
+          title: (items) => items[0].label,
+          label: (item) => [`${ACTUAL}: ${data[item.dataIndex][ACTUAL]}%`, `${TARGET}: ${data[item.dataIndex][TARGET]}%`],
+        },
+      },
       legend: {
         position: "bottom",
         labels: {
