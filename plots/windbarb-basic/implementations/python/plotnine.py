@@ -1,7 +1,7 @@
 """anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 76/100 | Updated: 2026-11-22
+Quality: pending | Updated: 2026-11-22
 """
 
 import importlib
