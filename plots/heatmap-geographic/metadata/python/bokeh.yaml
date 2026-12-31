@@ -2,67 +2,62 @@ library: bokeh
 language: python
 specification_id: heatmap-geographic
 created: '2026-01-10T22:40:26Z'
-updated: '2026-11-22T14:39:57Z'
+updated: '2026-12-31T05:11:30Z'
 generated_by: claude-sonnet
-workflow_run: 45033379104
+workflow_run: 52905609180
 issue: 3638
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/bokeh/plot-dark.html
-quality_score: 79
+quality_score: 85
 review:
   strengths:
-  - 'Native bokeh map stack: mercator axis types, add_tile with theme-matched Esri
-    light/dark canvas tiles, and p.image driven by a LinearColorMapper whose nan_color
-    leaves the empty map transparent'
-  - 'Imprint sequential ramp (#009E73 → #4467A3) for the density, identical in both
-    renders, with a ColorBar titled ''AQI-weighted density'''
-  - Value-weighted 2D histogram smoothed with a Gaussian kernel yields three distinct
-    hot spots that stay separate while the fringe merges, matching the data density
-  - Renderer-scoped HoverTool shows AQI and coordinates per station in the HTML, and
-    the zoomable map fulfils the Notes' interactive-zoom request
-  - Map extent and grid aspect derive from the data bounds, so the plot adapts to
-    other tables; correct 3200x1800 canvas with all text at the bokeh guide sizes
+  - 'Native bokeh map stack: mercator axis types, add_tile with a WMTSTileSource at
+    alpha 0.55 and its attribution, image_rgba for the density layer, ColorBar from
+    a LinearColorMapper on the same ramp'
+  - Opacity of the layer rises from zero with the density (alpha ∝ level^0.8), so
+    the hot spots fade into the basemap without an edge and coast, roads and borders
+    stay readable around them
+  - Theme-correct imprint_seq fields stops on both layer and colorbar, chrome on theme
+    tokens; readable in both renders
+  - scipy gaussian_filter smoothing keeps the Sacramento, Central Coast and Los Angeles
+    hot spots separate without breaking into one blob per station
+  - Stations are drawn on land only (filtered east of an approximate coastline), and
+    a renderer-scoped HoverTool shows AQI and coordinates in the zoomable HTML
   weaknesses:
-  - 'SC-02 (both): the density layer jumps from fully transparent to near-opaque brand
-    green at the MIN_VISIBLE cutoff, so each cluster group ends in a jagged, stair-stepped
-    hard edge and reads as a bounded region (C1), and the basemap''s coastline and
-    borders under the layer are barely visible (C2) → let opacity rise with density
-    so the fringe fades into the basemap and the low end stays translucent. Likely
-    cause: a single alpha=0.7 on p.image with the lowest palette color fully opaque
-    #009E73 and the hard np.where(smooth < top * MIN_VISIBLE, nan) cut.'
-  - 'VQ-03 (both): 500 station dots at size 12, alpha 0.8, drawn above the layer cover
-    the hot-spot cores, so the blue peak of the density gradient is largely masked
-    by the green dots → smaller (about 5–6 px) and more translucent (alpha about 0.3–0.4)
-    station markers. Likely cause: scatter size=12, alpha=0.8.'
-  - 'CQ-01 (code): two helper functions, lerp_hex and to_mercator, break the flat
-    Imports → Data → Plot → Save structure → inline the projection as two vectorised
-    expressions and drop lerp_hex (see CQ-04). Likely cause: def lerp_hex / def to_mercator.'
-  - 'CQ-04 (code): lines 89–94 write out a separable Gaussian blur (kernel build +
-    two apply_along_axis convolutions) that scipy.ndimage.gaussian_filter(heatmap,
-    SIGMA_CELLS) computes, and lines 35–43 hand-interpolate the two-stop ramp that
-    bokeh.palettes.interp_palette(("#009E73", "#4467A3"), 256) computes → use those
-    calls. Likely cause: hand-rolled kernel and lerp_hex.'
-  - 'Suggestion: color the station markers in an ink tone rather than #009E73, so
-    they do not share the lowest density color of the ramp.'
+  - 'SC-02 (both): AQI, a measurement at each station, is summed by a weighted histogram
+    (colorbar ''AQI-weighted density'', 0–12 without a unit), so places with many
+    stations read as high AQI, against the Notes'' ''local average, not a sum'' →
+    divide the smoothed AQI-weighted grid by the smoothed station count (local mean
+    AQI) and label the colorbar ''AQI (local average)''. Likely cause: np.histogram2d(...,
+    weights=df[VALUE]) smoothed and colored directly.'
+  - 'Suggestion: the 6 px station dots at 35 % opacity make the legend glyph a faint
+    speck beside its 34 pt label; a larger legend glyph (or dropping the legend entry)
+    would read better.'
+  - 'Suggestion: the tiles'' own tiny attribution in the bottom-right corner duplicates
+    the readable credit label; drop the attribution argument or hide bokeh''s attribution
+    so only one credit shows.'
+  - 'Suggestion: the green national-forest patches of the topo tiles resemble the
+    low-to-middle greens of the ramp; a less green basemap or a lower tile opacity
+    on land would separate them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 page around the map; the map is Esri World Light Gray Canvas tiles (grey ocean, very light land, faint state lines for Nevada/Utah/Arizona).
-      Chrome: Bold dark title "California AQI Monitoring · heatmap-geographic · python · bokeh · anyplot.ai" across ~80% of the width; italic axis titles "Longitude (°)" and "Latitude (°)"; tick labels −130 … −110 and 32 … 40 in INK_SOFT; legend "Monitoring stations" top right on an elevated panel; vertical colorbar 0–6 titled "AQI-weighted density" on the right. All text readable.
-      Data: Three density hot spots (Sacramento area, Central Coast, Los Angeles basin) in the imprint_seq ramp: brand green #009E73 fringe rising to blue #4467A3 cores; the layer ends in a jagged, stair-stepped hard edge at a near-opaque green, hiding much of the coastline under it; 500 green station dots with dark outlines sit on top and cover most of the blue cores.
+      Background: Warm off-white #FAF8F1 page around the map; USGS National Map topographic tiles at 55 % opacity over the page (pale blue ocean, light land with roads, forests and place names, faint state lines).
+      Chrome: Bold dark title "California AQI Monitoring · heatmap-geographic · python · bokeh · anyplot.ai" across about 80 % of the width; italic axis titles "Longitude (°)" and "Latitude (°)"; tick labels −125 … −110 and 34 … 40 in INK_SOFT; legend "Monitoring stations" top right on an elevated panel; vertical colorbar 0–12 titled "AQI-weighted density" on the right; "Basemap: USGS The National Map" credit bottom left on an elevated label. All text readable.
+      Data: Three hot spots (Sacramento area, Central Coast, Los Angeles basin) in the light fields ramp: pale mint fringe through brand green #009E73 to deep blue and dark violet cores; opacity rises from zero so the layer fades softly into the basemap with no edge, coast and roads show through; 6 px green station dots at 35 % opacity barely visible on top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 page; Esri World Dark Gray Canvas tiles (near-black ocean, dark grey land, faint borders).
-      Chrome: Title, axis titles, tick labels, legend text and colorbar title/labels in light tokens (#F0EFE8 / #B8B7B0), all clearly readable; no dark-on-dark text.
-      Data: Same green-to-blue ramp and the same three hot spots as the light render; station dots are green with light outlines. Data colors identical to the light render; only chrome and tiles flip.
+      Background: Warm near-black #1A1A17 page; the same USGS topo tiles at 55 % over the dark page, giving a muted grey-blue ocean and grey land.
+      Chrome: Title, axis titles, tick labels, legend, colorbar title and labels and the credit in light tokens (#F0EFE8 / #B8B7B0), all clearly readable; no dark-on-dark text.
+      Data: Same three hot spots in the dark fields ramp: olive low end (nearly transparent), brand green middle, pale blue-white #CDD9FF cores; the ramp flips per theme as continuous ramps should, colorbar matches; station dots #009E73 identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -70,73 +65,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis labels 42pt, ticks/legend/colorbar 34pt, all at
-          the bokeh guide sizes; readable in both themes
+        comment: Title 50 pt, axis titles 42 pt, ticks and colorbar 34 pt, credit
+          26 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits over empty map in the top right
+        comment: No text collisions; legend, credit label and colorbar sit clear of
+          each other and of the hot spots
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 500 station dots at 12 px, alpha 0.8 cover the hot-spot cores, so
-          the blue peak of the density layer is mostly masked (defect line)
+        passed: true
+        comment: Density layer clearly visible in both themes; 6 px stations at alpha
+          0.35 leave the cores readable (individual points not visible is permitted)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp is a lightness-and-hue ramp, no red-green signal
+        comment: Single sequential ramp with a wide lightness range; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, canvas gate passed; map extent framed from the data bounds;
-          title ~80% width as expected for the mandated title
+        comment: 3200x1800, map fills the frame with match_aspect; colorbar and labels
+          fit; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°) / Latitude (°) with units; mercator tick formatting
-          in degrees
+        comment: Longitude (°) / Latitude (°) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 to #4467A3) for density, #009E73 for the single
-          station series, #FAF8F1 / #1A1A17 page in both renders'
+        comment: 'imprint_seq fields stops of each theme (light #66E2B2→#351E45, dark
+          #404C02→#CDD9FF) on layer and colorbar; #FAF8F1 / #1A1A17 chrome; stations
+          #009E73'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline; nothing beyond it
+        comment: Translucent USGS topo basemap tuned to stay quieter than the data,
+          credit on an elevated label, opacity ramp chosen for the layer
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond; the layer ends in a stair-stepped
-          hard edge
+        comment: Layer fades into the basemap without an edge; tile alpha chosen so
+          coast and borders read under the hot spots
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Hot spots stand out as the Notes ask; no further hierarchy chosen
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -144,30 +142,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Smoothed density surface over a tile basemap, not a choropleth
+        comment: Smoothed density heatmap over a geographic basemap
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: 'Colorbar (C3), basemap (C4), smoothing (C5), zoomable HTML present;
-          C1 and C2 missed: the layer cuts off from transparent to near-opaque green
-          at a jagged boundary, reading as a bounded region and hiding the basemap
-          under it (defect line)'
+        comment: KDE, transparency rising from zero, colorbar, basemap, zoom all present;
+          but AQI, a measurement, is summed rather than locally averaged (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lat/lon projected to Web Mercator for both grid and points; extent
-          is data bounds + 1°, all points shown; marks at their values
+        comment: Mercator x/y from lon/lat, layer aligned with the stations; colorbar
+          ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + heatmap-geographic · python · bokeh · anyplot.ai;
-          legend 'Monitoring stations'; colorbar 'AQI-weighted density'
+        comment: Mandated title with a descriptive prefix; legend 'Monitoring stations';
+          colorbar titled
     data_quality:
       score: 15
       max: 15
@@ -177,38 +173,37 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three separate hot spots of different spread and intensity, a sparse
-          fringe and a weighted intensity value
+        comment: Three separate hot spots of different extent, soft fringe and empty
+          map areas
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: California air-quality monitoring around Sacramento, the Central
-          Coast and Los Angeles; neutral
+        comment: California air-quality stations, all east of the coastline (on land)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 500 points inside 100–10,000; AQI 20–~300 plausible; coordinates
-          inside California; no Check values in the Notes
+        comment: 'AQI 20 to a few hundred, mean about 70: plausible; no Check values
+          in the Notes'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Two helper functions, lerp_hex and to_mercator (defect line)
+        passed: true
+        comment: Flat Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.default_rng(42)
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -217,19 +212,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 89–94 write out a separable Gaussian blur that scipy.ndimage.gaussian_filter
-          computes; lines 35–43 write out a two-stop interpolation that bokeh.palettes.interp_palette
-          computes (defect line)
+        passed: true
+        comment: scipy gaussian_filter for the kernel; image_rgba needed for per-cell
+          opacity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html + plot-{THEME}.png via Selenium with CDP viewport
-          pin
+        comment: plot-{THEME}.html and plot-{THEME}.png
     library_mastery:
       score: 6
       max: 10
@@ -238,37 +231,38 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: ColumnDataSource from df, mercator axis types, add_tile with WMTSTileSource,
-          p.image with LinearColorMapper and nan_color transparency, ColorBar layout
+        passed: false
+        comment: ColumnDataSource, mercator axis types, add_tile(WMTSTileSource, alpha),
+          image_rgba, ColorBar from LinearColorMapper
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Native tile basemap with theme-matched Esri canvas tiles and a renderer-scoped
-          HoverTool on the stations
+        comment: Native WMTS tile basemap with attribution and a renderer-scoped HoverTool
+          on the stations; zoomable map in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-22T14:35:32Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-31T05:06:44Z'
 impl_tags:
   dependencies:
+  - scipy
   - selenium
   techniques:
   - colorbar
-  - layer-composition
   - hover-tooltips
+  - layer-composition
+  - annotations
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   - columndatasource
   - matrix-construction
   dataprep:
-  - binning
   - kde
+  - binning
   styling:
-  - custom-colormap
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - custom-colormap
