@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-stress-strain: Engineering Stress-Strain Curve
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-31
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
@@ -30,6 +30,7 @@ const data = (() => {
   const utsStress = 450;
   const fractureStrain = 0.26;
   const fractureStress = 300;
+  const NECK_EXPONENT = 2.2; // slow fall after the UTS, steepest at fracture
   let seed = 42;
   const rand = () => {
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -52,7 +53,7 @@ const data = (() => {
       stress = yieldStress + (utsStress - yieldStress) * (2 * f - f * f);
     } else {
       const f = (strain - utsStrain) / (fractureStrain - utsStrain);
-      stress = utsStress - (utsStress - fractureStress) * (3 * f * f - 2 * f * f * f);
+      stress = utsStress - (utsStress - fractureStress) * f ** NECK_EXPONENT;
     }
     return { [STRAIN]: Math.round(strain * 1e6) / 1e6, [STRESS]: Math.round(stress * 10) / 10 };
   });
@@ -214,7 +215,7 @@ export default function Chart() {
             min: 0,
             max: fracture.strain * (1 + X_PAD_SHARE),
             tickNumber: 14,
-            valueFormatter: (v: number) => v.toFixed(2),
+            valueFormatter: (v: number, context?: { location?: string }) => v.toFixed(context?.location === "tooltip" ? 4 : 2),
             label: STRAIN,
             height: 64,
             tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
