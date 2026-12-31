@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-06
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 91/100 | Updated: 2026-12-31
 """
 
 import functools
@@ -189,12 +189,10 @@ chart.add("Silhouette", [{"value": (a, e)} for a, e, _ in samples])
 chart.add("Ridgeline", [{"value": (a, e)} for a, e, _ in samples], fill=False, stroke_style={"width": 3})
 chart.add(
     "Peaks",
-    [
-        {"value": (row[ANGLE], row[ELEVATION]), "label": f"{row[PEAK]} · {row[ELEVATION]:,.0f} m"}
-        for _, row in summits.iterrows()
-    ],
+    [{"value": (row[ANGLE], row[ELEVATION]), "label": str(row[PEAK])} for _, row in summits.iterrows()],
     show_dots=True,
     dots_size=9,
+    formatter=lambda point: f"{point[1]:,.0f} m",
     stroke=False,
     fill=False,
 )
@@ -300,13 +298,12 @@ html_content = f"""<!DOCTYPE html>
     <meta charset="utf-8">
     <title>area-mountain-panorama · python · pygal · anyplot.ai</title>
     <style>
-        body {{ margin: 0; background: {PAGE_BG}; display: flex;
-                justify-content: center; align-items: center; min-height: 100vh; }}
-        .chart {{ max-width: 100%; height: auto; }}
+        body {{ margin: 0; background: {PAGE_BG}; }}
+        .chart {{ margin: 0; }}
     </style>
 </head>
 <body>
-    <figure class="chart">
+    <figure class="chart" style="width: 100%;">
         {output_svg}
     </figure>
 </body>
