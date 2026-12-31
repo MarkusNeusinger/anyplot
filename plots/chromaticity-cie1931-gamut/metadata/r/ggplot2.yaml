@@ -2,7 +2,7 @@ library: ggplot2
 language: r
 specification_id: chromaticity-cie1931-gamut
 created: '2026-12-31T15:38:36Z'
-updated: '2026-12-31T15:43:01Z'
+updated: '2026-12-31T15:51:06Z'
 generated_by: claude-opus
 workflow_run: 52991143174
 issue: 22912
@@ -12,139 +12,118 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chromatic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 89
 review:
   strengths:
-  - The 65 NBS Monograph 104 locus points are written in with their source and closed
-    into one polygon with a straight line of purples. coord_equal keeps the horseshoe's
-    true shape.
-  - The fill is a geom_raster of the chromaticities inside the outline, converted
-    to sRGB (xyY at a fixed luminance, normalized, clipped) and drawn through scale_fill_identity.
-    It ends at the outline, and the background outside it stays plain in both themes.
-  - 'Both check values come out of the code instead of being typed in: the shoelace
-    areas give sRGB 33.6 % and Rec. 2020 63.6 % of the locus area, and the legend
-    prints them. The Rec. 2020 corners sit on the locus near 630, 532 and 467 nm.'
-  - A dark halo under each Imprint-colored gamut outline (sRGB solid green, Rec. 2020
-    dashed purple) keeps both triangles readable on the saturated fill, in light and
-    in dark.
-  - Wavelength ticks point outward from the middle of the horseshoe, every 10 nm from
-    460 to 620 nm and only 380, 640 and 700 at the crowded ends. The ggplot2 colour
-    and linetype scales merge into one legend with matching labels.
-  - D65 and six named, invented luminaire samples are marked inside the outline, and
-    both the legend ('Sample (invented LED)') and the caption say they are invented.
+  - Gamut outlines in Imprint green and lavender over a dark halo, with solid vs dashed
+    line types, stay readable on the bright chromaticity fill in both themes
+  - geom_raster(interpolate = TRUE) with scale_fill_identity paints the computed xy-to-sRGB
+    fill directly, ending exactly at the locus outline
+  - Coverage shares (33.6 % and 63.6 %) are computed with the shoelace formula from
+    the locus and the primaries, never hard-coded, and shown in the legend
+  - Wavelength marks thin out at the crowded ends and point outward from the horseshoe,
+    each label beside its own tick
+  - coord_equal keeps the true horseshoe shape; samples are flagged as invented in
+    both the legend and the caption
   weaknesses:
-  - 'VQ-02 (both): the sample name labels sit on the gamut outlines. ''Exit-sign green'',
-    ''Cyan pool light'' and ''Facade blue accent'' cover the left edge of the Rec.
-    2020 triangle, ''Cyan pool light'' and ''Alarm beacon'' also cover the sRGB edges,
-    and ''Amber stair light'' covers the upper-right edge of Rec. 2020. Each translucent
-    box breaks a triangle outline for about 0.03–0.05 in x → each label clear of every
-    outline, at least about 0.01 in x away, with the marks left at their data values.
-    Likely cause: geom_label(nudge_y = 0.026) puts every name straight above its point,
-    whatever is there; pick a different side for each label (hjust/vjust per sample),
-    or choose sample chromaticities whose label space is clear.'
-  - 'VQ-02 (both): the wavelength labels ''610'' and ''620'' collide with the Rec.
-    2020 outline and its halo next to the 630 nm corner, so the first digit of each
-    is crossed by the purple-on-black line. ''640'' and ''700'' sit right against
-    the locus line → move these labels a little further out from the curve (about
-    +0.015 along the outward direction) so no outline crosses them. Likely cause:
-    the fixed text offset of 0.034 × ux / 0.030 × uy in the marks mutate is too small
-    at the long-wavelength corner, where the Rec. 2020 corner lies on the locus.'
-  - 'Suggestion: lines 36–40 of xy_to_srgb could hand the clipped, normalized linear
-    RGB to grDevices::convertColor for the sRGB transfer function instead of writing
-    out the piecewise gamma.'
-  - 'Suggestion: drawing the line of purples in a slightly lighter or dashed stroke
-    would set it apart from the spectral locus, since it is not monochromatic light.'
+  - 'VQ-01 (both): the sample and D65 name labels are drawn at geom_label size 2.4
+    mm (about 6.8 pt) and read small beside the 8 pt tick labels, although they name
+    the plot''s main marks → about 2.8 mm (8 pt, +1.2 pt). Likely cause: geom_label(size
+    = 2.4) for named.'
+  - 'Suggestion: the Rec. 2020 dashed legend key renders with a broken corner; a polygon
+    key with linejoin set or key_glyph = "path" would draw it cleanly.'
+  - 'Suggestion: the Facade blue accent label''s long leader crosses the locus outline;
+    a sample position a little further from the blue corner would let the label sit
+    next to its point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on the page and the panel, with a slightly lighter #FFFDF6 legend panel in the top right.
-      Chrome: bold title "chromaticity-cie1931-gamut · r · ggplot2 · anyplot.ai", a gray subtitle, axis titles "CIE x" and "CIE y", ticks 0.0–0.8 and 0.0–0.9 on equal scales with about 0.06 of room left and below 0 for the wavelength labels, and a two-line muted caption naming the source and saying the fill is approximate and the samples invented. All dark text, all readable.
-      Data: the horseshoe locus outlined in near-black and filled with the saturated sRGB gradient (green top, cyan/blue left, violet/magenta along the line of purples, red right, white near D65). Wavelength ticks and labels 380 nm, 460–620 every 10 nm, 640 and 700. The sRGB triangle is a solid #009E73 line on a dark halo, the Rec. 2020 triangle a dashed #C475FD line on a dark halo with its corners on the locus. Legend: "sRGB 33.6 %" and "Rec. 2020 63.6 %", then white circles for "Sample (invented LED)" and a white diamond for "White point". D65 diamond and six white sample circles with translucent name labels. Several of those labels and the 610/620 wavelength labels sit on the gamut outlines.
+      Background: warm off-white #FAF8F1, plain outside the horseshoe.
+      Chrome: bold dark title "chromaticity-cie1931-gamut · r · ggplot2 · anyplot.ai", grey subtitle, axis titles "CIE x"/"CIE y", ticks 0.0-0.8 and 0.0-0.9, subtle grid, two-line muted caption; legend on an elevated box top right. All readable.
+      Data: horseshoe filled with interpolated sRGB chromaticity colors, dark outline closed by the line of purples; wavelength ticks and labels 380 nm, 460-620 every 10, 640, 700. sRGB triangle in #009E73 solid and Rec. 2020 in #C475FD dashed, both over a dark halo; D65 white diamond labeled; six white-ringed sample circles with boxed labels, two with leader lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, with a #242420 legend panel.
-      Chrome: title, axis titles, ticks, wavelength labels and caption in light ink. The locus outline and the tick marks flip to light ink. No dark-on-dark text: the sample labels sit on dark translucent boxes with light text, and they read well.
-      Data: the fill, the #009E73 sRGB and #C475FD Rec. 2020 outlines and their dark halos are identical to the light render. Sample and white-point marks keep their white fill and dark outline, which stays visible on the fill and in the legend. The same label/outline collisions as in light.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink, grid subtle, legend on #242420 box, name labels on dark boxes with light text; no dark-on-dark text.
+      Data: identical fill and identical gamut colors (#009E73, #C475FD) with dark halos; locus outline and ticks switch to light ink; markers white with dark rings, visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: Explicit sizes at the library prompt's references (title 12, axis
-          titles 10, ticks 8). Every label reads in the full-size render in both themes.
+        comment: All sizes set explicitly and readable in both themes; the sample/D65
+          name labels at 2.4 mm (about 6.8 pt) read small beside the 8 pt ticks (defect
+          line)
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Sample name labels sit on the gamut outlines, and the 610/620 wavelength
-          labels are crossed by the Rec. 2020 corner line (two defect lines).
+        passed: true
+        comment: No text collisions; 640/700 sit close together, which the spec permits
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Haloed outlines, white markers with dark rims and legend glyphs are
-          all visible in both themes and match the marks.
+        comment: Gamut outlines with dark halo stay visible on the fill; white-filled
+          markers with dark rings; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: The two gamuts differ in hue and in linetype (solid vs dashed), so
-          color is not the only signal.
+        comment: Gamuts told apart by color and line type (solid vs dashed)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The square canvas suits equal axes. The horseshoe fills the panel
-          and the legend uses the empty top-right corner. Nothing is cut off.
+        comment: Square canvas used well; legend placed in the empty top-right corner;
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: CIE x / CIE y, as the spec asks; chromaticity has no unit.
+        comment: CIE x / CIE y as the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First gamut is #009E73, the second #C475FD. The fill is the measured
-          quantity, which the spec exempts. Theme backgrounds are correct.'
+        comment: 'sRGB in #009E73, Rec. 2020 in #C475FD; chromaticity fill is the
+          quantity shown (spec exemption); backgrounds correct in both themes'
     design_excellence:
-      score: 11
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: A deliberate title/subtitle/caption hierarchy, a raised legend panel
-          with grouped gamut and marker sections, and translucent elevated label boxes.
+        comment: Dark halo under Imprint-colored gamut outlines, elevated label boxes,
+          a subtitle and a muted two-line source caption form a deliberate hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Wavelength ticks oriented outward from the horseshoe's center, and
-          rounded line joins on the haloed outlines. Label placement still collides
-          with the outlines.
+        comment: Outward-pointing wavelength ticks, thin leader lines only where a
+          label had to move, legend tucked into the unused corner
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: The legend carries each gamut's computed share of the locus area,
-          which turns the triangles into a direct comparison (33.6 % vs 63.6 %).
+        comment: Legend entries carry the computed share of locus area (33.6 % / 63.6
+          %), turning the gamut comparison into the focal message
     spec_compliance:
       score: 15
       max: 15
@@ -154,30 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A CIE 1931 chromaticity diagram with gamut triangles.
+        comment: CIE 1931 horseshoe with gamut triangles
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Covers every Notes and ''A good version shows'' bullet: the NBS
-          locus with its source, the line of purples, thinned wavelength marks, equal
-          scales, the clipped sRGB fill ending at the outline, both named and haloed
-          triangles, labeled D65, and 6 invented samples marked as invented.'
+        comment: Locus from NBS 104 with source, line of purples, thinned wavelength
+          marks, equal scale, sRGB fill ending at the outline, named triangles, labeled
+          D65, six samples marked invented in legend and caption
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks sit at their chromaticities (only the labels are nudged). Axes
-          run 0–0.8 and 0–0.9 with readable ticks, plus room for the labels.
+        comment: Points at their data values (only labels are placed); axes 0-0.8
+          / 0-0.9 with small negative room for labels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format. The legend names both gamuts, the sample marker
-          and the white-point marker.
+        comment: Mandated title; legend keys for both gamuts, samples and white point
     data_quality:
       score: 15
       max: 15
@@ -187,23 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Locus, fill, two gamuts, a white point and samples spread over the
-          green, cyan, blue, amber and red regions, inside and outside sRGB.
+        comment: Samples both inside the sRGB triangle and outside it but inside Rec.
+          2020 (Exit-sign green, Facade blue accent), so the diagram shows what each
+          gamut reaches
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Named building luminaires and signal LEDs, marked as invented. Neutral.
+        comment: Building luminaires and signal LEDs, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked (2) and (3): the shoelace areas (lines 118–124) give Rec.
-          2020 63.6 % and sRGB 33.6 %, shown in the legend. Checked (1) visually:
-          the Rec. 2020 corners lie on the locus between the 620/640, 530/540 and
-          460/470 marks, which fits 630, 532 and 467 nm.'
+        comment: 'Checked: (2) Rec. 2020 63.6 % and (3) sRGB 33.6 % computed by shoelace
+          from the locus and triangles, shown in the legend; (1) Rec. 2020 corners
+          sit on the locus between the 530/540, 620/640 and 460/470 marks'
     code_quality:
       score: 10
       max: 10
@@ -213,34 +190,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom. Three short math helpers (sRGB conversion, point
-          in polygon, shoelace area) sit above their first use.
+        comment: Top-to-bottom; four short math helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, with no random data.
+        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2, dplyr and ragg are all used.
+        comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Point-in-polygon and polygon area have no call in the R packages
-          CI installs, so writing them out is fine.
+        comment: Label search is long but no available R package (ggrepel not installed)
+          computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with ragg at 6×6 in, 400 dpi, using the ggplot2
-          4 API.
+        comment: plot-{THEME}.png via ragg; ggplot2 4 label linewidth API
     library_mastery:
       score: 6
       max: 10
@@ -250,31 +225,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered geoms over tidy frames, the .data pronoun, coord_equal with
-          expand = FALSE, and guides() with override.aes and order.
+        comment: coord_equal, .data pronoun, merged colour+linetype scales, guides(order,
+          override.aes)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: geom_raster(interpolate = TRUE) with scale_fill_identity draws the
-          colors themselves as data, and the colour and linetype scales merge into
-          one legend through shared labels and names.
-  verdict: REJECTED
+        comment: geom_raster with interpolate + scale_fill_identity paints the computed
+          sRGB fill directly
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-31T15:39:17Z'
+  rendered_at: '2026-12-31T15:47:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - custom-legend
+  - layer-composition
   - gradient-fill
   patterns:
+  - data-generation
+  - iteration-over-groups
   - matrix-construction
   dataprep:
   - normalization
   styling:
   - publication-ready
-  - dark-theme
+  - edge-highlighting
