@@ -1,7 +1,7 @@
 """anyplot.ai
 choropleth-basic: Choropleth Map with Regional Coloring
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 84/100 | Updated: 2026-12-31
+Quality: pending | Updated: 2026-12-31
 """
 
 import json
