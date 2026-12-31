@@ -1,7 +1,7 @@
 """ anyplot.ai
 choropleth-basic: Choropleth Map with Regional Coloring
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 84/100 | Updated: 2026-12-31
+Quality: 85/100 | Updated: 2026-12-31
 """
 
 import os
@@ -839,7 +839,7 @@ labels["ink"] = np.where(luma > 140, "#1A1A17", "#F0EFE8")
 # Names of countries too small for their label sit on the open sea beside them, in page ink (labels only)
 sea_label_at = {
     "JPN": (150.0, 38.0),
-    "KOR": (123.5, 33.0),
+    "KOR": (129.0, 29.5),
     "PRK": (134.5, 41.5),
     "SGP": (107.0, 3.0),
     "BRN": (117.5, 7.9),
@@ -849,7 +849,7 @@ sea_label_at = {
     "VNM": (112.0, 15.0),
     "MYS": (109.8, 5.4),
     "IDN": (112.0, -11.0),
-    "THA": (97.5, 13.0),
+    "THA": (93.5, 10.5),
     "MMR": (92.5, 17.5),
 }
 for iso, (lon, lat) in sea_label_at.items():

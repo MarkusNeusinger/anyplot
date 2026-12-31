@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: choropleth-basic
 created: '2025-12-31T13:54:53Z'
-updated: '2026-12-31T20:44:58Z'
+updated: '2026-12-31T20:52:16Z'
 generated_by: claude-sonnet
-workflow_run: 53034288004
+workflow_run: 53035731420
 issue: 3069
 language_version: 3.14.11
 library_version: 0.15.9
@@ -12,43 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choroplet
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Real Natural Earth country outlines, islands included, projected in the script
     with an Albers equal-area conic suited to East and Southeast Asia, as the library
     prompt directs
   - Current imprint_seq fields stops per theme via scale_fill_gradientn(values=...),
-    running light to dark on the light page and dark to bright on the dark page
-  - Published World Bank WDI 2022 forest shares with the source named in the code;
-    the color bar title names measure, unit and year
+    light to dark on the light page and dark to bright on the dark page
+  - World Bank WDI 2022 forest shares with the source named in the code; the color-bar
+    title names measure, unit and year
   - Label ink picked per fill from computed luminance and passed through scale_color_identity,
     so the Laos label reads on its fill in both themes
   - Hairline INK_SOFT borders keep neighbours like Laos, Vietnam and Cambodia apart
     without competing with the fills
   weaknesses:
-  - 'VQ-02 (both): the "South Korea" label runs over China''s Yellow Sea coast with
-    its first word on China''s fill, and "Thailand" straddles the Myanmar-Thailand
-    border and the Thai peninsula → each sea-set name wholly on open sea, clear of
-    every land fill. Likely cause: the sea_label_at anchors for KOR (123.5, 33.0)
-    and THA (97.5, 13.0) sit too close to the coast for the centred text width.'
-  - 'Suggestion: the "Japan" label sits about a label-width east of Honshu; an anchor
-    nearer the coast would tie it more clearly to its islands.'
+  - 'VQ-02 (both): the "N" of "North Korea" sits on the edge of North Korea''s fill
+    at the China border, and the "S" of "Singapore" touches the tip of the Malay Peninsula
+    → each sea-set name wholly on open sea with a small gap to the coast. Likely cause:
+    the sea_label_at anchors for PRK (134.5, 41.5) and SGP (107.0, 3.0) are too close
+    to land for the centred text width.'
+  - 'Suggestion: the "South Korea" label now sits south of the peninsula near Kyushu
+    and the Ryukyus and "Japan" a label-width east of Honshu; anchors closer to each
+    country would tie the names more clearly to their land.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks, grid or panel border.
-      Chrome: title "choropleth-basic · python · plotnine · anyplot.ai" in dark ink, ~66 % width; horizontal color bar centred below the map on the #FFFDF6 surface, title "Forest area, 2022 (% of land area)" in dark ink, ticks 20/40/60 in INK_SOFT; all readable.
-      Data: 16 East and Southeast Asian countries with real outlines in an Albers equal-area projection, filled on the light fields ramp: Mongolia (9) pale mint, China (24) and the Philippines (25) green, Thailand/Myanmar/Cambodia teal, Indonesia and Vietnam blue-teal, Laos/Malaysia/Koreas deep blue, Japan, Brunei and Timor-Leste dark violet; thin dark-grey borders. Country names at 7 pt in dark ink, most on the sea beside small countries; Laos in light ink on its dark-blue fill. "South Korea" touches China's coast and "Thailand" crosses the Myanmar/Thai border.
+      Chrome: title "choropleth-basic · python · plotnine · anyplot.ai" in dark ink at about two thirds of the width; horizontal color bar centred below the map on the #FFFDF6 surface, title "Forest area, 2022 (% of land area)" in dark ink, ticks 20/40/60 in INK_SOFT; all readable.
+      Data: 16 East and Southeast Asian countries with real Natural Earth outlines in an Albers equal-area conic, filled on the light fields ramp: Mongolia (9) pale mint, China and the Philippines green, Myanmar/Thailand/Cambodia teal, Indonesia and Vietnam blue-teal, Laos/Malaysia/Koreas deep blue, Japan, Brunei and Timor-Leste dark violet; thin dark-grey borders. Country names at 7 pt in dark ink, most set on the sea beside the country; Laos in light ink on its dark fill. "Thailand" now sits on the Andaman Sea clear of all land and "South Korea" on open sea south of the peninsula; the "N" of "North Korea" and the "S" of "Singapore" touch the edge of land fills.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and color bar title in light ink, tick labels in #B8B7B0 on the #242420 legend surface; no dark-on-dark text.
-      Data: same outlines and mapping on the dark fields ramp (dark olive -> brand green -> pale blue): Mongolia olive, China green, Thailand brand green, Koreas/Japan/Brunei/Timor-Leste pale blue; borders flip to light grey and stay visible. Labels in light ink on the page; Laos switches to dark ink on its pale fill and reads well.
+      Chrome: title and color-bar title in light ink, tick labels in #B8B7B0 on the #242420 legend surface; no dark-on-dark text.
+      Data: same outlines and mapping on the dark fields ramp (dark olive -> brand green -> pale blue): Mongolia olive, China green, Thailand brand green, Koreas/Japan/Brunei/Timor-Leste pale blue; borders flip to light grey and stay visible. Labels in light ink on the page; Laos switches to dark ink on its pale fill and reads well. Label positions identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -56,16 +57,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, legend 9/8 pt, country names 7 pt all read clearly in
-          both themes; the one on-fill label (Laos) switches ink by fill luminance
-          and reads in both
+        comment: Title 12 pt, legend 9/8 pt, country names 7 pt all read in both themes;
+          the one on-fill label (Laos) switches ink by fill luminance
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: '"South Korea" lies partly over China''s coast and "Thailand" straddles
-          the Myanmar-Thailand border and the Thai peninsula (defect line)'
+        comment: '"North Korea" starts on North Korea''s fill edge and "Singapore"''s
+          S touches the Malay Peninsula tip (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,29 +78,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Lightness ramp from mint to violet (light) and olive to pale blue
-          (dark); no red-green signal
+        comment: Lightness ramp mint to violet (light) and olive to pale blue (dark);
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, map fills it with the color bar centred
-          below; gate passed
+        comment: 2400x2400 square canvas, gate passed; map uses the canvas with the
+          color bar centred below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes on a map by design; color bar title 'Forest area, 2022 (%
-          of land area)' names measure, unit and year
+        comment: No axes on a map by design; color-bar title names measure, unit and
+          year
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'SEQ_FIELDS stops of the current imprint_seq fields ramp per theme;
-          backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
+        comment: 'SEQ_FIELDS = current imprint_seq fields stops per theme; backgrounds
+          #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -110,17 +110,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: label ink chosen per fill by computed luminance,
-          names of small countries set on the open sea in page ink, wide horizontal
-          color bar under the map'
+        comment: 'Beyond baseline: label ink chosen per fill from computed luminance;
+          small countries named on the open sea in page ink'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Hairline 0.15 boundaries, legend title above a 120 px key on the
-          elevated surface without a frame; label placement around the coasts is mostly
-          clean
+        comment: Hairline 0.15 borders and a frameless legend on the elevated surface
+          with a wide 120 px key under the map
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -143,22 +141,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 real Natural Earth outlines in Albers equal-area; C2 sequential
-          ramp with color bar; C3 thin quiet borders; C4 n/a, every mapped country
-          has a value; legend names measure, unit and year
+        comment: C1 real outlines in Albers equal-area; C2 sequential ramp with color
+          bar; C3 thin quiet borders; C4 n/a (every mapped country has a value); legend
+          names measure, unit and year
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Fill maps forest share; shapes at their projected coordinates, only
-          labels moved; color bar ticks 20/40/60 readable
+          labels placed; color-bar ticks 20/40/60 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; color bar title descriptive
+        comment: Title in the mandated format; color-bar title descriptive; single
+          fill legend
     data_quality:
       score: 15
       max: 15
@@ -168,23 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Range 9-72 % spread over the ramp, mainland and archipelago countries,
-          tiny states included
+        comment: Range 9-72 % spread over the ramp; mainland, archipelago and tiny
+          states included
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real World Bank WDI 2022 forest shares with real outlines, source
-          named in code, neutral
+        comment: World Bank WDI 2022 forest shares on real outlines, source named
+          in code, neutral topic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; all 16 values match the change request
-          exactly (BRN 72 ... VNM 47); colors on the map agree with the ramp (Mongolia
-          lightest, Brunei/Timor-Leste darkest)
+        comment: No Check values in the spec; ramp order on the map agrees with the
+          values (Mongolia lightest, Brunei/Timor-Leste darkest); the individual values
+          were not checked against the World Bank source in this run
     code_quality:
       score: 10
       max: 10
@@ -212,8 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Projection computed in the script as the library prompt asks; size
-          comes from the requested outline coordinates
+        comment: Projection computed in the script as the library prompt asks; length
+          comes from the outline coordinates
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,19 +228,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: geom_polygon with group per part, scale_fill_gradientn with stop
-          values, scale_color_identity for computed per-label ink, guide_colorbar(nbin)
+        comment: geom_polygon grouped per part, scale_fill_gradientn with stop values,
+          guide_colorbar(nbin), theme tokens through theme()
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: scale_color_identity carrying a computed ink column is a grammar-of-graphics
-          idiom beyond the mandate
+        comment: scale_color_identity carrying a computed per-label ink column, a
+          grammar-of-graphics idiom beyond the mandate
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2026-12-31T20:40:34Z'
+  rendered_at: '2026-12-31T20:48:50Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,8 +250,10 @@ impl_tags:
   patterns:
   - data-generation
   - groupby-aggregation
+  - iteration-over-groups
   dataprep:
   - interpolation
   styling:
   - minimal-chrome
   - custom-colormap
+  - edge-highlighting
