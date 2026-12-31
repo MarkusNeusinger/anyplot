@@ -1,7 +1,7 @@
 """ anyplot.ai
 waffle-basic: Basic Waffle Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-11-27
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 75/100 | Updated: 2026-12-31
 """
 
 import os
@@ -141,6 +141,7 @@ chart = Waffle(
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=4,
+    legend_box_size=40,
     margin=50,
     margin_bottom=170,
     show_x_labels=False,
