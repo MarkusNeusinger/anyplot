@@ -2,7 +2,7 @@ library: matplotlib
 language: python
 specification_id: chromaticity-cie1931-gamut
 created: '2026-12-31T15:12:08Z'
-updated: '2026-12-31T15:16:04Z'
+updated: '2026-12-31T15:25:17Z'
 generated_by: claude-opus
 workflow_run: 52987017707
 issue: 22912
@@ -12,103 +12,100 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chromatic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - The colour fill is an imshow of the computed sRGB grid, clipped with set_clip_path
-    to the locus Polygon patch, so it ends exactly at the outline and the page stays
-    plain outside it in both themes
-  - Gamut outlines use patheffects (a dark Stroke under the Imprint line) and every
-    on-fill label carries a light withStroke halo, so the triangles and names stay
-    readable on bright green, yellow and magenta in both renders
-  - The legend reports the gamut coverage computed from the locus and the triangles
-    with the shoelace formula (sRGB 33.6 %, Rec. 2020 63.6 %), matching the spec's
-    check values without hard-coding them
-  - Wavelength ticks are drawn along the outward normal of the locus, each label sitting
-    next to its own mark, with equal aspect keeping the horseshoe's true shape
-  - Locus data copied verbatim from NBS Monograph 104 with the source named; samples
-    are marked as invented in the code and in the legend
+  - The colour fill is an imshow raster clipped to the locus Polygon patch with set_clip_path,
+    so the fill ends exactly on the outline and the background stays plain outside
+    it in both themes
+  - Gamut shares (33.6% sRGB, 63.6% Rec. 2020) are computed from the locus and the
+    triangles with a shoelace area and shown in the legend, matching the spec's check
+    values without hard-coding
+  - Gamut outlines use patheffects (a dark Stroke under the Imprint line), so the
+    green sRGB and dashed lavender Rec. 2020 triangles stay readable on every part
+    of the bright fill
+  - Wavelength ticks point outward along the locus normal and thin out at the crowded
+    ends (380, 460, 470 and 700 only beyond the 10 nm run), each label next to its
+    own mark
+  - 'Clear hierarchy among the overlay marks: D65 as a bold dark star, samples as
+    light rings, every name in dark ink with a light halo placed clear of the outlines'
   weaknesses:
-  - 'SC-02 (both): the short-wavelength end carries no wavelength mark at all below
-    460 nm (380–450 nm unlabeled) and the long end none beyond 640 nm, where the Notes
-    ask for a few marks beyond 460 and 620 nm → keep one or two marks at each end
-    (for example 400 or 450 nm and 700 nm). Likely cause: the bounds check rejects
-    the blue-end labels whose outward-normal position falls below y = 0, and the MIN_LABEL_GAP
-    filter drops every later long-end candidate relative to 640.'
-  - 'VQ-02 (both): the ''[O III] nebula'' name sits across the Rec. 2020 dashed edge,
-    and ''Hα nebula'' and ''M dwarf'' touch the sRGB outline → clear the triangle
-    edges by a few points. Likely cause: the fixed 10-point offset away from D65 in
-    the annotate call, which ignores the gamut lines.'
-  - 'VQ-01 (both): the wavelength and sample labels at 7 pt read slightly small beside
-    the 8 pt tick labels, though they carry the locus scale → 8 pt (+1 pt). Likely
-    cause: fontsize=7 in the wavelength ax.text and sample ax.annotate calls.'
-  - 'Suggestion: the generic layer-splitting machinery (polygon_layers / point_layers
-    inferred from group sizes) is more indirection than this fixed four-layer table
-    needs; plainer per-layer selections would read faster.'
+  - 'VQ-03 (dark): the sample-source legend glyph loses its dark ring on the #242420
+    legend frame and reads as a plain light dot, while the plotted samples read as
+    dark-ringed circles; the white-point glyph likewise reads as a hollow outline
+    star although the plotted D65 reads as a solid dark star → the legend glyphs should
+    look like the marks on the fill (e.g. a visible ring in the dark theme). Likely
+    cause: legend Line2D handles reuse ON_FILL_INK/ON_FILL_HALO, which are tuned for
+    the bright fill, not for ELEVATED_BG.'
+  - 'Suggestion: label the Rec. 2020 corners with the wavelengths where they meet
+    the locus (about 630, 532 and 467 nm) to make the ''primaries on the locus'' point
+    explicit.'
+  - 'Suggestion: a small gap between the 500 and 510 labels and their tick ends would
+    keep the text from abutting the tick lines.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: title "chromaticity-cie1931-gamut · python · matplotlib · anyplot.ai" in dark ink at ~85% width; axis titles "CIE x" / "CIE y", ticks 0.0–0.8 and 0.0–0.9 in dark grey, subtle grid, top/right spines removed; legend upper right on elevated off-white with dark grey frame. All readable.
-      Data: horseshoe locus outlined in INK_SOFT, filled with the clipped sRGB colour field (green top, cyan/blue left, red/magenta right, white near D65), straight line of purples closing it, plain background outside. Wavelength ticks and labels 460–620 every 10 nm plus 640 on the outward side; none at the 380–450 and 650–700 ends. sRGB triangle solid #009E73 with dark halo; Rec. 2020 dashed #C475FD with dark halo, corners touching the locus near 630, 532 and 467 nm. D65 dark star with bold label; five white ring samples (M dwarf, K giant, B star, [O III] nebula, Hα nebula) with haloed dark names; [O III] label crosses the Rec. 2020 dashed edge, Hα nebula and M dwarf touch the sRGB edge.
+      Background: warm off-white #FAF8F1, plain outside the horseshoe; square 2400x2400 canvas.
+      Chrome: title "chromaticity-cie1931-gamut · python · matplotlib · anyplot.ai" in dark ink at the top (~85% width), axis titles "CIE x" / "CIE y", tick labels 0.0–0.8 in soft dark grey, subtle grid, top/right spines removed, legend upper right on an elevated cream frame. All text readable.
+      Data: horseshoe spectral locus with soft-grey outline and straight line of purples, filled with approximate sRGB colours ending at the outline; wavelength labels 380, 460, 470, 480, 490, 500, 510, 520 … 620, 700 with outward ticks; sRGB triangle in Imprint green #009E73 (solid, dark halo) and Rec. 2020 triangle in #C475FD (dashed, dark halo) with corner dots, the Rec. 2020 corners on the locus; D65 as a dark star labelled in bold; five sample rings (M dwarf, K giant, B star, [O III] nebula, Hα nebula) labelled with haloed dark text; legend states samples are invented and gives 33.6% / 63.6% area shares.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, ticks and wavelength labels in light grey, subtle grid, legend on #242420 with light-grey frame and light text; no dark-on-dark text. Locus outline light grey.
-      Data: identical sRGB fill, gamut colours (#009E73, #C475FD) and on-fill marks/labels to the light render; on-fill labels keep dark ink with light halo, readable on the bright fill. Legend star glyph shows as dark fill with light edge, sample glyph as light disc; both visible.
+      Background: warm near-black #1A1A17, plain outside the horseshoe.
+      Chrome: title, axis titles and ticks in light ink, locus outline and wavelength labels light grey, legend on #242420 frame with light text. No dark-on-dark text; on-fill labels keep dark ink with light halo, readable on the bright fill.
+      Data: identical fill, gamut colours (#009E73, #C475FD), markers and labels as in the light render; only chrome flips. Legend glyphs for white point and samples read differently from the plotted marks (hollow star, plain dot).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All sizes set and readable in both themes; wavelength and sample
-          labels at 7 pt read slightly small beside 8 pt ticks (defect line)
+        passed: true
+        comment: Font sizes set explicitly (title 12, axis 10, ticks/labels 8); all
+          text readable in both themes, on-fill labels haloed
       - id: VQ-02
         name: No Overlap
-        score: 5
-        max: 6
-        passed: false
-        comment: '''[O III] nebula'' crosses the Rec. 2020 edge; ''Hα nebula'' and
-          ''M dwarf'' touch the sRGB edge (defect line); halos keep them readable'
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Gamut lines, corner dots, star and rings clearly visible on the fill;
-          legend glyphs visible in both themes
+        comment: No text collisions; sample labels placed clear of outlines and marks
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: true
+        comment: Marks and outlines clearly visible; dark-theme legend glyphs for
+          samples and white point do not match the plotted marks (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Gamuts separated by line style (solid vs dashed) as well as hue
+        comment: Gamuts distinguished by colour and line style (solid vs dashed);
+          good contrast via halos
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used, legend in the empty upper-right corner,
-          nothing cut off
+        comment: Square canvas well used; legend fits in the empty upper right; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: CIE x / CIE y as the spec asks (dimensionless)
+        comment: CIE x / CIE y as the spec asks (chromaticity coordinates are unitless)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'sRGB #009E73 first, Rec. 2020 #C475FD second; the chromaticity fill
-          is the spec-mandated quantity, exempt from the ramps; backgrounds correct'
+        comment: 'First series #009E73, second #C475FD; fill is the shown quantity
+          and exempt per the spec; backgrounds correct in both themes'
     design_excellence:
       score: 12
       max: 20
@@ -117,25 +114,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Deliberate hierarchy: bold D65 star, halo system for all on-fill
-          marks and text, line-style pairing of the gamuts'
+        passed: true
+        comment: 'Beyond baseline: halo-stroked gamut lines, bold star vs ring hierarchy
+          for the overlay marks, haloed on-fill labels'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Wavelength ticks along the locus' outward normal, legend in the free
-          corner, length-0 axis ticks
+        passed: true
+        comment: Wavelength ticks along the outward locus normal, label positions
+          chosen for the widest gap to outlines, legend set into the empty corner
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Legend entries carry the computed coverage share, turning the triangles
-          into a direct comparison
+        passed: true
+        comment: Legend reports each gamut's computed share of the horseshoe, turning
+          the triangles into a direct comparison
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,17 +143,19 @@ review:
         comment: CIE 1931 chromaticity diagram with gamut triangles
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'All Notes met except the wavelength marks at the ends: none at 380–450
-          nm and none beyond 640 nm (defect line)'
+        passed: true
+        comment: Locus with thinned nm marks, line of purples, equal aspect, clipped
+          sRGB fill, named triangles, labelled D65, invented samples identified in
+          legend
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Equal aspect, axes 0–0.8 / 0–0.9 show all data, marks at their values
+        comment: Equal-scale axes 0–0.8 / 0–0.9 (small margins), all marks at their
+          values; only labels are offset
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,21 +172,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Locus, purples line, fill, two gamuts, white point and five samples
+        comment: Shows full locus, both gamuts, white point and five samples spanning
+          the diagram
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Stellar and nebular chromaticities, plausible and marked invented
+        comment: Astronomical sources with plausible invented chromaticities, marked
+          as invented
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: legend shares 33.6 % (sRGB) and 63.6 % (Rec. 2020) computed
-          by shoelace from the locus and triangles; Rec. 2020 corners touch the locus
-          near 630, 532 and 467 nm in the render'
+        comment: 'Checked: sRGB 33.6% and Rec. 2020 63.6% computed by shoelace from
+          locus and triangles (legend); Rec. 2020 corners sit on the locus between
+          620/700, near 530 and near 470 nm in the render; locus values match the
+          Notes'
     code_quality:
       score: 10
       max: 10
@@ -197,7 +199,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one short shoelace_area helper above its use
+        comment: Top to bottom; short helpers above first use, no main or plot-wrapping
+          function
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,14 +218,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised XYZ→sRGB conversion; no hand-rolled replacement of an
-          available call
+        comment: Label placement search has no available-call replacement; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 2400x2400 without bbox_inches tight
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
       score: 7
       max: 10
@@ -231,34 +234,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: imshow with a Polygon patch as clip path, Line2D legend handles,
-          set_aspect('equal')
+        passed: true
+        comment: Polygon patch + imshow with set_clip_path, transData transforms,
+          custom legend handles
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: matplotlib patheffects (Stroke, withStroke) for halos and Artist.set_clip_path
-          on an image
-  verdict: REJECTED
+        passed: true
+        comment: matplotlib-specific clip paths on raster artists, patheffects halos
+          on lines/text/legend handles, renderer window extents for label sizing
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
-  rendered_at: '2026-12-31T15:12:50Z'
+  rendered_at: '2026-12-31T15:22:11Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
-  - clip-path
-  - path-effects
-  - image-fill
+  - patches
+  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - color-space-conversion
-  - polygon-area
+  dataprep: []
   styling:
   - publication-ready
-  - halo-text
+  - edge-highlighting
