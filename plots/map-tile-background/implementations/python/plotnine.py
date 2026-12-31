@@ -1,41 +1,34 @@
 """ anyplot.ai
 map-tile-background: Map with Tile Background
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: 65/100 | Updated: 2026-05-27
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-31
 """
 
+import io
 import os
-import sys
+import urllib.request
 
 import numpy as np
 import pandas as pd
-
-
-# Work around naming conflict with plotnine.py script and plotnine package
-script_dir = os.path.dirname(os.path.abspath(__file__))
-if script_dir in sys.path:
-    sys.path.remove(script_dir)
-if "" in sys.path:
-    sys.path.remove("")
-if "." in sys.path:
-    sys.path.remove(".")
-
-from plotnine import (  # noqa: E402
+from PIL import Image
+from plotnine import (
     aes,
     annotate,
     coord_fixed,
-    element_blank,
     element_rect,
     element_text,
     geom_label,
     geom_point,
-    geom_polygon,
-    geom_rect,
+    geom_raster,
     ggplot,
+    guide_legend,
+    guides,
     labs,
     scale_color_manual,
-    scale_fill_manual,
+    scale_fill_identity,
     scale_size_continuous,
+    scale_x_continuous,
+    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -46,208 +39,226 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
+# Imprint palette
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-np.random.seed(42)
+# Constants
+TILE_URL = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
+ZOOM = 14
+TILE_OPACITY = 0.55  # tiles over the page color, so the map stays quieter than the data
+EARTH_RADIUS = 6378137.0  # Web Mercator (EPSG:3857) sphere, meters
 
-# San Francisco Bay Area landmarks with visitor counts (thousands per year)
-landmarks_data = {
-    "name": [
-        "Golden Gate Bridge",
-        "Alcatraz Island",
-        "Fisherman's Wharf",
-        "Pier 39",
-        "Cable Cars",
-        "Chinatown",
-        "Union Square",
-        "Ferry Building",
-        "Palace of Fine Arts",
-        "Coit Tower",
-        "AT&T Park",
-        "Exploratorium",
-        "de Young Museum",
-        "California Academy",
-        "Lombard Street",
-    ],
-    "lat": [
-        37.8199,
-        37.8267,
-        37.8080,
-        37.8087,
-        37.7873,
-        37.7941,
-        37.7879,
-        37.7955,
-        37.8020,
-        37.8024,
-        37.7786,
-        37.8016,
-        37.7714,
-        37.7699,
-        37.8021,
-    ],
-    "lon": [
-        -122.4783,
-        -122.4230,
-        -122.4177,
-        -122.4098,
-        -122.4119,
-        -122.4070,
-        -122.4075,
-        -122.3935,
-        -122.4486,
-        -122.4058,
-        -122.3893,
-        -122.3976,
-        -122.4687,
-        -122.4663,
-        -122.4187,
-    ],
-    "visitors": [10500, 1700, 12000, 10000, 7000, 2000, 15000, 6000, 2000, 500, 3500, 1000, 1200, 2500, 2000],
-    "category": [
-        "Landmark",
-        "Historic",
-        "Tourism",
-        "Tourism",
-        "Transport",
-        "Cultural",
-        "Shopping",
-        "Tourism",
-        "Landmark",
-        "Landmark",
-        "Sports",
-        "Museum",
-        "Museum",
-        "Museum",
-        "Landmark",
-    ],
-}
+# Columns
+NAME = "name"  # role: label
+LAT = "lat"  # role: y position
+LON = "lon"  # role: x position
+VISITORS = "visitors"  # role: marker size (thousands per year)
+CATEGORY = "category"  # role: marker color
 
-df = pd.DataFrame(landmarks_data)
+# Data: San Francisco landmarks with illustrative visitor counts (thousands per year)
+df = pd.DataFrame(
+    {
+        NAME: [
+            "Golden Gate Bridge",
+            "Alcatraz Island",
+            "Fisherman's Wharf",
+            "Pier 39",
+            "Cable Cars",
+            "Chinatown",
+            "Union Square",
+            "Ferry Building",
+            "Palace of Fine Arts",
+            "Coit Tower",
+            "Oracle Park",
+            "Exploratorium",
+            "de Young Museum",
+            "California Academy",
+            "Lombard Street",
+        ],
+        LAT: [
+            37.8199,
+            37.8267,
+            37.8080,
+            37.8087,
+            37.7873,
+            37.7941,
+            37.7879,
+            37.7955,
+            37.8020,
+            37.8024,
+            37.7786,
+            37.8016,
+            37.7714,
+            37.7699,
+            37.8021,
+        ],
+        LON: [
+            -122.4783,
+            -122.4230,
+            -122.4177,
+            -122.4098,
+            -122.4119,
+            -122.4070,
+            -122.4075,
+            -122.3935,
+            -122.4486,
+            -122.4058,
+            -122.3893,
+            -122.3976,
+            -122.4687,
+            -122.4663,
+            -122.4187,
+        ],
+        VISITORS: [10500, 1700, 12000, 10000, 7000, 2000, 15000, 6000, 2000, 500, 3500, 1000, 1200, 2500, 2000],
+        CATEGORY: [
+            "Landmark",
+            "Historic",
+            "Tourism",
+            "Tourism",
+            "Transport",
+            "Cultural",
+            "Shopping",
+            "Tourism",
+            "Landmark",
+            "Landmark",
+            "Sports",
+            "Museum",
+            "Museum",
+            "Museum",
+            "Landmark",
+        ],
+    }
+)
 
-# Simulated tile-style background using grid rectangles
-lon_min, lon_max = -122.52, -122.36
-lat_min, lat_max = 37.755, 37.84
 
-n_tiles_x = 10
-n_tiles_y = 8
-tile_width = (lon_max - lon_min) / n_tiles_x
-tile_height = (lat_max - lat_min) / n_tiles_y
+# Web Mercator position of each landmark (axes show degrees, the map is drawn in meters)
+def mercator_x(lon):
+    return EARTH_RADIUS * np.radians(lon)
 
-# Theme-adaptive terrain colors
-water_color = "#B8D4E8" if THEME == "light" else "#1D2E3A"
-land_color = "#E8E4D8" if THEME == "light" else "#2B2820"
-coast_color = "#8A7A6B" if THEME == "light" else "#7A7268"
 
-tiles = []
-for i in range(n_tiles_x):
-    for j in range(n_tiles_y):
-        x_center = lon_min + tile_width * (i + 0.5)
-        y_center = lat_min + tile_height * (j + 0.5)
+def mercator_y(lat):
+    return EARTH_RADIUS * np.log(np.tan(np.pi / 4 + np.radians(lat) / 2))
 
-        is_water = (
-            (x_center > -122.39 and y_center < 37.79)
-            or (x_center > -122.44 and y_center > 37.825)
-            or (x_center > -122.37)
+
+df["x"] = mercator_x(df[LON])
+df["y"] = mercator_y(df[LAT])
+
+# View fitted to the data bounds, padded so circles and labels stay inside
+lon_span = df[LON].max() - df[LON].min()
+lat_span = df[LAT].max() - df[LAT].min()
+lon_lo, lon_hi = df[LON].min() - 0.25 * lon_span, df[LON].max() + 0.2 * lon_span
+lat_lo, lat_hi = df[LAT].min() - 0.15 * lat_span, df[LAT].max() + 0.15 * lat_span
+x_lo, x_hi = mercator_x(lon_lo), mercator_x(lon_hi)
+y_lo, y_hi = mercator_y(lat_lo), mercator_y(lat_hi)
+
+# Tile range covering the view
+n_tiles = 2**ZOOM
+world = np.pi * EARTH_RADIUS
+col_lo = int(np.floor((x_lo / world + 1) / 2 * n_tiles))
+col_hi = int(np.floor((x_hi / world + 1) / 2 * n_tiles))
+row_lo = int(np.floor((1 - y_hi / world) / 2 * n_tiles))
+row_hi = int(np.floor((1 - y_lo / world) / 2 * n_tiles))
+
+mosaic = Image.new("RGB", ((col_hi - col_lo + 1) * 256, (row_hi - row_lo + 1) * 256))
+for col in range(col_lo, col_hi + 1):
+    for row in range(row_lo, row_hi + 1):
+        request = urllib.request.Request(
+            TILE_URL.format(z=ZOOM, y=row, x=col), headers={"User-Agent": "anyplot-plot-generator"}
         )
+        with urllib.request.urlopen(request, timeout=30) as response:
+            tile = Image.open(io.BytesIO(response.read())).convert("RGB")
+        mosaic.paste(tile, ((col - col_lo) * 256, (row - row_lo) * 256))
 
-        tiles.append(
-            {
-                "xmin": lon_min + tile_width * i,
-                "xmax": lon_min + tile_width * (i + 1),
-                "ymin": lat_min + tile_height * j,
-                "ymax": lat_min + tile_height * (j + 1),
-                "terrain": "water" if is_water else "land",
-            }
-        )
+# Tiles blended over the page color: the same tiles in both themes, quieter than the data
+page_rgb = np.array([int(PAGE_BG[i : i + 2], 16) for i in (1, 3, 5)], dtype=float)
+basemap = (TILE_OPACITY * np.asarray(mosaic, dtype=float) + (1 - TILE_OPACITY) * page_rgb).astype(np.uint8)
 
-df_tiles = pd.DataFrame(tiles)
+tile_x_lo = (col_lo / n_tiles * 2 - 1) * world
+tile_x_hi = ((col_hi + 1) / n_tiles * 2 - 1) * world
+tile_y_hi = (1 - row_lo / n_tiles * 2) * world
+tile_y_lo = (1 - (row_hi + 1) / n_tiles * 2) * world
 
-# Coastline polygon (San Francisco peninsula outline)
-coast_coords = [
-    (-122.52, 37.755),
-    (-122.48, 37.755),
-    (-122.42, 37.76),
-    (-122.39, 37.77),
-    (-122.37, 37.785),
-    (-122.36, 37.80),
-    (-122.38, 37.815),
-    (-122.42, 37.82),
-    (-122.46, 37.825),
-    (-122.50, 37.82),
-    (-122.52, 37.80),
-    (-122.52, 37.755),
-]
+# One raster cell per tile pixel, filled with its own color
+pixel_rows, pixel_cols = basemap.shape[:2]
+col_grid, row_grid = np.meshgrid(np.arange(pixel_cols), np.arange(pixel_rows))
+df_basemap = pd.DataFrame(
+    {
+        "x": tile_x_lo + (col_grid.ravel() + 0.5) * (tile_x_hi - tile_x_lo) / pixel_cols,
+        "y": tile_y_hi - (row_grid.ravel() + 0.5) * (tile_y_hi - tile_y_lo) / pixel_rows,
+        "color": ["#%02x%02x%02x" % tuple(rgb) for rgb in basemap.reshape(-1, 3)],
+    }
+)
 
-coastline = [{"region": "sf", "order": i, "lon": c[0], "lat": c[1]} for i, c in enumerate(coast_coords)]
-df_coast = pd.DataFrame(coastline)
-
-# Imprint palette assigned alphabetically by category
-categories_sorted = sorted(df["category"].unique())
-category_colors = {cat: IMPRINT_PALETTE[i] for i, cat in enumerate(categories_sorted)}
-
-# Labels for top 3 most-visited landmarks (well-separated geographically)
-top3 = df.nlargest(3, "visitors")  # Union Square, Fisherman's Wharf, Golden Gate Bridge
-label_positions = {
-    "Union Square": {"nudge_x": 0.025, "nudge_y": 0.012},
-    "Fisherman's Wharf": {"nudge_x": -0.035, "nudge_y": 0.014},
-    "Golden Gate Bridge": {"nudge_x": 0.015, "nudge_y": 0.014},
+# Names of the three most visited landmarks, each placed beside its own circle
+label_side = {
+    "Union Square": {"ha": "center", "dx": 0, "dy": -650},
+    "Fisherman's Wharf": {"ha": "right", "dx": -520, "dy": 0},
+    "Golden Gate Bridge": {"ha": "left", "dx": 520, "dy": 0},
 }
+top3 = df.nlargest(3, VISITORS).copy()
+top3["label_x"] = [row["x"] + label_side[row[NAME]]["dx"] for _, row in top3.iterrows()]
+top3["label_y"] = [row["y"] + label_side[row[NAME]]["dy"] for _, row in top3.iterrows()]
+top3["label_ha"] = [label_side[n]["ha"] for n in top3[NAME]]
 
-label_records = []
-for _, row in top3.iterrows():
-    pos = label_positions.get(row["name"], {"nudge_x": 0, "nudge_y": 0.012})
-    label_records.append({"name": row["name"], "lon": row["lon"] + pos["nudge_x"], "lat": row["lat"] + pos["nudge_y"]})
-label_df = pd.DataFrame(label_records)
+# Axis ticks in degrees, placed at their Web Mercator positions
+lon_ticks = [-122.50, -122.45, -122.40]
+lat_ticks = [37.76, 37.78, 37.80, 37.82]
 
 title = "map-tile-background · python · plotnine · anyplot.ai"
 
+# Plot
 plot = (
-    ggplot()
-    + geom_rect(
-        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="terrain"),
-        data=df_tiles,
-        color=INK_MUTED,
-        size=0.05,
-        alpha=0.85,
-    )
-    + scale_fill_manual(values={"water": water_color, "land": land_color}, guide=None)
-    + geom_polygon(aes(x="lon", y="lat", group="region"), data=df_coast, fill="none", color=coast_color, size=0.8)
-    + geom_point(aes(x="lon", y="lat", color="category", size="visitors"), data=df, alpha=0.88, stroke=0.4)
+    ggplot(df, aes(x="x", y="y"))
+    + geom_raster(aes(x="x", y="y", fill="color"), data=df_basemap, interpolate=True)
+    + scale_fill_identity()
+    + geom_point(aes(color=CATEGORY, size=VISITORS), alpha=0.9, stroke=0.4)
     + scale_size_continuous(range=(2, 10), name="Visitors\n(K/yr)")
-    + scale_color_manual(values=category_colors, name="Category")
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=df[CATEGORY].unique().tolist(), name="Category")
+    + guides(size=guide_legend(override_aes={"color": INK_SOFT}))
     + geom_label(
-        aes(x="lon", y="lat", label="name"),
-        data=label_df,
-        size=3.5,
-        alpha=0.92,
+        aes(x="label_x", y="label_y", label=NAME, ha="label_ha"),
+        data=top3,
+        size=8,
         fill=ELEVATED_BG,
         color=INK,
-        label_padding=0.2,
+        alpha=0.9,
+        label_padding=0.15,
     )
     + annotate(
-        "text",
-        x=lon_max - 0.003,
-        y=lat_min + 0.003,
-        label="Simulated tiles · SF landmarks",
-        size=2.5,
+        "label",
+        x=x_hi - 250,
+        y=y_lo + 250,
+        label="Basemap: USGS The National Map",
+        size=8,
         ha="right",
         va="bottom",
-        color=INK_MUTED,
+        fill=ELEVATED_BG,
+        color=INK_SOFT,
+        alpha=0.9,
+        label_padding=0.15,
     )
-    + coord_fixed(ratio=1.06, xlim=(lon_min, lon_max), ylim=(lat_min, lat_max))
-    + labs(title=title, x="Longitude (°)", y="Latitude (°)")
+    + scale_x_continuous(
+        breaks=[mercator_x(v) for v in lon_ticks], labels=[f"{v:.2f}" for v in lon_ticks], expand=(0, 0)
+    )
+    + scale_y_continuous(
+        breaks=[mercator_y(v) for v in lat_ticks], labels=[f"{v:.2f}" for v in lat_ticks], expand=(0, 0)
+    )
+    + coord_fixed(xlim=(x_lo, x_hi), ylim=(y_lo, y_hi))
+    + labs(
+        title=title,
+        x="Longitude (°)",
+        y="Latitude (°)",
+        caption="Illustrative visitor numbers, not published statistics.",
+    )
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
-        panel_grid_major=element_blank(),
-        panel_grid_minor=element_blank(),
         panel_border=element_rect(color=INK_SOFT, fill=None),
         plot_title=element_text(size=12, weight="bold", ha="center", color=INK),
+        plot_caption=element_text(size=8, color=INK_SOFT),
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_text(size=9, color=INK),
