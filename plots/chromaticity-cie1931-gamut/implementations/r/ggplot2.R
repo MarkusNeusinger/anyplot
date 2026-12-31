@@ -28,6 +28,14 @@ LAYER_SAMPLE <- "sample"
 LABEL_NM     <- c(380, seq(460, 620, by = 10), 640, 700)  # dense in the middle, few at the crowded ends
 FILL_STEPS   <- 450                                       # raster cells along the longer axis
 LABEL_PAD    <- 0.07                                      # axis room outside 0, as a share of the axis length
+LONG_NM      <- 610                                       # from here on the labels sit further out, clear of the red corners
+CHAR_W       <- 0.0098                                    # label width per character, in chromaticity units
+LABEL_H      <- 0.026                                     # label box height, in chromaticity units
+CLEARANCE    <- 0.012                                     # free space kept between a name label and any outline
+LABEL_GAPS   <- c(0.010, 0.030, 0.055, 0.085, 0.120)      # distances tried from the point; beyond the first, a leader line
+LEGEND_ZONE  <- c(0.54, 0.68)                             # the legend's lower-left corner, as shares of the panel
+LABEL_SIDES  <- data.frame(sx = c(0, 0, 1, -1, 1, -1, 1, -1),   # above, below, right, left, then the diagonals
+                           sy = c(1, -1, 0, 0, 1, 1, -1, -1))
 
 # xyY at fixed luminance -> normalised sRGB hex (D65, IEC 61966-2-1 matrix), negatives clipped
 xy_to_srgb <- function(x, y) {
@@ -56,6 +64,15 @@ inside_polygon <- function(px, py, vx, vy) {
 
 # Shoelace area of a closed polygon
 polygon_area <- function(x, y) abs(sum(x * c(y[-1], y[1]) - c(x[-1], x[1]) * y)) / 2
+
+# Points sampled densely along the closed outline of a polygon
+outline_points <- function(x, y, n = 80) {
+  t <- seq(0, 1, length.out = n)
+  x2 <- c(x[-1], x[1])
+  y2 <- c(y[-1], y[1])
+  data.frame(x = as.vector(outer(t, x2 - x) + rep(x, each = n)),
+             y = as.vector(outer(t, y2 - y) + rep(y, each = n)))
+}
 
 # Columns: set these to your table's column names
 LAYER      <- "Layer"            # role: layer
@@ -132,8 +149,65 @@ marks <- locus |>
   mutate(dx = .data[[CIE_X]] - centre_x, dy = .data[[CIE_Y]] - centre_y,
          len = sqrt(dx^2 + dy^2), ux = dx / len, uy = dy / len,
          tick_x = .data[[CIE_X]] + 0.014 * ux, tick_y = .data[[CIE_Y]] + 0.014 * uy,
-         text_x = .data[[CIE_X]] + 0.034 * ux, text_y = .data[[CIE_Y]] + 0.030 * uy,
+         far = ifelse(.data[[WAVELENGTH]] >= LONG_NM, 0.016, 0),
+         text_x = .data[[CIE_X]] + (0.034 + far) * ux, text_y = .data[[CIE_Y]] + (0.030 + far) * uy,
          text = ifelse(row_number() == 1, paste(.data[[WAVELENGTH]], "nm"), as.character(.data[[WAVELENGTH]])))
+
+# Name labels: for each point take the nearest side and distance whose box stays clear of every outline,
+# marker, wavelength label, the legend and the labels placed before it; a long name may wrap onto two lines.
+# The points themselves stay at their data values
+named <- bind_rows(samples, whites) |> mutate(label = .data[[NAME]], label_x = NA_real_, label_y = NA_real_,
+                                              leader = FALSE)
+obstacles <- bind_rows(
+  outline_points(locus[[CIE_X]], locus[[CIE_Y]], n = 12),
+  unname(lapply(split(gamuts, gamuts[[NAME]]), \(g) outline_points(g[[CIE_X]], g[[CIE_Y]]))),
+  data.frame(x = named[[CIE_X]], y = named[[CIE_Y]])
+)
+span <- x_top + pad
+boxes <- bind_rows(
+  data.frame(x = marks$text_x, y = marks$text_y, w = nchar(marks$text) * CHAR_W + 0.01, h = LABEL_H),
+  data.frame(x = (x_top + LEGEND_ZONE[1] * span - pad) / 2, y = (y_top + LEGEND_ZONE[2] * (y_top + pad) - pad) / 2,
+             w = (1 - LEGEND_ZONE[1]) * span, h = (1 - LEGEND_ZONE[2]) * (y_top + pad))
+)
+for (i in seq_len(nrow(named))) {
+  px <- named[[CIE_X]][i]
+  py <- named[[CIE_Y]][i]
+  words <- strsplit(named$label[i], " ")[[1]]
+  half <- ceiling(length(words) / 2)
+  variants <- unique(c(named$label[i], paste(paste(words[seq_len(half)], collapse = " "),
+                                             paste(words[-seq_len(half)], collapse = " "), sep = "\n")))
+  others <- obstacles[!(obstacles$x == px & obstacles$y == py), ]
+  best <- NULL
+  best_hits <- Inf
+  for (gap in LABEL_GAPS) {
+    for (txt in variants) {
+      lines <- strsplit(txt, "\n")[[1]]
+      w <- max(nchar(lines)) * CHAR_W + 0.012
+      h <- LABEL_H * (1 + 0.8 * (length(lines) - 1))
+      for (k in seq_len(nrow(LABEL_SIDES))) {
+        cx <- px + LABEL_SIDES$sx[k] * (w / 2 + gap)
+        cy <- py + LABEL_SIDES$sy[k] * (h / 2 + gap)
+        hits <- sum(abs(others$x - cx) < w / 2 + CLEARANCE & abs(others$y - cy) < h / 2 + CLEARANCE) +
+          100 * sum(abs(boxes$x - cx) < (boxes$w + w) / 2 + CLEARANCE &
+                      abs(boxes$y - cy) < (boxes$h + h) / 2 + CLEARANCE) +
+          100 * (cx - w / 2 < -pad | cx + w / 2 > x_top | cy - h / 2 < -pad | cy + h / 2 > y_top)
+        if (hits < best_hits) {
+          best <- list(x = cx, y = cy, w = w, h = h, gap = gap, txt = txt)
+          best_hits <- hits
+        }
+        if (hits == 0) break
+      }
+      if (best_hits == 0) break
+    }
+    if (best_hits == 0) break
+  }
+  boxes <- rbind(boxes, data.frame(x = best$x, y = best$y, w = best$w, h = best$h))
+  named$label[i] <- best$txt
+  named$label_x[i] <- best$x
+  named$label_y[i] <- best$y
+  named$leader[i] <- best$gap > LABEL_GAPS[1]
+}
+leaders <- named |> filter(leader)
 
 p <- ggplot() +
   geom_raster(data = grid, aes(x = gx, y = gy, fill = colour), interpolate = TRUE) +
@@ -151,14 +225,14 @@ p <- ggplot() +
   scale_colour_manual(values = IMPRINT_PALETTE, labels = gamut_labels, name = "Gamut, share of locus area") +
   scale_linetype_manual(values = c("solid", "42", "12", "solid", "42", "12", "solid", "42"),
                         labels = gamut_labels, name = "Gamut, share of locus area") +
+  geom_segment(data = leaders, aes(x = .data[[CIE_X]], y = .data[[CIE_Y]], xend = label_x, yend = label_y),
+               colour = INK, linewidth = 0.35) +
   geom_point(data = samples, aes(x = .data[[CIE_X]], y = .data[[CIE_Y]], shape = "Sample (invented LED)"),
              size = 2.6, fill = "#FFFDF6", colour = HALO, stroke = 0.7) +
   geom_point(data = whites, aes(x = .data[[CIE_X]], y = .data[[CIE_Y]], shape = "White point"),
              size = 3.4, fill = "#FFFDF6", colour = HALO, stroke = 0.9) +
   scale_shape_manual(values = c("Sample (invented LED)" = 21, "White point" = 23), name = NULL) +
-  geom_label(data = bind_rows(samples, whites),
-             aes(x = .data[[CIE_X]], y = .data[[CIE_Y]], label = .data[[NAME]]),
-             nudge_y = 0.026, size = 2.4, colour = INK, fill = alpha(ELEVATED_BG, 0.88),
+  geom_label(data = named, aes(x = label_x, y = label_y, label = label), size = 2.4, lineheight = 0.85, colour = INK, fill = alpha(ELEVATED_BG, 0.88),
              linewidth = 0, label.padding = unit(0.12, "lines"), label.r = unit(0.1, "lines")) +
   coord_equal(xlim = c(-pad, x_top), ylim = c(-pad, y_top), expand = FALSE) +
   scale_x_continuous(breaks = scales::breaks_pretty(n = 8)) +
