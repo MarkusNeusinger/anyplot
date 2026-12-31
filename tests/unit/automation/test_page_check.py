@@ -83,10 +83,12 @@ def legend_page(on_click: str) -> str:
 PAGES = {
     "answers": page(hover("North: 12.5")),
     "silent": page(),
-    "only-chart-title": page(legend='<svg x="650" y="10" width="300" height="80"><title>Pygal</title><rect width="300" height="80" fill="#4A4A44"/></svg>'),
+    "only-chart-title": page(
+        legend='<svg x="650" y="10" width="300" height="80"><title>Pygal</title><rect width="300" height="80" fill="#4A4A44"/></svg>'
+    ),
     "only-page-control": page(
-        "document.body.insertAdjacentHTML('beforeend', '<details><summary title=\"Click to view actions\""
-        ' style="position:absolute;left:650px;top:10px;width:300px;height:80px;background:#4A4A44"></summary></details>\');'
+        "document.body.insertAdjacentHTML('beforeend', '<details title=\"Click to view actions\""
+        ' style="position:absolute;left:650px;top:10px;width:300px;height:80px;background:#4A4A44"><summary></summary></details>\');'
     ),
     "undefined": page(hover("North: undefined")),
     "nan": page(hover("Count: NaN")),

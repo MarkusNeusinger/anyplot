@@ -126,7 +126,7 @@ function readTexts() {
 // Runs in the page. The browser's own tooltip at a place: an SVG <title> or a title attribute.
 function readNativeTitle([x, y]) {
   for (let element = document.elementFromPoint(x, y); element && element !== document.body; element = element.parentElement) {
-    if (element.matches("button, summary")) break; // a control of the page, such as Altair's export menu
+    if (element.matches("button, summary, details")) break; // a control of the page, such as Altair's export menu
     if (element.tagName === "svg") {
       if (element.ownerSVGElement) continue; // one of several charts in a drawing: its title is no answer either
       break; // the title of the whole chart
