@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 datamatrix-basic: Basic Data Matrix 2D Barcode
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-28
@@ -251,8 +251,9 @@ outline = "".join(
 label_x = x0 + side // 2
 symbol_svg = (
     '<g shape-rendering="crispEdges">'
+    f"<g><title>{caption} ({rows} × {cols} Data Matrix)</title>"
     f'<rect x="{x0}" y="{y0}" width="{side}" height="{side}" fill="{TILE_BG}" stroke="{INK_SOFT}"/>'
-    f'<path d="{outline}" fill="#1A1A17"/>'
+    f'<path d="{outline}" fill="#1A1A17"/></g>'
     f'<text x="{label_x}" y="{y0 + side + 70}" text-anchor="middle" fill="{INK}" '
     f'style="font-size:44px;font-weight:bold;font-family:sans-serif">{caption}</text>'
     f'<text x="{label_x}" y="{y0 + side + 128}" text-anchor="middle" fill="{INK_SOFT}" '
@@ -278,7 +279,7 @@ html_content = f"""<!DOCTYPE html>
             min-height: 100vh;
             background: {PAGE_BG};
         }}
-        .chart {{ max-width: 100%; height: auto; }}
+        .chart {{ width: 100%; margin: 0; height: auto; }}
     </style>
 </head>
 <body>
