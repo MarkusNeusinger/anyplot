@@ -118,7 +118,8 @@ const ARROW = 11; // arrowhead length, px
 const LEAD = 18; // straight run before the arrowhead tip, px
 const STUB = 10; // run beyond the predecessor's end, px
 const CLEAR = 6; // distance kept between a vertical leg and a bar edge, px
-const SPACING = 8; // distance between parallel lines, px
+const CLEAR_BEFORE = ARROW + 4; // distance kept before a bar start, so a leg never touches that bar's arrowhead, px
+const SPACING = 8;// distance between parallel lines, px
 
 const mergeRanges = (ranges) => {
   const merged = [];
@@ -148,7 +149,7 @@ function routeLinks(scales) {
   const gapY = (g) => (rowY(g) + rowY(g + 1)) / 2;
   const pitch = Math.abs(rowY(1) - rowY(0));
   const gapHalf = pitch / 2 - (pitch * CATEGORY_PCT * BAR_PCT) / 2 - 3; // room for lanes either side of a gap's middle
-  const spans = rows.map((row) => [px(row.start) - CLEAR, px(row.end) + CLEAR]);
+  const spans = rows.map((row) => [px(row.start) - CLEAR_BEFORE, px(row.end) + CLEAR]);
   const lo = scales.x.left + CLEAR;
   const hi = scales.x.right - CLEAR;
   const grid = [];
