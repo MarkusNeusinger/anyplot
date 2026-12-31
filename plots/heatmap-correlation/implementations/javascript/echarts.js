@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-correlation: Correlation Matrix Heatmap
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-19
+// Quality: 84/100 | Updated: 2026-12-31
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -83,8 +83,7 @@ const labelColorFor = (value) => {
     : LIGHT_TEXT;
 };
 
-// Lower triangle only; the diagonal (always 1.00) is muted and unlabeled so the
-// off-diagonal correlations carry the focus.
+// Lower triangle only; the diagonal (always 1.00) takes the color bar's 1.0 blue and a light label.
 const heatmapData = [];
 VARIABLES.forEach((_, row) => {
   for (let col = 0; col <= row; col++) {
@@ -92,8 +91,7 @@ VARIABLES.forEach((_, row) => {
     const value = isDiagonal ? 1 : pearson(row, col);
     heatmapData.push({
       value: [col, row, value],
-      label: isDiagonal ? { show: false } : { color: labelColorFor(value) },
-      itemStyle: isDiagonal ? { opacity: 0.4 } : {},
+      label: { color: isDiagonal ? LIGHT_TEXT : labelColorFor(value) },
     });
   }
 });

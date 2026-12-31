@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: heatmap-correlation
 created: '2026-08-20T09:35:35Z'
-updated: '2026-12-19T02:34:44Z'
+updated: '2026-12-31T10:26:41Z'
 generated_by: claude-sonnet
-workflow_run: 50431694234
+workflow_run: 52947043216
 issue: 1948
 language_version: 22.24.0
 library_version: 6.1.0
@@ -12,35 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-correlation/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
   - Correlations are computed with Pearson from 300 seeded observations of seven wellness
     metrics, so the matrix follows from the data as the Notes require
-  - Diverging Imprint fields ramp (t.divFields) sampled at 256 even steps into a continuous
-    visualMap fixed to -1..1, with the 0 midpoint labelled
-  - Per-cell value ink picked by WCAG contrast against the cell's own fill keeps every
-    2-decimal label legible in both themes
-  - Equal grid width and height give square cells; lower-triangle mask plus a muted,
-    unlabeled diagonal focus the eye on the off-diagonal values
-  - Color bar sits in the blank upper-right wedge the mask leaves, so the matrix keeps
-    most of the square canvas
+  - Imprint diverging fields ramp (t.divFields) sampled at 256 even steps into a continuous
+    visualMap fixed to -1..1, with the 0 midpoint labelled beside the bar
+  - Per-cell value ink chosen by WCAG contrast against each cell's own fill keeps
+    every 2-decimal label legible at both ends of the ramp in both themes
+  - Diagonal cells are opaque in the color bar's 1.0 blue with light 1.00 labels,
+    so the diagonal matches the key exactly
+  - Equal grid width and height give square cells; the color bar sits in the blank
+    upper-right wedge the lower-triangle mask leaves, so the matrix keeps most of
+    the square canvas
   weaknesses:
   - 'Suggestion: the color bar''s end labels sit above and below the bar while the
     0 sits beside it; putting all three on the same side would read as one scale'
-  - 'Suggestion: the visible axisLine fragments (beside the top diagonal cell and
-    under the Hydration cell) could be hidden, since the cells already frame the matrix'
+  - 'Suggestion: the 0 midpoint label is placed with hard-coded graphic coordinates
+    (left 1042, top 459); deriving it from the visualMap position would keep it aligned
+    if the bar moves'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "heatmap-correlation · javascript · echarts · anyplot.ai" centered in dark ink; y-axis names (Sleep Hours ... Hydration) and 40-degree rotated x-axis names in soft dark grey; vertical color bar in the upper-right wedge labelled 1.0 (top), 0 (beside its middle) and -1.0 (bottom). All readable.
-      Data: 7x7 lower-triangle heatmap with square cells and page-colored gaps; red for negative (-0.70 Resting HR vs VO2 Max deepest), blue for positive (0.56 Steps vs VO2 Max), near-page for near-zero (0.12, 0.13). Diagonal cells muted pale blue and unlabeled. Bold 2-decimal values in near-black ink on every off-diagonal cell. No categorical series (continuous diverging ramp only).
+      Chrome: title "heatmap-correlation · javascript · echarts · anyplot.ai" centered in dark ink; y-axis variable names (Sleep Hours ... Hydration) and 40-degree rotated x-axis names in soft dark grey; vertical color bar in the upper-right wedge labelled 1.0 (top), 0 (beside its middle) and -1.0 (bottom). All readable.
+      Data: 7x7 lower-triangle heatmap with square cells separated by page-colored gaps; red for negative (-0.70 Resting HR vs VO2 Max deepest, -0.64, -0.60), blue for positive (0.56 Daily Steps vs VO2 Max, 0.43), near-page for near-zero (0.13, -0.12). Diagonal cells opaque in the bar's 1.0 blue with bold light "1.00" labels; off-diagonal values bold near-black. Continuous diverging ramp only, no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title in light ink, axis names and color-bar labels in light grey; no dark-on-dark text.
-      Data: same matrix with the dark stops of the diverging fields ramp — the midpoint is the dark page color, poles the same red and blue; values in near-white ink on every cell, legible at both ends. Diagonal muted dark blue, unlabeled.
+      Data: same matrix with the dark stops of the diverging fields ramp (midpoint near the page color, red and blue poles); diagonal in the same 1.0 blue with light 1.00 labels; off-diagonal values in near-white ink, legible on every cell.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,8 +54,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis labels (15 px), color-bar text and bold 15 px cell values
-          set explicitly and readable in both themes
+        comment: Title 22, axis labels and cell values 15 (values bold) set explicitly;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -65,37 +67,35 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 7x7 square cells large and separated by page-colored gaps; values
-          clearly visible
+        comment: Large square cells with page-colored gaps; values clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging ramp is CVD-safe; per-cell label ink chosen by
-          WCAG contrast
+        comment: Red-blue diverging ramp is CVD-safe; label ink chosen by WCAG contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, matrix fills most of it with the color bar in the
+        comment: Square canvas; matrix fills most of it with the color bar in the
           masked wedge; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Variable names with units/descriptors on both axes; no raw identifiers
+        comment: Readable variable names on both axes; no raw identifiers
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_div fields ramp (t.divFields) sampled at 256 steps, page-colored
-          midpoint; backgrounds correct in both themes
+        comment: imprint_div fields ramp (t.divFields) with theme stops; backgrounds
+          correct in both themes
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -104,21 +104,20 @@ review:
         max: 8
         passed: true
         comment: The style-guide baseline; label ink switching is required by the
-          spec (C4), so nothing raises it
+          spec (C4)
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Above baseline: 4 px page-colored cell gaps, color bar tucked into
-          the empty upper wedge, bold cell values over regular axis text'
+        comment: 'Above baseline: 4 px page-colored cell gaps and the color bar tucked
+          into the empty upper-right wedge'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: true
-        comment: Muted, unlabeled diagonal (opacity 0.4) pushes attention onto the
-          off-diagonal correlations, a hierarchy chosen beyond the Notes
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -128,29 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct correlation-matrix heatmap with masked upper triangle
+        comment: Correlation-matrix heatmap with masked upper triangle
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Pearson correlations computed from 300 observations; diverging ramp
-          centered at 0; 2-decimal values; same names both axes; lower-triangle mask;
-          fixed -1..1 bar with 0 labelled; square cells (C1); label color switches
-          with cell darkness (C4)
+        comment: Pearson from observations; diverging ramp centered at 0; 2-decimal
+          values; same names both axes; lower-triangle mask; fixed -1..1 bar with
+          0 labelled; square cells (C1); diagonal in the color of 1 (C3); label ink
+          switches with cell darkness (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Row/column mapping correct, y inverted so the diagonal runs top-left
-          to bottom-right; color bar labelled -1.0, 0, 1.0
+          to bottom-right; bar labelled -1.0, 0, 1.0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; color bar labels describe the range
+        comment: Title in the mandated format; color bar describes the range
     data_quality:
       score: 15
       max: 15
@@ -160,7 +159,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong (-0.70, 0.56), moderate and near-zero (0.12, 0.13) correlations
+        comment: Strong (-0.70, 0.56), moderate and near-zero (0.13, -0.12) correlations
           of both signs (C5)
       - id: DQ-02
         name: Realistic Context
@@ -173,9 +172,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Resting HR vs VO2 Max strongly negative (-0.70), Sleep
-          vs Stress negative (-0.60), Daily Steps vs VO2 Max positive (0.56) — physiologically
-          sensible; values fall out of the Pearson computation'
+        comment: No Check values in the Notes; checked that Resting HR vs VO2 Max
+          (-0.70) and Sleep vs Stress (-0.60) are negative and Steps vs VO2 Max (0.56)
+          positive, all falling out of the Pearson computation
     code_quality:
       score: 10
       max: 10
@@ -185,8 +184,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → Data → Plot zones top to bottom; short helpers (makeLcg,
-          pearson, rampAt, labelColorFor) above first use
+        comment: Columns -> Data -> Plot top to bottom; short helpers (makeLcg, pearson,
+          rampAt, labelColorFor) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,7 +197,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the echarts global and tokens
+        comment: No imports; echarts global and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -214,7 +213,7 @@ review:
         comment: Mount-node contract, animation off, no devicePixelRatio, current
           tokens (divFields)
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -222,19 +221,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default: per-datum label and itemStyle overrides inside one
-          heatmap series plus a continuous visualMap driving the fill'
+        comment: 'Above default: per-datum label overrides inside one heatmap series
+          plus a continuous visualMap driving the fill'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: false
-        comment: 'Above default: ECharts graphic component places the color bar''s
-          midpoint label beside the visualMap'
+        passed: true
+        comment: Nothing beyond what the library prompt mandates; the graphic midpoint
+          label is a small extra
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
-  rendered_at: '2026-12-19T02:30:54Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-31T10:23:31Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -242,9 +241,6 @@ impl_tags:
   - annotations
   patterns:
   - data-generation
-  - matrix-construction
   dataprep:
   - correlation-matrix
-  styling:
-  - alpha-blending
-  - publication-ready
+  styling: []
