@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-05
@@ -45,6 +45,35 @@ DEC_STEP = 30  # declination grid spacing (degrees)
 LINE_SAMPLES = 6  # points per stick-figure line that names avoid when they are placed
 SOUTHMOST_DEC = -80  # the stereographic disc grows without bound toward the south pole
 # the sky boundary is never drawn north of the celestial equator
+DEC_LABEL_HOUR = 8.5  # right ascension (h) of the declination labels, inside the rim
+# Where each constellation name is centred on the sky (RA h, Dec °); a constellation not listed is
+# named at the centre of its figure
+NAME_CENTRES = {
+    "And": (23.8, 38),
+    "Aql": (20.2, 11),
+    "Aur": (4.6, 43),
+    "Boo": (13.8, 28),
+    "CMa": (6.8, -25),
+    "CMi": (7.2, -1),
+    "Cas": (0.5, 52),
+    "Cep": (2.9, 70),
+    "CrB": (16.1, 15),
+    "Cyg": (19.9, 28),
+    "Dra": (15.0, 56),
+    "Gem": (7.3, 18),
+    "Her": (16.1, 31),
+    "Leo": (10.7, 17),
+    "Lyr": (19.1, 40),
+    "Oph": (17.0, -1),
+    "Ori": (5.3, 0),
+    "Peg": (23.6, 13),
+    "Per": (4.4, 29),
+    "Sco": (16.3, -22),
+    "Tau": (5.2, 13),
+    "UMa": (12.2, 48),
+    "UMi": (9.2, 79),
+    "Vir": (13.0, -2),
+}
 # IAU abbreviation -> full constellation name; an abbreviation not listed is shown as it is
 IAU_NAMES = {
     "And": "Andromeda",
@@ -81,9 +110,8 @@ MAGNITUDE = "Magnitude"  # role: magnitude
 CONSTELLATION = "Constellation"  # role: constellation
 LINKS = "Links"  # role: links
 
-# Data: bright stars of 24 constellations plus random background stars; replace this block with your own
-# star table, for example df = pd.read_csv("stars.csv")
-np.random.seed(42)
+# Data: real bright stars of 24 constellations plus five bright stars outside any figure; replace this
+# block with your own star table, for example df = pd.read_csv("stars.csv")
 
 # Star catalog: (name, RA in hours, Dec in degrees, magnitude, constellation, stick-figure links)
 stars_data = [
@@ -169,12 +197,12 @@ stars_data = [
     ("Sarin", 17.25, 24.84, 3.14, "Her", "Rasalgethi"),
     ("Rasalgethi", 17.24, 14.39, 3.48, "Her", ""),
     # Ophiuchus
-    ("Rasalhague", 17.58, 12.56, 2.08, "Oph", "Cebalrai;Marfik"),
+    ("Rasalhague", 17.58, 12.56, 2.08, "Oph", "Cebalrai;Kappa Oph"),
     ("Cebalrai", 17.72, 4.57, 2.77, "Oph", "Sabik"),
     ("Sabik", 17.17, -15.72, 2.43, "Oph", "Zeta Oph"),
     ("Zeta Oph", 16.62, -10.57, 2.56, "Oph", "Yed Prior"),
-    ("Yed Prior", 16.24, -3.69, 3.03, "Oph", "Marfik"),
-    ("Marfik", 16.96, 9.38, 3.20, "Oph", ""),
+    ("Yed Prior", 16.24, -3.69, 3.03, "Oph", "Kappa Oph"),
+    ("Kappa Oph", 16.96, 9.38, 3.20, "Oph", ""),
     # Scorpius
     ("Antares", 16.49, -26.43, 0.96, "Sco", "Pi Sco"),
     ("Dschubba", 16.01, -22.62, 2.32, "Sco", "Antares"),
@@ -236,16 +264,13 @@ stars_data = [
     ("Markab", 23.08, 15.21, 2.49, "Peg", "Algenib"),
     ("Scheat", 23.06, 28.08, 2.42, "Peg", "Markab"),
     ("Algenib", 0.22, 15.18, 2.84, "Peg", ""),
+    # Bright stars outside any drawn figure: hover only, no constellation name
+    ("Fomalhaut", 22.96, -29.62, 1.16, "", ""),
+    ("Alphard", 9.46, -8.66, 1.98, "", ""),
+    ("Hamal", 2.12, 23.46, 2.01, "", ""),
+    ("Diphda", 0.73, -17.99, 2.04, "", ""),
+    ("Nunki", 18.92, -26.30, 2.05, "", ""),
 ]
-
-# Background stars, spread evenly over the visible sphere (dec = arcsin of a uniform value)
-n_bg = 260
-bg_ra = np.random.uniform(0, 24, n_bg)
-bg_dec = np.rad2deg(np.arcsin(np.random.uniform(np.sin(np.deg2rad(-30)), 1, n_bg)))
-bg_mag = 3.6 + 1.4 * np.sqrt(np.random.uniform(0, 1, n_bg))  # faint stars outnumber bright ones
-bg_hip = np.random.choice(np.arange(1000, 118000), n_bg, replace=False)
-for hip, ra, dec, mag in zip(bg_hip, bg_ra, bg_dec, bg_mag, strict=True):
-    stars_data.append((f"HIP {hip}", round(ra, 3), round(dec, 2), round(mag, 2), "", ""))
 
 df = pd.DataFrame(stars_data, columns=[STAR, RA, DEC, MAGNITUDE, CONSTELLATION, LINKS])
 
@@ -414,6 +439,14 @@ def label_cost(cx, cy, w, h):
     return cost + 100 * (np.hypot(cx, cy) + w / 2 > r_limit * px_per_unit)
 
 
+def other_figure_cost(cx, cy, own):
+    # 300 when a star of another figure stands closer to the label than every star of its own figure
+    dist = np.hypot(proj_x * px_per_unit - cx, proj_y * px_per_unit - cy)
+    is_own = np.array([cn == own for cn in constellations])
+    others = np.array([bool(cn) and cn != own for cn in constellations])
+    return 300 * (dist[others].min() < dist[is_own].min())
+
+
 STAR_LABEL_PT, CONST_LABEL_PT, GRID_LABEL_PT = 24, 22, 30
 star_font_px, const_font_px, grid_font_px = STAR_LABEL_PT * 4 / 3, CONST_LABEL_PT * 4 / 3, GRID_LABEL_PT * 4 / 3
 
@@ -422,12 +455,10 @@ dec_label_r = np.array(circle_r + [r_limit - 0.05])
 dec_text = [f"{d:+d}°" for d in dec_circles + [dec_limit]]
 dec_w = 0.55 * grid_font_px * max(len(t) for t in dec_text)
 dec_h = grid_font_px * 1.1
-dec_angle = min(
-    np.arange(0.5, 24, 1.0) * np.pi / 12,
-    key=lambda a: sum(
-        label_cost(r * px_per_unit * np.sin(a), r * px_per_unit * np.cos(a), dec_w, dec_h) for r in dec_label_r
-    ),
-)
+dec_angle = DEC_LABEL_HOUR * np.pi / 12
+# the label on the rim moves inward until its whole box lies inside the rim
+rim_extent = abs(np.sin(dec_angle)) * dec_w / 2 + abs(np.cos(dec_angle)) * dec_h / 2
+dec_label_r[-1] = r_limit - (rim_extent + 12) / px_per_unit
 dec_x, dec_y = dec_label_r * np.sin(dec_angle), dec_label_r * np.cos(dec_angle)
 placed_boxes.extend((x * px_per_unit, y * px_per_unit, dec_w, dec_h) for x, y in zip(dec_x, dec_y, strict=True))
 p.add_layout(
@@ -469,7 +500,16 @@ for c in pd.Series([c for c in constellations if c]).value_counts().index:  # la
     name = IAU_NAMES.get(c, c)
     w, h = 0.55 * const_font_px * len(name), const_font_px * 1.1
     gx, gy = np.mean(proj_x[idxs]) * px_per_unit, np.mean(proj_y[idxs]) * px_per_unit
-    ox, oy = min(spots, key=lambda o: label_cost(gx + o[0], gy + o[1], w, h) + 0.02 * np.hypot(*o))
+    if c in NAME_CENTRES:
+        c_ra, c_dec = NAME_CENTRES[c]
+        c_r = np.cos(np.deg2rad(c_dec)) / (1 + np.sin(np.deg2rad(c_dec)))
+        gx, gy = c_r * np.sin(c_ra * np.pi / 12) * px_per_unit, c_r * np.cos(c_ra * np.pi / 12) * px_per_unit
+    ox, oy = min(
+        spots,
+        key=lambda o: (
+            label_cost(gx + o[0], gy + o[1], w, h) + other_figure_cost(gx + o[0], gy + o[1], c) + 0.02 * np.hypot(*o)
+        ),
+    )
     placed_boxes.append((gx + ox, gy + oy, w, h))
     cx_list.append(gx / px_per_unit)
     cy_list.append(gy / px_per_unit)
