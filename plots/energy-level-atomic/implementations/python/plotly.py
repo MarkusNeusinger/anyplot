@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-05
@@ -79,7 +79,7 @@ for n, energy in energies.items():
             x=[LINE_LEFT, LINE_RIGHT],
             y=[energy, energy],
             mode="lines",
-            line={"color": INK_SOFT, "width": 3},
+            line={"color": INK_SOFT, "width": 1.5},
             showlegend=False,
             hovertemplate=f"<b>{levels[n]}</b><br>E = {energy:.2f} eV<extra></extra>",
         )
@@ -197,13 +197,24 @@ for lower, members in series.items():
     for k, line in enumerate(members):
         x = centers[lower] + (k - (len(members) - 1) / 2) * ARROW_SPACING
         e_from, e_to, wavelength = line["e_from"], line["e_to"], line["wavelength"]
-        # The arrow stops just short of both lines; an emission points down, an absorption up
-        gap_pad = min(0.01 * depth, 0.04 * line["gap"]) * (1 if e_from > e_to else -1)
+        # The shaft starts on the line it leaves and the tip ends on the line it reaches; an emission points down, an
+        # absorption up. The shaft is a data-space line, so its ends are exactly on the two levels; the annotation adds
+        # only the arrowhead, its tip on the level reached, and its own tail hides under the shaft
+        fig.add_trace(
+            go.Scatter(
+                x=[x, x],
+                y=[e_from, e_to],
+                mode="lines",
+                line={"color": line["color"], "width": 2.5},
+                showlegend=False,
+                hoverinfo="skip",
+            )
+        )
         fig.add_annotation(
             x=x,
-            y=e_to + gap_pad,
+            y=e_to,
             ax=x,
-            ay=e_from - gap_pad,
+            ay=(e_from + e_to) / 2,
             xref="x",
             yref="y",
             axref="x",
@@ -212,6 +223,7 @@ for lower, members in series.items():
             arrowhead=2,
             arrowsize=0.6,
             arrowwidth=2.5,
+            standoff=0,
             arrowcolor=line["color"],
             text="",
         )
