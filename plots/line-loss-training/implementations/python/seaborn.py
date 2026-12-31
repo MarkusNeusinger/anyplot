@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-loss-training: Training Loss Curve
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-21
@@ -30,18 +30,16 @@ LOSS = "Cross-Entropy Loss"  # y axis title: the loss function used
 SPLIT = "Split"  # legend title key for the long table built below
 
 # Data: replace this block with your own table, for example df = pd.read_csv("history.csv")
-# (one row per epoch and split: epoch, loss value, and "Training"/"Validation")
-np.random.seed(42)
+# (one row per epoch: epoch, training loss and validation loss)
+rng = np.random.default_rng(7)
 epochs = np.arange(1, 101)
 
-# Training loss: exponential decay with some noise
-train_loss = 2.5 * np.exp(-0.04 * epochs) + 0.15 + np.random.normal(0, 0.03, len(epochs))
-train_loss = np.clip(train_loss, 0.1, 3.0)
+# Training loss: steep fall from near 3.0 to about 0.3
+train_loss = 0.3 + 2.7 * np.exp(-0.05 * (epochs - 1)) + rng.normal(0, 0.02, len(epochs))
 
-# Validation loss: similar decay but plateaus earlier and shows slight overfitting after epoch 70
-val_loss = 2.5 * np.exp(-0.035 * epochs) + 0.25 + np.random.normal(0, 0.04, len(epochs))
-val_loss[69:] = val_loss[69:] + 0.002 * (epochs[69:] - 70)
-val_loss = np.clip(val_loss, 0.15, 3.0)
+# Validation loss: falls to a minimum near epoch 60, then climbs to about 1.3 (overfitting)
+val_loss = 0.85 + 2.15 * np.exp(-0.08 * (epochs - 1)) + 0.45 * (np.clip(epochs - 60, 0, None) / 40) ** 2
+val_loss = val_loss + rng.normal(0, 0.012, len(epochs))
 
 df = pd.DataFrame({EPOCH: epochs, TRAIN_LOSS: train_loss, VAL_LOSS: val_loss})
 
@@ -87,12 +85,12 @@ ax.scatter([best_epoch], [best_loss], s=80, color=IMPRINT_PALETTE[1], zorder=5, 
 ax.annotate(
     f"Optimal: Epoch {best_epoch:.0f}",
     xy=(best_epoch, best_loss),
-    xytext=(-40, 60),
-    textcoords="offset points",
+    xytext=(best_epoch - 4, long_df[LOSS].max() * 0.62),
+    textcoords="data",
     ha="right",
     fontsize=9,
     color=INK,
-    arrowprops={"arrowstyle": "->", "color": INK_SOFT, "lw": 1.2},
+    arrowprops={"arrowstyle": "->", "color": INK_SOFT, "lw": 1.2, "shrinkA": 4, "shrinkB": 6},
 )
 
 # Style
