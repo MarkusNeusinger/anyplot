@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: andrews-curves
 created: '2026-09-02T11:22:00Z'
-updated: '2026-12-31T06:48:10Z'
+updated: '2026-12-31T06:56:19Z'
 generated_by: claude-sonnet
-workflow_run: 52917696517
+workflow_run: 52918638167
 issue: 2859
 language_version: 22.24.0
 library_version: 13.1.1
@@ -15,32 +15,27 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/andrews-c
 quality_score: 88
 review:
   strengths:
-  - Correct Andrews transform with per-variable z-score standardization, evaluated
-    at 100 points per curve over -π..π — smooth curves, no corners.
-  - Groups named as the iris species Setosa, Versicolor and Virginica, matching the
-    sepal/petal measurements.
+  - 'Correct Andrews transform with per-variable z-score standardization, evaluated
+    at 100 points per curve over -π..π: smooth curves, no corners.'
   - 'Two-tier hierarchy: faint 0.3-opacity individual curves form density bands under
-    bold 3px per-group centroid curves that carry the legend.'
-  - x axis ticks at -π, -π/2, 0, π/2, π via tickPositions and a labels.formatter.
-  - 'Theme-correct chrome in both renders; Imprint palette with the first group in
-    #009E73, identical across themes.'
+    bold 3px per-species centroid curves that carry the legend.'
+  - x-axis ticks at -π, -π/2, 0, π/2, π through tickPositions and a labels.formatter;
+    y limits fitted to the drawn curves with startOnTick/endOnTick off.
+  - 'Theme-correct chrome in both renders; Imprint palette with the first species
+    in #009E73, identical across themes.'
   - Individual curves are tied to their centroid with linkedTo, so one legend click
-    hides or shows all 21 curves of a species in the HTML.
-  - Native x-range zooming (chart.zooming) in the HTML output.
+    hides or shows a whole species in the HTML; native x-range zooming.
   weaknesses:
-  - 'SC-03 (both): the y axis runs from -5 to 5 while the curves span about -3.7 to
-    4.1, so the band below -4 and above 4.2 stays empty, about a sixth of the plot
-    height → limits a little outside the data, about -4 to 4.5 (+1 at the bottom,
-    -0.5 at the top). Likely cause: automatic yAxis extremes rounded out to ±5 by
-    startOnTick/endOnTick; set yAxis softMin/softMax or min/max from the data with
-    startOnTick/endOnTick false.'
   - 'Suggestion: a tooltip on the three centroid curves would add a hover layer in
     the HTML output.'
+  - 'Suggestion: in the dark render the 0.3-opacity Virginica curves are the dimmest
+    layer; a slightly higher opacity for the dark theme would let that bundle read
+    as clearly as in the light render.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: dark bold title 'andrews-curves · javascript · highcharts · anyplot.ai' (~67% width), grey subtitle, grey axis titles 't (Fourier parameter, -π to π)' and 'f(t) (curve value)', x ticks -π, -π/2, 0, π/2, π, y ticks -5..5, subtle horizontal grid, bottom-centred legend Setosa / Versicolor / Virginica. All readable.
-      Data: 60 faint 1px curves (opacity 0.3) in #009E73 green (Setosa), lavender (Versicolor) and steel blue (Virginica), plus three bold 3px centroid curves on top. Setosa separates clearly near t≈0 and π/2; Versicolor and Virginica overlap more. Curves span about -3.7..4.1, leaving the band below -4 empty.
+      Chrome: dark bold title 'andrews-curves · javascript · highcharts · anyplot.ai' (about 67% of the width), grey subtitle, grey axis titles 't (Fourier parameter, -π to π)' and 'f(t) (curve value)', x ticks -π, -π/2, 0, π/2, π, y ticks -4..4, subtle horizontal grid, bottom-centred legend Setosa / Versicolor / Virginica. All readable.
+      Data: 60 faint 1px curves (opacity 0.3) in #009E73 green (Setosa), lavender (Versicolor) and steel blue (Virginica), with three bold 3px centroid curves on top. The curves fill the plot height from about -3.7 to 4.1; Setosa separates clearly near t≈0 and π/2, Versicolor and Virginica overlap more.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -71,8 +66,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 60 faint 1px curves at opacity 0.3 read as density bands; 3px centroid
-          curves and legend line glyphs visible in both themes
+        comment: 60 faint 1px curves at opacity 0.3 read as bands; 3px centroid curves
+          and legend line glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,15 +79,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas used well, title ~67% width, balanced axis titles,
+        comment: 3200x1800 canvas, title about 67% of the width, balanced axis titles,
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''t (Fourier parameter, -π to π)'' and ''f(t) (curve value)'' are
-          descriptive; no unit is permitted by C6'
+        comment: '''t (Fourier parameter, -π to π)'' and ''f(t) (curve value)''; no
+          unit permitted by C6'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -108,25 +103,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Deliberate two-tier hierarchy: hairline 0.3-opacity texture under
-          3px curves, plus an explanatory subtitle'
+        passed: true
+        comment: Two-tier weight hierarchy (hairline 0.3-opacity texture under 3px
+          curves) and an explanatory subtitle
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: x ticks placed at π fractions with π labels chosen for this chart
-          instead of decimal ticks
+        passed: true
+        comment: x ticks at π fractions with π labels chosen for this chart instead
+          of decimal ticks
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Per-group centroid curves the implementation chose itself give each
           bundle a focal line; Setosa's separation near t≈0 and π/2 reads at a glance
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,22 +129,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Andrews curves (z1/√2 + z2 sin t + z3 cos t + z4 sin 2t);
+        comment: Correct Andrews transform (z1/√2 + z2 sin t + z3 cos t + z4 sin 2t);
           not a -basic spec
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 100 samples per curve, smooth; C2 t from -π to π for every curve;
-          C3 z-score standardization; C4 opacity 0.3; C5 colored by group with legend
+        comment: C1 100 samples per curve, smooth; C2 t from -π to π; C3 z-score standardization;
+          C4 opacity 0.3; C5 colored by species with legend
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: x = t, y = f(t), curves at computed values; but the y axis runs -5..5
-          while the curves span about -3.7..4.1 (defect line)
+        passed: true
+        comment: x = t, y = f(t), curves at computed values; y limits taken from the
+          drawn curves with a 4% margin (about -3.9 to 4.3), ticks at round integers
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,20 +160,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows clustering, merging/separation along t and stray curves
+        comment: Shows clustering, merging and separation along t, and stray curves
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris species Setosa / Versicolor / Virginica with plausible sepal/petal
-          measurements; neutral
+        comment: Iris species with plausible sepal/petal measurements; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Iris-like means/stds per group; standardized values keep f(t) within
+        comment: Iris-like means/stds per species; standardized values keep f(t) within
           about ±4; the spec has no Check values
     code_quality:
       score: 10
@@ -196,13 +190,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed 42)
+        comment: Fixed-seed LCG (seed 42), product stays below 2^53
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; Highcharts and tokens globals only
+        comment: No imports; Highcharts and token globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -216,27 +210,27 @@ review:
         passed: true
         comment: Mount contract, animation:false, current chart.zooming API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Line series with [x,y] data, zIndex layering, tickPositions + labels.formatter
-          for π ticks, linkedTo/id grouping of member series under the centroid
+          for π ticks, id/linkedTo grouping of member series
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: false
-        comment: linkedTo makes one legend click toggle a species' 21 curves, plus
-          native x-range zooming in the HTML
+        passed: true
+        comment: linkedTo makes one legend click toggle a species' 21 curves; native
+          x-range zooming in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
-  rendered_at: '2026-12-31T06:45:01Z'
+  rendered_at: '2026-12-31T06:52:53Z'
 impl_tags:
   dependencies: []
   techniques:
