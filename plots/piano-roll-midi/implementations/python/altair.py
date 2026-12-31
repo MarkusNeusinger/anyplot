@@ -156,7 +156,6 @@ all_pitches = list(range(lowest_row, min(rounded_pitches.max() + 2, lowest_row +
 label_step = 1 if len(all_pitches) <= 40 else 2 if len(all_pitches) <= 80 else 3
 pitch_labels = [f"{NOTE_NAMES[p % 12]}{p // 12 - 1}" for p in reversed(all_pitches)]  # low pitch at the bottom
 named_rows = pitch_labels[::label_step]
-pitch_labels = [f"{NOTE_NAMES[p % 12]}{p // 12 - 1}" for p in reversed(all_pitches)]  # low pitch at the bottom
 
 # Piano key background rows
 bg_df = pd.DataFrame(
