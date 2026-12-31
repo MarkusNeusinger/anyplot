@@ -1,7 +1,7 @@
 # anyplot.ai
 # star-chart-constellation: Star Chart with Constellations
 # Library: makie 0.24.16 | Julia 1.13.6
-# Quality: 85/100 | Updated: 2026-12-31
+# Quality: pending | Updated: 2026-12-31
 
 using CairoMakie
 using Colors
