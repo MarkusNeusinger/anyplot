@@ -1,7 +1,7 @@
 // anyplot.ai
 // gantt-dependencies: Gantt Chart with Dependencies
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 const MUTED = window.ANYPLOT_THEME === "light" ? "#6B6A63" : "#A8A79F";
@@ -224,7 +224,7 @@ Highcharts.chart("container", {
       const point = this.point;
       if (point.start === undefined) return false;
       const fmt = (ms) => Highcharts.dateFormat("%b %e, %Y", ms);
-      return `<b>${this.x}</b><br/>${fmt(point.start)} – ${fmt(point.end)}`;
+      return `<b>${ROWS[point.x].label}</b><br/>${fmt(point.start)} – ${fmt(point.end)}`;
     },
   },
   plotOptions: {
