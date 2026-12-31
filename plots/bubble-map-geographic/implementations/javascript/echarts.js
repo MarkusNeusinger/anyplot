@@ -1,7 +1,7 @@
 // anyplot.ai
 // bubble-map-geographic: Bubble Map with Sized Geographic Markers
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-31
+// Quality: 88/100 | Updated: 2026-12-31
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -186,7 +186,6 @@ const data = [
 // Plot: reads only data and the constants above
 const regions = [...new Set(data.map((d) => d[REGION]))];
 const pops = data.map((d) => d[POP]);
-const POP_MIN = Math.min(...pops);
 const POP_MAX = Math.max(...pops);
 const SIZE_MIN = 24;
 const SIZE_MAX = 78;
@@ -194,10 +193,7 @@ const SIZE_MAX = 78;
 // Bubble diameter scales with sqrt(value) so bubble AREA — not radius — is
 // proportional to population, per anyplot's bubble-map perception rule.
 function bubbleSize(pop) {
-  const s0 = Math.sqrt(POP_MIN);
-  const s1 = Math.sqrt(POP_MAX);
-  const ratio = Math.max(0, Math.min(1, (Math.sqrt(pop) - s0) / (s1 - s0)));
-  return SIZE_MIN + ratio * (SIZE_MAX - SIZE_MIN);
+  return Math.max(SIZE_MIN, (SIZE_MAX * Math.sqrt(pop)) / Math.sqrt(POP_MAX));
 }
 
 // Fills one landmass ring; coordinates are projected through the chart's own
