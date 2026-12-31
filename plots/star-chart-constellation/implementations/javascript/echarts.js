@@ -60,7 +60,7 @@ const data = (() => {
     { abbr: "Lyr", stars: [["Vega", 18.62, 38.78, 0.03], ["Zeta Lyr", 18.75, 37.60, 4.36], ["Delta Lyr", 18.90, 36.90, 4.30], ["Sulafat", 18.98, 32.69, 3.26], ["Sheliak", 18.83, 33.36, 3.52]],
       edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 1]] },
     { abbr: "Boo", stars: [["Arcturus", 14.26, 19.18, -0.05], ["Muphrid", 13.91, 18.40, 2.68], ["Izar", 14.75, 27.07, 2.35], ["Delta Boo", 15.26, 33.31, 3.46], ["Nekkar", 15.03, 40.39, 3.49], ["Seginus", 14.53, 38.31, 3.03]],
-      edges: [[0, 1], [0, 2], [2, 3], [3, 4], [4, 5], [5, 2]] },
+      edges: [[0, 1], [0, 2], [2, 3], [3, 4], [4, 5], [5, 0]] },
     { abbr: "CrB", stars: [["Theta CrB", 15.55, 31.36, 4.14], ["Nusakan", 15.46, 29.11, 3.66], ["Alphecca", 15.58, 26.71, 2.22], ["Gamma CrB", 15.71, 26.30, 3.81], ["Delta CrB", 15.82, 26.07, 4.59], ["Eps CrB", 15.96, 26.88, 4.13]],
       edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]] },
     { abbr: "Leo", stars: [["Regulus", 10.14, 11.97, 1.36], ["Eta Leo", 10.12, 16.76, 3.48], ["Algieba", 10.33, 19.84, 2.08], ["Adhafera", 10.28, 23.42, 3.43], ["Eps Leo", 9.76, 23.77, 2.98], ["Zosma", 11.24, 20.52, 2.56], ["Chort", 11.24, 15.43, 3.33], ["Denebola", 11.82, 14.57, 2.14]],
@@ -76,7 +76,7 @@ const data = (() => {
     { abbr: "Peg", stars: [["Markab", 23.08, 15.21, 2.49], ["Scheat", 23.06, 28.08, 2.42], ["Alpheratz", 0.14, 29.09, 2.06], ["Algenib", 0.22, 15.18, 2.83], ["Enif", 21.74, 9.88, 2.39]],
       edges: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4]] },
     { abbr: "Dra", stars: [["Eltanin", 17.94, 51.49, 2.36], ["Grumium", 17.89, 56.87, 3.73], ["Rastaban", 17.51, 52.30, 2.79], ["Altais", 19.21, 67.66, 3.07], ["Aldhibah", 17.15, 65.71, 3.17], ["Edasich", 15.42, 58.97, 3.29], ["Thuban", 14.07, 64.38, 3.65]],
-      edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6]] },
+      edges: [[0, 1], [2, 0], [1, 3], [3, 4], [4, 5], [5, 6]] },
     { abbr: "Cep", stars: [["Alderamin", 21.31, 62.59, 2.45], ["Alfirk", 21.48, 70.56, 3.23], ["Errai", 23.66, 77.63, 3.21], ["Iota Cep", 22.83, 66.20, 3.52], ["Zeta Cep", 22.18, 58.20, 3.39]],
       edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]] },
     { abbr: "Ori", stars: [["Betelgeuse", 5.92, 7.41, 0.45], ["Bellatrix", 5.42, 6.35, 1.64], ["Meissa", 5.59, 9.93, 3.39], ["Mintaka", 5.53, -0.30, 2.23], ["Alnilam", 5.60, -1.20, 1.69], ["Alnitak", 5.68, -1.94, 1.74], ["Saiph", 5.80, -9.67, 2.07], ["Rigel", 5.24, -8.20, 0.18]],
@@ -104,24 +104,15 @@ const data = (() => {
   }
   const stars = [...rows.values()].map(({ links, ...row }) => ({ ...row, [LINKS]: links.length ? links.join(";") : null }));
 
-  // Faint background stars: a fixed-seed LCG, area-uniform across the sky disc,
-  // magnitude 4 to 5, in no constellation and with no links.
-  let seed = 1234567;
-  const rng = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-  const field = [];
-  for (let i = 0; i < 280; i++) {
-    const theta = rng() * 24; // hours
-    const r = R_MAX * Math.sqrt(rng()); // sqrt gives uniform density across the disc
-    const mag = 4.0 + rng();
-    field.push({ [STAR_ID]: `BG ${i + 1}`, [RA]: (6 - theta + 24) % 24, [DEC]: 90 - r, [MAG]: Math.round(mag * 100) / 100, [CONSTELLATION]: null, [LINKS]: null });
-  }
-  return [...stars, ...field];
+  // Bright stars outside the figures: real catalogue positions, no links.
+  const UNLINKED = [["Sirius", 6.75, -16.72, -1.46], ["Altair", 19.85, 8.87, 0.76], ["Spica", 13.42, -11.16, 0.98], ["Antares", 16.49, -26.43, 1.06], ["Fomalhaut", 22.96, -29.62, 1.17], ["Adhara", 6.98, -28.97, 1.50], ["Wezen", 7.14, -26.39, 1.83], ["Mirzam", 6.38, -17.96, 1.98], ["Alphard", 9.46, -8.66, 1.98], ["Diphda", 0.73, -17.99, 2.04], ["Nunki", 18.92, -26.30, 2.05], ["Rasalhague", 17.58, 12.56, 2.08]];
+  const loose = UNLINKED.map(([name, ra, dec, mag]) => ({ [STAR_ID]: name, [RA]: ra, [DEC]: dec, [MAG]: mag, [CONSTELLATION]: null, [LINKS]: null }));
+  return [...stars, ...loose];
 })();
 
 // Plot: reads only data and the constants above
 const placed = data.filter((d) => d[RA] != null && d[DEC] != null && d[MAG] != null);
 const figureStars = placed.filter((d) => d[CONSTELLATION] != null);
-const fieldStars = placed.filter((d) => d[CONSTELLATION] == null);
 const byId = new Map(placed.map((d) => [d[STAR_ID], d]));
 const pos = (d) => project(d[RA], d[DEC]);
 
@@ -161,7 +152,7 @@ const decTicks = GRID_DEC.map((dec) => ({ value: project(DEC_TICK_RA, dec), name
 // Magnitude drives point size and the Imprint sequential ramp (marks stops:
 // stars are colored points on the page); bright = high end (pale on the dark
 // page, dark on the light page), faint = low end.
-const mags = figureStars.map((d) => d[MAG]);
+const mags = placed.map((d) => d[MAG]);
 const magMin = Math.min(...mags);
 const magMax = Math.max(...mags);
 // On the dark sky the ramp runs through its pale upper end only, so every named
@@ -171,28 +162,40 @@ const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqMarks, rampLow + 
 const starSize = (mag) => 4 + ((magMax - mag) / (magMax - magMin)) * 22;
 
 // Constellation names start at the centroid of their stars; a name that would sit
-// on a star moves along rings around the centroid to the nearest spot clear of
-// every named star (the stars themselves never move).
+// on a star, a stick line, the ecliptic or another name moves along rings around
+// the centroid to the nearest spot clear of all of them (the stars never move).
 const PX_PER_UNIT = 4.3; // approx. CSS pixels per projected unit
-const labelClear = (x, y) => figureStars.every((d) => {
-  const [sx, sy] = pos(d);
-  return Math.hypot(sx - x, sy - y) > starSize(d[MAG]) / 2 / PX_PER_UNIT + 4.5;
+const LABEL_HALF = [4.4, 2.6]; // half width and height of a name, projected units
+const sampled = (coords) => coords.slice(1).flatMap((q, i) => {
+  const p = coords[i];
+  const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.6));
+  return Array.from({ length: n + 1 }, (_, k) => [p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n]);
 });
+const lineDots = [...constLines.flatMap((l) => sampled(l.coords)), ...sampled(ecliptic)];
+const placedLabels = [];
+const labelClear = (x, y) =>
+  lineDots.every(([lx, ly]) => Math.abs(lx - x) > LABEL_HALF[0] || Math.abs(ly - y) > LABEL_HALF[1]) &&
+  placedLabels.every(([px, py]) => Math.abs(px - x) > 2 * LABEL_HALF[0] || Math.abs(py - y) > 2 * LABEL_HALF[1]) &&
+  placed.every((d) => {
+    const [sx, sy] = pos(d);
+    const gap = Math.hypot(Math.max(Math.abs(sx - x) - LABEL_HALF[0], 0), Math.max(Math.abs(sy - y) - LABEL_HALF[1], 0));
+    return gap > starSize(d[MAG]) / 2 / PX_PER_UNIT + 1;
+  });
 const constLabels = [...new Set(figureStars.map((d) => d[CONSTELLATION]))].map((abbr) => {
   const pts = figureStars.filter((d) => d[CONSTELLATION] === abbr).map(pos);
   const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
   const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
   let best = [cx, cy];
-  search: for (let ring = 0; ring <= 14; ring += 1.5) {
-    for (let a = 0; a < 360; a += 20) {
+  search: for (let ring = 0; ring <= 24; ring += 1) {
+    for (let a = 0; a < 360; a += 10) {
       const x = cx + ring * Math.cos((a * Math.PI) / 180);
       const y = cy + ring * Math.sin((a * Math.PI) / 180);
       if (Math.hypot(x, y) < R_MAX - 6 && labelClear(x, y)) { best = [x, y]; break search; }
     }
   }
+  placedLabels.push(best);
   return { value: best, name: abbr };
 });
-const fieldSize = (mag) => Math.max(1.3, 3.4 - (mag - 4.0) * 1.3);
 
 const chart = echarts.init(document.getElementById("container"));
 const glow = window.ANYPLOT_THEME === "dark" ? 7 : 0;
@@ -207,13 +210,10 @@ const series = [
     lineStyle: { color: t.inkSoft, width: 1.6, opacity: 0.55, type: "dashed" }, data: [{ coords: ecliptic }] },
   { id: "constlines", type: "lines", coordinateSystem: "cartesian2d", polyline: true, silent: true,
     lineStyle: { color: t.inkSoft, width: 1.2, opacity: 0.40 }, data: constLines },
-  { id: "field", type: "scatter", coordinateSystem: "cartesian2d", silent: true,
-    symbolSize: (d) => d[2], itemStyle: { color: t.inkSoft, opacity: 0.5 },
-    data: fieldStars.map((d) => [...pos(d), fieldSize(d[MAG])]) },
   { id: "named-stars", type: "scatter", coordinateSystem: "cartesian2d",
     emphasis: { disabled: true }, symbolSize: (d) => starSize(d[2]),
     itemStyle: { borderColor: t.pageBg, borderWidth: 0.5, shadowBlur: glow, shadowColor: t.inkSoft },
-    data: figureStars.map((d) => [...pos(d), d[MAG], d[STAR_ID]]) },
+    data: placed.map((d) => [...pos(d), d[MAG], d[STAR_ID]]) },
   { id: "const-labels", type: "scatter", coordinateSystem: "cartesian2d", silent: true,
     symbolSize: 6, itemStyle: { color: "transparent" },
     label: { show: true, formatter: "{b}", color: t.inkSoft, fontSize: 15, fontWeight: 500,
