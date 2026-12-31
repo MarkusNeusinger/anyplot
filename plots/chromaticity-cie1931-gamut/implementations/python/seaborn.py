@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-31
@@ -203,11 +203,15 @@ sns.scatterplot(
     data=marked, x=CIE_X, y=CIE_Y, color=INK, s=14, edgecolor=PAGE_BG, linewidth=0.4, ax=ax, zorder=5.5, legend=False
 )
 center = outline.mean(axis=0)
+tangent = np.gradient(outline, axis=0) if len(outline) > 1 else outline  # direction of the outline at each locus point
 edge_margin = 0.08  # labels this close to an axis go sideways so they stay clear of the spine
-for _, row in marked.iterrows():
-    direction = np.array([row[CIE_X], row[CIE_Y]]) - center
-    direction = direction / np.linalg.norm(direction)
-    offset = direction * 6
+for idx, row in marked.iterrows():
+    away = np.array([row[CIE_X], row[CIE_Y]]) - center
+    tx, ty = tangent[spectral.index.get_loc(idx)]
+    direction = np.array([ty, -tx]) / np.hypot(tx, ty)  # normal to the outline, pointing outward
+    if direction @ away < 0:
+        direction = -direction
+    offset = direction * 7
     if row[CIE_X] < edge_margin * x_max and direction[0] < 0:
         direction = np.array([1.0, 0.0])
         offset = direction * 6
@@ -279,11 +283,13 @@ sns.scatterplot(
 LED_SUFFIX = "LED"  # names ending in this sit outside the horseshoe, on a leader line
 # Where each LED name goes, in data coordinates: (x, y, horizontal alignment, leader start on the text box)
 led_spots = {
-    "Retinal camera green LED": (0.40, 0.70, "left", (0.0, 0.5)),
+    "Retinal camera green LED": (0.42, 0.70, "left", (0.0, 0.5)),
     "Pulse oximeter red LED": (0.67, 0.13, "center", (0.5, 1.0)),
     "Phototherapy blue LED": (0.36, 0.045, "left", (0.0, 0.5)),
     "Dental curing LED": (0.33, 0.010, "left", (0.0, 0.5)),
 }
+# The green LED's leader bows upward so it passes above the 550 nm mark and its label
+BOWED = {"Retinal camera green LED": {"connectionstyle": "arc3,rad=-0.5"}}
 leader = {"arrowstyle": "-", "color": INK_SOFT, "linewidth": 0.8, "shrinkA": 1, "shrinkB": 3}
 for _, row in pd.concat([whites, samples]).iterrows():
     name = row[NAME]
@@ -298,7 +304,7 @@ for _, row in pd.concat([whites, samples]).iterrows():
             va="center",
             fontsize=8,
             color=INK,
-            arrowprops={**leader, "relpos": relpos},
+            arrowprops={**leader, "relpos": relpos, **BOWED.get(name, {})},
             zorder=7,
         )
     else:
