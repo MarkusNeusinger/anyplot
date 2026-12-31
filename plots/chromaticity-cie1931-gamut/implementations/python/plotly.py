@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-31
@@ -87,15 +87,15 @@ sample_rows = pd.DataFrame(
     {
         LAYER: "sample",
         NAME: [
-            "Starboard light LED",
+            "Starboard LED",
             "Port light LED",
             "Storm-warning beacon",
-            "Radar display phosphor",
+            "Radar phosphor",
             "Buoy cyan LED",
-            "Underwater sensor LED",
+            "Underwater LED",
         ],
-        CIE_X: [0.205, 0.655, 0.565, 0.300, 0.105, 0.145],
-        CIE_Y: [0.690, 0.325, 0.425, 0.545, 0.330, 0.065],
+        CIE_X: [0.185, 0.570, 0.490, 0.290, 0.265, 0.230],
+        CIE_Y: [0.640, 0.315, 0.420, 0.480, 0.380, 0.200],
     }
 )
 df = pd.concat([locus_rows, standard_rows, sample_rows], ignore_index=True)
