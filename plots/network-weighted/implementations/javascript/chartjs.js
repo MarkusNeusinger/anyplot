@@ -58,7 +58,17 @@ data.forEach((d) => {
 const nodes = [...nodeSide.keys()].map((id) => ({ id }));
 const sides = [...new Set(nodeSide.values())];
 const idIndex = new Map(nodes.map((nd, i) => [nd.id, i]));
-const links = data.map((d) => ({ s: idIndex.get(d[SOURCE]), d: idIndex.get(d[TARGET]), w: d[WEIGHT] }));
+// one link per unordered node pair, with the summed weight of all its rows
+const pairWeight = new Map();
+data.forEach((d) => {
+  const a = idIndex.get(d[SOURCE]);
+  const b = idIndex.get(d[TARGET]);
+  const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+  const entry = pairWeight.get(key) ?? { s: Math.min(a, b), d: Math.max(a, b), w: 0 };
+  entry.w += d[WEIGHT];
+  pairWeight.set(key, entry);
+});
+const links = [...pairWeight.values()];
 
 const degree = new Array(nodes.length).fill(0);
 const adjacency = nodes.map(() => []);
