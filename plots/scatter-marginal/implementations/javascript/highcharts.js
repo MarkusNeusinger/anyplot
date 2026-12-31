@@ -97,172 +97,153 @@ const scatterColor = Highcharts.color(t.palette[0]).setOpacity(0.6).get();
 const marginalColor = Highcharts.color(t.palette[0]).setOpacity(0.4).get();
 const kdeLineColor = t.palette[0];
 
-// --- Mount layout: title strip + top marginal + main scatter + right marginal
-const container = document.getElementById("container");
-container.style.display = "grid";
-container.style.gridTemplateColumns = "900px 300px";
-container.style.gridTemplateRows = "70px 280px 850px";
-
-const titleEl = document.createElement("div");
-titleEl.style.gridColumn = "1 / 3";
-titleEl.style.gridRow = "1";
-titleEl.style.display = "flex";
-titleEl.style.alignItems = "center";
-titleEl.style.justifyContent = "center";
-titleEl.style.color = t.ink;
-titleEl.style.fontSize = "22px";
-titleEl.style.fontWeight = "600";
-titleEl.textContent = "scatter-marginal · javascript · highcharts · anyplot.ai";
-container.appendChild(titleEl);
-
-const topEl = document.createElement("div");
-topEl.style.gridColumn = "1";
-topEl.style.gridRow = "2";
-container.appendChild(topEl);
-
-const mainEl = document.createElement("div");
-mainEl.style.gridColumn = "1";
-mainEl.style.gridRow = "3";
-container.appendChild(mainEl);
-
-const rightEl = document.createElement("div");
-rightEl.style.gridColumn = "2";
-rightEl.style.gridRow = "3";
-container.appendChild(rightEl);
-
-// Shared margins so the value axes line up pixel-for-pixel across panels:
-// topEl/mainEl share marginLeft+marginRight (x alignment); mainEl/rightEl
-// share marginTop+marginBottom (y alignment).
-const MARGIN_TOP = 10;
-const MARGIN_BOTTOM = 90;
-const MARGIN_LEFT = 90;
-const MARGIN_RIGHT = 20;
-
-const baseChart = {
-  backgroundColor: "transparent",
-  animation: false,
-  style: { fontFamily: "inherit" },
+// --- Layout: one chart, three axis pairs placed by pixel boxes (1200x1200 mount)
+const PLOT = { left: 90, right: 1180, top: 60, bottom: 1110 }; // plot area in chart px
+const TOP_H = 240; // height of the top marginal
+const GAP = 10; // gap between panels
+const RIGHT_W = 200; // width of the right marginal
+const scatterBox = {
+  left: PLOT.left,
+  width: PLOT.right - PLOT.left - RIGHT_W - GAP,
+  top: PLOT.top + TOP_H + GAP,
+  height: PLOT.bottom - PLOT.top - TOP_H - GAP,
 };
+const rightBox = { left: PLOT.right - RIGHT_W, width: RIGHT_W };
+const topBox = { top: PLOT.top, height: TOP_H };
 
-Highcharts.chart(topEl, {
-  chart: { ...baseChart, type: "column", marginTop: 10, marginBottom: 10, marginLeft: MARGIN_LEFT, marginRight: MARGIN_RIGHT },
-  credits: { enabled: false },
-  title: { text: null },
-  xAxis: {
-    min: xAxisMin,
-    max: xAxisMax,
-    minPadding: 0,
-    maxPadding: 0,
-    startOnTick: false,
-    endOnTick: false,
-    lineColor: t.inkSoft,
-    tickLength: 0,
-    gridLineColor: t.grid,
-    labels: { enabled: false },
-    title: { text: null },
+// The right marginal grows sideways: a chart can't invert a single series, so each
+// bin is a horizontal segment from zero to its count, as thick as the bin is tall.
+const binPx = (scatterBox.height / (yAxisMax - yAxisMin)) * yHist.width;
+const rightMax = Math.max(...yHist.counts) * 1.05;
+const rightBarData = [];
+rightHistData.forEach(([y, c]) => rightBarData.push([0, y], [c, y], null));
+const rightKde = yKde.map(([y, c]) => [c, y]);
+
+const axisChrome = { lineColor: t.inkSoft, tickColor: t.inkSoft, gridLineColor: t.grid };
+const tickStyle = (size) => ({ style: { color: t.inkSoft, fontSize: size } });
+const titleStyle = (text, size) => ({ text, style: { color: t.inkSoft, fontSize: size } });
+const hiddenAxis = { ...axisChrome, lineWidth: 0, tickLength: 0, labels: { enabled: false }, title: { text: null } };
+
+Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
+  chart: {
+    backgroundColor: "transparent",
+    animation: false,
+    style: { fontFamily: "inherit" },
+    marginTop: PLOT.top,
+    marginBottom: 1200 - PLOT.bottom,
+    marginLeft: PLOT.left,
+    marginRight: 1200 - PLOT.right,
   },
-  yAxis: {
-    min: 0,
-    gridLineColor: t.grid,
-    lineColor: t.inkSoft,
-    tickColor: t.inkSoft,
-    labels: { style: { color: t.inkSoft, fontSize: "13px" } },
-    title: { text: "Count", style: { color: t.inkSoft, fontSize: "14px" } },
+  credits: { enabled: false },
+  colors: t.palette,
+  title: {
+    text: "scatter-marginal · javascript · highcharts · anyplot.ai",
+    style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   legend: { enabled: false },
+  xAxis: [
+    // 0: rainfall, shared by the scatter (bottom) and the top marginal
+    {
+      ...axisChrome,
+      ...scatterBox,
+      min: xAxisMin,
+      max: xAxisMax,
+      startOnTick: false,
+      endOnTick: false,
+      labels: tickStyle("14px"),
+      title: titleStyle(RAINFALL, "16px"),
+    },
+    // 1: top marginal, same extent as axis 0
+    { ...hiddenAxis, left: scatterBox.left, width: scatterBox.width, min: xAxisMin, max: xAxisMax, startOnTick: false, endOnTick: false },
+    // 2: right marginal count axis (horizontal)
+    {
+      ...axisChrome,
+      ...rightBox,
+      min: 0,
+      max: rightMax,
+      tickInterval: 25,
+      opposite: true,
+      startOnTick: false,
+      endOnTick: false,
+      labels: tickStyle("13px"),
+      title: titleStyle("Count", "14px"),
+    },
+  ],
+  yAxis: [
+    // 0: yield, shared by the scatter and the right marginal
+    {
+      ...axisChrome,
+      top: scatterBox.top,
+      height: scatterBox.height,
+      min: yAxisMin,
+      max: yAxisMax,
+      startOnTick: false,
+      endOnTick: false,
+      labels: tickStyle("14px"),
+      title: titleStyle(YIELD, "16px"),
+    },
+    // 1: top marginal count axis
+    {
+      ...axisChrome,
+      ...topBox,
+      min: 0,
+      left: scatterBox.left,
+      offset: -14, // pulls the labels back beside the panel; same-side axes otherwise stack
+      labels: tickStyle("13px"),
+      title: titleStyle("Count", "14px"),
+    },
+    // 2: right marginal, same extent as axis 0
+    { ...hiddenAxis, top: scatterBox.top, height: scatterBox.height, min: yAxisMin, max: yAxisMax, startOnTick: false, endOnTick: false },
+  ],
   plotOptions: {
     series: { animation: false },
     column: { pointPadding: 0.03, groupPadding: 0, borderWidth: 0, pointPlacement: "on", pointRange: xHist.width, color: marginalColor },
   },
   series: [
-    { name: "Rainfall distribution", data: topHistData },
     {
-      name: "Density estimate",
+      type: "scatter",
+      name: "Farm plots",
+      xAxis: 0,
+      yAxis: 0,
+      data: scatterData,
+      color: scatterColor,
+      marker: { radius: 4, symbol: "circle", lineColor: t.pageBg, lineWidth: 0.5 },
+    },
+    { type: "column", name: "Rainfall distribution", xAxis: 1, yAxis: 1, data: topHistData },
+    {
       type: "spline",
+      name: "Rainfall density",
+      xAxis: 1,
+      yAxis: 1,
       data: xKde,
       color: kdeLineColor,
       lineWidth: 2,
       marker: { enabled: false },
       enableMouseTracking: false,
     },
-  ],
-});
-
-Highcharts.chart(mainEl, {
-  chart: { ...baseChart, type: "scatter", marginTop: MARGIN_TOP, marginBottom: MARGIN_BOTTOM, marginLeft: MARGIN_LEFT, marginRight: MARGIN_RIGHT },
-  credits: { enabled: false },
-  title: { text: null },
-  xAxis: {
-    min: xAxisMin,
-    max: xAxisMax,
-    lineColor: t.inkSoft,
-    tickColor: t.inkSoft,
-    gridLineColor: t.grid,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: RAINFALL, style: { color: t.inkSoft, fontSize: "16px" } },
-  },
-  yAxis: {
-    min: yAxisMin,
-    max: yAxisMax,
-    startOnTick: false,
-    endOnTick: false,
-    gridLineColor: t.grid,
-    lineColor: t.inkSoft,
-    tickColor: t.inkSoft,
-    labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    title: { text: YIELD, style: { color: t.inkSoft, fontSize: "16px" } },
-  },
-  legend: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [
     {
-      name: "Farm plots",
-      data: scatterData,
-      color: scatterColor,
-      marker: { radius: 4, symbol: "circle", lineColor: t.pageBg, lineWidth: 0.5 },
+      type: "line",
+      name: "Yield distribution",
+      xAxis: 2,
+      yAxis: 2,
+      data: rightBarData,
+      color: marginalColor,
+      lineWidth: binPx * 0.94,
+      dashStyle: "Solid", // a dash style switches Highcharts to butt line caps, so the bars end flat
+      cropThreshold: Infinity,
+      marker: { enabled: false },
+      enableMouseTracking: false,
     },
-  ],
-});
-
-Highcharts.chart(rightEl, {
-  chart: { ...baseChart, type: "bar", marginTop: MARGIN_TOP, marginBottom: MARGIN_BOTTOM, marginLeft: 10, marginRight: 20 },
-  credits: { enabled: false },
-  title: { text: null },
-  xAxis: {
-    min: yAxisMin,
-    max: yAxisMax,
-    reversed: false,
-    minPadding: 0,
-    maxPadding: 0,
-    startOnTick: false,
-    endOnTick: false,
-    lineColor: t.inkSoft,
-    tickLength: 0,
-    gridLineColor: t.grid,
-    labels: { enabled: false },
-    title: { text: null },
-  },
-  yAxis: {
-    min: 0,
-    gridLineColor: t.grid,
-    lineColor: t.inkSoft,
-    tickColor: t.inkSoft,
-    labels: { style: { color: t.inkSoft, fontSize: "13px" } },
-    title: { text: "Count", style: { color: t.inkSoft, fontSize: "14px" } },
-  },
-  legend: { enabled: false },
-  plotOptions: {
-    series: { animation: false },
-    bar: { pointPadding: 0.03, groupPadding: 0, borderWidth: 0, pointPlacement: "on", pointRange: yHist.width, color: marginalColor },
-  },
-  series: [
-    { name: "Yield distribution", data: rightHistData },
     {
-      name: "Density estimate",
-      type: "spline",
-      data: yKde,
+      type: "line",
+      name: "Yield density",
+      xAxis: 2,
+      yAxis: 2,
+      data: rightKde,
       color: kdeLineColor,
       lineWidth: 2,
+      cropThreshold: Infinity,
       marker: { enabled: false },
       enableMouseTracking: false,
     },
