@@ -2,11 +2,11 @@ library: chartjs
 language: javascript
 specification_id: windbarb-basic
 created: '2026-09-02T10:31:22Z'
-updated: '2026-12-15T13:26:24Z'
+updated: '2026-12-31T13:42:26Z'
 generated_by: claude-sonnet
-workflow_run: 49549618357
+workflow_run: 52974181562
 issue: 3694
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/javascript/chartjs/plot-dark.png
@@ -15,28 +15,29 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-
 quality_score: 79
 review:
   strengths:
-  - 'Correct meteorological barb notation in both renders: staffs point upwind, the
-    speed is rounded to 5 kt and split into 50 kt filled pennants, 10 kt full barbs
-    and 5 kt half barbs, with every feather on the same (low-pressure) side, e.g.
-    a west wind at 4°E 40°N carries its pennant on the north side.'
-  - The calm station at the vortex centre (4°E, 44°N) is an open circle with no staff,
-    as the spec asks, and clearly visible in both themes.
-  - The Rankine-vortex data turns the 30 barbs counterclockwise around a calm eye,
-    so the field reads as a Northern-Hemisphere low and covers every notation element
-    (calm, half barb, full barbs, pennant).
-  - Axis limits come from the data, with a 2° margin and clean 2° ticks carrying °E/°N
-    units; grid lines at the axis ends are made transparent, so only the left and
-    bottom axis lines remain (the style guide's L-shaped frame).
+  - 'Correct barb notation in both renders: staffs point upwind, the speed is rounded
+    to 5 kt and split into 50 kt filled pennants, 10 kt full barbs and 5 kt half barbs,
+    and every feather leans outward away from the station on the Northern-Hemisphere
+    side (west wind at 4°E 40°N: pennant on the north side; south wind at 6°E 44°N:
+    feathers on the west side).'
+  - The calm station at the vortex centre (4°E, 44°N) is an open circle without a
+    staff, clearly visible in both themes.
+  - The Rankine-vortex data turns the 30 barbs counterclockwise around a calm eye
+    and covers every notation element (calm, half barb, full barbs, pennant); the
+    speeds agree with the computation (e.g. 2°E 44°N 43.3 kt → 45 kt = 4 full + half;
+    2°E 42°N 61.3 kt → 60 kt = pennant + full).
+  - Axis limits come from the data with a 2° margin, 2° ticks carry °E/°N units, and
+    grid lines at the axis ends are transparent so the frame stays L-shaped.
   - 'Theme handling is clean: #009E73 barbs identical in both renders, chrome from
     ANYPLOT_TOKENS, readable text on #FAF8F1 and #1A1A17.'
   - 'Mount-node contract followed: one canvas appended, responsive, maintainAspectRatio
     false, animation false, deterministic data.'
   weaknesses:
-  - 'LM-01 (code): the barbs (the plot''s main content) are painted by the inline
-    afterDatasetsDraw plugin with ctx.moveTo/lineTo/fill on lines 82-150, beside a
-    scatter dataset hidden with pointRadius 0; Chart.js only supplies the scales →
-    Chart.js has no call that takes u/v and draws barbs, so the data marks stay the
-    file''s drawing and Library Mastery stays 0. Likely cause: no core Chart.js chart
+  - 'LM-01, LM-02 (code): the barbs (the plot''s main content) are painted by the
+    inline afterDatasetsDraw plugin with ctx.moveTo/lineTo/fill on lines 70-153, beside
+    a scatter dataset hidden with pointRadius 0; Chart.js supplies only the scales
+    → Chart.js has no call that takes u/v and draws barbs, so the data marks are the
+    file''s drawing and Library Mastery is 0. Likely cause: no core Chart.js chart
     type for wind barbs.'
   - 'Suggestion: write negative longitudes as °W (the left axis end reads ''-2°E'')
     in the tick callback.'
@@ -45,14 +46,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: title "windbarb-basic · javascript · chartjs · anyplot.ai" bold dark ink, centred at the top; axis titles "Longitude" / "Latitude" in dark ink; ticks -2°E ... 12°E and 38°N ... 50°N every 2° in soft grey, all readable. Subtle light-grey grid at the inner 2° lines; only the left and bottom axis lines drawn (no top/right border).
-      Data: 30 stations on a 6x5 grid (0-10°E, 40-48°N). 29 barbs in #009E73 with 2.5 px staffs pointing upwind, full/half barbs and filled pennants on one side; pennants at the five stations near the radius of maximum wind (e.g. 0°E 44°N, 2°E 46°N, 6°E 42°N, 8°E 44°N, 4°E 40°N/48°N). Calm open circle at 4°E 44°N with no staff. Barbs turn counterclockwise around the centre; neighbours do not touch.
+      Chrome: title "windbarb-basic · javascript · chartjs · anyplot.ai" bold dark ink at the top; axis titles "Longitude" / "Latitude" in dark ink; ticks -2°E … 12°E and 38°N … 50°N every 2° in soft grey, all readable. Subtle light-grey inner grid lines; only left and bottom axis lines.
+      Data: 30 stations on a 6x5 grid (0-10°E, 40-48°N). 29 barbs in #009E73 with 2.5 px staffs pointing upwind; full/half barbs and filled pennants lean outward (away from the station, about 120° from the staff) on the Northern-Hemisphere side, e.g. the west wind at 4°E 40°N carries its pennant on the north side, the south wind at 6°E 44°N its feathers on the west side. Pennants at 0°E 44°N, 2°E 46°N, 2°E 42°N, 4°E 48°N, 4°E 40°N, 6°E 46°N, 6°E 42°N, 8°E 44°N. Calm open circle at 4°E 44°N, no staff. Barbs turn counterclockwise around the centre; neighbours stay apart.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black consistent with #1A1A17, not pure black.
       Chrome: title, axis titles and tick labels in light ink / light grey, all readable; no dark-on-dark text. Grid lines subtle dark grey, visible.
-      Data: identical #009E73 barbs, pennants and calm circle at the same positions as the light render; only chrome flipped. Brand green clearly visible on the dark surface.
+      Data: identical #009E73 barbs, pennants and calm circle at the same positions as the light render; only chrome flipped. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -72,7 +73,7 @@ review:
         max: 6
         passed: true
         comment: No text collisions; neighbouring barbs stay apart, feathers and pennants
-          separated (spacing 15 px, pennant 16 px).
+          separated.
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -145,8 +146,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Upwind staffs, 5/10/50 kt notation on one side, calm circle without
-          staff, spacing without overlap (C1-C4 met).
+        comment: Upwind staffs, 5/10/50 kt notation on the Northern-Hemisphere side
+          leaning outward, calm circle without staff, spacing without overlap (C1-C4
+          met).
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -183,8 +185,8 @@ review:
         max: 4
         passed: true
         comment: 0-65 kt, plausible for a strong low; no Check values in the spec.
-          Verified (2,44)->45 kt = 4 full + half, (0,44)->50 kt = pennant, (2,42)->60
-          kt = pennant + full.
+          Verified (2,44)->43.3 kt->45 = 4 full + half, (0,44)->48.75->50 = pennant,
+          (2,42)->61.3->60 = pennant + full.
     code_quality:
       score: 10
       max: 10
@@ -240,13 +242,14 @@ review:
         comment: 'The file draws the data: no Library Mastery points.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T13:23:00Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
+  rendered_at: '2026-12-31T13:38:34Z'
   drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
   - patches
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
