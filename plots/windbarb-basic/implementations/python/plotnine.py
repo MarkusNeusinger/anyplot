@@ -1,7 +1,7 @@
 """ anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 82/100 | Updated: 2026-12-31
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import importlib
@@ -58,13 +58,15 @@ V_WIND = "Meridional wind v (kt)"  # role: v
 CALM_KT = 2.5  # winds below this speed are drawn as an open circle
 
 # Data: replace this block with your own table, for example df = pd.read_csv("winds.csv")
-np.random.seed(42)
 xx, yy = np.meshgrid(np.linspace(0, 10, 6), np.linspace(0, 8, 5))
-u = np.random.uniform(-30, 30, xx.size)
-v = np.random.uniform(-25, 25, xx.size)
-# Two calm stations and two strong ones with pennants
-u[[0, 5, 15, 20]] = [0.5, 1.0, 45, 55]
-v[[0, 5, 15, 20]] = [0.3, -0.8, 35, 10]
+# A cyclonic circulation around one low: speed rises smoothly to a ring of strong wind and fades
+# outward, with a weak steady drift on top
+low_x, low_y, ring, peak = 6.1, 3.9, 2.4, 60
+dx, dy = xx.flatten() - low_x, yy.flatten() - low_y
+r = np.hypot(dx, dy)
+speed_field = peak * (r / ring) * np.exp(0.5 * (1 - (r / ring) ** 2))
+u = -dy / np.maximum(r, 1e-9) * speed_field + 3
+v = dx / np.maximum(r, 1e-9) * speed_field + 1
 df = pd.DataFrame({LONGITUDE: xx.flatten(), LATITUDE: yy.flatten(), U_WIND: u, V_WIND: v})
 
 # Plot: reads only df and the constants above
@@ -78,7 +80,7 @@ spacing = np.min(np.diff(np.unique(x[~np.isnan(x)])))  # station spacing in data
 
 # Barb geometry in data units: one staff length for every station, at most half the station spacing
 staff_len = 0.36 * spacing
-feather_gap = 0.06 * spacing  # distance between neighbouring feathers along the staff
+feather_gap = 0.09 * spacing  # distance between neighbouring feathers along the staff
 full_len = 0.16 * spacing
 half_len = 0.085 * spacing
 pennant_base = 0.10 * spacing
@@ -140,7 +142,6 @@ pennant_df = pd.DataFrame(pennant_records, columns=["x", "y", "group", "order"])
 calm_df = pd.DataFrame(calm_records, columns=["x", "y"])
 
 # Axis limits enclose every station mark and the key, so nothing is dropped at the border
-n_st = len(x)
 x_lo = min(np.nanmin(x), staff_df["xend"].min(), barb_df["xend"].min(), pennant_df["x"].min()) - 0.1 * spacing
 x_hi = key_left + key_width
 y_lo = min(np.nanmin(y), staff_df["yend"].min(), barb_df["yend"].min(), pennant_df["y"].min()) - 0.1 * spacing
