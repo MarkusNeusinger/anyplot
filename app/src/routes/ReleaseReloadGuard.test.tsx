@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -43,7 +43,8 @@ describe('ReleaseReloadGuard', () => {
     sessionStorage.setItem(RELOAD_KEY, '/plots');
     renderAt('/specs');
     await screen.findByText('page');
-    expect(sessionStorage.getItem(RELOAD_KEY)).toBeNull();
+    // The text is in the DOM before React has run the guard's effect.
+    await waitFor(() => expect(sessionStorage.getItem(RELOAD_KEY)).toBeNull());
   });
 
   it('never releases the address the reload was spent on', async () => {

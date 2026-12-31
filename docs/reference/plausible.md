@@ -906,7 +906,7 @@ matching token wins (`SHARE_TOKENS`):
 | `snapchat` | `snap url preview` | Snap's fetcher signs as `Snap URL Preview Service; bot; snapchat; …`; the app's in-app browser, a person, carries `Snapchat/<version>` and is `other` |
 | `teams` | `skypeuripreview`, `microsoft teams` | Microsoft's preview service still signs as SkypeUriPreview; Skype closed in May 2025 |
 | `github` | `github-camo` | GitHub's image proxy, for an image linked in a README, an issue, or a comment |
-| `embedly`, `quora`, `outbrain`, `rogerbot`, `showyoubot` | The name itself (`quora link preview` for Quora) | Link preview services |
+| `embedly`, `quora` | `embedly`, `quora link preview` | Link preview services. Outbrain and Rogerbot are `other`: one crawls for its recommendations, the other audits sites for Moz |
 | `whatsapp` | `WhatsApp/` with a full version, such as `WhatsApp/2.23.18.78 i` | The real app |
 | `whatsapp-lite` | `WhatsApp` without a full version | An app that borrows the name to pass rate limits, which Signal does ([Signal-Android #10060](https://github.com/signalapp/Signal-Android/issues/10060)); the tile shows it as "signal & similar" |
 | `other` | Nothing above, and no crawler | Not a share |
@@ -1213,13 +1213,13 @@ event.
   hides it and keeps the texts at Plausible. The privacy page's clause
   (`app/src/pages/LegalPage.tsx`) and its crawler copy (`api/routers/seo.py`)
   say so in the same change: "still stored by Plausible, no longer shown"
-- [ ] After the deploy that sends `actions` with `stayed_10s`: add the
-  property `actions` in Site settings → Custom properties (an owner step).
-  It is not the property `action` deleted in phase 5. The `/stats` tile
-  doesn't need it; reading the mix in the dashboard does (see
+- [x] After the deploy that sends `actions` with `stayed_10s`: the property
+  `actions` added in Site settings → Custom properties (2026-11-20). It is
+  not the property `action` deleted in phase 5. The `/stats` tile doesn't
+  need it; reading the mix in the dashboard does (see
   [Early warnings](#early-warnings))
 
 ---
 
-**Last Updated**: 2026-11-20
+**Last Updated**: 2026-12-31
 **Status**: Twelve custom events, all twelve dashboard goals; `stayed_10s` with `input=yes` is what the `/stats` tile counts from 2026-11-15 and draws from 2026-12-12, and it doesn't change the bounce rate. No event carries what a visitor typed: the gallery's searches that found nothing are in a private list in the database; the texts sent before are still stored at Plausible and hidden from the dashboard. Pageviews carry the kind of page; the agent chat's detail is in the server's telemetry and shared links in the database, not here

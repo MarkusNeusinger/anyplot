@@ -66,7 +66,9 @@ TOP_ENTRIES = 5
 # for. The first match wins, so the order matters where one name contains
 # another's. WhatsApp is not in the table: `_whatsapp` tells it from the apps
 # that borrow its name. Checked against a week of the API's request log
-# (2026-11-04 to 2026-11-11), which is where the image proxies come from.
+# (2026-11-04 to 2026-11-11), which is where the image proxies come from. No
+# token may hold the name of a crawler in `AI_AGENTS` (`api/analytics.py`):
+# `record_share` asks for the crawlers first, so such a token never counts.
 SHARE_TOKENS: tuple[tuple[str, str], ...] = (
     # Telegram signs as "TelegramBot (like TwitterBot)": before Twitter, or
     # every Telegram share is counted there.
@@ -97,12 +99,10 @@ SHARE_TOKENS: tuple[tuple[str, str], ...] = (
     # GitHub shows an image linked in a README, an issue or a comment through
     # its image proxy.
     ("github-camo", "github"),
-    # Link preview services
+    # Link preview services. Not Outbrain, which crawls for its recommendations,
+    # and not Rogerbot, Moz's site audit: neither fetches for a person who shared.
     ("embedly", "embedly"),
     ("quora link preview", "quora"),
-    ("outbrain", "outbrain"),
-    ("rogerbot", "rogerbot"),
-    ("showyoubot", "showyoubot"),
 )
 
 # Apple's Messages app, told by its two borrowed names (`share_platform`).
@@ -301,7 +301,7 @@ class SharedLinksDetail(SharedLinksResponse):
     entries of their own. `other` is the fetches that are not counted as
     shares, and `other_verified` how many of those Cloudflare verified: a
     verified fetcher under `other` is a preview platform the list does not
-    name yet.
+    name yet, or a crawler that neither list names, such as Rogerbot.
     """
 
     top: list[SharedLinksPlot] = []
