@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-marker-clustered: Clustered Marker Map
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-12
@@ -56,7 +56,11 @@ for city, (lat, lon, count, lead) in cities.items():
 df = pd.DataFrame({LAT: lats, LON: lons, LABEL: labels, METRO: metros, CATEGORY: cats})
 
 # Plot
-map_style = "carto-positron" if THEME == "light" else "carto-darkmatter"
+# USGS The National Map topographic tiles, drawn translucent over the page color in both themes
+TILES = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
+# Cluster disc sizes by store count: below 41, 41-80, 81 and up
+CLUSTER_STEPS = [41, 81]
+CLUSTER_SIZES = [22, 32, 44]
 groups = [c for c in categories if c in set(df[CATEGORY])]
 group_colors = {g: IMPRINT_PALETTE[i] for i, g in enumerate(groups)}
 n_stores = len(df)
@@ -78,7 +82,14 @@ for g in groups:
             customdata=rows[CATEGORY],
             hovertemplate="<b>%{text}</b><br>%{customdata}<extra></extra>",
             showlegend=False,
-            cluster={"enabled": True, "maxzoom": 10, "size": 24, "color": group_colors[g], "opacity": 0.95},
+            cluster={
+                "enabled": True,
+                "maxzoom": 10,
+                "step": CLUSTER_STEPS,
+                "size": CLUSTER_SIZES,
+                "color": group_colors[g],
+                "opacity": 0.95,
+            },
         )
     )
 # Legend entries for the per-store category colours that appear once clusters expand
@@ -97,15 +108,24 @@ fig.update_layout(
         "x": 0.5,
         "xanchor": "center",
     },
-    map={"style": map_style, "center": {"lat": 37.5, "lon": -96.0}, "zoom": 2.75},
+    map={
+        "style": {
+            "version": 8,
+            "sources": {},
+            "layers": [{"id": "page", "type": "background", "paint": {"background-color": PAGE_BG}}],
+        },
+        "layers": [{"below": "traces", "sourcetype": "raster", "source": [TILES], "opacity": 0.45}],
+        "center": {"lat": 37.5, "lon": -96.0},
+        "zoom": 2.75,
+    },
     legend={
         "title": {"text": "Category (cluster = dominant)", "font": {"size": 12, "color": INK}},
         "font": {"size": 11, "color": INK_SOFT},
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
-        "x": 0.99,
-        "y": 0.99,
+        "x": 0.97,
+        "y": 0.45,
         "xanchor": "right",
         "yanchor": "top",
     },
@@ -126,6 +146,18 @@ fig.add_annotation(
     borderpad=5,
     align="left",
     xanchor="left",
+    yanchor="bottom",
+)
+
+fig.add_annotation(
+    x=0.99,
+    y=0.02,
+    xref="paper",
+    yref="paper",
+    text="Basemap: USGS The National Map",
+    showarrow=False,
+    font={"size": 11, "color": INK_SOFT},
+    xanchor="right",
     yanchor="bottom",
 )
 
