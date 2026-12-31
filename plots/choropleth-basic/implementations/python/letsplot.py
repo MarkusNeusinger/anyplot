@@ -1,7 +1,7 @@
 """ anyplot.ai
 choropleth-basic: Choropleth Map with Regional Coloring
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-31
+Quality: 84/100 | Updated: 2026-12-31
 """
 
 import math
@@ -403,10 +403,11 @@ plot = (
     + labs(title="GDP per Person in Europe · choropleth-basic · python · letsplot · anyplot.ai")  # noqa: F405
     + theme_void()  # noqa: F405
     + theme(  # noqa: F405
-        plot_title=element_text(size=18, color=INK),  # noqa: F405
+        plot_title=element_text(size=16, color=INK),  # noqa: F405
+        plot_title_position="plot",
         legend_title=element_text(size=13, color=INK),  # noqa: F405
         legend_text=element_text(size=12, color=INK_SOFT),  # noqa: F405
-        legend_position="right",
+        legend_position="left",
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),  # noqa: F405
     )
