@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-stress-strain: Engineering Stress-Strain Curve
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2026-12-31
+// Quality: 89/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 const theme = window.ANYPLOT_THEME;
@@ -238,7 +238,7 @@ new Chart(mainCanvas, {
         position: "bottom",
         labels: {
           color: t.ink,
-          font: { size: 13 },
+          font: { size: 16 },
           boxWidth: 24,
           padding: 16,
           usePointStyle: true,
@@ -372,7 +372,7 @@ new Chart(zoomCanvas, {
         grid: { color: t.grid },
         ticks: {
           color: t.inkSoft,
-          font: { size: 13 },
+          font: { size: 14 },
           callback: (v) => (v * 100).toFixed(1) + "%",
         },
         title: {
@@ -387,7 +387,7 @@ new Chart(zoomCanvas, {
         max: ZOOM_Y_MAX,
         border: { display: false },
         grid: { color: t.grid },
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         title: {
           display: true,
           text: STRESS.replace("Engineering ", ""),

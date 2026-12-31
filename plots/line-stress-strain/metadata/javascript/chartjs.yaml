@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: line-stress-strain
 created: '2026-08-24T20:59:11Z'
-updated: '2026-12-31T13:06:31Z'
+updated: '2026-12-31T13:13:51Z'
 generated_by: claude-sonnet
-workflow_run: 52968924909
+workflow_run: 52970169052
 issue: 4413
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stre
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - 'Two-panel layout: the full curve with UTS and fracture beside a zoomed elastic/yield
@@ -24,65 +24,59 @@ review:
     hardening that levels off to a rounded UTS, necking that steepens to fracture'
   - 'Semantic anchors used correctly: amber yield triangle with an ink outline, matte-red
     fracture, muted dashed construction line, curve in #009E73'
-  - Native Chart.js afterDraw plugins position callouts through scales.getPixelForValue;
-    theme tokens threaded through both chart instances
   - Legend uses usePointStyle so the UTS circle and fracture cross glyphs match their
     marks in both themes
   weaknesses:
-  - 'VQ-01 (both): legend labels at 13 px sit below the library reference of 16 px
-    and the detail-panel ticks at 13 px below the 14 px reference, reading small beside
-    the 16 px axis titles → legend 16 px (+3 px), detail ticks 14 px (+1 px). Likely
-    cause: legend.labels.font.size 13 and the zoom chart''s ticks font.size 13.'
   - 'Suggestion: end both x axes on round tick values (the main axis ends on ''31%'',
     the detail axis on ''2.9%'') for an even tick rhythm.'
-  - 'Suggestion: place the ''Plastic (strain hardening)'' and ''Necking'' labels nearer
-    their stretch of the curve instead of the top band, to tie them to it more directly.'
+  - 'Suggestion: set pointHoverRadius to at least pointRadius on the UTS, fracture
+    and yield markers so they do not shrink under the pointer in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across both panels.
-      Chrome: title 'line-stress-strain · javascript · chartjs · anyplot.ai' in dark ink; axis titles 'Engineering Strain' / 'Engineering Stress (MPa)' (main) and 'Strain' / 'Stress (MPa)' (detail); ticks, bold inkSoft region labels Elastic / Plastic (strain hardening) / Necking in a top band; subtle grid; main y 0-500, x 0%-31%; detail x 0-2.9%, y 0-320.
-      Data: #009E73 curve rising as a straight line to 250 MPa, a nearly flat plateau to 2% (258 MPa), hardening that rises steeply then levels off to a rounded maximum at the dark UTS circle (22%, 400) labelled 'UTS', necking that steepens to the red cross at (30%, 320) labelled 'Fracture'. Detail panel: straight elastic line, dashed muted offset line parallel to it from 0.2% to the curve, amber triangle with a dark outline at (0.325%, 250) labelled 'Yield (0.2% offset)', 'E ≈ 200 GPa' and '0.2% offset' callouts clear of each other. Bottom legend: green line, dark circle, red cross glyphs (legend text small at 13 px).
+      Chrome: title 'line-stress-strain · javascript · chartjs · anyplot.ai' in dark ink; axis titles 'Engineering Strain' / 'Engineering Stress (MPa)' (main) and 'Strain' / 'Stress (MPa)' (detail); inkSoft ticks (main x 0%-31%, y 0-500; detail x 0.0%-2.9%, y 0-320); bold inkSoft region labels Elastic / Plastic (strain hardening) / Necking in a top band; subtle grid. All readable.
+      Data: #009E73 curve rising straight to 250 MPa, a near-flat plateau to 2% (258 MPa), hardening that levels off to the dark UTS circle at (22%, 400) labelled 'UTS', necking that steepens to the red cross at (30%, 320) labelled 'Fracture'. Detail panel: straight elastic line, dashed muted offset line from 0.2% to the curve, amber ink-outlined triangle at (0.325%, 250) labelled 'Yield (0.2% offset)', 'E ≈ 200 GPa' and '0.2% offset' callouts. Bottom legend at 16 px with line, circle and cross glyphs.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks, region labels and callouts in light ink; no dark-on-dark text; subtle grid.
-      Data: identical #009E73 curve, amber yield triangle and red fracture cross; the UTS marker and the triangle outline flip to light ink (chrome token). Legend glyphs visible.
+      Chrome: title, axis titles, ticks, region labels, callouts and legend in light ink; no dark-on-dark text; subtle grid.
+      Data: identical #009E73 curve, amber yield triangle and red fracture cross; the UTS marker and triangle outline flip to light ink (chrome token). Legend glyphs visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Legend labels at 13 px (reference 16 px) and detail-panel ticks at
-          13 px (reference 14 px) read small beside the 16 px axis titles (defect
-          line); everything else readable in both themes
+        passed: true
+        comment: Legend 16 px, ticks 14 px, axis titles 14-16 px, title 22 px; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Region labels, UTS, Fracture, Yield, E and offset callouts all clear
-          of each other and of the lines
+        comment: Region labels, UTS, Fracture, Yield, E and offset callouts clear
+          of each other and of the lines in both themes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 3.5 px curve; 8-10 px UTS circle, fracture cross and ink-outlined
-          yield triangle clearly visible in both themes; legend glyphs match the marks
+          amber yield triangle visible in both themes; legend glyphs (line, circle,
+          cross) match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Critical points told apart by shape (circle, cross, triangle) and
-          direct labels, not hue alone
+          direct labels, not by hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -101,10 +95,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73; amber yield, matte-red fracture, muted construction
-          line; backgrounds #FAF8F1 / #1A1A17, chrome flips correctly'
+        comment: 'Curve #009E73; amber yield, matte-red fracture, muted dashed construction
+          line; backgrounds #FAF8F1 / #1A1A17 with chrome flipping correctly'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -113,10 +107,10 @@ review:
         max: 8
         passed: true
         comment: '7:3 main/detail layout with a subordinate inkSoft detail title and
-          bold inkSoft region band: a typographic hierarchy beyond the baseline'
+          a bold inkSoft region band: a typographic hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Detail panel axes fitted to the yield construction so the near-vertical
@@ -183,10 +177,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked off the axes and the code: E = 200 GPa (computed as max
-          secant), yield 250 MPa at 0.325% where the offset line meets the curve,
-          about 368 MPa at 10%, UTS 400 MPa at 22%, fracture 320 MPa at 30%; plausible
-          mild steel (no Check values in the spec)'
+        comment: 'Checked off the axes and the code: E = 200 GPa (max secant), yield
+          250 MPa at 0.325% where the offset line meets the curve, about 368 MPa at
+          10%, UTS 400 MPa at 22%, fracture 320 MPa at 30%; plausible mild steel (no
+          Check values in the spec)'
     code_quality:
       score: 10
       max: 10
@@ -196,7 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; plugin factories exempt; addPanel helper short
+        comment: Top to bottom; Chart.js plugin factories exempt; addPanel helper
+          short; data IIFE inside the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -232,24 +227,25 @@ review:
         max: 5
         passed: true
         comment: '{x,y} datasets on linear scales, showLine:false point datasets with
-          pointStyle, tick callbacks, two Chart instances on flex panels'
+          pointStyle, tick callbacks, borderDash construction line, two Chart instances
+          on flex panels'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Inline afterDraw plugins positioning callouts via scales.getPixelForValue
-          (Chart.js plugin architecture); usePointStyle legend glyphs
+        passed: false
+        comment: usePointStyle legend glyphs matching crossRot/triangle/circle point
+          styles; the afterDraw text plugins are a small extra beside library marks
+          and earn nothing
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
-  rendered_at: '2026-12-31T13:02:21Z'
+  rendered_at: '2026-12-31T13:10:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - subplots
-  - manual-ticks
   patterns:
   - data-generation
   dataprep: []
