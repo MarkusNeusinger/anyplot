@@ -1,7 +1,7 @@
 # anyplot.ai
 # chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
-# Library: Makie.jl | Julia
-# Quality: pending | Created: 2026-12-31
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 89/100 | Created: 2026-12-31
 
 using CairoMakie
 using Colors
