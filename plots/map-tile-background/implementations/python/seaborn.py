@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-tile-background: Map with Tile Background
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2026-12-31
@@ -22,7 +22,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 MIDPOINT = "#6B6A63" if THEME == "light" else "#686762"  # marks midpoint of the Imprint diverging ramp
 
 # Continuous data → Imprint diverging cmap, oriented cold-blue → neutral → hot-red
@@ -65,10 +64,9 @@ stations_data = {
         -122.4286,
     ],
     "temperature": [17.8, 19.4, 18.1, 16.9, 24.6, 23.5, 26.2, 21.0, 19.8, 20.3, 22.7, 15.4],
-    # Side of the marker the name plate stands on (+1 right, -1 left) and its
-    # vertical shift in points, so it stays clear of every circle.
+    # Side of the marker the name plate stands on (+1 right, -1 left), so it
+    # stays clear of every circle.
     "side": [-1, 1, -1, -1, 1, 1, 1, 1, -1, -1, 1, -1],
-    "dy": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 }
 
 df = pd.DataFrame(stations_data)
@@ -141,7 +139,7 @@ ax.set_ylim(wy_bot, wy_top)
 norm = Normalize(vmin=df["temperature"].min(), vmax=df["temperature"].max())
 
 # Faint dark outer ring behind every marker. The white edge alone leaves the
-# near-midpoint markers (off-white fill) low-contrast on the pale OSM tiles; this
+# near-midpoint markers (off-white fill) low-contrast on the pale USGS tiles; this
 # thin INK_SOFT ring guarantees a clean separation from the background for all
 # temperatures. Sizes mirror seaborn's linear (170→560) size mapping, scaled up.
 ring_size = 170 + (df["temperature"] - df["temperature"].min()) / (
@@ -178,7 +176,7 @@ for _, row in df.iterrows():
     ax.annotate(
         row["name"],
         (row["gx"], row["gy"]),
-        xytext=(dx, row["dy"]),
+        xytext=(dx, 0),
         textcoords="offset points",
         fontsize=LABEL_FONT,
         ha="left" if row["side"] > 0 else "right",
