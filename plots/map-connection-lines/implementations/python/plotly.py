@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 map-connection-lines: Connection Lines Map (Origin-Destination)
-Library: plotly 7.1.0 | Python 3.13.13
-Quality: pending | Updated: 2026-05-28
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import os
