@@ -2,53 +2,49 @@ library: makie
 language: julia
 specification_id: area-mountain-panorama
 created: '2026-06-30T22:26:39Z'
-updated: '2026-12-09T06:47:56Z'
+updated: '2026-12-31T23:26:12Z'
 generated_by: claude-sonnet
-workflow_run: 48242716326
+workflow_run: 53053914543
 issue: 5365
-language_version: 1.13.4
+language_version: 1.13.6
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - The ridgeline is the maximum over asymmetric tent functions with damped random
-    jitter, giving sharp triangular apexes, linear flanks of different steepness and
-    small rocky notches — alpine rock, never bell-shaped bumps.
-  - All 16 listed Wallis summits sit exactly at their spec elevations (the apex sample
-    is reset after the jitter), each with a thin leader line and a name-over-elevation
-    label on three staggered levels; no label collides with another label or a leader,
-    including the tight Dom/Täschhorn pair.
-  - 'The silhouette is a dark solid fill in both themes: #262623 under a light-blue
-    sky in light, #0B0F14 under a lifted dusk-blue #4A6A96 sky in dark, so the mountains
-    read as a photographic silhouette on both surfaces.'
-  - 'The Matterhorn reads as the focal point: a larger outlined marker, a brand-green
-    leader and a bold 18 pt label, on the narrowest horn isolated by deep notches
-    with a Hörnli shoulder.'
-  - 'Makie idioms: one composite Theme applied with with_theme, a subtitle Label in
-    its own GridLayout row tightened with rowgap!, and all non-anchor leaders drawn
-    as one NaN-separated lines! call; axis limits and label heights are derived from
-    the DataFrame.'
+  - 'The outline is the real Mischabel skyline from Hohsaas, parsed from the swisstopo
+    DHM25 ridge lines: broad shoulders, notches and unnamed tops, with a near ridge
+    hiding part of the range.'
+  - Four ridge layers drawn far to near with poly!, each filled to the lower edge,
+    stepping from near-black rock to haze so every layer stands apart from the next
+    and from the sky in both themes.
+  - A sky gradient drawn with image! over interval axes runs from a pale horizon to
+    a deep zenith, with theme-specific stops for light and dark.
+  - All 12 summits carry a thin leader up to a name-over-height label; label rows
+    are chosen from the label widths so no label collides and no leader runs through
+    a name; Dom stands out with a bold, larger label and a brand-green leader.
+  - 'No meter axis: heights appear only in the labels, bearings run clockwise with
+    compass points and degrees, and ''Heights: © swisstopo'' sits in small print on
+    the rock via space = :relative.'
   weaknesses:
-  - 'Suggestion: the tent floor at 2780 m still leaves short perfectly flat stretches
-    (left of the Matterhorn and at the left edge); a little jitter or a slightly raised
-    valley floor there would keep the whole outline rocky.'
-  - 'Suggestion: the optional sky gradient the Notes allow (for example dusk blue
-    fading toward the horizon) would give the dark render more photographic depth.'
+  - 'Suggestion: tie the label rows closer to the skyline (Allalinhorn alone climbs
+    to the top row) so the sky band above the labels holds less empty space.'
+  - 'Suggestion: the 13 pt title reads smaller than the 14 pt summit labels; a shorter
+    descriptive prefix would let it keep a larger size.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 figure surface; the axis panel carries a light-blue sky (#B8D8EF), as the spec's optional sky background allows.
-      Chrome: small grey subtitle "Swiss Alps · Wallis · 360° view from Gornergrat (3100 m) · schematic horizontal spacing" above the bold title "Wallis Peaks Panorama · area-mountain-panorama · julia · makie · anyplot.ai" (about 40 % of the width). Y axis "Elevation (m)" with ticks 2500–5000; x label "Clockwise sweep from Gornergrat: SE → S → W → N → E" with x ticks hidden; left and bottom spines only, no grid. All text dark and readable.
-      Data: a near-black (#262623) jagged silhouette of 16 triangular summits plus unnamed sub-peaks fills the area below the ridgeline. Brand-green #009E73 dots at each apex, thin grey leader lines up to "Name / NNNN m" labels on three staggered heights. The Matterhorn has a larger outlined dot, a green leader and a bold, larger label.
+      Background: warm off-white #FAF8F1 page; the axis panel carries a sky gradient from pale #EEF3F3 at the horizon to blue #86B1DA at the top, as the spec allows.
+      Chrome: grey subtitle "Four ridge lines at increasing distance · vertical position is the viewing angle above eye level" above the bold title "Dom and the Mischabel Range from Hohsaas · area-mountain-panorama · julia · makie · anyplot.ai" (about 40 % of the width); x axis with "SSW 202.5°", "SW 225.0°", "WSW 247.5°", "W 270.0°" and the title "Bearing from Hohsaas, clockwise from north (degrees)"; no y axis, no grid. All text dark and readable.
+      Data: four filled ridge layers: the near-black nearest ridge on the left, a dark slate second ridge low in the middle and right, the mid slate main mass of ridge 3 and the light grey-blue farthest ridge visible at the left behind it. 12 summits with thin grey leaders to name-over-height labels on staggered rows; Dom in bold 17 pt with a brand-green #009E73 leader. "Heights: © swisstopo" in light small print on the rock, lower right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 figure surface; the axis panel has a lifted dusk-blue sky (#4A6A96).
-      Chrome: title, subtitle, axis title, tick labels and peak labels all light (#F0EFE8 / #B8B7B0) and readable on both the page and the blue sky; no dark-on-dark text.
-      Data: the same ridgeline is filled near-black #0B0F14, a dark silhouette clearly standing out against the blue sky. Green summit dots and the Matterhorn leader are identical to the light render; the other leaders flip to light grey.
+      Background: warm near-black #1A1A17 page; the axis panel has a sky gradient from #8FA9CE at the horizon to deep navy #2D4468 at the top.
+      Chrome: title, subtitle, tick labels, axis title and summit labels are light (#F0EFE8 / #B8B7B0) and readable on the page and on the sky; no dark-on-dark text.
+      Data: the same four layers in darker rock steps (#07090D nearest to #46597A farthest), each clearly apart from the next and from the sky; same label layout, Dom's green leader identical to the light render; source print readable on the rock.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,74 +56,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title scaled to its length, 14 pt axes, 15/18 pt
-          peak labels); readable in both themes
+        comment: Explicit sizes (14 pt labels and ticks, 17 pt bold Dom, 13 pt subtitle
+          and source); all text readable in both themes, light text on the dark sky
+          and rock
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Three-level stagger keeps all 16 labels and leaders clear, including
-          Dom/Täschhorn
+        comment: No text collides; every leader clears the neighbouring labels, including
+          Lenzspitze between Dom and Nadelhorn
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Summit dots and leaders visible on both skies; silhouette contrasts
-          in both themes
+        comment: Four rock layers, leaders and labels all visible on both skies
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Light/dark contrast carries the shape; green is a single accent,
-          no red-green signal
+        comment: Layers separated by lightness, not hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; panorama fills the axis, label band above the peaks, no
-          overflow
+        comment: 3200x1800; skyline and label band fill the axis, nothing cut off
+          or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Elevation (m)'' and a descriptive compass-sweep x label'
+        comment: Descriptive bearing axis title with unit; no meter axis, as the spec
+          asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand #009E73 for markers; #FAF8F1 / #1A1A17 surfaces; theme-correct
-          chrome; sky panel is spec-permitted'
+        comment: '#FAF8F1 / #1A1A17 surfaces, theme-correct chrome; sky gradient and
+          rock tones are spec-permitted, brand green for the anchor leader'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: Theme-specific sky and silhouette tones, subtitle/title hierarchy,
-          bold anchor label
+        comment: Theme-specific sky gradient from pale horizon to deep zenith, atmospheric
+          rock steps from near-black to haze, subtitle/title/label hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Label levels aligned in three clean rows, x ticks dropped for a clean
-          horizon, tight subtitle row gap
+        comment: Collision-aware label rows computed from label widths, source set
+          in rock-coloured small print on the rock, y decorations and left spine dropped
+          for a clean horizon
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Matterhorn made the narrowest, most isolated horn with a Hörnli shoulder,
-          beyond the marker/label emphasis
+        passed: false
+        comment: Dom set apart by a brand-green leader on top of the bold label the
+          spec asks for; the depth layers lead the eye to the skyline
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled panorama silhouette with labelled peaks
+        comment: Layered mountain panorama, view angle against bearing
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All Notes and 'A good version shows' bullets met, including a dark
-          solid fill against the sky in both themes
+        comment: 'All Notes and ''A good version shows'' bullets met: real DHM25 outline,
+          4 layers far-to-near filled to the lower edge, name-over-height labels staggered,
+          no meter axis, source print, viewpoint in title'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every apex at its listed elevation; y lower bound below the 2780
-          m valley floor
+        comment: Bearings clockwise left to right, y is the viewing angle from -3.15
+          to the label headroom; values drawn as given, no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title with descriptive prefix; legend N/A
+        comment: Title 'Dom and the Mischabel Range from Hohsaas · area-mountain-panorama
+          · julia · makie · anyplot.ai'; legend N/A, layers explained by subtitle
     data_quality:
       score: 15
       max: 15
@@ -167,21 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Jagged ridges, asymmetric flanks, deep saddles, clustered peaks with
-          stagger, sub-peaks
+        comment: Shoulders, notches, unnamed tops, a near ridge hiding part of the
+          range, 12 summits
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Wallis panorama from Gornergrat, in real clockwise order
+        comment: Real Mischabel view from Hohsaas, swisstopo data
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: all 16 summit elevations match the spec''s example values
-          (Matterhorn 4478, Monte Rosa 4634, Weisshorn 4506, Dom 4545 ...)'
+        comment: 'Checked: 411 bearings 194.1-276.1 at 0.2, 12 summits at the listed
+          bearings and heights (Dom 4546 m at 243.7, the skyline top); angles parsed
+          from hundredths'
     code_quality:
       score: 10
       max: 10
@@ -191,31 +191,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; the with_theme do-block is an API callback
+        comment: Imports, data, plot, save top to bottom; with_theme do-block is the
+          library's API callback
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42)
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: CairoMakie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact tent-max comprehension; no fake UI
+        comment: Data lines split by parse/split as asked; NaN-separated leaders;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png at px_per_unit=2; Makie 0.24 API
+        comment: Saves plot-$(THEME).png at px_per_unit=2; current Makie 0.24 API
     library_mastery:
       score: 6
       max: 10
@@ -225,28 +227,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: poly!/lines!/scatter!/text! with vector data; NaN-separated leaders
-          in one lines! call per style
+        comment: poly! per layer, image! with interval axes for the sky, text! in
+          data and :relative space, NaN-separated lines!
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Composite Theme applied with with_theme and a GridLayout Label row
-          tightened with rowgap!
+        comment: image!(x_lo..x_hi, y_lo..y_hi, ...) with a cgrad sky behind the data
+          and space = :relative for the source print
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T06:44:43Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2026-12-31T23:21:52Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
+  - gradient-fill
   - manual-ticks
+  - minimal-chrome
   patterns:
-  - data-generation
+  - iteration-over-groups
   - explicit-figure
   dataprep: []
   styling:
-  - minimal-chrome
+  - dark-theme
+  - publication-ready
