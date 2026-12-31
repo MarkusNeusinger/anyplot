@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-bollinger: Bollinger Bands Indicator Chart
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-31
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
@@ -24,7 +24,7 @@ const BAND_FILL_OPACITY = 0.16;
 
 // Columns: set these to your data's column names
 const DATE = "Trading date"; // role: date
-const CLOSE = "MRDN close (USD)"; // role: close
+const CLOSE = "Close price (USD)"; // role: close
 const SMA = "20-day SMA (USD)"; // role: sma
 const UPPER_BAND = "Upper band, SMA + 2σ (USD)"; // role: upper_band
 const LOWER_BAND = "Lower band, SMA − 2σ (USD)"; // role: lower_band
@@ -115,7 +115,7 @@ const squeezeNote =
 const TITLE = "indicator-bollinger · javascript · muix · anyplot.ai";
 const SUBTITLE = `${n} periods, ${fullFormat.format(dates[0])} – ${fullFormat.format(dates[n - 1])}${squeezeNote}`;
 // The y axis carries the close, the SMA and both bands, so it is titled as the price axis
-const PRICE_AXIS = "MRDN price (USD)";
+const PRICE_AXIS = "Price (USD)";
 const HEADER_H = 84;
 const LEGEND_H = 44;
 const BAND_COLOR = t.palette[2];
