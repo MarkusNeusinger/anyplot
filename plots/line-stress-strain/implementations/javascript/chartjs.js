@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-stress-strain: Engineering Stress-Strain Curve
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 const theme = window.ANYPLOT_THEME;
@@ -20,40 +20,37 @@ const data = (() => {
   const E = 200000; // MPa, Young's modulus
   const proportionalStrain = 0.00125;
   const proportionalStress = E * proportionalStrain; // 250 MPa
+  const yieldStrain = 0.00325; // where the 0.2% offset line meets the curve
   const plateauEndStrain = 0.02;
+  const plateauEndStress = 258;
   const utsStrain = 0.22;
   const utsStress = 400;
   const fractureStrain = 0.3;
   const fractureStress = 320;
-  let state = 42;
-  const rand = () => {
-    state = (state * 1664525 + 1013904223) % 4294967296;
-    return state / 4294967296;
-  };
-  const rows = [];
-  const N = 300;
-  for (let i = 0; i <= N; i++) {
-    const strain = (fractureStrain * i) / N;
+  // strain grid: five elastic samples, plateau in 0.00025 steps, rest in 0.001 steps
+  const strains = [];
+  for (let i = 0; i < 4; i++) strains.push((proportionalStrain * i) / 4);
+  for (let k = 5; k <= 80; k++) strains.push(k / 4000);
+  for (let k = 21; k <= 300; k++) strains.push(k / 1000);
+  return strains.map((strain) => {
     let stress;
     if (strain <= proportionalStrain) {
       stress = E * strain;
+    } else if (strain <= yieldStrain) {
+      stress = proportionalStress;
     } else if (strain <= plateauEndStrain) {
-      const frac =
-        (strain - proportionalStrain) / (plateauEndStrain - proportionalStrain);
-      stress = proportionalStress + 8 * frac + (rand() - 0.5) * 4;
+      const frac = (strain - yieldStrain) / (plateauEndStrain - yieldStrain);
+      stress = proportionalStress + (plateauEndStress - proportionalStress) * frac;
     } else if (strain <= utsStrain) {
+      // steep at first, about 368 MPa at 0.10, levelling off at the UTS
       const frac = (strain - plateauEndStrain) / (utsStrain - plateauEndStrain);
-      stress =
-        proportionalStress +
-        8 +
-        (utsStress - proportionalStress - 8) * Math.pow(frac, 0.45);
+      stress = plateauEndStress + (utsStress - plateauEndStress) * (1 - Math.pow(1 - frac, 2.917));
     } else {
       const frac = (strain - utsStrain) / (fractureStrain - utsStrain);
       stress = utsStress - (utsStress - fractureStress) * Math.pow(frac, 1.6);
     }
-    rows.push({ [STRAIN]: strain, [STRESS]: Math.max(stress, 0) });
-  }
-  return rows;
+    return { [STRAIN]: strain, [STRESS]: stress };
+  });
 })();
 
 // Plot: reads only data and the constants above
@@ -64,12 +61,16 @@ const curve = data
 // Elastic modulus: the steepest secant from the origin (the elastic slope)
 const E = Math.max(...curve.filter((p) => p.x > 0).map((p) => p.y / p.x));
 
-// Yield: first point where the offset line (slope E, shifted by OFFSET) meets the curve
+// Yield: where the offset line (slope E, shifted by OFFSET) first meets the curve
 let yieldPoint = curve[curve.length - 1];
-for (const p of curve) {
-  if (p.x <= OFFSET) continue;
-  if (E * (p.x - OFFSET) >= p.y) {
-    yieldPoint = p;
+for (let i = 1; i < curve.length; i++) {
+  const a = curve[i - 1];
+  const b = curve[i];
+  const ga = a.y - E * (a.x - OFFSET);
+  const gb = b.y - E * (b.x - OFFSET);
+  if (b.x > OFFSET && gb <= 0) {
+    const u = ga <= 0 ? 0 : ga / (ga - gb);
+    yieldPoint = { x: a.x + u * (b.x - a.x), y: a.y + u * (b.y - a.y) };
     break;
   }
 }
@@ -237,7 +238,7 @@ new Chart(mainCanvas, {
         position: "bottom",
         labels: {
           color: t.ink,
-          font: { size: 13 },
+          font: { size: 16 },
           boxWidth: 24,
           padding: 16,
           usePointStyle: true,
@@ -287,19 +288,19 @@ const ZOOM_X_MAX = yieldPoint.x * 9;
 const ZOOM_Y_MAX = Math.ceil((yieldPoint.y * 1.28) / 10) * 10;
 const zoomCallouts = [
   {
-    x: yieldPoint.x * 0.2,
-    y: E * yieldPoint.x * 0.2,
+    x: OFFSET + 70 / E,
+    y: 70,
     text: `E ≈ ${Math.round(E / 1000)} GPa`,
     color: t.ink,
-    dx: 60,
-    dy: -6,
+    dx: 14,
+    dy: 0,
   },
   {
-    x: OFFSET + (yieldPoint.x - OFFSET) / 2,
-    y: yieldPoint.y / 2,
+    x: OFFSET + (yieldPoint.y * 0.62) / E,
+    y: yieldPoint.y * 0.62,
     text: `${OFFSET * 100}% offset`,
     color: inkMuted,
-    dx: 10,
+    dx: 14,
     dy: 0,
   },
   {
@@ -307,8 +308,8 @@ const zoomCallouts = [
     y: yieldPoint.y,
     text: `Yield (${OFFSET * 100}% offset)`,
     color: t.ink,
-    dx: 10,
-    dy: -20,
+    dx: 14,
+    dy: -24,
   },
 ];
 
@@ -341,7 +342,8 @@ new Chart(zoomCanvas, {
         pointStyle: "triangle",
         pointRadius: 9,
         pointBackgroundColor: t.amber,
-        pointBorderColor: t.amber,
+        pointBorderColor: t.ink,
+        pointBorderWidth: 2.5,
       },
     ],
   },
@@ -370,7 +372,7 @@ new Chart(zoomCanvas, {
         grid: { color: t.grid },
         ticks: {
           color: t.inkSoft,
-          font: { size: 13 },
+          font: { size: 14 },
           callback: (v) => (v * 100).toFixed(1) + "%",
         },
         title: {
@@ -385,7 +387,7 @@ new Chart(zoomCanvas, {
         max: ZOOM_Y_MAX,
         border: { display: false },
         grid: { color: t.grid },
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         title: {
           display: true,
           text: STRESS.replace("Engineering ", ""),
