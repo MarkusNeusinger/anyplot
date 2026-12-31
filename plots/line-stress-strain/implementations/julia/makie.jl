@@ -52,7 +52,8 @@ df = let
 
     hardening_strain = collect(range(luders_end_strain, uts_strain; length=100))
     hardening_progress = (hardening_strain .- luders_end_strain) ./ (uts_strain - luders_end_strain)
-    hardening_stress = yield_stress .+ (uts_stress - yield_stress) .* hardening_progress .^ 0.55
+    # steep rise after the plateau, zero slope at the UTS (about 390 MPa at strain 0.10)
+    hardening_stress = yield_stress .+ (uts_stress - yield_stress) .* (1 .- (1 .- hardening_progress) .^ 2.5)
 
     necking_strain = collect(range(uts_strain, fracture_strain; length=50))
     necking_progress = (necking_strain .- uts_strain) ./ (fracture_strain - uts_strain)
@@ -164,16 +165,20 @@ lines!(ax, [0.0, zoom_x_max, zoom_x_max, 0.0, 0.0], [0.0, 0.0, zoom_y_max, zoom_
 # stepping right into open space below the curve for the label text.
 scatter!(ax, [yield_point_strain], [yield_point_stress];
          color=ANYPLOT_AMBER, markersize=22, strokewidth=2, strokecolor=PAGE_BG)
+label_x = yield_point_strain + 0.012
+pointer_gap = 0.0015
 yield_leader_y = uts_stress * 0.31
-lines!(ax, [yield_point_strain, yield_point_strain], [yield_point_stress, yield_leader_y];
+lines!(ax, [yield_point_strain, label_x - pointer_gap], [yield_point_stress, yield_leader_y];
        color=INK_SOFT, linewidth=1)
-text!(ax, yield_point_strain + 0.006, yield_leader_y; text="Yield point\n(0.2% offset)",
+text!(ax, label_x, yield_leader_y; text="Yield point\n(0.2% offset)",
       color=INK, fontsize=15, align=(:left, :center))
 
-offset_leader_y = uts_stress * 0.488
-lines!(ax, [offset_strain_end, offset_strain_end], [offset_line_stress[end], offset_leader_y];
+# The pointer starts on the dashed line and runs right, away from it
+offset_leader_y = uts_stress * 0.14
+offset_leader_x = offset + offset_leader_y / elastic_modulus
+lines!(ax, [offset_leader_x, label_x - pointer_gap], [offset_leader_y, offset_leader_y];
        color=INK_SOFT, linewidth=1)
-text!(ax, offset_strain_end + 0.006, offset_leader_y; text="0.2% offset\nconstruction line",
+text!(ax, label_x, offset_leader_y; text="0.2% offset\nconstruction line",
       color=INK_SOFT, fontsize=15, align=(:left, :center))
 
 scatter!(ax, [uts_strain], [uts_stress];
@@ -220,6 +225,10 @@ inset_ax = Axis(
     xgridvisible = false,
     ygridvisible = false,
 )
+
+# Lift the whole inset above the main axis so its page-colored ground hides the bands and gridlines
+translate!(inset_ax.blockscene, 0, 0, 200)
+translate!(inset_ax.scene, 0, 0, 200)
 
 zoom_mask = strain .<= zoom_x_max
 lines!(inset_ax, strain[zoom_mask], stress[zoom_mask]; color=BRAND, linewidth=2.5)
