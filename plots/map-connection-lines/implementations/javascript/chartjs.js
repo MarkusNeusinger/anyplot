@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-connection-lines: Connection Lines Map (Origin-Destination)
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-31
+// Quality: 88/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -12,7 +12,7 @@ const ORIGIN_LON = "origin_lon"; // role: longitude
 const DEST = "dest"; // role: label
 const DEST_LAT = "dest_lat"; // role: latitude
 const DEST_LON = "dest_lon"; // role: longitude
-const PASSENGERS = "Passengers / route"; // role: value
+const PASSENGERS = "Passengers per week (thousands)"; // role: value
 
 // Data: global flight routes between major airports, one object per route
 const AIRPORTS = {
@@ -22,10 +22,10 @@ const AIRPORTS = {
   SYD: [-33.95, 151.18], GRU: [-23.43, -46.47], JNB: [-26.13, 28.24],
 };
 const data = [
-  ["JFK", "LHR", 780], ["LAX", "HND", 480], ["LHR", "DXB", 550], ["CDG", "JFK", 410],
-  ["DXB", "SIN", 500], ["HND", "SYD", 300], ["GRU", "CDG", 150], ["JNB", "LHR", 350],
-  ["SIN", "SYD", 320], ["PEK", "LAX", 390], ["FRA", "JFK", 460], ["ORD", "LHR", 400],
-  ["DEL", "DXB", 430], ["HKG", "SIN", 370], ["LAX", "SYD", 340],
+  ["JFK", "LHR", 78], ["LAX", "HND", 48], ["LHR", "DXB", 55], ["CDG", "JFK", 41],
+  ["DXB", "SIN", 50], ["HND", "SYD", 30], ["GRU", "CDG", 15], ["JNB", "LHR", 35],
+  ["SIN", "SYD", 32], ["PEK", "LAX", 39], ["FRA", "JFK", 46], ["ORD", "LHR", 40],
+  ["DEL", "DXB", 43], ["HKG", "SIN", 37], ["LAX", "SYD", 34],
 ].map(([o, d, v]) => ({
   [ORIGIN]: o, [ORIGIN_LAT]: AIRPORTS[o][0], [ORIGIN_LON]: AIRPORTS[o][1],
   [DEST]: d, [DEST_LAT]: AIRPORTS[d][0], [DEST_LON]: AIRPORTS[d][1], [PASSENGERS]: v,
@@ -290,7 +290,11 @@ const airportLabelPlugin = {
         const outside = r.x < chartArea.left + 2 || r.x + w > chartArea.right - 2 || r.y < chartArea.top + 2 || r.y + h > chartArea.bottom - 2;
         const clash = placed.some((o) => r.x < o.x + o.w + 4 && r.x + w + 4 > o.x && r.y < o.y + o.h + 2 && r.y + h + 2 > o.y);
         const onMarker = px.some((q, m) => q.x > r.x - radii[m] && q.x < r.x + w + radii[m] && q.y > r.y - radii[m] && q.y < r.y + h + radii[m]);
-        const score = hits(r, arcPx, 3) * 10 + (outside ? 1e6 : 0) + (clash ? 1e5 : 0) + (onMarker ? 1e5 : 0) + k;
+        const cx = r.x + w / 2;
+        const cy = r.y + h / 2;
+        const own = Math.hypot(cx - px[i].x, cy - px[i].y);
+        const nearerOther = px.some((q, m) => m !== i && Math.hypot(cx - q.x, cy - q.y) < own);
+        const score = hits(r, arcPx, 3) * 10 + (outside ? 1e6 : 0) + (clash ? 1e5 : 0) + (onMarker ? 1e5 : 0) + (nearerOther ? 5e4 : 0) + k;
         if (!best || score < best.score) best = { score, r };
       });
       placed.push(best.r);
@@ -350,7 +354,7 @@ new Chart(canvas, {
           label: (ctx) =>
             ctx.datasetIndex === 0
               ? airports[ctx.dataIndex].code
-              : `${ctx.dataset.label}: ${data[ctx.datasetIndex - 1][PASSENGERS]} passengers`,
+              : `${ctx.dataset.label}: ${data[ctx.datasetIndex - 1][PASSENGERS]} thousand passengers per week`,
         },
       },
     },

@@ -2,110 +2,93 @@ library: pygal
 language: python
 specification_id: map-connection-lines
 created: '2026-01-21T16:29:42Z'
-updated: '2026-11-26T17:07:51Z'
+updated: '2026-12-31T17:57:35Z'
 generated_by: claude-sonnet
-workflow_run: 45864054258
+workflow_run: 53011232360
 issue: 3746
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/python/pygal/plot-dark.html
-quality_score: 75
+quality_score: 87
 review:
   strengths:
-  - Separate route arcs and coastline polylines are broken apart with allow_interruptions=True
-    and (0, None) gaps, so each connection is one isolated curve
-  - Airport markers use the INK token and flip from black to white dots, distinct
-    from the lines in both themes
-  - Translucent strokes (opacity 0.55-0.65) let overlapping corridors around London
-    and Singapore build up visibly
-  - Native pygal HTML output carries per-point tooltips naming each route and its
-    passenger volume
-  - 'Chrome and backgrounds are fully theme-correct: #FAF8F1 / #1A1A17 pages, readable
-    cream text on dark'
+  - Every route is a true great circle from spherical interpolation, cut at ±180°
+    so the five trans-Pacific routes cross the Pacific
+  - Passenger classes are encoded twice, by stroke width 4/9/16 px and by three ordered
+    steps of the imprint_seq marks ramp with each theme's stops, so the busiest corridors
+    dominate in both themes
+  - Natural Earth land outline in INK_MUTED at 0.55 opacity gives a complete, quiet
+    base map beneath the routes
+  - allow_interruptions with (0, None) gaps keeps routes, antimeridian pieces and
+    land rings as separate pieces in one pygal series each
+  - Invisible hover nodes and formatter lambdas give native HTML tooltips naming both
+    cities, the passenger volume and readable coordinates
+  - Chrome is fully theme-correct and all ticks share one size
   weaknesses:
-  - 'SC-03 (both): the five trans-Pacific routes (LAX-HND, LAX-SYD, PEK-LAX, HND-LAX,
-    SYD-LAX) run about 250° of longitude east across the Atlantic and Africa instead
-    of about 110° across the Pacific → draw them across the antimeridian, splitting
-    each arc where it crosses ±180°. Likely cause: the Bezier control point flip changes
-    only the bulge direction, not the longitude path.'
-  - 'SC-02 (both): the volume tiers are drawn with stroke widths 3/5/8 but every route
-    renders at about the same 2-3 px, so thickness does not follow the value (C2)
-    → make the widths visibly differ (about 2/5/10 px at this canvas). Likely cause:
-    the per-series stroke_style width is not taking effect over the style''s stroke_width=2.5.'
-  - 'VQ-03 (dark): the >3M tier, the busiest routes, is drawn in #4467A3 at opacity
-    0.65, the lowest-contrast line on the #0C1822 ocean, and all routes are thin for
-    a 3200 px canvas → thicker strokes with the busiest tier the most prominent. Likely
-    cause: stroke widths not applied and the tier-to-color order.'
-  - 'VQ-07 (both): three ordered volume tiers (<2M, 2-3M, >3M) are colored with categorical
-    Imprint hues green/lavender/blue → ordered steps of one Imprint ramp, light to
-    dark with volume. Likely cause: the colors tuple in Style.'
-  - 'VQ-01 (both): the y ticks 50, 0 and -50 render at about 44 px while the other
-    y ticks render at about 56 px, so the axis mixes two sizes → one size for all
-    ticks (+12 px on the major ticks, or set both sizes equal). Likely cause: major_label_font_size=44
-    vs label_font_size=56.'
-  - 'CQ-01 (code): build_bezier_curves() is a helper function in a script that should
-    be flat Imports→Data→Plot→Save → inline the curve loop over the three tiers. Likely
-    cause: the function wrapper at lines 188-214.'
-  - 'DQ-01 (both): the hand-drawn coastline set leaves out northern Eurasia, Southeast
-    Asia and most of Canada, so the base map reads as disconnected fragments → a fuller
-    coastline outline. Likely cause: the coastlines list.'
-  - 'Suggestion: a short city code beside each airport marker would make the static
-    PNG readable without hover.'
-  - 'Suggestion: a Robinson-like or equal-earth aspect would read more like a world
-    map than the stretched equirectangular axes.'
+  - 'VQ-07 (both): all three passenger classes are drawn at stroke opacity 0.7, so
+    the thin lowest class fades into the ocean (muddy green on #0C1822 in dark) and
+    the lines no longer show the legend''s colors → opacity 1 for the lowest class
+    falling to about 0.6 for the busiest class, per the style guide''s ramp-opacity
+    rule. Likely cause: TIER_OPACITY = 0.7 applied to every class in the per-series
+    CSS and stroke_style.'
+  - 'Suggestion: short airport codes beside the markers would make the static PNG
+    readable without hover.'
+  - 'Suggestion: an equal-earth-like aspect would read more like a world map than
+    plain equirectangular axes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page with a pale-blue ocean tint inside the plot area.
-      Chrome: title 'map-connection-lines · python · pygal · anyplot.ai' top centre, 'Longitude (°)' and 'Latitude (°)' axis titles, ticks -160..160 and -60..80 in dark ink, dotted guides, a bottom legend with five entries; all readable. The y ticks 50/0/-50 are smaller than the rest.
-      Data: 28 curved routes in three tiers, green #009E73 (<2M), lavender #C475FD (2-3M), blue #4467A3 (>3M), all about the same thin width; 14 black airport dots; grey hand-drawn coastline fragments. Each route is an isolated arc; the trans-Pacific routes from Los Angeles run east across the whole map.
+      Background: warm off-white #FAF8F1 page; the plot area carries a pale-blue ocean tint #E8F3F9.
+      Chrome: title 'map-connection-lines · python · pygal · anyplot.ai' top centre, 'Longitude (°)' and 'Latitude (°)' axis titles, x ticks -180..180 every 60, y ticks -60..80 every 20, all at one size in dark ink; dotted subtle guides; bottom legend in three columns (Land (Natural Earth), Under 2M, 2–3M, Over 3M passengers, Airports). All readable.
+      Data: full Natural Earth land outline (Canada, Siberia, SE Asia, Australia) in grey; 28 great-circle routes in three classes: thin teal-green (<2M), medium blue (2–3M), thick dark purple (>3M), translucent so bidirectional pairs read darker; trans-Pacific routes exit at ±180 and re-enter on the other side; 14 black airport dots at true coordinates.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page with a dark navy ocean tint.
+      Background: warm near-black #1A1A17 page with a dark navy ocean #0C1822 in the plot area.
       Chrome: title, axis titles, ticks and legend in light cream; no dark-on-dark text.
-      Data: same three route hues as the light render; airport dots flip to white; coastlines light grey. The blue >3M tier is the faintest line on the dark ocean; brand green stays visible.
+      Data: land outline light grey; route classes take the dark-theme ramp stops: dim green (<2M), teal (2–3M), bright lavender (>3M, widest); airport dots flip to cream. Same geometry and widths as light; the thin green class is the faintest layer on the navy ocean.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly and readable in both themes; y ticks 50/0/-50
-          render smaller than the other y ticks (defect line)
+        comment: All font sizes set explicitly (title 66, ticks/labels/legend 44);
+          x and y ticks share one size; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; route crossings at hubs are permitted by the
-          spec
+        comment: No text collisions; route crossings and the European hub cluster
+          are permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: 'Route lines all render about 2-3 px despite the 3/5/8 widths, and
-          the >3M tier in #4467A3 is the faintest line on the dark ocean (defect line)'
+        comment: Route widths 4/9/16 px read clearly; airport dots 16 px in INK contrast
+          with lines; legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus dark/light markers; no red-green signal
+        comment: Three ramp steps are distinguishable from each other and from the
+          page in both themes; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the canvas; legend row fits; nothing clipped
+        comment: Map fills the landscape canvas; legend row fits below; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -117,33 +100,38 @@ review:
         score: 1
         max: 2
         passed: true
-        comment: Backgrounds and chrome correct in both themes; the three ordered
-          volume tiers use categorical hues instead of ordered steps of one ramp (defect
-          line)
+        comment: Classes use ordered steps of the imprint_seq marks ramp with theme
+          stops and correct backgrounds, but every class is drawn at opacity 0.7 instead
+          of 1 at the low end falling to the alpha at the high end (defect line)
     design_excellence:
-      score: 8
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline plus an ocean tint; nothing further decided
+        comment: Quiet Natural Earth outline at 0.55 opacity under a subtle ocean
+          tint, with width and ramp step reinforcing each other so the busiest corridors
+          carry the visual weight
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: Default pygal dotted guides; spine/grid baseline only
+        passed: true
+        comment: Grid density chosen for a map (60° longitude, 20° latitude), round
+          line caps, axis tick offsets tuned via CSS, land outline kept below the
+          routes
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data shown without a chosen focal point
+        passed: true
+        comment: Dual width+color encoding makes the heavy London–New York, London–Dubai
+          and Tokyo–Los Angeles corridors the focal layer; thin light routes recede
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,61 +139,65 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Connection lines map on lon/lat axes
+        comment: Connection lines map with great-circle arcs on lon/lat axes
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Markers, translucency, coastlines and curves present; value-to-thickness
-          encoding is not visible (all routes same width) (defect line)
+        comment: Great-circle arcs, value encoded by width and ramp step, markers
+          at every endpoint, translucent lines, Natural Earth coastlines beneath;
+          equirectangular is a global projection
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Five trans-Pacific routes (LAX-HND, LAX-SYD, PEK-LAX, HND-LAX, SYD-LAX)
-          are drawn the long way east across the Atlantic and Africa (defect line)
+        comment: Arcs computed by spherical interpolation and cut at ±180° so trans-Pacific
+          routes cross the Pacific; markers at true coordinates; axes cover the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend names the tiers, markers and coastlines
+        comment: Title in the mandated format; legend names the land layer, the three
+          passenger classes and airports
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Coastline set is coarse and leaves out northern Eurasia and Southeast
-          Asia outlines, so the base map reads as fragments (defect line)
+        comment: Hubs, bidirectional pairs, short and long-haul routes, antimeridian
+          crossings and a spread of volumes are all exhibited
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real airports, plausible annual passenger volumes, neutral
+        comment: Real airports with plausible annual passenger volumes; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked airport coordinates (JFK 40.64/-73.78, SYD -33.95/151.18,
-          SIN 1.36/103.99) against the render; volumes 1.1-4.2M plausible
+        comment: Checked JFK (40.64, -73.78), SYD (-33.95, 151.18), SIN (1.36, 103.99)
+          against the render; LAX–SYD crosses ±180 near -15° latitude as a great circle
+          should; volumes 1.1–4.2M plausible
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: build_bezier_curves() helper function (defect line)
+        comment: Flat Imports→Data→Plot→Save; only the library prompt's ramp_color
+          helper and formatter lambdas
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,44 +215,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Proportionate; no fake UI
+        comment: No available call computes the great circle; length comes from the
+          embedded Natural Earth outline that no installed package provides
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html, current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current pygal 3 API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: pygal.XY with Style object; default idiom level
+        comment: pygal.XY with allow_interruptions for separate pieces, per-point
+          dict values, formatter lambdas for readable coordinate tooltips
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-series stroke_style and native HTML tooltips with per-point labels
+        comment: pygal's inline CSS injection sets per-series stroke widths and opacity;
+          native HTML tooltips name both cities and passengers
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-ef876c8336
-  rendered_at: '2026-11-26T17:03:56Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
+  rendered_at: '2026-12-31T17:52:52Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
   - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - iteration-over-groups
   dataprep:
   - binning
+  - interpolation
   styling:
   - alpha-blending
-  - custom-colormap
+  - grid-styling
