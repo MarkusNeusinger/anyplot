@@ -2,95 +2,87 @@ library: highcharts
 language: javascript
 specification_id: star-chart-constellation
 created: '2026-06-17T00:10:28Z'
-updated: '2026-12-15T03:24:48Z'
+updated: '2026-12-31T08:14:33Z'
 generated_by: claude-sonnet
-workflow_run: 49453784397
+workflow_run: 52928402117
 issue: 4560
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - 'Real catalogue: 21 northern constellations with true RA/Dec and magnitudes, stick
-    figures built from the data''s links column.'
-  - 'Correct sky orientation: north-polar azimuthal-equidistant projection with RA
-    growing clockwise from 0h at the top, 6h on the right.'
+  - 'Only real catalogue stars: 21 northern constellations with true RA/Dec and magnitudes
+    plus the bright unlinked stars, stick figures built from the links column.'
+  - 'Correct sky orientation: north-polar azimuthal-equidistant projection, RA clockwise
+    from 0h at the top with 6h on the right.'
   - 'Theme-correct stars: brand green on the cream page, pale ink stars on the near-black
-    sky as the spec asks.'
-  - Magnitude drives per-point marker.radius (brighter = larger), with Vega, Arcturus,
+    sky.'
+  - Magnitude drives per-point marker.radius (brighter = larger), Vega, Arcturus,
     Capella and Procyon the largest dots.
-  - Constellation names offset outward from their figures and pulled inward near the
-    rim, so every name sits fully inside the disc; Dec ticks on the empty 9h meridian.
-  - Dashed amber ecliptic computed from the obliquity, peaking at +23.4 deg at 6h.
-  - pointFormatter tooltip gives star name and magnitude in the HTML.
+  - Constellation names placed in the nearest free spot, clear of lines, stars and
+    ecliptic, and closer to their own figure than to any other.
+  - Dashed amber ecliptic computed from the obliquity; pointFormatter tooltip gives
+    star name and magnitude in the HTML.
   weaknesses:
-  - 'VQ-01 (both): the RA hour and Dec degree tick labels are set at 12px, below the
-    library prompt''s 14px tick-label reference, and read small beside the 14px constellation
-    names and subtitle → 14px (+2px). Likely cause: fontSize: "12px" in the raTicks
-    and decTicks dataLabels styles.'
-  - 'Suggestion: the header comment (lines 11-16) still says the stars carry brand
-    green identical across themes, while the dark render now uses pale ink; update
-    it to match the code.'
-  - 'Suggestion: the optional Milky Way as a faint filled band behind the stars would
-    add context.'
+  - 'CQ-01 (code): lines 259-282 define the near() helper inside the conLabels .map
+    callback, a function nested in a function → hoist near() to the top level above
+    its first use beside hitsBox. Likely cause: the label search written as one callback.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; the sky disc is bounded by a dark-gray equator ring.
-      Chrome: bold dark title 'star-chart-constellation · javascript · highcharts · anyplot.ai', gray subtitle naming the projection and size encoding, RA ticks 0h-22h around the rim, Dec ticks +30°/+60° on the 9h meridian, 21 bold-italic dark constellation names (Peg, And, Tri, Cas, Per, Aur, Gem, CMi, Leo, UMa, UMi, Dra, Cep, Lac, Cyg, Lyr, Del, Aql, Her, CrB, Boo), all fully inside the disc. All text readable; tick labels somewhat small.
-      Data: brand-green #009E73 stars with a thin ink outline sized by magnitude (Vega, Arcturus, Capella, Procyon largest), faint semi-transparent green field stars, gray semi-transparent stick figures, subtle gray RA/Dec grid, dashed amber ecliptic through Leo and Gem.
+      Chrome: bold dark title 'star-chart-constellation · javascript · highcharts · anyplot.ai', gray subtitle naming the projection and size encoding, RA ticks 0h-22h around the rim and +30°/+60° on the 9h meridian at 14px, 21 bold-italic dark constellation names each beside its own figure. All text readable.
+      Data: brand-green #009E73 stars with a thin ink outline sized by magnitude (Vega, Arcturus, Capella, Procyon largest), no random field; unlinked bright stars (Betelgeuse, Aldebaran, Bellatrix, Elnath, Hamal, Rasalhague); gray semi-transparent stick figures (Cepheus as its house ring, UMi bowl with Eta UMi); subtle gray graticule; dashed amber ecliptic through Leo and Gem.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, gray subtitle, light-gray RA/Dec tick labels, white bold-italic constellation names; light-gray boundary ring; no dark-on-dark text.
-      Data: stars are now pale ink (white) at the same positions and sizes, as the spec asks for the night sky; faint field stars as translucent pale dots; stick figures and grid lightened; amber ecliptic identical to light.
+      Chrome: light title, gray subtitle, light-gray tick labels, white bold-italic names; light-gray boundary ring; no dark-on-dark text.
+      Data: pale ink stars at the same positions and sizes, as the spec asks for the night sky; lighter stick figures and grid; amber ecliptic identical to light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; all text readable in both themes. RA/Dec tick labels
-          at 12px sit below the library's 14px tick reference and read small beside
-          the 14px constellation names (defect line).
+        comment: 'Explicit sizes: 22px title, 14px subtitle, 14px RA/Dec ticks, 14px
+          bold-italic names; all readable in both themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Every constellation name is now fully inside the disc and clear of
-          the boundary ring, its own stars and the stick lines; Dec ticks on the empty
-          9h meridian.
+        comment: Every constellation name sits clear of stick lines, stars, ecliptic
+          and rim in both renders; Dec ticks on the empty 9h meridian.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stars scale about 1-6px by magnitude; faint field stars small but
-          visible in both themes; stick lines and grid visible.
+        comment: Stars scale from about 2 to 12 canvas px by magnitude; the faintest
+          (EtaUMi 4.95, Lac, Del) stay visible; lines and grid visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single star hue plus gray structure and an amber ecliptic; no red-green
+        comment: One star hue plus gray structure and an amber ecliptic; no red-green
           signal; strong contrast on both surfaces.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square (canvas gate passed); the sky disc fills the canvas
-          with room for the RA ticks; nothing cut off.
+        comment: 2400x2400 square (gate passed); the sky disc fills the canvas with
+          room for the RA ticks; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,9 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Light: stars #009E73 (Imprint 1) on #FAF8F1; dark: pale ink stars
-          on #1A1A17 as the spec requires; ecliptic on the amber anchor; chrome from
-          theme tokens.'
+        comment: 'Light: #009E73 stars on #FAF8F1; dark: pale ink stars on #1A1A17
+          as the spec asks; ecliptic on the amber token; chrome from theme tokens.'
     design_excellence:
       score: 11
       max: 20
@@ -115,22 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: bold-italic constellation names as a typographic
-          layer distinct from the regular tick labels, a subtitle explaining the encoding,
-          a stronger equator ring framing the sky.'
+        comment: 'Above baseline: bold-italic names as a typographic layer distinct
+          from the regular ticks, an explanatory subtitle, a stronger equator ring
+          framing the sky.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Dec tick labels placed on the empty 9h meridian; names offset outward
-          from their figures and pulled inward where the ring would cut them; hidden
-          axes; grid only at 30 deg / 2h steps.
+        comment: Names placed by a free-spot search clear of lines, stars and the
+          ecliptic; Dec ticks on the empty 9h meridian; hidden axes; grid only at
+          30 deg / 2h.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: The size hierarchy is what the Notes prescribe; no focal point chosen
           beyond it.
     spec_compliance:
@@ -142,24 +133,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Star chart with constellation stick figures on a north-polar azimuthal-equidistant
-          projection.
+        comment: Star chart with stick figures on a north-polar azimuthal-equidistant
+          projection with a round boundary.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: projection with circular boundary, inverted magnitude
-          sizing, pale stars on the dark sky and dark-ish stars on the light ground,
-          thin semi-transparent stick figures, centroid names, labeled RA/Dec grid,
-          dashed ecliptic.'
+        comment: 'C1-C5 met: only real stars at catalogue positions, inverted magnitude
+          sizing, pale stars on the dark sky, thin semi-transparent figures with names
+          closest to their own figure, labeled RA/Dec grid, dashed ecliptic.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stars at their projected RA/Dec; RA grows clockwise with 0h at the
-          top and 6h on the right; no displaced marks.
+        comment: Stars at their projected RA/Dec; RA clockwise with 0h top and 6h
+          right; no displaced marks.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,8 +166,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 21 constellations and about 270 stars, inside the spec's 200-500
-          / 20-30 ranges; bright and faint stars, figure and field stars, ecliptic.
+        comment: 117 real stars in 21 constellations plus the bright unlinked stars
+          (Betelgeuse, Aldebaran, Elnath, Hamal, Rasalhague, Bellatrix); bright and
+          faint, figure and field stars, ecliptic.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -189,26 +180,26 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Checked Vega 0.03, Arcturus -0.05, Capella 0.08, Polaris dec 89.26;
-          the ecliptic peaks at +23.4 deg at 6h from the obliquity. No Check values
-          in the spec.
+        comment: Checked Vega 0.03, Arcturus -0.05, Capella 0.08, Polaris dec 89.26,
+          Betelgeuse RA 5.920 dec 7.41, 5 Lac RA 22.492; the ecliptic peaks at +23.4
+          deg at 6h from the obliquity. No Check values in the spec.
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Columns, data, plot top to bottom; only short helpers (rnd, project,
-          radius, pointOf) above first use.
+        passed: false
+        comment: Top to bottom, but the label placement nests a near() helper inside
+          the conLabels map callback (defect line).
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG; deterministic.
+        comment: Fully deterministic; no random data.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -220,17 +211,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hand projection is needed because highcharts-more (polar) is not
-          loaded.
+        comment: Hand projection needed without highcharts-more; label search is layout
+          Highcharts does not offer.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', ...) with animation off; harness saves
-          png/html.
+        comment: Highcharts.chart('container', ...) with animation off; the harness
+          saves png/html.
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -239,32 +230,35 @@ review:
         max: 5
         passed: true
         comment: 'Core scatter and line series carry all data: null-separated segments
-          for stick figures and graticule, per-point options, cropThreshold set for
-          unsorted paths.'
+          for figures and graticule, per-point options, cropThreshold for unsorted
+          paths.'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: Per-point marker.radius carrying magnitude, dataLabels-only scatter
           series as label layers, pointFormatter tooltip with star name and magnitude.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T03:20:28Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
+  rendered_at: '2026-12-31T08:09:15Z'
+  last_kept:
+    pr: 24875
+    code: no_visible_improvement
+    note: '#24875 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - polar-projection
   - layer-composition
-  - manual-ticks
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - edge-highlighting

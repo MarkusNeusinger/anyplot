@@ -2,12 +2,11 @@ library: seaborn
 language: python
 specification_id: star-chart-constellation
 created: '2026-03-18T21:14:23Z'
-updated: '2026-12-06T08:48:45Z'
-generated_by: claude-opus-5-5
-adopted_from: 5e55c1fed622143d76864deada4cffbf5403980e (5e55c1fed622143d76864deada4cffbf5403980e)
-workflow_run: 47628668388
+updated: '2026-12-31T08:22:15Z'
+generated_by: claude-sonnet
+workflow_run: 52929082177
 issue: 4560
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/seaborn/plot-dark.png
@@ -17,55 +16,51 @@ quality_score: 87
 review:
   strengths:
   - 'Correct sky orientation: azimuthal equidistant projection centred on the north
-    celestial pole with 0h at the top and right ascension growing clockwise (set_theta_zero_location(''N'')
-    + set_theta_direction(-1)), so Orion, the Big Dipper and Cassiopeia read as they
-    do from the ground'
+    celestial pole with 0h at the top and RA growing clockwise (set_theta_zero_location(''N'')
+    + set_theta_direction(-1)), so Orion, the Big Dipper and Cassiopeia read as from
+    the ground'
+  - 'Only real stars: 132 named stars at J2000 catalogue positions and magnitudes
+    in 22 stick figures plus the bright stars of no figure (Procyon, Fomalhaut, Alphard,
+    Hamal, Diphda, Menkent, Rasalhague), with the links carried in the spec''s links
+    column'
   - Stars drawn by sns.scatterplot with one shared size_norm and a reversed sizes
-    range, so magnitude maps to point size identically for figure and field stars,
-    and the size key reads -1 to +5 off the same scale
-  - Real J2000 coordinates and magnitudes for 125 named stars in 22 constellations
-    (Sirius 6.75h/-16.7°/-1.46, Vega 18.62h/+38.8°/0.03), with the stick-figure links
-    carried in the spec's links column
+    range, so magnitude maps to point size and the size key reads -1, +1, +3 off the
+    same scale
   - 'Clear typographic hierarchy: bold capitalised brand-green constellation names,
-    italic names for the stars brighter than mag 1, muted Dec ring labels, all with
-    a page-coloured halo'
-  - Figure stars in full ink with a page-coloured rim, field stars muted and translucent
-    behind them, so the constellations lead and the background sky recedes
+    italic names for stars brighter than mag 1, muted Dec ring labels, all with a
+    page-coloured halo'
   - Ecliptic as a dashed amber curve from tan(dec)=tan(ε)·sin(RA) and the Milky Way
     as a faint band traced from galactic latitude ±10°, both behind the figures and
     explained in a frameless key
   - 'Both themes correct: dark stars on the warm light page in printed-atlas style,
-    pale stars on the near-black sky in dark mode, with all chrome threaded through
-    theme tokens'
+    pale stars on the near-black sky in dark mode, all chrome threaded through theme
+    tokens'
   weaknesses:
-  - 'VQ-02 (both): the CANIS MAJOR label ends against the Aludra star disc at about
-    0 px clearance, and PERSEUS starts against the Almach star at the end of the Andromeda
-    line → keep at least about 3 pt between a constellation label and any figure star
-    (+3 pt). Likely cause: place_label''s clearance score caps at 3 pt and a figure-star
-    overlap is weighted, but a touching (zero-distance) spot is not penalised, so
-    a tie-break toward the centroid lets the label sit flush against a neighbouring
-    figure star.'
-  - 'Suggestion: the Rigel label sits between Aldebaran and Rigel and reads closer
-    to Aldebaran''s disc; a spot on the outer side of Rigel would tie it unambiguously
-    to its star.'
-  - 'Suggestion: the GEMINI and URSA MINOR names sit at the edge of their figures
-    rather than inside the star group; a smaller maximum gap for constellation names
-    would keep them nearer the centroid.'
+  - 'SC-02 (both): the CEPHEUS name stands directly under Cassiopeia''s Segin (about
+    10 pt below it) and about 30 pt from Errai, so it reads as part of Cassiopeia''s
+    W rather than its own pentagon to the left → place it nearer the Cepheus pentagon
+    than any Cassiopeia star (own gap below the rival gap). Likely cause: place_label''s
+    misread term is a soft penalty that the clearance score outweighs; make a spot
+    nearer a rival figure than the own figure ineligible.'
+  - 'Suggestion: the Aldebaran and Rigel names run together into one line (''Aldebaran
+    Rigel''); a spot for Rigel below or right of its dot would separate them.'
+  - 'Suggestion: the DRACO name sits about as close to Ursa Major''s Dubhe as to Thuban;
+    a spot inside the Draco curve would tie it more clearly to its figure.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page, the sky disc on the same ground (printed-atlas style).
-      Chrome: title "star-chart-constellation · python · seaborn · anyplot.ai" in dark ink with a muted subtitle naming the projection; RA hour labels 0h–22h around the rim (0h top, 6h right, 18h left), Dec ring labels +60°/+30°/+0°/-30° in muted grey; dark-grey rim; faint grid spokes and rings. All text readable.
-      Data: ~125 figure stars as dark-ink dots with a page-coloured rim, sized by magnitude (Sirius, Vega, Arcturus, Capella largest); ~200 field stars in muted grey; thin semi-transparent brand-green #009E73 stick figures for 22 constellations with bold green capitalised names; italic names for the eight brightest stars; dashed amber ecliptic circle; faint grey Milky Way band sweeping from Cygnus/Cassiopeia through Auriga to Canis Major and Scorpius/Sagittarius. Size key bottom left (-1, +1, +3, +5), guide key bottom right (Ecliptic, Milky Way, Constellation figure).
+      Background: warm off-white #FAF8F1 page; the sky disc on the same ground (printed-atlas style).
+      Chrome: title "star-chart-constellation · python · seaborn · anyplot.ai" in dark ink with a muted subtitle naming the projection and the -45° limit; RA hour labels 0h–22h around the rim (0h top, 6h right, 18h left); Dec ring labels +60°/+30°/+0°/-30° in muted grey; dark-grey rim, faint spokes and rings. All text readable.
+      Data: 132 real stars as dark-ink dots with a page-coloured rim, sized by magnitude (Sirius, Vega, Arcturus, Capella largest); no random field stars; the seven bright non-figure stars (Procyon, Fomalhaut, Diphda, Hamal, Alphard, Menkent, Rasalhague) in the same ink; thin semi-transparent brand-green #009E73 stick figures for 22 constellations with bold green capitalised names; italic names for the nine stars brighter than mag 1 (Procyon newly named; Rigel's name to the upper right of its dot, away from Aldebaran); dashed amber ecliptic; faint grey Milky Way band from Cygnus through Cassiopeia and Auriga to Canis Major and Scorpius. Size key bottom left (-1, +1, +3), guide key bottom right (Ecliptic, Milky Way, Constellation figure). CEPHEUS sits under Cassiopeia's W rather than beside its own pentagon.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 sky.
-      Chrome: title in light ink, subtitle, RA and Dec labels in soft light grey, light-grey rim, subtle grid. No dark-on-dark text; the halos switch to the dark page colour.
-      Data: figure stars in pale #F0EFE8 with a dark rim, field stars in light muted grey; brand green stick figures and labels identical to the light render; amber ecliptic and the (lighter) Milky Way band identical in place. Legend glyphs visible.
+      Chrome: title in light ink, muted subtitle, RA and Dec labels in soft light grey, light-grey rim, subtle grid. No dark-on-dark text; the halos switch to the dark page colour.
+      Data: stars in pale #F0EFE8 with a dark rim; brand-green stick figures and names, amber ecliptic and the Milky Way band identical in place and hue to the light render. Legend glyphs visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -74,33 +69,34 @@ review:
         max: 8
         passed: true
         comment: All text explicitly sized (title 11, labels 8, subtitle 7) and readable
-          in both themes, with halos on the in-sky labels
+          in both themes; in-sky labels carry a page-coloured halo
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: CANIS MAJOR and PERSEUS labels sit flush against neighbouring figure
-          stars (defect line); otherwise labels clear stars and lines
+        passed: true
+        comment: No label touches a star, a figure line or another label; CANIS MAJOR
+          now sits below Aludra and PERSEUS clear of Almach
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bright stars large, faint field stars still visible as small translucent
-          dots; legend glyphs visible in both themes
+        comment: Sparse sky of 132 stars with prominent dots, faintest (mag ~5) still
+          visible; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink-on-page stars, single green figure hue, no red-green signal
+        comment: Ink-on-page stars, one green figure hue, amber ecliptic; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Sky disc fills the square canvas; keys in the free corners; nothing
+        comment: Sky disc fills the square canvas, keys in the free corners, nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -108,41 +104,41 @@ review:
         max: 2
         passed: true
         comment: RA in hours and Dec in degrees on the ticks; subtitle names projection
-          and limit
+          and declination limit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green figures, theme ink stars, amber anchor for the ecliptic,
-          muted anchor for the Milky Way; correct backgrounds
+        comment: 'Brand green #009E73 figures, theme ink stars, amber ecliptic, muted
+          Milky Way; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 6
         max: 8
-        passed: false
-        comment: 'Deliberate typographic hierarchy: bold caps green constellation
+        passed: true
+        comment: 'Deliberate typographic hierarchy: bold capitalised green constellation
           names, italic star names, muted ring labels, haloed text, light subtitle'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Labels placed against stars, lines and ring labels; frameless keys
-          tucked into the corners; ring labels set off the busy quadrants
+          tucked into the corners; Dec ring labels set at 142.5° off the busy quadrants
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Figure stars in full ink against muted field stars, names only for
-          stars brighter than mag 1 - a focal hierarchy chosen beyond the Notes
+        passed: true
+        comment: Names only for the stars brighter than mag 1, so the brightest stars
+          anchor the eye; green figures lead over the ink stars
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -153,25 +149,26 @@ review:
         comment: Azimuthal equidistant polar star chart with stick figures
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Projection, ground-view orientation, inverted magnitude sizing, thin
-          translucent lines, centroid names, labelled RA/Dec grid, dashed ecliptic,
-          faint Milky Way, magnitude limit
+        passed: false
+        comment: 'CEPHEUS sits under Cassiopeia''s Segin, nearer Cassiopeia than its
+          own pentagon (defect line); everything else present: ground-view orientation,
+          inverted magnitude sizing, thin translucent lines, labelled RA/Dec grid,
+          dashed ecliptic, faint Milky Way'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Every star at its RA/Dec; stick lines end on their stars; only labels
-          are moved
+          move
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; size key and guide key cover every encoding
+        comment: Mandated title; size key (-1, +1, +3) and guide key cover every encoding
     data_quality:
       score: 15
       max: 15
@@ -181,22 +178,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 22 constellations, magnitudes -1.46 to 5.5, figure and field stars,
-          ecliptic and Milky Way
+        comment: 132 real stars in 29 constellations (22 figures), the bright non-figure
+          stars down to about mag 2, ecliptic and Milky Way
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real named stars and IAU constellations
+        comment: Real named stars at catalogue positions, IAU constellations
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked Sirius 6.75h/-16.72°/-1.46, Vega 18.62h/+38.78°/0.03, Arcturus
-          14.26h/+19.18°/-0.05 in the code and their positions on the render; ecliptic
-          reaches +23.4° at 6h; 325 stars within 200-500
+        comment: 'Checked in code and render: Sirius 6.75h/-16.72°/-1.46, Vega 18.62h/+38.78°/0.03,
+          Procyon 7.66h/+5.22°/0.40, Fomalhaut 22.96h/-29.62°, Wasat 7.335h; ecliptic
+          reaches +23.4° at 6h'
     code_quality:
       score: 10
       max: 10
@@ -213,7 +210,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Fully deterministic catalogue data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -225,8 +222,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Label placement is a written-out layout step no available call computes;
-          no dead code
+        comment: Label placement is a layout step no available call computes; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,16 +231,16 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: sns.scatterplot with size/sizes/size_norm on a polar axis, theme
-          via sns.set_theme
+        passed: true
+        comment: sns.scatterplot with size/sizes/size_norm and a reversed sizes tuple
+          on a polar axis, theme via sns.set_theme rc
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -252,8 +249,18 @@ review:
         comment: Nothing beyond the size semantic the spec requires
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-06T08:45:28Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-31T08:15:48Z'
+  last_kept:
+    pr: 24885
+    code: regression
+    note: '#24885 was kept because the review found it worse than the live version
+      here: The PERSEUS name is now drawn over two stars (Almach and Algol, each about
+      a third hidden); the predecessor''s name was clear of every dot (PERSEUS name,
+      both renders); Constellation names stack into list-like columns (ANDROMEDA over
+      CASSIOPEIA, SAGITTARIUS over CYGNUS over LYRA), a less clear label layout than
+      the predecessor''s (upper-left and centre-top labels, bot. Keep these as the
+      live version has them.'
 impl_tags:
   dependencies: []
   techniques:
@@ -263,11 +270,10 @@ impl_tags:
   - manual-ticks
   - layer-composition
   patterns:
-  - data-generation
-  - iteration-over-groups
-  dataprep:
-  - coordinate-transform
+  - explicit-figure
+  - groupby-aggregation
+  dataprep: []
   styling:
-  - publication-ready
+  - edge-highlighting
   - alpha-blending
-  - minimal-chrome
+  - grid-styling
