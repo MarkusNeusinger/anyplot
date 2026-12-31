@@ -14,10 +14,10 @@ A multi-line chart comparing multiple stock price series normalized to a common 
 ## Data
 
 - `date` (datetime) - Trading dates for price observations
-- `symbol` (string) - Stock ticker symbol (e.g., AAPL, GOOGL)
+- `symbol` (string) - Name or symbol of each stock or index; sample data uses invented companies (e.g., Quellmar, Tavrino)
 - `price` (numeric) - Adjusted closing price
 - Size: 200-300 points per series (approximately 1 year of daily data), 2-10 series
-- Example: Daily closing prices for AAPL, GOOGL, MSFT, and SPY over one year
+- Example: Daily closing prices of three invented companies and one market index over one year
 
 ## Notes
 
