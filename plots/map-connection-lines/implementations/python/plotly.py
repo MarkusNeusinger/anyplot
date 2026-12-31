@@ -1,13 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 map-connection-lines: Connection Lines Map (Origin-Destination)
-Library: plotly 6.7.0 | Python 3.13.13
+Library: plotly 7.1.0 | Python 3.13.13
 Quality: 84/100 | Updated: 2026-05-28
 """
 
 import os
 
-import numpy as np
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 
 
 # Theme tokens
@@ -17,9 +17,15 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data: Major global flight routes between airports
-np.random.seed(42)
+# Imprint palette position 4 (ochre) for the airport markers; imprint_seq marks ramp for the routes
+AIRPORT_COLOR = "#BD8233"
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
+# Data: major global flight routes between airports (lat, lon, city)
 airports = {
     "JFK": (40.6413, -73.7781, "New York"),
     "LAX": (33.9416, -118.4085, "Los Angeles"),
@@ -33,6 +39,7 @@ airports = {
     "FRA": (50.0379, 8.5622, "Frankfurt"),
 }
 
+# (origin, destination, passengers in thousands per year)
 routes = [
     ("JFK", "LHR", 4200),
     ("JFK", "CDG", 2800),
@@ -66,80 +73,83 @@ else:
     coast_color = "#4A4A44"
     country_color = "#383835"
 
-# Create figure
+
+def route_style(passengers):
+    """Color, width and opacity of a route: volume runs along the ramp, opacity falls from 1 to 0.6."""
+    t = (passengers - min_pass) / (max_pass - min_pass)
+    return sample_colorscale(SEQ_MARKS, t)[0], 2 + t * 7, 1.0 - t * 0.4
+
+
+# Plot
 fig = go.Figure()
 
-# Flight routes — both color and width encode passenger volume (imprint_seq: #009E73 → #4467A3)
+# Flight routes: color, width and opacity all encode passenger volume
 for origin, dest, passengers in routes:
     origin_lat, origin_lon, origin_city = airports[origin]
     dest_lat, dest_lon, dest_city = airports[dest]
-
-    t = (passengers - min_pass) / (max_pass - min_pass)
-    rc = int(0x00 + t * (0x44 - 0x00))
-    gc = int(0x9E + t * (0x67 - 0x9E))
-    bc = int(0x73 + t * (0xA3 - 0x73))
-    route_color = f"#{rc:02X}{gc:02X}{bc:02X}"
-    line_width = 2 + t * 7  # 2–9 px
-    opacity = 0.45 + t * 0.35  # 0.45–0.80
-
+    color, width, opacity = route_style(passengers)
     fig.add_trace(
         go.Scattergeo(
             lon=[origin_lon, dest_lon],
             lat=[origin_lat, dest_lat],
             mode="lines",
-            line={"width": line_width, "color": route_color},
+            line={"width": width, "color": color},
             opacity=opacity,
-            hoverinfo="text",
-            text=f"{origin_city} → {dest_city}<br>{passengers:,}K passengers/year",
+            hovertemplate=f"{origin_city} → {dest_city}<br>{passengers:,}K passengers/year<extra></extra>",
             showlegend=False,
         )
     )
 
-# Visual legend — three representative passenger volume levels with matching line style
+# Legend: three representative passenger volumes drawn in the route style
 for leg_label, leg_pass in [("Low (1.6M/yr)", 1600), ("Medium (2.9M/yr)", 2900), ("High (4.2M/yr)", 4200)]:
-    t = (leg_pass - min_pass) / (max_pass - min_pass)
-    rc = int(0x00 + t * (0x44 - 0x00))
-    gc = int(0x9E + t * (0x67 - 0x9E))
-    bc = int(0x73 + t * (0xA3 - 0x73))
-    leg_color = f"#{rc:02X}{gc:02X}{bc:02X}"
+    color, width, opacity = route_style(leg_pass)
     fig.add_trace(
         go.Scattergeo(
             lon=[None],
             lat=[None],
             mode="lines",
-            line={"width": 2 + t * 7, "color": leg_color},
-            opacity=0.45 + t * 0.35,
+            line={"width": width, "color": color},
+            opacity=opacity,
             name=leg_label,
             showlegend=True,
         )
     )
 
-# Airport markers — anyplot ochre (#BD8233) contrasts with the green-blue route palette
-text_positions = {
-    "LHR": "bottom left",
-    "CDG": "top right",
-    "FRA": "bottom right",
-    "JFK": "bottom right",
-    "LAX": "bottom left",
-    "SYD": "bottom center",
-}
+# Airport codes: most sit beside their marker; the three crowded European hubs get
+# their label out in open water or land on a thin leader line, the marker stays at its true coordinates
+text_positions = {"JFK": "bottom right", "LAX": "bottom left", "SYD": "bottom center"}
+label_anchor = {"LHR": (60.0, -17.0), "CDG": (38.0, -10.0), "FRA": (60.0, 20.0)}
+label_position = {"LHR": "middle left", "CDG": "middle left", "FRA": "middle right"}
+
 airport_codes = list(airports.keys())
-airport_lons = [airports[code][1] for code in airport_codes]
-airport_lats = [airports[code][0] for code in airport_codes]
-airport_hover = [f"{airports[code][2]} ({code})" for code in airport_codes]
-airport_textpos = [text_positions.get(code, "top center") for code in airport_codes]
+for code in label_anchor:
+    lat, lon, _ = airports[code]
+    anchor_lat, anchor_lon = label_anchor[code]
+    fig.add_trace(
+        go.Scattergeo(
+            lon=[lon, anchor_lon],
+            lat=[lat, anchor_lat],
+            mode="lines+text",
+            line={"width": 1, "color": INK_SOFT},
+            text=["", code],
+            textposition=label_position[code],
+            textfont={"size": 10, "color": INK, "family": "Arial"},
+            hoverinfo="skip",
+            showlegend=False,
+        )
+    )
 
 fig.add_trace(
     go.Scattergeo(
-        lon=airport_lons,
-        lat=airport_lats,
+        lon=[airports[c][1] for c in airport_codes],
+        lat=[airports[c][0] for c in airport_codes],
         mode="markers+text",
-        marker={"size": 12, "color": "#BD8233", "line": {"width": 2, "color": INK}},
-        text=airport_codes,
-        textposition=airport_textpos,
+        marker={"size": 5, "color": AIRPORT_COLOR, "line": {"width": 1, "color": INK}},
+        text=[c if c not in label_anchor else "" for c in airport_codes],
+        textposition=[text_positions.get(c, "top center") for c in airport_codes],
         textfont={"size": 10, "color": INK, "family": "Arial"},
-        hoverinfo="text",
-        hovertext=airport_hover,
+        hovertemplate="%{customdata}<extra></extra>",
+        customdata=[f"{airports[c][2]} ({c})" for c in airport_codes],
         name="Airports",
         showlegend=True,
     )
@@ -170,6 +180,8 @@ fig.update_layout(
         "countrycolor": country_color,
         "countrywidth": 0.4,
         "showframe": False,
+        "lataxis": {"range": [-90, 90]},
+        "lonaxis": {"range": [-180, 180]},
         "bgcolor": PAGE_BG,
     },
     legend={
