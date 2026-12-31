@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-tile-background: Map with Tile Background
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 86/100 | Updated: 2026-12-31
+Quality: 87/100 | Updated: 2026-12-31
 """
 
 import os
@@ -167,10 +167,11 @@ tiles_df = pd.DataFrame(
 x_scale = alt.Scale(domain=[x_lo, x_hi], nice=False)
 y_scale = alt.Scale(domain=[y_lo, y_hi], nice=False, reverse=True)
 
-# Layer 1: USGS tile background, each tile spanning its own cell, translucent over the page color
+# Layer 1: USGS tile background, each tile spanning its own cell. The tiles are opaque, so their
+# small overlap leaves no seams; layer 2 washes them toward the page color.
 tile_layer = (
     alt.Chart(tiles_df)
-    .mark_image(aspect=False, opacity=0.55)
+    .mark_image(aspect=False)
     .encode(
         url="url:N",
         x=alt.X("x:Q", scale=x_scale, axis=None),
@@ -178,6 +179,14 @@ tile_layer = (
         y=alt.Y("y:Q", scale=y_scale, axis=None),
         y2="y2:Q",
     )
+)
+
+# Layer 2: one page-colored wash over the opaque tiles, so the map reads translucent in both themes
+wash_df = pd.DataFrame({"x0": [x_lo], "x1": [x_hi], "y0": [y_lo], "y1": [y_hi]})
+wash_layer = (
+    alt.Chart(wash_df)
+    .mark_rect(color=PAGE_BG, opacity=0.45)
+    .encode(x=alt.X("x0:Q", scale=x_scale, axis=None), x2="x1:Q", y=alt.Y("y0:Q", scale=y_scale, axis=None), y2="y1:Q")
 )
 
 # Category → Imprint palette (canonical positions 1-5)
@@ -256,7 +265,7 @@ attribution_layer = (
 title = "map-tile-background · python · altair · anyplot.ai"
 
 chart = (
-    alt.layer(tile_layer, points_layer, labels_layer, attribution_plate, attribution_layer)
+    alt.layer(tile_layer, wash_layer, points_layer, labels_layer, attribution_plate, attribution_layer)
     .properties(
         width=800,
         height=450,
