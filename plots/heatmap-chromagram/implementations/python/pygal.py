@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-chromagram: Music Chromagram (Pitch Class Distribution over Time)
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 75/100 | Updated: 2026-12-31
@@ -6,6 +6,7 @@ Quality: 75/100 | Updated: 2026-12-31
 
 import math
 import os
+import re
 import sys
 from itertools import pairwise
 
@@ -30,7 +31,8 @@ SEQ_FIELDS = (
 
 # Pop cwd from path so this file (pygal.py) doesn't shadow the pygal package
 _p0 = sys.path.pop(0) if sys.path else ""
-from pygal.graph.graph import Graph  # noqa: E402
+import cairosvg  # noqa: E402
+import pygal  # noqa: E402
 from pygal.style import Style  # noqa: E402
 
 
@@ -98,168 +100,15 @@ df = pd.DataFrame(
 )
 
 # Plot
+lo, hi = ENERGY_RANGE
 table = df.pivot_table(index=PITCH, columns=TIME, values=ENERGY, sort=False, dropna=False)
-table = table.iloc[::-1]  # first pitch class at the bottom
+n_rows, n_cols = table.shape
 frames = df.drop_duplicates(TIME).reset_index(drop=True)
 runs = (frames[CHORD] != frames[CHORD].shift()).cumsum()
 chord_regions = [
-    {"start": int(g.index[0]), "end": int(g.index[-1]) + 1, "label": g[CHORD].iloc[0]}
+    (int(g.index[0]), int(g.index[-1]) + 1, f"{g[CHORD].iloc[0]} ({g[NUMERAL].iloc[0]})")
     for _, g in frames.groupby(runs, sort=False)
 ]
-subtitle = "Chord progression: " + " – ".join(frames.drop_duplicates(CHORD)[NUMERAL])
-
-
-def render_heatmap(chart):
-    n_rows, n_cols = len(chart.chroma_data), len(chart.chroma_data[0])
-    m_l, m_b, m_t, m_r = 245, 180, 80, 300
-    cw = (chart.view.width - m_l - m_r) / n_cols
-    ch = (chart.view.height - m_b - m_t) / n_rows
-    gw, gh = n_cols * cw, n_rows * ch
-    x0 = chart.view.x(0) + m_l
-    y0 = chart.view.y(n_rows) + m_t
-
-    node = chart.svg.node(chart.nodes["plot"], class_="chroma-heatmap")
-
-    # Chord region background bands and labels
-    for k, reg in enumerate(chart.chord_regions):
-        rx = x0 + reg["start"] * cw
-        rw = (reg["end"] - reg["start"]) * cw
-        chart.svg.node(node, "rect", x=rx, y=y0, width=rw, height=gh, fill=chart.ink, opacity=["0.12", "0.17"][k % 2])
-        t = chart.svg.node(node, "text", x=rx + rw / 2, y=y0 - 20)
-        t.set("text-anchor", "middle")
-        t.set("fill", chart.ink_muted)
-        t.set("style", "font-size:42px;font-weight:bold;font-family:sans-serif;font-style:italic")
-        t.text = reg["label"]
-        if reg["start"] > 0:
-            chart.svg.node(
-                node, "line", x1=rx, y1=y0 - 5, x2=rx, y2=y0 + gh + 5, stroke=chart.ink_muted, fill="none"
-            ).set("style", "stroke-width:2;stroke-dasharray:8,6")
-
-    # Subtitle below x-axis
-    st = chart.svg.node(node, "text", x=x0 + gw / 2, y=y0 + gh + 178)
-    st.set("text-anchor", "middle")
-    st.set("fill", chart.ink_muted)
-    st.set("style", "font-size:40px;font-family:sans-serif;font-style:italic")
-    st.text = chart.subtitle
-
-    # Heatmap cells with SVG tooltip titles (pygal interactive feature)
-    lo, hi = ENERGY_RANGE
-    for i in range(n_rows):
-        rg = chart.svg.node(node, "g", class_=f"row-{i}")
-        for j in range(n_cols):
-            v = chart.chroma_data[i][j]
-            rect = chart.svg.node(
-                rg,
-                "rect",
-                x=x0 + j * cw,
-                y=y0 + i * ch,
-                width=cw + 0.5,
-                height=ch + 0.5,
-                fill=ramp_color(SEQ_FIELDS, (v - lo) / (hi - lo)),
-                stroke="none",
-            )
-            chart.svg.node(rect, "title").text = f"{chart.pitch_labels[i]} @ {chart.time_labels[j]}s — Energy: {v:.2f}"
-
-    # Thin horizontal pitch-row separators
-    for i in range(1, n_rows):
-        chart.svg.node(
-            node, "line", x1=x0, y1=y0 + i * ch, x2=x0 + gw, y2=y0 + i * ch, stroke=PAGE_BG, fill="none", opacity="0.3"
-        ).set("style", "stroke-width:1.5")
-
-    # Heatmap border
-    chart.svg.node(node, "rect", x=x0, y=y0, width=gw, height=gh, fill="none", stroke=chart.ink_muted, opacity="0.5")
-
-    # Y-axis: pitch class labels
-    row_font = min(44, int(ch * 0.6))
-    for i, label in enumerate(chart.pitch_labels):
-        t = chart.svg.node(node, "text", x=x0 - 18, y=y0 + i * ch + ch / 2 + row_font * 0.35)
-        t.set("text-anchor", "end")
-        t.set("fill", chart.ink)
-        t.set("style", f"font-size:{row_font}px;font-weight:600;font-family:sans-serif")
-        t.text = str(label)
-
-    # Y-axis title (rotated)
-    yt_x, yt_y = x0 - 200, y0 + gh / 2
-    t = chart.svg.node(node, "text", x=yt_x, y=yt_y)
-    t.set("text-anchor", "middle")
-    t.set("fill", chart.ink)
-    t.set("style", "font-size:48px;font-weight:bold;font-family:sans-serif")
-    t.set("transform", f"rotate(-90, {yt_x}, {yt_y})")
-    t.text = chart.y_title_text
-
-    # X-axis: time tick labels
-    step = max(1, n_cols // 10)
-    for j in range(0, n_cols, step):
-        t = chart.svg.node(node, "text", x=x0 + j * cw + cw / 2, y=y0 + gh + 51)
-        t.set("text-anchor", "middle")
-        t.set("fill", chart.ink)
-        t.set("style", "font-size:36px;font-family:sans-serif")
-        t.text = chart.time_labels[j]
-
-    # X-axis title
-    t = chart.svg.node(node, "text", x=x0 + gw / 2, y=y0 + gh + 122)
-    t.set("text-anchor", "middle")
-    t.set("fill", chart.ink)
-    t.set("style", "font-size:48px;font-weight:bold;font-family:sans-serif")
-    t.text = chart.x_title_text
-
-    # Colorbar gradient (high at top, low at bottom)
-    cb_w, n_seg = 50, 60
-    cb_h = gh * 0.85
-    cb_x, cb_y = x0 + gw + 50, y0 + (gh - cb_h) / 2
-    seg_h = cb_h / n_seg
-    for s in range(n_seg):
-        chart.svg.node(
-            node,
-            "rect",
-            x=cb_x,
-            y=cb_y + s * seg_h,
-            width=cb_w,
-            height=seg_h + 1,
-            fill=ramp_color(SEQ_FIELDS, 1.0 - s / (n_seg - 1)),
-        )
-
-    chart.svg.node(
-        node, "rect", x=cb_x, y=cb_y, width=cb_w, height=cb_h, fill="none", stroke=chart.ink_muted, opacity="0.5"
-    )
-
-    cb_font = 36
-    for frac in (0.0, 0.5, 1.0):
-        t = chart.svg.node(node, "text", x=cb_x + cb_w + 15, y=cb_y + frac * cb_h + cb_font * 0.35)
-        t.set("fill", chart.ink)
-        t.set("style", f"font-size:{cb_font}px;font-family:sans-serif")
-        t.text = f"{hi - frac * (hi - lo):.1f}"
-
-    t = chart.svg.node(node, "text", x=cb_x + cb_w / 2, y=cb_y - 25)
-    t.set("text-anchor", "middle")
-    t.set("fill", chart.ink)
-    t.set("style", "font-size:40px;font-weight:bold;font-family:sans-serif")
-    t.text = chart.colorbar_title
-
-
-class ChromagramHeatmap(Graph):
-    _series_margin = 0
-
-    def __init__(self, chroma_data, pitch_labels, time_labels, chord_regions, ink, ink_muted, **kwargs):
-        self.chroma_data = chroma_data
-        self.pitch_labels = pitch_labels
-        self.time_labels = time_labels
-        self.chord_regions = chord_regions
-        self.ink = ink
-        self.ink_muted = ink_muted
-        self.subtitle = kwargs.pop("subtitle")
-        self.x_title_text = kwargs.pop("x_title_text")
-        self.y_title_text = kwargs.pop("y_title_text")
-        self.colorbar_title = kwargs.pop("colorbar_title")
-        super().__init__(**kwargs)
-
-    def _compute(self):
-        self._box.xmin, self._box.xmax = 0, len(self.chroma_data[0])
-        self._box.ymin, self._box.ymax = 0, len(self.chroma_data)
-
-    def _plot(self):
-        render_heatmap(self)
-
 
 custom_style = Style(
     background=PAGE_BG,
@@ -268,9 +117,10 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     colors=IMPRINT_PALETTE,
-    title_font_size=66,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
+    opacity="1",
+    title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
@@ -278,34 +128,89 @@ custom_style = Style(
     font_family="sans-serif",
 )
 
-chart = ChromagramHeatmap(
-    chroma_data=table.to_numpy().tolist(),
-    pitch_labels=table.index.tolist(),
-    time_labels=[f"{t:.1f}" for t in table.columns],
-    chord_regions=chord_regions,
-    ink=INK,
-    ink_muted=INK_MUTED,
-    subtitle=subtitle,
-    x_title_text=TIME,
-    y_title_text=PITCH,
-    colorbar_title=ENERGY,
+chart = pygal.StackedBar(
     width=3200,
     height=1800,
     style=custom_style,
     title="heatmap-chromagram · python · pygal · anyplot.ai",
+    x_title=TIME,
+    y_title=PITCH,
     show_legend=False,
-    margin=80,
-    margin_top=160,
-    margin_bottom=60,
-    show_x_labels=False,
-    show_y_labels=False,
+    show_x_guides=False,
+    show_y_guides=False,
+    margin=60,
+    margin_right=330,
+    margin_top=230,
+    spacing=30,
+    truncate_label=-1,
+    tooltip_border_radius=6,
 )
-chart.add("chromagram", [0])
+# Frames tile the time axis without the default gaps between bars
+chart._series_margin = 0
+chart._serie_margin = 0
 
-chart.render_to_file(f"plot-{THEME}.svg")
-chart.render_to_png(f"plot-{THEME}.png")
+chart.x_labels = [f"{t:.1f}" if j % 10 == 0 else "" for j, t in enumerate(table.columns)]
+chart.y_labels = [{"value": i + 0.5, "label": pitch} for i, pitch in enumerate(table.index)]
+chart.y_labels_major = []
+# One series per pitch class, first class at the bottom; each cell is one unit tall, colored by its energy
+for pitch, row in table.iterrows():
+    chart.add(
+        pitch,
+        [
+            {
+                "value": 1,
+                "color": ramp_color(SEQ_FIELDS, (v - lo) / (hi - lo)),
+                "formatter": lambda _, v=v, t=t: f"{t:.1f} s: energy {v:.2f}",
+            }
+            for t, v in row.items()
+        ],
+    )
 
-svg_content = chart.render(is_unicode=True)
+svg = chart.render(is_unicode=True)
+
+# Chord headers above the grid and a colorbar to its right, read from the geometry pygal laid out
+plot_x, plot_y = map(float, re.search(r'translate\(([\d.]+), ([\d.]+)\)" class="plot"', svg).groups())
+plot_w, plot_h = map(
+    float, re.search(r'class="plot"[^>]*>\s*<rect x="0" y="0" width="([\d.]+)" height="([\d.]+)"', svg).groups()
+)
+cell_w = plot_w / (n_cols + 1.5)  # pygal leaves 1.5 column widths free left of the first bar
+plot_x += 1.5 * cell_w
+header = ""
+for start, end, label in chord_regions:
+    x_mid = plot_x + (start + end) / 2 * cell_w
+    header += (
+        f'<text x="{x_mid}" y="{plot_y - 30}" text-anchor="middle" fill="{INK_MUTED}" '
+        f'style="font-size:42px;font-style:italic;font-family:sans-serif">{label}</text>'
+    )
+    if start > 0:
+        x_line = plot_x + start * cell_w
+        header += (
+            f'<line x1="{x_line}" y1="{plot_y - 8}" x2="{x_line}" y2="{plot_y + plot_h}" stroke="{INK_MUTED}" '
+            'stroke-width="2" stroke-dasharray="8,6"/>'
+        )
+bar_x, bar_w, bar_h = plot_x + n_cols * cell_w + 50, 50, plot_h * 0.85
+bar_y = plot_y + (plot_h - bar_h) / 2
+stops = "".join(
+    f'<stop offset="{1 - p}" stop-color="{c}"/>' for p, c in sorted(SEQ_FIELDS, key=lambda s: s[0], reverse=True)
+)
+colorbar = (
+    f'<defs><linearGradient id="energy-ramp" x1="0" y1="0" x2="0" y2="1">{stops}</linearGradient></defs>'
+    f'<rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" fill="url(#energy-ramp)" '
+    f'stroke="{INK_MUTED}" stroke-opacity="0.5"/>'
+    f'<text x="{bar_x + bar_w / 2}" y="{bar_y - 25}" text-anchor="middle" fill="{INK}" '
+    f'style="font-size:44px;font-weight:bold;font-family:sans-serif">{ENERGY}</text>'
+)
+for frac in (0.0, 0.5, 1.0):
+    colorbar += (
+        f'<text x="{bar_x + bar_w + 15}" y="{bar_y + frac * bar_h + 14}" fill="{INK}" '
+        f'style="font-size:40px;font-family:sans-serif">{hi - frac * (hi - lo):.1f}</text>'
+    )
+svg = svg.replace("</svg>", f"{header}{colorbar}</svg>")
+
+# Save
+with open(f"plot-{THEME}.svg", "w", encoding="utf-8") as f:
+    f.write(svg)
+cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
     f.write(
         "<!DOCTYPE html>\n<html>\n<head>\n"
@@ -317,5 +222,5 @@ with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
         "        .chart { margin: 0; }\n"
         "    </style>\n"
         "</head>\n<body>\n"
-        '    <figure class="chart" style="width: 100%">\n' + svg_content + "\n    </figure>\n</body>\n</html>\n"
+        '    <figure class="chart" style="width: 100%">\n' + svg + "\n    </figure>\n</body>\n</html>\n"
     )
