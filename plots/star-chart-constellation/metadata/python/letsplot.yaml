@@ -13,13 +13,13 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-char
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 82
 review:
   strengths:
   - North-pole azimuthal equidistant projection with RA growing clockwise (0h top,
-    6h right), round boundary at Dec -48°, no star displaced
-  - 252 real bright stars across 28 constellations with real names and magnitudes;
-    reversed scale_size feeds a native Magnitude key reading 0–5
+    6h right), round boundary at Dec -48, no star displaced
+  - 252 real bright stars across 28 constellations; reversed scale_size feeds a native
+    Magnitude key reading 0-5
   - 'Printed-atlas typography: italic constellation names, two-word names stacked
     on two lines'
   - 'Theme handling: brand-green stars on the cream page, pale-ink stars on the near-black
@@ -27,45 +27,45 @@ review:
   - lets-plot layer_tooltips with star name, constellation, magnitude, RA and Dec
     for the HTML view
   weaknesses:
-  - 'VQ-02 (both): ''Perseus'' and ''Canis Minor'' sit on the glow halos of Capella
-    and Procyon, ''Lyra'' touches Vega''s halo, and Unukalhai''s grey dot lies under
-    the top of ''Corona'' → names clear of stars and halos. Likely cause: the name-placement
-    obstacles use the plain star radius and ignore the size-13/19 halo layers.'
-  - 'SC-02 (both): the Great Square of Pegasus is drawn with a Scheat–Algenib diagonal
-    and without the Scheat–Alpheratz and Alpheratz–Algenib sides, so the figure does
-    not have its known shape (C1) → the four sides Markab–Scheat, Scheat–Alpheratz,
-    Alpheratz–Algenib, Algenib–Markab and no diagonal. Likely cause: the (''Scheat'',
-    ''Algenib'') edge.'
+  - 'VQ-02 (both): ''Lyra'' stands inside Vega''s glow halo, ''Perseus'' and ''Canis
+    Minor'' sit on the halos of Capella and Procyon, and Unukalhai''s grey dot lies
+    under the top of ''Corona'' → every name clear of stars and halos. Likely cause:
+    the name-placement obstacles use the plain star radius and ignore the size-13/19
+    halo layers.'
+  - 'SC-02 (both): the Great Square of Pegasus is drawn with a Scheat-Algenib diagonal
+    and without the Scheat-Alpheratz and Alpheratz-Algenib sides, so the figure loses
+    its known shape → the four sides Markab-Scheat, Scheat-Alpheratz, Alpheratz-Algenib,
+    Algenib-Markab and no diagonal. Likely cause: the (''Scheat'', ''Algenib'') edge.'
   - 'SC-02 (both): ''Ursa Major'' stands nearer Leo''s stars than the Big Dipper,
-    and ''Lyra'' nearer the Hercules stars than Vega (C3) → each name closer to its
-    own figure than to any other. Likely cause: the placement cost uses only the distance
-    to the centroid, not to the nearest own vs other star.'
-  - 'SC-04 (both): stars outside the figures are grey against green/pale figure stars,
-    but neither key nor caption says what grey means → name it in the caption. Likely
-    cause: the background layer has a fixed color and the caption names only size.'
-  - 'DQ-03 (both): several stars are off their catalogue positions — Mu Sgr at 18.47h
-    (18.23h, +0.24h), Nekkar 15.26h (15.03h, +0.23h), Lambda Oph 16.63h (16.52h, +0.11h),
-    Omicron Sgr -21.02° (-21.74°, +0.72°) — and Zeta Per is labelled ''Atik'' → catalogue
-    values. Likely cause: the stars_data rows.'
+    and ''Lyra'' nearer the Hercules stars than Vega → each name closer to its own
+    figure than to any other. Likely cause: the placement cost uses only the distance
+    to the centroid.'
+  - 'SC-04 (both): stars outside the figures are grey beside green or pale figure
+    stars, but neither key nor caption says what grey means → name it in the caption.
+    Likely cause: the caption names only the size encoding.'
+  - 'DQ-03 (both): Mu Sgr at 18.47h (catalogue 18.23h, +0.24h), Nekkar 15.26h (15.03h,
+    +0.23h), Lambda Oph 16.63h (16.52h, +0.11h), Omicron Sgr -21.02 (-21.74, +0.72),
+    and Zeta Per is named ''Atik'' → catalogue values and name. Likely cause: the
+    stars_data rows.'
   - 'Suggestion: the optional ecliptic as a faint dashed curve would add an orientation
     cue the Notes allow.'
   - 'Suggestion: grey stars could carry the same hover box as the figure stars in
     the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 square canvas.
-      Chrome: bold dark title top-left; RA hour labels 0h–22h every 2h outside the boundary circle and Dec labels -30°, 0°, 30°, 60° in muted grey; italic dark-grey constellation names; caption 'Azimuthal equidistant projection · point size ∝ brightness (lower magnitude = brighter)'; 'Magnitude' size key (0–5, two columns) lower right. All readable.
-      Data: north-pole azimuthal disc; figure stars in brand green #009E73 sized by magnitude, translucent green stick lines, soft halos under the brightest stars, grey dots for stars outside the figures. The Great Square of Pegasus shows a diagonal and lacks two sides.
+      Background: warm off-white #FAF8F1 over the whole 2400x2400 square canvas.
+      Chrome: bold dark title top-left; RA hour labels 0h-22h outside the boundary circle, Dec labels -30, 0, 30, 60 along the meridians; italic dark-grey constellation names; one-line caption naming the projection and the size encoding; 'Magnitude' size key 0-5 lower right. All readable.
+      Data: north-pole azimuthal disc; figure stars in brand green #009E73 sized by magnitude, translucent green stick lines, soft halos under the brightest stars, grey dots for stars outside the figures. The Great Square of Pegasus shows a Scheat-Algenib diagonal and lacks two sides; 'Lyra' sits inside Vega's halo; 'Ursa Major' stands nearer Leo than the Big Dipper.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels, names, caption and legend in light ink/grey; no dark-on-dark text.
-      Data: same layout; figure stars and lines in pale ink as a night sky; grey background stars, pale glows, faint grid.
+      Chrome: title, labels, names, caption and key in light ink and grey; no dark-on-dark text.
+      Data: identical layout; figure stars and lines in pale ink as a night sky, grey background stars, pale glows, faint grid.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -73,65 +73,70 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text sized and readable in both themes
+        comment: 'Title 16, caption 11, names geom_text 6, grid labels 6.5: all readable
+          in both themes'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: '''Perseus'', ''Canis Minor'' and ''Lyra'' on bright-star halos,
-          Unukalhai under ''Corona'' (defect line)'
+        comment: '''Lyra'' inside Vega''s halo, ''Perseus'' and ''Canis Minor'' on
+          the halos of Capella and Procyon, Unukalhai under ''Corona'' (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Faintest stars visible, key glyphs match
+        comment: Faintest stars visible, halos soft, key glyphs match the marks in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Size and lines carry the encoding; good contrast
+        comment: Encoding by size and lines; strong contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Disc fills the square, key in the corner, nothing clipped
+        comment: Sky disc fills the square canvas, key in the empty corner, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: RA hours and Dec degrees labelled; projection in caption
+        comment: RA hours and Dec degrees labelled; projection and encodings in the
+          caption
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Green atlas stars on light, pale ink on dark, correct backgrounds
+        comment: 'Brand-green atlas stars on #FAF8F1, pale ink stars on #1A1A17, theme-correct
+          chrome'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: false
-        comment: Atlas-style italic stacked names, glow halos, theme-specific star
-          ink
+        comment: Printed-atlas italic names stacked on two lines, theme-specific star
+          ink, glow halos
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Meridians start off the pole, RA labels outside the rim, key in the
-          empty corner
+        comment: Meridians stop short of the pole, RA labels outside the rim, Dec
+          labels in free sky, key in the empty corner
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: Glow halos make the brightest stars the focal points
@@ -144,26 +149,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Azimuthal equidistant star chart with stick figures
+        comment: North-pole azimuthal equidistant star chart with stick figures, not
+          mirrored
       - id: SC-02
         name: Required Features
         score: 2
         max: 4
         passed: false
-        comment: Great Square drawn with a Scheat–Algenib diagonal and two sides missing;
+        comment: Great Square drawn with a Scheat-Algenib diagonal and two sides missing;
           'Ursa Major' nearer Leo and 'Lyra' nearer Hercules (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stars at projected RA/Dec, no displacement
+        comment: Stars at projected RA/Dec, none displaced
       - id: SC-04
         name: Title & Legend
         score: 2
         max: 3
         passed: false
-        comment: Grey background-star color has no key or caption (defect line)
+        comment: Grey colour of the stars outside the figures has no key or caption
+          (defect line)
     data_quality:
       score: 14
       max: 15
@@ -179,15 +186,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real star names, coordinates and magnitudes
+        comment: Real star names, positions and magnitudes
       - id: DQ-03
         name: Appropriate Scale
         score: 3
         max: 4
         passed: false
-        comment: Mu Sgr at 18.47h (catalogue 18.23h), Nekkar 15.26h (15.03h), Lambda
-          Oph 16.63h (16.52h), Omicron Sgr -21.02° (-21.74°), Zeta Per labelled 'Atik'
-          (defect line)
+        comment: Mu Sgr 18.47h (18.23h), Nekkar 15.26h (15.03h), Lambda Oph 16.63h
+          (16.52h), Omicron Sgr -21.02 (-21.74), Zeta Per named 'Atik' (defect line)
     code_quality:
       score: 10
       max: 10
@@ -215,7 +221,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Name-placement search has no library equivalent across layers
+        comment: Name-placement search across layers has no library equivalent
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,7 +229,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html via ggsave
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -232,10 +238,10 @@ review:
         max: 5
         passed: false
         comment: Layered grammar, reversed scale_size feeding the native key, guide_legend(ncol=2),
-          coord_fixed, gggrid
+          coord_fixed, gggrid canvas fill
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
         comment: layer_tooltips with title and formatted lines on the figure stars
@@ -244,13 +250,15 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
   rendered_at: '2026-12-05T11:11:21Z'
   last_kept:
-    pr: 24880
+    pr: 24911
     code: regression
-    note: '#24880 was kept because the review found it worse than the live version
-      here: The ''60°'' Dec label now sits on top of Muscida''s grey star dot (60°
-      ring label near 8.5h, both renders); ''Andromeda'' now runs across the newly
-      drawn Alpheratz–Algenib side of the Great Square (Andromeda name at the top
-      of the disc, both renders). Keep these as the live version has them.'
+    note: '#24911 was kept because the review found it worse than the live version
+      here: ''Hercules'' now lies on two Hercules stars, where the predecessor''s
+      name stood clear (name ''Hercules'', both renders); Kappa Cep''s dot now sits
+      inside the ''C'' of ''Cepheus'', which stood clear before (name ''Cepheus''
+      near the pole, both renders); ''Bootes'' moved onto Arcturus''s glow halo; before
+      it stood below the halo (name ''Bootes'', both renders). Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
