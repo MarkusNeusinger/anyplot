@@ -1,7 +1,7 @@
 // anyplot.ai
 // energy-level-atomic: Atomic Energy Level Diagram
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-16
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -77,30 +77,49 @@ const rampAt = (stops, v) => {
   return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
 };
 
-// Layout (x is a 0-1 layout axis, not a data quantity)
-const LEVEL_X0 = 0.05;
-const LEVEL_X1 = 0.36;
-const ARROW_X0 = 0.56;
-const ARROW_X1 = 0.97;
+// Layout (x is a 0-1 layout axis, not a data quantity): the level lines run under
+// the arrows to LEVEL_X1, and the names and energies stand right of their ends
+const LEVEL_X0 = 0.02;
+const LEVEL_X1 = 0.85;
+const ARROW_X0 = 0.06;
+const ARROW_X1 = 0.69;
+const LINE_POINTS = 12; // points per level line, so a hover anywhere along it finds the level
 
 // --- Mount -------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Datasets: each energy level is a short horizontal line segment --------
-const levelDatasets = levels.map((lvl) => ({
-  label: lvl.label,
-  data: [
-    { x: LEVEL_X0, y: toPlotY(lvl.energy) },
-    { x: LEVEL_X1, y: toPlotY(lvl.energy) },
-  ],
-  borderColor: t.inkSoft,
-  borderWidth: 4,
-  pointRadius: 0,
-  showLine: true,
-}));
+// --- Datasets: each energy level is a horizontal line; the ionization limit is a dashed one ---
+const lineAt = (energy) =>
+  Array.from({ length: LINE_POINTS }, (_, k) => ({
+    x: LEVEL_X0 + ((LEVEL_X1 - LEVEL_X0) * k) / (LINE_POINTS - 1),
+    y: toPlotY(energy),
+  }));
+const levelDatasets = [
+  ...levels.map((lvl) => ({
+    label: lvl.label,
+    energy: lvl.energy,
+    data: lineAt(lvl.energy),
+    borderColor: t.inkSoft,
+    borderWidth: 4,
+    pointRadius: 0,
+    pointHoverRadius: 0,
+    showLine: true,
+  })),
+  {
+    label: "Ionization limit",
+    energy: IONIZATION_EV,
+    data: lineAt(IONIZATION_EV),
+    borderColor: t.ink,
+    borderWidth: 2,
+    borderDash: [10, 6],
+    pointRadius: 0,
+    pointHoverRadius: 0,
+    showLine: true,
+  },
+];
 
-// --- Custom plugin: level labels + transition arrows colored by wavelength -
+// --- Custom plugin: level labels + transition arrows colored by energy -------
 // drawArrow points from (x, yStartPx) to (x, yEndPx); the arrowhead lands at
 // the end, so the same helper draws both downward (emission) and upward
 // (absorption) arrows depending on which pixel coordinate is larger.
@@ -124,25 +143,6 @@ const drawArrow = (ctx, x, yStartPx, yEndPx, color) => {
   ctx.fill();
 };
 
-// Dashed line whose dash+gap period is rescaled to divide evenly into the
-// segment length, so the pattern always ends on a full dash/gap instead of
-// leaving a stray partial dash near the endpoint.
-const drawEvenDashedLine = (ctx, x0Px, x1Px, yPx, color, dashLen, gapLen, lineWidth) => {
-  const totalPx = x1Px - x0Px;
-  const period = dashLen + gapLen;
-  const periods = Math.max(1, Math.round(totalPx / period));
-  const scale = totalPx / (period * periods);
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lineWidth;
-  ctx.setLineDash([dashLen * scale, gapLen * scale]);
-  ctx.beginPath();
-  ctx.moveTo(x0Px, yPx);
-  ctx.lineTo(x1Px, yPx);
-  ctx.stroke();
-  ctx.restore();
-};
-
 const energyDiagramPlugin = {
   id: "energyDiagram",
   afterDraw(chart) {
@@ -151,25 +151,12 @@ const energyDiagramPlugin = {
     const yScale = scales.y;
     ctx.save();
 
-    // Ionization line, dashed with a period rescaled to end cleanly (no
-    // stray partial dash) right before its label.
-    drawEvenDashedLine(
-      ctx,
-      xScale.getPixelForValue(LEVEL_X0),
-      xScale.getPixelForValue(LEVEL_X1),
-      yScale.getPixelForValue(toPlotY(IONIZATION_EV)),
-      t.ink,
-      10,
-      6,
-      2,
-    );
-
-    // Level + ionization labels, placed to the right of each line
-    ctx.font = "16px sans-serif";
+    // Level + ionization labels, right of the line ends
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    const labelX = xScale.getPixelForValue(LEVEL_X1) + 16;
+    const labelX = xScale.getPixelForValue(LEVEL_X1) + 14;
     levels.forEach((lvl) => {
+      ctx.font = "16px sans-serif";
       ctx.fillStyle = t.ink;
       ctx.fillText(
         `${lvl.label}   ${lvl.energy.toFixed(2)} eV`,
@@ -177,19 +164,19 @@ const energyDiagramPlugin = {
         yScale.getPixelForValue(toPlotY(lvl.energy)),
       );
     });
-    ctx.font = "14px sans-serif";
+    ctx.font = "16px sans-serif";
     ctx.fillStyle = t.inkSoft;
-    ctx.textBaseline = "bottom";
     ctx.fillText(
       `Ionization limit   ${IONIZATION_EV.toFixed(2)} eV`,
       labelX,
-      yScale.getPixelForValue(toPlotY(IONIZATION_EV)) - 6,
+      yScale.getPixelForValue(toPlotY(IONIZATION_EV)),
     );
 
-    // Transition arrows, spaced evenly across the right-hand column. Arrow
+    // Transition arrows, spaced evenly across the level lines. Arrow
     // direction follows tr.from -> tr.to: downward for emission (from a
     // higher level to a lower one), upward for absorption (from a lower
-    // level to a higher one).
+    // level to a higher one). The label stands horizontally in the gap just
+    // above the arrow's lower level.
     const step =
       transitions.length > 1
         ? (ARROW_X1 - ARROW_X0) / (transitions.length - 1)
@@ -207,15 +194,14 @@ const energyDiagramPlugin = {
       const color = rampAt(t.seqMarks, frac);
       drawArrow(ctx, xPx, yStartPx, yEndPx, color);
 
-      ctx.save();
-      ctx.translate(xPx + 16, (yStartPx + yEndPx) / 2);
-      ctx.rotate(-Math.PI / 2);
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = "16px sans-serif";
+      const lowerPx = Math.max(yStartPx, yEndPx);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
+      ctx.font = "15px sans-serif";
+      ctx.fillStyle = t.ink;
+      ctx.fillText(tr.series, xPx + 12, lowerPx - 30);
       ctx.fillStyle = t.inkSoft;
-      ctx.fillText(`${tr.series} · ${tr.wavelengthNm} nm`, 0, 0);
-      ctx.restore();
+      ctx.fillText(`${tr.wavelengthNm} nm`, xPx + 12, lowerPx - 10);
     });
 
     ctx.restore();
@@ -233,16 +219,30 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     layout: { padding: { top: 20, right: 40, bottom: 10, left: 10 } },
+    interaction: { mode: "nearest", axis: "y", intersect: false },
     plugins: {
       title: { display: true, text: title, color: t.ink, font: { size: 22 } },
       legend: { display: false },
+      tooltip: {
+        displayColors: false,
+        backgroundColor: t.elevatedBg,
+        titleColor: t.ink,
+        bodyColor: t.ink,
+        borderColor: t.grid,
+        borderWidth: 1,
+        bodyFont: { size: 15 },
+        callbacks: {
+          title: () => "",
+          label: (item) => `${item.dataset.label}: ${item.dataset.energy.toFixed(2)} eV`,
+        },
+      },
     },
     scales: {
       x: { type: "linear", min: 0, max: 1, display: false },
       y: {
         type: "linear",
         min: toPlotY(levels[0].energy * 1.14),
-        max: toPlotY(IONIZATION_EV) + 0.35,
+        max: toPlotY(IONIZATION_EV) + 0.1,
         title: {
           display: true,
           text: `${ENERGY} · nonlinear scale`,
@@ -257,7 +257,7 @@ new Chart(canvas, {
           font: { size: 14 },
           callback: (value) => `${Math.round(fromPlotY(value) * 100) / 100}`,
         },
-        grid: { color: t.grid, tickColor: t.inkSoft, tickLength: 8 },
+        grid: { drawOnChartArea: false, tickColor: t.inkSoft, tickLength: 8 },
         border: { color: t.inkSoft },
       },
     },
