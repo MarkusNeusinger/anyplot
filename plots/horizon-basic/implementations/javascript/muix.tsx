@@ -112,17 +112,19 @@ const TITLE = "horizon-basic · javascript · muix · anyplot.ai";
 const TITLE_FONT_SIZE = Math.round(22 * (TITLE.length > 67 ? 67 / TITLE.length : 1));
 
 // Band colors: steps of the Imprint diverging ramp (fields stops), at equal shares on each side of the midpoint
-const rampAt = (stops, v) => {
-  const x = Math.min(1, Math.max(0, v));
-  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
-  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
-  const f = (x - p0) / (p1 - p0);
-  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
-  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
-};
-const bandShares = Array.from({ length: BAND_COUNT }, (_, k) => (k + 1) / (2 * BAND_COUNT));
-const POS_BAND_COLORS = bandShares.map((s) => rampAt(t.divFields, 0.5 + s));
-const NEG_BAND_COLORS = bandShares.map((s) => rampAt(t.divFields, 0.5 - s));
+// Weakest to strongest band; the same list colors the rows and the legend swatches
+const BAND_COLORS =
+  window.ANYPLOT_THEME === "dark"
+    ? {
+        positive: ["#283446", "#364D74", t.palette[2]],
+        negative: ["#4B211F", "#7D2928", t.palette[4]],
+      }
+    : {
+        positive: ["#BDC8D7", "#8197BD", t.palette[2]],
+        negative: ["#E1B5B1", "#C77370", t.palette[4]],
+      };
+const POS_BAND_COLORS = BAND_COLORS.positive;
+const NEG_BAND_COLORS = BAND_COLORS.negative;
 
 // Top half folds positive values upward; bottom half mirrors negatives downward
 const HALVES = [
@@ -282,9 +284,9 @@ export default function Chart() {
                             position: "none",
                           },
                         ]}
-                        sx={{ "& .MuiLineChart-area": { fill: color, fillOpacity: 1 } }}
+                        sx={{ "& .MuiLineChart-area": { fill: color, fillOpacity: 1, filter: "none" } }}
                       >
-                        <AreaPlot skipAnimation slotProps={{ area: { style: { fill: color, fillOpacity: 1 } } }} />
+                        <AreaPlot skipAnimation slotProps={{ area: { style: { fill: color, fillOpacity: 1, filter: "none" } } }} />
                       </ChartsContainer>
                     </Box>
                   ))}
