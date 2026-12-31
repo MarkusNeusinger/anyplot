@@ -12,34 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 78
 review:
   strengths:
   - 'Correct folded horizon chart: three equal 5 pp bands per polarity on a zero baseline,
-    a higher band drawn over the lower in a more intense step, identical bands and
-    colors in every row'
-  - Band steps sampled from the imprint_div marks ramp with each theme's grey midpoint,
-    so gains and losses stay a CVD-safe blue/red pair in both renders
+    identical bands and colors in every row'
   - Fine linear resampling before fill_between lets every fill end exactly at its
     zero crossing, with no gaps between gain and loss runs
   - Deviation derived from a random-walk price minus its own rolling 20-day mean,
     so the runs drift smoothly as a real moving-average deviation does
-  - sns.FacetGrid row faceting with tight hspace gives one compact, labelled row per
-    sector on a shared time axis
+  - Legend aligned band by band as a gain row over a loss row, swatches exactly as
+    the fills look in the rows
   weaknesses:
+  - 'SC-02 (both): the lowest bands are grey-slate and grey-brown steps of the grey-midpoint
+    marks ramp, about as dark as the top band (#4467A3 / #AE3030) on the light page
+    and about as bright on the dark page, so a stronger band does not stand out more
+    from the page as C2 and the Notes require → steps that run from the page color
+    to the poles, darker per band on light and brighter per band on dark. Likely cause:
+    gain_colors/loss_colors sampled from DIV_MARKS (grey midpoint) instead of a page-midpoint
+    ramp.'
+  - 'LM-01 (code): no seaborn plotting call shows the data; sns.FacetGrid only lays
+    out the rows and ax.fill_between (lines 108-113) draws all bands, so matplotlib
+    draws the data → seaborn has no call that takes folded horizon bands; LM credit
+    needs a seaborn plotting call that shows the values. Likely cause: horizon bands
+    hand-filled on the facet axes.'
   - 'Suggestion: drop the unused IMPRINT_PALETTE constant, which no element of the
     plot reads.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'horizon-basic · python · seaborn · anyplot.ai', soft-ink subtitle 'Deviation from 20-day moving average (percentage points)', right-aligned dark row labels TECH/FINANCE/ENERGY/HEALTHCARE/RETAIL, tick labels Day 0..Day 75 every 15 days on the bottom row only, axis title 'Trading days (90-day period)', legend on an elevated box with a gain row (0-5/5-10/10-15 pp) over a loss row; all text readable.
-      Data: five compact rows of folded bands over 90 days, slate-to-blue steps for gains and brown-to-red steps for losses from the imprint_div marks ramp; smooth runs, fills meet at the zero crossings with no gaps; TECH oscillates, RETAIL turns from red to blue around day 48, HEALTHCARE reaches the third loss band early. No categorical series, so no #009E73 is expected.
+      Chrome: bold dark title 'horizon-basic · python · seaborn · anyplot.ai', soft-ink subtitle 'Deviation from 20-day moving average (percentage points)', right-aligned dark row labels TECH/FINANCE/ENERGY/HEALTHCARE/RETAIL, ticks Day 0..Day 75 on the bottom row only, axis title 'Trading days (90-day period)', legend in an elevated box with 'Gain 0-5 / 5-10 / 10-15 pp' over 'Loss 0-5 / 5-10 / 10-15 pp'; all text readable.
+      Data: five compact rows of folded bands over 90 days; gains in grey-slate -> slate-blue -> #4467A3, losses in grey-brown -> brick -> #AE3030, sampled from the imprint_div marks ramp; the lowest bands are muted and about as dark as the top bands; fills meet at the zero crossings. No categorical series, so no #009E73 is expected.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, row labels and axis title in light ink, ticks and subtitle in soft light grey, legend box on the dark elevated shade with a light border and light text; no dark-on-dark text.
-      Data: same band shapes; the ramp uses the dark grey midpoint so the steps are nearly identical to light; both hues and all three steps per hue remain distinguishable on the dark page.
+      Chrome: title, row labels and axis title in light ink, ticks and subtitle in soft grey, legend box on the dark elevated shade with light border and text; no dark-on-dark text.
+      Data: same band shapes and nearly the same steps as light (grey midpoint #686762); the grey lowest bands are about as bright as the top bands against the dark page, though all steps are still distinguishable by hue saturation.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,14 +75,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Opaque band fills clearly visible on both pages; legend swatches
-          match the fills
+        comment: Opaque band fills visible on both pages; legend swatches match the
+          fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue/red diverging pair is CVD-safe; no red-green as sole signal
+        comment: Blue/red diverging pair is CVD-safe; the steps per hue stay distinguishable
+          in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -94,7 +104,7 @@ review:
         max: 2
         passed: true
         comment: 'Band steps sampled from the imprint_div marks ramp with each theme''s
-          grey midpoint (#6B6A63 / #686762) and the #AE3030 / #4467A3 poles; backgrounds
+          grey midpoint (#6B6A63 / #686762) toward the #AE3030 / #4467A3 poles; backgrounds
           #FAF8F1 / #1A1A17; both renders theme-correct'
     design_excellence:
       score: 9
@@ -112,9 +122,9 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Legend ordered as a gain row over a loss row aligned band by band,
-          x ticks only on the shared bottom axis with gridlines running through every
-          row; one refinement beyond the spine and grid rules
+        comment: Legend laid out as an 'above' row over a 'below' row aligned band
+          by band, x ticks only on the shared bottom axis with gridlines running through
+          every row
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -122,7 +132,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,26 +143,27 @@ review:
         comment: Correct folded horizon chart, basic variant, no excluded layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: C1 rows labelled on a shared time axis; C2 three equal 5 pp bands
-          with the higher band in a more intense step; C3 mirrored blue/red, all steps
-          distinguishable in both themes; C4 same bands and colors in every row; C5
-          no overlays
+        passed: false
+        comment: 'C1, C3, C4, C5 met; C2 missed: the lowest bands are grey-slate and
+          grey-brown about as dark as the top band on the light page and about as
+          bright on the dark page, so a stronger color does not stand out more from
+          the page (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Values interpolated so each fill ends at its zero crossing; linear
-          interpolation, no overshoot; folding mathematically correct
+        comment: Linear resampling so each fill ends at its zero crossing; no overshoot;
+          folding mathematically correct
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend labels match the band ranges
+        comment: Title in the mandated format; legend labels 'Gain/Loss 0-5 ... 10-15
+          pp' match the band ranges
     data_quality:
       score: 15
       max: 15
@@ -163,21 +174,21 @@ review:
         max: 6
         passed: true
         comment: Both polarities reach all three bands; quiet and strong runs, sign
-          changes and band crossings all shown
+          changes and band crossings shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral sector-price deviation scenario with real sector names, plausible
+        comment: Neutral sector-price deviation scenario with real sector names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Deviation computed from a random-walk price minus its own rolling
-          20-day mean, so it is autocorrelated and stays within about ±15 pp; checked
-          in the data code and on the legend ranges
+        comment: Deviation of a random-walk price from its own rolling 20-day mean
+          stays within about +/-15 pp; checked in the data code and on the legend
+          ranges
     code_quality:
       score: 10
       max: 10
@@ -213,26 +224,34 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png; current API
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: sns.FacetGrid rows and sns.set_theme rc chrome; bands drawn with
-          fill_between on the facet axes; default
+        comment: 'No seaborn plotting call shows the data: sns.FacetGrid only supplies
+          the row axes and ax.fill_between (matplotlib, lines 108-113) draws every
+          band, so the file draws the data (route rule)'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: '0 by the drawing route: matplotlib draws the data'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
   rendered_at: '2026-12-04T16:12:05Z'
+  last_kept:
+    pr: 24896
+    code: adapt_regression
+    note: '#24896 was kept because its source fails the adaptability check (static
+      fail, smoke pass) that the live version passes (static pass, smoke pass). Keep
+      the code adaptable as the live version is.'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
