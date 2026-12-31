@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-bollinger: Bollinger Bands Indicator Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-22
@@ -86,10 +86,10 @@ p.add_layout(
     )
 )
 
-upper_line = p.line(x=DATE, y=UPPER, source=source, line_color=band_color, line_width=3, alpha=0.6)
-p.line(x=DATE, y=LOWER, source=source, line_color=band_color, line_width=3, alpha=0.6)
-sma_line = p.line(x=DATE, y=SMA, source=source, line_color=band_color, line_width=4, line_dash="dashed", alpha=0.95)
-price_line = p.line(x=DATE, y=CLOSE, source=source, line_color=IMPRINT_PALETTE[0], line_width=5)
+upper_line = p.line(x=DATE, y=UPPER, source=source, line_color=band_color, line_width=6)
+p.line(x=DATE, y=LOWER, source=source, line_color=band_color, line_width=6)
+sma_line = p.line(x=DATE, y=SMA, source=source, line_color=INK, line_width=7, line_dash="dashed")
+price_line = p.line(x=DATE, y=CLOSE, source=source, line_color=IMPRINT_PALETTE[0], line_width=10)
 
 p.add_tools(
     HoverTool(
@@ -169,6 +169,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
