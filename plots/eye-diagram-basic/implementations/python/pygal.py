@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-31
@@ -10,6 +10,7 @@ import sys
 
 import numpy as np
 import pandas as pd
+from scipy.ndimage import uniform_filter
 
 
 # Import pygal avoiding name collision with this filename
@@ -103,8 +104,7 @@ density, _, _ = np.histogram2d(
     v_all[~np.isnan(t_all + v_all)], t_all[~np.isnan(t_all + v_all)], bins=(y_edges, x_edges)
 )
 for _ in range(SMOOTH_PASSES):
-    padded = np.pad(density, 1, mode="edge")
-    density = sum(padded[dy : dy + N_YBINS, dx : dx + N_XBINS] for dy in range(3) for dx in range(3)) / 9.0
+    density = uniform_filter(density, size=3, mode="nearest")
 max_density = density.max()
 x_centers = (x_edges[:-1] + x_edges[1:]) / 2
 y_centers = (y_edges[:-1] + y_edges[1:]) / 2
@@ -192,7 +192,6 @@ chart = pygal.XY(
     margin=70,
     margin_bottom=110,
     spacing=15,
-    js=[],
 )
 
 for name, cells in zip(BAND_NAMES, band_data, strict=True):
