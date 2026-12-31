@@ -2,130 +2,125 @@ library: plotnine
 language: python
 specification_id: choropleth-basic
 created: '2025-12-31T13:54:53Z'
-updated: '2026-11-21T19:19:17Z'
+updated: '2026-12-31T20:44:58Z'
 generated_by: claude-sonnet
-workflow_run: 44939710310
+workflow_run: 53034288004
 issue: 3069
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 75
+quality_score: 84
 review:
   strengths:
-  - 'Imprint sequential ramp (#009E73 -> #4467A3) via scale_fill_gradient with an
-    auto-derived color bar showing the value range'
-  - Missing data (Czechia) drawn in a theme-adaptive gray as its own layer, distinct
-    from every color of the scale
-  - Thin INK_SOFT boundaries keep neighbours of similar shade separate in both themes
+  - Real Natural Earth country outlines, islands included, projected in the script
+    with an Albers equal-area conic suited to East and Southeast Asia, as the library
+    prompt directs
+  - Current imprint_seq fields stops per theme via scale_fill_gradientn(values=...),
+    running light to dark on the light page and dark to bright on the dark page
+  - Published World Bank WDI 2022 forest shares with the source named in the code;
+    the color bar title names measure, unit and year
+  - Label ink picked per fill from computed luminance and passed through scale_color_identity,
+    so the Laos label reads on its fill in both themes
+  - Hairline INK_SOFT borders keep neighbours like Laos, Vietnam and Cambodia apart
     without competing with the fills
-  - Theme tokens threaded through title, legend and labels; label color chosen for
-    legibility on the fills in both themes
-  - 'Real, neutral scenario: 2023-2024 life expectancy for 16 European countries with
-    plausible values'
   weaknesses:
-  - 'SC-02, DQ-01 (both): regions are hand-typed hexagons, not their real outlines,
-    several overlap each other (Czechia covers parts of Germany and Poland, Portugal
-    cuts into Spain, the UK into the Netherlands) and coord_fixed on raw coordinates
-    is no map projection, missing the spec''s first ''A good version shows'' bullet
-    → real country boundaries (e.g. Natural Earth admin-0 geometry from geopandas)
-    drawn in an equal-area or Robinson-like projection, without overlaps. Likely cause:
-    the invented `countries` coordinate dict.'
-  - 'VQ-01 (both): country name labels render at about 4 pt, half the 8 pt tick/legend
-    reference, and read small for the map''s main labels → about 7-8 pt (+3 to +4
-    pt). Likely cause: geom_text(size=4).'
-  - 'VQ-02 (both): the Poland label straddles the gray Czechia polygon and the Belgium
-    label sits on the Belgium/France boundary, so both read partly over a neighbour''s
-    fill → each label inside its own region. Likely cause: the overlapping polygon
-    geometry and the label anchor offsets for Belgium.'
+  - 'VQ-02 (both): the "South Korea" label runs over China''s Yellow Sea coast with
+    its first word on China''s fill, and "Thailand" straddles the Myanmar-Thailand
+    border and the Thai peninsula → each sea-set name wholly on open sea, clear of
+    every land fill. Likely cause: the sea_label_at anchors for KOR (123.5, 33.0)
+    and THA (97.5, 13.0) sit too close to the coast for the centred text width.'
+  - 'Suggestion: the "Japan" label sits about a label-width east of Honshu; an anchor
+    nearer the coast would tie it more clearly to its islands.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no panel border, axes, ticks or grid (appropriate for a map).
-      Chrome: title "choropleth-basic · python · plotnine · anyplot.ai" in dark ink at the top centre (~50 % width); legend box on the right on #FFFDF6 with a dark border, title "Life expectancy (years)" and ticks 78-84 in INK_SOFT — all readable.
-      Data: 16 hexagon-like European country polygons filled along the Imprint sequential ramp, Poland (78.0) in #009E73 green, Norway/Sweden/Switzerland in #4467A3 blue, the rest in teal-blue mid-steps; Czechia in gray #A9A9A9 for missing data with a dark label; thin #4A4A44 boundaries; small light-ink country names on the fills. Some polygons overlap (Czechia over Germany/Poland, Portugal into Spain).
-      Legibility verdict: PASS (country labels small at ~4 pt but readable)
+      Background: warm off-white #FAF8F1, no axes, ticks, grid or panel border.
+      Chrome: title "choropleth-basic · python · plotnine · anyplot.ai" in dark ink, ~66 % width; horizontal color bar centred below the map on the #FFFDF6 surface, title "Forest area, 2022 (% of land area)" in dark ink, ticks 20/40/60 in INK_SOFT; all readable.
+      Data: 16 East and Southeast Asian countries with real outlines in an Albers equal-area projection, filled on the light fields ramp: Mongolia (9) pale mint, China (24) and the Philippines (25) green, Thailand/Myanmar/Cambodia teal, Indonesia and Vietnam blue-teal, Laos/Malaysia/Koreas deep blue, Japan, Brunei and Timor-Leste dark violet; thin dark-grey borders. Country names at 7 pt in dark ink, most on the sea beside small countries; Laos in light ink on its dark-blue fill. "South Korea" touches China's coast and "Thailand" crosses the Myanmar/Thai border.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink; legend box #242420 with a light border, light title and #B8B7B0 tick labels — all readable, no dark-on-dark text.
-      Data: fill colors identical to the light render (same ramp, same mapping); missing Czechia in darker gray #696969 with a light label; boundaries flip to #B8B7B0; country labels stay light ink and remain readable on every fill.
+      Chrome: title and color bar title in light ink, tick labels in #B8B7B0 on the #242420 legend surface; no dark-on-dark text.
+      Data: same outlines and mapping on the dark fields ramp (dark olive -> brand green -> pale blue): Mongolia olive, China green, Thailand brand green, Koreas/Japan/Brunei/Timor-Leste pale blue; borders flip to light grey and stay visible. Labels in light ink on the page; Laos switches to dark ink on its pale fill and reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title, legend title and legend text explicitly sized and readable
-          in both themes; the country name labels render at about 4 pt, half the 8
-          pt tick/legend reference, and read small for the plot's main labels (defect
-          line)
+        comment: Title 12 pt, legend 9/8 pt, country names 7 pt all read clearly in
+          both themes; the one on-fill label (Laos) switches ink by fill luminance
+          and reads in both
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: No text-on-text collisions; the Poland label straddles the gray Czechia
-          polygon and the Belgium label sits on the Belgium/France boundary (defect
-          line)
+        passed: false
+        comment: '"South Korea" lies partly over China''s coast and "Thailand" straddles
+          the Myanmar-Thailand border and the Thai peninsula (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 16 regions are solid fills with thin boundaries; the color bar
-          is visible in both themes
+        comment: All 16 countries visible as filled areas incl. small islands; color
+          bar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp avoids red-green; boundaries separate neighbours;
-          missing gray is distinct
+        comment: Lightness ramp from mint to violet (light) and olive to pale blue
+          (dark); no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, gate passed; map centred with the legend beside
-          it, balanced margins
+        comment: 2400x2400 square canvas, map fills it with the color bar centred
+          below; gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Map has no axes by design; legend title carries the unit 'Life expectancy
-          (years)'
+        comment: No axes on a map by design; color bar title 'Forest area, 2022 (%
+          of land area)' names measure, unit and year
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous fill uses the Imprint sequential ramp #009E73 -> #4467A3;
-          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
+        comment: 'SEQ_FIELDS stops of the current imprint_seq fields ramp per theme;
+          backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: The style-guide baseline, nothing beyond it
+        comment: 'Beyond baseline: label ink chosen per fill by computed luminance,
+          names of small countries set on the open sea in page ink, wide horizontal
+          color bar under the map'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Axes, grid and border removed as a map requires; nothing beyond the
-          baseline
+        comment: Hairline 0.15 boundaries, legend title above a 120 px key on the
+          elevated surface without a frame; label placement around the coasts is mostly
+          clean
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,7 +128,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,55 +136,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single shaded polygon layer with plain name labels; no extra layers
+        comment: Single shaded polygon layer with plain names, the variant's allowed
+          additions only
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Color bar, thin boundaries (C3) and gray missing data (C4) are present;
-          C1 is missed: regions are crude hexagons rather than their real outlines,
-          several polygons overlap each other, and no map projection is used (defect
-          line)'
+        passed: true
+        comment: C1 real Natural Earth outlines in Albers equal-area; C2 sequential
+          ramp with color bar; C3 thin quiet borders; C4 n/a, every mapped country
+          has a value; legend names measure, unit and year
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Fill maps the value column; only text labels are nudged, never the
-          shapes
+        comment: Fill maps forest share; shapes at their projected coordinates, only
+          labels moved; color bar ticks 20/40/60 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'choropleth-basic · python · plotnine · anyplot.ai'; legend
-          title readable with units
+        comment: Title in the mandated format; color bar title descriptive
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Range of values and a missing region are shown, but the geometry
-          is invented hexagons that overlap, so the spatial pattern is not that of
-          real regions (defect line)
+        passed: true
+        comment: Range 9-72 % spread over the ramp, mainland and archipelago countries,
+          tiny states included
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Life expectancy at birth for 16 real European countries, neutral
+        comment: Real World Bank WDI 2022 forest shares with real outlines, source
+          named in code, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values 78.0-84.6 years are plausible for 2023-2024 (Poland lowest,
-          Norway/Switzerland/Sweden highest); no Check values in the spec
+        comment: No Check values in the spec; all 16 values match the change request
+          exactly (BRN 72 ... VNM 47); colors on the map agree with the ramp (Mongolia
+          lightest, Brunei/Timor-Leste darkest)
     code_quality:
       score: 10
       max: 10
@@ -199,7 +194,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,35 +212,36 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact tidy-frame build, pandas groupby for label anchors; no fake
-          UI
+        comment: Projection computed in the script as the library prompt asks; size
+          comes from the requested outline coordinates
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 8x4.5 in, dpi 400; current API
+        comment: Saves plot-{THEME}.png; current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: geom_polygon with group aes, scale_fill_gradient, coord_fixed, theme();
-          standard grammar
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
+        score: 4
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: geom_polygon with group per part, scale_fill_gradientn with stop
+          values, scale_color_identity for computed per-label ink, guide_colorbar(nbin)
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: scale_color_identity carrying a computed ink column is a grammar-of-graphics
+          idiom beyond the mandate
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
-  rendered_at: '2026-11-21T19:15:03Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-31T20:40:34Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -255,6 +251,8 @@ impl_tags:
   patterns:
   - data-generation
   - groupby-aggregation
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - minimal-chrome
+  - custom-colormap
