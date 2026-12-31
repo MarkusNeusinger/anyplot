@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: star-chart-constellation
 created: '2026-06-17T00:18:22Z'
-updated: '2026-12-31T08:20:44Z'
+updated: '2026-12-31T08:30:09Z'
 generated_by: claude-sonnet
-workflow_run: 52929222833
+workflow_run: 52930607432
 issue: 4560
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-char
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Only real stars: 108 named stars in 25 constellations at their J2000 positions
@@ -24,35 +24,35 @@ review:
   - Magnitude inverted into point size and the Imprint marks ramp (t.seqMarks); the
     dark theme uses only the pale top of the ramp so every star reads pale on the
     night sky, and the key's glyphs match the stars in both themes
-  - Constellation names and Dec ring labels placed by a free-spot search near each
-    centroid, so no label covers a star, with page-colored halos
   - 'Idiomatic Chart.js: one scatter dataset with per-point radius/color arrays, scale
     getPixelForValue for the overlays, and beforeDatasetsDraw/afterDatasetsDraw plugin
     hooks that layer grid and figures behind the stars and labels in front'
+  - Constellation names and Dec labels placed by a free-spot search that avoids stars,
+    other labels and the stick-figure segments, so every name sits in open sky beside
+    its own figure and no figure is cut
   weaknesses:
-  - 'VQ-02 (both): the ''Taurus'' name sits on the Aldebaran–ElNath stick line and
-    ''Ursa Major'' on the Dubhe–Megrez line, so their halos cut a gap into each figure
-    → keep each name clear of the stick lines as it is kept clear of stars. Likely
-    cause: labelCost (line 214) counts stars and placed labels but not the edges.'
   - 'Suggestion: the dark-theme stars read pale blue-white; a warmer white for the
     brightest stars would match the spec''s white or pale-yellow wording more literally.'
   - 'Suggestion: the optional ecliptic as a faint dashed curve would put Gemini, Leo,
     Aries and Taurus in context.'
+  - 'Suggestion: Taurus is a single line from Aldebaran to ElNath; adding the Hyades
+    V (Ain, Theta, Gamma Tauri, all north of the equator) would give it its familiar
+    shape.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; printed-atlas style (dark stars on the light ground) as the Notes allow.
-      Chrome: dark 22px title fully visible; RA labels 0h-21h every 3h just outside the rim, each on a faint spoke; +30°/+60° Dec labels at the 4.5h position; italic semibold haloed constellation names beside their figures; 'Apparent magnitude' key bottom-left with mag 0/2/4. All readable; grid rings and spokes faint, equator rim slightly heavier.
-      Data: 108 real stars sized and colored by magnitude on the light marks ramp - Vega, Arcturus, Capella, Betelgeuse, Procyon dark violet and largest, mag-2 stars navy, faint stars small teal dots; thin grey semi-transparent stick figures for 25 constellations (Ursa Major/Minor, Cassiopeia, Cepheus, Cygnus, Lyra, Bootes, Gemini, Auriga, Leo, Orion top, Canis Minor, Aquila, Pegasus square...), ending on their stars; empty sky between figures, no random points. Taurus and Ursa Major names sit on a stick line (halo cuts it).
+      Chrome: dark 22px title fully visible; RA labels 0h-21h every 3h just outside the rim, each on a faint spoke; +30°/+60° Dec labels with halos at the 4.5h position; italic semibold haloed constellation names in free sky beside their figures, none on a stick line; 'Apparent magnitude' key bottom-left with mag 0/2/4. All readable; grid rings and spokes faint, the equator rim slightly heavier.
+      Data: 108 real stars sized and colored by magnitude on the light marks ramp - Vega, Arcturus, Capella, Betelgeuse, Procyon dark violet and largest, mag-2 stars navy, faint stars small teal dots; thin grey semi-transparent stick figures for 25 constellations (Ursa Major/Minor, Cassiopeia W, Cepheus, Cygnus cross, Lyra, Bootes kite, Gemini, Auriga pentagon, Leo, Pegasus square, Orion's head...), ending on their stars; empty sky between figures, no random points. Categorical palette not used (continuous magnitude ramp).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page as the night sky.
-      Chrome: light title, soft RA labels, Dec labels and light constellation names clearly readable; no dark-on-dark text; grid subtle but visible.
-      Data: same positions and sizes; color from the pale top of the dark marks ramp (continuous, flips by design) - brightest stars lavender-white, the rest pale blue-white; stick lines mid-grey and fainter than the stars; key glyphs match.
+      Chrome: light title, soft grey RA and Dec labels, light italic constellation names all clearly readable; no dark-on-dark text; grid subtle but visible, fainter than the stick lines.
+      Data: same positions, sizes and label placement as light; color from the pale top of the dark marks ramp (continuous ramp, flips by design) - brightest stars lavender-white, the rest pale blue-white; stick lines mid-grey and fainter than the stars; key glyphs match.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,37 +60,39 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, RA labels 17px semibold, names 16px italic semibold,
-          Dec and key labels 15px; all readable in both themes, no dark-on-dark
+        comment: Title 22px, RA labels 17px semibold, constellation names 16px italic
+          semibold, Dec and key labels 15px (CSS px at 2x); all at or above the library
+          prompt's sizes and readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No label covers a star and no text collides with text, but the Taurus
-          and Ursa Major names sit on their stick lines and their halos cut gaps in
-          the figures (defect line)
+        comment: No label covers a star, a stick line or another label; names and
+          Dec labels sit in free sky; no text collisions in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 108 stars from about 13px (mag 0) down to about 3px (mag 4.9), faintest
-          still visible; key glyphs match the stars in both themes
+        comment: 108 stars from about 13px (mag -0.05) down to about 3px (mag 4.95),
+          faintest still visible; key glyphs match the stars' fill and size in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Magnitude encoded by size, color only redundant; strong contrast
-          on both pages
+          on both pages, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, sky disc fills it with RA labels just outside the
-          rim and the key in the bottom-left corner; nothing cut off
+        comment: Square 2400x2400 canvas; the sky disc fills it with the RA labels
+          just outside the rim and the magnitude key in the free bottom-left corner;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,7 +106,8 @@ review:
         max: 2
         passed: true
         comment: 'Continuous magnitude color from the Imprint marks ramp t.seqMarks
-          with the theme''s stops; #FAF8F1 / #1A1A17 pages, theme tokens for all chrome'
+          with the theme''s stops (dark theme uses its pale top); #FAF8F1 / #1A1A17
+          pages, theme tokens for all chrome'
     design_excellence:
       score: 11
       max: 20
@@ -115,7 +118,7 @@ review:
         max: 8
         passed: true
         comment: 'A typographic hierarchy chosen for the chart: italic semibold ink
-          names with page-colored halos, semibold soft RA labels, light Dec labels,
+          names with page-colored halos, semibold soft RA labels, lighter Dec labels,
           a key annotated ''bright''/''faint'''
       - id: DE-02
         name: Visual Refinement
@@ -124,7 +127,7 @@ review:
         passed: true
         comment: Equator rim drawn heavier than the inner Dec rings, spokes only every
           3h with one label each, Dec labels placed between two spokes at the freest
-          RA, generous empty sky
+          RA, names kept clear of stars and stick lines so every figure stays unbroken
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,32 +144,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Azimuthal-equidistant star chart from the north celestial pole with
-          a round boundary at the equator
+        comment: Azimuthal-equidistant star chart centred on the north celestial pole
+          with a round boundary at the celestial equator
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 real stars only, not mirrored (RA clockwise, 6h right); C2 size
-          falls with magnitude, pale stars on the dark sky, printed-atlas style in
-          light; C3 thin semi-transparent figures ending on their stars, names beside
-          their own figures; C4 RA/Dec grid in the projection with labels, fainter
-          than stars; C5 not drawn (optional)
+        comment: C1 real stars only, not mirrored (RA grows clockwise, 0h top, 6h
+          right); C2 size falls with magnitude, pale stars on the dark sky, printed-atlas
+          style in light; C3 thin semi-transparent figures ending on their stars,
+          names beside their own figures; C4 RA/Dec grid in the projection with labels,
+          fainter than the stars; C5 not drawn (optional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every star at its projected RA/Dec, no displacement; labels move,
-          stars do not
+        comment: Every star at its projected RA/Dec, no displacement; only labels
+          move
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'star-chart-constellation · javascript · chartjs · anyplot.ai';
-          magnitude key explains size and color
+          the magnitude key explains size and color
     data_quality:
       score: 15
       max: 15
@@ -177,21 +180,23 @@ review:
         max: 6
         passed: true
         comment: 25 constellations, magnitudes from -0.05 to 4.95, stick figures from
-          the links column, stars outside figures (Rasalhague)
+          the links column, a star outside any figure (Rasalhague); the mag-2 stars
+          north of the equator are present (Procyon, Altair, Regulus, Hamal, Polaris)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 108 real stars under their names at J2000 positions
+        comment: 108 real stars under their names or Bayer-style ids at J2000 positions;
+          neutral astronomy context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked against catalogue values: Vega 18.615h +38.78° 0.03, Arcturus
-          14.261h +19.18° -0.05, Capella 5.278h +46.0°, Polaris 2.530h +89.26°, Mebsuta
-          6.732h, Deneb 20.690h +45.28°'
+          14.261h +19.18° -0.05, Capella 5.278h +46.0° 0.08, Polaris 2.530h +89.26°,
+          Deneb 20.690h +45.28°, Regulus 10.139h +11.97°, Procyon 7.655h +5.22°'
     code_quality:
       score: 10
       max: 10
@@ -201,8 +206,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns → data → projection → Chart.js plugin object (asked for by
-          the library) → chart; short helpers above first use
+        comment: Columns -> data -> projection and helpers -> Chart.js plugin object
+          (asked for by the library) -> chart; short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,14 +225,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: rampAt is the library prompt's helper; the random field generator
-          is gone, 413 lines mostly data
+        comment: rampAt is the library prompt's helper; the label search (stars, labels
+          and a Liang-Barsky segment test) has no Chart.js equivalent; 437 lines,
+          mostly catalogue rows
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation: false, Chart.js 4 API'
+        comment: 'Renders into #container, animation: false, responsive with maintainAspectRatio
+          false, Chart.js 4 API'
     library_mastery:
       score: 6
       max: 10
@@ -238,18 +245,19 @@ review:
         max: 5
         passed: true
         comment: One scatter dataset with per-point pointRadius/pointBackgroundColor
-          arrays; overlays share the chart's coordinates via scale getPixelForValue
+          arrays (pointHoverRadius matched); overlays share the chart's coordinates
+          via scale getPixelForValue
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: Chart.js plugin lifecycle hooks beforeDatasetsDraw/afterDatasetsDraw
           layer the grid and figures behind and the labels in front of the dataset
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
-  rendered_at: '2026-12-31T08:15:11Z'
+  rendered_at: '2026-12-31T08:26:00Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -257,10 +265,12 @@ impl_tags:
   - custom-legend
   - polar-projection
   - layer-composition
-  - html-export
-  patterns: []
-  dataprep: []
+  patterns:
+  - iteration-over-groups
+  dataprep:
+  - normalization
   styling:
   - minimal-chrome
   - custom-colormap
   - alpha-blending
+  - dark-theme
