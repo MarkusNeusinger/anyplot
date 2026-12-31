@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-06
@@ -79,7 +79,7 @@ tiers = [
     ("★ Mag < 1 (brightest)", -2.0, 1.0, bright_size),
     ("★ Mag 1–2", 1.0, 2.0, 20),
     ("★ Mag 2–3", 2.0, 3.0, 13),
-    ("★ Mag 3–5.5 (faintest)", 3.0, 6.5, 7),
+    ("★ Mag 3–5 (faintest)", 3.0, 6.5, 7),
 ]
 STAR_RAMP = SEQ_MARKS if THEME == "light" else [(0.0, "#DDCC77"), (1.0, INK)]
 tier_colors = [ramp_color(STAR_RAMP, 1 - j / (len(tiers) - 1)) for j in range(len(tiers))]
@@ -95,8 +95,8 @@ LINKS = "Linked stars"  # role: links
 # Data: replace this block with your own table, one row per star. A star's linked
 # stars are the ends of the stick-figure lines listed at it (`;`-separated); stars
 # outside any constellation have no constellation and no links.
-# Real catalog coordinates/magnitudes; each figure is written as a path below.
-np.random.seed(42)
+# Real catalog coordinates/magnitudes; each figure is written as a path below. The sky
+# holds only real stars, never random field points.
 constellations = {
     "Orion": [
         ("Betelgeuse", 5.92, 7.41, 0.42),
@@ -193,7 +193,7 @@ constellations = {
         ("Delta CrB", 15.82, 26.07, 4.59),
     ],
     "Leo": [
-        ("Ras Elased", 10.00, 23.77, 2.98),
+        ("Ras Elased", 9.764, 23.77, 2.98),
         ("Algieba", 10.33, 19.84, 2.28),
         ("Regulus", 10.14, 11.97, 1.40),
         ("Denebola", 11.82, 14.57, 2.14),
@@ -284,33 +284,24 @@ for cname, star_list in constellations.items():
         stars[start][4].append(end)
 rows = [(name, ra, dec, mag, cname, ";".join(links) or None) for name, (ra, dec, mag, cname, links) in stars.items()]
 
-# Background field stars sampled uniformly across the projected disk so the sky
-# fills evenly (area-uniform on the equidistant plane). r = R_MAX * sqrt(U). Each is
-# named by its own coordinates in the J2000 style (hhmm±ddmm) catalogues use for faint stars.
-n_bg = 160
-bg_r = R_MAX * np.sqrt(np.random.uniform(0.0, 1.0, n_bg))
-bg_az = np.random.uniform(0.0, 2 * math.pi, n_bg)
-bg_mag = np.random.uniform(3.5, 5.5, n_bg)
-bg_ra = [(math.degrees(az) / 15.0) % 24.0 for az in bg_az]
-bg_dec = [90.0 - r for r in bg_r]
+# Seven named stars that belong to no figure: no constellation, no links.
 rows += [
-    (
-        f"J{int(ra * 60) // 60:02d}{int(ra * 60) % 60:02d}"
-        f"{'+' if dec >= 0 else '-'}{int(abs(dec) * 60) // 60:02d}{int(abs(dec) * 60) % 60:02d}",
-        ra,
-        dec,
-        mag,
-        None,
-        None,
-    )
-    for ra, dec, mag in zip(bg_ra, bg_dec, bg_mag, strict=True)
+    ("Spica", 13.42, -11.16, 0.98, None, None),
+    ("Antares", 16.49, -26.43, 1.06, None, None),
+    ("Fomalhaut", 22.96, -29.62, 1.17, None, None),
+    ("Alphard", 9.46, -8.66, 1.99, None, None),
+    ("Diphda", 0.73, -17.99, 2.04, None, None),
+    ("Nunki", 18.92, -26.30, 2.05, None, None),
+    ("Rasalhague", 17.58, 12.56, 2.08, None, None),
 ]
 df = pd.DataFrame(rows, columns=[STAR, RA, DEC, MAG, CONST, LINKS])
 
 # Plot: reads only df and the constants above
 xy = [project(ra, dec) for ra, dec in zip(df[RA], df[DEC], strict=True)]
 in_constellation = df[CONST].notna()
-unique_rows = df.index[~df.duplicated(subset=[STAR, RA, DEC])]
+# A row with no position has nothing to place; every other row draws.
+positioned = np.isfinite(df[RA].astype(float)) & np.isfinite(df[DEC].astype(float))
+unique_rows = df.index[~df.duplicated(subset=[STAR, RA, DEC]) & positioned]
 
 # Figure lines as (star row, linked star row, constellation of the star the line is listed at);
 # a link to an ID that names no star is skipped.
@@ -323,18 +314,20 @@ for i, links, cname in zip(df.index, df[LINKS], df[CONST], strict=True):
         continue
     for target in str(links).split(";"):
         j = row_of_star.get(target.strip())
-        if j is not None:
+        if j is not None and positioned[i] and positioned[j]:
             figure_lines.append((i, j, cname))
 
 tier_data = {t[0]: [] for t in tiers}
 star_size = {}
 for i in unique_rows:
     star, ra, dec, mag, cname = df.loc[i, [STAR, RA, DEC, MAG, CONST]]
-    tooltip = f"{star} (mag {mag:.1f}, RA {ra:.1f}h, Dec {dec:+.0f}°)"
+    # A star with no magnitude still draws, in the faintest tier.
+    mag_text = f"{mag:.1f}" if math.isfinite(mag) else "n/a"
+    tooltip = f"{star} (mag {mag_text}, RA {ra:.1f}h, Dec {dec:+.0f}°)"
     if pd.notna(cname):
         tooltip += f" — {cname}"
     for tname, lo_m, hi_m, tsize in tiers:
-        if lo_m <= mag < hi_m:
+        if lo_m <= mag < hi_m or (not math.isfinite(mag) and tname == tiers[-1][0]):
             tier_data[tname].append({"value": xy[i], "label": tooltip})
             star_size[i] = tsize
             break
@@ -345,11 +338,11 @@ for i in unique_rows:
 centroids = {}
 figures = {}
 for cname, members in df[in_constellation].groupby(CONST, sort=False):
-    figure = dict.fromkeys(members.drop_duplicates(subset=[STAR]).index)
-    figure.update(dict.fromkeys(j for _, j, c in figure_lines if c == cname))
+    figure = dict.fromkeys(members[positioned[members.index]].drop_duplicates(subset=[STAR]).index)
+    figure.update(dict.fromkeys(j for _, j, c in figure_lines if pd.notna(c) and c == cname))
     figures[cname] = list(figure)
-    pts = np.array([xy[i] for i in figure])
-    centroids[cname] = tuple(pts.mean(axis=0))
+    if figure:
+        centroids[cname] = tuple(np.array([xy[i] for i in figure]).mean(axis=0))
 
 # Coordinate graticule (solid, subtle): Dec parallels as concentric circles and
 # RA meridians as radial spokes — drawn ourselves so the native dashed guides
