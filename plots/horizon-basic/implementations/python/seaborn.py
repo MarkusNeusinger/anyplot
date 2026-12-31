@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 horizon-basic: Horizon Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -10,7 +10,6 @@ import matplotlib.patches as mpatches
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
 
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
@@ -20,13 +19,14 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (full list, canonical order); the horizon bands use the
-# imprint_div marks ramp below instead of categorical colors
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# imprint_div on marks: matte red <- grey midpoint -> blue, with the theme's midpoint
-DIV_MARKS = [(0.0, "#AE3030"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#4467A3")]
-imprint_div = LinearSegmentedColormap.from_list("imprint_div", DIV_MARKS)
+# Filled bands: three even steps of the red-to-blue ramp whose middle is the page color,
+# low to high, so a band that stands out more from the page is always a larger magnitude
+if THEME == "light":
+    GAIN_COLORS = ["#BDC8D7", "#8097BD", "#4467A3"]
+    LOSS_COLORS = ["#E1B5B1", "#C77270", "#AE3030"]
+else:
+    GAIN_COLORS = ["#283446", "#364E75", "#4467A3"]
+    LOSS_COLORS = ["#4B211F", "#7D2928", "#AE3030"]
 
 # Constants
 N_BANDS = 3  # equal value ranges folded into each row, per polarity
@@ -62,10 +62,7 @@ df = pd.concat(frames, ignore_index=True)
 # Plot: reads only df and the constants above
 stocks = list(df[STOCK].unique())
 band_height = BAND_ROUNDING * np.ceil(df[DEVIATION].abs().max() / N_BANDS / BAND_ROUNDING)
-# Band k runs from the midpoint (0.5) to a pole (0 or 1) in N_BANDS equal steps of the ramp
-ramp_steps = np.arange(1, N_BANDS + 1) / N_BANDS * 0.5
-gain_colors = [imprint_div(0.5 + s) for s in ramp_steps]
-loss_colors = [imprint_div(0.5 - s) for s in ramp_steps]
+gain_colors, loss_colors = GAIN_COLORS, LOSS_COLORS
 
 # Theme-adaptive chrome via seaborn's rc-based theme context
 sns.set_theme(
@@ -137,8 +134,8 @@ g.fig.text(0.5, 0.895, DEVIATION, ha="center", va="top", fontsize=13, color=INK_
 legend_patches = []
 for band_idx in range(N_BANDS):
     low, high = band_idx * band_height, (band_idx + 1) * band_height
-    legend_patches.append(mpatches.Patch(color=gain_colors[band_idx], label=f"Gain {low:g}-{high:g} pp"))
-    legend_patches.append(mpatches.Patch(color=loss_colors[band_idx], label=f"Loss {low:g}-{high:g} pp"))
+    legend_patches.append(mpatches.Patch(color=gain_colors[band_idx], label=f"{low:g}-{high:g} pp above"))
+    legend_patches.append(mpatches.Patch(color=loss_colors[band_idx], label=f"{low:g}-{high:g} pp below"))
 g.fig.legend(
     handles=legend_patches,
     loc="lower center",
