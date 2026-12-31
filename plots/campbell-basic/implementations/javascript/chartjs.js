@@ -74,7 +74,7 @@ engineOrders.forEach(({ order }) => {
     if (slope === mode.b) return;
     const speed = mode.a / (slope - mode.b);
     if (speed > 0 && speed <= SPEED_MAX) {
-      criticalSpeeds.push({ x: speed, y: slope * speed });
+      criticalSpeeds.push({ x: speed, y: slope * speed, mode: mode.name, order });
     }
   });
 });
@@ -113,11 +113,17 @@ const criticalDataset = {
   label: CRITICAL_SPEEDS,
   data: criticalSpeeds,
   showLine: false,
+  order: -1, // lowest order draws last, so the diamonds sit on top of every line
   pointStyle: "rectRot",
-  pointRadius: 9,
-  pointBorderWidth: 2,
+  pointRadius: 14,
+  pointHoverRadius: 14,
+  pointBorderWidth: 1.5,
+  pointHoverBorderWidth: 1.5,
+  hitRadius: 14,
   backgroundColor: t.palette[4],
-  borderColor: t.pageBg,
+  borderColor: t.ink,
+  hoverBackgroundColor: t.palette[4],
+  hoverBorderColor: t.ink,
 };
 
 // Draws "1x"/"2x"/"3x" labels directly on the engine-order lines, at the
@@ -162,7 +168,19 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "nearest", intersect: true },
     plugins: {
+      tooltip: {
+        // Only the critical-speed diamonds carry a hover text.
+        filter: (item) => item.dataset.label === CRITICAL_SPEEDS,
+        callbacks: {
+          title: (items) => (items.length ? `${items[0].raw.mode} × ${items[0].raw.order}x` : ""),
+          label: (item) => [
+            `Critical speed: ${Math.round(item.raw.x).toLocaleString("en-US")} RPM`,
+            `Frequency: ${item.raw.y.toFixed(1)} Hz`,
+          ],
+        },
+      },
       title: {
         display: true,
         text: "campbell-basic · javascript · chartjs · anyplot.ai",
@@ -177,6 +195,8 @@ new Chart(canvas, {
           usePointStyle: true,
           boxWidth: 20,
           padding: 16,
+          // The marker dataset draws last through order -1; the legend keeps dataset order.
+          sort: (a, b) => a.datasetIndex - b.datasetIndex,
           // Default generateLabels renders every series as a circle, so the
           // engine-order entries take a glyph that carries their dash pattern.
           generateLabels(chart) {
