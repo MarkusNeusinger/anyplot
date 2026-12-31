@@ -61,9 +61,19 @@ const arc = d3
 const deptNames = departments.map((d) => d.name);
 const deptColor = d3.scaleOrdinal().domain(deptNames).range(t.palette.slice(0, deptNames.length));
 
+// A light parent hue would hit the lightness ceiling and give several children
+// the same shade; then the children are spread evenly from a step darker than
+// the parent up to the ceiling, so every sibling keeps its own shade.
+const L_MAX = 0.86;
 const shade = (hex, i, n) => {
   const c = d3.hsl(hex);
-  c.l = Math.min(0.86, c.l + ((i + 1) / (n + 1)) * 0.34);
+  const reach = c.l + (n / (n + 1)) * 0.34;
+  if (reach <= L_MAX) {
+    c.l += ((i + 1) / (n + 1)) * 0.34;
+  } else {
+    const start = c.l - 0.1;
+    c.l = n > 1 ? start + (i / (n - 1)) * (L_MAX - start) : L_MAX;
+  }
   return c.formatHex();
 };
 
