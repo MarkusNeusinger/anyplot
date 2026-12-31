@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hexbin-map-geographic: Hexagonal Binning Map
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
@@ -17,7 +17,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-MAP_STYLE = "carto-positron" if THEME == "light" else "carto-darkmatter"
 HEX_BORDER = "rgba(30,30,30,0.7)" if THEME == "light" else "rgba(220,220,220,0.5)"
 
 # Imprint sequential ramp for fields (filled cells on a map)
@@ -27,8 +26,22 @@ SEQ_FIELDS = (
     else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
 )
 
+# Basemap: USGS The National Map topographic tiles, the same in both themes, drawn
+# translucent over the page color so the map stays quieter than the hexagons
+TILE_URL = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
+TILE_CREDIT = "Basemap: USGS The National Map"
+TILE_OPACITY = 0.55 if THEME == "light" else 0.3  # the light tiles need more fading on the dark page
+MAP_STYLE = {
+    "version": 8,
+    "sources": {"usgs": {"type": "raster", "tiles": [TILE_URL], "tileSize": 256, "maxzoom": 16}},
+    "layers": [
+        {"id": "page", "type": "background", "paint": {"background-color": PAGE_BG}},
+        {"id": "usgs-topo", "type": "raster", "source": "usgs", "paint": {"raster-opacity": TILE_OPACITY}},
+    ],
+}
+
 # Constants
-HEX_SIZE = 0.004  # hexagon size in local-degree units (~0.3 km cells at NYC latitude)
+HEX_SIZE = 0.004  # hexagon size in local-degree units (cells ~0.8 km across)
 
 # Columns: set these to your table's column names
 LAT = "Latitude"  # role: lat
@@ -40,14 +53,14 @@ rng = np.random.default_rng(42)
 n_points = 5000
 # Pickup hotspots on land: Midtown, Upper East Side, Upper West Side, Greenwich Village,
 # East Village, Williamsburg, Long Island City, Downtown Brooklyn
-cluster_lats = np.array([40.7549, 40.7745, 40.7870, 40.7336, 40.7265, 40.7140, 40.7440, 40.6920])
-cluster_lons = np.array([-73.9840, -73.9560, -73.9690, -73.9970, -73.9830, -73.9570, -73.9400, -73.9860])
+cluster_lats = np.array([40.7549, 40.7745, 40.7840, 40.7336, 40.7265, 40.7140, 40.7450, 40.6920])
+cluster_lons = np.array([-73.9820, -73.9580, -73.9760, -73.9980, -73.9850, -73.9530, -73.9340, -73.9830])
 assignments = rng.choice(8, n_points, p=rng.dirichlet(np.ones(8)))
 cluster_fares = rng.uniform(12, 45, 8)  # typical fare level per pickup cluster
 df = pd.DataFrame(
     {
-        LAT: cluster_lats[assignments] + rng.normal(0, 0.006, n_points),
-        LON: cluster_lons[assignments] + rng.normal(0, 0.008, n_points),
+        LAT: cluster_lats[assignments] + rng.normal(0, 0.003, n_points),
+        LON: cluster_lons[assignments] + rng.normal(0, 0.0035, n_points),
         FARE: cluster_fares[assignments] * rng.lognormal(0, 0.25, n_points),
     }
 )
@@ -173,6 +186,7 @@ fig.update_layout(
         "title": {"text": f"Avg {FARE} ($)", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickprefix": "$",
+        "tickformat": ",.0f",
         "len": 0.7,
         "thickness": 20,
         "bgcolor": ELEVATED_BG,
@@ -180,6 +194,23 @@ fig.update_layout(
         "borderwidth": 1,
     },
     margin=margin,
+    annotations=[
+        {
+            "text": TILE_CREDIT,
+            "xref": "paper",
+            "yref": "paper",
+            "x": 0.005,
+            "y": 0.01,
+            "xanchor": "left",
+            "yanchor": "bottom",
+            "showarrow": False,
+            "font": {"size": 10, "color": INK},
+            "bgcolor": ELEVATED_BG,
+            "bordercolor": INK_SOFT,
+            "borderwidth": 1,
+            "borderpad": 3,
+        }
+    ],
 )
 
 # Save
