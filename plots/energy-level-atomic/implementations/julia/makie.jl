@@ -51,13 +51,21 @@ df = DataFrame(
 level_names  = unique(df[!, LEVEL])
 n_levels     = length(level_names)
 energies     = [first(skipmissing(df[df[!, LEVEL] .== name, ENERGY])) for name in level_names]
-# Display position grows with the level, so the converging upper levels stay readable
-level_y      = Float64.(1:n_levels)
+# A table with energies above 0 gets a linear axis without the ionization limit; bound levels
+# only get a square-root axis, which spreads the gaps that shrink toward the limit
+sqrt_scale   = all(energies .<= 0)
+ypos(e)      = sqrt_scale ? sign(e) * sqrt(abs(e)) : e
+level_y      = ypos.(energies)
 level_pos    = Dict(name => level_y[i] for (i, name) in enumerate(level_names))
-ionization_y = n_levels + 0.9
-ytick_pos    = [level_y; ionization_y]
+span         = maximum(level_y) - minimum(level_y)
+ionization_y = 0.0
+ytick_pos    = sqrt_scale ? [level_y; ionization_y] : level_y
 ytick_labels = [@sprintf("%.2f", e) for e in energies]
-push!(ytick_labels, "0")
+sqrt_scale && push!(ytick_labels, "0")
+y_title      = sqrt_scale ? "Energy (eV), square-root scale" : ENERGY
+y_low        = minimum(level_y) - 0.13 * span
+y_high       = (sqrt_scale ? ionization_y : maximum(level_y)) + 0.08 * span
+label_pad    = 0.012 * span
 
 # Transitions ordered by the level they end on, longest wavelength first; the
 # spectral region comes from the wavelength
@@ -87,7 +95,7 @@ ax = Axis(
     title               = "energy-level-atomic · julia · makie · anyplot.ai",
     titlesize           = 22,
     titlecolor          = INK,
-    ylabel              = ENERGY,
+    ylabel              = y_title,
     ylabelcolor         = INK,
     ylabelsize          = 18,
     yticklabelcolor     = INK_SOFT,
@@ -114,10 +122,12 @@ for (n, name) in enumerate(level_names)
 end
 
 # Ionization limit (n = ∞, 0 eV), dashed to tell it apart from the levels
-lines!(ax, [x_line_start, x_line_end], [ionization_y, ionization_y];
-       color = INK_MUTED, linewidth = 2.0, linestyle = :dash)
-text!(ax, x_label, ionization_y; text = "n = ∞ (ionized)", color = INK_MUTED,
-      fontsize = 16, align = (:left, :center))
+if sqrt_scale
+    lines!(ax, [x_line_start, x_line_end], [ionization_y, ionization_y];
+           color = INK_MUTED, linewidth = 2.0, linestyle = :dash)
+    text!(ax, x_label, ionization_y; text = "n = ∞ (ionized)", color = INK_MUTED,
+          fontsize = 16, align = (:left, :center))
+end
 
 # Emission arrows, colored by spectral series, with wavelength labels
 for i in 1:nrow(trans)
@@ -125,9 +135,9 @@ for i in 1:nrow(trans)
     y_from, y_to = level_pos[trans[i, LEVEL]], level_pos[trans[i, TRANSITION_TO]]
     arrows2d!(ax, [arrow_x[i]], [y_from], [0.0], [y_to - y_from];
               color = color, shaftwidth = 3.2, tipwidth = 15, tiplength = 16)
-    text!(ax, arrow_x[i] + 0.02, (y_from + y_to) / 2 + 0.2;
+    text!(ax, arrow_x[i] + 0.014, y_to + label_pad;
           text = @sprintf("%d nm", round(Int, trans[i, WAVELENGTH])),
-          color = color, fontsize = 15, align = (:left, :center))
+          color = color, fontsize = 15, align = (:left, :bottom))
 end
 
 # Series legend
@@ -139,6 +149,6 @@ Legend(fig[1, 1],
        framevisible = false, labelcolor = INK, labelsize = 16, padding = (0, 0, 8, 8))
 
 xlims!(ax, 0.0, 1.08)
-ylims!(ax, 0.3, ionization_y + 0.5)
+ylims!(ax, y_low, y_high)
 
 save("plot-$(THEME).png", fig; px_per_unit = 2)
