@@ -2,56 +2,46 @@ library: altair
 language: python
 specification_id: pyramid-basic
 created: '2025-12-23T18:31:35Z'
-updated: '2026-11-01T02:38:03Z'
+updated: '2026-12-31T02:35:45Z'
 generated_by: claude-sonnet
-workflow_run: 41265611024
+workflow_run: 52886697723
 issue: 1000
-language_version: 3.14.9
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/python/altair/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - 'Correct pyramid: male bars to the left, female to the right from one central
-    zero line, ages ascending bottom to top'
-  - Symmetric scale derived from the data (±12) with labelExpr='abs(datum.value)'
-    so both sides show magnitudes, not negative numbers
-  - 'Imprint positions 1-2 (#009E73 / #C475FD) identical in both themes, chrome fully
-    theme-adaptive'
-  - Legend-bound selection_point with conditional opacity lets the HTML viewer isolate
-    one side; tooltips show the unsigned value
-  - 'Adaptable code: column constants, escaped field names, melt-based reshape, canvas
-    padded (never cropped) to exactly 3200x1800'
+  - 'Correct pyramid: male bars left, female bars right from one central zero line,
+    ages ascending bottom to top'
+  - Symmetric data-derived scale (±12) with labelExpr='abs(datum.value)' so both sides
+    show magnitudes
+  - Imprint positions 1-2 identical in both themes, chrome fully theme-adaptive
+  - Legend-bound selection_point with conditional opacity isolates a side in the HTML;
+    tooltips show the unsigned value
+  - Fit autosize fills the 3200x1800 canvas; legend inset in the free upper-right
+    corner
   weaknesses:
-  - 'SC-04 (both): the title reads ''pyramid-basic · altair · anyplot.ai'' and lacks
-    the language segment → ''pyramid-basic · python · altair · anyplot.ai''. Likely
-    cause: alt.Title(text=...) string omits ''python''.'
-  - 'VQ-05 (both): the legend sits in the bottom-left corner below an empty band of
-    about 100 px, off-centre from the centred x-axis title and the pyramid''s central
-    axis → place it close to and centred on the plot (e.g. legend direction horizontal
-    with a centred bottom placement, or orient=''top-right'' inside the free upper-right
-    corner). Likely cause: alt.Legend(orient=''bottom'') aligns to the left edge of
-    the view.'
   - 'Suggestion: a slightly tighter bar band (fewer px between bars) would make the
     silhouette read more as one shape.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white; canvas 3200x1800.
-      Chrome: title 'pyramid-basic · altair · anyplot.ai' centred in bold dark ink; y-axis title 'Age group' and x-axis title 'Population (millions)' in dark ink; tick labels (0-9 … 80+, and 12 10 8 6 4 2 0 2 4 6 8 10 12) in INK_SOFT; faint vertical grid; left/bottom axis domain lines. Legend box 'Gender' with Male/Female swatches in the bottom-left corner on #FFFDF6 with an INK_SOFT frame. All text readable.
-      Data: male bars #009E73 extend left, female bars #C475FD extend right from zero; widest at 40-49, clear female surplus at 60+; ages ascend bottom to top, labels level with each pair of bars.
+      Background: warm off-white #FAF8F1, canvas 3200x1800.
+      Chrome: centred bold title 'pyramid-basic · python · altair · anyplot.ai' in dark ink; axis titles 'Age group' and 'Population (millions)' dark; tick labels 0-9 ... 80+ and 12 10 ... 0 ... 10 12 in INK_SOFT; faint vertical grid; legend 'Gender' (Male/Female) inset top-right on #FFFDF6 with INK_SOFT frame. All text readable.
+      Data: male bars #009E73 extend left, female bars #C475FD right from zero; widest at 40-49, female surplus at 60+; bars fill the canvas.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and axis titles in light ink #F0EFE8, ticks in #B8B7B0, legend on elevated #242420 with light text; grid faint but visible; no dark-on-dark text.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in #F0EFE8, ticks #B8B7B0, legend on #242420 with light text; grid faint but visible; no dark-on-dark text.
       Data: same #009E73 / #C475FD bars as the light render; only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,52 +49,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 16, axis titles 12, ticks/legend
-          10 at scale 4); title ~37% of width, balanced axis text, readable in both
-          themes
+        comment: Title 16, axis titles 12, ticks and legend 10 at scale 4, all set
+          explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend padded inside its frame and clear of the
-          plot
+        comment: No text collisions; legend clear of the bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nine thick bars with small gaps, legend swatches match the bars in
+        comment: Nine thick bars with small gaps; legend swatches match the bars in
           both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lilac differ clearly in hue and luminance, side position
-          is a second cue
+        comment: Green vs lilac differ in hue and luminance; side position is a second
+          cue
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas well, but the legend sits off-centre
-          in the bottom-left corner under an empty band (defect line)
+        comment: Fit autosize fills 3200x1800; legend inset in the free upper-right
+          corner; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Population (millions)'' with units, ''Age group'' descriptive'
+        comment: '''Population (millions)'' with unit, ''Age group'' descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Male #009E73, Female #C475FD (Imprint 1-2), identical in both renders;
-          backgrounds #FAF8F1 / #1A1A17, chrome flips correctly'
+        comment: 'Male #009E73, Female #C475FD (Imprint 1-2), same in both renders;
+          backgrounds #FAF8F1 / #1A1A17, chrome flips'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -115,10 +103,11 @@ review:
         comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Legend placed inside the empty upper-right corner where the pyramid
+          tapers, keeping the chart compact without covering bars
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -126,7 +115,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,21 +130,22 @@ review:
         max: 4
         passed: true
         comment: C1 opposing bars from one centre, C2 symmetric +/-12 scale with abs()
-          tick labels, C3 one colour per side + legend, C4 ages ascending bottom to
-          top level with bars, C5 no extras
+          ticks, C3 one colour per side + legend, C4 ages ascending bottom to top
+          level with bars, C5 no extras
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Signed values at their data positions, domain covers all values symmetrically
+        comment: Signed values at their data positions; symmetric domain covers all
+          values; zero baseline is the central axis
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title lacks the language segment 'python' (defect line); legend 'Gender'
-          Male/Female correct
+        passed: true
+        comment: Title 'pyramid-basic · python · altair · anyplot.ai' correct; legend
+          'Gender' Male/Female
     data_quality:
       score: 15
       max: 15
@@ -165,7 +155,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Nine groups, bulge at 40-49, visible asymmetry in older cohorts
+        comment: Nine cohorts, bulge at 40-49, female surplus in older cohorts shows
+          the asymmetry
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,7 +169,7 @@ review:
         max: 4
         passed: true
         comment: 1.2-8.7 M per cohort plausible for a mid-sized country; female surplus
-          in older ages realistic. No Check values in spec
+          at 70+ realistic. No Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -188,7 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat script top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,7 +191,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: altair, numpy, pandas, PIL all used
+        comment: altair, numpy, pandas, PIL all used (sys.path self-shadowing guard
+          not deducted)
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -212,8 +204,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png padded to 3200x1800 + plot-{THEME}.html, Altair
-          6 API
+        comment: plot-{THEME}.png at 3200x1800 + plot-{THEME}.html, Altair 6 API
     library_mastery:
       score: 7
       max: 10
@@ -223,19 +214,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Tidy long frame, typed escaped encodings, Scale/Axis/Legend objects
-          and configure_* chain
+        comment: Tidy long frame via melt, typed escaped encodings, Scale/Axis/Legend
+          objects, configure_* chain
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: selection_point(bind='legend') + alt.condition opacity, and Vega
+        comment: selection_point(bind='legend') with alt.condition opacity, and Vega
           expression labelExpr='abs(datum.value)' for magnitude ticks
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-1bf36bc7d5
-  rendered_at: '2026-11-01T02:34:39Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-31T02:32:36Z'
 impl_tags:
   dependencies:
   - pillow
@@ -243,7 +234,9 @@ impl_tags:
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - wide-to-long
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
