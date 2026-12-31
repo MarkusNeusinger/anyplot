@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 79/100 | Updated: 2026-12-31
@@ -6,9 +6,7 @@ Quality: 79/100 | Updated: 2026-12-31
 
 import math
 import os
-import re
 
-import cairosvg
 import numpy as np
 import pandas as pd
 import pygal
@@ -21,7 +19,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: a single series here, so the first position only
+# Imprint palette: every glyph is one series in the first position
 BRAND = "#009E73"
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
@@ -30,6 +28,7 @@ CALM_KT = 2.5  # winds below this speed are drawn as an open circle without a st
 STAFF, BSPC, BFULL, BHALF = 96, 18, 48, 24  # barb geometry in canvas pixels at full size
 MIN_STROKE = 6  # line width in canvas pixels
 PITCH_REF_PX = 150  # station spacing at which the glyphs keep full size
+CALM_R = 14  # radius of the calm circle in canvas pixels
 
 # Columns: set these to your table's column names
 LONGITUDE = "Longitude"  # role: x
@@ -66,8 +65,9 @@ winds = [w for w in zip(df[LONGITUDE], df[LATITUDE], speed_kt, from_deg, strict=
 
 lons = sorted(df[LONGITUDE].dropna().unique())
 lats = sorted(df[LATITUDE].dropna().unique())
+lon_pad, lat_pad = 4, 4
 KEY_SAMPLES = [(5, "5 kt"), (10, "10 kt"), (20, "20 kt"), (50, "50 kt"), (0, f"Calm (<{CALM_KT} kt)")]
-
+key_lat = min(lats) - 9  # the key row sits below the station grid, inside the plot
 
 custom_style = Style(
     background=PAGE_BG,
@@ -77,103 +77,98 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=IMPRINT_PALETTE,
+    colors=(BRAND, BRAND, BRAND),
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
-    legend_font_size=40,
-    value_font_size=36,
-    stroke_width=2.5,
+    legend_font_size=44,
+    value_label_font_size=40,
+    value_colors=(INK, INK, INK),
+    stroke_width=MIN_STROKE,
+    stroke_opacity="1",
+    opacity="1",
 )
+config = {
+    "style": custom_style,
+    "width": 3200,
+    "height": 1800,
+    "title": "windbarb-basic · python · pygal · anyplot.ai",
+    "x_title": LONGITUDE,
+    "y_title": LATITUDE,
+    "show_dots": True,
+    "show_legend": False,
+    "show_x_guides": True,
+    "show_y_guides": True,
+    "allow_interruptions": True,
+    "xrange": (min(lons) - lon_pad, max(lons) + lon_pad),
+    "range": (key_lat - 5, max(lats) + lat_pad),
+    "x_labels": [float(lon) for lon in lons],
+    "y_labels": [float(lat) for lat in lats],
+    "x_value_formatter": lambda lon: f"{abs(lon):.0f}°{'W' if lon < 0 else 'E'}",
+    "value_formatter": lambda lat: f"{abs(lat):.0f}°{'N' if lat >= 0 else 'S'}",
+}
 
-chart = pygal.XY(
-    style=custom_style,
-    width=3200,
-    height=1800,
-    title="windbarb-basic · python · pygal · anyplot.ai",
-    x_title=LONGITUDE,
-    y_title=LATITUDE,
-    show_dots=False,
-    stroke=False,
-    show_legend=False,
-    show_x_guides=True,
-    show_y_guides=True,
-    margin_bottom=150,
-    xrange=(min(lons) - 4, max(lons) + 4),
-    range=(min(lats) - 4, max(lats) + 4),
-    x_value_formatter=lambda lon: f"{abs(lon):.0f}°{'W' if lon < 0 else 'E'}",
-    value_formatter=lambda lat: f"{abs(lat):.0f}°{'N' if lat >= 0 else 'S'}",
-)
-# Two corner points set the axis range; their dots are hidden
-chart.add("range", [(min(lons), min(lats)), (max(lons), max(lats))])
-chart.x_labels = [float(lon) for lon in lons]
-chart.y_labels = [float(lat) for lat in lats]
-
-
-svg = chart.render().decode()
-# Pixel maps: the plot box and the guide lines pygal drew at the tick values give the linear data-to-pixel fit
-box_left, box_top = (float(v) for v in re.search(r'translate\(([\d.]+), ([\d.]+)\)" class="plot"', svg).groups())
-plot_w, plot_h = (
-    float(v) for v in re.search(r'class="plot">\s*<rect x="0" y="0" width="([\d.]+)" height="([\d.]+)"', svg).groups()
-)
-gx = [float(v) for v in re.findall(r'<path d="M([\d.]+) [\d.]+ v[\d.]+"', svg)]
-gx = [v for v in gx if 1 < v < plot_w - 1]
-gy = [float(v) for v in re.findall(r'<path d="M[\d.]+ ([\d.]+) h[\d.]+"', svg)]
-gy = [v for v in gy if 1 < v < plot_h - 1]
-fit_x = np.polyfit(lons, gx, 1)
-fit_y = np.polyfit(lats, gy, 1)
+# The axes depend on the ranges and labels, not on the series, so a probe chart gives pygal's own
+# data-to-pixel scale before the glyphs are built (pixels per degree; y is negative: pixel rows grow downward)
+probe = pygal.XY(**config)
+probe.add("stations", [(lon, lat) for lon in lons for lat in lats])
+probe.setup()  # lays out the axes and builds probe.view without drawing a file
+px_x, px_y = probe.view.x(1) - probe.view.x(0), probe.view.y(1) - probe.view.y(0)
 
 # Glyphs shrink when the station grid gets denser, so neighbors never touch
-pitch = min(
-    np.diff(np.polyval(fit_x, lons)).min(initial=np.inf), np.abs(np.diff(np.polyval(fit_y, lats))).min(initial=np.inf)
-)
+pitch = min(np.diff(lons).min(initial=np.inf) * abs(px_x), np.diff(lats).min(initial=np.inf) * abs(px_y))
 k = min(1.0, pitch / PITCH_REF_PX)
 staff, bspc, bfull, bhalf = STAFF * k, BSPC * k, BFULL * k, BHALF * k
-sw = max(MIN_STROKE, MIN_STROKE * k)
-glyphs = [(np.polyval(fit_x, lon), np.polyval(fit_y, lat), spd, dirn) for lon, lat, spd, dirn in winds]
-# Key row below the plot area: sample barbs plus the calm circle, with a label each
-key_step = plot_w / len(KEY_SAMPLES)
-key_y = plot_h + 232
-glyphs += [(j * key_step, key_y, spd, 0.0) for j, (spd, _) in enumerate(KEY_SAMPLES)]
-parts = []
-for cx, cy, spd, dirn in glyphs:
-    if spd < CALM_KT:
-        parts.append(
-            f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{14 * k:.1f}" fill="none" stroke="{BRAND}" stroke-width="{sw}"/>'
-        )
-        continue
-    parts.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{sw * 1.2:.1f}" fill="{BRAND}"/>')
-    dr = math.radians(dirn)
-    sdx, sdy = math.sin(dr), -math.cos(dr)  # unit vector from the station toward the wind's origin
-    xt, yt = cx + sdx * staff, cy + sdy * staff
-    parts.append(
-        f'<line x1="{cx:.1f}" y1="{cy:.1f}" x2="{xt:.1f}" y2="{yt:.1f}" '
-        f'stroke="{BRAND}" stroke-width="{sw}" stroke-linecap="round"/>'
-    )
-    bpx, bpy = -sdy, sdx  # feathers on the left of the staff (Northern Hemisphere)
-    n50, rest = divmod(round(spd / 5) * 5, 50)
-    n10, n5 = divmod(rest, 10)
-    n5 //= 5
-    pos = 0.0
-    for count, length in ((n50, None), (n10, bfull), (n5, bhalf)):
-        for _ in range(count):
-            bx, by = xt - sdx * pos, yt - sdy * pos
-            if length is None:  # pennant: filled triangle
-                pts = f"{bx:.1f},{by:.1f} {bx + bpx * bfull:.1f},{by + bpy * bfull:.1f} {bx - sdx * bspc:.1f},{by - sdy * bspc:.1f}"
-                parts.append(f'<polygon points="{pts}" fill="{BRAND}"/>')
-            else:
-                parts.append(
-                    f'<line x1="{bx:.1f}" y1="{by:.1f}" x2="{bx + bpx * length:.1f}" y2="{by + bpy * length:.1f}" '
-                    f'stroke="{BRAND}" stroke-width="{sw}" stroke-linecap="round"/>'
-                )
-            pos += bspc
-for j, (_, label) in enumerate(KEY_SAMPLES):
-    parts.append(
-        f'<text x="{j * key_step + 70:.1f}" y="{key_y + 8:.1f}" fill="{INK_MUTED}" '
-        f'font-size="{custom_style.legend_font_size}" font-family="monospace">{label.replace("<", "&lt;")}</text>'
-    )
-layer = f'<g id="wind-barbs" transform="translate({box_left}, {box_top})">{"".join(parts)}</g>'
-svg = svg.replace("</svg>", layer + "</svg>")
-cairosvg.svg2png(bytestring=svg.encode(), write_to=f"plot-{THEME}.png")
-with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
-    f.write(svg)
+
+# Key row below the grid: one sample barb per entry, with its label
+key_xs = np.linspace(min(lons), max(lons) - 8, len(KEY_SAMPLES))
+glyphs = [(lon, lat, spd, dirn) for lon, lat, spd, dirn in winds]
+key_glyphs = [(x, key_lat, spd, 0.0) for x, (spd, _) in zip(key_xs, KEY_SAMPLES, strict=True)]
+
+barb_points, key_points = [], []
+for target, group in ((barb_points, glyphs), (key_points, key_glyphs)):
+    for lon, lat, spd, dirn in group:
+        # Pixel-space offsets from the station, converted to degrees through pygal's own scale
+        pt = lambda dx, dy, lon=lon, lat=lat: (lon + dx / px_x, lat + dy / px_y)  # noqa: E731
+        if spd < CALM_KT:
+            ring = [pt(CALM_R * k * math.cos(a), CALM_R * k * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)]
+            target += ring + [None]
+            continue
+        dr = math.radians(dirn)
+        sdx, sdy = math.sin(dr), -math.cos(dr)  # unit vector (pixels) from the station toward the wind's origin
+        bpx, bpy = -sdy, sdx  # feathers on the left of the staff (Northern Hemisphere)
+        n50, rest = divmod(round(spd / 5) * 5, 50)
+        n10, n5 = divmod(rest, 10)
+        n5 //= 5
+        path = [pt(0, 0), pt(sdx * staff, sdy * staff)]
+        pos = 0.0
+        for count, length in ((n50, None), (n10, bfull), (n5, bhalf)):
+            for _ in range(count):
+                bx, by = sdx * (staff - pos), sdy * (staff - pos)
+                if length is None:  # pennant: triangle outline plus a fan of strokes to fill it
+                    tip = (bx + bpx * bfull, by + bpy * bfull)
+                    base = (bx - sdx * bspc, by - sdy * bspc)
+                    fan = [(bx + (base[0] - bx) * t, by + (base[1] - by) * t) for t in np.linspace(0, 1, 4)]
+                    for fx, fy in fan:
+                        path += [pt(*tip), pt(fx, fy)]
+                    path += [pt(bx, by)]
+                else:
+                    path += [pt(bx + bpx * length, by + bpy * length), pt(bx, by)]
+                pos += bspc
+        path += [pt(sdx * staff, sdy * staff), pt(0, 0)]
+        target += path + [None]
+
+stroke = {"stroke-linecap": "round", "stroke-linejoin": "round"}
+chart = pygal.XY(print_labels=True, **config)
+chart.add("wind barbs", barb_points, stroke_style=stroke, show_dots=False)
+chart.add("key", key_points, stroke_style=stroke, show_dots=False)
+# One labelled point under each key glyph carries its text
+chart.add(
+    "key labels",
+    [{"value": (x, key_lat - 4.2), "label": label} for x, (_, label) in zip(key_xs, KEY_SAMPLES, strict=True)],
+    stroke=False,
+    dots_size=0.1,
+)
+chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
