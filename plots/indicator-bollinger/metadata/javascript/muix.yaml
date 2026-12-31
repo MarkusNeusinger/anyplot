@@ -2,11 +2,11 @@ library: muix
 language: javascript
 specification_id: indicator-bollinger
 created: '2026-09-02T01:39:26Z'
-updated: '2026-12-12T18:52:40Z'
+updated: '2026-12-31T11:42:05Z'
 generated_by: claude-sonnet
-workflow_run: 49012055866
+workflow_run: 52957446997
 issue: 3237
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-bollinger/javascript/muix/plot-dark.png
@@ -17,34 +17,30 @@ review:
   strengths:
   - Uses the MUI X v9 composition API (ChartsDataProvider + ChartsWrapper + ChartsSurface)
     with a BandFill layer that reads useXScale/useYScale, so the semi-transparent
-    fill sits in the chart's own coordinates and lines up with the band lines on every
-    date
+    fill lines up with the band lines on every date
   - Bollinger values are computed from the generated closes (20-day window, 2σ, population
     SD) and the bands start only where a full window exists, at Jan 29
   - 'Clear stroke hierarchy: close at 3.5 px in brand green, SMA at 2.5 px dashed
     lavender, both bands at 1.5 px in one shared blue with 0.16 fill opacity, so price
     and SMA stay visible through the fill in both themes'
   - The subtitle states the period range and the computed tightest squeeze (1.4 %
-    of the SMA on Apr 8, 2024), and that date matches where the bands narrow in the
-    render
+    of the SMA on Apr 8, 2024), matching where the bands narrow in the render
   - Native axis tooltip and x-axis highlight (ChartsTooltip trigger="axis", ChartsAxisHighlight)
     give per-date values in the HTML view
-  - Dates are read as UTC midnight on a utc axis with UTC formatters and tickMinStep
-    of one day, as the library prompt asks
   weaknesses:
   - 'Suggestion: a light marker at the Apr 8 squeeze (the Notes allow a squeeze annotation)
     would show where the subtitle''s narrowest band sits on the chart.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: bold dark title "indicator-bollinger · javascript · muix · anyplot.ai" centered at top, grey subtitle "120 periods, Jan 2, 2024 – Jun 17, 2024 · narrowest band 1.4 % of the SMA on Apr 8, 2024", horizontal legend of four line entries (MRDN close, 20-day SMA, Upper band SMA + 2σ, Lower band SMA − 2σ), y axis "MRDN price (USD)" with ticks 162–182, x axis "Trading date" with ticks Feb 1–Jun 1, subtle horizontal grid. All text dark and readable.
+      Chrome: bold dark title "indicator-bollinger · javascript · muix · anyplot.ai" centered at top, grey subtitle "120 periods, Jan 2, 2024 – Jun 17, 2024 · narrowest band 1.4 % of the SMA on Apr 8, 2024", horizontal legend of four line entries (Close price (USD), 20-day SMA (USD), Upper band, SMA + 2σ (USD), Lower band, SMA − 2σ (USD)), y axis "Price (USD)" with ticks 162–182, x axis "Trading date" with ticks Feb 1–Jun 1, subtle horizontal grid. All text dark and readable.
       Data: close as a thick #009E73 line across all 120 days; dashed lavender #C475FD SMA from Jan 29; upper and lower bands as thin blue #4467A3 lines with a translucent blue-grey fill between them from Jan 29. Bands squeeze in late March / early April and widen in May–June; the price pierces the bands several times.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, legend, axis titles and tick labels in light ink, all readable; grid dim but visible; no dark-on-dark text.
-      Data: identical colors to the light render (green close, lavender dashed SMA, blue bands); the fill reads as a dark navy veil and price and SMA stay visible through it.
+      Data: identical categorical colors to the light render (green close, lavender dashed SMA, blue bands); the fill reads as a dark navy veil and price and SMA stay visible through it.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,14 +53,14 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 22, subtitle 15, legend 15, axis titles 16,
-          ticks 14 px CSS); all text readable in both themes
+          ticks 14 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; legend sits above the plot area; the price crossing
-          the bands is expected (spec permission)
+          the bands is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -91,7 +87,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '"MRDN price (USD)" and "Trading date" are reader text with units'
+        comment: '"Price (USD)" and "Trading date" are reader text with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -140,8 +136,8 @@ review:
         max: 4
         passed: true
         comment: Prominent price, same-color bands with semi-transparent fill, dashed
-          SMA midway, standard 20/2 parameters in the legend, squeeze noted in the
-          subtitle (C1-C5 met)
+          SMA midway, standard 20/2 parameters named in the legend, squeeze noted
+          in the subtitle (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -170,7 +166,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Fictional mid-cap ticker MRDN, weekday closes over 120 trading days
+        comment: 'Neutral business scenario: an unnamed mid-cap stock''s weekday closes
+          over 120 trading days, no real company or ticker'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -178,8 +175,8 @@ review:
         passed: true
         comment: Prices 162-182 USD; checked in code that SMA and bands come from
           a 20-day window with 2 population SD and start at day 20 (Jan 29), and that
-          the subtitle's 1.4 % on Apr 8 is computed, matching the narrowest band in
-          the render
+          the subtitle's 1.4 % on Apr 8 is computed; the render's band is narrowest
+          in early April (about 176.8-179.4, ~1.5 %)
     code_quality:
       score: 10
       max: 10
@@ -196,9 +193,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Seeded LCG (seed 42); dates parsed as UTC midnight on a utc axis
-          with UTC formatters, so the render does not depend on the machine's time
-          zone
+        comment: Seeded LCG (seed 42); UTC dates on a utc axis with UTC formatters
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -210,8 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Rolling statistics written out is fine (nothing available computes
-          them); no dead code
+        comment: Rolling statistics written out (nothing available computes them);
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,24 +229,21 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Custom SVG layer drawn through useXScale/useYScale, axis-trigger
-          tooltip and ChartsAxisHighlight
+        comment: Axis-trigger ChartsTooltip with ChartsAxisHighlight; the hand-drawn
+          band fill is a file-drawn extra and earns no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T18:49:35Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
+  rendered_at: '2026-12-31T11:38:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - hover-tooltips
-  - html-export
+  - annotations
   patterns:
   - data-generation
   dataprep:
   - rolling-window
-  - time-series
   styling:
   - alpha-blending
-  - linewidth
-  - publication-ready

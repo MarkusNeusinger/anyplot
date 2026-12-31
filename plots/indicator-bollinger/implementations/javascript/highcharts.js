@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-bollinger: Bollinger Bands Indicator Chart
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2026-12-31
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -64,7 +64,6 @@ const data = Array.from({ length: rawDays - period + 1 }, (_, k) => {
 const rows = data.filter((d) => d[DATE] != null);
 const series = (col) => rows.map((d) => [new Date(d[DATE]).getTime(), d[col]]);
 const closeData = series(CLOSE);
-const upperData = series(UPPER);
 const lowerData = series(LOWER);
 
 // Area series default to a zero threshold, which would pull the y-axis down to
@@ -73,29 +72,25 @@ const yMin = Math.min(...rows.map((d) => d[LOWER]).filter((v) => v != null));
 const yMax = Math.max(...rows.map((d) => d[UPPER]).filter((v) => v != null));
 const yPad = (yMax - yMin) * 0.1;
 
-// The closest approach of the price to either band edge is the focal point.
-let touchIdx = 0;
-let touchType = "upper";
-let minGap = Infinity;
+// The close farthest outside the bands is the focal point; none outside, no mark.
+let outIdx = -1;
+let outGap = 0;
 rows.forEach((d, i) => {
-  const gapUpper = d[UPPER] - d[CLOSE];
-  const gapLower = d[CLOSE] - d[LOWER];
-  if (gapUpper < minGap) {
-    minGap = gapUpper;
-    touchIdx = i;
-    touchType = "upper";
-  }
-  if (gapLower < minGap) {
-    minGap = gapLower;
-    touchIdx = i;
-    touchType = "lower";
+  const gap = Math.max(d[CLOSE] - d[UPPER], d[LOWER] - d[CLOSE]);
+  if (gap > outGap) {
+    outGap = gap;
+    outIdx = i;
   }
 });
-const touchLabel = touchType === "upper" ? "Overbought touch" : "Oversold touch";
+const outAbove = outIdx >= 0 && rows[outIdx][CLOSE] > rows[outIdx][UPPER];
+const outLabel = `Close $${outGap.toFixed(2)} ${outAbove ? "above the upper band" : "below the lower band"}`;
+const outData = outIdx >= 0 ? [closeData[outIdx]] : [];
 
-// Bollinger fill without the arearange module: the upper "area" is tinted down
-// to the axis floor, the lower "area" is filled in the page color and masks
-// everything below the lower band, so only the band between the lines is tinted.
+// Band tint without the arearange module: an invisible area up to the lower band
+// carries a stacked area of the band width, so only the space between the bands
+// is filled and the grid lines stay visible everywhere else.
+const widthData = rows.map((d) => [new Date(d[DATE]).getTime(), Math.round((d[UPPER] - d[LOWER]) * 100) / 100]);
+const money = (v) => `$${v.toFixed(2)}`;
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
@@ -132,28 +127,45 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: { shared: true, valueDecimals: 2, valuePrefix: "$" },
+  tooltip: {
+    shared: true,
+    formatter() {
+      const d = rows.find((r) => new Date(r[DATE]).getTime() === this.x);
+      if (!d) return false;
+      return [
+        `<b>${Highcharts.dateFormat("%e %b %Y", this.x)}</b>`,
+        `Close: ${money(d[CLOSE])}`,
+        `${SMA}: ${money(d[SMA])}`,
+        `${UPPER}: ${money(d[UPPER])}`,
+        `${LOWER}: ${money(d[LOWER])}`,
+      ].join("<br/>");
+    },
+  },
   plotOptions: {
     series: { animation: false, marker: { enabled: false } },
   },
   series: [
+    // Highcharts stacks later series below earlier ones: the width rides on the lower band.
     {
       name: "Bollinger Bands (±2σ)",
       type: "area",
-      data: upperData,
+      data: widthData,
+      stacking: "normal",
       color: t.palette[1],
       fillOpacity: 0.15,
       lineWidth: 1,
+      enableMouseTracking: false,
     },
     {
       name: "Lower Band (-2σ)",
       type: "area",
       data: lowerData,
+      stacking: "normal",
       color: t.palette[1],
-      fillColor: t.pageBg,
-      fillOpacity: 1,
+      fillOpacity: 0,
       lineWidth: 1,
       showInLegend: false,
+      enableMouseTracking: false,
     },
     {
       name: SMA,
@@ -171,9 +183,9 @@ Highcharts.chart("container", {
       lineWidth: 3,
     },
     {
-      name: touchLabel,
+      name: outLabel,
       type: "scatter",
-      data: [closeData[touchIdx]],
+      data: outData,
       color: t.amber,
       marker: {
         enabled: true,
@@ -184,8 +196,11 @@ Highcharts.chart("container", {
       },
       dataLabels: {
         enabled: true,
-        format: touchLabel,
-        y: touchType === "upper" ? -16 : 22,
+        format: outLabel,
+        align: "right",
+        verticalAlign: "middle",
+        x: -18,
+        y: 22,
         style: { color: t.ink, fontSize: "13px", fontWeight: "600", textOutline: "none" },
       },
       showInLegend: false,

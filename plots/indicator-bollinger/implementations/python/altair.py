@@ -1,7 +1,7 @@
 """ anyplot.ai
 indicator-bollinger: Bollinger Bands Indicator Chart
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-22
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 82/100 | Updated: 2026-12-31
 """
 
 import os
@@ -55,30 +55,64 @@ y_min = min(df[CLOSE].min(), df[LOWER_BAND].min()) * 0.98
 y_max = max(df[CLOSE].max(), df[UPPER_BAND].max()) * 1.02
 y_scale = alt.Scale(domain=[y_min, y_max])
 
-x_enc = alt.X(
-    DATE.translate(ESCAPE), type="temporal", title=DATE, axis=alt.Axis(format="%b %d", labelAngle=-45, tickCount=10)
+PRICE_LABEL = "Close price"
+SMA_LABEL = "20-day SMA"
+BAND_LABEL = f"Upper / lower band (±{NUM_STD}σ)"
+series_color = alt.Scale(domain=[PRICE_LABEL, SMA_LABEL, BAND_LABEL], range=[PRICE_COLOR, SMA_COLOR, BAND_COLOR])
+series_dash = alt.Scale(domain=[PRICE_LABEL, SMA_LABEL, BAND_LABEL], range=[[1, 0], [6, 3], [1, 0]])
+series_legend = alt.Legend(
+    title=None,
+    orient="top",
+    direction="horizontal",
+    symbolType="stroke",
+    symbolStrokeWidth=2,
+    symbolOpacity=1,
+    labelFontSize=10,
+    labelColor=INK_SOFT,
+    padding=2,
+)
+
+base = alt.Chart(df).encode(
+    x=alt.X(
+        DATE.translate(ESCAPE),
+        type="temporal",
+        title=DATE,
+        axis=alt.Axis(format="%b %d", labelAngle=-45, tickCount=10, grid=False),
+    )
 )
 
 
-def y_enc(column, **kwargs):
-    return alt.Y(column.translate(ESCAPE), type="quantitative", title="Price ($)", scale=y_scale, **kwargs)
-
-
-band_area = (
-    alt.Chart(df)
-    .mark_area(opacity=0.2, color=BAND_COLOR)
-    .encode(x=x_enc, y=y_enc(LOWER_BAND), y2=alt.Y2(UPPER_BAND.translate(ESCAPE)))
+band_area = base.mark_area(opacity=0.2, color=BAND_COLOR).encode(
+    y=alt.Y(LOWER_BAND.translate(ESCAPE), type="quantitative", title="Price ($)", scale=y_scale),
+    y2=alt.Y2(UPPER_BAND.translate(ESCAPE)),
 )
-upper_line = alt.Chart(df).mark_line(strokeWidth=1, color=BAND_COLOR, opacity=0.6).encode(x=x_enc, y=y_enc(UPPER_BAND))
-lower_line = alt.Chart(df).mark_line(strokeWidth=1, color=BAND_COLOR, opacity=0.6).encode(x=x_enc, y=y_enc(LOWER_BAND))
-sma_line = alt.Chart(df).mark_line(strokeWidth=1.25, strokeDash=[6, 3], color=SMA_COLOR).encode(x=x_enc, y=y_enc(SMA))
-price_line = alt.Chart(df).mark_line(strokeWidth=1.75, color=PRICE_COLOR).encode(x=x_enc, y=y_enc(CLOSE))
+SERIES = "Series"
+line_specs = [
+    (UPPER_BAND, BAND_LABEL, 1, 0.6),
+    (LOWER_BAND, BAND_LABEL, 1, 0.6),
+    (SMA, SMA_LABEL, 1.25, 1.0),
+    (CLOSE, PRICE_LABEL, 1.75, 1.0),
+]
+lines = [
+    base.mark_line(strokeWidth=width, opacity=opacity)
+    .transform_calculate(Series=alt.expr.toString(label))
+    .encode(
+        y=alt.Y(column.translate(ESCAPE), type="quantitative", title="Price ($)", scale=y_scale),
+        color=alt.Color(
+            SERIES, type="nominal", scale=series_color, legend=series_legend if column == UPPER_BAND else None
+        ),
+        strokeDash=alt.StrokeDash(SERIES, type="nominal", scale=series_dash, legend=None),
+    )
+    for column, label, width, opacity in line_specs
+]
 
 chart = (
-    alt.layer(band_area, upper_line, lower_line, sma_line, price_line)
+    alt.layer(band_area, *lines)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title("indicator-bollinger · python · altair · anyplot.ai", fontSize=16, anchor="middle"),
     )
