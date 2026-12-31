@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-route-path: Route Path Map
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 84/100 | Updated: 2026-12-31
@@ -39,7 +39,9 @@ imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 TILE_URL = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
 TILE_CREDIT = "Basemap: USGS The National Map"
 TILE_ZOOM = 14
-TILE_ALPHA = 0.55  # translucent over the page color, so the map stays quieter than the route
+TILE_ALPHA = (
+    0.55 if THEME == "light" else 0.12
+)  # translucent over the page color; the dark ground stays close to the dark page
 # Axes box in figure fractions [left, bottom, width, height]: the map fills the square canvas
 AXES_BOX = (0.12, 0.08, 0.72, 0.83)
 
@@ -49,13 +51,13 @@ LAT = "Latitude (°)"  # role: lat
 SEQUENCE = "Trail progress (waypoint)"  # role: sequence
 
 # Data: replace this block with your own table, for example df = pd.read_csv("track.csv")
-# Simulated hiking trail GPS track (San Francisco coastal path)
+# Simulated hiking trail GPS track (Twin Peaks to Fillmore, San Francisco, kept on land)
 np.random.seed(42)
 n_points = 150
 t = np.linspace(0, 4 * np.pi, n_points)
 df = pd.DataFrame(
     {
-        LON: -122.4 + 0.03 * t / (4 * np.pi) + 0.008 * np.sin(2 * t) + np.cumsum(np.random.randn(n_points) * 0.0003),
+        LON: -122.445 + 0.03 * t / (4 * np.pi) + 0.008 * np.sin(2 * t) + np.cumsum(np.random.randn(n_points) * 0.0003),
         LAT: 37.75 + 0.025 * np.sin(t) + 0.015 * np.cos(1.5 * t) + np.cumsum(np.random.randn(n_points) * 0.0003),
         SEQUENCE: np.arange(n_points),
     }
