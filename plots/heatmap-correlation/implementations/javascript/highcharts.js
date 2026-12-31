@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-correlation: Correlation Matrix Heatmap
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2026-12-19
+// Quality: 87/100 | Updated: 2026-12-31
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -94,8 +94,8 @@ const cells = [];
 variables.forEach((rowName, row) => {
   for (let col = 0; col <= row; col++) {
     const r = row === col ? 1 : pearson(columns[row], columns[col]);
-    const fill = row === col ? t.elevatedBg : rgb(rampRgb(r));
-    const text = row === col ? t.inkSoft : textFor(rampRgb(r));
+    const fill = rgb(rampRgb(r));
+    const text = row === col ? rgb(LIGHT_TEXT) : textFor(rampRgb(r));
     cells.push({
       x: col,
       y: row,
@@ -103,7 +103,7 @@ variables.forEach((rowName, row) => {
       rowName,
       colName: variables[col],
       color: fill,
-      marker: { fillColor: fill, lineColor: t.inkSoft, lineWidth: row === col ? 1 : 0 },
+      marker: { fillColor: fill, lineWidth: 0 },
       dataLabels: { style: { color: text, fontSize: '18px', fontWeight: row === col ? '500' : '600', textOutline: 'none' } },
     });
   }
