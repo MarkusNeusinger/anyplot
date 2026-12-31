@@ -338,6 +338,15 @@ class TestPictureWithTooManyColors:
         assert optimize_png(color_field, tmp_path / "out.png") == 0
         assert (tmp_path / "out.png").read_bytes() == color_field.read_bytes()
 
+    def test_another_spelling_of_the_same_file_is_kept_too(
+        self, color_field: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        monkeypatch.chdir(color_field.parent)
+        self._pngquant_ends_with(99, monkeypatch)
+        with caplog.at_level("WARNING"):
+            assert optimize_png(color_field.name, color_field) == 0
+        assert "can't keep quality" in caplog.text
+
     def test_any_other_failure_still_stops(self, color_field: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         self._pngquant_ends_with(2, monkeypatch)
         with pytest.raises(subprocess.CalledProcessError):

@@ -371,8 +371,9 @@ def optimize_png(input_path: str | Path, output_path: str | Path | None = None, 
         if result.returncode == PNGQUANT_BELOW_QUALITY:
             # A filled color field needs more than the 256 colors of a palette PNG. pngquant writes
             # nothing then, so the picture is published as it is instead of losing the whole run.
-            logger.info("pngquant can't keep quality %d for %s, file left as it is", quality, input_path)
-            if output_path != input_path:
+            # A warning, because the command line below sets up no logging and would swallow anything less.
+            logger.warning("pngquant can't keep quality %d for %s, file left as it is", quality, input_path)
+            if output_path.resolve() != input_path.resolve():
                 shutil.copyfile(input_path, output_path)
         else:
             result.check_returncode()
