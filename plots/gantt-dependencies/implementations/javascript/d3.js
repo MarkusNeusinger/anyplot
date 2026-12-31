@@ -166,59 +166,86 @@ g.selectAll(".task-bar")
   .attr("fill", (d) => t.palette[d.groupIndex % t.palette.length]);
 
 // --- Dependency arrows: predecessor's right edge -> successor's left edge ----
-// The vertical trunk is routed around any bar (task or group-aggregate) that
-// occupies a row strictly between predecessor and successor, so arrows skirt
-// around unrelated bars instead of cutting through them.
 const edges = [];
 taskRows.forEach((row) => {
   (row.dependsOn || []).forEach((depName) => {
     const fromRow = taskRowIndex.get(depName);
     if (fromRow === undefined) return;
-    edges.push({ id: `${depName}->${row.task}`, fromRow, toRow: row.rowIndex });
+    edges.push({ pred: depName, succ: row.task, fromRow, toRow: row.rowIndex });
   });
 });
 
-// Vertical drop x: the first free column right of the predecessor's end that no
-// task bar between the two rows covers; falls back to just past the widest one.
-const dropX = (fromXEnd, toXStart, intervening) => {
-  const PAD = 6;
-  const covered = (c) => intervening.some((e) => c >= e.xStart - PAD && c <= e.xEnd + PAD);
-  for (let c = fromXEnd + 8; c <= Math.max(fromXEnd + 8, toXStart - 10); c += 4) {
-    if (!covered(c)) return c;
-  }
-  return d3.max(intervening, (e) => e.xEnd) + PAD + 4;
-};
+// Routing keeps every link on its own track: vertical runs stay at least
+// MIN_GAP apart (they coincide only where links leave or reach the same task),
+// no run crosses a bar or the arrowhead zone of a row, and long runs travel in
+// the free lanes between rows. Each link is placed once, so the cost grows
+// with links x candidate columns, not with the number of rows squared.
+const MIN_GAP = 8;
+const APPROACH = 18;
+const LANE_OFFSETS = [-4, 4, -12, 12, -20, 20];
+const incoming = new Set(edges.map((e) => e.toRow));
+const barHalf = rows.map((row) => rowHeight * (row.kind === "group" ? 0.16 : 0.3));
+const rowBlock = rowExtent.map((e, i) => ({ lo: e.xStart - (incoming.has(i) ? APPROACH + 2 : 6), hi: e.xEnd + 6 }));
+const verticals = [];
+const lanes = [];
 
-// Route: leave the predecessor's right edge, drop in a free column to the gap
-// between rows just before the successor, run along that gap, and step into the
-// successor's left edge with a right-pointing head.
+// Nearest whole pixel to target inside [lo, hi] that ok() accepts, or null
+const nearestFree = (target, lo, hi, ok) => {
+  for (let d = 0; target - d >= lo || target + d <= hi; d++) {
+    if (target + d >= lo && target + d <= hi && ok(target + d)) return target + d;
+    if (d > 0 && target - d >= lo && target - d <= hi && ok(target - d)) return target - d;
+  }
+  return null;
+};
+const clearOfBars = (x, a, b) => rowBlock.slice(Math.max(a, 0), b + 1).every((r) => x < r.lo || x > r.hi);
+const clearOfLinks = (x, y0, y1, e) => verticals.every((v) =>
+  Math.min(y1, v.y1) - Math.max(y0, v.y0) <= 1 || Math.abs(x - v.x) >= MIN_GAP ||
+  (x === v.x && (v.pred === e.pred || v.succ === e.succ)));
+
+for (const e of edges) {
+  const dir = Math.sign(e.toRow - e.fromRow);
+  const xe = rowExtent[e.fromRow].xEnd;
+  const xs = rowExtent[e.toRow].xStart;
+  const yp = y(e.fromRow);
+  const ys = y(e.toRow);
+  const first = Math.min(e.fromRow, e.toRow) + 1;
+  const last = Math.max(e.fromRow, e.toRow) - 1;
+  const reach = xs - APPROACH;
+  const run = (x, y0, y1) => ({ x, y0: Math.min(y0, y1), y1: Math.max(y0, y1), pred: e.pred, succ: e.succ });
+
+  // Direct route: one vertical run right of the predecessor, in a free column
+  const c = nearestFree(xe + 8, xe + 6, reach, (x) => clearOfBars(x, first, last) && clearOfLinks(x, Math.min(yp, ys), Math.max(yp, ys), e));
+  if (c !== null) {
+    verticals.push(run(c, yp, ys));
+    e.points = [[xe, yp], [c, yp], [c, ys], [xs - 1, ys]];
+    continue;
+  }
+
+  // Lane route: step out, travel in the gap below (or above) the predecessor,
+  // then run down in a free column left of the successor and enter its left edge.
+  const gap = Math.min(e.fromRow, e.fromRow + dir);
+  const gapTop = y(gap) + barHalf[gap];
+  const gapBottom = y(gap + 1) - barHalf[gap + 1];
+  const gapMid = (gapTop + gapBottom) / 2;
+  const slots = LANE_OFFSETS.filter((o) => Math.abs(o) + 2 <= (gapBottom - gapTop) / 2);
+  const vx = nearestFree(xe + 8, xe + 6, xe + 120, (x) => clearOfLinks(x, Math.min(yp, gapMid), Math.max(yp, gapMid), e)) ?? xe + 8;
+  const cx = nearestFree(vx, 6, reach, (x) => clearOfBars(x, first, last) && clearOfLinks(x, Math.min(gapMid, ys), Math.max(gapMid, ys), e))
+    ?? nearestFree(vx, 6, reach, (x) => clearOfBars(x, first, last)) ?? Math.max(6, reach);
+  const lo = Math.min(vx, cx);
+  const hi = Math.max(vx, cx);
+  const free = (o) => lanes.every((l) => l.gap !== gap || l.off !== o || l.pred === e.pred || l.hi + MIN_GAP <= lo || hi + MIN_GAP <= l.lo);
+  const off = slots.find(free) ?? slots[0] ?? 0;
+  const laneY = gapMid + off;
+  lanes.push({ gap, off, lo, hi, pred: e.pred });
+  verticals.push(run(vx, yp, laneY), run(cx, laneY, ys));
+  e.points = [[xe, yp], [vx, yp], [vx, laneY], [cx, laneY], [cx, ys], [xs - 1, ys]];
+}
+
 g.selectAll(".dependency-arrow")
   .data(edges)
   .join("path")
   .attr("class", "dependency-arrow")
-  .attr("d", (d) => {
-    const lo = Math.min(d.fromRow, d.toRow);
-    const hi = Math.max(d.fromRow, d.toRow);
-    const intervening = rowExtent.slice(lo + 1, hi).filter((e, k) => rows[lo + 1 + k].kind === "task");
-    const fromXEnd = rowExtent[d.fromRow].xEnd;
-    const toXStart = rowExtent[d.toRow].xStart;
-    const vx = intervening.length ? dropX(fromXEnd, toXStart, intervening) : fromXEnd + 8;
-    const approachX = toXStart - 10;
-    const fromY = y(d.fromRow);
-    const toY = y(d.toRow);
-    const laneY = toY + (toY > fromY ? -rowHeight / 2 : rowHeight / 2);
-    if (vx <= approachX - 4 && intervening.length === 0 && Math.abs(d.toRow - d.fromRow) === 1) {
-      return d3.line()([[fromXEnd, fromY], [vx, fromY], [vx, toY], [toXStart - 1, toY]]);
-    }
-    return d3.line()([
-      [fromXEnd, fromY],
-      [vx, fromY],
-      [vx, laneY],
-      [approachX, laneY],
-      [approachX, toY],
-      [toXStart - 1, toY],
-    ]);
-  })
+  .attr("d", (d) => d3.line()(d.points))
   .attr("fill", "none")
   .attr("stroke", t.inkSoft)
   .attr("stroke-width", 1.5)
