@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 90/100 | Created: 2026-12-31
@@ -25,11 +25,12 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 LAYER_LEGEND = {"white point": "White point", "sample": "Grow-light LEDs (invented)"}
-MARKED_NM = [380, *range(470, 621, 10), 700]  # every 10 nm in the open middle, one mark at each crowded end
+MARKED_NM = [380, 460, *range(470, 621, 10), 700]  # every 10 nm in the open middle, marks at the crowded ends
 SRGB_FROM_XYZ = np.array([[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]])
 FILL_ROWS = 220  # horizontal runs of the chromaticity fill
 FILL_COLS = 200
-FILL_LEVELS = 12  # steps per sRGB channel the fill is grouped into
+FILL_LEVELS = 24  # steps per sRGB channel the fill is grouped into
+FINE_FACTOR = 3  # rows along the line of purples are this many times thinner
 PAD_SHARE = 0.08  # room around the locus for its wavelength labels, as a share of its height
 LABEL_SHARE = 0.048  # distance of a wavelength label from its mark, as a share of the locus height
 LEGEND_COLUMNS = 2
@@ -49,6 +50,13 @@ def tick_step(span):
     raw = span / 10
     magnitude = 10 ** math.floor(math.log10(raw))
     return next(m * magnitude for m in (1, 2, 5, 10) if m * magnitude >= raw)
+
+
+def crossings(row_y, x0, y0, x1, y1):
+    """Sorted x where the closed outline crosses the horizontal line at row_y."""
+    crosses = (y0 - row_y) * (y1 - row_y) < 0
+    share = (row_y - y0[crosses]) / (y1[crosses] - y0[crosses])
+    return np.sort(x0[crosses] + share * (x1[crosses] - x0[crosses]))
 
 
 # Columns: set these to your table's column names
@@ -121,12 +129,28 @@ step = tick_step(y_hi - y_lo)
 edge_x0, edge_y0 = lx, ly
 edge_x1, edge_y1 = np.roll(lx, -1), np.roll(ly, -1)
 row_step = locus_height / FILL_ROWS
+# Below the top of the line of purples the outline's lower edge is that line, so the rows are thinner there
+fine_step = row_step / FINE_FACTOR
+purple_top = max(ly[0], ly[-1])
+fine_count = math.ceil((purple_top - ly.min()) / fine_step)
+coarse_start = ly.min() + fine_count * fine_step
+coarse_count = round((ly.max() - coarse_start) / row_step)
+fill_rows = [(ly.min() + fine_step * (i + 0.5), fine_step) for i in range(fine_count)]
+fill_rows += [(coarse_start + row_step * (i + 0.5), row_step) for i in range(coarse_count)]
 runs = {}
-for row_y in ly.min() + row_step * (np.arange(FILL_ROWS) + 0.5):
-    crosses = (edge_y0 - row_y) * (edge_y1 - row_y) < 0
-    share = (row_y - edge_y0[crosses]) / (edge_y1[crosses] - edge_y0[crosses])
-    hits = np.sort(edge_x0[crosses] + share * (edge_x1[crosses] - edge_x0[crosses]))
-    for left, right in zip(hits[::2], hits[1::2], strict=False):
+for row_y, thickness in fill_rows:
+    hits = crossings(row_y, edge_x0, edge_y0, edge_x1, edge_y1)
+    # A row has height: end it where its top and bottom edges are still inside the outline
+    below = crossings(row_y - thickness / 2, edge_x0, edge_y0, edge_x1, edge_y1)
+    above = crossings(row_y + thickness / 2, edge_x0, edge_y0, edge_x1, edge_y1)
+    if len(below) == len(hits) == len(above):
+        stacked = np.stack([hits, below, above])
+        lefts, rights = stacked.max(axis=0)[::2], stacked.min(axis=0)[1::2]
+    else:
+        lefts, rights = hits[::2], hits[1::2]
+    for left, right in zip(lefts, rights, strict=False):
+        if right <= left:
+            continue
         cells = max(1, round((right - left) / (lx.max() - lx.min()) * FILL_COLS))
         bounds = np.linspace(left, right, cells + 1)
         centers = (bounds[:-1] + bounds[1:]) / 2
@@ -140,16 +164,16 @@ for row_y in ly.min() + row_step * (np.arange(FILL_ROWS) + 0.5):
         for cell in range(1, cells + 1):
             if cell == cells or (levels[:, cell] != levels[:, start]).any():
                 color = "#" + "".join(f"{round(v * 255 / (FILL_LEVELS - 1)):02X}" for v in levels[:, start])
-                runs.setdefault(color, []).extend([(bounds[start], row_y), (bounds[cell], row_y), None])
+                runs.setdefault((color, thickness), []).extend([(bounds[start], row_y), (bounds[cell], row_y), None])
                 start = cell
 
 # Series order fixes the drawing order: fill, locus, purples, halos, gamuts, labels, markers
 label_index = len(runs) + 2 + 2 * len(gamut_names)
 series_count = label_index + 1 + len(marker_layers)
 series_colors = [
-    *runs,
+    *[color for color, _ in runs],
     INK,
-    INK_MUTED,
+    INK,
     *[PAGE_BG] * len(gamut_names),
     *[IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(gamut_names))],
     INK_SOFT,
@@ -225,13 +249,13 @@ chart = pygal.XY(
 )
 
 # Fill runs: butt ends, so the fill stops at the outline
-for run in runs.values():
+for (_, thickness), run in runs.items():
     chart.add(
         None,
         run,
         show_dots=False,
         allow_interruptions=True,
-        stroke_style={"width": row_step / units_per_px * 1.25, "linecap": "butt"},
+        stroke_style={"width": thickness / units_per_px * 1.25, "linecap": "butt"},
     )
 
 # Spectral locus with wavelength marks; unmarked points keep an invisible dot for the hover
@@ -248,10 +272,7 @@ chart.add(
     stroke_style={"width": 6, "linejoin": "round"},
 )
 chart.add(
-    "Line of purples",
-    [(lx[0], ly[0]), (lx[-1], ly[-1])],
-    show_dots=False,
-    stroke_style={"width": 6, "dasharray": "26, 14"},
+    "Line of purples", [(lx[0], ly[0]), (lx[-1], ly[-1])], show_dots=False, stroke_style={"width": 6, "linecap": "butt"}
 )
 
 # Gamut outlines: a wide page-colored halo under each keeps it readable on the fill
