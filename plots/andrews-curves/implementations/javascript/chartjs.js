@@ -1,7 +1,7 @@
 // anyplot.ai
 // andrews-curves: Andrews Curves for Multivariate Data
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 90/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -118,6 +118,7 @@ const meanDatasets = regionMeans.map((m) => ({
   data: andrewsCurve(m.z),
   borderColor: regionColor[m.name],
   borderWidth: 3.5,
+  pointStyle: "line",
   pointRadius: 0,
   tension: 0,
   fill: false,
@@ -145,12 +146,22 @@ new Chart(canvas, {
       },
       subtitle: {
         display: true,
-        text: "Bold lines trace each region's average wine — Rioja's lower tannin visibly separates its curve from Bordeaux and Chianti",
+        text: "Bold lines trace each region's average wine — at t = -π/2 Rioja lies near 2, Bordeaux and Chianti near -1",
         color: t.inkSoft,
         font: { size: 14, style: "italic" },
         padding: { bottom: 12 },
       },
       legend: {
+        // A click on a region toggles the mean and all of its wines together.
+        onClick: (e, item, legend) => {
+          const chart = legend.chart;
+          const label = item.text;
+          const hide = chart.isDatasetVisible(item.datasetIndex);
+          chart.data.datasets.forEach((d, i) => {
+            if (d.label === label) chart.setDatasetVisibility(i, !hide);
+          });
+          chart.update();
+        },
         labels: {
           color: t.ink,
           font: { size: 16 },

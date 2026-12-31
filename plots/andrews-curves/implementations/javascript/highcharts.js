@@ -1,7 +1,7 @@
 // anyplot.ai
 // andrews-curves: Andrews Curves for Multivariate Data
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -76,8 +76,8 @@ function curvePoints(z) {
   });
 }
 
-// Faint individual curves establish the density texture; they carry no
-// legend entry since the bold centroid curve below speaks for the group.
+// Faint individual curves establish the density texture; each is linked to
+// its group's bold centroid curve, so one legend click toggles all 21 curves.
 const individualSeries = zRows.map((o) => ({
   type: "line",
   name: o.group,
@@ -85,7 +85,7 @@ const individualSeries = zRows.map((o) => ({
   color: t.palette[groups.indexOf(o.group) % t.palette.length],
   opacity: 0.3,
   lineWidth: 1,
-  showInLegend: false,
+  linkedTo: `centroid-${groups.indexOf(o.group)}`,
   marker: { enabled: false },
   enableMouseTracking: false,
 }));
@@ -97,6 +97,7 @@ const centroidSeries = groups.map((group, groupIndex) => {
   const centroidZ = MEASURES.map((_, j) => members.reduce((sum, o) => sum + o.z[j], 0) / members.length);
   return {
     type: "line",
+    id: `centroid-${groupIndex}`,
     name: group,
     data: curvePoints(centroidZ),
     color: t.palette[groupIndex % t.palette.length],
@@ -116,7 +117,7 @@ Highcharts.chart("container", {
     type: "line",
     backgroundColor: "transparent",
     animation: false,
-    zoomType: "x",
+    zooming: { type: "x" },
     style: { fontFamily: "inherit" },
   },
   credits: { enabled: false },
