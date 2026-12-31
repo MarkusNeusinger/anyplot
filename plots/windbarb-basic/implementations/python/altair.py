@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-05
@@ -68,13 +68,14 @@ segments, pennants = [], []
 for n, row in enumerate(wind[wind["speed"] >= CALM_LIMIT].itertuples(index=False)):
     lon, lat, spd, bearing = row[0], row[1], row.speed, row.direction
     along = np.array([np.sin(np.radians(bearing)), np.cos(np.radians(bearing))])  # towards the wind source
-    side = np.array([-along[1], along[0]])  # left of the staff, the Northern Hemisphere side
+    side = np.array([along[1], -along[0]])  # left when looking the way the wind blows (away from the staff tip)
     origin = np.array([lon, lat])
     tip = origin + along * staff
     meta = {"speed": spd, "direction": bearing, "lon": lon, "lat": lat}
     segments.append({**meta, "x": lon, "y": lat, "x2": tip[0], "y2": tip[1]})
 
-    flags, rest = min(int(spd // 50), 3), spd % 50
+    notation = int(np.round(spd / 5)) * 5  # marks add up to the speed rounded to 5 kt, immune to float noise
+    flags, rest = min(notation // 50, 3), notation % 50
     fulls, halves = int(rest // 10), int(rest % 10 >= 5)
     cursor = gap if (flags + fulls == 0) else 0.0  # a lone half barb sits one step in from the tip
     for _ in range(flags):
