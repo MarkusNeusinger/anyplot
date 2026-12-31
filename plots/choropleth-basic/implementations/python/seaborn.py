@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 choropleth-basic: Choropleth Map with Regional Coloring
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 81/100 | Updated: 2026-12-31
@@ -56,6 +56,7 @@ ALBERS_PLACED = {
     "Alaska": {"lon0": -154.0, "lat0": 50.0, "p1": 55.0, "p2": 65.0, "scale": 0.35, "shift": (-0.27, -0.29)},
     "Hawaii": {"lon0": -157.0, "lat0": 3.0, "p1": 8.0, "p2": 18.0, "scale": 1.0, "shift": (-0.12, -0.54)},
 }
+CELL = 0.0012  # side of one heatmap cell in projected units
 LABEL_MIN_AREA = 0.0017  # smallest projected area that holds a state code
 
 # Columns: set these to your table's column names
@@ -188,17 +189,55 @@ for feature in features:
         contrast = [(max(lum, k) + 0.05) / (min(lum, k) + 0.05) for k in (luminance(INK_DARK), luminance(INK_LIGHT))]
         labels.append((cx, cy, codes[name], (INK_DARK, INK_LIGHT)[int(np.argmax(contrast))]))
 
-fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
-regions = PolyCollection(
-    shaded, array=np.asarray(shaded_values), cmap=imprint_seq, norm=norm, edgecolor=PAGE_BG, linewidth=0.4
-)
-ax.add_collection(regions)
+# Rasterize the states onto a fine grid of square cells so seaborn's heatmap draws the map;
+# rows run from north to south, as in the heatmap
+all_points = np.vstack(shaded)
+x0, y1 = all_points[:, 0].min(), all_points[:, 1].max()
+cols = int(np.ceil((all_points[:, 0].max() - x0) / CELL))
+rows = int(np.ceil((y1 - all_points[:, 1].min()) / CELL))
+grid = np.full((rows, cols), np.nan)
+for ring, value in zip(shaded, shaded_values, strict=True):
+    c_lo, c_hi = (
+        np.floor((ring[:, 0].min() - x0) / CELL).astype(int),
+        np.ceil((ring[:, 0].max() - x0) / CELL).astype(int),
+    )
+    r_lo, r_hi = (
+        np.floor((y1 - ring[:, 1].max()) / CELL).astype(int),
+        np.ceil((y1 - ring[:, 1].min()) / CELL).astype(int),
+    )
+    c_idx, r_idx = np.meshgrid(np.arange(c_lo, min(c_hi, cols)), np.arange(r_lo, min(r_hi, rows)))
+    centers = np.column_stack([x0 + (c_idx.ravel() + 0.5) * CELL, y1 - (r_idx.ravel() + 0.5) * CELL])
+    inside = Path(ring).contains_points(centers)
+    grid[r_idx.ravel()[inside], c_idx.ravel()[inside]] = value
 
+
+def to_cells(points):
+    """Projected coordinates to heatmap cell coordinates."""
+    return np.column_stack([(points[:, 0] - x0) / CELL, (y1 - points[:, 1]) / CELL])
+
+
+fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
+sns.heatmap(
+    grid,
+    cmap=imprint_seq,
+    norm=norm,
+    xticklabels=False,
+    yticklabels=False,
+    ax=ax,
+    cbar_kws={"shrink": 0.72, "aspect": 22, "pad": 0.01, "extend": "max"},
+)
+cbar = ax.collections[0].colorbar
+
+# State boundaries as quiet page-colored gaps between the filled regions
+ax.add_collection(
+    PolyCollection([to_cells(ring) for ring in shaded], facecolors="none", edgecolors=PAGE_BG, linewidths=0.4)
+)
+
+labels = [(*to_cells(np.array([[cx, cy]]))[0], code, ink) for cx, cy, code, ink in labels]
 for cx, cy, code, code_ink in labels:
     ax.text(cx, cy, code, ha="center", va="center", fontsize=6.5, fontweight="bold", color=code_ink)
 
 # Colorbar
-cbar = fig.colorbar(regions, ax=ax, shrink=0.72, aspect=22, pad=0.01, extend="max")
 cbar.set_ticks([10**k for k in range(int(np.log10(VMIN)), int(np.log10(VMAX)) + 1)])
 cbar.set_label(DENSITY, fontsize=9, color=INK, labelpad=6)
 cbar.ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
@@ -209,7 +248,6 @@ cbar.outline.set_visible(False)
 title = "choropleth-basic · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=round(12 * min(1.0, 67 / len(title))), fontweight="medium", color=INK, pad=6)
 ax.set_aspect("equal")
-ax.autoscale_view()
 ax.set_axis_off()
 
 fig.subplots_adjust(left=0.01, right=0.99, top=0.94, bottom=0.02)
