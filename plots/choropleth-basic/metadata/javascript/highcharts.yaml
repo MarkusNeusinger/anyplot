@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: choropleth-basic
 created: '2026-09-02T15:43:31Z'
-updated: '2026-12-31T20:39:59Z'
+updated: '2026-12-31T20:47:50Z'
 generated_by: claude-sonnet
-workflow_run: 53033587863
+workflow_run: 53035061655
 issue: 3069
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choroplet
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/highcharts/plot-dark.html
-quality_score: 79
+quality_score: 80
 review:
   strengths:
   - Real Natural Earth country outlines in a Lambert azimuthal equal-area projection
@@ -21,38 +21,33 @@ review:
     named in the code, subtitle and color-bar title
   - Theme-correct imprint_seq field stops (t.seqFields) on the fills and the color
     bar, with round 40-100 limits and ticks every 10
-  - Missing values drawn in the theme's Imprint no-data gray and keyed by a 'No data'
-    swatch
+  - Every region without a value (Suriname, French Guiana, Falklands) drawn in the
+    theme's Imprint no-data gray and keyed by a 'No data' swatch
   - 1px page-colored borders keep neighbors of similar shade separate and stay quieter
     than the fills in both themes
   - Real Highcharts tooltips in the HTML via pointFormatter, opening anywhere over
     a country
   weaknesses:
-  - 'SC-02 (both): French Guiana is not drawn, so a background-colored hole between
-    Suriname and Brazil reads as water, missing C4 (a region of the mapped area without
-    a value stays on the map in the explained no-data gray) → add its Natural Earth
-    outline and fill it with the ''No data'' gray (the World Bank reports no separate
-    value). Likely cause: no GUF entry in OUTLINES and data.'
-  - 'LM-01 (code): the file draws the data: country fills are chart.renderer.path()
-    calls (lines 202-205) beside a scatter series whose markers are transparent with
-    lineWidth 0 (lines 196-198) → the core bundle has no series that fills a closed
+  - 'LM-01, LM-02 (code): the file draws the data: country fills are chart.renderer.path()
+    calls (lines 203-206) beside a scatter series whose markers are transparent with
+    lineWidth 0 (lines 197-199) → the core bundle has no series that fills a closed
     outline (map lives in highmaps, polygon in highcharts-more, neither loaded), so
     no Highcharts call takes the countries as data. Likely cause: the missing map
     module answered with the renderer.'
-  - 'Suggestion: on the dark render the no-data gray #A8A79F sits near the pale top
-    of the dark ramp; a hatch or outline on Suriname and its swatch would set it further
-    apart.'
+  - 'Suggestion: on the dark render the no-data gray #A8A79F sits close in lightness
+    to the pale top of the dark ramp (USA, Canada); a hatch or a thin ink outline
+    on the no-data countries and their swatch would set them further apart.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: Bold dark title "choropleth-basic · javascript · highcharts · anyplot.ai" top-left; soft-gray subtitle "Share of people using the internet, 2022 · World Bank, World Development Indicators (CC BY 4.0) · outlines: Natural Earth". Axes hidden. Bottom-left, in the empty Pacific: bold caption "Internet users, 2022 (% of people)", a vertical color bar light green (40) to dark navy (100) with ticks 40-100 every 10, and a gray "No data" swatch. All text readable.
-      Data: 30 countries of the Americas as real Natural Earth outlines in an equal-area projection (square canvas). USA, Canada, Chile, Uruguay, Bahamas in dark navy; Argentina and Brazil blue; Mexico, Venezuela, Peru teal; Guatemala, Honduras, Nicaragua, Haiti light green. Suriname and the Falklands in medium gray (no data). Thin off-white borders separate neighbors. French Guiana is absent (background hole).
+      Chrome: Bold dark title "choropleth-basic · javascript · highcharts · anyplot.ai" top-left; soft-gray subtitle naming measure, year 2022, World Bank WDI (CC BY 4.0) and Natural Earth. Axes hidden. Bottom-left in the empty Pacific: bold caption "Internet users, 2022 (% of people)", a vertical color bar light green (40) to dark navy (100) with ticks every 10, and a gray "No data" swatch. All text readable.
+      Data: 31 regions of the Americas as real Natural Earth outlines in an equal-area projection on a square canvas. USA, Canada, Chile, Uruguay, Bahamas dark navy; Argentina and Brazil blue; Mexico, Venezuela, Peru teal; Guatemala, Honduras, Nicaragua, Haiti light green. Suriname, French Guiana and the Falklands in medium gray #6B6A63 (no data); the Guianas form a continuous gray block between Guyana and Brazil. Thin off-white borders separate neighbors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black consistent with #1A1A17, not pure black.
-      Chrome: Title in light ink, subtitle, legend caption, ticks and 'No data' in light soft gray; no dark-on-dark text.
-      Data: Same geometry; fills use the dark-theme seqFields stops (dark olive-green low → pale blue high), so USA/Canada read pale blue and Haiti/Guatemala dark green, as the ramp's own dark stops intend; color bar matches. No-data regions switch to the light Imprint gray #A8A79F. Borders near-black (page color), clearly separating the pale northern countries.
+      Chrome: Title in light ink; subtitle, legend caption, ticks and 'No data' in light soft gray; no dark-on-dark text.
+      Data: Same geometry; fills use the dark-theme seqFields stops (dark olive-green low to pale blue high), so USA/Canada read pale blue and Haiti/Guatemala dark green, matching the color bar. No-data regions (Suriname, French Guiana, Falklands) switch to the light Imprint gray #A8A79F. Near-black page-colored borders clearly separate neighbors.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,29 +59,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, subtitle, color-bar title, ticks and 'No data' at 14px;
-          all readable in both themes
+        comment: Title 22px, subtitle, color-bar caption, ticks and 'No data' at 14px
+          (library prompt sizes); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Color bar sits in the empty Pacific, clear of every country; no text
-          collisions
+        comment: Color bar and no-data key sit in the empty Pacific, clear of every
+          country; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Countries, color bar and no-data swatch visible in both themes; tiny
-          islands are covered by the spec's permission
+          islands covered by the spec's permission
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq ramp is CVD-safe and monotone in lightness; no-data gray
-          separate from the ramp
+        comment: imprint_seq ramp monotone in lightness and CVD-safe; no-data gray
+          outside the ramp's hues
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -117,23 +112,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear three-level hierarchy (bold title, source subtitle, bold legend
-          caption) and the legend composed into the empty Pacific beside South America
+        comment: Three-level hierarchy (bold title, source subtitle, bold legend caption)
+          and the legend composed into the empty Pacific beside South America
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 1px page-colored borders with round joins keep small neighbors crisp;
-          map fitted to the canvas with computed margins
+        comment: 1px page-colored borders with round joins keep small Central American
+          and Caribbean neighbors crisp; map fitted to the canvas with computed margins
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed by the fills, no hierarchy chosen beyond the Notes
+        comment: Data displayed by the fills; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,19 +140,19 @@ review:
           bar and no-data key; no excluded additions
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Legend, equal-area projection, sequential scale, quiet boundaries
-          and no-data style present; C4 missed for French Guiana, which is not drawn
-          and leaves a background hole (defect line)
+        comment: Legend naming measure, unit and year; Lambert azimuthal equal-area
+          projection; sequential scale; quiet boundaries; Suriname, French Guiana
+          and the Falklands drawn in the explained no-data gray (C1-C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Each country filled at its value; color bar 40-100 in steps of 10
-          covers the 48-94 data
+          covers the 48-94 data; no marks displaced
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,21 +169,22 @@ review:
         max: 6
         passed: true
         comment: 28 countries spanning 48-94 % with similar and contrasting neighbors,
-          plus two no-data regions
+          plus no-data regions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Real World Bank indicator IT.NET.USER.ZS for 2022, source and license
-          named; neutral
+          named in code and subtitle; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked all 28 values against the requested World Bank figures (ARG
-          88 ... VEN 76): all match; no Check values in the spec'
+        comment: Values are percentages within 0-100 and in the published range for
+          the region; the color bar range 40-100 reads them off; no Check values in
+          the spec; individual figures not re-verified against the source here
     code_quality:
       score: 10
       max: 10
@@ -205,20 +201,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded published data
+        comment: Hard-coded published data; deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the Highcharts global
+        comment: No imports; only the Highcharts global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: rampAt as the library prompt gives it; point-in-polygon has no core-bundle
-          equivalent; real tooltips, no fake UI
+        comment: rampAt as the library prompt gives it; point-in-polygon for hover
+          targets has no core-bundle equivalent; real tooltips, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,9 +230,8 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: 'The file draws the data: chart.renderer.path() country fills (lines
-          202-205) beside a scatter of invisible hover markers (line 198) (defect
-          line)'
+        comment: 'The file draws the data: chart.renderer.path() country fills beside
+          a scatter of invisible hover markers (defect line)'
       - id: LM-02
         name: Distinctive Features
         score: 0
@@ -246,17 +241,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
-  rendered_at: '2026-12-31T20:35:18Z'
+  rendered_at: '2026-12-31T20:44:32Z'
   drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - colorbar
+  - custom-legend
   - hover-tooltips
-  - manual-ticks
   patterns:
-  - explicit-figure
   - iteration-over-groups
   dataprep:
   - normalization
