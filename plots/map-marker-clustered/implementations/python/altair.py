@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-marker-clustered: Clustered Marker Map
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-31
@@ -104,9 +104,22 @@ df_lines = pd.concat(
 us_10m_url = "https://cdn.jsdelivr.net/npm/vega-datasets@2/data/us-10m.json"
 states = alt.topo_feature(us_10m_url, "states")
 
-background = (
-    alt.Chart(states).mark_geoshape(fill=MAP_FILL, stroke=MAP_STROKE, strokeWidth=0.5).project(type="albersUsa")
+# Click on a cluster zooms the projection onto it; double-click returns to the full view
+cluster_click = alt.selection_point(
+    fields=["lon", "lat"], on="click", clear="dblclick", empty=False, name="cluster_click"
 )
+store = "data('cluster_click_store')"
+clicked = f"length({store}) > 0"
+projection = {
+    "type": "albers",
+    "rotate": [96, 0, 0],
+    "parallels": [29.5, 45.5],
+    "center": alt.expr(f"{clicked} ? [{store}[0].values[0] + 96, {store}[0].values[1]] : [-0.6, 38.4]"),
+    "scale": alt.expr(f"{clicked} ? 3600 : 820"),
+    "translate": [400, 203],
+}
+
+background = alt.Chart(states).mark_geoshape(fill=MAP_FILL, stroke=MAP_STROKE, strokeWidth=0.5).project(**projection)
 
 category_colors = alt.Scale(domain=["retail", "food", "services"], range=[IMPRINT[0], IMPRINT[1], IMPRINT[2]])
 
@@ -119,7 +132,7 @@ spider_lines = (
     .mark_line(strokeWidth=0.8, opacity=0.5, color=INK_SOFT)
     .encode(longitude="lon:Q", latitude="lat:Q", detail="link_id:N")
     .transform_filter(cluster_hover)
-    .project(type="albersUsa")
+    .project(**projection)
 )
 
 # Individual member points revealed when their parent cluster is hovered
@@ -138,7 +151,7 @@ hover_points = (
         ],
     )
     .transform_filter(cluster_hover)
-    .project(type="albersUsa")
+    .project(**projection)
 )
 
 clusters = (
@@ -156,8 +169,8 @@ clusters = (
             alt.Tooltip("lon:Q", title="Longitude", format=".2f"),
         ],
     )
-    .add_params(cluster_hover)
-    .project(type="albersUsa")
+    .add_params(cluster_hover, cluster_click)
+    .project(**projection)
 )
 
 # Count labels — near-white text is readable on all Imprint palette marker colors
@@ -165,7 +178,7 @@ count_labels = (
     alt.Chart(cluster_summary[cluster_summary["count"] > 1])
     .mark_text(fontSize=10, fontWeight="bold", color="#FFFDF6")
     .encode(longitude="lon:Q", latitude="lat:Q", text="count:Q")
-    .project(type="albersUsa")
+    .project(**projection)
 )
 
 TITLE = "map-marker-clustered · python · altair · anyplot.ai"
@@ -180,7 +193,7 @@ chart = (
         background=PAGE_BG,
         title=alt.Title(
             text=TITLE,
-            subtitle="500 US store locations · hover cluster to reveal members via spider lines (size = count)",
+            subtitle="500 US store locations · hover a cluster for member spider lines, click to zoom (size = count)",
             fontSize=16,
             subtitleFontSize=12,
             color=INK,
