@@ -2,56 +2,50 @@ library: pygal
 language: python
 specification_id: scatter-marginal
 created: '2025-12-26T15:02:10Z'
-updated: '2026-11-20T01:11:04Z'
+updated: '2026-12-31T00:58:43Z'
 generated_by: claude-sonnet
-workflow_run: 44650746445
+workflow_run: 52873908373
 issue: 2005
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-marginal/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-marginal/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-marginal/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-marginal/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
   - Marginals read their margins from the scatter's rendered plot box, so the histogram
     bars sit flush with the scatter's axes and peaks line up with the point clouds
     that cause them
-  - Correct 3200x1800 canvas with a theme-correct composite in both renders
-  - Concrete wind-turbine power-curve scenario with labelled units; right-skewed wind
-    marginal and bimodal power marginal
-  - Marginals in a quiet INK_MUTED tone so the green scatter stays the main panel
-  - HTML output keeps pygal's native SVG tooltips for each observation
+  - Translucent points (dot_opacity 0.65) make the dense 4-6 m/s stretch read darker,
+    matching the tallest wind-speed bin
+  - 'Physically bounded power-curve data: zero below cut-in, capped at rated output
+    and at the Betz share, giving a bimodal power marginal'
+  - Marginals in the quiet INK_MUTED tone so the green scatter stays the main panel,
+    theme-correct in both renders
+  - HTML page composes all three pygal SVGs and the summary at the PNG layout, keeping
+    pygal's native hover tooltips at tick-label size
   weaknesses:
-  - 'VQ-05 (both): the y-axis tick labels mix two sizes: the major ticks 0, 1000 and
-    2000 render at 44 px while 200…2200 render at 56 px, so the round values read
-    smaller than their neighbours → one size for all y ticks (major = 56 px, +12 px).
-    Likely cause: Style label_font_size=56 with major_label_font_size=44.'
-  - 'SC-02 (both): the scatter points render fully opaque #009E73 with no blending
-    where they overlap around 4–6 m/s, so dense regions do not read darker as the
-    Notes (alpha ~0.6–0.7) and the translucency bullet ask → fill opacity about 0.6.
-    Likely cause: Style opacity=0.6 does not reach the dots in render_to_png; give
-    the series an rgba color (rgba(0,158,115,0.6)) or set the dot fill-opacity through
-    css.'
-  - 'CQ-01 (code): four helper functions (nice_range, style, plot_box, font) split
-    a linear script → plain statements: the bin limits computed inline, one Style
-    per panel, the font loaded once. Likely cause: helpers kept from a refactor.'
+  - 'Suggestion: an XY formatter (formatter=lambda p: f"{p[0]:.1f} m/s, {p[1]:.0f}
+    kW" in add) would give the hover text units instead of raw floats.'
+  - 'Suggestion: 12 bins over 2-18 m/s are 1.33 m/s wide; a bin width matching the
+    axis ticks would let the top marginal''s bar edges meet the grid lines.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 3200x1800 composite.
-      Chrome: bold dark title 'Wind Turbine Output · scatter-marginal · python · pygal · anyplot.ai' centred at the top; axis titles 'Wind speed (m/s)' and 'Power output (kW)' and the tick labels in dark ink; dotted guides subtle; summary card (n = 220, r = 0.95, mean 789 kW) in the top-right corner on an elevated surface. The y ticks 0, 1000 and 2000 render smaller than the others.
-      Data: 220 opaque #009E73 points rising along an S-shaped power curve from 2 to 18 m/s and 0 to ~2080 kW; gray top histogram (peak at ~5 m/s, long right tail) and a sideways right histogram (peaks near 0 kW and near 1800-2000 kW), both aligned with the scatter axes.
+      Chrome: bold dark title 'Wind Turbine Output · scatter-marginal · python · pygal · anyplot.ai' centred at the top; axis titles 'Wind speed (m/s)' and 'Power output (kW)' and all tick labels (0-2000 by 200, 2-18) in dark ink at one size; dotted guides subtle; summary card (n = 220, r = 0.96, mean 779 kW) on an elevated surface in the top-right corner.
+      Data: 220 translucent #009E73 points along an S-shaped power curve: flat at 0 kW below 3 m/s, rising through 6-11 m/s, levelling at 1800-2000 kW; overlaps read darker around 5-6 m/s. Gray top histogram (peak at ~5 m/s, long right tail) and sideways right histogram (peaks at 0-170 kW and 1830-2000 kW), both aligned with the scatter axes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and tick labels in light ink, all readable; guides subtle; summary card on #242420 with light text. No dark-on-dark text.
-      Data: identical #009E73 points and the same layout; marginal bars in the dark INK_MUTED gray.
+      Data: identical #009E73 translucent points and the same layout; marginal bars in the dark INK_MUTED gray.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,49 +53,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66 px bold, axis titles 56 px, ticks 56/44 px on the 3200x1800
-          canvas; all text readable in both themes
+        comment: Title 66 px bold, axis titles and ticks 56 px, summary 36-42 px on
+          the 3200x1800 canvas; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; summary card sits in the empty corner clear of
-          both marginals
+        comment: No text collisions; the summary card sits in the empty top-right
+          corner
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 220 points at dots_size=11 clearly visible; marginal bars visible
-          in both themes
+        comment: 220 points at dots_size 11 with 0.65 opacity; marginal bars clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series against muted gray marginals; good luminance
-          contrast, CVD-safe
+        comment: Single green series against gray marginals; good contrast, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 3200x1800 correct and panels well proportioned, but the y-axis
-          tick labels mix two sizes (defect line)
+        passed: true
+        comment: Scatter fills most of the canvas with tight 10 px gaps to the marginals;
+          all y ticks one size
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Wind speed (m/s) and Power output (kW): descriptive with units'
+        comment: '''Wind speed (m/s)'' and ''Power output (kW)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Series #009E73, marginals in INK_MUTED, backgrounds #FAF8F1/#1A1A17,
-          chrome flips correctly'
+        comment: 'Points #009E73, marginals in the INK_MUTED quiet tone, backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -111,25 +105,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: default pygal typography with DejaVu title;
-          nothing beyond it'
+        comment: Style-guide baseline typography; nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: 'Raised by one: the marginals take their margins from the scatter''s
-          rendered plot box so the bars sit flush with its axes, count axes hidden
-          and 10 px panel gaps'
+          rendered plot box, so the panels sit flush with only a 10 px gap and the
+          marginals carry no axis clutter'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Default; the summary card is an unrequested annotation and earns
-          no storytelling credit
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,28 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter with top and right marginal histograms
+        comment: Scatter with marginal histograms on top and right
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Layout, axis sharing and zero-baseline histograms present; points
-          render opaque, so the translucency bullet is missed (defect line)
+        passed: true
+        comment: 'All Notes and C1-C4 met: lower-left scatter, aligned marginals,
+          sideways right histogram from a zero baseline, quiet marginal tone, translucent
+          points (0.65)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Wind speed on x, power on y; all points inside the axis ranges; marks
-          at their values
+        comment: Points at their exact values; axes 2-18 m/s and 0-2000 kW fit the
+          data; marginal bins share the scatter's ranges
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Wind Turbine Output · scatter-marginal · python · pygal ·
-          anyplot.ai' matches the format; single series, no legend needed (N/A)
+        comment: Title in the mandated format with a descriptive prefix; single series,
+          no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -168,31 +161,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the bivariate relationship, a right-skewed x marginal and a
-          bimodal y marginal
+        comment: Correlation, right-skewed wind marginal and bimodal power marginal
+          (cut-in zeros and rated plateau)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Wind turbine power curve: concrete, plausible, neutral'
+        comment: Wind turbine power curve, neutral and realistic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Weibull wind speeds 2-18 m/s, 2000 kW rated output with
-          a sigmoid power curve, r = 0.95; sensible for the domain'
+        comment: 'Checked in the render and the code: 0 kW below the 3 m/s cut-in,
+          no reading above the 2000 kW rating, none above 59 % of the wind power on
+          a 90 m rotor'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Four helper functions split an otherwise linear script (defect line)
+        passed: true
+        comment: Top to bottom; only short helpers (nice_range, style, plot_box, font,
+          pct/box/cqw/inline_svg), each above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,7 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; numpy histogram for the bins
+        comment: np.histogram for the bins; HTML composition proportionate to the
+          requested whole-picture page
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,30 +222,30 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'Default: XY, Bar, HorizontalBar with Style; composition done in
-          PIL'
+        comment: 'Default: XY, Bar, HorizontalBar with a Style; composition in PIL'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Raised by one: the HTML keeps pygal''s native SVG with hover tooltips
-          per observation'
+        comment: 'Raised by one: the HTML inlines pygal''s native SVGs with per-point
+          hover tooltips sized by tooltip_font_size'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-beb4cae6a8.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-20T01:06:49Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-31T00:54:43Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - subplots
   - annotations
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep:
   - binning
   styling:
+  - alpha-blending
   - minimal-chrome
