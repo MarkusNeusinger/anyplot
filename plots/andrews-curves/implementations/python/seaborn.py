@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 andrews-curves: Andrews Curves for Multivariate Data
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: pending | Updated: 2026-11-21
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 89/100 | Updated: 2026-12-31
 """
 
 import os
