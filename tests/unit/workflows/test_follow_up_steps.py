@@ -866,7 +866,8 @@ class TestRegenContextRun:
     )
     def test_only_a_request_that_opens_with_the_marker_names_a_new_example(self, tmp_path, shell, request_text, named):
         body = f"**Model:** sonnet\n**Change request:** {request_text}\n"
-        _, _, outputs = self._go(tmp_path, shell, json.dumps({"number": 14300, "body": body}))
+        result, _, outputs = self._go(tmp_path, shell, json.dumps({"number": 14300, "body": body}))
+        assert "pip: network unreachable" in result.stderr  # a request without the marker doesn't end the step early
         assert outputs["change_request"] == request_text
         assert outputs.get("new_example") == ("true" if named else None)
         for name, flags in (("Regen gate", "FLAGS"), (RETRY_STEP, "NOTE_FLAGS")):

@@ -527,6 +527,13 @@ class TestRegressions:
         assert "color by region" in encoded.reason and "data scenario replaced" not in encoded.reason
         assert judge(regressions=[{"what": "Legend lost", "where_visible": "right margin"}]).verdict == KEEP
         assert judge(improvements=[]).verdict == KEEP
+        # The criterion floor is lifted only for a request the review says was applied.
+        lower = _inp(
+            regen=_regen(scenario_changed=True, change_request_applied=False),
+            new_checklist={**NEW_CHECKLIST, "DE-01": CRITERIA["DE-01"] - 2},
+            **asked,
+        )
+        assert "criterion below its re-score: DE-01" in decide(lower).reason
 
     def test_a_new_example_without_a_change_request_does_not_exempt(self):
         inp = _inp(spec_id="bubble-basic", regen=_regen(scenario_changed=True), new_example_requested=True)
