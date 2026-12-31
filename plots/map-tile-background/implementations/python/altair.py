@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-tile-background: Map with Tile Background
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-13
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-31
 """
 
 import os
@@ -145,14 +145,14 @@ y_lo, y_hi = y_mid - view_h / 2, y_mid + view_h / 2
 tx_min, tx_max = int(np.floor(x_lo)), int(np.ceil(x_hi)) - 1
 ty_min, ty_max = int(np.floor(y_lo)), int(np.ceil(y_hi)) - 1
 
-# Tile provider: OpenStreetMap standard tiles (CartoDB's public tile URLs now serve an
-# "API key required" placeholder); the tile style does not follow the page theme
-tile_base_url = "https://tile.openstreetmap.org"
+# Tile provider: USGS The National Map topographic tiles (public, keyless; worldwide to zoom 8).
+# The tiles have no dark variant, so they are drawn translucent over the page color in both themes.
+tile_base_url = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile"
 
 tiles_df = pd.DataFrame(
     [
         {
-            "url": f"{tile_base_url}/{zoom}/{tx}/{ty}.png",
+            "url": f"{tile_base_url}/{zoom}/{ty}/{tx}",
             "x": tx - 0.003,
             "x2": tx + 1.003,
             "y": ty - 0.003,
@@ -167,7 +167,8 @@ tiles_df = pd.DataFrame(
 x_scale = alt.Scale(domain=[x_lo, x_hi], nice=False)
 y_scale = alt.Scale(domain=[y_lo, y_hi], nice=False, reverse=True)
 
-# Layer 1: OpenStreetMap tile background, each tile spanning its own cell
+# Layer 1: USGS tile background, each tile spanning its own cell. The tiles are opaque, so their
+# small overlap leaves no seams; layer 2 washes them toward the page color.
 tile_layer = (
     alt.Chart(tiles_df)
     .mark_image(aspect=False)
@@ -178,6 +179,14 @@ tile_layer = (
         y=alt.Y("y:Q", scale=y_scale, axis=None),
         y2="y2:Q",
     )
+)
+
+# Layer 2: one page-colored wash over the opaque tiles, so the map reads translucent in both themes
+wash_df = pd.DataFrame({"x0": [x_lo], "x1": [x_hi], "y0": [y_lo], "y1": [y_hi]})
+wash_layer = (
+    alt.Chart(wash_df)
+    .mark_rect(color=PAGE_BG, opacity=0.45)
+    .encode(x=alt.X("x0:Q", scale=x_scale, axis=None), x2="x1:Q", y=alt.Y("y0:Q", scale=y_scale, axis=None), y2="y1:Q")
 )
 
 # Category → Imprint palette (canonical positions 1-5)
@@ -225,38 +234,38 @@ points_layer = (
 labels_df = df[df["visitors"] >= 10].copy()
 labels_layer = (
     alt.Chart(labels_df)
-    .mark_text(align="left", dx=14, dy=-10, fontSize=13, fontWeight="bold", color="#1A1A17")
+    .mark_text(align="left", dx=28, dy=-10, fontSize=13, fontWeight="bold", color=INK)
     .encode(x=alt.X("tile_x:Q", scale=x_scale, axis=None), y=alt.Y("tile_y:Q", scale=y_scale, axis=None), text="name:N")
 )
 
-# Layer 4: tile provider attribution (required by the OSM license), bottom-right corner
+# Layer 4: tile provider credit, bottom-right corner
 attribution_df = pd.DataFrame(
     {
-        "text": ["© OpenStreetMap contributors"],
+        "text": ["Basemap: USGS The National Map"],
         "x": [x_hi - 0.05],
         "y": [y_hi - 0.05],
-        "x0": [x_hi - 1.6],
+        "x0": [x_hi - 2.3],
         "x1": [x_hi],
         "y0": [y_hi - 0.25],
         "y1": [y_hi],
     }
 )
-# OSM tiles are light in both themes, so map text keeps the dark ink and sits on a light plate
+# The credit sits on a plate in the theme's elevated color, with theme ink
 attribution_plate = (
     alt.Chart(attribution_df)
-    .mark_rect(color="#FFFDF6", opacity=0.9)
+    .mark_rect(color=ELEVATED_BG, opacity=0.9)
     .encode(x=alt.X("x0:Q", scale=x_scale, axis=None), x2="x1:Q", y=alt.Y("y0:Q", scale=y_scale, axis=None), y2="y1:Q")
 )
 attribution_layer = (
     alt.Chart(attribution_df)
-    .mark_text(align="right", baseline="bottom", fontSize=11, color="#1A1A17")
+    .mark_text(align="right", baseline="bottom", fontSize=11, color=INK)
     .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
 )
 
 title = "map-tile-background · python · altair · anyplot.ai"
 
 chart = (
-    alt.layer(tile_layer, points_layer, labels_layer, attribution_plate, attribution_layer)
+    alt.layer(tile_layer, wash_layer, points_layer, labels_layer, attribution_plate, attribution_layer)
     .properties(
         width=800,
         height=450,
@@ -265,7 +274,10 @@ chart = (
         background=PAGE_BG,
         title=alt.Title(
             text=title,
-            subtitle="European Landmarks by Annual Visitors",
+            subtitle=[
+                "European Landmarks by Annual Visitors",
+                "Illustrative visitor numbers, not published statistics.",
+            ],
             fontSize=16,
             subtitleFontSize=12,
             anchor="middle",

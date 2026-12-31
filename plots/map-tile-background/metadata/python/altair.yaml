@@ -2,11 +2,11 @@ library: altair
 language: python
 specification_id: map-tile-background
 created: '2026-01-20T22:45:34Z'
-updated: '2026-12-13T02:59:42Z'
+updated: '2026-12-31T03:57:17Z'
 generated_by: claude-sonnet
-workflow_run: 49058735215
+workflow_run: 52896792674
 issue: 3756
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/altair/plot-dark.png
@@ -15,37 +15,35 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-
 quality_score: 87
 review:
   strengths:
-  - View fitted to the data bounds (Ireland to Turkey at zoom 6) so every landmark
-    sits inside the frame with street-level tile detail
-  - mark_image with x/x2 and y/y2 spans each OpenStreetMap tile across its own cell
-    with no seams on a reversed tile-unit y scale
-  - Readable OSM attribution on a light plate in the bottom-right corner, clear of
-    markers and legends
+  - USGS The National Map topographic tiles, keyless and allowed by the Notes, washed
+    toward the page color so the dark render gets a quiet dark map under bright markers
+  - mark_image with url encoding and x/x2, y/y2 spans each tile across its own cell
+    on a reversed tile-unit y scale
+  - View fitted to the data bounds (Ireland to Turkey at zoom 6) with every landmark
+    inside the frame
+  - 'Readable ''Basemap: USGS The National Map'' credit on a theme plate in the bottom-right
+    corner, clear of markers and legends'
   - Imprint palette in canonical order (Monument=#009E73) with white outlines for
     contrast on the tiles
   - Typed tooltips and .interactive() zoom/pan in the HTML
   weaknesses:
-  - 'VQ-02 (both): the bold ''La Rambla'' label starts on the white outline of its
-    own 37M marker, overlapping it by about 8 px → clear the marker edge by at least
-    4 px (about +12 px offset). Likely cause: mark_text dx=14 is smaller than the
-    radius of the largest marker (size ~1100 px² ≈ 19 px radius).'
-  - 'Suggestion: a second tile style (terrain or satellite) in the HTML would show
-    the Notes'' multi-provider support.'
+  - 'Suggestion: in the Paris and Rome clusters, drawing the larger circles first
+    would let the stacked smaller landmarks show on top.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around an OpenStreetMap standard tile map at zoom 6 spanning Ireland/UK to western Turkey and North Africa to the Baltic; tiles seamless.
-      Chrome: title 'map-tile-background · python · altair · anyplot.ai' and subtitle 'European Landmarks by Annual Visitors' centered, dark ink, readable; 'Visitors (M/year)' size legend bottom-left and 'Category' legend top-right in ELEVATED_BG panels; '© OpenStreetMap contributors' on a light plate bottom-right, readable.
-      Data: 20 white-outlined circles in Imprint order (Monument #009E73 first, Historical, Museum, Religious, Street), sized by visitors, each on its city (London, Amsterdam, Brussels, Berlin, Prague, Vienna, Paris, Barcelona, Granada, Pisa, Rome, Athens); bold dark labels 'Notre-Dame' and 'La Rambla'; the 'La Rambla' label touches its marker's outline.
+      Background: warm off-white #FAF8F1 page around a USGS topographic tile map at zoom 6 (Ireland/UK to western Turkey, North Africa to the Baltic), opaque tiles under a 45% page-colored wash; seamless, no tile grid.
+      Chrome: title, subtitle 'European Landmarks by Annual Visitors' and caption 'Illustrative visitor numbers, not published statistics.' centered in dark ink; 'Visitors (M/year)' size legend bottom-left and 'Category' legend top-right in light rounded panels; 'Basemap: USGS The National Map' on a light plate bottom-right; all readable.
+      Data: white-outlined circles in Imprint order (Monument #009E73 first, Historical, Museum, Religious, Street), sized by visitors, on their cities; bold dark labels 'Notre-Dame' and 'La Rambla', clear of their markers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page around the same light OSM tiles (tile style not following the theme is permitted).
-      Chrome: title and subtitle in light ink; legend panels dark with light text; size-legend glyphs light grey with outline; map labels and attribution keep dark ink on the light tiles and plate; no dark-on-dark text.
-      Data: categorical colors identical to the light render.
+      Background: warm near-black #1A1A17 page; the same tiles under a dark wash read as a grey-blue map; seamless, no tile seams.
+      Chrome: title, subtitles, legend text and credit in light ink on dark panels/plate; no dark-on-dark text.
+      Data: categorical colors identical to the light render; markers bright against the dark map; size-legend glyphs light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -53,35 +51,34 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, subtitle 12, legend titles 14, labels 12, attribution 11
-          at scale 4; all readable in both themes; map labels keep dark ink on the
-          light tiles
+        comment: Title 16, subtitles 12, legend titles 14, labels 12-13, credit 11
+          at scale 4; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: '''La Rambla'' label overlaps the edge of its own 37M marker (defect
-          line)'
+        passed: true
+        comment: Labels and credit clear of markers and legends; same-city marker
+          stacking is permitted by the spec (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 markers sized 80-1200 with white outline stand out on the OSM
-          tiles; size-legend glyphs visible in both themes
+        comment: White-outlined circles sized 80-1200 stand out on the tiles; size-legend
+          glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint categories plus size; no red-green sole signal
+        comment: Imprint categories plus size channel; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the 3200x1800 canvas under the title; legends in data-free
+        comment: Map fills the 3200x1800 canvas under the title block; legends in
           corners; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -89,14 +86,14 @@ review:
         max: 2
         passed: true
         comment: N/A for axes (map); legend titles 'Visitors (M/year)' and 'Category'
-          are reader text
+          are reader text with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint canonical order, Monument=#009E73 first; #FAF8F1 / #1A1A17
-          page backgrounds; both renders theme-correct'
+          pages; both renders theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -106,15 +103,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Subtitle naming the dataset and rounded legend panels in theme tokens
-          give a clear hierarchy above the baseline
+        comment: Title/subtitle/caption hierarchy and rounded theme-token legend panels,
+          a step above the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Attribution on a light plate in the corner; both legends placed over
-          data-free regions
+        comment: Credit on a theme plate in the corner; both legends placed over data-free
+          regions; page-colored wash quiets the tiles
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -131,21 +128,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Point map on tile background, correct type
+        comment: Point map on a tile background, correct type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and characteristic bullets met: OSM tiles, view fitted
-          to the data bounds (C3), outlined markers, attribution, legends'
+        comment: USGS tiles cover the whole map seamlessly, view fitted, outlined
+          markers, corner credit, size and category legends clear of the credit (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Markers placed by Web Mercator tile coordinates at their lat/lon;
-          no displacement
+          view computed from the data bounds; every point inside the frame
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,21 +158,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Tiles, markers with outline, attribution, color and size legends,
-          interactive zoom/pan in HTML
+        comment: Tiles, outlined markers, size and color encodings with legends, credit,
+          zoom/pan in HTML
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real European landmarks with plausible annual visitor counts; neutral
+        comment: Real European landmarks with plausible annual visitor counts, flagged
+          as illustrative; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Coordinates checked for Paris, Barcelona, Athens, Rome: markers
-          on their cities; visitor values in a sensible range'
+        comment: Checked markers on Paris, Barcelona, Rome, Athens, London, Granada
+          against their coordinates; visitor values 0.5-37 M sensible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -185,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save top to bottom, no functions
+        comment: Imports -> Data -> Plot -> Save top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Mercator math is required to place markers on mark_image tiles; no
+        comment: Mercator math is needed to place markers on mark_image tiles; no
           available call replaces it
       - id: CQ-05
         name: Output & API
@@ -212,7 +211,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -220,31 +219,30 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Layered charts on shared tile-unit scales, mark_image with x2/y2
-          per tile, reversed y scale, typed tooltips
+        comment: Layered charts on shared tile-unit scales, mark_image with url encoding
+          and x2/y2 per tile, reversed y scale, typed tooltips
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
         comment: mark_image tile layer composed with mark_circle/mark_text and .interactive()
           zoom/pan in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-13T02:56:35Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-31T03:53:43Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
   - annotations
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
   - edge-highlighting

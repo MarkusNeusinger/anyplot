@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-tile-background: Map with Tile Background
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-16
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import io
@@ -22,7 +22,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 MIDPOINT = "#6B6A63" if THEME == "light" else "#686762"  # marks midpoint of the Imprint diverging ramp
 
 # Continuous data → Imprint diverging cmap, oriented cold-blue → neutral → hot-red
@@ -65,28 +64,15 @@ stations_data = {
         -122.4286,
     ],
     "temperature": [17.8, 19.4, 18.1, 16.9, 24.6, 23.5, 26.2, 21.0, 19.8, 20.3, 22.7, 15.4],
-    # Per-station label offset (points) + horizontal alignment, hand-tuned to
-    # keep every label clear of its marker and of its neighbours.
-    "off": [
-        (-9, 9, "right"),
-        (9, -13, "left"),
-        (9, 7, "left"),
-        (-9, 7, "right"),
-        (9, 7, "left"),
-        (9, -13, "left"),
-        (9, 7, "left"),
-        (9, -13, "left"),
-        (-9, -13, "right"),
-        (-9, 7, "right"),
-        (9, 7, "left"),
-        (-9, 7, "right"),
-    ],
+    # Side of the marker the name plate stands on (+1 right, -1 left), so it
+    # stays clear of every circle.
+    "side": [-1, 1, -1, -1, 1, 1, 1, 1, -1, -1, 1, -1],
 }
 
 df = pd.DataFrame(stations_data)
 
 # --- Web Mercator tiling -----------------------------------------------------
-ZOOM = 10  # city-level detail for a metro-area extent
+ZOOM = 11  # city-level detail for a metro-area extent
 TILE = 256
 N = TILE * 2**ZOOM  # global pixel span at this zoom
 
@@ -122,7 +108,7 @@ stitched = Image.new("RGB", ((tx1 - tx0 + 1) * TILE, (ty1 - ty0 + 1) * TILE))
 headers = {"User-Agent": "anyplot.ai/1.0 (educational visualization)"}
 for tx in range(tx0, tx1 + 1):
     for ty in range(ty0, ty1 + 1):
-        url = f"https://tile.openstreetmap.org/{ZOOM}/{tx}/{ty}.png"
+        url = f"https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{ZOOM}/{ty}/{tx}"
         try:
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=10) as resp:
@@ -143,14 +129,17 @@ fig.patch.set_facecolor(PAGE_BG)
 ax = fig.add_axes([0, 0, 1, 1])  # full-bleed map
 ax.set_axis_off()
 
-ax.imshow(cropped, extent=[wx0, wx1, wy_bot, wy_top], aspect="auto", zorder=0)
+# The tiles have no dark variant: the same tiles, translucent over the page color
+# in both themes, so the map stays quieter than the data and the dark page stays dark.
+TILE_ALPHA = 0.5 if THEME == "light" else 0.32
+ax.imshow(cropped, extent=[wx0, wx1, wy_bot, wy_top], aspect="auto", alpha=TILE_ALPHA, zorder=0)
 ax.set_xlim(wx0, wx1)
 ax.set_ylim(wy_bot, wy_top)
 
 norm = Normalize(vmin=df["temperature"].min(), vmax=df["temperature"].max())
 
 # Faint dark outer ring behind every marker. The white edge alone leaves the
-# near-midpoint markers (off-white fill) low-contrast on the pale OSM tiles; this
+# near-midpoint markers (off-white fill) low-contrast on the pale USGS tiles; this
 # thin INK_SOFT ring guarantees a clean separation from the background for all
 # temperatures. Sizes mirror seaborn's linear (170→560) size mapping, scaled up.
 ring_size = 170 + (df["temperature"] - df["temperature"].min()) / (
@@ -178,15 +167,19 @@ sns.scatterplot(
 )
 
 # Station labels with theme-adaptive callout boxes
+LABEL_FONT = 8.5
+LABEL_PAD = 0.25 * LABEL_FONT  # box padding in points (boxstyle pad is in font-size units)
+LABEL_GAP = 3.0  # points between a circle's outer ring and its name plate (about 17 px)
+ring_radius = np.sqrt(ring_size * 1.16) / 2 + 0.45  # outer edge of each circle in points
 for _, row in df.iterrows():
-    dx, dy, ha = row["off"]
+    dx = row["side"] * (ring_radius[_] + LABEL_GAP + LABEL_PAD)
     ax.annotate(
         row["name"],
         (row["gx"], row["gy"]),
-        xytext=(dx, dy),
+        xytext=(dx, 0),
         textcoords="offset points",
-        fontsize=8.5,
-        ha=ha,
+        fontsize=LABEL_FONT,
+        ha="left" if row["side"] > 0 else "right",
         va="center",
         color=INK,
         fontweight="bold",
@@ -240,17 +233,31 @@ ax.text(
     zorder=7,
 )
 
-# OpenStreetMap attribution (required by license), bottom-right
-ax.text(
+# Basemap credit (USGS tiles), bottom-right, with the data caption beside it
+credit = ax.text(
     0.99,
     0.025,
-    "© OpenStreetMap contributors",
+    "Basemap: USGS The National Map",
     transform=ax.transAxes,
     ha="right",
     va="bottom",
-    fontsize=7,
-    color=INK_MUTED,
-    bbox={"boxstyle": "round,pad=0.3", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.85},
+    fontsize=8,
+    color=INK,
+    bbox={"boxstyle": "round,pad=0.3", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.9},
+    zorder=6,
+)
+fig.canvas.draw()
+credit_left = ax.transAxes.inverted().transform(credit.get_bbox_patch().get_window_extent().p0)[0]
+ax.text(
+    credit_left - 0.012,
+    0.025,
+    "Illustrative temperatures, not measurements.",
+    transform=ax.transAxes,
+    ha="right",
+    va="bottom",
+    fontsize=8,
+    color=INK,
+    bbox={"boxstyle": "round,pad=0.3", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.9},
     zorder=6,
 )
 

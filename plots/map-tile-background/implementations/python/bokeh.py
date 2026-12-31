@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-tile-background: Map with Tile Background
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-27
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2026-12-31
 """
 
 import os
@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, HoverTool, Label, LinearColorMapper, Range1d, WMTSTileSource
+from bokeh.models import ColorBar, ColumnDataSource, HoverTool, Label, LinearColorMapper, Range1d, Title, WMTSTileSource
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -128,12 +128,11 @@ source = ColumnDataSource(df)
 ANYPLOT_SEQ256 = [ramp_color(SEQ_MARKS, i / 255) for i in range(256)]
 color_mapper = LinearColorMapper(palette=ANYPLOT_SEQ256, low=df[VALUE].min(), high=df[VALUE].max())
 
-# Esri gray canvas tiles: a light and a dark basemap that follow the page theme
-ESRI_CANVAS = "World_Light_Gray_Base" if THEME == "light" else "World_Dark_Gray_Base"
+# USGS The National Map topographic tiles (same in both themes; worldwide coverage up to zoom 8)
 tile_provider = WMTSTileSource(
-    url=f"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{ESRI_CANVAS}/MapServer/tile/{{Z}}/{{Y}}/{{X}}",
+    url="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{Z}/{Y}/{X}",
     attribution="",
-    max_zoom=16,
+    max_zoom=8,
 )
 
 # View fitted to the data bounds with a margin
@@ -163,7 +162,18 @@ p = figure(
     min_border_right=250,
 )
 
-p.add_tile(tile_provider)
+# Tiles have no dark variant: draw them translucent over the page color so the map stays quieter than the data
+p.add_tile(tile_provider, alpha=0.55)
+
+caption = Title(
+    text="Illustrative visitor numbers, not published statistics.",
+    align="center",
+    text_font_size="34pt",
+    text_color=INK_SOFT,
+    text_font_style="normal",
+)
+p.add_layout(caption, "above")
+p.above = [caption, p.title]
 
 p.scatter(
     "x",
@@ -171,7 +181,7 @@ p.scatter(
     source=source,
     size="size",
     fill_color={"field": VALUE, "transform": color_mapper},
-    fill_alpha=0.85,
+    fill_alpha=1.0,
     line_color="white",
     line_width=2,
 )
@@ -193,8 +203,8 @@ credit = Label(
     x=x_range.end,
     y=y_range.start,
     text_align="right",
-    text="Tiles © Esri — Esri, DeLorme, NAVTEQ",
-    text_font_size="22pt",
+    text="Basemap: USGS The National Map",
+    text_font_size="34pt",
     text_color=INK,
     background_fill_color=ELEVATED_BG,
     background_fill_alpha=0.85,
