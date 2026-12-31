@@ -7,19 +7,36 @@ const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
 
 // Constants: geographic context that holds for any pickups in this area
-// Rough Pacific-facing shoreline, north to south: context only, not a survey boundary.
-const COASTLINE = [
-  [-122.4783, 37.8199],
-  [-122.5091, 37.7930],
-  [-122.5107, 37.7783],
-  [-122.5100, 37.7383],
-  [-122.4880, 37.7080],
-  [-122.4500, 37.7080],
+// Shoreline of San Francisco: land outlines (Pacific coast and bay side) from the US Census
+// Bureau's cartographic boundary file of US counties (2023, 1:500,000), San Francisco County,
+// simplified to a few dozen [lon, lat] points, clipped to the study area. One geometry serves
+// as the shore line and as the edge of the water.
+const SHORE = [
+  [
+    [-122.3777, 37.8305], [-122.3735, 37.8323], [-122.3688, 37.8313], [-122.3629, 37.8227], [-122.3643, 37.8189], [-122.3588, 37.8143],
+    [-122.3608, 37.8128], [-122.3611, 37.808], [-122.3623, 37.807], [-122.3671, 37.8074], [-122.3716, 37.8094], [-122.3728, 37.8111],
+    [-122.3713, 37.8147], [-122.379, 37.8269],
+  ],
+  [
+    [-122.5145, 37.7808], [-122.5053, 37.7883], [-122.4929, 37.7879], [-122.4858, 37.7906], [-122.4803, 37.8013], [-122.4782, 37.8084],
+    [-122.4768, 37.8094], [-122.4707, 37.8085], [-122.4638, 37.8047], [-122.4203, 37.8085], [-122.4095, 37.8089], [-122.4008, 37.8049],
+    [-122.4011, 37.8036], [-122.3877, 37.7888], [-122.3877, 37.7768], [-122.3852, 37.7688], [-122.3869, 37.7637], [-122.3823, 37.7609],
+    [-122.3813, 37.7553], [-122.3831, 37.7533], [-122.3766, 37.7521], [-122.3762, 37.7485], [-122.3678, 37.7402], [-122.3682, 37.7399],
+    [-122.3738, 37.7396], [-122.3759, 37.7357], [-122.3752, 37.7347], [-122.375, 37.7339], [-122.3746, 37.7329], [-122.3733, 37.7332],
+    [-122.372, 37.7342], [-122.3701, 37.7328], [-122.3674, 37.732], [-122.3662, 37.7328], [-122.3647, 37.7319], [-122.3593, 37.7286],
+    [-122.3636, 37.7221], [-122.3629, 37.7181], [-122.3648, 37.7164], [-122.3793, 37.7243], [-122.3832, 37.7207], [-122.376, 37.716],
+    [-122.3801, 37.7109], [-122.3788, 37.7095], [-122.3794, 37.7087], [-122.3915, 37.7098], [-122.3934, 37.7083], [-122.3951, 37.7083],
+    [-122.4047, 37.7083], [-122.4054, 37.7083], [-122.4065, 37.7083], [-122.4124, 37.7083], [-122.4152, 37.7082], [-122.4162, 37.7083],
+    [-122.4201, 37.7082], [-122.4239, 37.7082], [-122.4254, 37.7086], [-122.43, 37.7083], [-122.4313, 37.7082], [-122.4334, 37.7082],
+    [-122.4346, 37.7081], [-122.4413, 37.7083], [-122.4421, 37.7082], [-122.4445, 37.7083], [-122.4459, 37.7082], [-122.4498, 37.7082],
+    [-122.4523, 37.7081], [-122.4544, 37.7082], [-122.4649, 37.7082], [-122.4713, 37.7082], [-122.4858, 37.7081], [-122.4864, 37.7082],
+    [-122.5024, 37.7081], [-122.5065, 37.7237],
+  ],
 ];
 // Study area: San Francisco peninsula
 const LON_MIN = -122.58;
 const LON_MAX = -122.33;
-const LAT_MIN = 37.705;
+const LAT_MIN = 37.71;
 const LAT_MAX = 37.815;
 const HEX_RADIUS = 30; // hexagon size in pixels: balances detail against aggregation
 
@@ -48,16 +65,19 @@ const data = (() => {
     const u1 = Math.max(rand(), 1e-9);
     return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * rand());
   };
-  const coastLon = (lat) => {
-    for (let k = 1; k < COASTLINE.length; k++) {
-      const [lon0, lat0] = COASTLINE[k - 1];
-      const [lon1, lat1] = COASTLINE[k];
-      if (lat <= lat0 && lat >= lat1) return lon0 + ((lon1 - lon0) * (lat0 - lat)) / (lat0 - lat1);
-    }
-    return -Infinity;
-  };
+  // Ray casting against the shoreline rings: true when a point lies on land
+  const onLand = (lon, lat) =>
+    SHORE.some((ring) => {
+      let inside = false;
+      for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
+        const [x0, y0] = ring[a];
+        const [x1, y1] = ring[b];
+        if (y0 > lat !== y1 > lat && lon < ((x1 - x0) * (lat - y0)) / (y1 - y0) + x0) inside = !inside;
+      }
+      return inside;
+    });
   const rows = [];
-  for (let i = 0; i < 2600; i++) {
+  while (rows.length < 2400) {
     const r = rand();
     let cumulative = 0;
     let h = hotspots[hotspots.length - 1];
@@ -72,7 +92,7 @@ const data = (() => {
     const lat = h.lat + gaussian() * h.spread;
     const fare = 6 + Math.abs(gaussian()) * 9 + rand() * 6;
     if (lon < LON_MIN || lon > LON_MAX || lat < LAT_MIN || lat > LAT_MAX) continue;
-    if (lon < coastLon(lat)) continue; // pickups happen on land, east of the coastline
+    if (!onLand(lon, lat)) continue; // pickups start on land, never in the bay or the ocean
     rows.push({ [LON]: lon, [LAT]: lat, [FARE]: fare });
   }
   return rows;
@@ -147,19 +167,21 @@ const hexData = Array.from(bins.values()).map((bin) => {
 });
 const maxCount = Math.max(...hexData.map((d) => d[2]));
 
-// --- Ocean tint: fills the water side of the coastline (west of the coast) -
-const OCEAN_POLYGON = [
-  [LON_MIN, LAT_MAX],
-  ...COASTLINE,
-  [LON_MIN, LAT_MIN],
-];
-function renderOcean(params, api) {
-  const shapePoints = OCEAN_POLYGON.map(([lon, lat]) => api.coord([lon, lat]));
+// --- Base map: water tint over the plot area, land cut out with the shoreline ---
+function renderShore(params, api) {
+  const [x0, y0] = api.coord([LON_MIN, LAT_MAX]);
+  const [x1, y1] = api.coord([LON_MAX, LAT_MIN]);
   return {
-    type: "polygon",
-    shape: { points: shapePoints },
-    style: { fill: t.palette[2], opacity: 0.2 },
+    type: "group",
     silent: true,
+    children: [
+      { type: "rect", shape: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, style: { fill: t.palette[2], opacity: 0.2 } },
+      ...SHORE.map((ring) => ({
+        type: "polygon",
+        shape: { points: ring.map(([lon, lat]) => api.coord([lon, lat])) },
+        style: { fill: t.pageBg, stroke: t.inkSoft, lineWidth: 2, opacity: 1 },
+      })),
+    ],
   };
 }
 
@@ -201,6 +223,11 @@ const even = (stops) => Array.from({ length: 256 }, (_, k) => rampAt(stops, k / 
 const titleText = "SF Taxi Pickups · hexbin-map-geographic · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.round(26 * Math.min(1, 67 / titleText.length));
 
+// --- Color bar geometry: round tick values across 0..maxCount ---------------
+const BAR = { x: size.width - 210, y: size.height / 2 - 190, w: 28, h: 380 };
+const TICK_STEP = 10 ** Math.floor(Math.log10(maxCount));
+const BAR_TICKS = Array.from({ length: Math.floor(maxCount / TICK_STEP) + 1 }, (_, k) => k * TICK_STEP);
+
 // --- Init ---------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
@@ -215,21 +242,42 @@ chart.setOption({
   },
   tooltip: { trigger: "item" },
   grid: { left: GRID.left, right: GRID.right, top: GRID.top, bottom: GRID.bottom },
+  // Colors the cells by count; the color bar itself is drawn by the graphic below
   visualMap: {
+    show: false,
     type: "continuous",
+    seriesIndex: 1,
     dimension: 2,
     min: 0,
     max: maxCount,
-    orient: "vertical",
-    right: 40,
-    top: "middle",
-    itemHeight: 320,
-    itemWidth: 18,
-    text: [`${maxCount} pickups`, "0 pickups"],
-    textStyle: { color: t.inkSoft, fontSize: 16 },
     inRange: { color: even(t.seqFields) },
-    calculable: false,
   },
+  graphic: [
+    { type: "text", left: BAR.x - 8, top: BAR.y - 48, style: { text: "Pickups per cell", fill: t.ink, font: "500 18px sans-serif" } },
+    {
+      type: "rect",
+      shape: { x: BAR.x, y: BAR.y, width: BAR.w, height: BAR.h },
+      style: {
+        fill: {
+          type: "linear",
+          x: 0,
+          y: 0,
+          x2: 0,
+          y2: 1,
+          colorStops: even(t.seqFields).map((color, k, all) => ({ offset: k / (all.length - 1), color })).reverse().map((stop, k, all) => ({ ...stop, offset: k / (all.length - 1) })),
+        },
+        stroke: t.inkSoft,
+        lineWidth: 1,
+      },
+    },
+    ...BAR_TICKS.flatMap((v) => {
+      const y = BAR.y + BAR.h * (1 - v / maxCount);
+      return [
+        { type: "line", shape: { x1: BAR.x + BAR.w, y1: y, x2: BAR.x + BAR.w + 8, y2: y }, style: { stroke: t.inkSoft, lineWidth: 2 } },
+        { type: "text", x: BAR.x + BAR.w + 14, y: y - 10, style: { text: String(v), fill: t.inkSoft, font: "16px sans-serif" } },
+      ];
+    }),
+  ],
   xAxis: {
     type: "value",
     min: LON_MIN,
@@ -256,25 +304,15 @@ chart.setOption({
   },
   series: [
     {
-      name: "Ocean",
+      name: "Shoreline",
       type: "custom",
       coordinateSystem: "cartesian2d",
       clip: true,
-      renderItem: renderOcean,
+      renderItem: renderShore,
       data: [[LON_MIN, LAT_MIN]],
       encode: { x: 0, y: 1 },
-      z: 0,
-    },
-    {
-      name: "Coastline",
-      type: "line",
-      coordinateSystem: "cartesian2d",
-      data: COASTLINE,
-      showSymbol: false,
-      smooth: 0.3,
-      lineStyle: { color: t.inkSoft, width: 2, opacity: 0.45 },
-      z: 1,
       silent: true,
+      z: 0,
     },
     {
       name: "Pickup density",
