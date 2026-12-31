@@ -93,12 +93,13 @@ const STREETS = [
   [[48.8500, 2.3480], [48.8440, 2.3520], [48.8390, 2.3500]],
 ];
 
-// Minor streets: a deterministic block fabric of short, irregular segments between the main streets; it ends
-// at the Seine, the parks and the Bois de Boulogne, where a street map has no streets
+// Minor streets: two families of long, continuous streets at right angles with irregular block spacing and
+// the odd gap; they end at the Seine, the parks and the Bois de Boulogne, where a street map has no streets
 const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 const rand = seeded(42);
-const FABRIC_LAT = [48.808, 48.912, 0.0024];
-const FABRIC_LON = [2.256, 2.445, 0.0036];
+const GRID_CENTER = [48.86, 2.34];
+const GRID_ANGLE = 0.45;
+const GRID_REACH = 0.125;
 const LON_SCALE = Math.cos((48.86 * Math.PI) / 180);
 const segDist = ([la, lo], [la1, lo1], [la2, lo2]) => {
   const [px, py, ax, ay, bx, by] = [lo * LON_SCALE, la, lo1 * LON_SCALE, la1, lo2 * LON_SCALE, la2];
@@ -111,21 +112,26 @@ const nearLines = (pt, lines, reach) =>
 const noStreet = (pt) =>
   nearLines(pt, SEINE, 0.0017) || nearLines(pt, CANAL, 0.0008) || nearLines(pt, PARKS.slice(0, 6).concat(PARKS.slice(7)), 0.0017) ||
   nearLines(pt, [PARKS[6]], 0.0075);
-const nodes = [];
-for (let lat = FABRIC_LAT[0]; lat <= FABRIC_LAT[1]; lat += FABRIC_LAT[2]) {
-  nodes.push([]);
-  for (let lon = FABRIC_LON[0]; lon <= FABRIC_LON[1]; lon += FABRIC_LON[2]) {
-    nodes.at(-1).push([lat + (rand() - 0.5) * FABRIC_LAT[2] * 0.6, lon + (rand() - 0.5) * FABRIC_LON[2] * 0.6]);
+const MINOR = [];
+for (const angle of [GRID_ANGLE, GRID_ANGLE + Math.PI / 2]) {
+  const [ca, sa] = [Math.cos(angle), Math.sin(angle)];
+  for (let off = -GRID_REACH; off <= GRID_REACH; off += 0.0032 + rand() * 0.0042) {
+    let run = [];
+    for (let along = -GRID_REACH; along <= GRID_REACH; along += 0.0015) {
+      const pt = [
+        GRID_CENTER[0] + off * ca + along * sa,
+        GRID_CENTER[1] + (-off * sa + along * ca) / LON_SCALE,
+      ];
+      if (noStreet(pt) || rand() < 0.012) {
+        if (run.length > 1) MINOR.push(run);
+        run = [];
+      } else {
+        run.push(pt);
+      }
+    }
+    if (run.length > 1) MINOR.push(run);
   }
 }
-const MINOR = nodes
-  .flatMap((row, r) =>
-    row.flatMap((node, c) => [
-      ...(c + 1 < row.length && rand() < 0.72 ? [[node, row[c + 1]]] : []),
-      ...(r + 1 < nodes.length && rand() < 0.72 ? [[node, nodes[r + 1][c]]] : []),
-    ]),
-  )
-  .filter((seg) => !seg.some(noStreet));
 const ATTRIBUTION = "Basemap: schematic streets drawn in code, no map provider";
 
 // Columns: set these to your data's column names
