@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 timeline-basic: Event Timeline
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2026-12-31
@@ -137,6 +137,7 @@ plot = (
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, size=0),
+        plot_margin=[10, 10, 10, 10],
         plot_title=element_text(size=16, color=INK),
         axis_title_x=element_text(size=12, color=INK),
         axis_text_x=element_text(size=10, color=INK_SOFT),
