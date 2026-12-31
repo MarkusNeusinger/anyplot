@@ -2,7 +2,7 @@ library: letsplot
 language: python
 specification_id: chromaticity-cie1931-gamut
 created: '2026-12-31T15:38:25Z'
-updated: '2026-12-31T15:42:45Z'
+updated: '2026-12-31T15:54:22Z'
 generated_by: claude-opus
 workflow_run: 52990684466
 issue: 22912
@@ -12,51 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chromatic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/letsplot/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
-  - 'Gamut areas are computed from the locus and triangles with a shoelace formula,
-    not hard-coded, and the legend reports them: sRGB 33.6 % and Rec. 2020 63.6 %,
-    both matching the spec''s check values'
-  - Each gamut outline is a colored Imprint line over a wider near-black halo, so
-    both triangles stay readable on every part of the saturated fill in both themes
+  - 'The horseshoe fill is computed by the file itself: each chromaticity goes to
+    sRGB at Y = 1, is clipped and normalized, and is drawn as a geom_raster with scale_fill_identity.
+    A Delaunay mask keeps the fill inside the locus.'
+  - The gamut shares in the legend (sRGB 33.6 %, Rec. 2020 63.6 %) come from shoelace
+    areas of the coded locus and triangles, so the spec's check values fall out of
+    the computation
+  - 'Each gamut outline has a dark halo under its Imprint stroke (#009E73 for sRGB,
+    #C475FD for Rec. 2020), so both triangles read on the saturated fill in both themes'
   - Wavelength ticks point outward along the locus normal, every 10 nm from 460 to
-    620 nm and only 380 and 700 at the crowded ends, so each label sits next to its
+    620 nm and only 380 and 700 at the crowded ends, and each label sits next to its
     own mark
-  - 'Uses native lets-plot idioms: geom_raster with scale_fill_identity draws the
-    computed sRGB fill, coord_fixed(ratio=1) keeps the horseshoe''s true shape, and
-    gggrid paints the full canvas'
-  - layer_tooltips give named HTML tooltips for wavelength marks, gamut primaries
-    and points, and silence the helper layers
+  - The 65 NBS Monograph 104 locus points are written in with their source. The equal-scale
+    coord_fixed keeps the true horseshoe shape, and a dashed line of purples closes
+    it
+  - Per-layer layer_tooltips name the gamut, its primaries, the wavelength and the
+    sample in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the ''Shelf strip LED'' label is crossed by the Rec. 2020 outline,
-    and the ''Red sign LED'' and ''Bakery LED'' label boxes sit on the sRGB outline,
-    with the Bakery box touching the ''590'' wavelength label → place sample chromaticities
-    so their labels clear the gamut outlines and the locus labels (for example move
-    Shelf strip LED to x ≈ 0.05 and Bakery LED inward). Likely cause: the invented
-    sample coordinates next to the triangle edges.'
-  - 'CQ-04 (code): lines 72-77 `inside_polygon` write out an even-odd ray-casting
-    test that `matplotlib.path.Path(vertices).contains_points(cells)` (a non-plotting
-    utility) computes the same way → replace the helper with that call. Likely cause:
-    hand-rolled geometry.'
-  - 'Suggestion: the raster cells along the dashed line of purples show a small stair-step
-    past the outline; a finer step or drawing the outline after a slightly inset mask
-    would make the fill end more cleanly.'
+  - 'Suggestion: the square raster cells along the line of purples leave a visible
+    staircase of fill just below the dashed line; a finer step, or cells masked by
+    their full extent, would make the fill end flush with the outline.'
+  - 'Suggestion: the legend key backgrounds draw as faint rectangles in a slightly
+    different tone from the legend box in both themes; setting legend_key to the box
+    fill would make the legends sit cleaner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
-      Chrome: dark title "chromaticity-cie1931-gamut · python · letsplot · anyplot.ai", axis titles "CIE x" and "CIE y", ticks 0–0.8 and 0–0.9 at equal scale, subtle grid, a muted two-line caption naming the NBS source, the dashed line of purples, the approximate fill and the invented LED samples. All text readable.
-      Data: a horseshoe-shaped locus in near-black with outward ticks and labels (380, 460–620 every 10 nm, 700), filled with clipped sRGB colors that end at the outline. sRGB triangle in #009E73, Rec. 2020 in #C475FD, each over a dark halo; the Rec. 2020 corners touch the locus. The D65 diamond and seven circular LED samples have a dark core and a light ring, with labels on light boxes. Two legends sit in the top right: the gamuts with their coverage (33.6 %, 63.6 %) and White point / Sample.
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: the title "chromaticity-cie1931-gamut · python · letsplot · anyplot.ai" in dark ink spans about 78 % of the width. Axis titles "CIE x" and "CIE y", tick labels 0-0.8 and 0-0.9, a subtle grid, and a two-line muted caption at the bottom right, all readable. Two framed legends sit in the empty top-right corner: gamut lines with their coverage shares, and the white point (diamond) and sample (circle) shapes.
+      Data: the horseshoe locus in dark ink, filled with approximate sRGB colors (green top, cyan/blue left, red right, magenta along the dashed line of purples) and plain outside. Wavelength ticks and labels run 380, 460-620 every 10 nm, and 700. The sRGB triangle is green #009E73 with a dark halo, and the Rec. 2020 triangle is purple #C475FD with its corners on the locus at about 630/532/467 nm. D65 is a diamond, and seven invented LED samples are dark circles with light rings, each with a labeled box.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis titles and ticks, a light locus outline and dashed line of purples, light-gray wavelength labels and caption, dark legend boxes with light text. No dark-on-dark text.
-      Data: same fill colors and the same gamut colors (#009E73 and #C475FD with dark halos) as the light render; point labels sit on dark boxes with light text; the legend glyphs show the marks' light ring on the dark legend box.
+      Chrome: the title, axis titles, ticks, wavelength labels and caption turn light, and all are readable with no dark-on-dark text. The legend boxes are elevated #242420 with light text, the point labels sit on dark boxes with light text, and the locus outline and line of purples are drawn in light ink.
+      Data: the gamut colors are identical to the light render (#009E73, #C475FD). The sRGB fill is the same quantity and is unchanged. The marks keep a dark core with a light ring, and the legend glyphs show the matching hollow-looking shapes on the dark box.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,36 +60,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; title, ticks, wavelength labels, point labels and
-          caption readable in both themes
+        comment: Sizes set explicitly (16/12/10/9, geom labels 4.6–4.8); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shelf strip LED label crossed by the Rec. 2020 outline; Red sign
-          and Bakery boxes on the sRGB outline (defect line)
+        comment: Wavelength and sample labels are clear of each other and of the triangles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Haloed gamut outlines, ringed point marks and legend glyphs visible
-          in both themes
+        comment: Haloed gamut outlines, ringed markers and legend glyphs visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Gamuts told apart by color and legend; halos give contrast on the
-          fill
+        comment: Gamuts are told apart by hue plus legend; the markers are dark-core,
+          light-ring
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas suits the equal-scale horseshoe; legends in the empty
-          top-right corner; nothing clipped
+        comment: Square canvas fitted to the horseshoe; legends in the empty corner;
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,10 +100,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First gamut #009E73, second #C475FD; the chromaticity fill is the
-          spec''s quantity and permitted; correct backgrounds'
+        comment: 'First gamut #009E73, second #C475FD; the sRGB fill is the spec-sanctioned
+          quantity; backgrounds correct'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -116,22 +111,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Dark-core/light-ring marks and haloed outlines chosen to work on
-          a saturated fill in both themes
+        comment: Haloed outlines, ringed two-tone markers and elevated label boxes
+          go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Normal-aligned wavelength ticks, translucent label boxes, labels
-          flipped away from the nearer edge
+        comment: Ticks along the locus normal with outward labels and a view fitted
+          to the locus; the raster staircase at the line of purples and the mismatched
+          legend key backgrounds hold it back
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Legend entries carry each gamut's computed coverage share, putting
-          the main comparison up front
+        comment: Coverage shares computed into the legend make the sRGB-vs-Rec. 2020
+          comparison the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -147,21 +143,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: NBS locus with source, thinned nm marks, line of purples, equal scale,
-          clipped sRGB fill, named triangles, D65, invented samples marked in the
-          caption
+        comment: Locus from NBS 104, thinned nm marks, line of purples, equal scale,
+          sRGB fill, both named triangles, labeled D65, samples marked invented in
+          the caption
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes 0-0.8 / 0-0.9 at ratio 1; marks at their values
+        comment: Axes 0–0.8 / 0–0.9 with equal scale; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names both gamuts and both point kinds
+        comment: Mandated title; legends name gamuts and point kinds
     data_quality:
       score: 15
       max: 15
@@ -171,24 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Samples inside and outside sRGB, near the locus and near white, so
-          the plot shows what each gamut can and cannot reach
+        comment: Gamuts, white point, samples inside and outside sRGB
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Invented grocery-store display LEDs, plausible and neutral
+        comment: Invented grocery-store LED chromaticities, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: (2) Rec. 2020 63.6 % and (3) sRGB 33.6 %, both computed
-          with shoelace areas (lines 132, 161) and shown in the legend; (1) the Rec.
-          2020 corners sit on the locus near 630/532/467 nm in the render'
+        comment: 'Checked: sRGB 33.6 % and Rec. 2020 63.6 % computed by shoelace from
+          the coded data; Rec. 2020 corners sit on the locus at about 630/532/467
+          nm in the render'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -196,13 +191,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level flow; two short math helpers
+        comment: Top-to-bottom; one short shoelace helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -211,11 +206,10 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 72-77 hand-roll a point-in-polygon test that matplotlib.path.Path.contains_points
-          computes (defect line)
+        passed: true
+        comment: Vectorized conversion; Delaunay for the inside mask
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,21 +225,22 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: geom_raster + scale_fill_identity for the computed colors, coord_fixed
-          with limits, manual color/shape scales
+        comment: geom_raster + scale_fill_identity for the computed colors, coord_fixed,
+          layered geoms with aes mappings
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips with named titles and lines per layer, tooltips='none'
-          on helper layers
-  verdict: REJECTED
+        comment: layer_tooltips with titled per-layer lines, tooltips='none' on helper
+          layers
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
-  rendered_at: '2026-12-31T15:39:23Z'
+  rendered_at: '2026-12-31T15:50:56Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scipy
   techniques:
   - annotations
   - layer-composition
@@ -260,5 +255,4 @@ impl_tags:
   styling:
   - publication-ready
   - edge-highlighting
-  - alpha-blending
   - gradient-fill
