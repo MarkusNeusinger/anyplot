@@ -2,44 +2,43 @@ library: letsplot
 language: python
 specification_id: line-stress-strain
 created: '2026-03-20T21:25:05Z'
-updated: '2026-12-04T17:30:56Z'
+updated: '2026-12-31T13:03:05Z'
 generated_by: claude-sonnet
-workflow_run: 47386319535
+workflow_run: 52968520106
 issue: 4413
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-stress-strain/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - 'Curve in #009E73 with key points, bands and offset line in fixed Imprint hexes
-    identical in both themes'
-  - Yield point found where the 0.2 % offset line crosses the curve, UTS at idxmax,
-    fracture at the last row, E from np.polyfit over the elastic samples
+  - 'Curve in #009E73 with region bands, key points and offset line in fixed Imprint
+    hexes, identical in both themes'
+  - Yield found where the 0.2 % offset line crosses the curve, UTS at idxmax, fracture
+    at the last row, E from np.polyfit over the elastic samples
+  - 'Region bands derived from the key points: Elastic ends at the yield point and
+    Necking starts at the UTS marker'
   - Offset line rises from the strain axis to just past the curve, with a connected
     '0.2% offset' label
-  - Region labels in a row above the curve, clear of the data
   - layer_tooltips() with formatted strain and stress on the curve and the key points
     in the HTML output
   weaknesses:
-  - 'Suggestion: start the Necking band at the UTS strain so the regions and the UTS
-    marker agree.'
-  - 'Suggestion: a slightly looser line spacing in the two-line ''Yield Point (252
+  - 'Suggestion: a slightly looser line spacing in the two-line ''Yield Point (250
     MPa)'' callout.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title "line-stress-strain · python · letsplot · anyplot.ai", dark axis titles "Engineering strain" / "Engineering stress (MPa)", soft-gray ticks, subtle horizontal grid. All readable.
-      Data: thick #009E73 curve from the origin, steep elastic rise hugging the stress axis, small yield plateau at 250 MPa, hardening to ~400 MPa, necking down to ~280 MPa at 0.35 strain. Translucent blue/ochre/plum bands for Elastic, Strain Hardening, Necking with italic muted labels in a row above the curve. Lavender yield marker (252 MPa), red UTS marker (402 MPa), olive fracture marker, each with a dotted connector to an ink label. Cyan dashed 0.2 % offset line rising from 0.002 strain to just past the curve, with a connected "0.2% offset" label; "E = 210 GPa" near the elastic segment.
+      Chrome: bold dark title "line-stress-strain · python · letsplot · anyplot.ai", dark axis titles "Engineering strain" / "Engineering stress (MPa)", soft-gray ticks 0-0.35 and 0-500, subtle horizontal grid. All readable.
+      Data: thick #009E73 smooth curve from the origin: steep elastic line hugging the stress axis, flat 250 MPa plateau to 0.015, hardening steep at first and levelling to a rounded 420 MPa maximum at 0.22, then falling faster and faster to 290 MPa at 0.35. Translucent blue (Elastic, 0-0.0032), ochre (Plastic (strain hardening), to 0.22) and plum (Necking, from the UTS) bands with italic muted labels in a row near the top. Lavender yield marker (250 MPa), red UTS marker (420 MPa), olive fracture marker, each ringed in the page color with a dotted connector to an ink label. Cyan dashed 0.2 % offset line from 0.002 strain to just past the curve with a connected '0.2% offset' label; 'E = 210 GPa' beside the elastic line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis titles and ticks, subtle grid. No dark-on-dark text.
-      Data: curve, markers, offset line and band hues identical to the light render; only chrome and marker rings flip.
+      Chrome: light title, axis titles, ticks and callouts; subtle grid. No dark-on-dark text.
+      Data: curve, marker, offset-line and band hues identical to the light render; only chrome and the marker rings flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,27 +57,27 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Region labels sit in a row above the curve; callouts clear of the
-          line and markers
+        comment: Region labels in a row above the curve; callouts clear of the curve,
+          the markers and each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick curve, ringed key-point markers, dashed offset line visible
+        comment: Thick curve, ringed key-point markers and dashed offset line visible
           on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Key points named by text, not by color alone
+        comment: Key points and regions named by text, not by color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, drawing fills the canvas, nothing cut off
+        comment: 3200x1800, the drawing fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -90,31 +89,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73; fixed Imprint hexes for markers, bands and offset
-          line, identical in both themes; grid at 15 % ink; correct backgrounds'
+        comment: 'Curve #009E73; fixed Imprint hexes for bands, markers and offset
+          line, identical in both themes; correct backgrounds'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: The style-guide baseline, nothing beyond it
+        passed: false
+        comment: 'Beyond the baseline: italic muted region labels as a quiet tier
+          under the ink callouts, key-point markers ringed in the page color so they
+          lift off the curve and bands'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: The spine and grid rules met, nothing beyond
+        comment: 'Beyond the baseline: dotted connectors that stop short of their
+          labels, x grid dropped so the translucent region bands carry the strain
+          structure'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Regions and key points as the Notes ask; no hierarchy chosen beyond
-          them
+        comment: 'Own hierarchy: the thick green curve is the focal layer over very
+          light region bands, with three ringed key points as the secondary tier'
     spec_compliance:
       score: 15
       max: 15
@@ -130,8 +133,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: regions labeled, yield/UTS/fracture marked, offset line
-          rising from the strain axis to the curve, E = 210 GPa annotated'
+        comment: 'C1-C5 met: Elastic band ends at the yield point, Plastic (strain
+          hardening) runs to the UTS, Necking starts at the UTS; yield/UTS/fracture
+          marked; offset line from the strain axis past the curve; E = 210 GPa annotated'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -144,8 +148,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; single curve, key points and regions directly labeled
-          (N/A legend)
+        comment: Mandated title; single curve with key points and regions directly
+          labeled (legend N/A)
     data_quality:
       score: 15
       max: 15
@@ -155,7 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Elastic, yield plateau, hardening, necking and fracture all shown
+        comment: Elastic line, yield plateau, strain hardening, necking and fracture
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -167,9 +172,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: E from polyfit = 210 GPa, yield 252 MPa at the offset crossing,
-          UTS 402 MPa, fracture at 0.35 strain - plausible mild-steel values; no Check
-          values in the spec'
+        comment: 'Checked: E from polyfit = 210 GPa, yield 250 MPa at the offset crossing
+          (strain 0.0032), UTS 420 MPa at 0.22, about 372 MPa at 0.10, fracture 290
+          MPa at 0.35; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -179,13 +184,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports - data - derived points - plot - save, no functions
+        comment: Imports - data - derived points - plot - save, top to bottom, no
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic data, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -197,13 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Key points derived with polyfit and idxmax, no hand-rolled algorithm
+        comment: Elastic slope with np.polyfit, UTS with idxmax, yield from the offset
+          crossing; nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png at scale 4 and .html
+        comment: ggsave plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
       score: 5
       max: 10
@@ -212,28 +219,30 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Grammar-of-graphics layers on data frames; default
+        passed: false
+        comment: Grammar-of-graphics layers on data frames with column constants;
+          the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with custom lines on the curve and key points in
-          the HTML output
+        comment: layer_tooltips() with custom formatted lines on the curve and the
+          key points in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-04T17:27:38Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-31T12:59:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
+  - columnar-data
   dataprep:
   - regression
   styling:
