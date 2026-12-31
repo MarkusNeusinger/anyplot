@@ -2,51 +2,52 @@ library: chartjs
 language: javascript
 specification_id: area-mountain-panorama
 created: '2026-06-30T22:30:25Z'
-updated: '2026-12-15T04:50:59Z'
+updated: '2026-12-31T23:28:30Z'
 generated_by: claude-sonnet
-workflow_run: 49465421703
+workflow_run: 53054692746
 issue: 5365
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'The ridgeline is a Chart.js line dataset with fill: ''start'', parsing: false
-    and tension: 0, so the library draws the piecewise-linear silhouette with sharp
-    apexes, steep asymmetric flanks and small sine-hash notches'
-  - Dataset `order` puts the distant ridge behind the foreground silhouette, and its
-    shifted, 0.8x profile rises above the foreground saddles as a lighter translucent
-    layer that fades toward the sky, while the area below the main ridgeline stays
-    one solid dark fill
-  - Each named summit is stamped on its nearest sample at its exact elevation, so
-    every green summit dot sits on the drawn apex
-  - 'Peak labels follow the Notes: bold name over a lighter elevation line, thin dashed
-    leaders, five cycled lift heights that keep the Dom/Täschhorn and Weisshorn/Zinalrothorn
-    clusters apart, and the rightmost label clamped inside the plot area'
-  - Theme-specific sky gradients (blue day sky in light, deep navy night sky in dark)
-    drawn in a beforeDraw plugin hook stay behind the silhouette; chrome uses the
-    theme tokens and reads well in both renders
-  - Y axis from 2500 m to 5000 m in 500 m steps with unit labels, compass bearings
-    on the x axis, and a real, neutral Gornergrat panorama with correct elevations
+  - The ridge lines are swisstopo DHM25 viewing angles stored as short text lines
+    and drawn as given (tension 0), so the Rigi Kulm view shows its real shoulders,
+    notches and unnamed tops
+  - 'Four Chart.js line datasets with fill: ''start'', parsing: false and dataset
+    order draw the layers far to near, each filled to the lower edge, with a rock
+    ramp that steps toward the sky and now reads as four separate layers in both themes'
+  - Summits are a mixed scatter dataset on their skyline samples, with a per-point
+    pointRadius array for a larger Titlis dot and a tooltip filter plus callbacks
+    that show name and height on hover in the HTML view
+  - A collision-aware search places all 11 name/height plates staggered, clear of
+    the skyline, each other and their leaders, with no leader through a name; the
+    placement helpers now sit at the top level above the plugin
+  - 'Theme-specific day and night sky gradients in a beforeDraw hook, chrome on theme
+    tokens, a bold larger Titlis label and an in-picture ''Heights: © swisstopo''
+    credit'
+  - x axis 124.1°–219.1° with a tick every 10° via afterBuildTicks and the compass
+    point added at S 180°, no vertical axis
   weaknesses:
-  - 'Suggestion: the ridge already draws Castor, Pollux, Strahlhorn and Allalinhorn
-    from the spec''s example list as unnamed peaks; labelling them would complete
-    the summit identification.'
+  - 'Suggestion: the upper quarter of the sky stays empty above the highest plate;
+    a slightly smaller headroom factor would give the ridges more of the height.'
+  - 'Suggestion: a thin page-colored edge between touching rock layers would sharpen
+    the layer boundaries further.'
   image_description: |-
     Light render (plot-light.png):
-      Background: page #FAF8F1 warm off-white; the plot area carries the spec's optional sky gradient (deep blue at the top to pale blue at the horizon).
-      Chrome: title "area-mountain-panorama · javascript · chartjs · anyplot.ai" in dark ink, about 38% of the width; y ticks 2500 m to 5000 m in 500 m steps; compass ticks W, WSW, SW, S, SSE, SE, E; axis titles "Elevation (m)" and "Bearing — Panorama from Gornergrat". All dark text, readable; subtle horizontal grid only.
-      Data: one solid near-black jagged ridgeline silhouette with sharp triangular peaks, asymmetric flanks and small notches; behind it a lighter translucent slate ridge rises above the foreground saddles (e.g. behind the cols west of the Matterhorn and around Breithorn) and fades into the sky. 12 green #009E73 summit dots sit on the apexes, dashed leaders run up to white bold names over elevation lines, staggered in height; the Matterhorn has a larger dot with a halo and a larger label. No overlaps, nothing clipped.
+      Background: page #FAF8F1 warm off-white around the plot; the plot area carries the optional sky gradient, deep blue at the top to pale blue at the horizon.
+      Chrome: title "Titlis and the Central Alps from Rigi Kulm · area-mountain-panorama · javascript · chartjs · anyplot.ai" in dark bold ink, about two thirds of the width; x ticks 130°–210° every 10° with "S 180°"; axis title "Bearing (clockwise from north)"; no y axis, no grid. All text dark on light, readable.
+      Data: four filled ridge layers, far to near: pale slate skyline, mid slate, dark slate, near-black nearest ridge, each filled to the lower edge and reaching both side edges, with jagged real shoulders and notches. 11 #009E73 summit dots on the skyline with thin grey leaders to off-white rounded plates holding name and height (Tödi 3612 m … Mönch 4106 m); Titlis bold and larger with a larger dot. Plates staggered, no overlaps. "Heights: © swisstopo" in small light text on the near ridge, lower left.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: page #1A1A17 warm near-black; the plot area carries a deep navy night-sky gradient fading to #1A1A17 at the bottom.
-      Chrome: title, tick labels and axis titles in light ink, all readable; no dark-on-dark text.
-      Data: near-black solid silhouette against the navy sky; the distant ridge is a faint lighter navy layer behind the saddles; summit dots in the same #009E73 as the light render; white labels with text shadow readable on the navy sky.
+      Background: page #1A1A17 warm near-black; the plot area has a navy night-sky gradient fading to #1A1A17 at the bottom.
+      Chrome: title, tick labels and axis title in light ink, readable; no dark-on-dark text.
+      Data: the same layers in a night rock ramp (#576d8a skyline, #37495f, #1d2733, #050607 nearest); every layer stands apart from the next and from the sky, including the two nearest ones at 160°–175° and 196°–200°. Summit dots the same #009E73 as in light; plates dark with light text, readable; credit readable on the black rock.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,73 +59,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, axis titles 16 px, ticks 14 px, summit names 15/17 px
-          bold, elevations 13/14 px; all readable in both themes
+        comment: Title 22 px, ticks 15 px, axis title 16 px, names 15 px (Titlis bold
+          19 px), heights and credit 14 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Staggered lifts keep every label clear, including the Dom/Täschhorn
-          cluster
+        comment: The label search keeps every plate clear of the skyline, the other
+          plates and their leaders
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Silhouette, summit dots and dashed leaders visible in both themes
+        comment: Four filled layers, summit dots with a page-colored edge and thin
+          leaders visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Dark silhouette against the sky, white labels with shadow; no red-green
-          signal
+        comment: 'Light and dark ramps both read as four separate steps; the dark
+          ramp''s nearest pair #050607/#1d2733 stays apart; no red-green signal'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Panorama fills the landscape canvas; rightmost label clamped inside
-          the plot area
+        comment: Ridges reach both side edges and the lower edge; headroom holds the
+          staggered plates; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Elevation (m) and a descriptive bearing title
+        comment: Bearing (clockwise from north) with degree ticks; no vertical axis,
+          as the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Summit dots #009E73 in both themes; page backgrounds #FAF8F1 / #1A1A17;
-          the sky gradient is the spec''s optional background'
+        comment: 'Summit dots #009E73 in both themes; page #FAF8F1 / #1A1A17; sky
+          gradient and rock tones are the spec''s atmospheric fade toward the sky;
+          chrome on theme tokens'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: false
-        comment: Theme-specific day and night sky gradients and a two-weight label
-          hierarchy (bold name, lighter elevation) with text shadow, beyond the baseline
+        comment: Theme-specific day and night sky gradients behind an atmospheric
+          rock ramp, translucent page-colored plates with a two-weight name/height
+          hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Dashed hairline leaders, x grid off for the panorama, edge label
-          clamped inside the plot area
+        comment: Collision-aware plate placement that keeps leaders under their plates,
+          x grid off with a 10° tick grid and the compass point at S, credit tucked
+          into the near rock
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The Matterhorn focal point is what the Notes prescribe; no further
-          hierarchy chosen
+        comment: The bold Titlis label is what the spec asks for; no further hierarchy
+          chosen
     spec_compliance:
       score: 15
       max: 15
@@ -134,27 +140,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled panorama silhouette with labeled peaks
+        comment: Layered mountain panorama, bearing against viewing angle
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 met: one solid dark fill with the lighter distant ridge behind
-          it, leaders and staggered labels, focal Matterhorn, y axis from 2500 m'
+        comment: C1 real swisstopo outline, C2 four layers filled to the lower edge
+          and fading toward the sky, C3 leaders and staggered name/height labels,
+          C4 no meter axis and bearings increasing left to right, C5 bold Titlis and
+          in-picture credit; viewpoint named in the title
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every summit dot sits on its drawn apex at the stated elevation;
-          regular 500 m ticks
+        comment: Ridge values drawn as given with tension 0, summits snapped to their
+          skyline samples, y from -0.90° with label headroom, x 124.1°–219.1° with
+          readable degree ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; N/A legend, peaks are labeled directly
+        comment: Title 'Titlis and the Central Alps from Rigi Kulm · area-mountain-panorama
+          · javascript · chartjs · anyplot.ai'; legend N/A, summits labeled directly
     data_quality:
       score: 15
       max: 15
@@ -164,22 +174,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Jagged ridge, deep saddles, asymmetric flanks, 12 labeled summits,
-          focal peak
+        comment: Four distance layers, shoulders, notches and unnamed tops, 11 named
+          summits, near ridges standing above far ones
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Valais panorama from Gornergrat, real and neutral
+        comment: Real view from Rigi Kulm over the Central Alps, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked label values against the spec list: Matterhorn 4478, Weisshorn
-          4506, Dom 4545, Monte Rosa 4634, Liskamm 4527, Dent Blanche 4358 and the
-          rest match; the spec has no Check values line'
+        comment: Checked labels against the summit list (Tödi 3612, Titlis 3238, Finsteraarhorn
+          4274, Schreckhorn 4078, Mönch 4106 m); viewing angles within -0.9° to about
+          2.8°, plausible for a 30–90 km view; the spec has no Check values line
     code_quality:
       score: 10
       max: 10
@@ -189,13 +199,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, IIFE data block, plot code, two Chart.js plugin objects
+        comment: Constants, IIFE data block, top-level hits()/spots()/search() layout
+          helpers above the plugin, plugin objects and the Chart config read top to
+          bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic sine-hash noise
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -207,7 +219,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; length is the ridge data itself; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,29 +236,32 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Line datasets with fill: ''start'', parsing: false, tension: 0,
-          dataset order for layering, linear scale tick callbacks for compass labels'
+        comment: 'Line datasets with fill: ''start'', parsing: false, tension: 0 and
+          dataset order for far-to-near layering; a mixed scatter dataset carries
+          the summits'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Plugin lifecycle hooks (beforeDraw sky, afterDraw labels) tied to
-          scale getPixelForValue
+        comment: Tooltip filter and callbacks reading custom raw fields, a per-point
+          pointRadius array for the focal summit, afterBuildTicks for a 10° tick grid
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T04:47:22Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7943863565
+  rendered_at: '2026-12-31T23:24:39Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
+  - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
-  - data-generation
-  dataprep:
-  - interpolation
+  - iteration-over-groups
+  dataprep: []
   styling:
   - gradient-fill
-  - alpha-blending
+  - minimal-chrome
+  - edge-highlighting
