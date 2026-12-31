@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bullet-basic: Basic Bullet Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -34,9 +34,13 @@ BAND_COLORS = ["#e8e8e8", "#c8c8c8", "#a0a0a0"] if THEME == "light" else ["#2e2e
 
 # Columns: set these to your table's column names
 LABEL = "Metric"  # role: label
-ACTUAL = "Actual (% of goal)"  # role: actual
-TARGET = "Target (% of goal)"  # role: target
-RANGES = ["Poor limit (% of goal)", "Satisfactory limit (% of goal)", "Good limit (% of goal)"]  # role: range_
+ACTUAL = "Actual (% of the top of the Good band)"  # role: actual
+TARGET = "Target (% of the top of the Good band)"  # role: target
+RANGES = [
+    "Poor limit (% of the top of the Good band)",
+    "Satisfactory limit (% of the top of the Good band)",
+    "Good limit (% of the top of the Good band)",
+]  # role: range_
 POOR_LIMIT, SATISFACTORY_LIMIT, GOOD_LIMIT = RANGES
 ACTUAL_RAW = "Actual value"  # role: extra
 START = "Band start"  # role: extra
@@ -64,7 +68,7 @@ df[ACTUAL_RAW] = values[ACTUAL]
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 metric_order = df[LABEL].tolist()
 y_scale = alt.Scale(paddingInner=0.22, paddingOuter=0.15)
-x_title = "Performance (% of Goal)"
+x_title = "Performance (% of the top of each metric's Good band)"
 x_scale = alt.Scale(domain=[0, df[GOOD_LIMIT].max() * 1.15])
 
 
