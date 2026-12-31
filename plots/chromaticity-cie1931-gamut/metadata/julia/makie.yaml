@@ -2,7 +2,7 @@ library: makie
 language: julia
 specification_id: chromaticity-cie1931-gamut
 created: '2026-12-31T15:53:28Z'
-updated: '2026-12-31T15:58:20Z'
+updated: '2026-12-31T16:16:17Z'
 generated_by: claude-opus
 workflow_run: 52991603639
 issue: 22912
@@ -15,45 +15,41 @@ preview_html_dark: null
 quality_score: 89
 review:
   strengths:
-  - The 65 NBS Monograph 104 locus points are written in with their source, and the
-    sRGB and Rec. 2020 area shares in the legend (33.6 % and 63.6 %) are computed
-    with a shoelace area from the locus and the primaries, matching the spec's check
-    values
-  - Gamut triangles are drawn as Imprint-colored lines over an INK halo that flips
-    with the theme, so both outlines stay readable on the saturated fill in light
-    and dark
-  - Wavelength marks are placed along the locus normal and thinned by a minimum-distance
-    rule, giving every 10 nm from 460 to 620 nm plus a single 380 and 700 label, each
-    beside its own tick
-  - 'Makie idioms used well: DataAspect for the true horseshoe shape, an RGBA image!
-    clipped to the outline for the fill, glowcolor/glowwidth text halos on the fill,
-    and composite LineElement legend entries that reproduce the haloed lines'
-  - The subtitle and the legend entry both state that the light-source samples are
-    invented, and D65 gets its own bold-labeled marker distinct from the sample diamonds
+  - The 65 NBS Monograph 104 locus points are written in verbatim with their source,
+    closed by a dashed line of purples, on DataAspect() axes, so the horseshoe keeps
+    its true shape
+  - The gamut shares (33.6 % and 63.6 %) are computed with a shoelace area over the
+    locus polygon and printed in the legend, matching both check values; the Rec.
+    2020 corners visibly sit on the locus at about 630, 532 and 467 nm
+  - The sRGB fill is an RGBA image! clipped to the outline (transparent outside),
+    so the fill ends exactly at the locus and the background stays plain in both themes
+  - Gamut outlines are drawn over a theme-inverted halo (dark in light, light in dark),
+    with solid vs dashed line styles and composite legend glyphs that match the drawn
+    lines
+  - Wavelength labels thin out at the crowded ends (380, 460, 470 … 620, 700) and
+    sit beside outward-normal tick marks; sample and D65 labels use Makie's glowcolor
+    halo and stay readable on every fill color
   weaknesses:
-  - 'VQ-02 (both): the Rec. 2020 left edge runs through the ''Green signal LED'' label
-    and the sRGB blue-green edge crosses the start of the ''Blue beacon LED'' label,
-    so two sample labels collide with gamut outlines → each label clear of the triangle
-    edges (labels only, the marks stay at their values). Likely cause: the sample
-    text! offset side is chosen only from x > x_max / 2, not from where the gamut
-    edges run.'
-  - 'Suggestion: the empty strip left of x = 0 (the axis starts near -0.06) could
-    be trimmed so the horseshoe uses a little more of the width.'
+  - 'Suggestion: the about 60-line label-placement search (lines 267-307) with its
+    box and segment collision helpers could become fixed per-label offsets for the
+    six samples, which would shorten the file considerably'
+  - 'Suggestion: a slightly heavier weight for the wavelength labels would tie them
+    closer to the locus ticks on the busy green flank'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page and axes; square 2400x2400 canvas.
-      Chrome: bold dark title "chromaticity-cie1931-gamut · julia · makie · anyplot.ai" with a soft-ink subtitle noting the samples are invented; axis titles "CIE x" (0-0.8) and "CIE y" (0-0.9) in dark ink, soft-ink ticks, subtle grid, left/bottom spines only; legend top right on an elevated panel. All readable.
-      Data: horseshoe spectral locus in dark ink with a page-colored halo, closed by a dashed line of purples; inside filled with approximate sRGB colors (saturated green top, cyan/blue left, red right, magenta/purple bottom, white near D65), plain background outside. Wavelength ticks 460-620 every 10 nm plus 380 and 700. sRGB triangle in #009E73 (solid) and Rec. 2020 in #C475FD (dashed) over dark halos, corners marked; Rec. 2020 corners touch the locus near 630, 532 and 467 nm. D65 ringed crosshair with bold label; six dark diamond light-source samples labeled with light glow. Legend shows 33.6 % and 63.6 % of visible area. The 'Green signal LED' and 'Blue beacon LED' labels are crossed by gamut edges.
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas, plain outside the horseshoe.
+      Chrome: bold title "chromaticity-cie1931-gamut · julia · makie · anyplot.ai" with a soft-ink subtitle stating the samples are invented; axis titles "CIE x" / "CIE y", ticks 0.0-0.8 and 0.0-0.9 in dark soft ink, subtle grid, left/bottom spines only. All text readable.
+      Data: the horseshoe is filled with approximate sRGB colors (green top, cyan/blue left, red right, magenta/violet along the dashed line of purples), outlined by a dark locus line with tick marks and nm labels 380, 460, 470, 480 ... 620, 700. The sRGB triangle is in #009E73 (solid) over a dark halo, Rec. 2020 in #C475FD (dashed) over a dark halo, with corner markers; the Rec. 2020 corners touch the locus. D65 is a ringed cross labeled "D65" in bold; six black diamond samples (Amber street LED, Warm-white street LED, Neutral-white office LED, Red signal LED, Green signal LED, Blue beacon LED with a leader) carry haloed labels. Legend top right: sRGB (33.6 % of visible area), Rec. 2020 (63.6 % of visible area), White point, Light sources (invented values), Spectral locus (nm), Line of purples.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend text in light ink; legend panel #242420; grid subtle but visible. No dark-on-dark text.
-      Data: identical fill and identical gamut colors (#009E73, #C475FD); the halos under the gamut lines, the locus line and the sample diamonds flip to light ink, the locus halo to the dark page. Sample labels light with a dark glow, all readable. Same label crossings as in the light render.
+      Background: warm near-black #1A1A17, plain outside the horseshoe.
+      Chrome: title, subtitle, axis titles, ticks and wavelength labels in light ink; grid subtle; legend on an elevated dark panel with light text. No dark-on-dark text.
+      Data: the fill and the gamut colors (#009E73 sRGB, #C475FD Rec. 2020) are identical to the light render; the halos, locus line, sample diamonds and label glows flip to light/dark for contrast. All labels readable on the colored fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,73 +57,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; all text readable in both themes, glow halos keep
-          sample labels legible on the fill
+        comment: All sizes set explicitly (title 20, labels 16, ticks 13, wavelengths
+          12); readable in both themes, labels haloed on the fill
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Rec. 2020 and sRGB edges cross the 'Green signal LED' and 'Blue beacon
-          LED' labels (defect line)
+        comment: No text collisions; labels clear of lines and marks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Locus, gamut lines, corners, D65 and diamonds all clearly visible;
-          legend glyphs match the marks in both themes
+        comment: Gamut lines haloed, markers prominent, legend glyphs match the marks
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Gamuts separated by color and line style (solid vs dashed) over halos
+        comment: Gamuts differ by line style as well as hue; haloed outlines contrast
+          on the fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas suits the equal-aspect horseshoe; legend in the empty
-          top-right corner
+        comment: Square canvas filled by the equal-aspect diagram; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: CIE x / CIE y as the spec asks (unitless quantities)
+        comment: CIE x / CIE y as the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'sRGB #009E73, Rec. 2020 #C475FD; the spec exempts the fill from
-          Imprint; theme backgrounds correct'
+        comment: 'First gamut #009E73, second #C475FD; the fill is the spec-mandated
+          sRGB quantity; backgrounds correct in both themes'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Theme-flipping halos under gamut lines, glow-backed labels, subtitle
-          hierarchy, bold D65 distinct from sample diamonds
+        comment: 'Clear hierarchy: bold title over a soft explanatory subtitle, bold
+          D65 label, theme-inverted halos on every line'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Wavelength labels placed along the locus normal and thinned by distance;
-          legend tucked into the empty corner; label side chosen per mark
+        comment: Wavelength ticks drawn along the outward normal, labels placed clear
+          of lines with leaders only where needed, glow halos on labels
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Legend reports each gamut's computed share of the visible area, making
-          the coverage comparison the focal message
+        comment: Legend states each gamut's share of the visible area, turning the
+          comparison into a headline number
     spec_compliance:
       score: 15
       max: 15
@@ -144,21 +139,21 @@ review:
         max: 4
         passed: true
         comment: Locus with thinned nm marks, line of purples, equal scale, clipped
-          sRGB fill ending at the outline, named closed triangles, labeled D65, six
-          invented labeled samples; all good-version bullets met
+          sRGB fill, both named triangles with halos, labeled D65, six named invented
+          samples
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at data values; axes cover 0-0.8 / 0-0.9 with equal aspect
+        comment: Axes 0-0.8 / 0-0.9 with equal scale; all marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names both gamuts, white point, samples (invented),
-          locus and line of purples
+        comment: Mandated title; legend names gamuts, white point, invented light
+          sources, locus and purples
     data_quality:
       score: 15
       max: 15
@@ -168,24 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the full locus, both gamuts, white point and samples inside
+        comment: Shows the colors no three-primary triangle reaches, samples inside
           and outside sRGB
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible street, office and signal LED chromaticities, marked as
-          invented
+        comment: Street, signal and office LEDs - plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: locus table matches the spec''s NBS values; legend 33.6
-          % (sRGB) and 63.6 % (Rec. 2020) come from polygon_area of the primaries
-          over the locus area; Rec. 2020 corners touch the locus near 630, 532 and
-          467 nm in the render'
+        comment: 'Checked: sRGB 33.6 % and Rec. 2020 63.6 % computed by polygon_area/outline_area
+          (not hard-coded); Rec. 2020 corners on the locus near 630, 532 and 467 nm
+          in the render'
     code_quality:
       score: 10
       max: 10
@@ -195,13 +188,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; three short math helpers above first use
+        comment: Imports, data, plot, save top to bottom; only short helpers above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -213,14 +207,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No available call replaces the point-in-polygon or normalized xy-to-sRGB
-          helpers
+        comment: Long label-placement search, but no named shorter call replaces it
+          (suggestion only)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-$(THEME).png, Makie 0.24 size keyword
+        comment: save plot-$(THEME).png with px_per_unit = 2, size keyword
     library_mastery:
       score: 7
       max: 10
@@ -230,31 +224,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: DataAspect, axislegend with custom LegendElements, image! with an
-          RGBA matrix, Axis subtitle
+        comment: DataAspect, image! with interval arguments and RGBA transparency,
+          axislegend with composite element vectors
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Makie text glowcolor/glowwidth halos and layered LineElement legend
-          entries reproducing the haloed lines
-  verdict: REJECTED
+        comment: Makie's glowcolor/glowwidth text halos and stacked LineElement/MarkerElement
+          legend glyphs
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
-  rendered_at: '2026-12-31T15:54:51Z'
+  rendered_at: '2026-12-31T16:13:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
   - layer-composition
-  - polygon-fill
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - color-space-conversion
+  dataprep: []
   styling:
   - publication-ready
   - edge-highlighting
