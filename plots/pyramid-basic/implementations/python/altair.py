@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pyramid-basic: Basic Pyramid Chart
 Library: altair 6.3.0 | Python 3.14.9
 Quality: 83/100 | Updated: 2026-11-01
@@ -78,7 +78,7 @@ chart = (
             title=SIDE,
             sort=None,
             scale=alt.Scale(domain=sides, range=IMPRINT_PALETTE[: len(sides)]),
-            legend=alt.Legend(titleFontSize=10, labelFontSize=10, orient="bottom"),
+            legend=alt.Legend(titleFontSize=10, labelFontSize=10, orient="top-right"),
         ),
         opacity=alt.condition(selection, alt.value(0.9), alt.value(0.25)),
         tooltip=[
@@ -89,10 +89,12 @@ chart = (
     )
     .add_params(selection)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        title=alt.Title(text="pyramid-basic · altair · anyplot.ai", fontSize=16, anchor="middle"),
+        title=alt.Title(text="pyramid-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle"),
     )
     .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
