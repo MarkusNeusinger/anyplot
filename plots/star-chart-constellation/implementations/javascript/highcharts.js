@@ -1,7 +1,7 @@
 // anyplot.ai
 // star-chart-constellation: Star Chart with Constellations
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-31
 //# anyplot-orientation: square
 
 // A north-polar azimuthal-equidistant sky map. Stars are plotted by Right
@@ -11,9 +11,9 @@
 // Imprint palette note: the spec asks for pale/white stars on a night sky, but
 // anyplot's brand contract is stronger — the page surface is cream (#FAF8F1) on
 // light and near-black (#1A1A17) on dark, and the first categorical series is
-// ALWAYS brand green #009E73. Green is the one star colour that stays legible on
-// BOTH surfaces, so the stars carry the brand green (identical across themes);
-// constellation lines, grid, ticks and labels use theme-adaptive chrome tokens.
+// ALWAYS brand green #009E73. Stars are brand green on the light page and pale ink
+// on the dark sky; constellation lines, grid, ticks and labels use theme-adaptive
+// chrome tokens.
 
 const t = window.ANYPLOT_TOKENS;
 // Stars: brand green #009E73 (Imprint position 1) on the light page; pale ink on
@@ -36,8 +36,8 @@ const R_SKY = 90; // radius of the sky disc: the celestial equator, dec 0
 const AXIS_LIMIT = R_SKY * 1.14; // room around the disc for the RA tick labels
 
 // Data: replace this block with your own records, one object per row.
-// Real positions and magnitudes for 21 northern constellations, then a faint
-// deterministic background field (fixed-seed LCG; the browser has no seeded RNG).
+// Real positions and magnitudes: stars of 21 northern constellations, then bright
+// stars outside any figure (no constellation, no links). Every row is a real star.
 const catalog = [
   { [STAR]: "Dubhe", [RA]: 11.062, [DEC]: 61.75, [MAG]: 1.79, [CON]: "UMa", [LINKS]: "Merak" },
   { [STAR]: "Merak", [RA]: 11.030, [DEC]: 56.38, [MAG]: 2.37, [CON]: "UMa", [LINKS]: "Phecda" },
@@ -49,7 +49,8 @@ const catalog = [
   { [STAR]: "Polaris", [RA]: 2.530, [DEC]: 89.26, [MAG]: 1.98, [CON]: "UMi", [LINKS]: "Yildun" },
   { [STAR]: "Yildun", [RA]: 17.537, [DEC]: 86.59, [MAG]: 4.36, [CON]: "UMi", [LINKS]: "EpsUMi" },
   { [STAR]: "EpsUMi", [RA]: 16.766, [DEC]: 82.04, [MAG]: 4.21, [CON]: "UMi", [LINKS]: "ZetUMi" },
-  { [STAR]: "ZetUMi", [RA]: 15.734, [DEC]: 77.79, [MAG]: 4.32, [CON]: "UMi", [LINKS]: "Pherkad" },
+  { [STAR]: "ZetUMi", [RA]: 15.734, [DEC]: 77.79, [MAG]: 4.32, [CON]: "UMi", [LINKS]: "EtaUMi" },
+  { [STAR]: "EtaUMi", [RA]: 16.291, [DEC]: 75.76, [MAG]: 4.95, [CON]: "UMi", [LINKS]: "Pherkad" },
   { [STAR]: "Pherkad", [RA]: 15.345, [DEC]: 71.83, [MAG]: 3.05, [CON]: "UMi", [LINKS]: "Kochab" },
   { [STAR]: "Kochab", [RA]: 14.845, [DEC]: 74.16, [MAG]: 2.08, [CON]: "UMi", [LINKS]: "ZetUMi" },
   { [STAR]: "Caph", [RA]: 0.153, [DEC]: 59.15, [MAG]: 2.27, [CON]: "Cas", [LINKS]: "Schedar" },
@@ -57,12 +58,12 @@ const catalog = [
   { [STAR]: "Cih", [RA]: 0.945, [DEC]: 60.72, [MAG]: 2.47, [CON]: "Cas", [LINKS]: "Ruchbah" },
   { [STAR]: "Ruchbah", [RA]: 1.430, [DEC]: 60.24, [MAG]: 2.68, [CON]: "Cas", [LINKS]: "Segin" },
   { [STAR]: "Segin", [RA]: 1.907, [DEC]: 63.67, [MAG]: 3.38, [CON]: "Cas", [LINKS]: null },
-  { [STAR]: "Alderamin", [RA]: 21.310, [DEC]: 62.59, [MAG]: 2.45, [CON]: "Cep", [LINKS]: "Alfirk;DelCep" },
-  { [STAR]: "Alfirk", [RA]: 21.477, [DEC]: 70.56, [MAG]: 3.23, [CON]: "Cep", [LINKS]: "IotCep" },
-  { [STAR]: "Errai", [RA]: 23.656, [DEC]: 77.63, [MAG]: 3.21, [CON]: "Cep", [LINKS]: null },
-  { [STAR]: "ZetCep", [RA]: 22.181, [DEC]: 58.20, [MAG]: 3.35, [CON]: "Cep", [LINKS]: "Alfirk" },
-  { [STAR]: "IotCep", [RA]: 22.828, [DEC]: 66.20, [MAG]: 3.52, [CON]: "Cep", [LINKS]: "Errai" },
-  { [STAR]: "DelCep", [RA]: 22.477, [DEC]: 58.42, [MAG]: 4.07, [CON]: "Cep", [LINKS]: "ZetCep" },
+  { [STAR]: "Alderamin", [RA]: 21.310, [DEC]: 62.59, [MAG]: 2.45, [CON]: "Cep", [LINKS]: "ZetCep" },
+  { [STAR]: "ZetCep", [RA]: 22.181, [DEC]: 58.20, [MAG]: 3.35, [CON]: "Cep", [LINKS]: "DelCep" },
+  { [STAR]: "DelCep", [RA]: 22.477, [DEC]: 58.42, [MAG]: 4.07, [CON]: "Cep", [LINKS]: "IotCep" },
+  { [STAR]: "IotCep", [RA]: 22.828, [DEC]: 66.20, [MAG]: 3.52, [CON]: "Cep", [LINKS]: "Errai;Alfirk" },
+  { [STAR]: "Errai", [RA]: 23.656, [DEC]: 77.63, [MAG]: 3.21, [CON]: "Cep", [LINKS]: "Alfirk" },
+  { [STAR]: "Alfirk", [RA]: 21.477, [DEC]: 70.56, [MAG]: 3.23, [CON]: "Cep", [LINKS]: "Alderamin" },
   { [STAR]: "Deneb", [RA]: 20.690, [DEC]: 45.28, [MAG]: 1.25, [CON]: "Cyg", [LINKS]: "Sadr" },
   { [STAR]: "Sadr", [RA]: 20.370, [DEC]: 40.26, [MAG]: 2.23, [CON]: "Cyg", [LINKS]: "Albireo;Gienah" },
   { [STAR]: "Gienah", [RA]: 20.770, [DEC]: 33.97, [MAG]: 2.48, [CON]: "Cyg", [LINKS]: null },
@@ -139,9 +140,9 @@ const catalog = [
   { [STAR]: "BetTri", [RA]: 2.159, [DEC]: 34.99, [MAG]: 3.00, [CON]: "Tri", [LINKS]: "Mothallah" },
   { [STAR]: "Mothallah", [RA]: 1.884, [DEC]: 29.58, [MAG]: 3.41, [CON]: "Tri", [LINKS]: "GamTri" },
   { [STAR]: "GamTri", [RA]: 2.288, [DEC]: 33.85, [MAG]: 4.01, [CON]: "Tri", [LINKS]: "BetTri" },
-  { [STAR]: "AlpLac", [RA]: 22.522, [DEC]: 50.28, [MAG]: 3.77, [CON]: "Lac", [LINKS]: "BetLac" },
-  { [STAR]: "BetLac", [RA]: 22.392, [DEC]: 52.23, [MAG]: 4.43, [CON]: "Lac", [LINKS]: "FiveLac" },
-  { [STAR]: "FiveLac", [RA]: 22.266, [DEC]: 47.71, [MAG]: 4.36, [CON]: "Lac", [LINKS]: null },
+  { [STAR]: "BetLac", [RA]: 22.392, [DEC]: 52.23, [MAG]: 4.43, [CON]: "Lac", [LINKS]: "AlpLac" },
+  { [STAR]: "AlpLac", [RA]: 22.522, [DEC]: 50.28, [MAG]: 3.77, [CON]: "Lac", [LINKS]: "FiveLac" },
+  { [STAR]: "FiveLac", [RA]: 22.492, [DEC]: 47.71, [MAG]: 4.36, [CON]: "Lac", [LINKS]: null },
   { [STAR]: "Sualocin", [RA]: 20.660, [DEC]: 15.91, [MAG]: 3.77, [CON]: "Del", [LINKS]: "GamDel" },
   { [STAR]: "Rotanev", [RA]: 20.626, [DEC]: 14.60, [MAG]: 3.63, [CON]: "Del", [LINKS]: "Sualocin" },
   { [STAR]: "DelDel", [RA]: 20.724, [DEC]: 15.07, [MAG]: 4.43, [CON]: "Del", [LINKS]: "Rotanev" },
@@ -149,22 +150,15 @@ const catalog = [
   { [STAR]: "EpsDel", [RA]: 20.554, [DEC]: 11.30, [MAG]: 4.03, [CON]: "Del", [LINKS]: "Rotanev" },
   { [STAR]: "Procyon", [RA]: 7.655, [DEC]: 5.22, [MAG]: 0.34, [CON]: "CMi", [LINKS]: "Gomeisa" },
   { [STAR]: "Gomeisa", [RA]: 7.452, [DEC]: 8.29, [MAG]: 2.89, [CON]: "CMi", [LINKS]: null },
+  { [STAR]: "Betelgeuse", [RA]: 5.920, [DEC]: 7.41, [MAG]: 0.45, [CON]: null, [LINKS]: null },
+  { [STAR]: "Aldebaran", [RA]: 4.599, [DEC]: 16.51, [MAG]: 0.87, [CON]: null, [LINKS]: null },
+  { [STAR]: "Bellatrix", [RA]: 5.419, [DEC]: 6.35, [MAG]: 1.64, [CON]: null, [LINKS]: null },
+  { [STAR]: "Elnath", [RA]: 5.438, [DEC]: 28.61, [MAG]: 1.65, [CON]: null, [LINKS]: null },
+  { [STAR]: "Hamal", [RA]: 2.120, [DEC]: 23.46, [MAG]: 2.01, [CON]: null, [LINKS]: null },
+  { [STAR]: "Rasalhague", [RA]: 17.582, [DEC]: 12.56, [MAG]: 2.08, [CON]: null, [LINKS]: null },
 ];
 
-// Faint field stars in no figure: uniform density across the disc, magnitudes 4.3-6.4.
-let seed = 20260617;
-function rnd() {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-}
-const field = [];
-for (let i = 0; i < 165; i++) {
-  const r = 90 * Math.sqrt(rnd());
-  if (r > 88) continue; // keep clear of the boundary ring
-  const ra = (rnd() * 24) % 24;
-  field.push({ [STAR]: "field-" + i, [RA]: ra, [DEC]: 90 - r, [MAG]: 4.3 + rnd() * 2.1, [CON]: null, [LINKS]: null });
-}
-const data = catalog.concat(field);
+const data = catalog;
 
 // Plot: reads only data and the constants above
 // North-polar azimuthal equidistant: radius = co-latitude (90 - dec); the pole
@@ -180,7 +174,7 @@ function project(raH, dec) {
 // Magnitude -> marker radius (CSS px in the 1200px mount space): brighter = larger.
 const mags = data.map((d) => d[MAG]).filter((v) => v != null);
 const magMin = Math.min(...mags);
-const magMax = Math.max(...mags);
+const magMax = 6.4; // faintest magnitude of the size scale
 function radius(mag) {
   const v = Math.max(0, Math.min(1, (magMax - mag) / (magMax - magMin)));
   return 1.0 + 5.2 * Math.pow(v, 1.5);
@@ -191,16 +185,19 @@ const pointOf = (d) => {
   const [x, y] = project(d[RA], d[DEC]);
   return { x, y, name: d[STAR], mag: d[MAG], marker: { radius: radius(d[MAG]) } };
 };
-const brightData = sky.filter((d) => d[CON] != null).map(pointOf);
-const fieldData = sky.filter((d) => d[CON] == null).map(pointOf);
+const starData = sky.map(pointOf);
 
 // Stick figures: one null-separated polyline segment per link.
 const byId = new Map(sky.map((d) => [d[STAR], d]));
 const constLines = [];
+const segments = [];
 for (const a of sky) {
   for (const id of a[LINKS] ? a[LINKS].split(";") : []) {
     const b = byId.get(id);
-    if (b) constLines.push(project(a[RA], a[DEC]), project(b[RA], b[DEC]), [null, null]);
+    if (!b) continue;
+    const p = project(a[RA], a[DEC]), q = project(b[RA], b[DEC]);
+    constLines.push(p, q, [null, null]);
+    segments.push([p, q]);
   }
 }
 
@@ -212,14 +209,6 @@ for (const d of sky.filter((s) => s[CON] != null)) {
   g.x += x; g.y += y; g.n += 1;
   groups.set(d[CON], g);
 }
-// The name sits a little outward of the centroid, so it clears the figure's own stars.
-const conLabels = [...groups].map(([name, g]) => {
-  const cx = g.x / g.n, cy = g.y / g.n;
-  const c = Math.hypot(cx, cy) || 1;
-  // Outward, unless that would cross the boundary ring: then inward, inside the disc.
-  const k = c + 9 > R_SKY - 6 ? 1 - 9 / c : 1 + 9 / c;
-  return { x: cx * k, y: cy * k, name };
-});
 
 // Coordinate grid: Dec parallels + RA meridians.
 const gridData = [];
@@ -251,6 +240,46 @@ for (let lon = 0; lon <= 360; lon += 2) {
   const r = R_SKY - dec;
   ecliptic.push([r * Math.sin(ang), r * Math.cos(ang)]);
 }
+
+// Constellation names: each takes the free spot nearest its figure's centroid, a
+// box clear of every stick line, the ecliptic, all stars, the rim and earlier names,
+// and closer to its own stars than to any other figure's.
+const ecl = [];
+ecliptic.forEach((p, i) => { if (p[0] != null && ecliptic[i - 1] && ecliptic[i - 1][0] != null) ecl.push([ecliptic[i - 1], p]); });
+const lineSegs = segments.concat(ecl);
+const hitsBox = (box, [p, q]) => {
+  const n = Math.max(2, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.4));
+  for (let i = 0; i <= n; i++) {
+    const x = p[0] + ((q[0] - p[0]) * i) / n, y = p[1] + ((q[1] - p[1]) * i) / n;
+    if (Math.abs(x - box.x) < box.hw && Math.abs(y - box.y) < box.hh) return true;
+  }
+  return false;
+};
+const placed = [];
+const conLabels = [...groups].map(([name, g]) => {
+  const cx = g.x / g.n, cy = g.y / g.n;
+  const hw = 1.55 * name.length + 1.2, hh = 2.6;
+  const own = sky.filter((d) => d[CON] === name).map((d) => project(d[RA], d[DEC]));
+  const others = sky.filter((d) => d[CON] !== name).map((d) => project(d[RA], d[DEC]));
+  const near = (b, pts) => Math.min(...pts.map((s) => Math.hypot(s[0] - b.x, s[1] - b.y)));
+  let best = null;
+  for (let rad = 0; rad <= 40 && !best; rad += 1) {
+    for (let a = 0; a < 360; a += 10) {
+      const box = { x: cx + rad * Math.sin(a * DEG), y: cy + rad * Math.cos(a * DEG), hw, hh };
+      const corner = Math.hypot(Math.abs(box.x) + hw, Math.abs(box.y) + hh);
+      if (corner > R_SKY - 3) continue;
+      if (lineSegs.some((s) => hitsBox(box, s))) continue;
+      if (sky.some((d) => { const [x, y] = project(d[RA], d[DEC]); return Math.abs(x - box.x) < hw + 2.6 && Math.abs(y - box.y) < hh + 2.6; })) continue;
+      if (placed.some((o) => Math.abs(o.x - box.x) < hw + o.hw && Math.abs(o.y - box.y) < hh + o.hh)) continue;
+      if (near(box, own) > near(box, others)) continue;
+      best = box;
+      break;
+    }
+  }
+  best = best || { x: cx, y: cy, hw, hh };
+  placed.push(best);
+  return { x: best.x, y: best.y, name };
+});
 
 // Tick labels: RA hours around the rim, Dec parallels along the 0h meridian.
 const raTicks = [];
@@ -297,16 +326,12 @@ Highcharts.chart("container", {
     series: { animation: false, enableMouseTracking: false, states: { inactive: { opacity: 1 } } },
   },
   series: [
-    // Bright stars first → the brand-green categorical series.
+    // Stars → the brand-green categorical series.
     {
-      type: "scatter", name: "Stars", data: brightData, color: BRAND, zIndex: 6,
+      type: "scatter", name: "Stars", data: starData, color: BRAND, zIndex: 6,
       enableMouseTracking: true,
       marker: { symbol: "circle", lineWidth: 0.5, lineColor: t.ink, fillColor: BRAND },
       tooltip: { headerFormat: "", pointFormatter() { return "<b>" + this.name + "</b><br/>mag " + this.mag.toFixed(2); } },
-    },
-    {
-      type: "scatter", name: "Field", data: fieldData, color: BRAND, zIndex: 5,
-      opacity: 0.5, marker: { symbol: "circle", lineWidth: 0 },
     },
     {
       type: "line", name: "Constellations", data: constLines, zIndex: 4,
@@ -341,7 +366,7 @@ Highcharts.chart("container", {
       marker: { enabled: false },
       dataLabels: {
         enabled: true, allowOverlap: true, format: "{point.name}", align: "center", verticalAlign: "middle",
-        style: { color: t.inkSoft, fontSize: "12px", fontWeight: "400", textOutline: "none" },
+        style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400", textOutline: "none" },
       },
     },
     {
@@ -349,7 +374,7 @@ Highcharts.chart("container", {
       marker: { enabled: false },
       dataLabels: {
         enabled: true, allowOverlap: true, format: "{point.name}", align: "left", verticalAlign: "middle",
-        style: { color: t.inkSoft, fontSize: "12px", fontWeight: "400", textOutline: "none" },
+        style: { color: t.inkSoft, fontSize: "14px", fontWeight: "400", textOutline: "none" },
       },
     },
   ],
