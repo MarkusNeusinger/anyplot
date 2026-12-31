@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 85/100 | Created: 2026-12-31
@@ -200,19 +200,27 @@ in_middle = spectral[WAVELENGTH].between(*LABEL_RANGE_NM) & (spectral[WAVELENGTH
 at_ends = spectral[WAVELENGTH].isin([spectral[WAVELENGTH].min(), spectral[WAVELENGTH].max()])
 marked = spectral[in_middle | at_ends]
 sns.scatterplot(
-    data=marked, x=CIE_X, y=CIE_Y, color=INK, s=14, edgecolor=PAGE_BG, linewidth=0.4, ax=ax, zorder=4, legend=False
+    data=marked, x=CIE_X, y=CIE_Y, color=INK, s=14, edgecolor=PAGE_BG, linewidth=0.4, ax=ax, zorder=5.5, legend=False
 )
 center = outline.mean(axis=0)
+edge_margin = 0.08  # labels this close to an axis go sideways so they stay clear of the spine
 for _, row in marked.iterrows():
     direction = np.array([row[CIE_X], row[CIE_Y]]) - center
     direction = direction / np.linalg.norm(direction)
+    offset = direction * 6
+    if row[CIE_X] < edge_margin * x_max and direction[0] < 0:
+        direction = np.array([1.0, 0.0])
+        offset = direction * 6
+    if row[CIE_Y] < edge_margin * y_max and direction[1] < 0:
+        direction = np.array([np.sign(direction[0]), 0.0])
+        offset = np.array([direction[0] * 9, 2])
     ax.annotate(
         f"{row[WAVELENGTH]:.0f}",
         xy=(row[CIE_X], row[CIE_Y]),
-        xytext=direction * 13,
+        xytext=offset,
         textcoords="offset points",
-        ha="center",
-        va="center",
+        ha="left" if direction[0] > 0.4 else "right" if direction[0] < -0.4 else "center",
+        va="bottom" if direction[1] > 0.4 else "top" if direction[1] < -0.4 else "center",
         fontsize=6.5,
         color=INK_SOFT,
         path_effects=[pe.withStroke(linewidth=2, foreground=PAGE_BG)],
@@ -268,15 +276,18 @@ sns.scatterplot(
     ax=ax,
     zorder=6,
 )
-red_end = 0.8 * np.nanmax(df[CIE_X])  # labels near the crowded red end go to the left, below the point
+x_top = np.nanmax(df[CIE_X])
+red_end = 0.8 * x_top  # labels near the crowded red end go to the left, below the point
+right_half = 0.55 * x_top  # labels here go to the left so they don't run into the locus and its marks
 for _, row in pd.concat([whites, samples]).iterrows():
     on_red_end = row[CIE_X] > red_end
+    to_left = row[CIE_X] > right_half
     ax.annotate(
         row[NAME],
         xy=(row[CIE_X], row[CIE_Y]),
-        xytext=(-7, -9) if on_red_end else (7, 4),
+        xytext=(-7, -9) if on_red_end else (-7, 4) if to_left else (7, 4),
         textcoords="offset points",
-        ha="right" if on_red_end else "left",
+        ha="right" if to_left else "left",
         va="top" if on_red_end else "baseline",
         fontsize=7,
         color=INK,
