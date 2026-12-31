@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-31
@@ -43,6 +43,22 @@ def shoelace_area(xs, ys):
     return 0.5 * abs(np.dot(xs, np.roll(ys, 1)) - np.dot(ys, np.roll(xs, 1)))
 
 
+def min_distance(points, starts, ends):
+    """Smallest distance from any of the points to any segment (a zero-length segment is a point)."""
+    d = ends - starts
+    t = np.clip(((points[:, None] - starts) * d).sum(-1) / np.maximum((d * d).sum(-1), 1e-9), 0, 1)
+    return np.linalg.norm(points[:, None] - (starts + t[..., None] * d), axis=-1).min()
+
+
+def text_box(anchor, d, offset, width, height):
+    """Points over a label's box placed `offset` pixels from its mark in direction d, aligned away from it."""
+    corner = anchor + offset * d
+    x0 = corner[0] - width * (0.5 - 0.5 * np.sign(round(d[0], 3)))
+    y0 = corner[1] - height * (0.5 - 0.5 * np.sign(round(d[1], 3)))
+    fx, fy = np.meshgrid(np.linspace(0, 1, 13), np.linspace(0, 1, 3))
+    return np.column_stack([x0 + fx.ravel() * width, y0 + fy.ravel() * height])
+
+
 # Columns: set these to your table's column names
 LAYER = "Layer"  # role: layer
 NAME = "Name"  # role: name
@@ -82,7 +98,7 @@ rows += [
     ("sample", "M dwarf", np.nan, 0.470, 0.405),
     ("sample", "K giant", np.nan, 0.372, 0.368),
     ("sample", "B star", np.nan, 0.255, 0.250),
-    ("sample", "[O III] nebula", np.nan, 0.200, 0.560),
+    ("sample", "[O III] nebula", np.nan, 0.083, 0.575),
     ("sample", "Hα nebula", np.nan, 0.500, 0.310),
 ]
 df = pd.DataFrame(rows, columns=[LAYER, NAME, WAVELENGTH, CIE_X, CIE_Y])
@@ -99,10 +115,16 @@ lx, ly, lnm = locus[CIE_X].to_numpy(), locus[CIE_Y].to_numpy(), locus[WAVELENGTH
 locus_area = shoelace_area(lx, ly)
 x_min = min(0.0, np.nanmin(df[CIE_X])) - 0.06  # room for the wavelength labels left of the locus
 x_max = max(0.8, np.nanmax(df[CIE_X]) + 0.05)
+y_min = min(0.0, np.nanmin(df[CIE_Y])) - 0.04  # room for the labels below the blue end of the locus
 y_max = max(0.9, np.nanmax(df[CIE_Y]) + 0.05)
 
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
+ax.set_xlim(x_min, x_max)
+ax.set_ylim(y_min, y_max)
+ax.set_aspect("equal")
+fig.subplots_adjust(left=0.1, right=0.97, bottom=0.08, top=0.93)
+ax.apply_aspect()  # fixes the data-to-pixel mapping the sample labels are placed with
 
 # Colour fill: each chromaticity at fixed luminance Y = 1, to linear sRGB, clipped, normalized, gamma-encoded
 gx, gy = np.meshgrid(np.linspace(0, x_max, 800), np.linspace(1e-3, y_max, 900))
@@ -115,30 +137,34 @@ ax.add_patch(outline)
 fill = ax.imshow(srgb, origin="lower", extent=(0, x_max, 1e-3, y_max), interpolation="bilinear", zorder=2)
 fill.set_clip_path(outline)
 
-# Wavelength marks: multiples of the step, thinned where consecutive labels would crowd
+# Wavelength marks: the two ends of the locus first, then multiples of the step, each skipped where it
+# would crowd a mark already placed
 tangent = np.column_stack([np.gradient(lx), np.gradient(ly)])
 normal = np.column_stack([tangent[:, 1], -tangent[:, 0]])
 normal /= np.linalg.norm(normal, axis=1, keepdims=True)
 outward = np.sign(np.sum(normal * (np.column_stack([lx, ly]) - [lx.mean(), ly.mean()]), axis=1))
 normal *= outward[:, None]
-last = None
-for i in np.flatnonzero(lnm % LABEL_STEP_NM == 0):
+placed = []
+middle = [i for i in np.flatnonzero(lnm % LABEL_STEP_NM == 0) if 0 < i < len(lnm) - 1]
+for i in [0, len(lnm) - 1, *middle]:
     point = np.array([lx[i], ly[i]])
     label_at = point + 0.03 * normal[i]
-    crowded = last is not None and np.hypot(*(point - last)) < MIN_LABEL_GAP
-    if crowded or not (x_min < label_at[0] < x_max and 0 < label_at[1] < y_max):
+    crowded = any(np.hypot(*(point - p)) < MIN_LABEL_GAP for p in placed)
+    if crowded or not (x_min < label_at[0] < x_max and y_min < label_at[1] < y_max):
         continue
-    last = point
+    placed.append(point)
     tick_end = point + 0.012 * normal[i]
     ax.plot([point[0], tick_end[0]], [point[1], tick_end[1]], color=INK_SOFT, linewidth=1.0, zorder=4)
-    ax.text(*label_at, f"{lnm[i]:.0f}", fontsize=7, color=INK_SOFT, ha="center", va="center", zorder=4)
+    ax.text(*label_at, f"{lnm[i]:.0f}", fontsize=8, color=INK_SOFT, ha="center", va="center", zorder=4)
 
 # Gamut triangles: Imprint colour on a dark halo, so the outline holds on any part of the fill
 halo = [pe.Stroke(linewidth=4.2, foreground=ON_FILL_INK), pe.Normal()]
 handles = [Line2D([], [], color=INK_SOFT, linewidth=1.2, label=f"{locus[NAME].iloc[0]} (labels in nm)")]
 gamuts = pd.concat(polygon_layers) if polygon_layers else others.iloc[:0]
+edges = []  # gamut corners in pixels, which the sample labels keep clear of
 for i, (gamut, corners) in enumerate(gamuts.groupby(NAME, sort=False)):
     gxs, gys = corners[CIE_X].to_numpy(), corners[CIE_Y].to_numpy()
+    edges.append(ax.transData.transform(np.column_stack([gxs, gys])))
     share = shoelace_area(gxs, gys) / locus_area
     style = GAMUT_STYLES[i % len(GAMUT_STYLES)]
     colour = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]  # past eight gamuts the line style keeps them apart
@@ -160,14 +186,19 @@ for i, (gamut, corners) in enumerate(gamuts.groupby(NAME, sort=False)):
             linewidth=2.2,
             linestyle=style,
             path_effects=halo,
-            label=f"{gamut} ({share:.1%} of locus area)",
+            label=f"{gamut} ({share:.1%} of the horseshoe area)",
         )
     )
 
-# Point layers: the first (the white point) as a dark star, the rest as light rings; each mark is named,
-# its text pushed away from the first layer's centre
-first = point_layers[0][1] if point_layers else locus
-centre = np.array([first[CIE_X].mean(), first[CIE_Y].mean()])
+# Point layers: the first (the white point) as a dark star, the rest as light rings; each mark is named on
+# the side (of eight) where its text keeps the widest gap to the outlines and the other marks
+edges.append(ax.transData.transform(np.column_stack([lx, ly])))  # the locus outline, closed by the purples
+marks = ax.transData.transform(others[[CIE_X, CIE_Y]].to_numpy())
+starts = np.vstack([*edges, marks])
+ends = np.vstack([*(np.roll(e, -1, axis=0) for e in edges), marks])
+px_per_pt = fig.dpi / 72
+renderer = fig.canvas.get_renderer()
+directions = [np.array([np.cos(a), np.sin(a)]) for a in np.linspace(0, 2 * np.pi, 8, endpoint=False)]
 text_halo = [pe.withStroke(linewidth=2.4, foreground=ON_FILL_HALO)]
 for j, (layer, rows) in enumerate(point_layers):
     lead = j == 0
@@ -183,15 +214,21 @@ for j, (layer, rows) in enumerate(point_layers):
         linewidths=0.8 if lead else 1.4,
         zorder=7,
     )
+    size = 9 if lead else 8
     for _, row in rows.iterrows():
-        away = np.array([row[CIE_X], row[CIE_Y]]) - centre
-        away = away / np.hypot(*away) if np.hypot(*away) > 1e-6 else np.array([-0.6, -0.8])
-        ax.annotate(
-            row[NAME], (row[CIE_X], row[CIE_Y]), xytext=tuple(10 * away), textcoords="offset points",
-            ha="left" if away[0] >= 0 else "right", va="bottom" if away[1] >= 0 else "top",
-            fontsize=8 if lead else 7, fontweight="bold" if lead else "normal", color=ON_FILL_INK,
-            path_effects=text_halo, zorder=8,
+        label = ax.annotate(
+            row[NAME], (row[CIE_X], row[CIE_Y]), xytext=(0, 0), textcoords="offset points", fontsize=size,
+            fontweight="bold" if lead else "normal", color=ON_FILL_INK, path_effects=text_halo, zorder=8,
         )  # fmt: skip
+        extent = label.get_window_extent(renderer)  # the rendered size of this name
+        anchor = ax.transData.transform((row[CIE_X], row[CIE_Y]))
+        best = max(
+            directions,
+            key=lambda d: min_distance(text_box(anchor, d, 10 * px_per_pt, extent.width, extent.height), starts, ends),
+        )
+        label.xyann = tuple(10 * best)
+        label.set_horizontalalignment({1: "left", 0: "center", -1: "right"}[int(np.sign(round(best[0], 3)))])
+        label.set_verticalalignment({1: "bottom", 0: "center", -1: "top"}[int(np.sign(round(best[1], 3)))])
     handles.append(
         Line2D(
             [], [], marker=marker, linestyle="none", markersize=11 if lead else 7, color=face, markeredgecolor=edge,
@@ -208,9 +245,6 @@ ax.set_title(
     color=INK,
     pad=12,
 )
-ax.set_xlim(x_min, x_max)
-ax.set_ylim(0, y_max)
-ax.set_aspect("equal")
 ax.set_xlabel(CIE_X, fontsize=10, color=INK)
 ax.set_ylabel(CIE_Y, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT, length=0)
@@ -224,7 +258,6 @@ leg = ax.legend(handles=handles, loc="upper right", fontsize=7.5, frameon=True, 
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 plt.setp(leg.get_texts(), color=INK_SOFT)
-fig.subplots_adjust(left=0.1, right=0.97, bottom=0.08, top=0.93)
 
 # Save
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
