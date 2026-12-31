@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 map-tile-background: Map with Tile Background
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: pending | Updated: 2026-05-27
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-31
 """
 
 import io
