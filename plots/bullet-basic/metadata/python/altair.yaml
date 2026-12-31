@@ -2,25 +2,25 @@ library: altair
 language: python
 specification_id: bullet-basic
 created: '2025-12-23T09:18:21Z'
-updated: '2026-12-03T22:51:24Z'
+updated: '2026-12-31T11:20:44Z'
 generated_by: claude-sonnet
-workflow_run: 47220760919
+workflow_run: 52954559445
 issue: 999
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - One Imprint-green measure bar throughout, narrower than the grayscale bands and
     running from zero, with a thin ink-token target tick that contrasts with bar and
     bands in both themes
-  - Four KPIs on different units normalised to percent of their top threshold so all
-    bullets share one common scale, while the value labels keep the original units
-    (275, 85, 320, 4.2)
+  - Four KPIs on different units normalised to one shared percentage scale whose axis
+    title says exactly what 100 % is (the top of each metric's Good band), while the
+    value labels keep the original units
   - 'Idiomatic Altair layering: band segments via x/x2 range encoding, mark_bar, mark_tick
     and mark_text layers sharing one y encoding and one x scale'
   - Theme tokens threaded through title, axes, legend, target marker and value labels;
@@ -29,13 +29,13 @@ review:
   weaknesses:
   - 'Suggestion: the x axis carries a tick label every 5 % (24 labels); a coarser
     step such as every 10 or 20 % would read calmer.'
-  - 'Suggestion: the dark Poor band (#2e2e2e) and its legend swatch sit close to the
-    page and legend fill; a slightly lighter first stop would separate them more.'
+  - 'Suggestion: the dark Poor band (#2e2e2e) sits close to the #1A1A17 page; a slightly
+    lighter first stop would separate it more.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; legend on the slightly lighter elevated fill.
-      Chrome: centered bold title "bullet-basic · python · altair · anyplot.ai"; bold dark-gray metric labels Revenue ($K), Profit ($K), New Customers, Satisfaction; x axis 0-110 ticked every 5, title "Performance (% of Goal)"; bottom legend "Performance band: Poor / Satisfactory / Good". All text readable.
-      Data: four stacked bullets; grayscale bands #e8e8e8 -> #c8c8c8 -> #a0a0a0 ending at each threshold and at 100; narrower #009E73 measure bars from zero (~92, ~68, ~91, ~84); near-black target ticks at 83, 80, 86, 90; bold value labels 275, 85, 320, 4.2.
+      Chrome: centered bold title "bullet-basic · python · altair · anyplot.ai"; bold dark-gray metric labels Revenue ($K), Profit ($K), New Customers, Satisfaction; x axis 0-110 ticked every 5, title "Performance (% of the top of each metric's Good band)"; bottom legend "Performance band: Poor / Satisfactory / Good". All text readable.
+      Data: four stacked bullets; grayscale bands #e8e8e8 -> #c8c8c8 -> #a0a0a0 ending at each threshold and at 100; narrower #009E73 measure bars from zero (~92, ~68, ~91, ~84); near-black target ticks at ~83, 80, ~86, 90; bold value labels 275, 85, 320, 4.2.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -66,7 +66,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bars, bands, target ticks and legend swatches visible in both themes
+        comment: Measure bars, bands, target ticks and legend swatches visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -78,22 +79,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 3200x1800 canvas; nothing cut off
+        comment: autosize fit fills the 3200x1800 canvas; nothing cut off; balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Performance (% of Goal)'' with unit; metric labels carry units'
+        comment: '''Performance (% of the top of each metric''s Good band)'' says
+          exactly what 100 % is; metric labels carry units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Measure #009E73, grayscale bands as the spec asks, #FAF8F1 / #1A1A17
-          backgrounds'
+          backgrounds, theme-correct chrome'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -105,18 +108,18 @@ review:
           and value labels over 10 pt ticks, legend on the elevated fill'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met; tick density every 5 % not tuned for this
-          chart
+        comment: Tuned band padding (paddingInner 0.22) and a measure bar sized well
+          inside its bands, gridless view; tick density every 5 % not tuned
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Value labels keep each KPI's original unit while bars share a normalised
-          scale, so the reader gets both comparison and precise reading
+        comment: Value labels keep each KPI's original unit while the bars share a
+          normalised scale, giving both comparison and precise reading
     spec_compliance:
       score: 15
       max: 15
@@ -126,22 +129,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Basic bullet chart: bands, measure bar, target marker, value label
-          only'
+        comment: 'Basic bullet chart: bands, measure bar, target marker and the allowed
+          value label only'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Grayscale bands, thin contrasting target, horizontal, value labels,
-          common scale (C1-C5 met)
+          common converted scale whose title says percent of what (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from zero on a linear % scale; marks at their values; round
-          ticks
+        comment: Bars from zero on a linear % scale; marks at their values; readable
+          round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -157,8 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Measures above and below target, in different bands, thresholds vary
-          per metric
+        comment: Measures above and below target, ending in different bands, thresholds
+          vary per metric
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -222,20 +225,22 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: x/x2 range encoding for the bands and native tooltips in the HTML
+        comment: x/x2 range encoding for the band segments and native tooltips in
+          the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-03T22:48:35Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-31T11:17:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   dataprep:
   - normalization
   styling:
-  - publication-ready
+  - minimal-chrome

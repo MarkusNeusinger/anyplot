@@ -2,17 +2,17 @@ library: plotnine
 language: python
 specification_id: bullet-basic
 created: '2025-12-23T09:19:04Z'
-updated: '2026-12-03T23:02:12Z'
+updated: '2026-12-31T11:22:04Z'
 generated_by: claude-sonnet
-workflow_run: 47222623456
+workflow_run: 52954847359
 issue: 999
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 86
 review:
   strengths:
   - 'Complete bullet chart: grayscale bands, a narrower brand-green measure bar, a
@@ -24,20 +24,18 @@ review:
   - Plotnine layered grammar with per-geom data frames built vectorized from one table
     (geom_tile, geom_rect, geom_segment, geom_text, annotate)
   weaknesses:
-  - 'Suggestion: the ''Performance (%)'' axis title could say what the percentage
-    is of, e.g. ''Share of top threshold (%)''.'
   - 'Suggestion: the unused legend_background/legend_text theme entries (and the ELEVATED_BG
     token they alone use) could go, since guides(fill=False) draws no legend.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'bullet-basic · python · plotnine · anyplot.ai' about 50% of the width; metric labels Revenue ($K), Profit (%), New Orders, Satisfaction in INK_SOFT; x ticks 0-100 and axis title 'Performance (%)' in dark ink; subtle vertical grid. All readable.
+      Chrome: bold dark title 'bullet-basic · python · plotnine · anyplot.ai' about 50% of the width; metric labels Revenue ($K), Profit (%), New Orders, Satisfaction in INK_SOFT; x ticks 0-100; axis title 'Performance (% of the top of each metric's Good band)' on one line, centered, dark ink; subtle vertical grid. All readable.
       Data: four stacked bullets, bands #686868/#9E9E9E/#C8C8C8 (Poor dark to Good light), brand-green #009E73 measure bars narrower than the bands, near-black target markers; bold green value labels 275, 22, 1050, 4.5 above each bar end; muted zone labels Poor/Satisfactory/Good below the bottom bullet.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, metric labels, ticks and axis title in light ink; no dark-on-dark text.
+      Chrome: title, metric labels, ticks and the same one-line axis title in light ink; no dark-on-dark text.
       Data: same #009E73 measure bars and green value labels as light; bands use dark grays #383838/#555555/#727272, distinguishable from each other and from the page; target markers cream (#F0EFE8).
       Legibility verdict: PASS
   criteria_checklist:
@@ -85,7 +83,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: X axis 'Performance (%)' with unit; metric names carry units
+        comment: X axis 'Performance (% of the top of each metric's Good band)' says
+          what 100 % is; metric names carry units
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -94,30 +93,30 @@ review:
         comment: 'Measure bar #009E73; grayscale bands; backgrounds #FAF8F1 / #1A1A17;
           chrome theme-correct in both renders'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: brand green as the single accent against a per-theme
           grayscale ramp, bold green value labels tied to their bars, muted zone key'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'Beyond baseline: zone key in a reserved row under the bands, tuned
           measure/band height ratio (0.28/0.68), only the x grid kept'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Data chosen so two metrics pass and two miss their target, making
-          the target comparison the focal point
+        passed: false
+        comment: Data displayed with the target comparison the spec asks for; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,15 +132,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Grayscale bands, thin contrasting target marker, horizontal, stacked
-          on one common scale, actual-value labels; C1-C5 met
+        comment: Grayscale bands, thin contrasting target, horizontal, stacked on
+          one common scale, actual-value labels; C1-C5 met, the converted scale's
+          title names percent of what
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Each metric normalized to share of its top threshold; 0-100 axis
-          from zero with 25-point ticks
+          from zero with 25-point ticks; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,7 +165,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral business KPI dashboard with real metric names
+        comment: Neutral business KPI dashboard with plausible metric names and values
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -184,7 +184,7 @@ review:
         max: 3
         passed: true
         comment: 'Top to bottom: imports, tokens, data, plot, save; no functions or
-          classes'
+          classes (a lambda passed to Series.map only)'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,7 +218,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Idiomatic grammar: per-geom data frames, vectorized annotate with
           label lists, scale_fill_manual with limits, guides(fill=False), theme element
           composition'
@@ -226,21 +226,21 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Per-layer data= frames compose the non-native chart from geom_tile/geom_rect/geom_segment
           layers
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-03T22:59:19Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-31T11:18:52Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
-  - manual-ticks
-  patterns: []
+  - layer-composition
+  patterns:
+  - data-generation
   dataprep:
   - normalization
   styling:
-  - grid-styling
+  - publication-ready

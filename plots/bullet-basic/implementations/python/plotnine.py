@@ -1,7 +1,7 @@
 """ anyplot.ai
 bullet-basic: Basic Bullet Chart
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-03
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import os
@@ -134,7 +134,11 @@ plot = (
     # Scales
     + scale_x_continuous(limits=(0, 100), breaks=[0, 25, 50, 75, 100], expand=(0, 0.02))
     + scale_y_continuous(breaks=list(range(n)), labels=df[LABEL].tolist()[::-1], expand=(0.08, 0.08))
-    + labs(title="bullet-basic · python · plotnine · anyplot.ai", x="Performance (%)", y="")
+    + labs(
+        title="bullet-basic · python · plotnine · anyplot.ai",
+        x="Performance (% of the top of each metric's Good band)",
+        y="",
+    )
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
