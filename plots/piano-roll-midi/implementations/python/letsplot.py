@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-30
@@ -128,7 +128,7 @@ melody_notes = [
 ]
 
 # Dynamic arc, one label per two measures
-sections = ["pp — Building", "f — Response", "pp — Restart", "fff — Climax"]
+sections = ["mf — Opening", "mf — Response", "mp — Restart", "ff — Climax"]
 
 rows = [
     (beat, dur, pitch, vel, "Accomp.")
@@ -171,7 +171,10 @@ bg_rows[XMAX] = time_max
 y_breaks = [p for p in all_pitches if p % 12 not in BLACK_SEMITONES]
 y_labels = [f"{NOTE_NAMES[p % 12]}{p // 12 - 1}" for p in y_breaks]
 
+# Grid lines end at the upper edge of the top key row, so none runs through a section caption
 beat_lines = pd.DataFrame({X: np.arange(math.floor(time_min), math.ceil(time_max) + 1, dtype=float)})
+beat_lines[BOTTOM] = pitch_min - 0.5
+beat_lines[TOP] = pitch_max + 0.5
 measure_lines = beat_lines[beat_lines[X] % BEATS_PER_MEASURE == 0]
 x_breaks = measure_lines[X].tolist()
 
@@ -195,6 +198,7 @@ role_labels = pd.DataFrame(
 )
 
 tooltips = layer_tooltips().line(f"@{{{NOTE}}}").line(f"vel: @{{{VELOCITY}}}").line(f"beat: @{{{START}}} — @{{{END}}}")
+grid_aes = aes(x=X, xend=X, y=BOTTOM, yend=TOP)
 note_aes = aes(xmin=START, xmax=END, ymin=BOTTOM, ymax=TOP, fill=VELOCITY)
 
 title = "piano-roll-midi · python · letsplot · anyplot.ai"
@@ -208,18 +212,28 @@ plot = (
         fill=BLACK_KEY_BG,
         color="rgba(0,0,0,0)",
         alpha=0.8,
+        tooltips="none",
     )
     # Beat grid lines (subtle), measure lines (stronger)
-    + geom_vline(data=beat_lines, mapping=aes(xintercept=X), color=BEAT_LINE, size=0.3)
-    + geom_vline(data=measure_lines, mapping=aes(xintercept=X), color=MEASURE_LINE, size=0.8)
+    + geom_segment(data=beat_lines, mapping=grid_aes, color=BEAT_LINE, size=0.3, tooltips="none")
+    + geom_segment(data=measure_lines, mapping=grid_aes, color=MEASURE_LINE, size=0.8, tooltips="none")
     # Accompaniment notes — semi-transparent
     + geom_rect(data=notes[~is_lead], mapping=note_aes, color=PAGE_BG, size=0.3, alpha=0.80, tooltips=tooltips)
     # Lead notes — fully opaque, taller, outlined for hierarchy
     + geom_rect(data=notes[is_lead], mapping=note_aes, color=INK, size=0.5, alpha=1.0, tooltips=tooltips)
     # Section labels showing the dynamic arc
-    + geom_text(data=section_labels, mapping=aes(x=X, y=Y, label=LABEL), size=5, color=INK_MUTED, fontface="italic")
+    + geom_text(
+        data=section_labels,
+        mapping=aes(x=X, y=Y, label=LABEL),
+        size=5,
+        color=INK_MUTED,
+        fontface="italic",
+        tooltips="none",
+    )
     # Role labels on the right edge
-    + geom_text(data=role_labels, mapping=aes(x=X, y=Y, label=LABEL), size=4.5, color=INK_SOFT, fontface="bold")
+    + geom_text(
+        data=role_labels, mapping=aes(x=X, y=Y, label=LABEL), size=4.5, color=INK_SOFT, fontface="bold", tooltips="none"
+    )
     # Imprint sequential ramp — quiet to loud
     + scale_fill_gradientn(
         colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)],
@@ -239,6 +253,7 @@ plot = (
         axis_text_x=element_text(size=10, color=INK_SOFT),
         axis_text_y=element_text(size=9, color=INK_SOFT),
         axis_line=element_line(color=INK_SOFT, size=0.5),
+        axis_tooltip=element_blank(),
         axis_ticks=element_line(color=INK_SOFT, size=0.3),
         legend_title=element_text(size=10, color=INK),
         legend_text=element_text(size=10, color=INK_SOFT),
