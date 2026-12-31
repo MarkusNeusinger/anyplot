@@ -224,7 +224,7 @@ Highcharts.chart("container", {
       const point = this.point;
       if (point.start === undefined) return false;
       const fmt = (ms) => Highcharts.dateFormat("%b %e, %Y", ms);
-      return `<b>${this.x}</b><br/>${fmt(point.start)} – ${fmt(point.end)}`;
+      return `<b>${ROWS[point.x].label}</b><br/>${fmt(point.start)} – ${fmt(point.end)}`;
     },
   },
   plotOptions: {
