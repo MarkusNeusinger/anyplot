@@ -272,7 +272,7 @@ nothing.
 | Common Crawl | `ccbot` | training corpus (`training`) |
 | Qwant · Petal · Sogou | `qwantbot`, `petalbot`, `sogou web spider` | search engines (`search`); Qwant is verified as Search Engine Crawler |
 
-**Link Preview Services:**
+**Link preview services and small crawlers:**
 | Bot | User-Agent Pattern |
 |-----|-------------------|
 | Embedly | `embedly` |
