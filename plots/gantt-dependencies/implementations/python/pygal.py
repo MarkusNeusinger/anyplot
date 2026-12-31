@@ -1,7 +1,7 @@
 """ anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-30
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 92/100 | Updated: 2026-12-31
 """
 
 import os
@@ -67,6 +67,10 @@ df[START] = pd.to_datetime(df[START])
 df[END] = pd.to_datetime(df[END])
 
 # Plot: reads only df and the constants above
+# a bar needs an ordered start and end at least a day apart to be drawn
+first_day_of_bar = df[[START, END]].min(axis=1)
+df[END] = pd.concat([df[[START, END]].max(axis=1), first_day_of_bar + pd.Timedelta(days=1)], axis=1).max(axis=1)
+df[START] = first_day_of_bar
 categories = list(dict.fromkeys(df[GROUP]))
 cat_colors = {cat: PHASE_PALETTE[i] for i, cat in enumerate(categories)}
 task_end = dict(zip(df[TASK], df[END], strict=True))
@@ -92,7 +96,7 @@ reference = df[START].min().replace(month=1, day=1)
 phase_spans = {cat: (df.loc[df[GROUP] == cat, START].min(), df.loc[df[GROUP] == cat, END].max()) for cat in categories}
 
 start_day = (df[START].min() - reference).days - 5
-end_day = (df[END].max() - reference).days + 5
+end_day = (df[END].max() - reference).days + 3
 day_range = end_day - start_day
 
 # Display rows bottom-to-top (pygal x_labels[0] = bottom row)
@@ -103,6 +107,13 @@ for cat in reversed(categories):
     display_rows.append((True, cat))
 
 num_rows = len(display_rows)
+
+
+def span_text(s, e):
+    """Tooltip text of a bar: 'Mar 17 – Apr 11, 2025'."""
+    first = f"{s:%b} {s.day}" + (f", {s.year}" if s.year != e.year else "")
+    return f"{first} – {e:%b} {e.day}, {e.year}"
+
 
 # HorizontalStackedBar: transparent offset bar + per-category bars (pygal-native Gantt technique)
 offset_data = []
@@ -120,6 +131,8 @@ for is_phase, row_data in display_rows:
                 cat_series[c].append(
                     {
                         "value": dur,
+                        "label": f"{cat} (phase)",
+                        "formatter": lambda _, tip=span_text(ps, pe): tip,
                         "style": f"fill-opacity:0.22;stroke:{cat_colors[c]};stroke-width:2;stroke-opacity:0.7",
                     }
                 )
@@ -137,7 +150,9 @@ for is_phase, row_data in display_rows:
                     style = f"fill-opacity:0.92;stroke:{INK};stroke-width:1"
                 else:
                     style = f"fill-opacity:0.62;stroke-dasharray:5,3;stroke-width:1;stroke:{INK_MUTED}"
-                cat_series[c].append({"value": dur, "style": style})
+                cat_series[c].append(
+                    {"value": dur, "label": name, "formatter": lambda _, tip=span_text(s, e): tip, "style": style}
+                )
             else:
                 cat_series[c].append(None)
 
@@ -169,6 +184,7 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=22,
+    tooltip_font_size=44,
     stroke_width=2,
 )
 
@@ -191,9 +207,11 @@ chart = pygal.HorizontalStackedBar(
     value_formatter=lambda v: (reference + timedelta(days=int(round(v)) + start_day)).strftime("%b %Y"),
     margin=50,
     margin_bottom=210,
-    spacing=4,
+    spacing=12,
     range=(0, day_range),
     rounded_bars=4,
+    # only drawn bars react to the pointer: the transparent offset series stays silent
+    css=["file://style.css", "file://graph.css", "inline:.serie-0 .bar rect { pointer-events: none; }"],
 )
 
 chart.x_labels = row_labels
@@ -203,84 +221,68 @@ for cat in categories:
 
 svg_string = chart.render().decode("utf-8")
 
-# Extract plot area from rendered SVG — fallbacks calibrated to 3200×1800 canvas
-plot_left, plot_top, plot_w, plot_h = 410, 110, 2630, 1420
+# Plot area offset and plot width, read from the rendered SVG
+m1 = re.search(r'<g transform="translate\(([\d.]+), ([\d.]+)\)" class="plot"', svg_string)
+plot_left, plot_top = float(m1.group(1)), float(m1.group(2))
+m2 = re.search(r'<rect[^>]*width="([\d.]+)"[^>]*height="([\d.]+)"[^>]*class="background"', svg_string[m1.end() :])
+plot_w, plot_h = float(m2.group(1)), float(m2.group(2))
 
-m1 = re.search(r'class="plot[^"]*"[^>]*transform="translate\(([\d.]+)[, ]+([\d.]+)\)"', svg_string)
-if not m1:
-    m1 = re.search(r'transform="translate\(([\d.]+)[, ]+([\d.]+)\)"[^>]*class="plot', svg_string)
-if m1:
-    plot_left, plot_top = float(m1.group(1)), float(m1.group(2))
+# Read every drawn bar's real rectangle off pygal's own SVG (the series after the transparent offset one),
+# so arrows, diamonds and row bands sit on the bars' true centres and edges
+bar_rect = {}
+for chunk in svg_string.split('<g class="series serie-')[2:]:
+    for bm in re.finditer(
+        r'<rect x="([\d.]+)" y="([\d.]+)"[^>]*? width="([\d.]+)" height="([\d.]+)"[^>]*/>.*?'
+        r'<desc class="x_label">([^<]*)</desc>',
+        chunk,
+        re.S,
+    ):
+        x, y, w, h, label = bm.groups()
+        bar_rect[label.strip()] = (plot_left + float(x), plot_top + float(y), float(w), float(h))
 
-m2 = re.compile(r'<rect[^>]*width="([\d.]+)"[^>]*height="([\d.]+)"[^>]*class="background"').search(
-    svg_string, m1.end() if m1 else 0
-)
-if m2:
-    plot_w, plot_h = float(m2.group(1)), float(m2.group(2))
-
-row_h = plot_h / num_rows
-
-# pygal pads the value axis inside the plot area, so read the real scale off its month guide lines
-guide_x = [float(g) for g in re.findall(r'<path d="M([\d.]+) 0\.0+ v[\d.]+" class="(?:major|guide) line"', svg_string)]
-if len(guide_x) >= 2 and len(month_positions) >= 2:
-    px_per_day = (guide_x[1] - guide_x[0]) / (month_positions[1] - month_positions[0])
-    origin_x = plot_left + guide_x[0] - month_positions[0] * px_per_day
-else:
-    px_per_day, origin_x = plot_w / day_range, plot_left
-
-# Map task IDs to bar pixel positions for dependency arrow rendering
-bar_pos = {}
-for i, (is_phase, row_data) in enumerate(display_rows):
-    if is_phase:
-        continue
-    name, _, s, e, _ = row_data
-    off = (s - reference).days - start_day
-    dur = (e - s).days
-    bar_pos[name] = {
-        "xs": origin_x + off * px_per_day,
-        "xe": origin_x + (off + dur) * px_per_day,
-        "yc": plot_top + plot_h - (i + 0.5) * row_h,
-    }
+row_keys = [f"▶ {rd}" if is_phase else rd[0] for is_phase, rd in display_rows]
+all_bars = {}  # every row's bar: left edge, right edge, vertical centre
+for key in row_keys:
+    bx, by, bw, bh = bar_rect[key]
+    all_bars[key] = {"xs": bx, "xe": bx + bw, "yc": by + bh / 2}
+bar_pos = {name: all_bars[name] for name in df[TASK]}
+row_pitch = abs(all_bars[row_keys[1]]["yc"] - all_bars[row_keys[0]]["yc"])
 
 custom = []
 
 # SVG defs: arrowhead markers for standard and critical-path dependencies
 custom.append(
     "<defs>"
-    f'<marker id="arr_dep" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">'
-    f'<polygon points="0 0,10 3.5,0 7" fill="{INK_SOFT}"/>'
+    f'<marker id="arr_dep" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="16" refX="19" refY="8" '
+    f'orient="auto"><polygon points="0 0,20 8,0 16" fill="{INK_SOFT}"/>'
     "</marker>"
-    f'<marker id="arr_crit" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">'
-    f'<polygon points="0 0,10 3.5,0 7" fill="{CRITICAL_COLOR}"/>'
+    f'<marker id="arr_crit" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="16" refX="19" refY="8" '
+    f'orient="auto"><polygon points="0 0,20 8,0 16" fill="{CRITICAL_COLOR}"/>'
     "</marker>"
     "</defs>"
 )
 
 # Alternating row backgrounds — theme-adaptive, ink-tinted
-for i in range(num_rows):
-    y_top = plot_top + plot_h - (i + 1) * row_h
+for i, key in enumerate(row_keys):
+    y_top = all_bars[key]["yc"] - row_pitch / 2
     if display_rows[i][0]:
-        custom.append(
-            f'<rect x="{plot_left:.1f}" y="{y_top:.1f}" '
-            f'width="{plot_w:.1f}" height="{row_h:.1f}" '
-            f'fill="{INK}" opacity="0.07"/>'
-        )
+        opacity = "0.07"
     elif i % 2 == 0:
-        custom.append(
-            f'<rect x="{plot_left:.1f}" y="{y_top:.1f}" '
-            f'width="{plot_w:.1f}" height="{row_h:.1f}" '
-            f'fill="{INK}" opacity="0.03"/>'
-        )
+        opacity = "0.03"
+    else:
+        continue
+    custom.append(
+        f'<rect x="{plot_left:.1f}" y="{y_top:.1f}" width="{plot_w:.1f}" height="{row_pitch:.1f}" '
+        f'fill="{INK}" opacity="{opacity}"/>'
+    )
 
-# Diamond milestone markers at phase aggregate start/end
-for i, (is_phase, row_data) in enumerate(display_rows):
+# Diamond milestone markers at the two ends of each phase aggregate bar
+for is_phase, row_data in display_rows:
     if not is_phase:
         continue
     cat = row_data
-    ps, pe = phase_spans[cat]
-    x_s = origin_x + ((ps - reference).days - start_day) * px_per_day
-    x_e = origin_x + ((pe - reference).days - start_day) * px_per_day
-    yc = plot_top + plot_h - (i + 0.5) * row_h
+    bar = all_bars[f"▶ {cat}"]
+    x_s, x_e, yc = bar["xs"], bar["xe"], bar["yc"]
     color = cat_colors[cat]
     ds = 15
     for dx in [x_s, x_e]:
@@ -291,33 +293,76 @@ for i, (is_phase, row_data) in enumerate(display_rows):
         )
 
 # Dependency arrows — elbow connectors, critical path in Imprint matte red
-for tid, deps in deps_of.items():
-    if not deps:
-        continue
-    tgt = bar_pos[tid]
-    for did in deps:
-        src = bar_pos[did]
-        x1, y1 = src["xe"], src["yc"]
-        x2, y2 = tgt["xs"], tgt["yc"]
-        mx = x1 + (x2 - x1) * 0.5
-        # Keep the vertical leg out of bars on the rows it crosses: use the free column just before the target
-        y_lo, y_hi = sorted((y1, y2))
-        crossed = [b for b in bar_pos.values() if y_lo < b["yc"] < y_hi]
-        if any(b["xs"] <= mx <= b["xe"] for b in crossed):
-            clear_x = max([b["xe"] for b in crossed if b["xe"] <= x2] + [x1])
-            mx = clear_x + (x2 - clear_x) * 0.25
-        is_crit = tid in critical and did in critical
-        if abs(y1 - y2) < 4:
-            d = f"M{x1:.1f},{y1:.1f} L{x2:.1f},{y2:.1f}"
-        else:
-            d = f"M{x1:.1f},{y1:.1f} L{mx:.1f},{y1:.1f} L{mx:.1f},{y2:.1f} L{x2:.1f},{y2:.1f}"
-        if is_crit:
-            color, sw, marker, op = CRITICAL_COLOR, "3.5", "url(#arr_crit)", "0.88"
-        else:
-            color, sw, marker, op = INK_SOFT, "3", "url(#arr_dep)", "0.75"
-        custom.append(
-            f'<path d="{d}" stroke="{color}" stroke-width="{sw}" fill="none" opacity="{op}" marker-end="{marker}"/>'
-        )
+LANE = 15  # px between vertical legs: above the 14 px (7 px on the 1600 px page) that keeps lines apart
+CLEAR = 4  # px a vertical leg keeps from any bar edge
+HEAD = 22  # px of straight run the arrowhead needs before the successor's left edge
+legs = []  # placed vertical legs: (x, y_lo, y_hi, source, target)
+
+
+def leg_free(x, y_a, y_b, src_id, tgt_id):
+    """A vertical leg may share a line with another only when both leave or both reach the same task."""
+    lo, hi = sorted((y_a, y_b))
+    for lx_, llo, lhi, lsrc, ltgt in legs:
+        if min(hi, lhi) - max(lo, llo) <= 1:
+            continue
+        gap = abs(x - lx_)
+        if gap < 1 and (lsrc == src_id or ltgt == tgt_id):
+            continue
+        if gap < LANE:
+            return False
+    return True
+
+
+links = sorted(
+    ((did, tid) for tid, deps in deps_of.items() for did in deps),
+    key=lambda link: -abs(bar_pos[link[0]]["yc"] - bar_pos[link[1]]["yc"]),
+)
+route_paths = []
+for did, tid in links:
+    x1, y1 = bar_pos[did]["xe"], bar_pos[did]["yc"]
+    x2, y2 = bar_pos[tid]["xs"], bar_pos[tid]["yc"]
+    y_lo, y_hi = sorted((y1, y2))
+    crossed = [b for b in all_bars.values() if y_lo + 1 < b["yc"] < y_hi - 1]
+    pts = None
+    if abs(y1 - y2) < 4:
+        pts = [(x1, y1), (x2, y2)]
+    else:
+        # simple elbow: the vertical leg runs in a free column just before the target
+        for k in range(12):
+            mx = x2 - HEAD - k * LANE
+            in_bar = any(b["xs"] - CLEAR <= mx <= b["xe"] + CLEAR for b in crossed)
+            if mx > x1 + CLEAR and not in_bar and leg_free(mx, y1, y2, did, tid):
+                legs.append((mx, y1, y2, did, tid))
+                pts = [(x1, y1), (mx, y1), (mx, y2), (x2, y2)]
+                break
+    if pts is None:
+        # detour: step off the source, run along the gap below (or above) its row to a free column left of
+        # every bar the link passes, then down (or up) to the successor's row
+        y_gap = y1 + (row_pitch / 2 if y2 > y1 else -row_pitch / 2)
+        left_edge = min(b["xs"] for b in crossed) if crossed else x2
+        for k in range(12):
+            xl = min(left_edge, x2) - HEAD - k * LANE
+            xa = x1 + 20
+            if leg_free(xl, y_gap, y2, did, tid) and leg_free(xa, y1, y_gap, did, tid):
+                legs.append((xl, y_gap, y2, did, tid))
+                legs.append((xa, y1, y_gap, did, tid))
+                pts = [(x1, y1), (xa, y1), (xa, y_gap), (xl, y_gap), (xl, y2), (x2, y2)]
+                break
+    if pts is None:  # a crowded table leaves no free lane: plain elbow, lines may then share a column
+        mx = x2 - HEAD
+        pts = [(x1, y1), (mx, y1), (mx, y2), (x2, y2)]
+    route_paths.append((did, tid, pts))
+
+for did, tid, pts in route_paths:
+    d = "M" + " L".join(f"{px:.1f},{py:.1f}" for px, py in pts)
+    if tid in critical and did in critical:
+        color, sw, marker, op = CRITICAL_COLOR, "3.5", "url(#arr_crit)", "0.88"
+    else:
+        color, sw, marker, op = INK_SOFT, "3", "url(#arr_dep)", "0.75"
+    custom.append(
+        f'<path d="{d}" stroke="{color}" stroke-width="{sw}" stroke-linejoin="round" fill="none" '
+        f'opacity="{op}" marker-end="{marker}"/>'
+    )
 
 # X-axis timeline label (below axis tick labels)
 tl_x = plot_left + plot_w / 2
@@ -367,10 +412,13 @@ custom.append(
 )
 
 # Inject custom SVG elements into pygal's rendered output
-svg_out = svg_string.replace("</svg>", "\n".join(custom) + "\n</svg>")
+# (pointer-events off, so only the drawn bars answer a hover)
+overlay = '<g pointer-events="none">' + "\n".join(custom) + "</g>"
+svg_out = svg_string.replace("</svg>", overlay + "\n</svg>")
 svg_out = svg_out.replace(">No data<", "><")
 
 cairosvg.svg2png(bytestring=svg_out.encode(), write_to=f"plot-{THEME}.png")
 
+# The interactive page is the same chart as the picture, arrows, legend and axis title included
 with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(chart.render())
+    f.write(svg_out.encode())
