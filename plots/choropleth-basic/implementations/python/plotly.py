@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 choropleth-basic: Choropleth Map with Regional Coloring
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-21
@@ -17,31 +17,33 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 NO_DATA = "#CFCDC4" if THEME == "light" else "#3A3A35"  # gray for regions without a value
 
-# Imprint palette: sequential scale from brand green to blue (single-polarity data)
-imprint_seq = [[0.0, "#009E73"], [1.0, "#4467A3"]]
+# Imprint palette: sequential fields ramp (colored areas fill the plot), stops per theme
+imprint_seq = (
+    [[0.0, "#66E2B2"], [0.369, "#009E73"], [0.803, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 # Columns: set these to your table's column names
 COUNTRY = "Country (ISO-3)"  # role: region_id
-LITERACY = "Adult literacy rate (%)"  # role: value
+LITERACY = "Adult literacy, latest year 2014 to 2024 (%)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("literacy.csv")
-# Adult literacy rate by African country (approximate, latest available years).
-# Eritrea, South Sudan and Somalia are left out on purpose: they show as no data.
+# Adult literacy in Africa, latest value of 2014 to 2024. Source: World Bank, World Development
+# Indicators (CC BY 4.0). Countries absent here show as "No data".
 df = pd.DataFrame(
     {
         COUNTRY: [
-            "DZA", "AGO", "BEN", "BWA", "BFA", "BDI", "CMR", "CPV", "CAF", "TCD",
-            "COM", "COG", "COD", "CIV", "DJI", "EGY", "GNQ", "SWZ", "ETH", "GAB",
-            "GMB", "GHA", "GIN", "GNB", "KEN", "LSO", "LBR", "LBY", "MDG", "MWI",
-            "MLI", "MRT", "MUS", "MAR", "MOZ", "NAM", "NER", "NGA", "RWA", "SEN",
-            "SLE", "ZAF", "SDN", "TZA", "TGO", "TUN", "UGA", "ZMB", "ZWE",
+            "AGO", "BDI", "BEN", "BFA", "CAF", "CIV", "CMR", "COD", "EGY", "ETH",
+            "GAB", "GHA", "GIN", "GMB", "GNB", "GNQ", "LSO", "MAR", "MDG", "MLI",
+            "MOZ", "MRT", "MWI", "NAM", "NER", "NGA", "RWA", "SEN", "SLE", "SOM",
+            "SWZ", "TCD", "TGO", "TUN", "TZA", "UGA", "ZAF", "ZMB", "ZWE",
         ],
         LITERACY: [
-            81, 72, 46, 89, 47, 76, 78, 87, 37, 27,
-            62, 80, 80, 89, 70, 74, 95, 88, 52, 85,
-            59, 80, 45, 46, 82, 82, 48, 91, 77, 68,
-            31, 67, 92, 77, 63, 92, 37, 62, 76, 58,
-            48, 95, 61, 82, 67, 83, 79, 87, 90,
+            68, 71, 51, 42, 42, 50, 73, 68, 80, 58,
+            89, 76, 40, 52, 64, 89, 90, 64, 75, 36,
+            62, 60, 75, 88, 36, 70, 79, 50, 44, 54,
+            91, 31, 71, 86, 83, 74, 91, 72, 93,
         ],
     }
 )  # fmt: skip
@@ -55,6 +57,7 @@ fig = px.choropleth(
     range_color=(df[LITERACY].min(), df[LITERACY].max()),
     scope="africa",
     projection="natural earth",
+    hover_data={COUNTRY: True},
 )
 
 fig.update_geos(
@@ -69,6 +72,8 @@ fig.update_geos(
     coastlinecolor=PAGE_BG,
     coastlinewidth=0.8,
     showframe=False,
+    fitbounds="locations",
+    domain=dict(x=[0, 1], y=[0, 1]),
     bgcolor=PAGE_BG,
 )
 
@@ -79,7 +84,7 @@ fig.update_layout(
     autosize=False,
     width=600,
     height=600,
-    margin=dict(l=20, r=20, t=70, b=20),
+    margin=dict(l=10, r=10, t=50, b=10),
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font=dict(color=INK),
@@ -87,12 +92,35 @@ fig.update_layout(
         text="choropleth-basic · python · plotly · anyplot.ai", font=dict(size=20, color=INK), x=0.5, xanchor="center"
     ),
     coloraxis_colorbar=dict(
-        title=dict(text=LITERACY, font=dict(size=14, color=INK)),
+        title=dict(
+            text=LITERACY.replace(", latest", ",<br>latest").replace("2014 to", "2014<br>to"),
+            font=dict(size=13, color=INK),
+            side="top",
+        ),
+        x=0.03,
+        xanchor="left",
+        y=0.3,
+        yanchor="middle",
+        len=0.28,
+        thickness=16,
         tickfont=dict(size=13, color=INK_SOFT),
-        thickness=18,
-        len=0.7,
         outlinewidth=0,
     ),
+)
+
+# "No data" key beside the color bar: a gray swatch in the land color of the countries without a value
+fig.add_shape(
+    type="rect", xref="paper", yref="paper", x0=0.15, x1=0.19, y0=0.185, y1=0.215, fillcolor=NO_DATA, line_width=0
+)
+fig.add_annotation(
+    xref="paper",
+    yref="paper",
+    x=0.2,
+    y=0.2,
+    text="No data",
+    showarrow=False,
+    xanchor="left",
+    font=dict(size=13, color=INK),
 )
 
 fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)
