@@ -32,7 +32,6 @@ const data = Array.from({ length: 400 }, () => {
 });
 
 // Plot: reads only data and the constants above
-const N = data.length;
 const rainfallMm = data.map((d) => d[RAINFALL]);
 const yieldTonsPerHa = data.map((d) => d[YIELD]);
 const xDataMin = Math.min(...rainfallMm);
@@ -152,6 +151,10 @@ Highcharts.chart(topEl, {
   xAxis: {
     min: xAxisMin,
     max: xAxisMax,
+    minPadding: 0,
+    maxPadding: 0,
+    startOnTick: false,
+    endOnTick: false,
     lineColor: t.inkSoft,
     tickLength: 0,
     gridLineColor: t.grid,
@@ -169,7 +172,7 @@ Highcharts.chart(topEl, {
   legend: { enabled: false },
   plotOptions: {
     series: { animation: false },
-    column: { pointPadding: 0.03, groupPadding: 0, borderWidth: 0, pointRange: xHist.width, color: marginalColor },
+    column: { pointPadding: 0.03, groupPadding: 0, borderWidth: 0, pointPlacement: "on", pointRange: xHist.width, color: marginalColor },
   },
   series: [
     { name: "Rainfall distribution", data: topHistData },
@@ -228,6 +231,9 @@ Highcharts.chart(rightEl, {
   xAxis: {
     min: yAxisMin,
     max: yAxisMax,
+    reversed: false,
+    minPadding: 0,
+    maxPadding: 0,
     startOnTick: false,
     endOnTick: false,
     lineColor: t.inkSoft,
@@ -247,7 +253,7 @@ Highcharts.chart(rightEl, {
   legend: { enabled: false },
   plotOptions: {
     series: { animation: false },
-    bar: { pointPadding: 0.03, groupPadding: 0, borderWidth: 0, pointRange: yHist.width, color: marginalColor },
+    bar: { pointPadding: 0.03, groupPadding: 0, borderWidth: 0, pointPlacement: "on", pointRange: yHist.width, color: marginalColor },
   },
   series: [
     { name: "Yield distribution", data: rightHistData },
