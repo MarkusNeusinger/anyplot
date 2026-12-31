@@ -176,7 +176,7 @@ jobs:
 
     - name: Install uv
       if: steps.check.outputs.should_test == 'true'
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
 
     # Before the install: `uv sync` would silently re-lock in the runner, while the
     # pipeline and the images install the committed lock with `--frozen`, so a
@@ -266,7 +266,7 @@ jobs:
         steps.check.outputs.should_test == 'true' &&
         github.actor != 'dependabot[bot]' &&
         !contains(fromJSON('["dependabot[bot]", "google-labs-jules[bot]", "claude[bot]"]'), github.event.pull_request.user.login)
-      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
+      uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32  # v7.2.0
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         files: ./coverage.xml
@@ -316,7 +316,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
     - name: Install uv
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
 
     - name: Install dependencies
       run: uv sync --extra test --extra agents
@@ -333,7 +333,7 @@ jobs:
       if: >-
         github.actor != 'dependabot[bot]' &&
         !contains(fromJSON('["dependabot[bot]", "google-labs-jules[bot]", "claude[bot]"]'), github.event.pull_request.user.login)
-      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
+      uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32  # v7.2.0
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         files: ./coverage.xml
@@ -393,7 +393,7 @@ jobs:
 
     - name: Install uv
       if: steps.check.outputs.should_test == 'true'
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
 
     - name: Install dependencies
       if: steps.check.outputs.should_test == 'true'
@@ -473,7 +473,7 @@ jobs:
 
     - name: Install uv
       if: steps.check.outputs.should_test == 'true'
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
 
     - name: Install dependencies
       if: steps.check.outputs.should_test == 'true'
@@ -558,7 +558,7 @@ jobs:
 
     - name: Set up Node.js
       if: steps.check.outputs.should_test == 'true'
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v6
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v6
       with:
         node-version: '24'
         cache: 'yarn'
@@ -594,7 +594,7 @@ jobs:
         steps.check.outputs.should_test == 'true' &&
         github.actor != 'dependabot[bot]' &&
         !contains(fromJSON('["dependabot[bot]", "google-labs-jules[bot]", "claude[bot]"]'), github.event.pull_request.user.login)
-      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
+      uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32  # v7.2.0
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         files: ./app/coverage/coverage-final.json

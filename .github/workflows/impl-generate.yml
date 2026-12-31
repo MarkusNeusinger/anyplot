@@ -590,7 +590,7 @@ jobs:
           python-version: '3.14'
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
 
       - name: Install system dependencies
         run: |
@@ -1192,7 +1192,7 @@ jobs:
         if: steps.inputs.outputs.source_ref == ''
         continue-on-error: true
         timeout-minutes: 60
-        uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f  # v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23  # v1
         env:
           # A session here must finish its work in the foreground: sessions that started a
           # background command or a Monitor watch and ended their turn to wait for it were
@@ -1285,7 +1285,7 @@ jobs:
         if: steps.claude.outcome == 'failure' && steps.inputs.outputs.source_ref == '' && steps.claude_cost.outputs.stopped != 'true'
         id: claude_retry
         timeout-minutes: 60
-        uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f  # v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23  # v1
         env:
           # As the first attempt: foreground only (see "Run Claude Code to generate implementation").
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
@@ -2315,7 +2315,7 @@ jobs:
       - name: Authenticate to GCP
         id: gcp_auth
         if: steps.pr.outputs.pr_exists == 'true'
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093  # v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77  # v3
         with:
           project_id: anyplot
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
