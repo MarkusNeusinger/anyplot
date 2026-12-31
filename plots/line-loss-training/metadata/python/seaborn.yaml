@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-loss
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 80
 review:
   strengths:
   - Canvas exactly 3200x1800 with dpi=400 and no bbox_inches trimming, per the library's
@@ -20,32 +20,37 @@ review:
   - Long-form melt fed to sns.lineplot(hue=..., errorbar=None) with the palette sliced
     from the counted hue levels
   - Minimum validation loss found with idxmin and marked by a marker, dashed vertical
-    line and arrow annotation at epoch 90
+    line and arrow annotation
   - 'Theme tokens threaded through sns.set_theme rc: both renders read cleanly, data
     colors identical across themes'
-  - Tight x range from epoch 1 to 100 and a linear loss axis on which the late-epoch
-    gap stays readable
   weaknesses:
+  - 'DQ-01 (both): the validation minimum falls at epoch 90 of 100 and the curve only
+    wobbles flat after it, so the run shows no stopping point well before the last
+    epoch and no rise → a validation loss that bottoms out well before the end (around
+    epoch 50-70) and then stays level or rises visibly. Likely cause: the val_loss
+    generator, whose +0.002/epoch drift after epoch 70 is smaller than its 0.04 noise.'
+  - 'VQ-05 (both): the axes keep matplotlib''s default margins (about 12 % left, 10
+    % right, 12 % top), an empty frame around the chart that the library prompt names
+    → fit the axes to the canvas with the layout call. Likely cause: no plt.tight_layout()
+    before plt.savefig.'
   - 'Suggestion: the data-block comment describes a long table (''one row per epoch
-    and split'') while df is built wide with one column per split; align the comment
-    with the wide table the plot block melts.'
-  - 'Suggestion: a subtle shaded gap between the curves after the optimum could make
-    the overfitting region easier to see.'
+    and split'') while df is built wide; align it with the wide table the plot block
+    melts.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and axes.
-      Chrome: title 'line-loss-training · python · seaborn · anyplot.ai' in dark ink, centered at about half the width; axis titles 'Epoch' and 'Cross-Entropy Loss' and the 8 pt ticks in dark ink-soft; subtle horizontal grid; top and right spines removed; framed legend top right on #FFFDF6; annotation 'Optimal: Epoch 90' in dark ink with an arrow to the marker. All readable.
-      Data: training loss line in #009E73 and validation loss line in #C475FD, from about 2.6 at epoch 1 down to about 0.19 and 0.34 at epoch 100; lilac marker with ink outline at the validation minimum (epoch 90, about 0.34) and a dashed grey vertical line there. x axis spans 1-100, y axis 0-2.8.
+      Chrome: title 'line-loss-training · python · seaborn · anyplot.ai' in dark ink, centered at about half the width; axis titles 'Epoch' and 'Cross-Entropy Loss' and 8 pt ticks in dark ink-soft; subtle horizontal grid; top and right spines removed; framed legend top right on #FFFDF6; annotation 'Optimal: Epoch 90' in dark ink with an arrow to the marker. Default matplotlib margins leave an empty frame around the axes. All readable.
+      Data: training loss in #009E73 and validation loss in #C475FD fall from about 2.6 to about 0.19 and 0.34 at epoch 100; the validation curve is noisy and stays nearly flat after epoch 70; lilac marker at the validation minimum (epoch 90, about 0.34) with a dashed grey vertical line that runs up behind the legend. x 1-100, y 0-2.8.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and annotation in light ink, ticks in light grey, faint grid, legend on #242420 with light text and outline; no dark-on-dark text.
+      Chrome: title, axis titles and annotation in light ink, ticks light grey, faint grid, legend on #242420 with light text and outline; no dark-on-dark text.
       Data: same #009E73 and #C475FD lines, marker and dashed line as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -54,7 +59,7 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, annotation
-          9 pt as the library prompt sets; readable in both themes
+          9 pt; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -67,21 +72,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 1.8 pt lines suit 100 points per series; marker and legend line samples
-          visible in both themes
+        comment: 1.8 pt lines suit 100 points per series; the minimum marker and the
+          legend line samples are visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green against lilac differs in hue and lightness; CVD-safe
+        comment: Green against lilac differs in hue and lightness; CVD-safe, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 3200x1800 canvas; the axes fill most of the canvas with balanced
-          margins; nothing overflows
+        passed: false
+        comment: '3200x1800 canvas, but no plt.tight_layout(): matplotlib''s default
+          margins leave an empty frame around the axes (defect line)'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,7 +101,7 @@ review:
         max: 2
         passed: true
         comment: 'Training #009E73, validation #C475FD (Imprint order); #FAF8F1 /
-          #1A1A17 surfaces; chrome flips correctly'
+          #1A1A17 surfaces; data colors identical across themes'
     design_excellence:
       score: 8
       max: 20
@@ -135,14 +141,14 @@ review:
         max: 4
         passed: true
         comment: Distinct colors, legend, x axis from epoch 1 to 100, loss function
-          in the y title, optional minimum marker; C1-C5 all met
+          in the y title, optional minimum marker; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Epoch on x, loss on y; marker sits at the minimum validation loss
-          (epoch 90); all data in view
+        comment: Epoch on x, loss on y; marker at the computed minimum validation
+          loss (epoch 90, about 0.34); all data in view
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -151,23 +157,24 @@ review:
         comment: Title 'line-loss-training · python · seaborn · anyplot.ai'; legend
           'Training Loss' / 'Validation Loss'
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Steep early drop, a widening generalization gap, a noisy validation
-          curve and a late plateau
+        passed: false
+        comment: The validation minimum falls at epoch 90 of 100 and the curve stays
+          noisy-flat after it, so no stopping point well before the end and no visible
+          overfitting (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Plausible 100-epoch neural-network training history with cross-entropy
-          loss
+          loss; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -184,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script, Imports -> Data -> Plot -> Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,14 +203,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, plt, np, pd, sns all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; melt to long form and idxmin instead of hand-rolled
-          loops
+        comment: Appropriate complexity; melt to long form and idxmin for the minimum
       - id: CQ-05
         name: Output & API
         score: 1
@@ -211,16 +217,16 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: false
-        comment: Long-form melt fed to sns.lineplot with hue and errorbar=None, sns.set_theme
-          rc dict, sns.despine
+        passed: true
+        comment: Long-form table fed to sns.lineplot with hue and errorbar=None, sns.set_theme
+          rc dict, sns.despine; the default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -229,8 +235,13 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
   rendered_at: '2026-11-21T14:30:23Z'
+  last_kept:
+    pr: 24932
+    code: no_defect_improvement
+    note: '#24932 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
