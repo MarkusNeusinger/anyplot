@@ -39,6 +39,8 @@ const valLoss = data.map((d) => d[VAL_LOSS]);
 const minValLoss = Math.min(...valLoss.filter((v) => v != null));
 const stopIdx = valLoss.indexOf(minValLoss);
 const minValLossEpoch = epochs[stopIdx];
+const stopFrac = (minValLossEpoch - epochs[0]) / (epochs[epochs.length - 1] - epochs[0] || 1);
+const faintInk = `rgba(${[1, 3, 5].map((k) => parseInt(t.ink.slice(k, k + 2), 16)).join(",")},0.5)`;
 const gapBase = epochs.map((e, i) => [e, i >= stopIdx ? trainLoss[i] : null]);
 const gapFill = epochs.map((e, i) =>
   i >= stopIdx ? [e, Number((valLoss[i] - trainLoss[i]).toFixed(4))] : [e, null],
@@ -142,12 +144,17 @@ chart.setOption({
       markLine: {
         symbol: "none",
         silent: true,
-        lineStyle: { color: t.ink, type: "dashed", width: 1.5, opacity: 0.5 },
+        // fade only the line (alpha in its color), so the label keeps the full text color
+        lineStyle: { color: faintInk, type: "dashed", width: 1.5 },
         label: {
           formatter: `Min val loss · epoch ${minValLossEpoch}`,
           color: t.inkSoft,
-          fontSize: 13,
-          position: "insideEndTop",
+          fontSize: 15,
+          position: "end",
+          rotate: 0,
+          distance: 8,
+          // keep the words whole inside the picture when the minimum sits near either end
+          align: stopFrac < 0.15 ? "left" : stopFrac > 0.85 ? "right" : "center",
         },
         data: [{ xAxis: minValLossEpoch }],
       },
