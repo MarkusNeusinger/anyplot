@@ -2,58 +2,48 @@ library: seaborn
 language: python
 specification_id: map-route-path
 created: '2026-01-19T17:53:37Z'
-updated: '2026-11-27T17:31:54Z'
+updated: '2026-12-31T17:09:48Z'
 generated_by: claude-sonnet
-workflow_run: 46041660806
+workflow_run: 53004688787
 issue: 3768
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-route-path/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-route-path/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 83
 review:
   strengths:
-  - Elapsed time is encoded with imprint_seq built from the style guide's current
-    marks stops for each theme and explained by a colorbar named 'Elapsed Time (min)'
+  - Real USGS topographic basemap stitched from Web Mercator tiles under the route
+    at alpha 0.55, quieter than the track, with its credit line on a themed chip
+  - 'True ground proportions via set_aspect(1/cos(lat), adjustable=''datalim''): the
+    track keeps its shape and the map fills the wide box'
+  - Elapsed time encoded with imprint_seq from the current marks stops per theme and
+    explained by a colorbar named 'Elapsed Time (min)'
   - Start (brand-green circle) and End (purple square) differ in shape and hue and
-    carry an ink ring that separates them from the ramp's ends in both themes
-  - sns.lineplot(sort=False) keeps the waypoints in sequence order; four np.linspace-spaced
+    carry an ink ring that separates them from the ramp ends in both themes
+  - sns.lineplot(sort=False) keeps waypoints in sequence order; four np.linspace-spaced
     arrows show direction without hiding the line
-  - 'Theme-adaptive chrome throughout: text, spines, grid, legend frame and colorbar
-    outline flip correctly between #FAF8F1 and #1A1A17'
-  - Clean, reproducible flat script with readable column constants and a realistic
-    Crested Butte track
   weaknesses:
-  - 'SC-02 (both): no geographic basemap — the route sits on a blank lon/lat plane,
-    missing the spec''s ''A good version shows: a geographic basemap of streets, terrain
-    or satellite imagery, quieter than the route, with the view fitted to the route''s
-    extent'' → draw a muted terrain or street tile layer under the route, fitted to
-    its extent. Likely cause: no basemap call (e.g. contextily.add_basemap on ax_map
-    with a reduced alpha).'
-  - 'VQ-05 (both): the y-axis title ''Latitude (°)'' sits flush against the left canvas
-    edge — the ascenders of ''L'', ''d'' and the parentheses end at pixel column 0
-    with no margin → leave at least ~20 px between the label and the edge. Likely
-    cause: fig.subplots_adjust(left=0.08) is too tight for the tick labels plus the
-    rotated axis title (raise left to about 0.10).'
-  - 'Suggestion: set an equal-distance aspect on the map (ax_map.set_aspect(1 / np.cos(np.radians(38.9))))
-    so the track''s shape is not stretched east-west.'
+  - 'Suggestion: the olive start of the dark-theme ramp (#6F7E20) sits close in tone
+    to the greenish-grey basemap around Crested Butte; a slightly lower TILE_ALPHA
+    in dark would give the first minutes of the route more separation.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 across the figure.
-      Chrome: Title "Colorado Mountain Bike Trail · map-route-path · python · seaborn · anyplot.ai" in dark ink, centred, about 70 % of the width. Axis titles Longitude (°) and Latitude (°) in dark ink, tick labels in INK_SOFT, subtle grid, top/right spines removed. Colorbar "Elapsed Time (min)" 0–140 on the right. Start/End legend lower right on an elevated frame. All text readable; the rotated 'Latitude (°)' title sits flush against the left canvas edge.
-      Data: 250 waypoints over a grey path running from lower left to upper right, colored by the imprint_seq marks ramp (green #009E73 → deep blue → dark violet). Large #009E73 Start circle ringed in dark ink at lower left, large #C475FD End square ringed in dark ink at upper right; four dark arrowheads along the route. Single map panel fills the canvas. No basemap behind the route.
+      Background: Warm off-white #FAF8F1 around the axes; inside, a USGS topographic basemap at alpha 0.55 (contours, creeks in blue, green boundary lines, place names such as Crested Butte, Snodgrass Mountain, East River).
+      Chrome: Title 'Colorado Mountain Bike Trail · map-route-path · python · seaborn · anyplot.ai' in dark ink, centred, about 70 % of the width. Axis titles Longitude (°) and Latitude (°) in dark ink with a clear left margin, tick labels INK_SOFT, subtle grid, top/right spines removed. Colorbar 'Elapsed Time (min)' 0–140 on the right. Start/End legend lower left on an elevated frame; 'Basemap: USGS The National Map' credit chip lower right. All text readable.
+      Data: 250 waypoints over a grey path from lower left (Crested Butte) to upper right, colored by imprint_seq marks stops (#009E73 → deep blue → dark violet), clearly above the muted map. #009E73 Start circle ringed in dark ink, #C475FD End square ringed in dark ink, four dark arrowheads. View at true ground proportions, route centred with map filling the sides.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17.
-      Chrome: Title, axis titles in light ink; tick labels light grey; grid subtle; legend frame #242420 with light text; colorbar ticks and outline light. No dark-on-dark text.
-      Data: Waypoints use the dark marks stops of imprint_seq (olive → #009E73 → pale blue), as required for a continuous ramp. Start #009E73 and End #C475FD identical to the light render, now ringed in light ink; arrowheads in light ink.
+      Background: Warm near-black #1A1A17 around the axes; the same basemap reads as a muted grey-green under alpha 0.55.
+      Chrome: Title, axis titles in light ink; ticks light grey; grid subtle; legend frame and credit chip #242420 with light text; colorbar ticks and outline light. No dark-on-dark text.
+      Data: Waypoints use the dark marks stops of imprint_seq (olive → #009E73 → pale blue), bright against the map. Start #009E73 and End #C475FD identical to the light render, ringed in light ink; arrowheads in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,54 +51,55 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 10 pt (scaled for the 80-char title), axis titles 10 pt, tick
-          labels 8 pt, colorbar label 9 pt; all readable in both themes
+        comment: Title 10 pt (scaled for the 80-char title), axis titles 10 pt, ticks
+          8 pt, colorbar label 9 pt, credit 6 pt on an elevated chip; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend lower right in empty space; no text collides with data or
-          other text
+        comment: Legend lower left and credit chip lower right sit on basemap only,
+          clear of the route, markers and each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 250 waypoints at s=20 over a 2.8 pt line; ringed Start/End markers
-          prominent; legend glyphs match the markers in both themes; four arrows visible
+        comment: 250 waypoints at s=20 over a 2.8 pt line read as a solid track above
+          the translucent basemap in both themes; ringed Start/End prominent; legend
+          glyphs match the markers; four arrows visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Start/End differ by shape (circle vs square) and hue; sequential
-          ramp monotone in lightness
+        comment: Start/End differ by shape and hue; sequential ramp monotone in lightness;
+          route contrasts with the muted map in both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas gate passed (3200x1800); the y-axis title 'Latitude (°)' sits
-          flush against the left canvas edge (ascenders at pixel column 0) (defect
-          line)
+        passed: true
+        comment: Canvas gate passed (3200x1800); the Latitude (°) title now has a
+          clear left margin; map fills the axes; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°), Latitude (°), Elapsed Time (min) — descriptive with
-          units
+        comment: 'Longitude (°), Latitude (°), Elapsed Time (min): descriptive with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq built from the current marks stops of each theme (light
-          #009E73→#024582→#351E45, dark #6F7E20→#009E73→#CDD9FF); Start #009E73, End
-          #C475FD identical in both; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq with the marks stops per theme (light #009E73→#024582→#351E45,
+          dark #6F7E20→#009E73→#CDD9FF); Start #009E73 and End #C475FD identical in
+          both; page #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -116,24 +107,25 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit font sizes, Imprint
-          colors; nothing beyond it'
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint colors;
+          the credit chip in ELEVATED_BG is chrome, nothing beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met (despine, subtle grid); nothing beyond the
-          baseline
+        comment: 'Raised by one: true ground proportions via set_aspect(1/cos(lat))
+          with adjustable=''datalim'', so the map fills the box sideways instead of
+          stretching the track; legend moved to the empty lower-left corner'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Route shown with the spec's gradient, markers and arrows; no hierarchy
-          chosen beyond the Notes
+        comment: Route shown with the spec's gradient, markers, arrows and basemap;
+          no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,29 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct route path map on the full canvas; no unasked panels or layers
+        comment: Route path map on a geographic basemap; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: C1 sequence line, C2 start/end markers, C3 time gradient with named
-          colorbar, C4 four sparse arrows present; C5 geographic basemap missed (defect
-          line)
+        passed: true
+        comment: 'C1 sequence line, C2 start/end markers, C3 time gradient with a
+          named colorbar, C4 four sparse arrows, C5 USGS topo basemap quieter than
+          the route (alpha 0.55) with the view fitted to the route: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: lon→x, lat→y, elapsed time→color; marks at their values; axes fitted
-          to the route
+        comment: lon→x, lat→y, elapsed time→color; marks at their values; tiles placed
+          by Web Mercator tile bounds so the route sits on the map; axes fitted to
+          the route
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Colorado Mountain Bike Trail · map-route-path · python · seaborn
-          · anyplot.ai'; Start/End legend and a colorbar naming the variable
+          · anyplot.ai'; Start/End legend; colorbar names the variable
     data_quality:
       score: 15
       max: 15
@@ -173,22 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Track with a steady climb, a steep section and a flat traverse; direction
-          and time progression readable
+        comment: Climb, a steep section and a flat traverse; direction, time progression
+          and terrain context all readable
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mountain bike GPS track near Crested Butte, Colorado — plausible
-          and neutral
+        comment: 'Mountain bike GPS track near Crested Butte, Colorado, on real USGS
+          topography: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: No check values in the spec; checked coordinates ~38.87–38.95 N /
-          106.88–106.99 W (Crested Butte area), 250 points over 150 min
+          106.88–106.99 W, which the basemap confirms as the Crested Butte area; 250
+          points over 150 min
     code_quality:
       score: 10
       max: 10
@@ -198,26 +192,28 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script Imports → Data → Plot → Save; no functions or classes
+        comment: Flat script; tile_x / tile_y are short math helpers above their first
+          use, which CQ-01 does not deduct
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.seed(42); fixed tile zoom and URL
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (io, math, os, urllib.request, PIL.Image for the
+          tiles)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Column constants, arrows placed by np.linspace; no fake UI, nothing
-          a shorter call replaces
+        comment: Tile fetch and stitch are the necessary work for a basemap; contextily
+          is not installed, so no available call replaces it; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,8 +229,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: sns.set_theme rc, sns.lineplot(sort=False), sns.despine; scatter/colorbar
-          via matplotlib — library prompt baseline
+        comment: 'sns.set_theme rc, sns.lineplot(sort=False), sns.despine; scatter,
+          colorbar and imshow via matplotlib: library prompt baseline'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -243,14 +239,15 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-27T17:27:38Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2026-12-31T17:06:06Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
   - colorbar
   - annotations
-  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - explicit-figure
@@ -258,5 +255,6 @@ impl_tags:
   - cumulative-sum
   styling:
   - custom-colormap
-  - edge-highlighting
   - alpha-blending
+  - edge-highlighting
+  - grid-styling
