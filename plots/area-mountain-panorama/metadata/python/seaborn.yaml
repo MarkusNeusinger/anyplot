@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: area-mountain-panorama
 created: '2026-04-25T01:08:52Z'
-updated: '2026-12-31T23:19:15Z'
+updated: '2026-12-31T23:27:49Z'
 generated_by: claude-sonnet
-workflow_run: 53053315856
+workflow_run: 53054627416
 issue: 5365
 language_version: 3.14.11
 library_version: 0.13.2
@@ -15,44 +15,44 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - Real Alpstein outline from swisstopo DHM25 kept as short text lines of thousandths
-    of a degree and split into a tidy df with bearing_deg, view_angle_deg, ridge,
-    peak and elevation_m, so the data block can be swapped for a CSV
-  - Four ridge layers drawn far to near through a rock colormap sampled by rank, so
-    any number of layers fades toward the sky, with separate rock and sky tones per
-    theme
-  - Backtracking label search (lines 181–214) tries rows and left/center/right alignment
-    until every label clears the others, the plot edge and every leader line
+  - Real Alpstein outline from swisstopo DHM25 stored as viewing angles and split
+    into a tidy df with bearing_deg, view_angle_deg, ridge, peak and elevation_m,
+    so the data block can be swapped for a CSV
+  - Layers drawn far to near through a colormap sampled by rank, so any number of
+    layers fades toward the sky, with separate tones per theme
+  - Backtracking label search tries rows and left/center/right alignment until every
+    label clears the others, the plot edge and every leader
   - Bearing axis labelled with compass points and degrees ('WSW 247.5°') and no vertical
     axis, matching the view-angle semantics
   - sns.lineplot with data=layer and the column constants per ridge, sns.set_theme
     rc and sns.despine for the chrome
   weaknesses:
-  - 'CQ-04 (code): line 21 defines BRAND = "#009E73" with the comment ''marks the
-    best-known summit'', but nothing uses it; Säntis is marked by bold type only →
-    delete the constant and its comment. Likely cause: a green focal marker that was
-    planned and dropped.'
+  - 'VQ-07 (both): the four ordered distance layers use a custom rock ramp (#0F1F1B
+    to #9BB8B5 light, #070D0B to #5C7C77 dark) and the sky a custom gradient (#FDDCB0/#E8A870/#A8C8E0
+    light, #6B2040/#2A1860/#0A1428 dark), not steps of an Imprint ramp → ordered steps
+    of one Imprint ramp in distance order (the nearest strongest), with any sky tint
+    from Imprint colors. Likely cause: the hand-picked ROCK and SKY_COLORS lists.'
   - 'Suggestion: the Säntis and Altmann leaders are only a few pixels long because
     their labels sit just above the summit; one row higher would make the leader to
     the focal summit readable as a line.'
-  - 'Suggestion: in the dark render ridge 2 (#1B2B27) sits close in value to the indigo
+  - 'Suggestion: in the dark render the second ridge sits close in value to the indigo
     sky at the upper right; a slightly lighter middle tone would separate the Säntis
     massif more strongly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; inside the axes a dusk sky gradient from pale amber at the bottom through orange to soft blue at the top.
-      Chrome: title "Säntis and the Alpstein from Hoher Kasten · area-mountain-panorama · python · seaborn · anyplot.ai" in dark ink, ~70 % of the width; x-axis title "Bearing, clockwise from north" and ticks "SSW 202.5°", "SW 225°", "WSW 247.5°", "W 270°" in soft dark ink; bottom spine only, no vertical axis, no grid. All readable.
-      Data: four filled ridge layers, from a pale grey-teal far skyline (#9BB8B5) through mid teal and dark slate to a near-black nearest ridge (#0F1F1B), each filled to the lower edge. The real Alpstein outline with Altmann and Säntis massifs on the right, the Churfirsten/Alvier line pale on the left. 11 summits labelled in two staggered rows: name in ink, height in muted grey below, thin grey leaders to each top; Säntis in bold and slightly larger. "Heights: © swisstopo" in light ink on the dark rock at lower right.
+      Chrome: title "Säntis and the Alpstein from Hoher Kasten · area-mountain-panorama · python · seaborn · anyplot.ai" in dark ink, about 70 % of the width; x-axis title "Bearing, clockwise from north" and ticks "SSW 202.5°", "SW 225°", "WSW 247.5°", "W 270°" in soft dark ink; bottom spine only, no vertical axis, no grid. All readable.
+      Data: four filled ridge layers from a pale grey-teal far skyline through mid teal and dark slate to a near-black nearest ridge, each filled to the lower edge; the real Alpstein outline with the Altmann and Säntis massifs on the right and the Churfirsten/Alvier line pale on the left. 11 summits labelled in two staggered rows: name in ink, height in muted grey below, thin grey leaders to each top (very short for Altmann and Säntis); Säntis bold and larger. "Heights: © swisstopo" in light ink on the dark rock at lower right. No categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page; sky gradient from dark magenta at the bottom through indigo to near-black navy at the top.
       Chrome: title, axis title and ticks in light cream ink, all readable; no dark-on-dark text.
-      Data: same four layers in the dark-theme rock tones (#5C7C77 far to #070D0B near), the far layers still lighter than the near ones and apart from the sky; ridge 2 is close in value to the upper sky but its edge reads. Labels in near-white with light-grey heights, leaders light grey; Säntis bold; credit in light ink on the rock. Layer geometry and label placement identical to the light render.
+      Data: same four layers in dark-theme rock tones (lighter grey-teal far, near-black near), far layers lighter than near and apart from the sky; the second ridge is close in value to the upper sky but its edge reads. Labels in near-white with light-grey heights, leaders light grey, Säntis bold, credit in light ink on the rock. Geometry and label placement identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -60,24 +60,24 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Sizes set explicitly: title shrunk by the length formula to 8 pt
-          for the 97-character prefixed title, axis title 10 pt, ticks 8 pt, peak
-          names 9 pt (Säntis 10 pt bold), heights 9 pt, credit 8 pt; every text readable
-          on the sky gradient and the rock in both themes'
+        comment: 'Sizes set explicitly: title 8 pt (shrunk by the length formula for
+          the 97-character prefixed title), axis title 10 pt, ticks 8 pt, peak names
+          9 pt (Säntis 10 pt bold), heights 9 pt, credit 8 pt; all readable on the
+          sky and rock in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the backtracking row search keeps every label
-          clear of the others, the plot edge and every leader line
+        comment: No text collisions; the backtracking row search keeps labels clear
+          of each other, the plot edge and every leader
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Four filled layers clearly apart from one another and from the sky
-          in both renders; leaders thin but visible
+        comment: Four filled layers stand apart from each other and from the sky in
+          both renders; leaders thin but visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,23 +89,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the panorama fills the width, label
+        comment: Canvas gate passed (3200x1800); panorama spans the full width, label
           band above the skyline, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Bearing, clockwise from north'' with degree ticks; no vertical
-          axis, as the spec asks'
+        comment: '''Bearing, clockwise from north'' with degree units in the compass
+          ticks; no vertical axis, as the spec asks'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'No categorical series; page #FAF8F1 / #1A1A17, chrome from theme
-          tokens in both renders; rock tones and sky gradient are per-theme depth
-          cueing the spec asks for'
+        passed: false
+        comment: 'Page #FAF8F1 / #1A1A17 and chrome from theme tokens are correct,
+          but the ordered distance layers use a custom teal-grey rock ramp and the
+          sky a custom amber/blue (light) and magenta/indigo (dark) gradient, not
+          steps of an Imprint ramp (defect line)'
     design_excellence:
       score: 13
       max: 20
@@ -116,23 +117,22 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: rock ramp and dusk sky tuned separately per theme
-          (amber to blue light, magenta to navy dark, own alpha), two-tone label typography
-          (ink names over muted heights)'
+          (own alpha per theme), two-tone label typography (ink names over muted heights)'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Compass-point plus degree ticks at the 22.5-degree subpoints chosen
-          for this view, credit set on the nearest rock in a light ink, tight margins
-          that give the panorama the full width
+        comment: Compass-point plus degree ticks at 22.5-degree subpoints chosen for
+          this view, credit set in light ink on the nearest rock, tight margins giving
+          the panorama the full width, labels placed by alignment search
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Self-chosen: the descriptive title names Säntis as the subject of
-          the view, matching the bold focal label; otherwise the data is displayed'
+        comment: The descriptive title names Säntis as the subject, echoing the bold
+          focal label the spec suggests; otherwise the data is displayed
     spec_compliance:
       score: 15
       max: 15
@@ -142,31 +142,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Layered mountain panorama, bearing against view angle
+        comment: Layered mountain panorama, bearing against viewing angle
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1 real swisstopo outline, C2 four layers far to near fading toward
-          the sky, C3 leaders with name over height, staggered, no leader through
-          a name, C4 no meter axis and bearings clockwise, C5 skyline uses a good
-          part of the height, Säntis bold, ''Heights: © swisstopo'' inside; viewpoint
-          in the title'
+        comment: 'C1 real swisstopo DHM25 outline, viewpoint in title; C2 four layers
+          far to near, filled to the lower edge, fading toward the sky; C3 leaders
+          with name over height, staggered, no leader through a name; C4 no meter
+          axis, bearings increase left to right; C5 skyline uses a good part of the
+          height, Säntis bold, ''Heights: © swisstopo'' inside'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bearing on x across the whole 186.1–276.1 range, view angle on y
-          from the lowest value; values drawn as given
+        comment: Bearing on x over the full 186.1-276.1 range, view angle on y from
+          the lowest value; values drawn as given, no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix plus the mandated title; layers are explained
-          by position, no legend needed
+        comment: Descriptive prefix plus the mandated title; layers explained by position,
+          no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -176,25 +176,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Near ridges hiding the range, close summits staggered, broad shoulders,
+        comment: Near ridges hiding the range, close summits staggered, shoulders,
           notches and unnamed tops
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real view: Säntis and the Alpstein from Hoher Kasten'
+        comment: 'Real neutral scenario: Säntis and the Alpstein seen from Hoher Kasten'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: all 11 heights against the change request list (Säntis
-          2502, Altmann 2435, Pizol 2843, Kronberg 1663 …), bearing start 186.1 and
-          step 0.2, 451 values per ridge, y range -4.55 to 7.1; no check values in
-          the spec'
+        comment: 'Checked: bearings recomputed from coordinates (Säntis ~250 vs 249.1,
+          Pizol ~191 vs 190.3, Kronberg ~274 vs 272.9), Säntis 2502 m, Altmann 2435
+          m, Kronberg 1663 m, Gamsberg 2385 m; 451 values per ridge at 0.2 deg; no
+          check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -202,7 +202,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → Data → Plot → Save at top level, no functions
+        comment: Imports -> constants -> Data -> Plot -> Save at top level, no functions
           or classes
       - id: CQ-02
         name: Reproducibility
@@ -218,17 +218,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused BRAND constant whose comment claims it marks the best-known
-          summit (defect line)
+        passed: true
+        comment: Appropriate complexity; label search has no library equivalent; no
+          dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, seaborn 0.13 API
+        comment: plot-{THEME}.png, seaborn 0.13 API, no bbox_inches='tight'
     library_mastery:
       score: 4
       max: 10
@@ -239,17 +239,17 @@ review:
         max: 5
         passed: true
         comment: sns.lineplot(data=layer, x=BEARING, y=VIEW_ANGLE) per ridge, sns.set_theme
-          rc, sns.despine; fills via matplotlib fill_between — correct, the baseline
+          rc, sns.despine; fills via matplotlib fill_between; correct, the baseline
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing seaborn-specific beyond the mandated theme and plotting calls
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-31T23:13:56Z'
+  rendered_at: '2026-12-31T23:23:51Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -257,9 +257,11 @@ impl_tags:
   - manual-ticks
   - layer-composition
   patterns:
-  - explicit-figure
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
-  - gradient-fill
   - minimal-chrome
+  - custom-colormap
+  - gradient-fill
+  - alpha-blending
