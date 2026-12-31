@@ -1,7 +1,7 @@
 // anyplot.ai
 // star-chart-constellation: Star Chart with Constellations
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2026-12-31
+// Quality: pending | Updated: 2026-12-31
 //# anyplot-orientation: square
 
 // A north-polar azimuthal-equidistant sky map. Stars are plotted by Right
