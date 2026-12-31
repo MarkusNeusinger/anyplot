@@ -180,43 +180,40 @@ label_side = Dict(
     "Paris" => (1, -1), "London" => (-1, 1), "New York" => (1, 1), "Tokyo" => (-1, 1),
     "Dubai" => (1, 1), "Istanbul" => (1, 1), "Singapore" => (1, -1), "Bangkok" => (-1, 0),
 )
-label_fs = 11
-const PLATE_K = 1.6   # a :rect marker draws smaller than its markersize
+label_fs  = 11
+plate_pad = 4
+h_align   = Dict(-1 => :right, 0 => :center, 1 => :left)
+v_align   = Dict(-1 => :top, 0 => :center, 1 => :bottom)
 for i in top8
-    w = 0.58 * label_fs * length(city_names[i]) + 10
-    h = label_fs + 8
     dx, dy = label_side[city_names[i]]
-    r = marker_sizes[i] / 2 + 3
-    centre = (dx * (r + w / 2), dy * (r + h / 2))
-    scatter!(ax, [lons[i]], [y_merc[i]];
-        marker        = :rect,
-        markersize    = Vec2f(w, h) .* PLATE_K,
-        marker_offset = Vec2f(centre...),
-        color         = (PAGE_BG, 0.78),
-    )
-    text!(ax, lons[i], y_merc[i];
-        text     = city_names[i],
-        fontsize = label_fs,
-        color    = INK,
-        offset   = centre,
-        align    = (:center, :center),
+    r = marker_sizes[i] / 2 + 3 + plate_pad
+    textlabel!(ax, lons[i], y_merc[i];
+        text             = city_names[i],
+        fontsize         = label_fs,
+        text_color       = INK,
+        background_color = PAGE_BG,
+        alpha            = 0.78,
+        strokewidth      = 0,
+        cornerradius     = 3,
+        padding          = plate_pad,
+        text_align       = (h_align[dx], v_align[dy]),
+        offset           = (dx * r, dy * r),
     )
 end
 
 # Tile credit and caption on one plate in the bottom-right corner of the map
-credit_w = 0.55 * 10 * length(CAPTION) + 12
-scatter!(ax, [ax_lon_max], [ax_merc_min];
-    marker        = :rect,
-    markersize    = Vec2f(credit_w, 32) .* PLATE_K,
-    marker_offset = Vec2f(-credit_w / 2 - 2, 18),
-    color         = (PAGE_BG, 0.78),
-)
-text!(ax, ax_lon_max, ax_merc_min;
-    text     = TILE_CREDIT * "\n" * CAPTION,
-    fontsize = 10,
-    color    = INK,
-    align    = (:right, :bottom),
-    offset   = (-6, 5),
+textlabel!(ax, ax_lon_max, ax_merc_min;
+    text             = TILE_CREDIT * "\n" * CAPTION,
+    fontsize         = 10,
+    text_color       = INK,
+    background_color = PAGE_BG,
+    alpha            = 0.78,
+    strokewidth      = 0,
+    cornerradius     = 3,
+    padding          = plate_pad,
+    justification    = :right,
+    text_align       = (:right, :bottom),
+    offset           = (-6 - plate_pad, 5 + plate_pad),
 )
 
 Colorbar(
