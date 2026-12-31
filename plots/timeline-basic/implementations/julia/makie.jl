@@ -7,7 +7,6 @@ using CairoMakie
 using DataFrames
 using Dates
 using Colors
-using Random
 
 # --- Theme tokens -----------------------------------------------------------
 const THEME    = get(ENV, "ANYPLOT_THEME", "light")
@@ -21,7 +20,10 @@ const IMPRINT_PALETTE = [
 ]
 
 # Constants
-const LANE_LIMIT = 1.6    # half-height of the label lanes above and below the baseline
+const LABEL_SIZE = 16     # event names, dates and date ticks
+const STEM_NEAR  = 0.30   # connector length of the short label slot
+const STEM_FAR   = 0.62   # connector length of the long label slot
+const Y_LIMIT    = 0.76   # half-height of the drawing, just past the lowest label
 
 # Columns: set these to your table's column names
 const DATE     = "date"        # role: date
@@ -29,86 +31,101 @@ const EVENT    = "event"       # role: event
 const CATEGORY = "category"    # role: category
 
 # Data: replace this block with your own table, for example df = CSV.read("events.csv", DataFrame)
-Random.seed!(42)
 df = DataFrame(
     DATE => [
-        Date(2024, 1, 15), Date(2024, 2, 20), Date(2024, 3, 10), Date(2024, 4, 5),
-        Date(2024, 5, 18), Date(2024, 6, 22), Date(2024, 7, 30), Date(2024, 9, 2),
-        Date(2024, 10, 14), Date(2024, 11, 25),
+        Date(2026, 1, 10), Date(2026, 1, 13), Date(2026, 1, 15), Date(2026, 1, 17),
+        Date(2026, 1, 18), Date(2026, 1, 19), Date(2026, 1, 20), Date(2026, 1, 28),
+        Date(2026, 1, 30), Date(2026, 2, 2),
     ],
     EVENT => [
-        "Kickoff & Planning", "Requirements Signed Off", "Architecture Design",
-        "UI Prototype Approved", "Core API Complete", "Database Migration",
-        "Feature Freeze", "Beta Release", "Security Audit Passed", "General Availability",
+        "Leave harbor", "Dolphins", "Fix the pump", "Gale warning", "Storm peak",
+        "Sail torn", "Calm sea", "Humpback whales", "Land in sight", "Drop anchor",
     ],
     CATEGORY => [
-        "Planning", "Planning", "Design", "Design", "Build", "Build", "Build",
-        "Testing", "Testing", "Launch",
+        "Route", "Wildlife", "Boat", "Weather", "Weather",
+        "Boat", "Weather", "Wildlife", "Route", "Route",
     ],
 )
 
 # Plot: reads only df and the constants above
 dates       = df[!, DATE]
+names       = string.(coalesce.(df[!, EVENT], ""))
 cat_values  = string.(coalesce.(df[!, CATEGORY], "Unknown"))
 categories  = unique(cat_values)
 group       = [findfirst(==(c), categories) for c in cat_values]
-palette_idx = mod1.(group, length(IMPRINT_PALETTE))
-event_color = IMPRINT_PALETTE[palette_idx]
+event_color = IMPRINT_PALETTE[group]
 day_numbers = Float64.(Dates.value.(dates .- minimum(dates)))
+span        = maximum(day_numbers)
 years       = sort(unique(year.(dates)))
 year_label  = join(string.(years), "–")
 
-title_str = "timeline-basic · julia · makie · anyplot.ai"
+# Date ticks: the smallest step that keeps about a dozen ticks across the story
+step_days  = minimum(filter(s -> span / s <= 12, [1, 2, 3, 7, 14, 30, 61, 91, 182, 365, 730, 1825, 3650, 36500]))
+tick_fmt   = step_days < 60 ? "u d" : step_days < 365 ? "u yyyy" : "yyyy"
+tick_days  = collect(0.0:step_days:span)
+tick_dates = minimum(dates) .+ Day.(round.(Int, tick_days))
+tick_text  = [Dates.format(d, tick_fmt) for d in tick_dates]
+
+title_str = "Ocean Crossing · timeline-basic · julia · makie · anyplot.ai"
 
 fig = Figure(
     size            = (1600, 900),
     fontsize        = 14,
     backgroundcolor = PAGE_BG,
+    figure_padding  = (24, 24, 6, 8),
 )
 
+pad = max(span, 1.0) * 0.06
 ax = Axis(
     fig[1, 1];
     title              = title_str,
     titlesize          = 27,
     titlecolor         = INK,
+    titlegap           = 6,
     backgroundcolor    = PAGE_BG,
-    xlabel             = year_label,
-    xlabelsize         = 14,
+    xlabel             = "Date ($(year_label))",
+    xlabelsize         = 16,
     xlabelcolor        = INK,
-    xticksvisible      = false,
-    xticklabelsvisible = false,
+    xlabelpadding      = 4,
+    xticks             = (tick_days, tick_text),
+    xticklabelsize     = LABEL_SIZE,
+    xticklabelcolor    = INK_SOFT,
+    xtickcolor         = INK_SOFT,
+    xticksize          = 6,
+    xticklabelpad      = 3,
+    bottomspinevisible = false,
     leftspinevisible   = false,
     rightspinevisible  = false,
     topspinevisible    = false,
-    bottomspinecolor   = INK_SOFT,
     yticksvisible      = false,
     yticklabelsvisible = false,
     xgridvisible       = false,
     ygridvisible       = false,
 )
 
-hidespines!(ax, :l, :r, :t)
-ylims!(ax, -LANE_LIMIT, LANE_LIMIT)
+xlims!(ax, -pad, max(span, 1.0) + pad)
+ylims!(ax, -Y_LIMIT, Y_LIMIT)
 
-# Baseline axis
+# The time line: the only horizontal line
 hlines!(ax, [0]; color = INK_SOFT, linewidth = 2)
 
-# Stems + alternating labels above/below to prevent overlap
+# Connectors end right before the label; labels alternate above and below and
+# take a short or a long slot in turn so neighbours stay clear of each other
 for (i, day) in enumerate(day_numbers)
     above = isodd(i)
-    stem_top = above ? 0.9 : -0.9
-    label_y = above ? 1.1 : -1.1
+    slot  = isodd(cld(i, 2)) ? STEM_NEAR : STEM_FAR
+    tip   = above ? slot : -slot
 
-    lines!(ax, [day, day], [0.0, stem_top]; color = event_color[i], linewidth = 2)
+    lines!(ax, [day, day], [0.0, tip]; color = event_color[i], linewidth = 2.5)
 
-    label = df[i, EVENT] * "\n" * Dates.format(dates[i], "u d")
     text!(
-        ax, day, label_y;
-        text  = label,
-        color = INK,
-        fontsize = 13,
-        align = (:center, above ? :bottom : :top),
-        lineheight = 1.3,
+        ax, day, tip;
+        text       = names[i] * "\n" * Dates.format(dates[i], "u d"),
+        color      = INK,
+        fontsize   = LABEL_SIZE,
+        align      = (:center, above ? :bottom : :top),
+        offset     = (0, above ? 4 : -4),
+        lineheight = 1.1,
     )
 end
 
@@ -119,19 +136,21 @@ scatter!(
 
 # Legend for categories
 legend_elements = [
-    MarkerElement(color = IMPRINT_PALETTE[palette_idx[findfirst(==(c), cat_values)]], marker = :circle, markersize = 16)
-    for c in categories
+    MarkerElement(color = IMPRINT_PALETTE[i], marker = :circle, markersize = 18)
+    for i in eachindex(categories)
 ]
 Legend(
     fig[2, 1], legend_elements, categories;
-    orientation = :horizontal,
+    orientation  = :horizontal,
     framevisible = false,
-    labelcolor = INK_SOFT,
-    labelsize = 12,
-    tellwidth = false,
-    tellheight = true,
+    labelcolor   = INK_SOFT,
+    labelsize    = 16,
+    tellwidth    = false,
+    tellheight   = true,
+    padding      = (0, 0, 0, 0),
+    margin       = (0, 0, 0, 0),
 )
-rowsize!(fig.layout, 2, Relative(0.08))
+rowgap!(fig.layout, 1, 10)
 
 # --- Save -------------------------------------------------------------------
 save("plot-$(THEME).png", fig; px_per_unit = 2)
