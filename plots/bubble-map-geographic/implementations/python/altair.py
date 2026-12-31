@@ -1,7 +1,7 @@
 """ anyplot.ai
 bubble-map-geographic: Bubble Map with Sized Geographic Markers
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-22
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import os
@@ -29,198 +29,75 @@ LAND_STROKE = "#B0AFA8" if THEME == "light" else "#4A4A44"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-LOCATION = "Location"  # role: label
+DAM = "Dam"  # role: label
+COUNTRY = "Country"  # role: label
 LATITUDE = "Latitude"  # role: latitude
 LONGITUDE = "Longitude"  # role: longitude
-MAGNITUDE = "Magnitude (Mw)"  # role: value
-REGION = "Tectonic region"  # role: category
+CAPACITY = "Installed capacity (GW)"  # role: value
+CONTINENT = "Continent"  # role: category
 
-# Data: replace this block with your own table, for example df = pd.read_csv("events.csv")
-# Major earthquakes (M >= 6.0), 20th-21st century, after the USGS Significant Earthquake Catalog
-df = pd.DataFrame(
-    {
-        LOCATION: [
-            "Tōhoku, Japan",
-            "Sumatra-Andaman",
-            "Hokkaido, Japan",
-            "Java, Indonesia",
-            "Solomon Islands",
-            "Kuril Islands",
-            "Sea of Okhotsk",
-            "Christchurch, NZ",
-            "Tonga",
-            "Kamchatka, Russia",
-            "Valdivia, Chile",
-            "Bio-Bio, Chile",
-            "Michoacan, Mexico",
-            "Haiti",
-            "Ecuador",
-            "Bolivia (deep)",
-            "Peru",
-            "El Salvador",
-            "Costa Rica",
-            "Alaska",
-            "Turkey-Syria",
-            "Izmit, Turkey",
-            "Zagros, Iran",
-            "Bam, Iran",
-            "Nepal",
-            "Gujarat, India",
-            "Pakistan (AJK)",
-            "Hindu Kush",
-            "Sichuan, China",
-            "Yunnan, China",
-        ],
-        LATITUDE: [
-            38.3,
-            3.3,
-            42.16,
-            -9.35,
-            -8.47,
-            46.55,
-            54.89,
-            -43.58,
-            -18.0,
-            52.75,
-            -38.14,
-            -35.9,
-            18.19,
-            18.44,
-            0.36,
-            -13.84,
-            -5.76,
-            13.04,
-            10.39,
-            61.0,
-            37.22,
-            40.75,
-            26.75,
-            29.00,
-            28.15,
-            23.36,
-            34.55,
-            36.07,
-            31.00,
-            25.07,
-        ],
-        LONGITUDE: [
-            142.37,
-            95.98,
-            142.86,
-            107.35,
-            157.04,
-            153.30,
-            153.28,
-            172.68,
-            -174.0,
-            159.5,
-            -73.41,
-            -72.73,
-            -102.53,
-            -72.57,
-            -79.94,
-            -67.55,
-            -75.27,
-            -88.66,
-            -85.24,
-            -147.5,
-            37.02,
-            29.99,
-            57.6,
-            58.37,
-            84.71,
-            70.34,
-            73.59,
-            70.49,
-            103.32,
-            99.31,
-        ],
-        MAGNITUDE: [
-            9.1,
-            9.1,
-            8.3,
-            7.7,
-            8.1,
-            8.3,
-            8.3,
-            6.3,
-            7.4,
-            9.0,
-            9.5,
-            8.8,
-            8.0,
-            7.0,
-            7.8,
-            8.2,
-            8.0,
-            7.7,
-            7.6,
-            9.2,
-            7.8,
-            7.6,
-            6.8,
-            6.6,
-            7.8,
-            7.7,
-            7.6,
-            6.1,
-            7.9,
-            6.2,
-        ],
-        REGION: ["East & SE Asia"] * 10 + ["Americas"] * 10 + ["Middle East & C. Asia"] * 4 + ["South Asia"] * 6,
-    }
-)
+# Data: replace this block with your own table, for example df = pd.read_csv("dams.csv")
+# The largest hydroelectric dams by installed capacity (approximate public figures)
+dams = [
+    ("Three Gorges", "China", 30.82, 111.00, 22.5, "Asia"),
+    ("Baihetan", "China", 27.22, 102.90, 16.0, "Asia"),
+    ("Itaipu", "Brazil / Paraguay", -25.41, -54.59, 14.0, "South America"),
+    ("Xiluodu", "China", 28.26, 103.65, 13.9, "Asia"),
+    ("Belo Monte", "Brazil", -3.13, -51.78, 11.2, "South America"),
+    ("Guri", "Venezuela", 7.77, -62.99, 10.2, "South America"),
+    ("Wudongde", "China", 26.34, 102.62, 10.2, "Asia"),
+    ("Tucuruí", "Brazil", -3.83, -49.65, 8.4, "South America"),
+    ("Grand Coulee", "United States", 47.96, -118.98, 6.8, "North America"),
+    ("Xiangjiaba", "China", 28.64, 104.40, 6.4, "Asia"),
+    ("Sayano-Shushenskaya", "Russia", 52.83, 91.37, 6.4, "Asia"),
+    ("Longtan", "China", 25.03, 107.05, 6.4, "Asia"),
+    ("Krasnoyarsk", "Russia", 55.94, 92.29, 6.0, "Asia"),
+    ("Nuozhadu", "China", 22.64, 100.42, 5.9, "Asia"),
+    ("Robert-Bourassa", "Canada", 53.78, -77.43, 5.6, "North America"),
+    ("Churchill Falls", "Canada", 53.53, -63.97, 5.4, "North America"),
+    ("Bratsk", "Russia", 56.28, 101.80, 4.5, "Asia"),
+    ("Jirau", "Brazil", -9.33, -64.72, 3.8, "South America"),
+]
+df = pd.DataFrame(dams, columns=[DAM, COUNTRY, LATITUDE, LONGITUDE, CAPACITY, CONTINENT])
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-TITLE = "Major Earthquakes · bubble-map-geographic · python · altair · anyplot.ai"
-VIEW_W, VIEW_H = 620, 320
-PROJECTION = {"type": "equirectangular", "scale": VIEW_W / 6.4, "translate": [VIEW_W / 2, VIEW_H / 2]}
+TITLE = "Largest Hydroelectric Dams · bubble-map-geographic · python · altair · anyplot.ai"
+PROJECTION = {"type": "equirectangular"}
 
 # World map basemap via vega-datasets CDN (no local package required)
 world_url = "https://cdn.jsdelivr.net/npm/vega-datasets@2/data/world-110m.json"
 countries = alt.topo_feature(world_url, "countries")
 
 # Base map layer: country boundaries, quieter than the bubbles
-base_map = (
-    alt.Chart(countries)
-    .mark_geoshape(fill=LAND_FILL, stroke=LAND_STROKE, strokeWidth=0.4)
-    .project(**PROJECTION)
-    .properties(width=VIEW_W, height=VIEW_H)
-)
+base_map = alt.Chart(countries).mark_geoshape(fill=LAND_FILL, stroke=LAND_STROKE, strokeWidth=0.4).project(**PROJECTION)
 
-# Bubble layer: area (Vega-Lite size) scales with magnitude; largest drawn first so small ones stay on top
+# Bubble layer: Vega-Lite size is area, so a scale from zero keeps area proportional to capacity
 bubbles = (
-    alt.Chart(df.sort_values(MAGNITUDE, ascending=False))
+    alt.Chart(df.sort_values(CAPACITY, ascending=False))
     .mark_circle(opacity=0.65, stroke=PAGE_BG, strokeWidth=0.6)
     .encode(
         longitude=alt.Longitude(LONGITUDE.translate(ESCAPE), type="quantitative"),
         latitude=alt.Latitude(LATITUDE.translate(ESCAPE), type="quantitative"),
         size=alt.Size(
-            MAGNITUDE.translate(ESCAPE),
+            CAPACITY.translate(ESCAPE),
             type="quantitative",
-            title=MAGNITUDE,
-            scale=alt.Scale(
-                domain=[df[MAGNITUDE].min() - 0.1, df[MAGNITUDE].max()], range=[12, 420], type="linear", zero=False
-            ),
-            legend=alt.Legend(
-                orient="bottom-left", offset=6, values=[6.5, 7.5, 8.5, 9.5], symbolFillColor=IMPRINT_PALETTE[0]
-            ),
+            title=CAPACITY,
+            scale=alt.Scale(domain=[0, df[CAPACITY].max()], range=[0, 1100], type="linear", zero=True),
+            legend=alt.Legend(orient="right", offset=8, values=[5, 10, 20], symbolFillColor=IMPRINT_PALETTE[0]),
         ),
         color=alt.Color(
-            REGION.translate(ESCAPE),
+            CONTINENT.translate(ESCAPE),
             type="nominal",
-            title=REGION,
+            title=CONTINENT,
             sort=None,
-            scale=alt.Scale(domain=list(df[REGION].unique()), range=IMPRINT_PALETTE),
-            legend=alt.Legend(orient="bottom-right", offset=6),
+            scale=alt.Scale(domain=list(df[CONTINENT].unique()), range=IMPRINT_PALETTE),
+            legend=alt.Legend(orient="right", offset=8),
         ),
         tooltip=[
-            alt.Tooltip(LOCATION.translate(ESCAPE), title=LOCATION),
-            alt.Tooltip(MAGNITUDE.translate(ESCAPE), title=MAGNITUDE, format=".1f"),
-            alt.Tooltip(REGION.translate(ESCAPE), title=REGION),
-            alt.Tooltip(LATITUDE.translate(ESCAPE), title=LATITUDE, format=".2f"),
-            alt.Tooltip(LONGITUDE.translate(ESCAPE), title=LONGITUDE, format=".2f"),
+            alt.Tooltip(DAM.translate(ESCAPE), title=DAM),
+            alt.Tooltip(COUNTRY.translate(ESCAPE), title=COUNTRY),
+            alt.Tooltip(CAPACITY.translate(ESCAPE), title=CAPACITY, format=".1f"),
         ],
     )
     .project(**PROJECTION)
@@ -230,8 +107,10 @@ chart = (
     (base_map + bubbles)
     .properties(
         title=alt.Title(text=TITLE, fontSize=15, anchor="middle", color=INK),
-        width=VIEW_W,
-        height=VIEW_H,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
     )
     .configure_view(fill=PAGE_BG, stroke=None)
@@ -255,10 +134,9 @@ chart.save(f"plot-{THEME}.html")
 # Pad (never crop) to the canonical 3200 x 1800 canvas
 TW, TH = 3200, 1800
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-w, h = img.size
-if w > TW or h > TH:
-    raise SystemExit(f"altair produced {w}x{h}, exceeds target {TW}x{TH}; shrink width/height")
-if (w, h) != (TW, TH):
+if img.size != (TW, TH):
+    scale = min(1.0, TW / img.width, TH / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
     canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    canvas.paste(img, ((TW - w) // 2, (TH - h) // 2))
+    canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
     canvas.save(f"plot-{THEME}.png")
