@@ -1,7 +1,7 @@
 // anyplot.ai
 // hexbin-map-geographic: Hexagonal Binning Map
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: pending | Updated: 2026-12-31
+// Quality: 84/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
