@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-char
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 84
 review:
   strengths:
   - 'Correct north-polar azimuthal equidistant projection: stars at their RA/Dec inside
@@ -25,11 +25,19 @@ review:
     stars exactly
   - 'Stars in the ink token: pale stars on the near-black night sky, printed-atlas
     dark stars on the light page, as the Notes allow'
-  - The data block now carries the spec's `links` column (`;`-separated linked star
-    ids at one of the two stars), and the stick figures are built from it
-  - Real 381-star catalogue to magnitude 5.0 with 23 figured constellations and real
-    star names
+  - Declination labels +60°, +30°, 0°, -30° in one aligned column in the least crowded
+    sector, off the spokes
   weaknesses:
+  - 'SC-02 (both): ''Canes Venatici'' sits directly under Ursa Major''s handle (about
+    25 px from Alkaid) and about 45 px above its own Cor Caroli–Beta CVn line, so
+    it reads as part of Ursa Major → place it beside or under its own line. Likely
+    cause: the name search takes the first clear shift from the centroid without checking
+    that the place is nearer its own figure than any other.'
+  - 'DQ-01 (both): Fomalhaut (RA 22.96 h, Dec -29.62°, mag 1.16) lies inside the sky
+    boundary and is named by the spec''s Data, but is missing → add it, unlinked,
+    with its whole dot inside the rim. Likely cause: the catalogue omits Piscis Austrinus.'
+  - 'DQ-03 (both): Atik is plotted at RA 3.90 h → its catalogue 3.74 h (-0.16 h).
+    Likely cause: the Atik row of the catalogue.'
   - 'CQ-04 (code): the 144-angle declination-label sweep with per-angle clash counting
     (lines 422-426, 449-460) duplicates the least-crowded-sector choice already made
     at lines 369-374, and useSkyMarks runs the whole sweep twice, once in SkyGrid
@@ -41,14 +49,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; the sky disc is drawn on the page in the printed-atlas style.
-      Chrome: bold title "star-chart-constellation · javascript · muix · anyplot.ai" over a grey subtitle (381 stars to magnitude 5.0 · 23 constellations · azimuthal equidistant projection, north celestial pole at the centre); hour labels 0h-22h every 2 h just outside a darker rim; faint hour spokes and declination circles labelled +60°, +30°, 0°, -30° in a row just below the 6h spoke; "Apparent magnitude" key in the lower-left corner (-1 brightest, +1, +3, +5 faintest). All text dark on light and readable.
-      Data: near-black stars from about 11 px radius (Sirius, Vega, Arcturus, Capella, Rigel) down to 2 px; thin semi-transparent grey stick figures for 23 constellations (Ursa Major, Cassiopeia, Orion, Leo, Cygnus, Pegasus …) ending on their stars; italic grey haloed names near each figure, clear of stars, lines and grid labels. Stars use the ink token, not a categorical color, as the spec's atlas style asks.
+      Chrome: bold title "star-chart-constellation · javascript · muix · anyplot.ai" over a grey subtitle (381 stars to magnitude 5.0 · 23 constellations · azimuthal equidistant projection, north celestial pole at the centre); hour labels 0h-22h every 2 h outside a darker rim; faint spokes and declination circles labelled +60°, +30°, 0°, -30° in one row just below the 6h spoke; "Apparent magnitude" key lower left. All text dark on light and readable.
+      Data: near-black stars from about 11 px down to 2 px radius; thin semi-transparent grey stick figures for 23 constellations ending on their stars; italic haloed names near each figure, clear of stars and lines, but 'Canes Venatici' sits under Ursa Major's handle rather than at its own line. Stars use the ink token.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 night sky.
-      Chrome: title, subtitle, hour, declination and key text in light ink / inkSoft; grid circles and spokes subtle grey; rim a lighter grey. No dark-on-dark text anywhere.
-      Data: identical positions and sizes; stars flip with the ink token to pale off-white on the night sky; stick lines pale grey and semi-transparent, fainter than the stars; names light italic.
+      Chrome: title, subtitle, hour, declination and key text in light ink / inkSoft; grid subtle grey; rim lighter grey. No dark-on-dark text.
+      Data: identical positions and sizes; stars pale off-white; stick lines pale grey and semi-transparent, fainter than the stars; names light italic.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,22 +68,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 22 px, hour labels 15 px, names, declination and key text
-          14 px CSS (2x in the PNG): at the muix references and readable in both themes'
+        comment: Title 22 px, hour labels 15 px, names, declination and key text 14
+          px CSS (2x in the PNG); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: Names, hour and declination labels clear of stars, stick lines and
-          each other; the page-colored halo keeps text clean over grid lines
+          each other; page-colored halo keeps text clean over grid lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 381 stars from 11 px to 2 px radius, the faintest still visible as
-          tiny dots; key circles match the stars in both themes
+        comment: Stars from 11 px to 2 px radius by magnitude, the faintest still
+          visible; key circles match the stars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,22 +95,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, the sky disc fills it, key in the free lower-left
+        comment: Square canvas, sky disc fills it, magnitude key in the free lower-left
           corner, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Hour labels carry 'h', declination labels '°', the key is titled
-          'Apparent magnitude', the subtitle names the projection
+        comment: Hour labels carry 'h', declination labels '°', key titled 'Apparent
+          magnitude', subtitle names the projection
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Stars in the ink token as the spec''s atlas/night-sky styles ask;
-          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'Stars in the ink token (atlas dark stars on #FAF8F1, pale stars
+          on the #1A1A17 night sky) as the Notes allow; chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -111,7 +119,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Atlas typography beyond the baseline: italic haloed constellation
           names, bold title over a quiet stats subtitle, rim stroked heavier than
           the grid'
@@ -119,18 +127,18 @@ review:
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Hour labels outside the rim, declination labels in the least crowded
-          sector off the spokes, a grid density chosen for the sky (2 h, 30°), key
-          tucked into the empty corner
+        passed: false
+        comment: Hour labels outside the rim, declination labels in one aligned column
+          in the least crowded sector off the spokes, a grid density chosen for the
+          sky (2 h, 30°), key tucked into the empty corner
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed as the Notes ask; no focal point chosen beyond them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -138,15 +146,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: North-polar azimuthal equidistant star chart with a circular boundary
+        comment: North-polar azimuthal equidistant star chart with a circular sky
+          boundary
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Inverted magnitude sizing, thin semi-transparent stick lines, names
-          near the figure centroids, labelled RA/Dec grid, mag <= 5.0 limit; C1-C4
-          met, C5 optional and not drawn
+        passed: false
+        comment: Inverted magnitude sizing, thin semi-transparent stick lines, labelled
+          RA/Dec grid, mag <= 5.0 limit met; the name Notes bullet (and C3) is missed
+          by 'Canes Venatici', which sits against Ursa Major's handle rather than
+          its own line (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,16 +172,16 @@ review:
         comment: Title matches the format; magnitude key with brightest/faintest notes;
           single series needs no series legend
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 381 stars, 23 figured constellations, bright and faint stars, figure
-          and field stars
+        passed: false
+        comment: 381 stars and 23 figured constellations, but Fomalhaut (mag 1.16,
+          inside the boundary), which the spec's Data names, is missing (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,12 +190,12 @@ review:
         comment: Real northern-sky catalogue with real star names, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Checked Sirius 6.75 h -16.72° mag -1.46, Polaris 2.53 h +89.26°,
-          Vega 18.62 h +38.78° mag 0.03: plausible J2000 values; 381 stars and 23
-          constellations inside the spec''s 200-500 / 20-30'
+        passed: false
+        comment: 'No Check values in the Notes; checked Sirius 6.75 h -16.72° mag
+          -1.46, Polaris 2.53 h +89.26°, Vega 18.62 h +38.78°: correct; Atik at 3.90
+          h instead of 3.74 h (defect line)'
     code_quality:
       score: 9
       max: 10
@@ -231,20 +241,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: ChartsContainer composition with ScatterPlot plus SVG layers reading
           useXScale/useYScale/useDrawingArea
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: zAxis continuous sizeMap drives star radius; the key circles read
           the same useZAxis sizeScale
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
   rendered_at: '2026-12-16T15:00:00Z'
+  last_kept:
+    pr: 24876
+    code: regression
+    note: '#24876 was kept because the review found it worse than the live version
+      here: ''Corona Borealis'' moved from just above its arc to about 100 px below
+      it, beside Boötes'' figure, so it now stands closer to Boötes than to its own
+      figure (Corona Borealis / Boötes area at about 15h, b; The declination labels
+      no longer stand in one aligned column: ''+60°'' jumped to the opposite side
+      of the pole (about 19.3h) while +30°, 0°, -30° stay at about 6.3h (declination
+      labels, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
