@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-chromagram: Music Chromagram (Pitch Class Distribution over Time)
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-28
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 75/100 | Updated: 2026-12-31
 """
 
 import math
@@ -158,7 +158,7 @@ def render_heatmap(chart):
                 fill=ramp_color(SEQ_FIELDS, (v - lo) / (hi - lo)),
                 stroke="none",
             )
-            chart.svg.node(rect, "title").text = f"{chart.pitch_labels[i]} @ {chart.time_labels[j]}s — Energy: {v:.3f}"
+            chart.svg.node(rect, "title").text = f"{chart.pitch_labels[i]} @ {chart.time_labels[j]}s — Energy: {v:.2f}"
 
     # Thin horizontal pitch-row separators
     for i in range(1, n_rows):
@@ -314,8 +314,8 @@ with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
         "    <style>\n"
         f"        body {{ margin: 0; display: flex; justify-content: center;"
         f" align-items: center; min-height: 100vh; background: {PAGE_BG}; }}\n"
-        "        .chart { max-width: 100%; height: auto; }\n"
+        "        .chart { margin: 0; }\n"
         "    </style>\n"
         "</head>\n<body>\n"
-        '    <figure class="chart">\n' + svg_content + "\n    </figure>\n</body>\n</html>\n"
+        '    <figure class="chart" style="width: 100%">\n' + svg_content + "\n    </figure>\n</body>\n</html>\n"
     )
