@@ -2674,7 +2674,9 @@ describe('AgentChatPage .plot_all()', () => {
 
     // A key press (a click with `detail` 0) continues in the panel it opened.
     fireEvent.click(plotAllButton(), { detail: 0 });
-    expect(await screen.findByRole('region', { name: 'All libraries' })).toHaveFocus();
+    const reopened = await screen.findByRole('region', { name: 'All libraries' });
+    // An effect moves the focus, and the panel is in the DOM before the effect runs.
+    await waitFor(() => expect(reopened).toHaveFocus());
   });
 
   it('opens no panel when the confirmation .plot_all() starts with is refused', async () => {
@@ -4181,7 +4183,9 @@ describe('AgentChatPage attachment', () => {
       pasteText(TABLE);
       // A key press is a click with `detail` 0: the panel the chain opens takes the focus.
       fireEvent.click(screen.getByRole('button', { name: 'Plot in all libraries' }), { detail: 0 });
-      expect(await screen.findByRole('region', { name: 'All libraries' })).toHaveFocus();
+      const panel = await screen.findByRole('region', { name: 'All libraries' });
+      // An effect moves the focus, and the panel is in the DOM before the effect runs.
+      await waitFor(() => expect(panel).toHaveFocus());
     });
 
     it('says that it reads while the reading runs, and plots after it', async () => {

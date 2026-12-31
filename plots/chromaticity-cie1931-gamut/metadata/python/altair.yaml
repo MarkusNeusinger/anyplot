@@ -1,0 +1,264 @@
+library: altair
+language: python
+specification_id: chromaticity-cie1931-gamut
+created: '2026-12-31T15:28:59Z'
+updated: '2026-12-31T15:41:01Z'
+generated_by: claude-opus
+workflow_run: 52988869354
+issue: 22912
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/python/altair/plot-dark.html
+quality_score: 88
+review:
+  strengths:
+  - Equal x/y scale held exactly through Vega expression domains (alt.ExprRef tied
+    to width/height), so the horseshoe keeps its true shape (about 1690 px per unit
+    on both axes)
+  - 'Gamut coverage computed from the NBS locus and the triangles with the shoelace
+    formula and shown in the legend: sRGB 33.6 %, Rec. 2020 63.6 %, matching the spec''s
+    check values'
+  - Gamut outlines use an ink line on a page-colored halo and solid vs dashed strokeDash
+    encoding, so both triangles stay readable on the saturated fill in both themes
+  - Colored fill is a data-driven mark_rect layer with identity colors (scale=None)
+    clipped to the even-odd inside of the locus; the background outside stays plain
+  - Wavelength labels thinned by a minimum-distance rule (every 10 nm from 460 to
+    620, plus 380 and 700), and point labels carry a page-colored halo
+  - Every data layer has its own tooltip (wavelength, x, y, approximate sRGB hex)
+    for the HTML view
+  weaknesses:
+  - 'SC-02 (both): at the crowded blue end the labels 470, 460 and 380 sit about as
+    close to the neighbouring mark as to their own (the 470 label is about 62 px from
+    the 460 mark and 65 px from its own), so a reader cannot tell which mark each
+    one names → each label clearly nearest its own mark. Likely cause: labels pushed
+    radially away from the fill''s centroid (label_x/label_y from cx.mean(), cy.mean()),
+    which points almost along the locus where it bends at 460–480 nm, instead of along
+    the locus''s own outward normal.'
+  - 'CQ-04 (code): lines 45–51 write out an even-odd point-in-polygon test that matplotlib.path.Path(np.column_stack([lx,
+    ly])).contains_points(np.column_stack([gx, gy])) computes the same way → use that
+    call and delete inside_polygon. Likely cause: hand-rolled geometry helper.'
+  - 'Suggestion: the x axis runs to about 0.98 while the spec asks for about 0.8;
+    trimming the right margin would give the horseshoe more of the canvas.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, plain outside the horseshoe; legend box on a slightly lighter elevated fill with a soft grey frame.
+      Chrome: bold dark title "chromaticity-cie1931-gamut · python · altair · anyplot.ai", two grey subtitle lines (NBS Monograph 104 source; fill approximate sRGB, clipped outside sRGB; "Sample chromaticities are invented"); axis titles "CIE x" / "CIE y", ticks 0.0–0.9 on both; subtle grid. All text readable.
+      Data: horseshoe filled with saturated approximate sRGB colors (green top, cyan/blue left, magenta/red along the purple line), dark locus outline closed by a straight line of purples, small dark wavelength dots labelled 380, 460, 470 … 620, 700 in grey. sRGB triangle solid dark line, Rec. 2020 dashed dark line, both on white halos with dot corners; Rec. 2020 corners touch the locus. D65 a dark diamond labelled; four samples (OLED green, Warm white, Magenta LED, Violet LED) as white circles with dark outline and haloed bold labels. Legend "Gamut triangles": sRGB 33.6 % / Rec. 2020 63.6 % of visible area. Labels 470/460/380 crowd so association to marks is ambiguous.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17, plain outside the horseshoe; legend on a dark elevated fill with a light frame.
+      Chrome: title, subtitle, axis titles and ticks in light inks, all readable; no dark-on-dark text.
+      Data: identical fill colors to the light render (the chromaticity fill is theme-independent); outline, wavelength dots and gamut lines flip to light ink on dark halos; D65 light diamond; samples dark circles with light labels on dark halos. Same layout and legend values as light.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Explicit font sizes (16/11/12/10); all text readable in both themes,
+          labels haloed
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; labels clear of lines and marks
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Locus, gamut outlines with halos, corners, samples and D65 all clearly
+          visible; legend stroke samples match
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Gamuts told apart by solid vs dashed, not by color
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: 2400x2400, drawing fills the square canvas; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: CIE x / CIE y as the spec asks (dimensionless)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Backgrounds and chrome theme-correct; the sRGB fill is the spec-mandated
+          exception; marks in theme inks
+    design_excellence:
+      score: 13
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: 'Clear hierarchy: bold title, muted two-line source/caveat subtitle,
+          ink-on-halo marks that invert per theme'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Halos on gamut lines and point labels, distance-thinned wavelength
+          labels, elevated legend box
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Legend carries the computed coverage share, making the gamut comparison
+          the focal message; solid vs dashed ranking
+    spec_compliance:
+      score: 14
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: CIE 1931 chromaticity diagram with gamut triangles
+      - id: SC-02
+        name: Required Features
+        score: 3
+        max: 4
+        passed: true
+        comment: 'All Notes met (NBS locus with source, purple line, thinned nm marks,
+          equal scale, clipped sRGB fill, named triangles, D65, invented samples captioned);
+          the C6 bullet partly missed: labels 470/460/380 not clearly next to their
+          own marks (defect line)'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Equal scale verified (~1690 px/unit on both axes); marks at their
+          values
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Mandated title; legend names both triangles with readable labels;
+          points directly labelled
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Locus, fill, both gamuts, white point, four samples
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Real colorimetry data; samples plausible and marked invented
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: sRGB 33.6 % and Rec. 2020 63.6 % computed via shoelace
+          from the locus (not hard-coded); D65 at (0.3127, 0.3290); primaries as given;
+          Rec. 2020 corners visibly on the locus near 630/532/467 nm (not computed)'
+    code_quality:
+      score: 9
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-down; two short math helpers above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 1
+        max: 2
+        passed: true
+        comment: Hand-written point-in-polygon (lines 45-51) that matplotlib.path.Path.contains_points
+          computes (defect line)
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png + .html, Altair 6 API
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: Layered Vega-Lite composition, typed escaped encodings, order/detail
+          channels for closed paths, transform_window
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: ExprRef scale domains computed from width/height for equal aspect,
+          identity color scale=None, strokeDash legend encoding, per-layer tooltips
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-18bb9e5e9e
+  rendered_at: '2026-12-31T15:37:33Z'
+impl_tags:
+  dependencies:
+  - pillow
+  techniques:
+  - layer-composition
+  - annotations
+  - hover-tooltips
+  - html-export
+  - custom-legend
+  patterns:
+  - data-generation
+  - explicit-figure
+  dataprep:
+  - coordinate-transform
+  - color-mapping
+  styling:
+  - publication-ready
+  - edge-highlighting
+  - theme-adaptive
