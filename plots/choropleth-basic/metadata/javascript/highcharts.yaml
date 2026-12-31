@@ -2,143 +2,133 @@ library: highcharts
 language: javascript
 specification_id: choropleth-basic
 created: '2026-09-02T15:43:31Z'
-updated: '2026-09-02T16:00:35Z'
+updated: '2026-12-31T20:47:50Z'
 generated_by: claude-sonnet
-workflow_run: 33648778968
+workflow_run: 53035061655
 issue: 3069
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.24.0
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/highcharts/plot-dark.html
-quality_score: 71
+quality_score: 80
 review:
   strengths:
-  - 'Missing data handled as the spec asks: Antarctica in the theme-adaptive muted
-    gray with a dashed outline and an in-region ''No data'' label, keyed by a matching
-    swatch beside the color bar'
-  - 'Region boundaries drawn in the page color at 2px: visible separation that stays
-    quieter than the fills in both themes'
-  - Real Highcharts tooltips in the HTML via pointFormatter on per-region hit points
-  - Neutral, realistic scenario with a value ordering that matches its code comment
+  - Real Natural Earth country outlines in a Lambert azimuthal equal-area projection
+    centred on the Americas, recognizable down to the Caribbean islands
+  - Published World Bank 2022 values (IT.NET.USER.ZS) with source, license and year
+    named in the code, subtitle and color-bar title
+  - Theme-correct imprint_seq field stops (t.seqFields) on the fills and the color
+    bar, with round 40-100 limits and ticks every 10
+  - Every region without a value (Suriname, French Guiana, Falklands) drawn in the
+    theme's Imprint no-data gray and keyed by a 'No data' swatch
+  - 1px page-colored borders keep neighbors of similar shade separate and stay quieter
+    than the fills in both themes
+  - Real Highcharts tooltips in the HTML via pointFormatter, opening anywhere over
+    a country
   weaknesses:
-  - 'SC-02 (both): regions are hand-drawn 6-10-vertex blocks on a plain linear lon/lat
-    frame, so the spec''s ''real outline in a map projection suited to the extent''
-    (C1) is missed → real region outlines projected with a world projection such as
-    Robinson or Equal Earth computed in the snippet. Likely cause: the coarse REGIONS[].poly
-    lists and the unprojected xAxis/yAxis frame.'
-  - 'VQ-07 (both): fills and color bar use the legacy two-stop token t.seq (#009E73
-    to #4467A3, identical in both themes) → the theme''s imprint_seq fields stops
-    t.seqFields. Likely cause: colorForValue() lerps t.seq[0]→t.seq[1] and the legend
-    gradient uses the same two stops.'
-  - 'VQ-01 (both): color-bar tick labels (0%/30%/60%+), the ''No data'' swatch label
-    and the in-map ''No data'' text are 12px, below the ~14px legend-label reference
-    → 14px (+2px). Likely cause: fontSize: "12px" in drawLegend() and drawChoropleth().'
-  - 'VQ-05 (both): empty bands of about 110 CSS px between the subtitle and the map
-    and about 100 px between Antarctica and the legend leave the map smaller than
-    the canvas allows → tighten them so the map grows by roughly 15 % vertically.
-    Likely cause: MARGIN_TOP = 115 with LAT_MAX = 80 above the highest vertex (72),
-    and the legend placed below a plot area that ends under Antarctica.'
-  - 'CQ-01 (code): drawChoropleth() (lines 153-181) and drawLegend() (lines 184-216),
-    called from the Highcharts load callback, together hold all region and legend
-    drawing → move those steps to the top level, cell by cell. Likely cause: the drawing
-    written as functions passed to the chart callback.'
-  - 'LM-01 (code): the file draws the data: region fills are chart.renderer.path()
-    calls (line 170) beside a scatter series whose markers are transparent with lineWidth
-    0 (line 278) → the core bundle has no series that fills a closed outline (map
-    lives in highmaps and polygon in highcharts-more, neither loaded), so no Highcharts
-    call takes the regions as data. Likely cause: the highmaps constraint answered
-    with the renderer.'
-  - 'Suggestion: pin palette: { colorScheme: t.theme } as the library prompt asks,
-    so default colors in the HTML never follow the viewer''s OS dark mode.'
+  - 'LM-01, LM-02 (code): the file draws the data: country fills are chart.renderer.path()
+    calls (lines 203-206) beside a scatter series whose markers are transparent with
+    lineWidth 0 (lines 197-199) → the core bundle has no series that fills a closed
+    outline (map lives in highmaps, polygon in highcharts-more, neither loaded), so
+    no Highcharts call takes the countries as data. Likely cause: the missing map
+    module answered with the renderer.'
+  - 'Suggestion: on the dark render the no-data gray #A8A79F sits close in lightness
+    to the pale top of the dark ramp (USA, Canada); a hatch or a thin ink outline
+    on the no-data countries and their swatch would set them further apart.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: Title "choropleth-basic · javascript · highcharts · anyplot.ai" bold dark ink top-left; subtitle "Renewable share of electricity generation by world region — illustrative data" in soft gray. Bottom-left legend: caption "Renewable electricity generation share", a green-to-blue gradient bar with "0%", "30%", "60%+" tick labels (12px), and a dashed gray "No data" swatch. Axes hidden. All text readable.
-      Data: 13 coarse hand-drawn world-region polygons on an unprojected lon/lat frame, filled along the green (#009E73) to blue (#4467A3) two-stop ramp: South America blue (highest), Western Europe blue-teal, Middle East and North Africa bright green (lowest), the rest teal. Thin page-colored boundaries separate neighbors. Antarctica is a flat dashed dark-gray lens with a light "No data" label. Empty bands sit above the map and between Antarctica and the legend.
+      Chrome: Bold dark title "choropleth-basic · javascript · highcharts · anyplot.ai" top-left; soft-gray subtitle naming measure, year 2022, World Bank WDI (CC BY 4.0) and Natural Earth. Axes hidden. Bottom-left in the empty Pacific: bold caption "Internet users, 2022 (% of people)", a vertical color bar light green (40) to dark navy (100) with ticks every 10, and a gray "No data" swatch. All text readable.
+      Data: 31 regions of the Americas as real Natural Earth outlines in an equal-area projection on a square canvas. USA, Canada, Chile, Uruguay, Bahamas dark navy; Argentina and Brazil blue; Mexico, Venezuela, Peru teal; Guatemala, Honduras, Nicaragua, Haiti light green. Suriname, French Guiana and the Falklands in medium gray #6B6A63 (no data); the Guianas form a continuous gray block between Guyana and Brazil. Thin off-white borders separate neighbors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black consistent with #1A1A17, not pure black.
-      Chrome: Title in light ink, subtitle and legend text in light soft gray, all readable; no dark-on-dark text.
-      Data: Region fills identical to the light render (the legacy t.seq ramp does not change per theme); boundaries near-black (page color). Antarctica and the swatch switch to the light muted gray with a dark, readable "No data" label.
+      Chrome: Title in light ink; subtitle, legend caption, ticks and 'No data' in light soft gray; no dark-on-dark text.
+      Data: Same geometry; fills use the dark-theme seqFields stops (dark olive-green low to pale blue high), so USA/Canada read pale blue and Haiti/Guatemala dark green, matching the color bar. No-data regions (Suriname, French Guiana, Falklands) switch to the light Imprint gray #A8A79F. Near-black page-colored borders clearly separate neighbors.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 22px and 14px subtitle/legend title readable in both themes;
-          color-bar tick labels and 'No data' texts at 12px, below the 14px legend-label
-          reference (defect line)
+        comment: Title 22px, subtitle, color-bar caption, ticks and 'No data' at 14px
+          (library prompt sizes); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: Color bar and no-data key sit in the empty Pacific, clear of every
+          country; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Regions, color bar and swatch clearly visible in both themes
+        comment: Countries, color bar and no-data swatch visible in both themes; tiny
+          islands covered by the spec's permission
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe ramp; no-data separated by gray, dashes and label
+        comment: imprint_seq ramp monotone in lightness and CVD-safe; no-data gray
+          outside the ramp's hues
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Empty bands above the map and between Antarctica and the legend (defect
-          line)
+        comment: The tall Americas fill the square canvas's height; legend uses the
+          empty ocean; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (hidden for a map); legend title with % ticks is descriptive
+        comment: Axes hidden (N/A for a map); color bar titled 'Internet users, 2022
+          (% of people)' with unit and year
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Chrome theme-correct, but the ramp is the legacy two-stop t.seq instead
-          of the theme's t.seqFields stops (defect line)
+        passed: true
+        comment: 'Fills and color bar use the theme''s t.seqFields stops; backgrounds
+          #FAF8F1 / #1A1A17; Imprint no-data gray per theme'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline; coarse block silhouettes
+        passed: true
+        comment: Three-level hierarchy (bold title, source subtitle, bold legend caption)
+          and the legend composed into the empty Pacific beside South America
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Baseline, nothing beyond the spec's boundary rule
+        passed: true
+        comment: 1px page-colored borders with round joins keep small Central American
+          and Caribbean neighbors crisp; map fitted to the canvas with computed margins
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed by the fills, no hierarchy chosen beyond the Notes
+        comment: Data displayed by the fills; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,28 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single shaded layer with color legend and no-data style; no excluded
-          additions
+        comment: Single shaded layer of real country outlines with boundaries, color
+          bar and no-data key; no excluded additions
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 missed: regions are hand-drawn blocks, not real outlines, on
-          an unprojected lon/lat frame instead of a world projection (defect line)'
+        passed: true
+        comment: Legend naming measure, unit and year; Lambert azimuthal equal-area
+          projection; sequential scale; quiet boundaries; Suriname, French Guiana
+          and the Falklands drawn in the explained no-data gray (C1-C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each region filled by its value; color bar 0-60%+ with round ticks
-          covers the 5-55% data
+        comment: Each country filled at its value; color bar 40-100 in steps of 10
+          covers the 48-94 data; no marks displaced
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; color bar and no-data swatch key every encoding
+        comment: Title format exact; color bar and 'No data' swatch key every color
     data_quality:
       score: 15
       max: 15
@@ -177,57 +168,59 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Values 5-55% plus one missing region
+        comment: 28 countries spanning 48-94 % with similar and contrasting neighbors,
+          plus no-data regions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Renewable electricity share by world region: real, neutral scenario'
+        comment: Real World Bank indicator IT.NET.USER.ZS for 2022, source and license
+          named in code and subtitle; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: the comment''s ordering (South America 55 highest, Middle
-          East 5 lowest) matches the data; values sit in a plausible range; no check
-          values in the spec'
+        comment: Values are percentages within 0-100 and in the published range for
+          the region; the color bar range 40-100 reads them off; no Check values in
+          the spec; individual figures not re-verified against the source here
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: drawChoropleth and drawLegend, called from the chart callback, hold
-          all region and legend drawing (defect line)
+        passed: true
+        comment: Top to bottom; short helpers (project, rampAt, inside) above first
+          use; drawing at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded deterministic data
+        comment: Hard-coded published data; deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports; only the Highcharts global and harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Blend helper allowed by the library prompt; real tooltips, no fake
-          UI
+        comment: rampAt as the library prompt gives it; point-in-polygon for hover
+          targets has no core-bundle equivalent; real tooltips, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract met, animation off, credits off
+        comment: Mount-node contract, animation off, credits off, colorScheme pinned
     library_mastery:
       score: 0
       max: 10
@@ -237,8 +230,8 @@ review:
         score: 0
         max: 5
         passed: false
-        comment: 'The file draws the data: chart.renderer.path() region fills (line
-          170) beside a scatter of transparent, strokeless hit markers (line 278)'
+        comment: 'The file draws the data: chart.renderer.path() country fills beside
+          a scatter of invisible hover markers (defect line)'
       - id: LM-02
         name: Distinctive Features
         score: 0
@@ -247,12 +240,8 @@ review:
         comment: 0 by the drawing route
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7acad26eb7
-  last_kept:
-    pr: 24669
-    code: no_visible_improvement
-    note: '#24669 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
+  rendered_at: '2026-12-31T20:44:32Z'
   drawn_by_file: file
 impl_tags:
   dependencies: []
@@ -260,13 +249,10 @@ impl_tags:
   - colorbar
   - custom-legend
   - hover-tooltips
-  - annotations
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - custom-colormap
-  - gradient-fill
   - minimal-chrome
+  - custom-colormap
