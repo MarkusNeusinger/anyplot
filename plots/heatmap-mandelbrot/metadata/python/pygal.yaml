@@ -240,6 +240,11 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
   rendered_at: '2026-12-31T21:47:36Z'
   drawn_by_file: file
+  last_kept:
+    pr: 25150
+    code: no_defect_improvement
+    note: '#25150 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies:
   - cairosvg
