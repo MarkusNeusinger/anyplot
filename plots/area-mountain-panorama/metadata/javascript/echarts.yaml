@@ -244,6 +244,14 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
   rendered_at: '2026-12-31T23:11:37Z'
+  last_kept:
+    pr: 25170
+    code: regression
+    note: '#25170 was kept because the review found it worse than the live version
+      here: Depth fading toward the sky lost in the dark render (C2): the farthest
+      layer is now the brightest (#CDD9FF pale lavender) and stands out from the navy
+      sky more than any nearer layer, so the far layers. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
