@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: map-marker-clustered
 created: '2026-09-02T02:48:45Z'
-updated: '2026-12-25T02:41:39Z'
+updated: '2026-12-31T18:28:01Z'
 generated_by: claude-sonnet
-workflow_run: 51710403071
+workflow_run: 53015579401
 issue: 3766
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,43 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-marke
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/d3/plot-dark.html
-quality_score: 86
+quality_score: 90
 review:
   strengths:
-  - 'Correct Imprint palette in canonical order (Cafe = #009E73 first) with identical
-    data colors and theme-correct chrome in both renders.'
-  - 'Real d3.zoom interactivity: clusters are recomputed from the live zoom transform,
-    clicks zoom into a cluster with a 750 ms transition, and hovering reveals a d3.polygonHull
-    hull or spider lines.'
-  - Idiomatic d3 data join (enter/merge/exit) with d3.rollup and d3.mean aggregating
-    each cluster's dominant category and centroid.
-  - 'Text sized at the JavaScript references throughout: 22 px title, 16 px subtitle
-    and legend title, 14 px legend entries, bold 17 px counts readable on every marker
-    in both themes.'
-  - Legend in its own elevated card beside the map, never touching the data.
+  - 'Real basemap: Natural Earth state outlines in a d3.geoAlbers projection fitted
+    to Washington, Oregon and Idaho, the chain''s states in a stronger tier than their
+    neighbours, quieter than the markers in both themes.'
+  - Clusters are recomputed from the live d3.zoom transform; a click zooms into a
+    cluster with a 750 ms transition, and hovering draws a d3.polygonHull hull (spider
+    lines for pairs) and an SVG <title> with the count and most common type.
+  - 'Data shows both halves of the plot type: six metro clusters of 16 to 74 stores
+    and 16 single stores at their own town coordinates.'
+  - 'Imprint palette in canonical order (Cafe = #009E73 first) with identical data
+    colors and token chrome in both renders; white counts readable on every fill.'
+  - 'Idiomatic d3: selection.join, d3.groupSort for the legend order, d3.rollup /
+    d3.mean / d3.greatest for the cluster statistics.'
   weaknesses:
-  - 'DQ-01 (both): all 390 points sit in nine tight neighborhood blobs, so the render
-    shows nine clusters and not one individual marker beside them → add a few scattered
-    stores far from any blob so single markers appear at their own coordinates. Likely
-    cause: every point is generated as jitter of ±0.0022° around a neighborhood center
-    (lines 42–49).'
-  - 'CQ-01 (code): line 233 `function update(transform)` holds the marker circles,
-    count labels and the focal callout, a large part of the drawing → keep only the
-    re-clustering step in it, or write the drawing at the top level where the zoom
-    handler can reach it. Likely cause: the per-zoom redraw wrapped in one function.'
-  - 'Suggestion: a few faint named streets or a waterline would make the basemap read
-    as a real city rather than a modulo checkerboard.'
+  - 'DQ-03 (both): the subtitle says all 244 stores are in Washington, Oregon and
+    Idaho, but the Missoula store (-114.0, 46.87) sits east of the Idaho border in
+    Montana → move that town into the three states or name the region accurately (0
+    stores outside the named states). Likely cause: the Missoula entry in TOWNS.'
+  - 'Suggestion: the cluster fill opacity of 0.88 lets the Puget Sound coastline show
+    through the 74 marker; a fully opaque cluster fill would keep its interior calm.'
+  - 'Suggestion: two reference circles beside ''Circle size = store count'' would
+    let the size encoding be read without the printed counts.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: dark bold title "City Store Locator · map-marker-clustered · javascript · d3 · anyplot.ai" and a soft-ink subtitle "390 store locations across 9 neighborhoods — drag to pan, scroll to zoom, click a cluster to expand". The framed map shows a 13×8 street grid with a faint block checkerboard. Right-hand legend card: "Category" heading, Cafe/Retail/Grocery/Pharmacy swatches, "Circle size = count". A dashed dark ring and the bold label "Busiest cluster" mark the 68 cluster. All text is readable.
-      Data: nine cluster circles in a 3×3 layout (42, 68, 50 / 30, 58, 34 / 44, 36, 28), sized by count, colored by dominant category: green #009E73 (Cafe), lavender (Retail), blue (Grocery), ochre (Pharmacy), each with a bold white count and a page-colored outline.
+      Chrome: dark bold title "Pacific Northwest Store Locator · map-marker-clustered · javascript · d3 · anyplot.ai" and a soft-ink subtitle "244 stores of an invented chain in Washington, Oregon and Idaho — drag to pan, scroll to zoom, click a cluster to expand". A framed Albers map shows real state outlines: WA, OR and ID in a light grey fill with dark outlines, neighbouring states fainter; letter-spaced state names WASHINGTON, OREGON, IDAHO in soft ink. Right-hand legend card "Store type" with Cafe/Grocery/Pharmacy/Hardware swatches and "Circle size = store count"; "Outlines: Natural Earth" below it. A dashed dark ring and the haloed label "Busiest cluster" mark the 74 cluster at Seattle. All text readable.
+      Data: six cluster circles sized by count — 74 green (Seattle), 58 lavender (Portland), 24 ochre (Spokane), 16 lavender (Tri-Cities), 20 green (Eugene), 36 blue (Boise) — with bold white counts and page-colored outlines, plus 16 small single-store dots at their towns. First series Cafe = #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, legend text and "Busiest cluster" in light ink; the grid, blocks and legend card switch to dark-theme greys; the focal ring is light dashed. No dark-on-dark text.
-      Data: the same nine circles with categorical colors identical to the light render; white counts readable on every fill; outlines in the dark page color.
+      Chrome: title, subtitle, state names, legend text and "Busiest cluster" in light ink; state outlines light grey, legend card in the dark elevated tone, the focal ring light dashed. No dark-on-dark text.
+      Data: the same six clusters and 16 single dots with categorical colors identical to the light render; white counts readable on every fill; outlines in the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,75 +58,82 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 22 px, subtitle 16 px, legend title 16 px, legend entries
-          and caption 14 px, bold 17 px white counts: all at or above the JavaScript
-          references and readable in both themes'
+        comment: 'Title (scaled by the length formula to about 17 px for the long
+          prefixed title), 16 px subtitle and legend title, 14 px legend entries and
+          attribution, 15 px letter-spaced state names, bold 17 px white counts: all
+          readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the 'Busiest cluster' label sits clear below
-          its ring and the legend has its own column
+        comment: No text collisions; the 'Busiest cluster' label has a page-colored
+          halo and sits clear above its ring; the legend has its own column
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cluster circles sized by sqrt(count) with a page-colored outline,
-          clearly visible on both backgrounds; legend swatches match the marks
+        comment: Cluster circles sized by sqrt(count), 16 single-store markers at
+          8 px radius with page-colored outlines, all clearly visible on both backgrounds;
+          legend swatches match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues with count text; no red-green-only signal
+        comment: Four distinct Imprint hues, counts printed on every cluster; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the canvas with the legend directly adjacent; nothing cut
-          off; canvas gate passed
+        comment: Albers map of WA/OR/ID fitted to the frame, legend column beside
+          it; nothing cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes on a map; descriptive title and subtitle with concrete
-          counts
+        comment: N/A for axes on a map; descriptive title prefix and subtitle with
+          the store count and region
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Cafe = #009E73 first, canonical Imprint order, identical data colors
-          across themes, #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'Cafe = #009E73 first, then lavender, blue, ochre in canonical Imprint
+          order; data colors identical in both renders; #FAF8F1 / #1A1A17 backgrounds
+          and token chrome'
     design_excellence:
-      score: 11
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: Elevated legend card, clear title/subtitle hierarchy, block-fabric
-          basemap texture under the street grid
+        comment: 'Decided beyond the baseline: letter-spaced small-caps state names
+          at reduced opacity, two fill and stroke tiers that set the chain''s three
+          states apart from their neighbours, elevated legend card, title/subtitle
+          hierarchy and a source credit'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Framed map, legend aligned to the map top, two street-weight tiers,
-          non-scaling strokes that stay crisp under zoom
+        comment: Non-scaling strokes keep the outlines crisp at every zoom, focus/neighbour
+          line weights, haloed callout text, framed map aligned with the legend card
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Self-chosen focal point: the largest cluster is ringed and named,
-          recomputed at every zoom level'
+        comment: 'Self-chosen focal point: the largest cluster is ringed and named
+          at every zoom level; size hierarchy separates metro clusters from single
+          towns'
     spec_compliance:
       score: 15
       max: 15
@@ -144,58 +149,63 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Counts on clusters (C1), centroid placement (C2), size grows with
-          count (C3), dominant-category color + legend (C4), quiet street-grid basemap
-          (C5), 750 ms click-to-zoom transition, hover hull/spider lines
+        comment: C1 counts on clusters, C2 centroid placement and 16 single stores
+          at their own coordinates, C3 size grows with count, C4 dominant-category
+          color with legend, C5 quiet Natural Earth state outlines; 750 ms click-to-zoom
+          transition, hover hull/spider lines
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Clusters at the mean position of their members; all data inside the
-          map extent
+        comment: Real lon/lat through d3.geoAlbers; clusters at the mean projected
+          position of their members; all stores inside the map
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format with a descriptive prefix; legend names
-          all four categories
+        comment: Title 'Pacific Northwest Store Locator · map-marker-clustered · javascript
+          · d3 · anyplot.ai'; legend titled 'Store type' names all four categories
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Varying counts and dominant categories, but every point sits in one
-          of nine tight blobs, so no individual marker appears (defect line)
+        comment: Six metro clusters of 16 to 74 stores with different dominant types
+          plus 16 isolated single stores
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral city store locator with cafes, retail, grocery and pharmacy
+        comment: Invented store chain in a real region with real city locations; neutral
+          retail scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 28 to 68 stores per neighborhood, city-scale coordinates around 37.8
-          N; no Check values in the spec
+        passed: false
+        comment: 'Checked: metro and town coordinates (Seattle 47.60/-122.33, Portland,
+          Spokane, Boise, Eugene, Tri-Cities, Bend, Medford, Pocatello and others)
+          match the real towns; but the subtitle places all 244 stores in WA, OR and
+          ID while Missoula (-114.0, 46.87) is in Montana (defect line)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: update() (line 233) holds the marker, label and focal-callout drawing
-          (defect line)
+        passed: true
+        comment: Top to bottom; the marker redraw sits in zoomed(), d3.zoom's own
+          callback passed to .on('zoom'), which CQ-01 does not score; clusterPoints
+          is a pure computation
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,7 +230,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Single svg into #container, d3 v7 API, no initial animation'
+        comment: 'Single svg into #container sized from ANYPLOT_SIZE, d3 v7 API, no
+          transition on the initial draw'
     library_mastery:
       score: 7
       max: 10
@@ -230,30 +241,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Data join with enter/merge/exit, scaleOrdinal, d3.rollup / d3.mean
-          / d3.extent
+        comment: Modern selection.join with an enter function, d3.geoAlbers().fitExtent
+          + d3.geoPath, d3.groupSort for the category order, d3.rollup / d3.mean /
+          d3.greatest for cluster stats
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: d3.zoom with translate/scale extents and zoomIdentity transitions
-          driving live re-clustering, d3.polygonHull for the hover hull
+        comment: A conic Albers projection with chosen parallels fitted to the three
+          states, beyond the Notes; d3.zoom with translate/scale extents and zoomIdentity
+          transitions; d3.polygonHull for the hover hull
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-83b375f23f
-  rendered_at: '2026-12-25T02:37:45Z'
-  last_kept:
-    pr: 23795
-    code: no_defect_improvement
-    note: '#23795 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-034cba5aa3
+  rendered_at: '2026-12-31T18:22:15Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hover-tooltips
-  - annotations
   - custom-legend
+  - annotations
+  - hover-tooltips
   - layer-composition
   - html-export
   patterns:
@@ -264,3 +272,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome
