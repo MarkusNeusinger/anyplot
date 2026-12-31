@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-31
@@ -19,7 +19,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-BRAND = "#009E73"  # Imprint palette position 1 — marks the best-known summit
 
 # Rock tones from the nearest ridge (1) to the farthest (4): the far layers fade toward the sky
 ROCK = (
