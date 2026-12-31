@@ -2,63 +2,50 @@ library: plotnine
 language: python
 specification_id: windbarb-basic
 created: '2026-01-11T10:06:20Z'
-updated: '2026-11-22T16:26:08Z'
+updated: '2026-12-31T13:52:13Z'
 generated_by: claude-sonnet
-workflow_run: 45043138662
+workflow_run: 52975584826
 issue: 3694
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 76
+quality_score: 86
 review:
   strengths:
   - 'Barb notation built from plotnine layers: geom_segment staffs and feathers, geom_polygon
-    filled pennants, open geom_point calm circles, all on one side of the staff'
-  - Axis limits are derived from every drawn mark, so no station's barb is dropped
-    at the border
+    filled pennants, open geom_point calm circle, feathers on the Northern-Hemisphere
+    left side leaning outward'
+  - Key rows run through the same station geometry as the map, so the key's half barb,
+    full barb and pennant are exactly the marks the map draws
+  - 'Coherent cyclonic wind field: speeds rise smoothly to a ring of pennant barbs
+    around a near-calm centre and fade outward, so every notation level appears in
+    a plausible pattern'
+  - coord_fixed(ratio=1) keeps barb angles true to the data, and tick breaks at the
+    station spacing put every grid line through a station row or column
   - 'Theme tokens threaded through all chrome: readable in both renders, data color
     identical'
-  - Data block follows the adaptable-code zones with named column constants and a
-    CALM_KT constant
   weaknesses:
-  - 'SC-02, SC-03 (both): every staff points to where the wind blows to (arrow convention),
-    e.g. (u, v) = (45, 35) at (6, 4) points north-east → toward the direction the
-    wind blows from, the opposite side (180° flip). Likely cause: ux = -sin(dir),
-    uy = -cos(dir) with dir = arctan2(-u, -v) gives the downwind unit vector; use
-    ux = sin(dir), uy = cos(dir) (and keep px, py derived from it).'
-  - 'VQ-03, SC-02 (both): neighbouring barbs cross and their feathers merge around
-    (7, 1) (stations (6, 0), (8, 0), (8, 2)), (5.5, 6.4) ((4, 6) and (6, 6)) and (8.5,
-    7.3) ((8, 8) and (10, 8)), so those barbs cannot be counted → keep every staff
-    shorter than about half the 2° station spacing (about −40 %). Likely cause: staff_len
-    = speed * 0.06 capped at 0.3 * y_span (2.4 units) for a 2-unit grid.'
-  - 'VQ-05 (both): the x axis runs to 17 with a tick at 15 while the stations end
-    at 10, leaving the right third of the panel empty except for the key → end the
-    x range just past the last drawn mark and place the key outside the panel or in
-    a margin. Likely cause: scale_x_continuous upper limit x_hi + 0.45 * x_span.'
-  - 'DQ-02 (both): each station''s wind is independent uniform noise, so stations
-    2° apart blow in unrelated directions, which no surface wind field shows → a spatially
-    coherent field (for example a circulation around one low with speed varying smoothly).
-    Likely cause: np.random.uniform for u and v per station.'
-  - 'Suggestion: draw the key''s barbs with the same geoms as the data instead of
-    text glyphs, so a half and a full barb differ in length as they do on the map.'
+  - 'Suggestion: drop the unused x_span = np.nanmax(x) - np.nanmin(x) line.'
+  - 'Suggestion: tighten the key box: about one row of empty space sits between ''Wind
+    Barb Key'' and the first row.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800
-      Chrome: title 'windbarb-basic · python · plotnine · anyplot.ai' in dark ink; 'Longitude (°E)' / 'Latitude (°N)' axis titles and soft-ink ticks (x 0-15, y 0-10) all readable; L-shaped axis lines, faint grid; 'Wind Barb Key' box on the elevated fill at the right
-      Data: 30 stations on a 6x5 grid in #009E73: station dots with staffs, half/full feathers on one side, two filled pennants at (6, 4) and (4, 6), open calm circles at (0, 0), (10, 0) and (10, 4); feathers of neighbouring barbs tangle around (7, 1), (5.5, 6.4), (8.5, 7.3); the right third of the panel (x 12-17) is empty except for the key
+      Chrome: title 'windbarb-basic · python · plotnine · anyplot.ai' in dark ink; 'Longitude (°E)' / 'Latitude (°N)' axis titles, soft-ink ticks 0-10 / 0-8 every 2; L-shaped axis lines, faint grid through station rows/columns; 'Wind Barb Key' card on the elevated fill at the right with calm, half barb, full barb, pennant rows; all text readable
+      Data: 30 stations on a 6x5 grid in #009E73 forming a counter-clockwise circulation around a low near (6, 4): a ring of pennant barbs (e.g. (6, 2), (8, 4), (4, 4)), a single half barb at the centre (6, 4), half and full barbs toward the edges, one open calm circle at (0, 8); feathers on the left side leaning outward, clearly separated strokes; neighbours stay apart
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles and ticks in light ink, key text light on the dark elevated box; no dark-on-dark text
-      Data: identical #009E73 barbs, pennants and calm circles; geometry identical to the light render
+      Chrome: title, axis titles and ticks in light ink; key text light on the #242420 card with a light outline; no dark-on-dark text
+      Data: identical #009E73 barbs, pennants and calm circle; geometry identical to the light render
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,23 +53,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt (style-guide sizes); key
-          text readable; INK/INK_SOFT tokens readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, key text 9 pt; INK/INK_SOFT
+          tokens readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the key sits in empty panel space;
-          barb-on-barb crossings are scored under VQ-03/SC-02 (C4)
+        comment: No text collides with text or marks; neighbouring barbs keep clear
+          gaps, the closest pairs in the strong ring included
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Feathers of neighbouring stations tangle around (7, 1), (5.5, 6.4)
-          and (8.5, 7.3), so their barbs cannot be counted (defect line); elsewhere
-          barbs and calm circles are clearly visible
+        passed: true
+        comment: 'Feathers now spaced 0.09 x spacing apart: the 4-feather barbs at
+          (2, 4), (10, 4) and (10, 2) read as separate countable strokes; staffs,
+          pennants and calm circle clearly visible in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -92,11 +79,11 @@ review:
           signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 3200x1800; x axis runs to 17 with a 15 tick over an empty
-          right third that holds only the key (defect line)
+        passed: true
+        comment: Canvas 3200x1800; station grid plus key fill the panel, axis limits
+          derived from every drawn mark, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -108,34 +95,37 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'All marks #009E73; backgrounds #FAF8F1 / #1A1A17; chrome from theme
-          tokens in both renders'
+        comment: 'All marks #009E73; backgrounds #FAF8F1 / #1A1A17; key box on the
+          elevated token in both themes'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: one brand color, tokenised chrome; nothing
-          beyond it'
+        passed: false
+        comment: 'Beyond the baseline: key built as an elevated card with a bold INK
+          heading over INK_SOFT row labels, a deliberate type hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: L-shaped axis lines and a subtle grid as the style guide asks; nothing
-          beyond
+        passed: false
+        comment: 'Tick breaks set at the station spacing so every grid line runs through
+          a station row or column, minor grid removed: a grid density chosen for this
+          chart'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        passed: false
+        comment: 'The chosen cyclonic field gives the plot a focal structure: a ring
+          of pennant barbs around a near-calm centre at (6, 4), fading to half barbs
+          at the edges'
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,30 +133,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard wind barb plot with calm circles and a key; no unasked layers
+        comment: Standard wind barb plot with calm circle and a key; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C2 (half/full/pennant on one side) and C3 (calm circles) met; C1
-          broken: staffs point downwind; C4 broken: neighbouring barbs cross (defect
-          lines)'
+        passed: true
+        comment: C1 staffs point upwind ((6, 2) u=60 points W); C2 half/full/pennant
+          on the NH left side, leaning outward, rounded to the nearest 5 kt; C3 open
+          calm circle at (0, 8); C4 neighbours stay apart, feathers countable; C6
+          key draws the map's own marks
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: x/y at station positions and every station drawn, but the staff direction
-          is mapped to where the wind blows to, not from (defect line)
+        passed: true
+        comment: Staffs anchored at station x/y, direction mapped to where the wind
+          comes from; coord_fixed keeps angles true
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; the key decodes the notation
+        comment: Mandated title; key decodes calm, half barb, full barb and pennant
+          with drawn marks
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -174,22 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Calm, half barb, full barb and pennant all appear in the data
+        comment: Calm, half barb, full barb and pennant all appear, plus pennant +
+          full and pennant + half combinations
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Station grid plausible, but each station's wind is independent uniform
-          noise (defect line)
+        passed: true
+        comment: 'Spatially coherent counter-clockwise (NH cyclonic) circulation around
+          one low with a weak drift: a plausible surface wind field'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Speeds from calm to ~57 kt; checked: (u, v) = (45, 35) -> 57 kt
-          -> one pennant + half barb drawn at (6, 4); (55, 10) -> 55.9 kt -> pennant
-          + half at (4, 6)'
+        comment: 'Checked: (6, 2) 60.2 kt -> 60 -> pennant + full barb drawn; (4,
+          6) 54.1 kt -> 55 -> pennant + half barb drawn; (6, 4) 3.3 kt -> one half
+          barb drawn; (0, 8) 2.0 kt -> calm circle drawn'
     code_quality:
       score: 10
       max: 10
@@ -199,59 +192,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: constants, data, geometry loop, plot, save'
+        comment: 'Flat script: imports, tokens, columns, data, geometry loop, plot,
+          save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic analytic field, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; importlib/sys/os for the self-shadowing workaround
+        comment: All imported names used; importlib/sys/os for the self-shadowing
+          workaround
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Geometry loop is the necessary hand-build (no native barb geom in
-          plotnine); no dead code, no fake UI
+        comment: Geometry loop is the necessary hand-build (plotnine has no barb geom);
+          key rows reuse the station loop
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi 400, current API
+        comment: Saves plot-{THEME}.png at dpi 400 with figure_size (8, 4.5), current
+          API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: Layer composition with geom_segment/geom_polygon/geom_point and theme();
-          default level
+        passed: false
+        comment: Layer composition from separate data frames per geom, geom_polygon
+          with a group aesthetic for the pennants, and coord_fixed(ratio=1) so barb
+          angles stay true to the data
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-bf70a1c05e
-  rendered_at: '2026-11-22T16:21:36Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-31T13:48:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - annotations
   - custom-legend
+  - manual-ticks
+  - patches
   patterns:
   - data-generation
   dataprep: []

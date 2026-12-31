@@ -1,7 +1,7 @@
 """ anyplot.ai
 windbarb-basic: Wind Barb Plot for Meteorological Data
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 76/100 | Updated: 2026-11-22
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import importlib
@@ -22,12 +22,16 @@ del _here
 _pn = importlib.import_module("plotnine")
 aes = _pn.aes
 annotate = _pn.annotate
+coord_fixed = _pn.coord_fixed
+element_blank = _pn.element_blank
 element_line = _pn.element_line
 element_rect = _pn.element_rect
 element_text = _pn.element_text
 geom_point = _pn.geom_point
 geom_polygon = _pn.geom_polygon
+geom_rect = _pn.geom_rect
 geom_segment = _pn.geom_segment
+geom_text = _pn.geom_text
 ggplot = _pn.ggplot
 labs = _pn.labs
 scale_x_continuous = _pn.scale_x_continuous
@@ -54,13 +58,15 @@ V_WIND = "Meridional wind v (kt)"  # role: v
 CALM_KT = 2.5  # winds below this speed are drawn as an open circle
 
 # Data: replace this block with your own table, for example df = pd.read_csv("winds.csv")
-np.random.seed(42)
 xx, yy = np.meshgrid(np.linspace(0, 10, 6), np.linspace(0, 8, 5))
-u = np.random.uniform(-30, 30, xx.size)
-v = np.random.uniform(-25, 25, xx.size)
-# Two calm stations and two strong ones with pennants
-u[[0, 5, 15, 20]] = [0.5, 1.0, 45, 55]
-v[[0, 5, 15, 20]] = [0.3, -0.8, 35, 10]
+# A cyclonic circulation around one low: speed rises smoothly to a ring of strong wind and fades
+# outward, with a weak steady drift on top
+low_x, low_y, ring, peak = 6.1, 3.9, 2.4, 60
+dx, dy = xx.flatten() - low_x, yy.flatten() - low_y
+r = np.hypot(dx, dy)
+speed_field = peak * (r / ring) * np.exp(0.5 * (1 - (r / ring) ** 2))
+u = -dy / np.maximum(r, 1e-9) * speed_field + 3
+v = dx / np.maximum(r, 1e-9) * speed_field + 1
 df = pd.DataFrame({LONGITUDE: xx.flatten(), LATITUDE: yy.flatten(), U_WIND: u, V_WIND: v})
 
 # Plot: reads only df and the constants above
@@ -70,143 +76,117 @@ u = df[U_WIND].to_numpy()
 v = df[V_WIND].to_numpy()
 x_span = np.nanmax(x) - np.nanmin(x)
 y_span = np.nanmax(y) - np.nanmin(y)
+spacing = np.min(np.diff(np.unique(x[~np.isnan(x)])))  # station spacing in data units
 
-# Calculate wind speed and direction
-wind_speed = np.sqrt(u**2 + v**2)
-# Direction FROM which wind blows (meteorological convention)
-wind_direction_rad = np.arctan2(-u, -v)
+# Barb geometry in data units: one staff length for every station, at most half the station spacing
+staff_len = 0.36 * spacing
+feather_gap = 0.09 * spacing  # distance between neighbouring feathers along the staff
+full_len = 0.16 * spacing
+half_len = 0.085 * spacing
+pennant_base = 0.10 * spacing
+lean = 0.5  # share of a feather that leans outward, away from the station
 
-# Build wind barb components: staffs, barb flags, pennants, calm circles
-staff_records = []
-barb_records = []
-pennant_records = []
-calm_records = []
+# The key sits right of the stations. Its rows reuse the station geometry: each row is a
+# station with a west wind of the given speed, so the key marks are drawn exactly as on the map
+key_left = np.nanmax(x) + 0.7 * spacing
+key_width = 3.4 * spacing
+key_step = 0.75 * spacing
+key_y0 = np.nanmin(y) + 0.5 * y_span + 1.5 * key_step
+key_rows = [
+    (key_left + 0.5 * spacing + staff_len, key_y0 - (k + 1) * key_step, kt) for k, kt in enumerate([0, 5, 10, 50])
+]
+key_labels = [f"Calm (< {CALM_KT} kt)", "Half barb = 5 kt", "Full barb = 10 kt", "Pennant = 50 kt"]
 
-scale = 0.06  # Scale factor for staff length
-staff_max = 0.3 * y_span  # longest staff in data units
+stations = list(zip(x, y, u, v, strict=True)) + [(kx, ky, kt, 0.0) for kx, ky, kt in key_rows]
 
-for i in range(len(x)):
-    speed = wind_speed[i]
-
+staff_records, barb_records, pennant_records, calm_records = [], [], [], []
+for i, (px0, py0, ui, vi) in enumerate(stations):
+    speed = np.hypot(ui, vi)
     if np.isnan(speed):
         continue
     if speed < CALM_KT:
-        calm_records.append({"x": x[i], "y": y[i], "speed": speed})
-    else:
-        dir_rad = wind_direction_rad[i]
-        ux = -np.sin(dir_rad)
-        uy = -np.cos(dir_rad)
+        calm_records.append({"x": px0, "y": py0})
+        continue
 
-        staff_len = min(speed * scale, staff_max)
-        x2 = x[i] + ux * staff_len
-        y2 = y[i] + uy * staff_len
-        staff_records.append({"x": x[i], "y": y[i], "xend": x2, "yend": y2, "speed": speed})
+    # The staff points to where the wind comes from, so against the wind vector
+    sx, sy = -ui / speed, -vi / speed
+    # Feathers sit on the left when looking the way the wind blows, leaning outward along the staff
+    nx, ny = sy, -sx
+    tip_x, tip_y = px0 + sx * staff_len, py0 + sy * staff_len
+    staff_records.append({"x": px0, "y": py0, "xend": tip_x, "yend": tip_y})
 
-        # Perpendicular vector for barb flags (left side, Northern Hemisphere)
-        px = -uy
-        py = ux
+    # Speed rounded to the nearest 5 kt: pennants of 50, full barbs of 10, one half barb of 5
+    knots = int(np.floor(speed / 5 + 0.5)) * 5
+    n_pennant, rest = divmod(knots, 50)
+    n_full, n_half = rest // 10, (rest % 10) // 5
+    back = 0.0  # distance of the next feather from the staff tip
+    for j in range(n_pennant):
+        ax, ay = tip_x - sx * back, tip_y - sy * back
+        bx, by = ax - sx * pennant_base, ay - sy * pennant_base
+        group = f"{i}_{j}"
+        for order, (qx, qy) in enumerate([(bx, by), (ax + nx * full_len, ay + ny * full_len), (ax, ay)]):
+            pennant_records.append({"x": qx, "y": qy, "group": group, "order": order})
+        back += pennant_base + feather_gap
+    for j in range(n_full + n_half):
+        length = full_len if j < n_full else half_len
+        if j == 0 and n_pennant == 0 and n_full == 0:
+            back = feather_gap  # a lone half barb stands in from the tip
+        ax, ay = tip_x - sx * back, tip_y - sy * back
+        dx, dy = lean * sx + (1 - lean**2) ** 0.5 * nx, lean * sy + (1 - lean**2) ** 0.5 * ny
+        barb_records.append({"x": ax, "y": ay, "xend": ax + dx * length, "yend": ay + dy * length})
+        back += feather_gap
 
-        remaining_speed = speed
-        barb_pos = 0.85
-        barb_idx = 0
+staff_df = pd.DataFrame(staff_records, columns=["x", "y", "xend", "yend"])
+barb_df = pd.DataFrame(barb_records, columns=["x", "y", "xend", "yend"])
+pennant_df = pd.DataFrame(pennant_records, columns=["x", "y", "group", "order"])
+calm_df = pd.DataFrame(calm_records, columns=["x", "y"])
 
-        # Pennants (50 knots each)
-        pennant_id = 0
-        while remaining_speed >= 50 and barb_idx < 3:
-            pos_factor = barb_pos - barb_idx * 0.15
-            bx = x[i] + ux * staff_len * pos_factor
-            by = y[i] + uy * staff_len * pos_factor
+# Axis limits enclose every station mark and the key, so nothing is dropped at the border
+x_lo = min(np.nanmin(x), staff_df["xend"].min(), barb_df["xend"].min(), pennant_df["x"].min()) - 0.1 * spacing
+x_hi = key_left + key_width
+y_lo = min(np.nanmin(y), staff_df["yend"].min(), barb_df["yend"].min(), pennant_df["y"].min()) - 0.1 * spacing
+y_hi = max(np.nanmax(y), staff_df["yend"].max(), barb_df["yend"].max(), pennant_df["y"].max()) + 0.1 * spacing
 
-            tri_base = 0.25
-            tri_height = 0.35
-            tip_x = bx + px * tri_height
-            tip_y = by + py * tri_height
-            base1_x = bx - ux * tri_base / 2
-            base1_y = by - uy * tri_base / 2
-            base2_x = bx + ux * tri_base / 2
-            base2_y = by + uy * tri_base / 2
-
-            group_id = f"{i}_{pennant_id}"
-            pennant_records.append({"x": base1_x, "y": base1_y, "group": group_id, "order": 1})
-            pennant_records.append({"x": tip_x, "y": tip_y, "group": group_id, "order": 2})
-            pennant_records.append({"x": base2_x, "y": base2_y, "group": group_id, "order": 3})
-
-            remaining_speed -= 50
-            barb_idx += 1
-            pennant_id += 1
-
-        # Full barbs (10 knots each)
-        while remaining_speed >= 10 and barb_idx < 8:
-            pos_factor = barb_pos - barb_idx * 0.12
-            bx = x[i] + ux * staff_len * pos_factor
-            by = y[i] + uy * staff_len * pos_factor
-            barb_len = 0.40
-            barb_records.append(
-                {"x": bx, "y": by, "xend": bx + px * barb_len, "yend": by + py * barb_len, "type": "full"}
-            )
-            remaining_speed -= 10
-            barb_idx += 1
-
-        # Half barb (5 knots)
-        if remaining_speed >= 5:
-            pos_factor = barb_pos - barb_idx * 0.12
-            bx = x[i] + ux * staff_len * pos_factor
-            by = y[i] + uy * staff_len * pos_factor
-            barb_len = 0.22
-            barb_records.append(
-                {"x": bx, "y": by, "xend": bx + px * barb_len, "yend": by + py * barb_len, "type": "half"}
-            )
-
-# Create DataFrames
-staff_df = pd.DataFrame(staff_records) if staff_records else pd.DataFrame(columns=["x", "y", "xend", "yend", "speed"])
-barb_df = pd.DataFrame(barb_records) if barb_records else pd.DataFrame(columns=["x", "y", "xend", "yend", "type"])
-pennant_df = pd.DataFrame(pennant_records) if pennant_records else pd.DataFrame(columns=["x", "y", "group", "order"])
-calm_df = pd.DataFrame(calm_records) if calm_records else pd.DataFrame(columns=["x", "y", "speed"])
-
-# Axis limits enclose every drawn mark, so no staff or barb is dropped at the border
-x_all = np.concatenate([x, staff_df["xend"], barb_df["xend"], pennant_df["x"]]).astype(float)
-y_all = np.concatenate([y, staff_df["yend"], barb_df["yend"], pennant_df["y"]]).astype(float)
-x_lo, x_hi = np.nanmin(x_all), np.nanmax(x_all)
-y_lo, y_hi = np.nanmin(y_all), np.nanmax(y_all)
-
-# Plot - layer composition using grammar of graphics
-plot = (
-    ggplot()
-    + geom_segment(data=staff_df, mapping=aes(x="x", y="y", xend="xend", yend="yend"), color=BRAND, size=1.2)
-    + geom_point(data=staff_df, mapping=aes(x="x", y="y"), color=BRAND, size=1.5)
+key_text = pd.DataFrame(
+    {"x": [kx + 0.45 * spacing for kx, _, _ in key_rows], "y": [ky for _, ky, _ in key_rows], "label": key_labels}
+)
+key_box = pd.DataFrame(
+    {
+        "xmin": [key_left],
+        "xmax": [key_left + key_width],
+        "ymin": [key_y0 - 4 * key_step - 0.5 * key_step],
+        "ymax": [key_y0 + 0.9 * key_step],
+    }
 )
 
-if len(barb_df) > 0:
-    plot = plot + geom_segment(data=barb_df, mapping=aes(x="x", y="y", xend="xend", yend="yend"), color=BRAND, size=1.2)
-
-if len(pennant_df) > 0:
-    plot = plot + geom_polygon(
-        data=pennant_df, mapping=aes(x="x", y="y", group="group"), fill=BRAND, color=BRAND, size=0.5
-    )
-
-if len(calm_df) > 0:
-    plot = plot + geom_point(data=calm_df, mapping=aes(x="x", y="y"), color=BRAND, fill=PAGE_BG, size=3.5, stroke=1.0)
-
-# Legend annotation positioned in the right margin outside the data area
-legend_text = f"Wind Barb Key:\n○  Calm (< {CALM_KT} kt)\n╲  Half barb = 5 kt\n╲╲ Full barb = 10 kt\n▲  Pennant = 50 kt"
-
 plot = (
-    plot
-    + annotate(
-        "label",
-        x=x_hi + 0.4 * x_span,
-        y=np.nanmin(y) + 0.5 * y_span,
-        label=legend_text,
-        size=8,
-        ha="right",
-        va="center",
+    ggplot()
+    + geom_rect(
+        data=key_box,
+        mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
         fill=ELEVATED_BG,
-        alpha=0.95,
-        label_padding=0.5,
         color=INK_SOFT,
+        size=0.3,
     )
-    + scale_x_continuous(limits=(x_lo - 0.03 * x_span, x_hi + 0.45 * x_span))
-    + scale_y_continuous(limits=(y_lo - 0.03 * y_span, y_hi + 0.03 * y_span))
+    + geom_segment(data=staff_df, mapping=aes(x="x", y="y", xend="xend", yend="yend"), color=BRAND, size=1.2)
+    + geom_segment(data=barb_df, mapping=aes(x="x", y="y", xend="xend", yend="yend"), color=BRAND, size=1.2)
+    + geom_polygon(data=pennant_df, mapping=aes(x="x", y="y", group="group"), fill=BRAND, color=BRAND, size=0.5)
+    + geom_point(data=staff_df, mapping=aes(x="x", y="y"), color=BRAND, size=1.5)
+    + geom_point(data=calm_df, mapping=aes(x="x", y="y"), color=BRAND, fill=ELEVATED_BG, size=3.5, stroke=1.0)
+    + geom_text(data=key_text, mapping=aes(x="x", y="y", label="label"), color=INK_SOFT, size=9, ha="left")
+    + annotate(
+        "text",
+        x=key_left + 0.2 * spacing,
+        y=key_y0 + 0.4 * key_step,
+        label="Wind Barb Key",
+        color=INK,
+        size=9,
+        ha="left",
+        fontweight="bold",
+    )
+    + coord_fixed(ratio=1)
+    + scale_x_continuous(limits=(x_lo, x_hi), breaks=np.arange(np.nanmin(x), np.nanmax(x) + 1e-9, spacing))
+    + scale_y_continuous(limits=(y_lo, y_hi), breaks=np.arange(np.nanmin(y), np.nanmax(y) + 1e-9, spacing))
     + labs(x=LONGITUDE, y=LATITUDE, title="windbarb-basic · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
@@ -219,7 +199,7 @@ plot = (
         axis_text=element_text(size=8, color=INK_SOFT),
         plot_title=element_text(size=12, color=INK),
         panel_grid_major=element_line(color=INK_SOFT, size=0.3, alpha=0.12),
-        panel_grid_minor=element_line(color=INK_SOFT, size=0.15, alpha=0.06),
+        panel_grid_minor=element_blank(),
     )
 )
 
