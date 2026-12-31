@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-31
@@ -36,6 +36,7 @@ XYZ_TO_SRGB = np.array([[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [
 LABEL_STEP_NM = 10  # candidate wavelength labels sit on multiples of this
 MIN_LABEL_GAP = 0.03  # chromaticity distance below which a further label would crowd
 GAMUT_STYLES = ["-", (0, (5, 2))]
+LABEL_SIDE = {"Hα nebula": 2}  # name placed directly above its mark (index 2 of the eight directions)
 
 
 def shoelace_area(xs, ys):
@@ -223,18 +224,19 @@ for j, (layer, rows) in enumerate(point_layers):
         extent = label.get_window_extent(renderer)  # the rendered size of this name
         anchor = ax.transData.transform((row[CIE_X], row[CIE_Y]))
         best = max(
-            directions,
+            [directions[LABEL_SIDE[row[NAME]]]] if row[NAME] in LABEL_SIDE else directions,
             key=lambda d: min_distance(text_box(anchor, d, 10 * px_per_pt, extent.width, extent.height), starts, ends),
         )
         label.xyann = tuple(10 * best)
         label.set_horizontalalignment({1: "left", 0: "center", -1: "right"}[int(np.sign(round(best[0], 3)))])
         label.set_verticalalignment({1: "bottom", 0: "center", -1: "top"}[int(np.sign(round(best[1], 3)))])
-    handles.append(
-        Line2D(
-            [], [], marker=marker, linestyle="none", markersize=11 if lead else 7, color=face, markeredgecolor=edge,
-            markeredgewidth=0.8 if lead else 1.4, label=LAYER_LABELS.get(layer, str(layer)),
-        )
+    # The key sits on a light chip, like the mark on the bright fill, so its ring and fill read the same in both themes
+    chip = Line2D([], [], marker="o", linestyle="none", markersize=12, color=ON_FILL_HALO, markeredgewidth=0)
+    key = Line2D(
+        [], [], marker=marker, linestyle="none", markersize=11 if lead else 7, color=face, markeredgecolor=edge,
+        markeredgewidth=0.8 if lead else 1.4,
     )  # fmt: skip
+    handles.append(((chip, key), LAYER_LABELS.get(layer, str(layer))))
 
 # Style
 title = "chromaticity-cie1931-gamut · python · matplotlib · anyplot.ai"
@@ -254,7 +256,13 @@ for s in ("left", "bottom"):
     ax.spines[s].set_color(INK_SOFT)
 ax.grid(True, alpha=0.12, color=INK, linewidth=0.6, zorder=0)
 ax.set_axisbelow(True)
-leg = ax.legend(handles=handles, loc="upper right", fontsize=7.5, frameon=True, borderpad=0.8, handlelength=2.6)
+line_handles = [h for h in handles if isinstance(h, Line2D)]
+point_handles = [h for h in handles if not isinstance(h, Line2D)]
+leg = ax.legend(
+    [*line_handles, *(h for h, _ in point_handles)],
+    [*(h.get_label() for h in line_handles), *(t for _, t in point_handles)],
+    loc="upper right", fontsize=7.5, frameon=True, borderpad=0.8, handlelength=2.6, labelspacing=0.7,
+)  # fmt: skip
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 plt.setp(leg.get_texts(), color=INK_SOFT)
