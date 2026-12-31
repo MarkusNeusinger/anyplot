@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: altair 6.3.0 | Python 3.14.11
-Quality: pending | Updated: 2026-12-31
+Quality: 90/100 | Updated: 2026-12-31
 """
 
 import os
