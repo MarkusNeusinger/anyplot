@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-basic: Basic Line Plot
-Library: seaborn 0.13.2 | Python 3.14.8
-Quality: 83/100 | Updated: 2026-11-05
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-31
 """
 
 import os
@@ -39,30 +39,34 @@ sns.set_theme(
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: x
-VISITORS = "Daily visitors (thousands)"  # role: y
+DISCHARGE = "Discharge (m³/s)"  # role: y
 
-# Data: replace this block with your own table, for example df = pd.read_csv("visitors.csv")
-rng = np.random.default_rng(7)
-days = pd.date_range("2025-01-01", periods=120, freq="D")
-trend = 12 + 0.09 * np.arange(len(days))
-weekend_dip = np.where(days.day_of_week >= 5, -2.2, 0.0)
-noise = rng.normal(0, 0.9, len(days))
-df = pd.DataFrame({DATE: days, VISITORS: trend + weekend_dip + noise})
+# Data: replace this block with your own table, for example df = pd.read_csv("discharge.csv")
+rng = np.random.default_rng(11)
+days = pd.date_range("2025-03-01", periods=150, freq="D")
+t = np.arange(len(days))
+base = 35 + 95 * np.exp(-0.5 * ((t - 48) / 20) ** 2) + 12 * np.exp(-t / 120)
+rain = np.zeros(len(days))
+for start, size in [(18, 14), (86, 22), (112, 30), (133, 12)]:
+    rain[start:] += size * np.exp(-np.arange(len(days) - start) / 4)
+flow = (base + rain) * np.exp(rng.normal(0, 0.05, len(days)))
+df = pd.DataFrame({DATE: days, DISCHARGE: flow})
 
 # Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-sns.lineplot(data=df, x=DATE, y=VISITORS, ax=ax, color=BRAND, linewidth=2, marker="o", markersize=3.5)
+sns.lineplot(data=df, x=DATE, y=DISCHARGE, ax=ax, color=BRAND, linewidth=2, marker="o", markersize=3.5)
 
 # Style
-ax.set_title("Daily Website Visitors · line-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium")
+ax.set_title("River Discharge · line-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium")
 ax.set_xlabel(DATE, fontsize=10)
-ax.set_ylabel(VISITORS, fontsize=10)
+ax.set_ylabel(DISCHARGE, fontsize=10)
 ax.tick_params(axis="both", labelsize=8)
 ax.xaxis.set_major_locator(mdates.MonthLocator())
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
 ax.yaxis.grid(True, alpha=0.10, linewidth=0.8)
 sns.despine(ax=ax)
+plt.tight_layout()
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
