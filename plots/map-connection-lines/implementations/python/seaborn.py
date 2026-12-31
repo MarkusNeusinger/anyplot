@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-connection-lines: Connection Lines Map (Origin-Destination)
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-31
+Quality: 87/100 | Updated: 2026-12-31
 """
 
 import os
@@ -348,14 +348,14 @@ sns.scatterplot(
 
 # City labels, each on the side of its own marker that faces away from its neighbours
 label_offsets = {
-    "Shanghai": (-7, -8, "right", "top"),
+    "Shanghai": (8, -8, "left", "top"),
     "Los Angeles": (7, -8, "left", "top"),
     "Rotterdam": (-8, 8, "right", "bottom"),
     "Singapore": (7, -8, "left", "top"),
     "Busan": (8, 8, "left", "bottom"),
     "Dubai": (-8, 8, "right", "bottom"),
     "New York": (7, -8, "left", "top"),
-    "Mumbai": (7, -8, "left", "top"),
+    "Mumbai": (-7, -8, "right", "top"),
 }
 
 for row in ports.itertuples(index=False):
