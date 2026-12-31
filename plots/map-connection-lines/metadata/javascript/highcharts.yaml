@@ -2,68 +2,51 @@ library: highcharts
 language: javascript
 specification_id: map-connection-lines
 created: '2026-08-26T07:58:05Z'
-updated: '2026-08-26T08:08:39Z'
+updated: '2026-12-31T17:56:58Z'
 generated_by: claude-sonnet
-workflow_run: 32944356518
+workflow_run: 53010645630
 issue: 3746
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.24.0
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/javascript/highcharts/plot-dark.html
-quality_score: 82
+quality_score: 88
 review:
   strengths:
-  - 'Library-drawn data: route lines, port scatter and landmass areas are all Highcharts
-    series, with per-series tooltip formatters reading the cargo value from series
-    options'
-  - Route width scales linearly with cargo volume (1.5-6.5 px) at alpha 0.45, so the
-    Nordhaven/Tidemark corridors build up visibly
-  - Hub ports enlarged by degree and named, making the hub-and-spoke structure the
-    focal point
-  - Theme tokens threaded through every chrome element; both renders read cleanly
+  - 'Library-drawn data: every route is a Highcharts line series of great-circle points
+    and the ports a scatter series with per-point radius and labels'
+  - 'Real geography: ten container ports at their true coordinates on Natural Earth
+    coastlines, with routes chained through straits so they stay over water'
+  - Route width follows container volume and port size follows routes served, both
+    explained by a key with named values (200k/600k/1,000k TEU; 1/3 routes)
+  - Aspect-corrected map window (latitude span from cos(mid-latitude) and the plot's
+    pixel shape) keeps the coastlines undistorted
+  - Tooltips name both ports and the yearly containers per route, and routes and volume
+    per port, in the HTML view
   weaknesses:
-  - 'VQ-05 (both): empty band of about 120 px (3200-px canvas) between the subtitle
-    and the plot top and about 140 px below the width key → tighten so the map fills
-    more height (about −40 CSS px top, −40 CSS px bottom). Likely cause: MARGIN_TOP
-    = 110 and MARGIN_BOTTOM = 195.'
-  - 'SC-02 (both): C1 — arcs bow toward the ocean band''s mid-latitude (equatorward
-    for northern ports) with the bow capped at 8°, so the longest east-west routes
-    (Brightmoor → Suncastle, Ashcliff → Suncastle) read as near-straight segments
-    instead of poleward great-circle arcs → sample each route along the great circle
-    (spherical interpolation of origin and destination). Likely cause: arcPoints()
-    quadratic Bezier with controlLat toward LAT_MID and Math.min(8, …).'
-  - 'SC-04 (both): port marker radius encodes connection count (about 6 to 12 px)
-    but no key or label explains it → add a size entry to the key or state it in the
-    key text. Likely cause: marker.radius = 5 + degree * 1.1 without a legend entry.'
-  - 'DQ-03 (both): several shipping routes run across the northern landmass (Portavale
-    → Ashcliff/Brightmoor between −88° and −60°, Nordhaven → Saltmere/Palmcross over
-    the land bulge near −40° to −25°) → ports and arcs placed so sea routes stay over
-    water. Likely cause: ports inset into the land and the bow capped at 8°.'
-  - 'DQ-02 (both): invented port names (Portavale, Nordhaven, Tidemark …) on an invented
-    sine-wave coastline stand in for real geography → real ports at their real coordinates.
-    Likely cause: the stylized coastline functions and the fictional port list.'
-  - 'CQ-01 (code): line 210 `function drawWidthLegend(chart)` holds the whole width-key
-    drawing (about 25 lines) → move its body to the top level of the load callback
-    or shorten it. Likely cause: a drawing helper grown past a few lines.'
-  - 'Suggestion: label the remaining ports directly so the network can be read without
-    hovering.'
+  - 'Suggestion: the waypoint chains leave visible kinks (near 30°W 46°N and 40°W
+    40°N); more or smoother waypoints would read as continuous arcs.'
+  - 'Suggestion: the key card covers a strip of the West African coast; nudging it
+    west into open ocean would keep the base map whole.'
+  - 'Suggestion: the dark-theme route alpha of 0.8 sits above the Notes'' ~0.3-0.6;
+    about 0.6 would let stacked corridors build up more visibly on the dark surface.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white page #FAF8F1; the plot area is the page tinted 7 % with Imprint blue (#4467A3) as water, with two neutral-grey stylized landmasses above and below a wavy ocean band.
-      Chrome: title 'map-connection-lines · javascript · highcharts · anyplot.ai' in dark ink, grey subtitle, 'Longitude (°)' / 'Latitude (°)' axis titles and tick labels in soft dark ink, subtle grid, bold 'Nordhaven' / 'Tidemark' hub labels, italic 'Open ocean' label and a 'Route width ∝ annual cargo volume' key below the plot — all readable.
-      Data: 16 translucent #009E73 route lines (alpha 0.45, 1.5-6.5 px by cargo volume) between 10 solid #009E73 port markers (radius by connection count, page-colored outline); long east-west routes look almost straight.
+      Background: warm off-white page #FAF8F1; the plot area carries a faint Imprint-blue water tint with Natural Earth land (North America, Caribbean, Europe, North Africa, northern South America) in a neutral light grey with thin grey coastlines.
+      Chrome: title 'map-connection-lines · javascript · highcharts · anyplot.ai' and a grey subtitle top-left, 'Longitude (°)' / 'Latitude (°)' axis titles, degree tick labels every 10°, subtle 10° graticule; bold port labels (Rotterdam, New York, Savannah, Houston, Kingston, Colón, Sines, Algeciras, Las Palmas) with a page-colored halo; a light card key in the open Atlantic ('Route width: containers per year' with 200k/600k/1,000k TEU samples, 'Port size: routes served' with 1/3 route circles). All readable.
+      Data: 11 translucent #009E73 routes (1.5-8 px by volume) drawn as great-circle legs through straits; the Rotterdam-New York route is the thickest; overlapping segments out of Rotterdam build up darker; ten solid #009E73 port markers sized by routes served with page-colored outlines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black page #1A1A17; ocean band slightly blue-tinted dark, landmasses a lighter neutral grey.
-      Chrome: title, subtitle, axis titles, ticks, hub labels and the width key all in light ink, clearly readable; no dark-on-dark text; grid subtle but visible.
-      Data: route lines and port markers in the same #009E73 as the light render; port outlines take the dark page color; width-key samples visible though the thin one is faint.
+      Background: warm near-black page #1A1A17; water near-black with a slight blue tint, land a lighter neutral grey with grey coastlines.
+      Chrome: title, subtitle, axis titles, ticks, port labels (light ink with dark halo) and the key card (elevated dark surface, light text) all clearly readable; no dark-on-dark text; graticule subtle but visible.
+      Data: routes and ports in the same #009E73 as the light render (routes at higher alpha); key samples match the marks.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,48 +54,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (title 22px, axis titles 16px, ticks 14px, labels 12-14px);
-          readable in both themes
+        comment: All sizes set (title 22px, subtitle/ticks/key 14px, axis titles 16px,
+          port labels 15px bold with page-colored outline); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; route crossings at hubs are permitted by the
-          spec
+        comment: No text collisions; port labels placed per port on the side clear
+          of routes; route crossings at hubs are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Width range 1.5-6.5 px and alpha 0.45 suit 16 routes; ports clearly
-          visible; key samples visible in both themes
+        comment: Route widths 1.5-8 px for 11 routes, port markers 6.5-11 px with
+          page-colored outline; key line samples and port circles match the marks
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue, value carried by width; good contrast on both surfaces
+        comment: Single hue, value carried by width; strong contrast on both surfaces;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Empty bands between the subtitle and the plot and below the width
-          key (defect line)
+        passed: true
+        comment: Map fills the canvas with a tight title band; key placed inside the
+          open Atlantic; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°) / Latitude (°) with units
+        comment: Longitude (°) / Latitude (°) with units and degree tick labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Routes and ports #009E73 in both themes; water tint from Imprint
-          blue as a semantic exception; page backgrounds correct'
+        comment: 'Routes and ports #009E73 in both themes; water a faint Imprint-blue
+          tint as semantic exception; land neutral ink tint; backgrounds #FAF8F1 /
+          #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -122,24 +108,27 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: semantic water tint against recessive neutral landmasses,
-          left-aligned title/subtitle hierarchy, bold hub labels vs italic ocean label'
+        comment: 'Beyond baseline: real Natural Earth coastlines as a recessive neutral
+          layer under a faint water tint, elevated key card, bold port labels with
+          a page-colored halo against the land'
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: false
-        comment: 'Beyond baseline: width key aligned to the plot''s left edge, round
-          line caps, page-colored marker outlines separating ports from lines'
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: 'Chosen focal point: the two hub ports enlarged by degree and named,
-          so the hub-and-spoke structure reads at once'
+        comment: 'Beyond baseline: latitude span derived from the plot''s pixel shape
+          and cos(mid-latitude) so the coastlines are not stretched, 10° graticule,
+          per-port label sides, key set into empty ocean'
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: 'Chosen hierarchy: port size by routes served next to route width
+          by volume, so the thick Rotterdam-New York corridor and the hub ports lead
+          the eye'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,31 +136,34 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Connection-lines map with endpoint markers on a base map
+        comment: 'Connection-lines map: route lines between origin and destination
+          with endpoint markers on a base map'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1: arcs bow toward the band''s mid-latitude, not poleward as great
-          circles do, and the longest east-west routes are nearly straight (defect
-          line); C2-C5 met'
+        passed: true
+        comment: C1 great-circle legs (spherical interpolation), C2 width by volume
+          with a key, C3 markers at every endpoint, C4 translucent lines (shared corridor
+          out of Rotterdam builds up darker), C5 real coastlines beneath, quieter
+          than the lines; regional window, so the global-projection suggestion does
+          not apply
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Ports at their coordinates, axes fitted to the map extent, round
-          ticks
+        comment: Ports at their true coordinates; axes fitted to the ports plus margin
+          with readable 10° ticks; no marks displaced
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; width key present, but port marker size (connection
-          count) has no key (defect line)
+        passed: true
+        comment: Title in the mandated format; key explains both route width (200k/600k/1,000k
+          TEU) and port size (1 / 3 routes)
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -179,33 +171,36 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varying volumes, hubs vs spokes, short and long routes, curved and
-          near-straight lines
+        comment: Varied volumes, hubs and spokes, long transatlantic and short Caribbean
+          routes, shared corridors and crossings
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible shipping network, but on invented ports and an invented
-          coastline (defect line)
+        passed: true
+        comment: Real container ports with real coordinates; volumes stated as illustrative;
+          neutral domain
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: coordinates within valid lat/lon, cargo 45-310k TEU plausible;
-          several shipping routes cross the northern landmass (defect line)'
+        passed: true
+        comment: Checked port coordinates against their real positions (Rotterdam
+          51.95/4.05, New York 40.65/-74.05, Algeciras 36.12/-5.43, Colón 9.36/-79.88,
+          Kingston 17.93/-76.85 …) in data and render; routes stay over water via
+          straits; 180-1,200k TEU per route plausible
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: drawWidthLegend (lines 210-235) holds the whole key drawing, a helper
-          well past a few lines (defect line)
+        passed: true
+        comment: 'Reads top to bottom: columns, data, land, layout, series, chart;
+          greatCircle and rgba are short math helpers; the render event is the library''s
+          hook for renderer drawing'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,20 +212,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the Highcharts global
+        comment: Only the Highcharts global and the harness tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Geometry helpers are short; nothing an available call replaces
+        comment: Great-circle interpolation has no call in the core bundle; nothing
+          a shorter form replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container'), animation off, credits off, color
-          scheme pinned
+        comment: Highcharts.chart('container'), animation off, credits off; harness
+          saves PNG/HTML
     library_mastery:
       score: 6
       max: 10
@@ -240,32 +236,29 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Beyond default: area series with threshold at the axis limit to
-          fill landmasses, per-series tooltip.pointFormatter reading series.userOptions.custom,
-          per-point marker radius'
+        comment: 'Beyond default: one line series per route with requireSorting false,
+          per-point marker radius and per-point dataLabels options, series custom
+          options read by tooltip pointFormatter, axis.toPixels for the base map'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Highcharts-specific per-series custom options and tooltip formatters;
-          renderer key is a small extra earning nothing
+        comment: 'Highcharts-specific: renderer base map clipped with clipRect and
+          rebuilt in the render event so it follows redraws; dataLabels textOutline
+          halos'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-61624e3655
-  last_kept:
-    pr: 22713
-    code: no_visible_improvement
-    note: '#22713 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
+  rendered_at: '2026-12-31T17:51:21Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
-  - custom-legend
   - annotations
+  - custom-legend
+  - hover-tooltips
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
