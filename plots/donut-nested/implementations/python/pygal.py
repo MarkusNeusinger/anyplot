@@ -1,7 +1,7 @@
 """ anyplot.ai
 donut-nested: Nested Donut Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-31
 """
 
 import math
@@ -132,6 +132,7 @@ custom_style = Style(
     major_label_font_size=56,
     legend_font_size=44,
     value_font_size=36,
+    tooltip_font_size=44,  # hover boxes use the legend's type size
     stroke_width=2.5,
     opacity=1,
     opacity_hover=1,
@@ -149,15 +150,27 @@ chart = pygal.Pie(
     print_labels=False,
     margin=BASE_MARGIN,
     margin_bottom=BASE_MARGIN + CALLOUT_HEIGHT,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # Department, category and amount lines of a hover box all at the legend's size
+        "inline:.tooltip .legend, .tooltip .label, .tooltip .x_label, .tooltip .value { font-size: 1em !important; }",
+    ],
 )
 
 for i, (department, group) in enumerate(departments):
     base = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
     values = [
-        {"value": amount, "color": lerp_hex(base, TINT_TARGET, TINT_STEPS[min(rank, len(TINT_STEPS) - 1)])}
-        for rank, amount in enumerate(group[BUDGET])
+        {
+            "value": amount,
+            "label": category,
+            "color": lerp_hex(base, TINT_TARGET, TINT_STEPS[min(rank, len(TINT_STEPS) - 1)]),
+        }
+        for rank, (category, amount) in enumerate(zip(group[CATEGORY], group[BUDGET], strict=True))
     ]
-    chart.add(department, values)
+    # Hover box: department (series title), category (label) and amount; the
+    # formatter also gives the department's own wedge its total, e.g. "$1300K"
+    chart.add(department, values, formatter=lambda amount: f"${amount:g}K")
 
 # Save — pygal has no native donut hole for the inner ring of a dual pie, and
 # its own slice-label placement silently skips any slice whose angle is
@@ -172,9 +185,9 @@ svg_markup = chart.render().decode("utf-8")
 # so the center and radius are measured from the render. The inner ring's wedge
 # path ends on the true center: 'M<pt0> A<radius> ... <pt1> L<center> A0 ... z'.
 # With a single department pygal draws a plain pie, whose slices have that shape.
-center_match = re.search(
-    r'class="(?:big_)?slice"><path d="M[\d.]+ [\d.]+ A([\d.]+) [\d.]+ 0 \d \d [\d.]+ [\d.]+ L([\d.]+) ([\d.]+)',
-    svg_markup,
+wedge_path = r'<path d="M[\d.]+ [\d.]+ A([\d.]+) [\d.]+ 0 \d \d [\d.]+ [\d.]+ L([\d.]+) ([\d.]+)'
+center_match = re.search(r'class="big_slice"[^>]*>' + wedge_path, svg_markup) or re.search(
+    r'class="slice"[^>]*>(?:<desc[^>]*>[^<]*</desc>)*' + wedge_path, svg_markup
 )
 dept_wedge_radius, center_x, center_y = (float(g) for g in center_match.groups())
 outer_radius = dept_wedge_radius / 0.9
@@ -265,7 +278,12 @@ for i, (department, group) in enumerate(departments):
     overlay.append(svg_text(x, y - 14, 40, wedge_ink, "middle", "bold", str(department)))
     overlay.append(svg_text(x, y + 34, 40, wedge_ink, "middle", "bold", f"${dept_total:g}K"))
 
-svg_markup = svg_markup.replace("</svg>", "".join(overlay) + "</svg>")
+# The overlay goes in below pygal's tooltip layer so every hover box lies on top
+# of the label plates, and ignores the pointer so a box opens on a plate as on
+# the rest of its segment.
+overlay_layer = '<g pointer-events="none">' + "".join(overlay) + "</g>"
+tooltip_layer = '<g transform="translate(%d, %d)" class="plot tooltip-overlay">' % (plot_offset_x, plot_offset_y)
+svg_markup = svg_markup.replace(tooltip_layer, overlay_layer + tooltip_layer, 1)
 
 with open(f"plot-{THEME}.html", "w") as f:
     f.write(svg_markup)

@@ -2,11 +2,11 @@ library: pygal
 language: python
 specification_id: donut-nested
 created: '2025-12-25T20:06:53Z'
-updated: '2026-12-03T04:57:11Z'
+updated: '2026-12-31T00:05:08Z'
 generated_by: claude-sonnet
-workflow_run: 47038237718
+workflow_run: 52866333314
 issue: 2015
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/donut-nested/python/pygal/plot-dark.png
@@ -19,54 +19,58 @@ review:
     the inner parent wedge and the aligned outer child ring, so child boundaries match
     the parent arcs exactly'
   - One hue family per department via per-value color dicts, tints capped at 0.60
-    toward a theme-independent target, so child colors are identical and distinguishable
-    from the page in both renders
+    toward a theme-independent target, so child colors are identical in both renders
+    and the lightest still separates from the page
   - Department name and total ink is chosen per wedge fill by WCAG contrast (dark
     on green, lavender, ochre; light on blue), so every inner-ring label reads in
     both themes
+  - 'Native pygal interactivity in the HTML: per-value labels plus an add() formatter
+    give each outer segment a hover box with department, category and ''$90K''-style
+    amount, the department wedge its total (''$1300K''), and tooltip_font_size plus
+    an inline css rule put the hover text at the legend size'
+  - The label overlay sits below pygal's tooltip layer with pointer-events none, so
+    hover boxes stay on top and open on a label plate too
   - The two largest children per department are labelled on the ring and the other
     eight sit in a color-matched callout legend, as the Notes ask; no label plates
     collide
-  - Data table and column constants make the script adaptable; department totals are
-    aggregated from df
   weaknesses:
   - 'VQ-01 (both): the on-ring child labels are set at 30 px and the callout legend
-    entries at 32 px, below the style guide''s 36 px value-label and 44 px legend
-    references, and read small beside the 40 px department labels → child labels 36
-    px (+6 px), callout entries about 40 px (+8 px). Likely cause: svg_text(..., 30,
-    ...) for child labels and svg_text(..., 32, ...) for callout entries.'
-  - 'VQ-03 (both): the label plates (80 px tall on a ring about 90 px wide) still
-    veil most of the thin Travel, Logistics and Cloud Infrastructure segments they
-    name, and in the dark render their parts past the ring edge show as grey patches
-    → keep the segment color visible around its label (a plate no taller than the
-    text, or text without a plate where the tint gives contrast). Likely cause: label_pill
-    height=80 with fill-opacity=0.72.'
+    entries at 32 px, below pygal''s 44 px legend reference, and read small beside
+    the 40 px department labels and 44 px department legend → child labels about 36-40
+    px (+6 to +10 px), callout entries 44 px (+12 px). Likely cause: svg_text(...,
+    30, ...) for child labels and svg_text(..., 32, ...) for callout entries.'
+  - 'VQ-03 (both): the 80 px label plates at fill-opacity 0.72 cover most of the ring''s
+    width at the thin Travel, Logistics and Cloud Infrastructure segments, veiling
+    the segment color they name, and in the dark render their parts past the ring
+    edge show as grey patches on the page → keep the segment color visible around
+    its label (a plate no taller than the text, or no plate where the tint already
+    gives dark text contrast). Likely cause: label_pill height=80 with fill-opacity=0.72.'
   - 'Suggestion: the wedge geometry is recovered by regex from pygal''s rendered SVG;
     a comment pinning the pygal version this relies on would make the dependency explicit.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'donut-nested · python · pygal · anyplot.ai' in dark monospace at the top; department legend row (Engineering, Marketing, Operations, Sales) and a two-row, four-column callout legend of the eight smaller categories below the donut, all dark ink and readable.
-      Data: inner ring of four department wedges (Engineering #009E73, Marketing #C475FD, Operations #4467A3, Sales #BD8233) around an empty page-colored center, with bold name + total (dark ink on green, lavender and ochre, light ink on blue); outer ring of children in lighter tints of each parent hue, separated by an even page-colored gap. Eight child labels (Salaries, Cloud Infrastructure, Digital Advertising, Events & Trade Shows, Facilities, Logistics, Commissions, Travel) on translucent light plates, name and value on two lines at 30 px; no plates overlap. The plates still veil most of the thin Travel and Logistics segments.
+      Chrome: title 'donut-nested · python · pygal · anyplot.ai' in dark monospace at the top; department legend row (Engineering, Marketing, Operations, Sales) with small square swatches, and a two-row, four-column callout legend of the eight smaller categories with round swatches below the donut; all dark ink and readable.
+      Data: inner ring of four department wedges (Engineering #009E73, Marketing #C475FD, Operations #4467A3, Sales #BD8233) around an empty page-colored center, each with a bold name + total (dark ink on green, lavender and ochre, light ink on blue). Outer ring of 16 children in lighter tints of each parent hue, aligned to the parent arcs and separated from the inner ring by an even page-colored gap. Eight child labels (Salaries, Cloud Infrastructure, Digital Advertising, Events & Trade Shows, Facilities, Logistics, Commissions, Travel) on translucent light plates, name and $K value on two lines at 30 px; no plates overlap, but they veil most of the thin Travel, Logistics and Cloud Infrastructure segments.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, department legend and callout legend in light ink, readable; no dark-on-dark text.
-      Data: department and child colors identical to the light render; ring gap and center hole switch to the dark page color. Department labels keep the same fill-dependent ink as in light (Marketing now dark on lavender, readable). Child labels keep dark text on their light plates; where plates extend past the ring onto the dark page they show as grey patches.
+      Data: department and child colors identical to the light render; ring gap and center hole switch to the dark page color. Department labels keep the same fill-dependent ink (Operations light on blue, others dark), readable. Child labels keep dark text on their light plates; where plates extend past the ring onto the dark page they show as grey patches.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: Department labels use fill-dependent ink and read in both themes;
-          child labels at 30 px and callout entries at 32 px sit below their references
+        passed: false
+        comment: Title, legends and department labels read in both themes; child labels
+          at 30 px and callout entries at 32 px sit below pygal's 44 px legend reference
           (defect line)
       - id: VQ-02
         name: No Overlap
@@ -79,23 +83,22 @@ review:
         score: 5
         max: 6
         passed: true
-        comment: Label plates still veil most of the thin Travel, Logistics and Cloud
-          Infrastructure segments (defect line); child tints stay distinguishable
-          from the page
+        comment: 80 px label plates veil most of the thin Travel, Logistics and Cloud
+          Infrastructure segments and show as grey patches on the dark page (defect
+          line); child tints stay distinguishable from the page
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct hues (green, lavender, blue, ochre) with lightness
-          steps; no red-green sole signal
+        comment: Four distinct hues with lightness steps; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas; donut, department legend and callout legend
-          fill the frame with balanced margins, nothing cut off
+        comment: 2400x2400 square; donut and both legends fill the frame with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -126,7 +129,7 @@ review:
         max: 6
         passed: true
         comment: Even page-colored ring gap drawn as a stroke and a clean hole; consistent
-          label plates
+          rounded label plates
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -150,9 +153,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Hue family per parent, children aligned to parent arcs, labels on
-          the two largest children per parent and a legend for the rest, even ring
-          gap (C1-C5 met)
+        comment: 'C1-C5 met: hue family per parent, children aligned to parent arcs,
+          labels on the two largest children per parent and a legend for the rest,
+          even ring gap'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -175,8 +178,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both levels, unequal shares, thin slices named in the legend; four
-          children per parent is within the spec range
+        comment: Both levels, unequal shares, thin slices named in the legend
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -189,7 +191,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked the aggregation: Engineering 1300, Marketing 580, Operations
-          540, Sales 600 ($K) equal their children''s sums'
+          540, Sales 600 ($K) equal their children''s sums and match the rendered
+          totals'
     code_quality:
       score: 10
       max: 10
@@ -218,9 +221,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No algorithm an available call computes; the overlay replaces pygal's
-          slice text, which drops slices under 0.3 rad, and the hole pygal does not
-          draw on a dual pie
+        comment: The overlay replaces pygal's slice text, which drops slices under
+          0.3 rad, and the hole pygal does not draw on a dual pie; no algorithm an
+          available call computes
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,7 +231,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -237,18 +240,19 @@ review:
         max: 5
         passed: true
         comment: 'Default: pygal Pie with Style tokens and per-value color dicts;
-          labels and hole come from an SVG overlay'
+          ring labels and hole come from an SVG overlay'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: pygal's dual Pie (one multi-value series per parent renders the nested
-          ring natively) with per-value color dicts
+        passed: true
+        comment: pygal's dual Pie (multi-value series renders the nested ring natively)
+          with per-value color dicts, plus per-value labels, an add() formatter and
+          tooltip styling for native hover boxes
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-03T04:54:03Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-31T00:01:34Z'
 impl_tags:
   dependencies:
   - cairosvg
@@ -256,11 +260,12 @@ impl_tags:
   - annotations
   - custom-legend
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - groupby-aggregation
   styling:
-  - alpha-blending
-  - publication-ready
+  - custom-colormap
+  - minimal-chrome
