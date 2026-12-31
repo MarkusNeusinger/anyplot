@@ -15,12 +15,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import ProgrammingError
 
 from api import shared_links
+from api.analytics import detect_ai_agent
 from api.cache import clear_cache
 from api.main import app, fastapi_app
 from api.routers.debug import require_admin
 from api.shared_links import (
     OTHER,
     SHARE_PLATFORMS,
+    SHARE_TOKENS,
     TOP_ENTRIES,
     WINDOW_DAYS,
     SharedLinksDetail,
@@ -127,10 +129,18 @@ class TestSharePlatform:
             # Snapchat's in-app browser: a person who opened the image, not Snap's preview fetcher.
             "Mozilla/5.0 (iPhone; CPU iPhone OS 13_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
             "Version/13.0.3 Mobile/15E148 Snapchat/10.72.0.2 (like Safari/604.1)",
+            # Both crawl for their own service, a recommendation widget and a site audit; nobody shared a link.
+            "Mozilla/5.0 (Java) outbrain",
+            "rogerbot/1.2 (https://moz.com/help/guides/moz-procedures/what-is-rogerbot)",
         ],
     )
     def test_everything_else_is_other(self, user_agent: str) -> None:
         assert share_platform(user_agent) == OTHER
+
+    @pytest.mark.parametrize("token", [token for token, _ in SHARE_TOKENS])
+    def test_no_token_holds_the_name_of_a_crawler(self, token: str) -> None:
+        """A crawler is asked for first, so such a token would never count: `showyoubot` held `youbot`."""
+        assert detect_ai_agent(token) is None
 
     def test_no_user_agent_text_can_become_a_platform(self) -> None:
         """Whatever a client writes, the answer is a name this module spelled itself."""
