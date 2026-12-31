@@ -255,13 +255,13 @@ const hitsBox = (box, [p, q]) => {
   }
   return false;
 };
+const near = (b, pts) => Math.min(...pts.map((s) => Math.hypot(s[0] - b.x, s[1] - b.y)));
 const placed = [];
 const conLabels = [...groups].map(([name, g]) => {
   const cx = g.x / g.n, cy = g.y / g.n;
   const hw = 1.55 * name.length + 1.2, hh = 2.6;
   const own = sky.filter((d) => d[CON] === name).map((d) => project(d[RA], d[DEC]));
   const others = sky.filter((d) => d[CON] !== name).map((d) => project(d[RA], d[DEC]));
-  const near = (b, pts) => Math.min(...pts.map((s) => Math.hypot(s[0] - b.x, s[1] - b.y)));
   let best = null;
   for (let rad = 0; rad <= 40 && !best; rad += 1) {
     for (let a = 0; a < 360; a += 10) {
