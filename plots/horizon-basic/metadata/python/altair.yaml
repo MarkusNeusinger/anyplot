@@ -2,11 +2,11 @@ library: altair
 language: python
 specification_id: horizon-basic
 created: '2025-12-24T22:17:57Z'
-updated: '2026-12-04T16:16:29Z'
+updated: '2026-12-31T09:06:08Z'
 generated_by: claude-sonnet
-workflow_run: 47372509899
+workflow_run: 52935661015
 issue: 1877
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/altair/plot-dark.png
@@ -16,35 +16,34 @@ quality_score: 85
 review:
   strengths:
   - One shared band height (max |deviation| / 3) for every row, so a color stands
-    for the same magnitude and sign in all six servers (C4)
-  - Each polarity band is zero wherever the value has the other sign, so the areas
-    never bridge across opposite stretches and every fill sits at its data values
-  - Band folding computed vectorized with pandas clip over the whole frame (lines
-    80-91)
-  - 'Low/Medium/High steps built from imprint_div with the marks midpoint (#686762)
-    on dark, so the palest steps keep contrast on #1A1A17 while light uses the page
-    midpoint'
-  - Facet cells sized so the faceted chart fills the 3200x1800 canvas without empty
-    page bands; legend framed on ELEVATED_BG with padding=8
+    for the same magnitude and sign in all six servers
+  - Each polarity band is zero wherever the value has the other sign, so areas never
+    bridge across opposite stretches and every fill sits at its data values
+  - Band folding computed vectorized with pandas clip over the whole frame
+  - 'Dark steps are the imprint_div fields stops toward the page color, so on #1A1A17
+    each higher band is brighter and stands out more, and the legend swatches match
+    the rows'
+  - Tight 4 px facet spacing and borderless views make the six rows read as one compact
+    panel
   - 'Idiomatic Altair: faceted row channel with a configured Header, encoding-level
-    order channel to layer the bands, titled tooltips for the HTML output'
+    order channel to layer the bands, titled tooltips with an hour-and-minute time
+    format in the HTML output'
   weaknesses:
   - 'Suggestion: the legend could name the band range (for example ''Low 0-11 %'')
     so a reader can read a magnitude off a color.'
-  - 'Suggestion: ordering the rows as in the data (Web Server 1 first) instead of
-    alphabetically would group related servers.'
-  - 'Suggestion: a slightly larger row-label font would balance the 12 pt axis title.'
+  - 'Suggestion: the dark Low steps (#283446, #4B211F) sit close to the page; a reader
+    on a dim screen may lose the quietest stretches.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas; the chart fills it with no empty bands.
-      Chrome: left-anchored bold title "horizon-basic · python · altair · anyplot.ai" in dark ink; six row labels (API Gateway, Cache, Database, Web Server 1, Web Server 2, Worker) left of the rows; x axis 00:00-22:00 ticks and title "Time (15-min intervals)"; subtle vertical grid; framed "Intensity" legend on the right with six entries, all with padding inside the frame. All text readable.
-      Data: six horizon rows, each folded into three positive (blue, pale to #4467A3-ish) and three negative (red, pale to #AE3030-ish) bands; darker bands layered over lighter ones; no bridging across opposite-sign stretches (Worker shows three clean blue blocks between red stretches); Cache is quiet with a single high spike around 10:00.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: left-anchored bold title "horizon-basic · python · altair · anyplot.ai" in dark ink; row labels API Gateway, Cache, Database, Web Server 1, Web Server 2, Worker; x ticks 00:00-22:00 and title "Time (15-min intervals)"; subtle vertical grid; framed "Intensity" legend on the right with six entries. All text readable.
+      Data: six horizon rows folded into three blue positive steps (pale to #4467A3) and three red negative steps (pale to #AE3030), darker bands over lighter; no bridging across opposite-sign stretches; Cache quiet with one spike near 10:00, Worker three blue blocks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, row labels, ticks and axis title in light ink, legend frame on the elevated dark surface with light text; no dark-on-dark text.
-      Data: same shapes and the same diverging hues; Low steps start from the grey marks midpoint so they read as grey-blue and grey-red against the page, Medium and High step to the blue and red anchors; every step is distinguishable.
+      Chrome: title, row labels, ticks and axis title in light ink; legend on the elevated dark surface with light text; no dark-on-dark text.
+      Data: same shapes; the steps now start near the page (#283446 / #4B211F) and brighten through #364D74 / #7D2928 to #4467A3 / #AE3030, so the highest band is the brightest; the legend swatches match the rows; every step is distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis title 12, ticks/labels/legend 10; readable in both
-          themes
+        comment: Title 16 pt, axis title 12 pt, ticks, row labels and legend 10 pt,
+          all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,34 +68,36 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All band steps visible in both themes; dark Low steps keep contrast
-          via the marks midpoint
+        comment: All six band steps visible in both themes; 96 points per row drawn
+          as filled areas
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue/red diverging pair with intensity steps, CVD-safe
+        comment: Blue/red diverging pair; every neighbouring intensity step reads
+          as two colors in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills the 3200x1800 canvas; nothing clipped
+        comment: Faceted chart fills the 3200x1800 canvas; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (15-min intervals); row labels are server names; no value axis
-          by design (C6)
+        comment: Time (15-min intervals) on the shared axis; row labels are server
+          names; no value axis by design (permitted)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ordered steps of imprint_div (red #AE3030 / blue #4467A3) with theme
-          midpoints; correct backgrounds'
+        comment: 'imprint_div fields stops for filled bands: page midpoint on light,
+          #1A1A17 on dark (#283446/#364D74/#4467A3, #4B211F/#7D2928/#AE3030); correct
+          backgrounds'
     design_excellence:
       score: 9
       max: 20
@@ -106,20 +107,21 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Clean style-guide baseline; left-anchored title
+        comment: 'Style-guide baseline: left-anchored bold title, explicit type sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Tight 4 px facet spacing and borderless views make the rows read
-          as one compact panel; padded elevated legend
+        comment: Tight 4 px facet spacing and borderless views chosen so the six rows
+          read as one compact panel; legend on the elevated surface with padding
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed; no hierarchy beyond the Notes
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -129,26 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizon chart, basic variant, no additions
+        comment: Horizon chart, basic variant, no line overlay, reference line or
+          annotation
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 3 mirrored bands, intensity by magnitude, zero baseline (deviation
-          from mean), shared band height (C1-C5 met)
+        comment: Three mirrored bands, stronger color for larger magnitude in both
+          themes, meaningful zero baseline, shared band height (all characteristic
+          bullets met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bands at their folded values; opposite-sign stretches are 0, no bridging
+        comment: Bands at their folded values; each polarity is 0 across opposite-sign
+          stretches, so no area bridges; zero baseline is the series mean
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Intensity' with readable entries
+        comment: Mandated title; legend 'Intensity' with six readable entries matching
+          the row colors
     data_quality:
       score: 15
       max: 15
@@ -158,20 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both polarities, all three bands, a quiet row and spiky rows
+        comment: Both polarities, all three bands, a quiet row (Cache), spiky and
+          block-shaped rows
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Server load deviations over 24 h, neutral
+        comment: Server load deviations from the daily mean over 24 h; neutral and
+          plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 96 points per series at 15 min, % load deviations; no Check values
-          in the spec
+        comment: 96 points per series at 15 min, % load deviations in a sensible range;
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -181,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one short color helper above its use
+        comment: Top to bottom; one short color helper (_lerp_hex) above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -193,20 +202,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (PIL for the canvas pad)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized fold with clip; canvas block as the library prompt prescribes
-          for facets
+        comment: Vectorized fold with pandas clip; canvas pad as the library prompt
+          prescribes for facets
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, Altair 6 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -216,31 +225,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Declarative encode with an order channel for band layering and a
+        comment: Declarative encode with an order channel layering the bands and a
           facet row with a configured Header
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Titled tooltips in the HTML output (library-native interactivity)
+        passed: false
+        comment: Titled, formatted tooltips in the HTML output; configure_* chain
+          for theme chrome
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-04T16:12:42Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-27200aa4e8
+  rendered_at: '2026-12-31T09:02:41Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - faceting
-  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - time-series
   - binning
+  - time-series
   styling:
-  - gradient-fill
+  - minimal-chrome
+  - grid-styling

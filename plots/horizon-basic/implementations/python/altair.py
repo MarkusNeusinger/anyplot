@@ -1,7 +1,7 @@
 """ anyplot.ai
 horizon-basic: Horizon Chart
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2026-12-31
 """
 
 import os
@@ -26,9 +26,11 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 BAND_NAMES = ["Low", "Medium", "High"]  # intensity steps, lowest magnitude first
 POSITIVE_ANCHOR = IMPRINT_PALETTE[2]  # imprint_div blue pole
 NEGATIVE_ANCHOR = IMPRINT_PALETTE[4]  # imprint_div red pole
-# imprint_div midpoint: the page on the light theme, the marks grey on the dark theme so
-# the palest steps keep contrast against the dark page
-DIV_MIDPOINT = PAGE_BG if THEME == "light" else "#686762"
+# imprint_div midpoint on the light theme: the page. The dark theme lists its steps outright.
+DIV_MIDPOINT = PAGE_BG
+# Dark steps grow brighter with magnitude, starting near the page color
+DARK_POSITIVE = ["#283446", "#364D74", POSITIVE_ANCHOR]
+DARK_NEGATIVE = ["#4B211F", "#7D2928", NEGATIVE_ANCHOR]
 
 # Columns: set these to your table's column names
 DATE = "Time (15-min intervals)"  # role: date
@@ -93,7 +95,9 @@ band_df = pd.concat(band_frames, ignore_index=True)
 steps = [(i + 1) / n_bands for i in range(n_bands)]
 color_scale = alt.Scale(
     domain=[f"Positive {level}" for level in BAND_NAMES] + [f"Negative {level}" for level in BAND_NAMES],
-    range=[_lerp_hex(DIV_MIDPOINT, POSITIVE_ANCHOR, s) for s in steps]
+    range=DARK_POSITIVE + DARK_NEGATIVE
+    if THEME == "dark"
+    else [_lerp_hex(DIV_MIDPOINT, POSITIVE_ANCHOR, s) for s in steps]
     + [_lerp_hex(DIV_MIDPOINT, NEGATIVE_ANCHOR, s) for s in steps],
 )
 
@@ -130,7 +134,7 @@ chart = (
             ),
         ),
         tooltip=[
-            alt.Tooltip(DATE.translate(ESCAPE), type="temporal", title=DATE),
+            alt.Tooltip(DATE.translate(ESCAPE), type="temporal", title=DATE, format="%b %d, %Y, %H:%M"),
             alt.Tooltip(SERIES.translate(ESCAPE), type="nominal", title=SERIES),
             alt.Tooltip(VALUE.translate(ESCAPE), type="quantitative", title=VALUE, format=".1f"),
         ],

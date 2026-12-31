@@ -1,7 +1,7 @@
 # anyplot.ai
 # horizon-basic: Horizon Chart
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 88/100 | Updated: 2026-12-31
 
 using CairoMakie
 using Colors
@@ -24,6 +24,13 @@ const NEG_COLOR = IMPRINT_PALETTE[5]  # matte red: below-baseline deviation
 
 # Constants
 const N_BANDS = 3  # folded bands per polarity, the horizon technique's 2-4 range
+# Opaque colors of the three bands as they look in the rows (low to high), for the legend swatches
+const POS_SWATCHES = THEME == "light" ?
+    [colorant"#BAC5D6", colorant"#6A86B4", colorant"#4467A3"] :
+    [colorant"#293548", colorant"#3B5785", colorant"#4467A3"]
+const NEG_SWATCHES = THEME == "light" ?
+    [colorant"#DFB2AD", colorant"#BE5A59", colorant"#AE3030"] :
+    [colorant"#4E2220", colorant"#8F2B2B", colorant"#AE3030"]
 
 # Columns: set these to your table's column names
 const HOUR      = "Time (hours)"                  # role: date
@@ -71,7 +78,7 @@ Label(
 )
 Label(
     fig[2, 1:2],
-    "CPU load deviation from 24h baseline, folded into $(N_BANDS) bands of ≈$(round(band_height, digits = 2))pp each per server — darker fill marks larger deviation";
+    "CPU load deviation from 24h baseline, folded into $(N_BANDS) bands of ≈$(round(band_height, digits = 2))pp each per server — stronger color marks larger deviation";
     fontsize = 14, color = INK_SOFT, halign = :left, tellwidth = false,
 )
 
@@ -119,16 +126,24 @@ for (i, name) in enumerate(servers)
     end
 end
 
+band_labels = ["$(round((b - 1) * band_height, digits = 1))–$(round(b * band_height, digits = 1)) pp" for b in 1:N_BANDS]
 Legend(
     fig[3:(2 + n_series), 2],
-    [PolyElement(color = POS_COLOR), PolyElement(color = NEG_COLOR)],
+    [
+        [PolyElement(color = c) for c in POS_SWATCHES],
+        [PolyElement(color = c) for c in NEG_SWATCHES],
+    ],
+    [band_labels, band_labels],
     ["Above baseline", "Below baseline"];
     framevisible = false,
     labelsize = 14,
     labelcolor = INK,
+    titlesize = 14,
+    titlecolor = INK,
     patchsize = (18, 14),
     patchlabelgap = 8,
     rowgap = 4,
+    groupgap = 16,
     tellheight = false,
     valign = :top,
     halign = :left,
