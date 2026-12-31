@@ -146,7 +146,7 @@ d3.range(1, totalBeats).forEach((beat) => {
     .attr("y1", 0).attr("y2", ih)
     .attr("stroke", isMeasure ? t.inkSoft : t.grid)
     .attr("stroke-opacity", isMeasure ? 0.6 : 1)
-    .attr("stroke-width", isMeasure ? 1.2 : 0.4);
+    .attr("stroke-width", isMeasure ? 1.2 : 1);
 });
 
 // --- Note rectangles ---
@@ -291,9 +291,11 @@ svg.append("text")
   .style("font-size", "16px")
   .text("Velocity");
 
-// Dynamic range markers (pp, mf, ff) to the left of the colorbar
-[{ f: 0.1, label: "pp" }, { f: 0.5, label: "mf" }, { f: 0.9, label: "ff" }].forEach(({ f, label }) => {
+// Dynamic markings nearest to the velocity at three heights, left of the colorbar
+const DYNAMICS = [["pp", 33], ["p", 49], ["mp", 64], ["mf", 80], ["f", 96], ["ff", 112]];
+[0.1, 0.5, 0.9].forEach((f) => {
   const vel = velMin + f * (velMax - velMin);
+  const label = d3.least(DYNAMICS, ([, v]) => Math.abs(v - vel))[0];
   svg.append("text")
     .attr("x", cbX - 6)
     .attr("y", velScale(vel) + 4)
