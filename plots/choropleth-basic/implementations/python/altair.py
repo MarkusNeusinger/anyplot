@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 choropleth-basic: Choropleth Map with Regional Coloring
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2026-12-31
@@ -35,7 +35,7 @@ LEGEND_TICKS = [0.02, 0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16]
 COUNTY_ID = "id"  # role: join key to the county shapes
 RATE = "Unemployment rate"  # role: value shaded on the map
 
-# Data - US unemployment rate by county
+# Data - US unemployment rate by county, 2009: US Bureau of Labor Statistics (LAUS), via vega-datasets
 counties = alt.topo_feature(data.us_10m.url, "counties")
 df = data.unemployment().rename(columns={"rate": RATE})
 
