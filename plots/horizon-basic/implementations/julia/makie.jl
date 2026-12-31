@@ -1,7 +1,7 @@
 # anyplot.ai
 # horizon-basic: Horizon Chart
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: pending | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 88/100 | Updated: 2026-12-31
 
 using CairoMakie
 using Colors
