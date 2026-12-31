@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-route-path: Route Path Map
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-11
@@ -20,7 +20,7 @@ del _here
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, LinearColorMapper, Title, WMTSTileSource
+from bokeh.models import ColorBar, ColumnDataSource, Label, LinearColorMapper, Title, WMTSTileSource
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -32,6 +32,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+CREDIT = "Basemap: USGS The National Map"
 
 # Imprint palette (position 1 is the route and start color)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -108,13 +109,26 @@ title_obj = Title(
 )
 p.add_layout(title_obj, "above")
 
-# Theme-appropriate basemap tile
-tile_layer = "World_Light_Gray_Base" if THEME == "light" else "World_Dark_Gray_Base"
+# USGS topographic tiles, the same in both themes, translucent over the page color so the map stays quieter than the route
 p.add_tile(
     WMTSTileSource(
-        url=f"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{tile_layer}/MapServer/tile/{{Z}}/{{Y}}/{{X}}",
-        attribution="Tiles © Esri — Esri, HERE, Garmin, OpenStreetMap contributors",
-        max_zoom=16,
+        url="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{Z}/{Y}/{X}",
+        attribution="",
+        max_zoom=14,
+    ),
+    alpha=0.5,
+)
+p.add_layout(
+    Label(
+        x=14,
+        y=14,
+        x_units="screen",
+        y_units="screen",
+        text=CREDIT,
+        text_font_size="28pt",
+        text_color=INK_SOFT,
+        background_fill_color=ELEVATED_BG,
+        background_fill_alpha=0.85,
     )
 )
 
@@ -139,7 +153,7 @@ p.scatter(
     x="x",
     y="y",
     source=start_src,
-    size=32,
+    size=46,
     fill_color=IMPRINT_PALETTE[0],
     line_color=PAGE_BG,
     line_width=3,
@@ -152,7 +166,7 @@ p.scatter(
     x="x",
     y="y",
     source=end_src,
-    size=32,
+    size=46,
     fill_color=IMPRINT_PALETTE[1],
     line_color=PAGE_BG,
     line_width=3,
@@ -160,7 +174,7 @@ p.scatter(
     legend_label="End",
 )
 
-# Colorbar decoding the Imprint ramp: purple = trail start, yellow = trail end
+# Colorbar decoding the Imprint ramp: green at the trail start, through blue, to deep purple (light) or pale blue (dark) at the end
 color_bar = ColorBar(
     color_mapper=mapper,
     label_standoff=16,
@@ -207,8 +221,8 @@ p.legend.label_text_font_size = "34pt"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
-p.legend.glyph_height = 40
-p.legend.glyph_width = 40
+p.legend.glyph_height = 70
+p.legend.glyph_width = 70
 p.legend.label_standoff = 16
 p.legend.spacing = 12
 p.legend.padding = 20
