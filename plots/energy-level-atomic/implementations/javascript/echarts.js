@@ -1,7 +1,7 @@
 // anyplot.ai
 // energy-level-atomic: Atomic Energy Level Diagram
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -25,18 +25,25 @@ const data = [
   { [LEVEL]: "n = 6", [ENERGY]: -0.38, [TRANSITION_TO]: null, [WAVELENGTH]: null },
 ];
 
-// Plot: real eV spacing collapses near the ionization limit, so levels sit on
-// a schematic index scale (evenly spaced, labeled with their true energy).
+// Plot: energy axis on the square root of the binding energy, so the gaps shrink
+// toward the ionization limit; a table with energies above 0 gets a linear axis.
 const LEVELS = [...new Map(data.filter((d) => d[ENERGY] != null).map((d) => [d[LEVEL], d[ENERGY]]))]
   .map(([name, energy]) => ({ name, energy }))
   .sort((a, b) => a.energy - b.energy);
-const INDEX_BY_LEVEL = Object.fromEntries(LEVELS.map((l, i) => [l.name, i]));
+const SQRT_SCALE = LEVELS.every((l) => l.energy <= 0);
+const pos = (e) => (SQRT_SCALE ? -Math.sqrt(-e) : e);
+const POS_BY_LEVEL = Object.fromEntries(LEVELS.map((l) => [l.name, pos(l.energy)]));
 const LEVEL_X0 = 1;
 const LEVEL_X1 = 9;
-const IONIZATION_INDEX = LEVELS.length + 1.4; // extra gap = "levels converge"
+const Y_LOW = pos(LEVELS[0].energy);
+const Y_HIGH = SQRT_SCALE ? 0 : pos(LEVELS[LEVELS.length - 1].energy);
+const Y_PAD = 0.12 * (Y_HIGH - Y_LOW);
+const Y_MIN = Y_LOW - Y_PAD;
+const Y_MAX = Y_HIGH + 2 * Y_PAD;
+const LABEL_LIFT = 0.032 * (Y_MAX - Y_MIN); // wavelength label sits just above the lower level
 
 // Arrows are spread out horizontally, grouped by the level they run to.
-const arrowRows = data.filter((d) => d[TRANSITION_TO] != null && d[WAVELENGTH] != null && d[LEVEL] in INDEX_BY_LEVEL && d[TRANSITION_TO] in INDEX_BY_LEVEL);
+const arrowRows = data.filter((d) => d[TRANSITION_TO] != null && d[WAVELENGTH] != null && d[LEVEL] in POS_BY_LEVEL && d[TRANSITION_TO] in POS_BY_LEVEL);
 const targets = [...new Set(arrowRows.map((d) => d[TRANSITION_TO]))];
 const TRANSITIONS = arrowRows.map((d, k) => ({
   from: d[LEVEL],
@@ -47,8 +54,8 @@ const TRANSITIONS = arrowRows.map((d, k) => ({
 }));
 const WAVELENGTHS = data.filter((d) => d[WAVELENGTH] != null).map((d) => d[WAVELENGTH]);
 
-// Energy value shown on the y-axis tick at each schematic index.
-const AXIS_ENERGY_LABEL = Object.fromEntries(LEVELS.map((l, i) => [i, `${l.energy.toFixed(2)} eV`]));
+// Ticks stand at the true energies of the levels (and 0 eV at the limit).
+const TICKS = [...LEVELS.map((l) => [pos(l.energy), `${l.energy.toFixed(2)} eV`]), ...(SQRT_SCALE ? [[0, "0 eV"]] : [])];
 
 // Imprint sequential ramp (marks stops), sampled at 256 even steps for visualMap.
 const rampAt = (stops, v) => {
@@ -77,20 +84,20 @@ chart.setOption({
     top: 24,
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
   },
+  tooltip: { trigger: "item", confine: true },
   grid: { left: 140, right: 230, top: 120, bottom: 60 },
   xAxis: { type: "value", min: 0, max: 11, show: false },
   yAxis: {
     type: "value",
-    min: -1,
-    max: IONIZATION_INDEX + 1,
-    interval: 1,
-    name: ENERGY,
+    min: Y_MIN,
+    max: Y_MAX,
+    name: SQRT_SCALE ? `${ENERGY}, square-root scale` : ENERGY,
     nameLocation: "middle",
     nameGap: 90,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (value) => AXIS_ENERGY_LABEL[Math.round(value)] || "" },
+    axisLabel: { color: t.inkSoft, fontSize: 14, customValues: TICKS.map((k) => k[0]), formatter: (value) => (TICKS.find((k) => Math.abs(k[0] - value) < 1e-9) || [0, ""])[1] },
     axisLine: { show: true, lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
+    axisTick: { show: true, customValues: TICKS.map((k) => k[0]), lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
   },
   visualMap: {
@@ -136,10 +143,10 @@ chart.setOption({
         fontSize: 16,
         formatter: (params) => params.data.name,
       },
-      data: LEVELS.map((l, i) => ({
+      data: LEVELS.map((l) => ({
         coords: [
-          [LEVEL_X0, i],
-          [LEVEL_X1, i],
+          [LEVEL_X0, pos(l.energy)],
+          [LEVEL_X1, pos(l.energy)],
         ],
         name: l.name,
       })),
@@ -158,10 +165,10 @@ chart.setOption({
         fontSize: 15,
         formatter: "⋮  levels converge as n → ∞",
       },
-      data: [{ value: [LEVEL_X0, (LEVELS.length - 1 + IONIZATION_INDEX) / 2] }],
+      data: [{ value: [LEVEL_X0, (Y_HIGH + pos(LEVELS[LEVELS.length - 1].energy)) / 2] }],
     },
     {
-      // Ionization limit — dashed reference line at E = 0.
+      // Ionization limit — dashed reference line at E = 0 (square-root scale only).
       name: "Ionization limit",
       type: "lines",
       coordinateSystem: "cartesian2d",
@@ -180,11 +187,11 @@ chart.setOption({
       data: [
         {
           coords: [
-            [LEVEL_X0, IONIZATION_INDEX],
-            [LEVEL_X1, IONIZATION_INDEX],
+            [LEVEL_X0, 0],
+            [LEVEL_X1, 0],
           ],
         },
-      ],
+      ].slice(0, SQRT_SCALE ? 1 : 0),
     },
     {
       // Transitions — downward arrows, colored by wavelength (imprint_seq).
@@ -200,8 +207,8 @@ chart.setOption({
       },
       data: TRANSITIONS.map((tr) => ({
         coords: [
-          [tr.x, INDEX_BY_LEVEL[tr.from]],
-          [tr.x, INDEX_BY_LEVEL[tr.to]],
+          [tr.x, POS_BY_LEVEL[tr.from]],
+          [tr.x, POS_BY_LEVEL[tr.to]],
         ],
         value: tr.wavelength,
         name: tr.name,
@@ -224,7 +231,7 @@ chart.setOption({
         formatter: (params) => `${params.data.wavelength.toFixed(0)} nm`,
       },
       data: TRANSITIONS.map((tr) => ({
-        value: [tr.x, INDEX_BY_LEVEL[tr.from] + 0.25 * (INDEX_BY_LEVEL[tr.to] - INDEX_BY_LEVEL[tr.from])],
+        value: [tr.x, POS_BY_LEVEL[tr.to] + LABEL_LIFT],
         wavelength: tr.wavelength,
       })),
     },

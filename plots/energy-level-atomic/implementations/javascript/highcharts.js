@@ -1,15 +1,16 @@
 // anyplot.ai
 // energy-level-atomic: Atomic Energy Level Diagram
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-16
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 
 // Constants: layout choices, not data
-const LEVEL_X0 = 0.6; // left end of every level line (schematic x)
-const LEVEL_X1 = 5.6; // right end of every level line
-const FIRST_ARROW_X = 7; // x of the first transition arrow
-const ARROW_GAP = 1.05; // horizontal spacing between arrows
+const LEVEL_X0 = 0.2; // left end of every level line (schematic x)
+const FIRST_ARROW_X = 1.2; // x of the first transition arrow
+const ARROW_GAP = 1; // horizontal spacing between arrows
+const LINE_OVERHANG = 0.9; // level lines run this far past the last arrow
+const LINE_END_SHARE = 0.85; // level lines end at this share of the plot width
 const COMPRESSION = 0.45; // exponent of the schematic energy scale
 const FOCAL_WAVELENGTH = 121.6; // Lyman-alpha, drawn bolder than the rest
 // Imprint palette position and spectral region by wavelength band (nm)
@@ -71,6 +72,10 @@ transitions.forEach((tr, i) => {
   tr.x = FIRST_ARROW_X + i * ARROW_GAP;
 });
 
+// Level lines run under every arrow and end just right of the last one; the
+// level names sit right of the line ends, in the remaining share of the width.
+const LEVEL_X1 = FIRST_ARROW_X + Math.max(transitions.length - 1, 0) * ARROW_GAP + LINE_OVERHANG;
+
 // Arrowhead symbols whose tip sits exactly on the point (the built-in triangles
 // are centered on it), so each arrow ends on the level it points to.
 Highcharts.SVGRenderer.prototype.symbols.tipDown = (x, y, w, h) => [
@@ -105,25 +110,30 @@ const transitionSeries = families.map((family) => {
   family.items.forEach((tr, i) => {
     const focal = tr.nm === FOCAL_WAVELENGTH;
     const label = focal ? `<b>${tr.nm} nm (Ly-α)</b>` : `${tr.nm} nm`;
-    const top = Math.max(tr.from, tr.to);
+    const low = Math.min(tr.from, tr.to);
+    const radius = focal ? 12 : 9;
+    // Label stands horizontally right of the arrow, just above its lower level.
+    const labelOptions = (enabled) => ({ enabled, x: radius + 4, custom: { label } });
     points.push(
       {
         x: tr.x,
         y: tr.from,
+        nm: tr.nm,
         marker: { enabled: false },
-        dataLabels: { enabled: tr.from === top, custom: { label } },
+        dataLabels: labelOptions(tr.from === low),
       },
       {
         x: tr.x,
         y: tr.to,
+        nm: tr.nm,
         marker: {
           enabled: true,
           symbol: tr.emission ? "tipDown" : "tipUp",
-          radius: focal ? 12 : 9,
+          radius,
           fillColor: family.region.color,
           lineWidth: 0,
         },
-        dataLabels: { enabled: tr.to === top, custom: { label } },
+        dataLabels: labelOptions(tr.to === low),
       }
     );
     if (i < family.items.length - 1) points.push({ x: tr.x, y: null });
@@ -140,10 +150,12 @@ const transitionSeries = families.map((family) => {
         const custom = this.point.options.dataLabels?.custom;
         return custom ? custom.label : "";
       },
-      rotation: -90,
       align: "left",
-      x: 10,
-      y: 0,
+      verticalAlign: "bottom",
+      y: -5,
+      allowOverlap: true,
+      crop: false,
+      overflow: "allow",
       style: { color: t.inkSoft, fontSize: "13px", textOutline: "none" },
     },
     data: points,
@@ -204,7 +216,7 @@ const ionizationSeries = {
 const levelPositions = levels.map((l) => l[PLOT_POS]);
 const yMin = Math.min(...levelPositions) * 1.05;
 const yMax = -yMin * 0.08;
-const xMax = transitions[transitions.length - 1].x + 1.8;
+const xMax = LEVEL_X1 / LINE_END_SHARE;
 const tickEnergy = (pos) => {
   if (pos === 0) return "0 (ionization)";
   const lvl = levels.find((l) => l[PLOT_POS] === pos);
@@ -267,7 +279,12 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: { enabled: false },
+  tooltip: {
+    followPointer: true,
+    formatter: function () {
+      return `<b>${this.series.name}</b><br/>Wavelength: ${this.point.options.nm} nm`;
+    },
+  },
   plotOptions: {
     series: { animation: false, states: { hover: { enabled: false } } },
   },
