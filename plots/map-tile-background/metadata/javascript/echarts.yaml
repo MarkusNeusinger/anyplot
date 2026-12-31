@@ -2,156 +2,146 @@ library: echarts
 language: javascript
 specification_id: map-tile-background
 created: '2026-08-26T08:36:07Z'
-updated: '2026-08-26T09:04:12Z'
+updated: '2026-12-31T16:38:14Z'
 generated_by: claude-sonnet
-workflow_run: 32947819888
+workflow_run: 52999635770
 issue: 3756
-language_version: 22.23.2
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/echarts/plot-dark.html
-quality_score: 79
+quality_score: 87
 review:
   strengths:
-  - Data markers are a native ECharts scatter series on cartesian2d, and the land/water
-    tiles and coastline are custom series whose renderItem ECharts calls per datum.
+  - Data markers are a native ECharts scatter series on cartesian2d; the sea tiles
+    and the Natural Earth land polygons are custom series whose renderItem ECharts
+    calls per datum.
+  - The land is the filled Natural Earth outline, so the coast follows the real shoreline
+    and Seattle, San Francisco, Miami and Boston all sit on land.
   - 'Clear focal point chosen by the implementation: marker size tracks visitors and
-    the top destination gets a ring plus a bold ★ label.'
+    the top destination gets an ink ring and a bold label, readable in both themes.'
   - labelLayout with hideOverlap and moveOverlap keeps all twelve city labels collision-free,
-    including the Boston/New York cluster.
-  - dataZoom of type 'inside' on both axes gives wheel zoom and drag pan in the HTML
-    view, as the spec asks.
-  - 'Theme tokens threaded through the chrome in both renders; #009E73 markers identical
-    across themes with page-coloured outlines for contrast against the tiles.'
-  - Honest disclosure of the offline constraint in the subtitle and the attribution
-    corner.
+    including the Boston/New York pair.
+  - dataZoom of type 'inside' gives wheel zoom and drag pan in the HTML view, and
+    an item tooltip shows each city's visitors.
+  - Size key with three round values in the empty Pacific corner and an honest source
+    note beside the map's bottom right, clear of each other.
   weaknesses:
-  - 'VQ-07 (both): the top-destination ring and label use the amber anchor #DDCC77,
-    which the style guide reserves for warning/caution, to mean ''best'' → use the
-    theme ink (or brand green emphasis) for the highlight. Likely cause: borderColor
-    and label color set to t.amber for isTop.'
-  - 'VQ-01 (light): the amber ''★ New York'' label (contrast about 1.5:1 on #FAF8F1)
-    reads faint beside the ink city labels → ink-coloured label. Likely cause: label
-    color t.amber.'
-  - 'SC-02, SC-04 (both): marker size encodes annual visitors, but no size legend
-    or reference circles show what a size means; only the subtitle names the variable
-    → add a size key with 2–3 labelled reference circles placed clear of the attribution.
-    Likely cause: symbolSize function with no visualMap/legend for it.'
-  - 'SC-02 (both): the tile backdrop is an 18×10 grid of coarse blocks whose land/water
-    classification disagrees with the drawn coastline (Seattle, San Francisco and
-    Miami sit on water cells, staircase Gulf coast) → classify a much finer grid or
-    fill the outline polygon itself. Likely cause: COLS = 18, ROWS = 10 with cell-centre
-    point-in-polygon tests.'
-  - 'VQ-01 (both): the attribution caption is set at 11 px, below the 14 px tick-label
-    reference, and reads small → about 13–14 px (+2 to +3 px). Likely cause: graphic
-    text fontSize: 11.'
-  - 'VQ-05 (both): an empty band of about 90 CSS px sits between the subtitle and
-    the map → grid.top about 110 (−40 px). Likely cause: grid top: 150.'
+  - 'VQ-03 (both): the size-key circles are drawn below the translucent sea tiles,
+    so they read as a muted grey-teal (light) / washed teal without the dark ring
+    (dark) and do not match the #009E73 markers they explain → key glyphs in the markers''
+    exact fill and outline, drawn above the tile layer. Likely cause: the graphic
+    group''s default z is below the custom tile series (z: 1, opacity 0.22).'
+  - 'SC-02 (both): the backdrop is a uniform 18×10 schematic grid with Natural Earth
+    outlines, not tile imagery from USGS The National Map or NASA GIBS as the Notes
+    and C1 ask, so there is no street, terrain or satellite detail → tiles from one
+    of those sources. Likely cause: the offline render harness forbids fetch, so the
+    tiles are drawn in code.'
   - 'DQ-03 (both): the ''annual visitors (millions)'' values are far below reported
     figures (New York 8.2 M vs about 60 M a year; Los Angeles 5.9 M vs about 50 M)
     → realistic totals or a relabelled measure with matching values. Likely cause:
     hard-coded visitors values.'
-  - 'Suggestion: match the grid''s aspect to the projected data extent so x and y
-    share one pixel scale.'
-  - 'Suggestion: offer a second schematic tile style (e.g. a toner-like monochrome
-    variant) to reflect the spec''s multi-provider note.'
+  - 'Suggestion: a piecewise visualMap with inRange symbolSize would give a native
+    ECharts size key instead of graphic circles.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), not pure white.
-      Chrome: bold dark title 'map-tile-background · javascript · echarts · anyplot.ai' with a grey subtitle on marker size, the ★ top destination and the offline schematic backdrop; small grey attribution caption bottom right; axes hidden; empty band of about 90 CSS px between subtitle and map.
-      Data: 18×10 grid of pale ochre land and blue-grey water tile blocks, a thin grey US outline, 12 #009E73 circles sized by visitors with page-coloured outlines; New York has an amber ring and an amber bold '★ New York' label that reads faint on the cream page. Coastal cities sit on water cells because the coarse cells do not follow the outline.
-      Legibility verdict: PASS (the amber label is the weakest text; attribution small at 11 px)
+      Background: warm off-white #FAF8F1 page, not pure white; the map area is a blue-grey sea tint with a faint 18×10 tile grid.
+      Chrome: bold dark title 'map-tile-background · javascript · echarts · anyplot.ai', grey subtitle on marker size, the ring and the backdrop; grey note 'Schematic tiles drawn in code, outlines: Natural Earth' below the map at bottom right; axes hidden; all readable.
+      Data: tan land filled from Natural Earth outlines (US, Canada, Mexico) with a thin grey coastline and borders; 12 #009E73 circles sized by visitors with page-coloured outlines, New York largest with an ink ring and bold ink label; city labels in ink above each marker. Size key 'Annual visitors (millions)' with 2/5/8 circles bottom left; its circles look muted grey-teal because the sea tiles overlay them.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), not pure black.
-      Chrome: title, subtitle, labels and attribution in light ink, all readable; no dark-on-dark text.
-      Data: dark brown land and dark slate water tiles with a light-grey outline; markers the same #009E73 as in the light render; amber ring and label on New York read well here.
+      Background: warm near-black #1A1A17 page, not pure black; dark slate sea and dark brown land.
+      Chrome: title, subtitle, city labels, key text and note in light ink, all readable; no dark-on-dark text.
+      Data: markers the same #009E73 as in the light render, with dark outlines; New York's ring flips to light ink. Key circles read as a washed teal without the markers' dark outline.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes set explicitly; the amber '★ New York' label reads faint on
-          the light page and the attribution is 11 px, below the 14 px reference (defect
-          lines)
+        passed: true
+        comment: Explicit sizes (title 22, labels/key 15, subtitle/note 14); all text
+          readable in both themes; New York label now in ink, not amber
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: labelLayout keeps all labels clear, including the New York/Boston
-          cluster
+        comment: labelLayout keeps all twelve city labels clear, including New York/Boston;
+          size key and note clear of every mark
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 12 sparse markers drawn large (about 35–73 CSS px) with page-coloured
-          outlines; clearly visible on both tile styles
+        passed: false
+        comment: 12 sparse markers large with page-coloured outlines; but the size-key
+          circles sit under the translucent sea tiles and read as a muted teal that
+          does not match the markers (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Land/water differ by hue and lightness, markers contrast with both;
-          no red-green signal
+        comment: Land and sea differ in hue and lightness; green markers contrast
+          with both; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Map fills the width, but an empty band of about 90 CSS px sits between
-          subtitle and map (defect line)
+        passed: true
+        comment: Map fills the canvas width with a tight band under the subtitle;
+          key in the empty Pacific corner, note beside the map bottom right
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A — axes are hidden on the map; title and subtitle describe the
-          encoding
+        comment: N/A for axes (hidden on a map); subtitle names the size encoding
+          and the backdrop
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Theme chrome and #009E73 markers correct, but the amber warning
-          anchor is used for a ''top destination'' highlight (defect line)'
+        passed: true
+        comment: 'Markers #009E73 identical in both themes; backgrounds #FAF8F1 /
+          #1A1A17; top-destination ring now in theme ink instead of the amber warning
+          anchor'
     design_excellence:
-      score: 10
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Semantic land/water tints show intent, but the amber highlight clashes
-          with its warning role; stays at the baseline
+        passed: true
+        comment: Muted land/sea tints with a thin ink coastline at low opacity, a
+          typographic hierarchy of bold title, soft subtitle and bold key title, a
+          restrained backdrop that lets the green markers lead
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: Style-guide baseline (no axes, subtle tile strokes); the coarse misaligned
-          tile blocks and the empty band under the subtitle keep refinement at the
-          default
+        passed: true
+        comment: Real Natural Earth coast with fjords and bays instead of blocks;
+          size key bottom-aligned in the empty Pacific corner with the marker diameter
+          formula; tight subtitle-to-map spacing
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
-        comment: 'Implementation-chosen focal point: size hierarchy plus a ringed,
-          starred top destination (New York) draws the eye first'
+        passed: true
+        comment: 'Implementation-chosen focal point: the size hierarchy plus an ink-ringed,
+          bold-labelled New York draws the eye first'
     spec_compliance:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -159,30 +149,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Point map layered over a tile-style backdrop with an outline — the
-          plot type, as far as the offline harness allows
+        comment: Point map layered over a tiled backdrop with land outlines
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: 'Auto-fit to bounds, zoom/pan and an attribution corner present;
-          missed: a size legend for the value (C5) and a tile backdrop that matches
-          the coastline (C1) (defect lines)'
+        comment: 'Auto-fit to bounds, zoom/pan (dataZoom inside), attribution corner,
+          size key (C5) and a backdrop matching the coast present; missed: tile imagery
+          from USGS The National Map or NASA GIBS (C1, Notes) — the tiles are a uniform
+          schematic grid (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Lat/lon projected with a latitude-corrected equirectangular scale;
-          every point at its location and inside the frame
+          every point at its location, all inside the frame
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; marker size has no key, only a subtitle sentence
-          (defect line)
+        passed: true
+        comment: Title format correct; marker size has a key titled 'Annual visitors
+          (millions)' with 2/5/8 reference circles
     data_quality:
       score: 14
       max: 15
@@ -192,8 +182,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Uses lat, lon, value (size) and label (city name) — all spec data
-          fields
+        comment: Uses lat, lon, value (size) and label (city name)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -205,8 +194,9 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: Checked coordinates against the real cities (correct); visitor totals
-          are about an order of magnitude below reported figures (defect line)
+        comment: Checked the twelve city coordinates (correct, each now on land);
+          visitor totals are about an order of magnitude below reported figures (defect
+          line)
     code_quality:
       score: 10
       max: 10
@@ -216,34 +206,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: data, projection, outline, tile grid, option; pointInPolygon
-          is a short pure math helper; renderItem callbacks are the library''s'
+        comment: 'Top to bottom: data, projection, outlines, tile grid, key, option;
+          markerSize and project are short helpers; renderItem callbacks are the library''s'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully hard-coded deterministic data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the echarts global and tokens
+        comment: No imports; echarts global and tokens only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI, no hand-rolled algorithm an ECharts
-          call computes
+        comment: Appropriate complexity; the outline list is data, the old point-in-polygon
+          classifier is gone; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false, no devicePixelRatio; harness
-          writes plot-{theme}.png/.html'
+        comment: 'Mount-node contract, animation: false; harness writes plot-{theme}.png/.html'
     library_mastery:
       score: 7
       max: 10
@@ -252,36 +241,29 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Above default: per-datum custom series with api.coord/renderItem
-          for tiles, encode on cartesian2d, labelLayout hideOverlap/moveOverlap'
+        passed: true
+        comment: 'Above default: per-datum custom series with renderItem/api.coord
+          for tiles and land polygons, encode on cartesian2d, item tooltip formatter'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: 'Above default: custom-series renderItem layers and labelLayout overlap
-          handling are ECharts-specific features'
+        passed: true
+        comment: 'Above default: custom-series renderItem layers and labelLayout hideOverlap/moveOverlap
+          are ECharts-specific'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
-  last_kept:
-    pr: 22800
-    code: regression
-    note: '#22800 was kept because the review found it worse than the live version
-      here: The enlarged bold ''★ New York'' label (18 px) now runs into the Boston
-      marker''s outline with a 0–2 px gap, where the predecessor''s label kept about
-      20 px clear (New York/Boston labels, both renders). Keep these as the live version
-      has them.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
+  rendered_at: '2026-12-31T16:33:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - annotations
+  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
   dataprep: []
   styling:
   - edge-highlighting
-  - alpha-blending
