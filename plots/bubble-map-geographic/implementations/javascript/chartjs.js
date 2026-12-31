@@ -1,7 +1,7 @@
 // anyplot.ai
 // bubble-map-geographic: Bubble Map with Sized Geographic Markers
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2026-12-21
+// Quality: pending | Updated: 2026-12-21
 
 const t = window.ANYPLOT_TOKENS;
 
