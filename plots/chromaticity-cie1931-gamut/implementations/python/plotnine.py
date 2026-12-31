@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-31
@@ -271,25 +271,36 @@ for e in edges:
         oy.append(ay0 + t * (ay1 - ay0))
 ox, oy = np.concatenate(ox), np.concatenate(oy)
 for wx, wy in white_df[[CIE_X, CIE_Y]].to_numpy(float):  # keep clear of the white point and its label
-    ox = np.append(ox, wx + np.linspace(-0.01, 0.12, 30) * span)
-    oy = np.append(oy, np.full(30, wy))
+    ox = np.append(ox, wx + np.linspace(-0.07, 0.07, 30) * span)
+    oy = np.append(oy, np.full(30, wy + 0.04 * span))
 mark_x, mark_y = sample_df[CIE_X].to_numpy(float), sample_df[CIE_Y].to_numpy(float)
 ox, oy = np.append(ox, np.repeat(mark_x, 5)), np.append(oy, np.repeat(mark_y, 5))  # labels never cover a sample mark
 char_w, box_h, gap = 0.0125 * span, 0.042 * span, 0.025 * span
-label_x, label_y = [], []
+label_x, label_y, label_text = [], [], []
+# Samples whose label takes a fixed side (kx, ky as in the options below); a long name breaks into two lines
+fixed_side = {"Desk lamp*": (-1, 0), "Salt lamp*": (0, 1), "Aquarium LED*": (1, 0)}
+two_lines = {"Aquarium LED*"}
 for sx, sy, text in sample_df[[CIE_X, CIE_Y, "label"]].itertuples(index=False):
-    w = len(text) * char_w + 0.02 * span
+    shown = text.replace(" ", "\n", 1) if text in two_lines else text
+    rows = shown.split("\n")
+    w = max(len(r) for r in rows) * char_w + 0.02 * span
+    h = box_h * len(rows)
     options = [
-        (sx + kx * (gap + w / 2), sy + ky * (gap + box_h / 2))
+        (sx + kx * (gap + w / 2), sy + ky * (gap + h / 2))
         for kx, ky in [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1)]
     ]
-    cx, cy = min(options, key=lambda c: box_hits(c[0], c[1], w, box_h, ox, oy))
+    if text in fixed_side:
+        kx, ky = fixed_side[text]
+        cx, cy = sx + kx * (gap + w / 2), sy + ky * (gap + h / 2)
+    else:
+        cx, cy = min(options, key=lambda c: box_hits(c[0], c[1], w, h, ox, oy))
     label_x.append(cx)
     label_y.append(cy)
+    label_text.append(shown)
     # placed boxes become obstacles for the next label
-    bx, by = np.meshgrid(np.linspace(cx - w / 2, cx + w / 2, 20), np.linspace(cy - box_h / 2, cy + box_h / 2, 4))
+    bx, by = np.meshgrid(np.linspace(cx - w / 2, cx + w / 2, 20), np.linspace(cy - h / 2, cy + h / 2, 6))
     ox, oy = np.append(ox, bx.ravel()), np.append(oy, by.ravel())
-sample_df = sample_df.assign(label_x=label_x, label_y=label_y)
+sample_df = sample_df.assign(label_x=label_x, label_y=label_y, label_shown=label_text)
 
 title = "chromaticity-cie1931-gamut · python · plotnine · anyplot.ai"
 title_size = round(12 * (67 / len(title) if len(title) > 67 else 1.0))
@@ -308,7 +319,7 @@ plot = (
     + geom_point(sample_df, aes(x=CIE_X, y=CIE_Y), shape="D", fill=INK, color=PAGE_BG, size=3.2, stroke=0.8)
     + geom_label(
         sample_df,
-        aes(x="label_x", y="label_y", label="label"),
+        aes(x="label_x", y="label_y", label="label_shown"),
         size=8,
         color=INK,
         fill=ELEVATED_BG,
@@ -319,7 +330,7 @@ plot = (
     + geom_label(
         white_df,
         aes(x=CIE_X, y=CIE_Y, label=NAME),
-        nudge_x=0.06 * span,
+        nudge_y=0.04 * span,
         size=9,
         color=INK,
         fill=ELEVATED_BG,
