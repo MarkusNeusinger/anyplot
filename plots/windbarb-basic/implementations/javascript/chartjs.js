@@ -1,7 +1,7 @@
 // anyplot.ai
 // windbarb-basic: Wind Barb Plot for Meteorological Data
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 79/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -104,8 +104,8 @@ const windBarbPlugin = {
       ctx.lineTo(tip.x, tip.y);
       ctx.stroke();
 
-      // Feathers swept back from the staff, consistently on one side.
-      const barbDir = rotate(staffDir, 120);
+      // Feathers lean outward, away from the station (120° from the staff base), consistently on one side.
+      const barbDir = rotate(staffDir, 60);
       const attach = (dist) => ({
         x: cx + staffDir.x * dist,
         y: cy + staffDir.y * dist,
