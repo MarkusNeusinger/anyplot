@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 87/100 | Created: 2026-12-31
+Quality: 88/100 | Created: 2026-12-31
 """
 
 import os
