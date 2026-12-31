@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-31
@@ -59,7 +59,7 @@ for lat, lon, spread, n, level in hotspots:
         {
             LATITUDE: rng.normal(lat, spread, 3 * n),
             LONGITUDE: rng.normal(lon, spread * 1.3, 3 * n),
-            INTENSITY: rng.normal(level, level * 0.3, 3 * n),
+            INTENSITY: rng.normal(level, level * 0.12, 3 * n),
         }
     )
     parts.append(cand[on_land(cand[LATITUDE], cand[LONGITUDE])].head(n))
@@ -80,9 +80,9 @@ fig = go.Figure(
         lat=df[LATITUDE],
         lon=df[LONGITUDE],
         z=df[INTENSITY],
-        radius=13,
+        radius=16,
         zmin=0,
-        zmax=df[INTENSITY].sum() / 50,
+        zmax=df[INTENSITY].sum() / 65,
         colorscale=IMPRINT_SEQ,
         opacity=0.8,
         colorbar={
@@ -109,7 +109,14 @@ fig.update_layout(
             "sources": {},
             "layers": [{"id": "page", "type": "background", "paint": {"background-color": PAGE_BG}}],
         },
-        "layers": [{"sourcetype": "raster", "source": [TILE_URL], "below": "traces", "opacity": 0.55}],
+        "layers": [
+            {
+                "sourcetype": "raster",
+                "source": [TILE_URL],
+                "below": "traces",
+                "opacity": 0.55 if THEME == "light" else 0.3,
+            }
+        ],
         "center": {
             "lat": (df[LATITUDE].min() + df[LATITUDE].max()) / 2,
             "lon": (df[LONGITUDE].min() + df[LONGITUDE].max()) / 2,
