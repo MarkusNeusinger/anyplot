@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-connection-lines: Connection Lines Map (Origin-Destination)
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 82/100 | Updated: 2026-12-31
+Quality: 84/100 | Updated: 2026-12-31
 """
 
 import os
@@ -60,9 +60,9 @@ np.random.seed(42)
 
 # Major international airports: code → (city, lat, lon, label offset east, label offset north in degrees)
 airports = {
-    "JFK": ("New York", 40.64, -73.78, -10, -3),
+    "JFK": ("New York", 40.64, -73.78, 8, -5),
     "LAX": ("Los Angeles", 33.94, -118.41, 11, -1),
-    "LHR": ("London", 51.47, -0.46, -12, -1),
+    "LHR": ("London", 51.47, -0.46, 1, 6),
     "CDG": ("Paris", 49.01, 2.55, -9, -5),
     "DXB": ("Dubai", 25.25, 55.36, 10, 3),
     "HND": ("Tokyo", 35.55, 139.78, 10, -4),
