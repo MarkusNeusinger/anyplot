@@ -144,7 +144,7 @@ const summitRows = skylineRows.filter((d) => d[PEAK] != null);
 // Rock tones, nearest ridge darkest, each farther layer one step closer to the sky
 const rock = {
   light: ["#161b21", "#33414f", "#5c7084", "#8fa3b6"],
-  dark: ["#050505", "#141a22", "#26303d", "#3d4a5c"],
+  dark: ["#050607", "#1d2733", "#37495f", "#576d8a"],
 }[theme];
 const skyHigh = theme === "light" ? "#2e6fa8" : "#080d1f";
 const skyMid = theme === "light" ? "#7fb3d8" : "#0f1a36";
@@ -169,13 +169,43 @@ const skyPlugin = {
   },
 };
 
+const hits = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+
+// the first few free spots of a label, lowest lift first and the least pushed aside first: it clears the
+// skyline, the labels placed before it and their leader lines, and its own leader stays under it
+const spots = (it, placed, { ca, skyX, skyY }) => {
+  const { px, py, half } = it;
+  const found = [];
+  for (let lift = 30; found.length < 8 && lift < ca.bottom - ca.top; lift += 6) {
+    for (const shift of [0, -0.5, 0.5, -1, 1]) {
+      const cx = Math.min(Math.max(px + shift * (half - 14), ca.left + half + 4), ca.right - half - 4);
+      const ly = py - lift;
+      const cand = { l: cx - half, r: cx + half, t: ly - 20, b: ly + 24 };
+      const leader = { l: px - 3, r: px + 3, t: cand.b, b: py - 6 };
+      const clearSky = skyX.every((x, i) => x < cand.l - 4 || x > cand.r + 4 || skyY[i] > cand.b + 6);
+      const clearLabels = placed.every((p) => !hits(cand, { l: p.l - 5, r: p.r + 5, t: p.t - 3, b: p.b + 3 })
+        && !hits(cand, p.leader) && !hits(leader, p));
+      if (px > cand.l + 6 && px < cand.r - 6 && cand.t >= ca.top + 4 && clearSky && clearLabels) {
+        found.push({ ...cand, leader, ly, cx, it });
+      }
+    }
+  }
+  return found;
+};
+
+// depth-first search for a layout that holds every label; the budget in `state` makes it always end
+const search = (i, placed, state) => {
+  if (placed.length > state.best.length) state.best = placed;
+  if (i === state.items.length || state.budget-- <= 0) return state.best.length === state.items.length;
+  return spots(state.items[i], placed, state).some((spot) => search(i + 1, [...placed, spot], state));
+};
+
 const labelPlugin = {
   id: "summitLabels",
   afterDraw(chart) {
     const { ctx, chartArea: ca, scales: { x: xSc, y: ySc } } = chart;
     const skyX = skylineRows.map((d) => xSc.getPixelForValue(d[BEARING]));
     const skyY = skylineRows.map((d) => ySc.getPixelForValue(d[ANGLE]));
-    const hits = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
     ctx.save();
     ctx.textAlign = "center";
     const items = summitRows.map((s) => {
@@ -189,37 +219,9 @@ const labelPlugin = {
       const half = Math.max(nameW, ctx.measureText(heightText).width) / 2 + 7;
       return { s, nameFont, heightFont, heightText, half, px: xSc.getPixelForValue(s[BEARING]), py: ySc.getPixelForValue(s[ANGLE]) };
     });
-    // the first few free spots of a label, lowest lift first and the least pushed aside first: it clears the
-    // skyline, the labels placed before it and their leader lines, and its own leader stays under it
-    const spots = (it, placed) => {
-      const { px, py, half } = it;
-      const found = [];
-      for (let lift = 30; found.length < 8 && lift < ca.bottom - ca.top; lift += 6) {
-        for (const shift of [0, -0.5, 0.5, -1, 1]) {
-          const cx = Math.min(Math.max(px + shift * (half - 14), ca.left + half + 4), ca.right - half - 4);
-          const ly = py - lift;
-          const cand = { l: cx - half, r: cx + half, t: ly - 20, b: ly + 24 };
-          const leader = { l: px - 3, r: px + 3, t: cand.b, b: py - 6 };
-          const clearSky = skyX.every((x, i) => x < cand.l - 4 || x > cand.r + 4 || skyY[i] > cand.b + 6);
-          const clearLabels = placed.every((p) => !hits(cand, { l: p.l - 5, r: p.r + 5, t: p.t - 3, b: p.b + 3 })
-            && !hits(cand, p.leader) && !hits(leader, p));
-          if (px > cand.l + 6 && px < cand.r - 6 && cand.t >= ca.top + 4 && clearSky && clearLabels) {
-            found.push({ ...cand, leader, ly, cx, it });
-          }
-        }
-      }
-      return found;
-    };
-    // depth-first search for a layout that holds every label, with a budget so it always ends
-    let budget = 20000;
-    let best = [];
-    const search = (i, placed) => {
-      if (placed.length > best.length) best = placed;
-      if (i === items.length || budget-- <= 0) return best.length === items.length;
-      return spots(items[i], placed).some((spot) => search(i + 1, [...placed, spot]));
-    };
-    search(0, []);
-    best.forEach((box) => {
+    const state = { items, ca, skyX, skyY, budget: 20000, best: [] };
+    search(0, [], state);
+    state.best.forEach((box) => {
       const { s, px, py, nameFont, heightFont, heightText } = box.it;
       // thin leader from the summit up to its label
       ctx.strokeStyle = t.inkSoft;
