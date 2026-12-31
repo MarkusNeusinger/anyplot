@@ -1,7 +1,7 @@
 """ anyplot.ai
 bubble-map-geographic: Bubble Map with Sized Geographic Markers
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 88/100 | Updated: 2026-12-22
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import sys
@@ -19,7 +19,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, LabelSet, Legend, LegendItem, WMTSTileSource
+from bokeh.layouts import row
+from bokeh.models import ColumnDataSource, Label, WMTSTileSource
 from bokeh.plotting import figure
 from bokeh.resources import CDN
 from selenium import webdriver
@@ -198,12 +199,19 @@ df["size"] = MAX_SIZE * np.sqrt(df[POPULATION] / pop_max)
 title = "World Cities by Population · bubble-map-geographic · python · bokeh · anyplot.ai"
 title_pt = round(50 * 67 / len(title))
 
-tile_style = "World_Light_Gray_Base" if THEME == "light" else "World_Dark_Gray_Base"
-tile_url = f"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{tile_style}/MapServer/tile/{{z}}/{{y}}/{{x}}"
+# USGS The National Map topographic tiles, drawn translucent over the page color in both themes
+tile_url = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
+TILE_ALPHA = 0.4 if THEME == "light" else 0.3
+
+# The key panel stands beside the map; the map takes the rest of the 3200 px canvas
+CANVAS_W, CANVAS_H = 3200, 1800
+KEY_W = 500
+MAP_X_RANGE = (-14000000, 19500000)
+MAP_Y_RANGE = (-6000000, 8500000)
 
 p = figure(
-    width=3200,
-    height=1800,
+    width=CANVAS_W - KEY_W,
+    height=CANVAS_H,
     x_axis_type="mercator",
     y_axis_type="mercator",
     x_axis_label=LONGITUDE,
@@ -213,7 +221,9 @@ p = figure(
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
-    min_border_right=50,
+    min_border_right=30,
+    x_range=MAP_X_RANGE,
+    y_range=MAP_Y_RANGE,
     tools="pan,wheel_zoom,box_zoom,reset,hover,save",
     tooltips=[
         (CITY, f"@{{{CITY}}}"),
@@ -223,15 +233,14 @@ p = figure(
     ],
 )
 
-p.add_tile(WMTSTileSource(url=tile_url))
+p.add_tile(WMTSTileSource(url=tile_url, max_zoom=8), alpha=TILE_ALPHA)
 
 REGION_ORDER = ["Asia", "Americas", "Europe", "Africa", "Oceania"]  # palette position follows this order
 
-# Bubbles per region, one renderer each for the legend; larger bubbles first so smaller ones stay on top
-legend_items = []
+# Bubbles per region; larger bubbles first so smaller ones stay on top
 for i, region in enumerate(REGION_ORDER):
     rows = df[df[REGION] == region].sort_values(POPULATION, ascending=False)
-    renderer = p.scatter(
+    p.scatter(
         x="x",
         y="y",
         source=ColumnDataSource(rows),
@@ -241,70 +250,109 @@ for i, region in enumerate(REGION_ORDER):
         line_color=PAGE_BG,
         line_width=1.5,
     )
-    legend_items.append(LegendItem(label=str(region), renderers=[renderer]))
 
-# Region legend
-legend = Legend(
-    items=legend_items,
-    title=REGION,
-    title_text_font_size="28pt",
-    title_text_color=INK,
-    label_text_font_size="26pt",
-    label_text_color=INK_SOFT,
-    glyph_height=36,
-    glyph_width=36,
-    spacing=12,
-    padding=18,
-    background_fill_alpha=0.90,
-    background_fill_color=ELEVATED_BG,
-    border_line_color=INK_SOFT,
-    border_line_width=1,
+# Basemap credit in the lower-left corner of the map
+p.add_layout(
+    Label(
+        x=MAP_X_RANGE[0] + 250000,
+        y=MAP_Y_RANGE[0] + 250000,
+        text="Basemap: USGS The National Map",
+        text_font_size="26pt",
+        text_color=INK,
+        background_fill_color=PAGE_BG,
+        background_fill_alpha=0.75,
+    )
 )
-p.add_layout(legend, "right")
 
-# Size reference legend: reference bubbles drawn like the data marks, placed over the Pacific
+# Key panel: its own figure in pixel coordinates, without hover, holding the region key
+# and the population key (reference bubbles drawn like the data marks)
+key = figure(
+    width=KEY_W,
+    height=CANVAS_H,
+    x_range=(0, KEY_W),
+    y_range=(0, CANVAS_H),
+    toolbar_location=None,
+    tools="",
+    min_border=0,
+)
+key.axis.visible = False
+key.grid.grid_line_color = None
+key.outline_line_color = None
+key.background_fill_color = PAGE_BG
+key.border_fill_color = PAGE_BG
+
+BOX_X0, BOX_X1 = 20, KEY_W - 20
+ROW_H = 64
+# Region key box
+region_top = CANVAS_H - 300
+region_bottom = region_top - 90 - ROW_H * len(REGION_ORDER)
+key.quad(
+    left=BOX_X0,
+    right=BOX_X1,
+    top=region_top,
+    bottom=region_bottom,
+    fill_color=ELEVATED_BG,
+    fill_alpha=0.90,
+    line_color=INK_SOFT,
+    line_width=1,
+)
+key.text(
+    x=[BOX_X0 + 24], y=[region_top - 16], text=[REGION], text_font_size="28pt", text_color=INK, text_baseline="top"
+)
+region_y = [region_top - 90 - ROW_H * (i + 0.5) for i in range(len(REGION_ORDER))]
+key.scatter(
+    x=[BOX_X0 + 50] * len(REGION_ORDER),
+    y=region_y,
+    size=36,
+    fill_color=IMPRINT_PALETTE[: len(REGION_ORDER)],
+    fill_alpha=0.65,
+    line_color=PAGE_BG,
+    line_width=1.5,
+)
+key.text(
+    x=[BOX_X0 + 96] * len(REGION_ORDER),
+    y=region_y,
+    text=REGION_ORDER,
+    text_font_size="26pt",
+    text_color=INK_SOFT,
+    text_baseline="middle",
+)
+
+# Population key box below the region key
 ref_pops = [5, 15, 25, 35]
-ref_x = 18500000
-ref_y0 = 5600000
-ref_dy = 1700000
-ref_source = ColumnDataSource(
-    data={
-        "x": [ref_x] * len(ref_pops),
-        "y": [ref_y0 - i * ref_dy for i in range(len(ref_pops))],
-        "size": [MAX_SIZE * np.sqrt(pop / pop_max) for pop in ref_pops],
-        "label": [f"{pop}M" for pop in ref_pops],
-    }
+ref_dy = 100
+pop_top = region_bottom - 50
+pop_bottom = pop_top - 90 - ref_dy * len(ref_pops) - 10
+key.quad(
+    left=BOX_X0,
+    right=BOX_X1,
+    top=pop_top,
+    bottom=pop_bottom,
+    fill_color=ELEVATED_BG,
+    fill_alpha=0.90,
+    line_color=INK_SOFT,
+    line_width=1,
 )
-p.scatter(
-    x="x",
-    y="y",
-    source=ref_source,
-    size="size",
+key.text(
+    x=[BOX_X0 + 24], y=[pop_top - 16], text=["Population"], text_font_size="28pt", text_color=INK, text_baseline="top"
+)
+ref_y = [pop_top - 90 - ref_dy * (i + 0.5) for i in range(len(ref_pops))]
+key.scatter(
+    x=[BOX_X0 + 80] * len(ref_pops),
+    y=ref_y,
+    size=[MAX_SIZE * np.sqrt(pop / pop_max) for pop in ref_pops],
     fill_color=IMPRINT_PALETTE[0],
     fill_alpha=0.65,
     line_color=PAGE_BG,
     line_width=1.5,
 )
-p.add_layout(
-    LabelSet(
-        x="x",
-        y="y",
-        text="label",
-        source=ref_source,
-        x_offset=48,
-        y_offset=-14,
-        text_font_size="26pt",
-        text_color=INK_SOFT,
-        text_align="left",
-    )
-)
-p.text(
-    x=[ref_x - 150000],
-    y=[ref_y0 + 1300000],
-    text=["Population"],
-    text_font_size="28pt",
-    text_font_style="bold",
-    text_color=INK,
+key.text(
+    x=[BOX_X0 + 160] * len(ref_pops),
+    y=ref_y,
+    text=[f"{pop}M" for pop in ref_pops],
+    text_font_size="26pt",
+    text_color=INK_SOFT,
+    text_baseline="middle",
 )
 
 # Style
@@ -329,20 +377,15 @@ p.yaxis.major_tick_line_color = INK_SOFT
 p.xgrid.grid_line_color = None
 p.ygrid.grid_line_color = None
 
-p.x_range.start = -15000000
-p.x_range.end = 21000000
-p.y_range.start = -6000000
-p.y_range.end = 8500000
-
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = INK_SOFT
 
 # Save
 output_file(f"plot-{THEME}.html")
-save(p, title=title, resources=CDN)
+save(row(p, key, spacing=0), title=title, resources=CDN)
 
-W, H = 3200, 1800
+W, H = CANVAS_W, CANVAS_H
 opts = Options()
 for arg in (
     "--headless=new",
