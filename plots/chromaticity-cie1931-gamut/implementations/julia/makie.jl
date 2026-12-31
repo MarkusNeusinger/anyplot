@@ -56,6 +56,26 @@ end
 # Shoelace area of a closed polygon
 polygon_area(xs, ys) = abs(sum(xs[i] * ys[mod1(i + 1, length(xs))] - xs[mod1(i + 1, length(xs))] * ys[i] for i in eachindex(xs))) / 2
 
+# Does the segment (a, b) touch the box (x0, x1, y0, y1)? Clipped by Liang-Barsky
+function segment_hits_box(a, b, box)
+    x0, x1, y0, y1 = box
+    t0, t1 = 0.0, 1.0
+    dx, dy = b[1] - a[1], b[2] - a[2]
+    for (p, q) in ((-dx, a[1] - x0), (dx, x1 - a[1]), (-dy, a[2] - y0), (dy, y1 - a[2]))
+        if p == 0
+            q < 0 && return false
+        else
+            t = q / p
+            p < 0 ? (t0 = max(t0, t)) : (t1 = min(t1, t))
+            t0 > t1 && return false
+        end
+    end
+    return true
+end
+turn(o, a, b) = (a[1] - o[1]) * (b[2] - o[2]) - (a[2] - o[2]) * (b[1] - o[1])
+segments_cross(p, q, a, b) = turn(p, q, a) * turn(p, q, b) < 0 && turn(a, b, p) * turn(a, b, q) < 0
+boxes_overlap(a, b) =a[1] < b[2] && b[1] < a[2] && a[3] < b[4] && b[3] < a[4]
+
 # Columns: set these to your table's column names
 const LAYER = "Layer"               # role: layer
 const NAME = "Name"                 # role: name
@@ -153,6 +173,21 @@ ax = Axis(
 # A small margin below zero keeps the wavelength labels at 380 nm and on the left flank inside the axes
 limits!(ax, -0.07x_max, x_max, -0.04y_max, y_max)
 
+# Data units per screen pixel and an estimated text box (~0.58 em per character plus the glow), so labels
+# can be kept clear of the lines and of each other
+vp, lims = ax.scene.viewport[], ax.finallimits[]
+px = max(lims.widths[1] / vp.widths[1], lims.widths[2] / vp.widths[2])
+label_box(x, y, label, off, al; fs = 13) = begin
+    lines_of = split(label, '\n')
+    w, h = (0.58fs * maximum(length, lines_of) + 8) * px, (1.3fs * length(lines_of) + 6) * px
+    bx = x + off[1] * px - (al[1] == :right ? w : al[1] == :center ? w / 2 : 0.0)
+    by = y + off[2] * px - (al[2] == :top ? h : al[2] == :center ? h / 2 : 0.0)
+    (bx, bx + w, by, by + h)
+end
+grow(box, m_px) = (box[1] - m_px * px, box[2] + m_px * px, box[3] - m_px * px, box[4] + m_px * px)
+taken = []   # boxes of drawn labels and marks
+edges = []   # segments of drawn lines
+
 # Fill: each chromaticity inside the outline in its approximate sRGB color, transparent outside
 if has_outline
     grid_x = range(0, x_max; length = 640)
@@ -192,14 +227,13 @@ if has_outline
         norm = hypot(nx, ny)
         nx, ny = nx / norm, ny / norm
         lines!(ax, [lx[i], lx[i] + 0.012nx], [ly[i], ly[i] + 0.012ny]; color = INK, linewidth = 2)
-        text!(
-            ax, lx[i] + 0.018nx, ly[i] + 0.018ny;
-            text = @sprintf("%d", lwl[i]),
-            align = (nx > 0.4 ? :left : nx < -0.4 ? :right : :center, ny > 0.4 ? :bottom : ny < -0.4 ? :top : :center),
-            fontsize = 12,
-            color = INK_SOFT,
-        )
+        wl_text = @sprintf("%d", lwl[i])
+        wl_align = (nx > 0.4 ? :left : nx < -0.4 ? :right : :center, ny > 0.4 ? :bottom : ny < -0.4 ? :top : :center)
+        text!(ax, lx[i] + 0.018nx, ly[i] + 0.018ny; text = wl_text, align = wl_align, fontsize = 12, color = INK_SOFT)
+        push!(taken, label_box(lx[i] + 0.018nx, ly[i] + 0.018ny, wl_text, (0, 0), wl_align; fs = 12))
+        push!(edges, ((lx[i], ly[i]), (lx[i] + 0.012nx, ly[i] + 0.012ny)))
     end
+    append!(edges, [((lx[i], ly[i]), (lx[mod1(i + 1, length(lx))], ly[mod1(i + 1, length(lx))])) for i in eachindex(lx)])
 end
 
 # Gamut triangles: each in its Imprint color over a contrasting halo, with its share of the outline area
@@ -207,6 +241,7 @@ gamut_entries = []
 for (i, gname) in enumerate(gamut_names)
     g = gamut_rows[isequal.(gamut_rows[!, NAME], gname), :]
     gx, gy = vcat(g[!, CIE_X], g[1, CIE_X]), vcat(g[!, CIE_Y], g[1, CIE_Y])
+    append!(edges, [((gx[k], gy[k]), (gx[k + 1], gy[k + 1])) for k in 1:(length(gx) - 1)])
     style = [:solid, :dash, :dot, :dashdot][mod1(i, 4)]
     lines!(ax, gx, gy; color = INK, linewidth = 7)
     lines!(ax, gx, gy; color = IMPRINT_PALETTE[i], linewidth = 3.5, linestyle = style)
@@ -219,16 +254,45 @@ end
 label_style = (fontsize = 13, color = INK, glowcolor = RGBAf(PAGE_BG.r, PAGE_BG.g, PAGE_BG.b, 1.0), glowwidth = 5)
 scatter!(ax, white_rows[!, CIE_X], white_rows[!, CIE_Y]; marker = :circle, color = PAGE_BG, markersize = 20, strokecolor = INK, strokewidth = 3)
 scatter!(ax, white_rows[!, CIE_X], white_rows[!, CIE_Y]; marker = :cross, color = INK, markersize = 10)
+mark_box(x, y) = grow((x, x, y, y), 9)
+marks_xy = zip(vcat(gamut_rows[!, CIE_X], white_rows[!, CIE_X]), vcat(gamut_rows[!, CIE_Y], white_rows[!, CIE_Y]))
+append!(taken, [mark_box(x, y) for (x, y) in marks_xy])
 for r in eachrow(white_rows)
     text!(ax, r[CIE_X], r[CIE_Y]; text = r[NAME], offset = (12, -12), align = (:left, :top), font = :bold, label_style...)
+    push!(taken, label_box(r[CIE_X], r[CIE_Y], r[NAME], (12, -12), (:left, :top)))
 end
 scatter!(ax, sample_rows[!, CIE_X], sample_rows[!, CIE_Y]; marker = :diamond, color = INK, markersize = 16, strokecolor = PAGE_BG, strokewidth = 2)
+append!(taken, [mark_box(x, y) for (x, y) in zip(sample_rows[!, CIE_X], sample_rows[!, CIE_Y])])
+
+# Each label takes the spot whose text no line, mark or other label touches (kept 5 px clear of the haloed
+# lines), preferring spots close to the mark and leaders that cross few lines; long names may wrap at a space
+directions = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)]
+wrap(s) = (sp = findall(' ', s); isempty(sp) ? s : (k = sp[argmin(abs.(sp .- length(s) / 2))]; s[1:(k - 1)] * "\n" * s[(k + 1):end]))
 for r in eachrow(sample_rows)
-    on_right = r[CIE_X] > x_max / 2
-    text!(
-        ax, r[CIE_X], r[CIE_Y];
-        text = r[NAME], offset = (on_right ? -11 : 11, 0), align = (on_right ? :right : :left, :center), label_style...,
-    )
+    x, y = r[CIE_X], r[CIE_Y]
+    first_side = x > x_max / 2 ? -1 : 1
+    obstacles = filter(t -> t != mark_box(x, y), taken)
+    best, best_cost = nothing, Inf
+    for (label, wrap_cost) in unique([(r[NAME], 0), (wrap(r[NAME]), 15)]), dist in (11, 24, 40, 56, 72, 90), d in directions
+        off = d .* dist ./ (abs(d[1]) + abs(d[2]) == 2 ? sqrt(2) : 1)
+        al = (d[1] > 0 ? :left : d[1] < 0 ? :right : :center, d[2] > 0 ? :bottom : d[2] < 0 ? :top : :center)
+        box = label_box(x, y, label, off, al)
+        inside = box[1] > lims.origin[1] && box[2] < lims.origin[1] + lims.widths[1] && box[3] > lims.origin[2] && box[4] < lims.origin[2] + lims.widths[2]
+        (inside && !any(e -> segment_hits_box(e..., grow(box, 5)), edges) && !any(t -> boxes_overlap(t, box), obstacles)) || continue
+        tip = (clamp(x, box[1], box[2]), clamp(y, box[3], box[4]))
+        crossings = count(e -> segments_cross((x, y), tip, e...), edges)
+        cost = dist + 40crossings + wrap_cost + (d[1] == first_side ? 0 : 3)
+        cost < best_cost && ((best, best_cost) = ((label, off, al, tip), cost))
+    end
+    label, off, al, tip = something(best, (r[NAME], (11first_side, 0), (first_side > 0 ? :left : :right, :center), (x, y)))
+    if hypot(off...) > 11
+        # Leader from the edge of the diamond to the near side of the label box
+        dx, dy = tip[1] - x, tip[2] - y
+        len = hypot(dx, dy)
+        len > 12px && lines!(ax, [x + 9px * dx / len, tip[1]], [y + 9px * dy / len, tip[2]]; color = INK_SOFT, linewidth = 1.5)
+    end
+    text!(ax, x, y; text = label, offset = off, align = al, justification = al[1] == :center ? :center : al[1], label_style...)
+    push!(taken, label_box(x, y, label, off, al))
 end
 
 # Legend
