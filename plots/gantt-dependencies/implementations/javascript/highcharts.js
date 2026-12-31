@@ -23,7 +23,7 @@ const data = [
   { [TASK]: "Stakeholder Review", [START]: "2026-01-09", [END]: "2026-01-11", [GROUP]: "Requirements", [DEPENDS_ON]: "Gather Requirements" },
   { [TASK]: "Wireframes", [START]: "2026-01-11", [END]: "2026-01-15", [GROUP]: "Design", [DEPENDS_ON]: "Stakeholder Review" },
   { [TASK]: "Architecture Design", [START]: "2026-01-11", [END]: "2026-01-17", [GROUP]: "Design", [DEPENDS_ON]: "Stakeholder Review" },
-  { [TASK]: "Design Review", [START]: "2026-01-17", [END]: "2026-01-19", [GROUP]: "Design", [DEPENDS_ON]: "Wireframes;Architecture Design" },
+  { [TASK]: "Design Review", [START]: "2026-01-18", [END]: "2026-01-19", [GROUP]: "Design", [DEPENDS_ON]: "Wireframes;Architecture Design" },
   { [TASK]: "Backend API", [START]: "2026-01-19", [END]: "2026-01-29", [GROUP]: "Development", [DEPENDS_ON]: "Design Review" },
   { [TASK]: "Frontend UI", [START]: "2026-01-19", [END]: "2026-01-27", [GROUP]: "Development", [DEPENDS_ON]: "Design Review" },
   { [TASK]: "Database Schema", [START]: "2026-01-19", [END]: "2026-01-23", [GROUP]: "Development", [DEPENDS_ON]: "Design Review" },
@@ -145,11 +145,11 @@ Highcharts.chart("container", {
           // Tight link: leave the predecessor, cross down through the gap
           // between rows, then approach the successor from its left.
           const lead = x2 - 10;
-          const gapY = y2 - Math.abs(rowAxis.toPixels(1, false) - rowAxis.toPixels(0, false)) / 2;
+          const pitch = Math.abs(rowAxis.toPixels(1, false) - rowAxis.toPixels(0, false));
           const route =
             x2 - x1 >= 20
               ? ["M", x1, y1, "L", lead, y1, "L", lead, y2, "L", x2 - 7, y2]
-              : ["M", x1, y1, "L", x1 + 6, y1, "L", x1 + 6, gapY, "L", lead, gapY, "L", lead, y2, "L", x2 - 7, y2];
+              : ["M", lead, y1 + pitch * 0.32, "L", lead, y2, "L", x2 - 7, y2];
 
           this.renderer
             .path(route)
