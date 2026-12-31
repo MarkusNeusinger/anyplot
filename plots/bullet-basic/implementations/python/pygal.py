@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bullet-basic: Basic Bullet Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-12-03
@@ -6,10 +6,8 @@ Quality: 78/100 | Updated: 2026-12-03
 
 import importlib.util
 import os
-import re
 import sys
 
-import cairosvg
 import pandas as pd
 
 
@@ -75,14 +73,55 @@ df = pd.DataFrame(
 scale = 100 / df[RANGES[-1]]
 actual_pcts = (df[ACTUAL] * scale).round(1).tolist()
 target_pcts = (df[TARGET] * scale).round(1).tolist()
-edges = df[RANGES].mul(scale, axis=0).round(1)
-band_widths = edges.diff(axis=1).fillna(edges).round(1)
+edges = df[RANGES].mul(scale, axis=0).round(1).to_numpy().tolist()
 labels = [f"{m} ({a}{u})" for m, a, u in zip(df[METRIC], df[ACTUAL], df[UNIT], strict=True)]
-first_row_edges = edges.iloc[0].tolist()
+first_row_edges = edges[0]
 band_labels = [
     f"{name} ({lo:g}–{hi:g}%)"
     for name, lo, hi in zip(BAND_NAMES, [0.0, *first_row_edges[:-1]], first_row_edges, strict=True)
 ]
+
+# Every bullet is a block of ROWS thin bars; the label sits on the middle one. The page-colored
+# first and last row are the gutter, the bands fill the rest, the target marker spans most of them
+# and the measure bar the middle ones. The labels carry a growing run of zero-width spaces so that
+# every row has its own label text, and x_labels_major shows only the middle one.
+ROWS = 13
+MID = ROWS // 2
+BAND_ROWS = range(1, ROWS - 1)
+MARKER_ROWS = range(2, ROWS - 2)
+BAR_ROWS = range(MID - 2, MID + 3)
+MARKER_HALF = 0.3  # half the target marker's width, in % of the maximum
+ZWSP = "\u200b"
+
+row_labels = []
+for label in labels:
+    row_labels += [label + ZWSP * r for r in range(ROWS)]
+major_labels = [label + ZWSP * MID for label in labels]
+
+# One entry per bar segment, left to right: (width, color, hover text or None)
+rows = []
+for i in range(len(labels)):
+    for r in range(ROWS):
+        cuts = {0.0, *edges[i]}
+        if r in MARKER_ROWS:
+            cuts |= {target_pcts[i] - MARKER_HALF, target_pcts[i] + MARKER_HALF}
+        if r in BAR_ROWS:
+            cuts.add(actual_pcts[i])
+        cuts = sorted(c for c in cuts if 0 <= c <= edges[i][-1])
+        segments = []
+        for lo, hi in zip(cuts[:-1], cuts[1:], strict=True):
+            mid = (lo + hi) / 2
+            if r in MARKER_ROWS and abs(mid - target_pcts[i]) < MARKER_HALF:
+                hover = f"{TARGET} {df[TARGET][i]}{df[UNIT][i]}"
+                segments.append((hi - lo, COLOR_TARGET, hover))
+            elif r in BAR_ROWS and mid < actual_pcts[i]:
+                hover = f"{ACTUAL} {df[ACTUAL][i]}{df[UNIT][i]}"
+                segments.append((hi - lo, COLOR_MEASURE, hover))
+            else:
+                band = next(k for k, edge in enumerate(edges[i]) if mid < edge)
+                segments.append((hi - lo, BAND_COLORS[band], None))
+        rows.append(segments if r in BAND_ROWS else [])
+n_series = max(len(segments) for segments in rows)
 
 custom_style = Style(
     background=PAGE_BG,
@@ -93,7 +132,7 @@ custom_style = Style(
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
     font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
-    colors=(COLOR_MEASURE, COLOR_TARGET, *BAND_COLORS),
+    colors=(*[BAND_COLORS[0]] * n_series, COLOR_MEASURE, COLOR_TARGET, *BAND_COLORS),
     opacity="1",
     opacity_hover="1",
     title_font_size=66,
@@ -101,6 +140,7 @@ custom_style = Style(
     major_label_font_size=48,
     legend_font_size=44,
     value_font_size=36,
+    tooltip_font_size=48,
     stroke_width=2.5,
 )
 
@@ -114,69 +154,48 @@ chart = pygal.HorizontalStackedBar(
     truncate_legend=-1,
     legend_box_size=26,
     print_values=False,
-    print_zeroes=False,
     show_y_guides=False,
     show_x_guides=True,
+    show_minor_y_labels=False,
+    tooltip_fancy_mode=False,
     margin=40,
+    # pygal reserves label room for the zero-width spaces too, so take it back
+    margin_left=40 - round(0.6 * 48 * (ROWS - 1)),
     spacing=0,
-    rounded_bars=2,
     truncate_label=-1,
     x_title="Performance (% of Maximum)",
     range=(0, 100),
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # no guide through the row labels, and a clear gap between the axis title and the legend
+        "inline:.axis.y .guide.line { stroke: none !important; }",
+        "inline:.legends .legend { transform: translate(0, 40px); }",
+    ],
 )
-chart.x_labels = labels
+chart.x_labels = row_labels
+chart.x_labels_major = major_labels
 
-# Legend-only placeholders for the injected measure bar and target marker (serie-0/1)
-chart.add(ACTUAL, [None] * len(df))
-chart.add(TARGET, [None] * len(df))
+# Segment k of every row is series k; each segment carries its own color, the hover box
+# appears for the measure bar and the target marker only, and the bands ignore the pointer
+for k in range(n_series):
+    points = []
+    for i, segments in enumerate(rows):
+        if k >= len(segments):
+            points.append(None)
+            continue
+        width, color, hover = segments[k]
+        style = f"fill: {color}; stroke: {color}; stroke-width: 4"
+        point = {"value": width, "style": style + ("" if hover else "; pointer-events: none")}
+        if hover:
+            point |= {"label": labels[i // ROWS], "formatter": lambda _, text=hover: text}
+        points.append(point)
+    chart.add(None, points)
 
-# Background bands: one stacked segment per qualitative range (serie-2/3/4)
-for name, widths in zip(band_labels, band_widths.to_numpy().T.tolist(), strict=True):
-    chart.add(name, [{"value": w, "label": lbl} for w, lbl in zip(widths, labels, strict=True)])
+# Legend entries: the swatches of the measure bar, the target marker and the three bands
+for name in (ACTUAL, TARGET, *band_labels):
+    chart.add(name, [None] * len(rows))
 
-# Inject the measure bars and target markers in the SVG's own coordinates
-svg = chart.render().decode("utf-8")
-
-# Leave a clear gap between the x-axis title and the bottom legend
-svg = re.sub(
-    r'<g transform="translate\(([\d.]+), ([\d.]+)\)"( class="legends")',
-    lambda m: f'<g transform="translate({m[1]}, {float(m[2]) + 40})"{m[3]}',
-    svg,
-)
-
-# The first band's rects are the coordinate reference (serie-2, up to serie-3)
-band_svg = svg[svg.index('class="series serie-2') : svg.index('class="series serie-3')]
-band_bars = [
-    tuple(float(v) for v in m.groups())
-    for m in re.finditer(
-        r'<rect x="([\d.]+)" y="([\d.]+)" rx="[\d.]+" ry="[\d.]+" width="([\d.]+)" height="([\d.]+)"', band_svg
-    )
-]
-
-marks = []
-for i, (bx, by, bw, bh) in enumerate(band_bars):
-    px_per_pct = bw / band_widths.iloc[i, 0]
-    cy = by + bh / 2
-
-    # Measure bar at 42% of band height (classic bullet chart layering)
-    bar_h = bh * 0.42
-    marks.append(
-        f'<rect x="{bx:.1f}" y="{cy - bar_h / 2:.1f}" width="{actual_pcts[i] * px_per_pct:.1f}" '
-        f'height="{bar_h:.1f}" rx="2" fill="{COLOR_MEASURE}" />'
-    )
-
-    # Target marker: thin vertical rectangle at the target percentage
-    tx = bx + target_pcts[i] * px_per_pct
-    marker_h = bh * 0.75
-    marks.append(
-        f'<rect x="{tx - 6:.1f}" y="{cy - marker_h / 2:.1f}" width="12" height="{marker_h:.1f}" fill="{COLOR_TARGET}" />'
-    )
-
-# Append the marks to the plot group, after the last band so they draw on top
-plot_end = svg.rfind("<g", 0, svg.index('class="plot text-overlay"'))
-svg_modified = (svg[: plot_end - len("</g>")] + "".join(marks) + svg[plot_end - len("</g>") :]).encode("utf-8")
-
-# Save PNG at canonical 3200x1800 and interactive HTML
-cairosvg.svg2png(bytestring=svg_modified, write_to=f"plot-{THEME}.png")
+chart.render_to_png(f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(svg_modified)
+    f.write(chart.render())
