@@ -2,46 +2,48 @@ library: chartjs
 language: javascript
 specification_id: network-weighted
 created: '2026-09-02T04:25:14Z'
-updated: '2026-12-15T10:12:17Z'
+updated: '2026-12-31T03:28:32Z'
 generated_by: claude-sonnet
-workflow_run: 49514812151
+workflow_run: 52893124948
 issue: 3290
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - Each edge is a Chart.js type 'line' dataset with borderWidth from edgeWidth(w),
     layered under the node scatter dataset via order, so Chart.js draws the whole
     network.
-  - Edge width (2-14 px) and opacity scale with trade volume, and the legend samples
-    use the same width and alpha functions as the edges.
-  - Node labels sit in each node's widest free angular gap with a page-colored halo,
-    so no label collides with an edge or node.
-  - Deterministic weight-biased Fruchterman-Reingold layout, each axis fitted to its
-    extent so the network fills the square canvas.
+  - Weight-biased Fruchterman-Reingold layout puts the three heaviest pairs (34, 31,
+    28 scenes) among the shortest edges, and a node-to-edge clearance force keeps
+    every edge clear of nodes it does not join.
+  - One centered key row explains the three sides and the weight with samples for
+    2, 18 and 34 scenes drawn at the edges' own width and alpha.
+  - Node names in ink with a page halo sit in each node's widest free gap, readable
+    on both pages.
   weaknesses:
-  - 'DQ-02 (both): the nodes are real economies (USA, CHN, DEU, CAN, MEX ...) carrying
-    invented trade volumes ($12B-$780B), which read as facts about real countries;
-    the spec asks for invented names where weights are invented → invented country
-    or entity names. Likely cause: the SOURCE/TARGET labels in the data block.'
-  - 'Suggestion: the 300 px weight-legend box is about twice as wide as its content;
-    fitting it to the text would tighten the top-left corner.'
+  - 'SC-02 (code): links = data.map(...) draws one line per row, so a pair that comes
+    in several rows or once in each direction is drawn as overlapping lines instead
+    of one line with the summed weight the Data and Notes ask for → merge rows by
+    the unordered node pair and sum their weights before building links and degree.
+    Likely cause: no aggregation step between the data block and the links array.'
+  - 'Suggestion: the key''s weight sample labels use inkSoft while the side labels
+    use ink; one text color would read more evenly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes or grid.
-      Chrome: title "network-weighted · javascript · chartjs · anyplot.ai" and subtitle "Edge thickness = trade volume · node size = total trade across all partners"; weight legend box top-left titled "Trade volume ($B)" with samples $12B/$396B/$780B; bold haloed country-code labels. All readable.
-      Data: 14 #009E73 nodes (USA, CHN, DEU, ...) sized by total trade, USA and CHN largest; 24 ink edges with width and opacity growing with volume, USA-CAN darkest and thickest, USA-MEX and USA-CHN next. Network fills the square canvas.
+      Chrome: title "network-weighted · javascript · chartjs · anyplot.ai" and subtitle "Edge thickness = shared scenes · node size = sum of the scenes on a character's links" in dark ink; bold node names (Edda, Corin, Rowan, Sabine, Odo, Pell ...) with page halo; key row at the bottom with Aldermere family / Quillon family / Harbour crew swatches and "Shared scenes:" samples 2, 18, 34. All readable.
+      Data: 15 nodes colored #009E73 (Aldermere), #C475FD (Quillon), #4467A3 (Harbour crew), sized by weighted degree (Edda, Rowan, Odo largest, Ilse smallest); 26 ink edges with width and opacity growing with weight; Edda-Corin, Rowan-Sabine and Odo-Pell are the darkest, thickest and among the shortest edges. The network fills the square.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, legend and labels flip to light ink; legend box on the elevated dark surface; no dark-on-dark text.
-      Data: nodes identical #009E73; edges flip to light strokes, USA-CAN near-white; the $12B BRA-MEX edge stays visible.
+      Chrome: title, subtitle, node names and key flip to light ink; no dark-on-dark text.
+      Data: node colors identical to the light render; edges flip to light strokes, the heaviest near-white; the 2-scene Maren-Hugo edge stays visible as a faint grey line.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,74 +55,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: title 22 px, subtitle 14 px, node labels 600 15
-          px with halo, legend 15 px; readable in both themes.'
+        comment: 'Explicit sizes: title 22 px, subtitle 14 px, node names 600 17 px
+          in ink with a 5 px page halo, key 16 px; all readable in both themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels in each node's widest free angular gap with a halo; no collisions.
+        comment: Names sit in each node's widest free angular gap with text-width-aware
+          reach; no text touches an edge, node or other text.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes 13-30 px, edges 2-14 px; the $12B BRA-MEX edge visible in both
-          themes; legend samples match edges.
+        comment: Nodes 13-28 px, edges 2-14 px; the 2-scene Maren-Hugo edge stays
+          visible on both pages; key samples use the edges' own width and alpha.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green node hue, neutral ink edges; no red-green signal.
+        comment: Green, lavender and blue groups are CVD-distinguishable; weight is
+          carried by width and neutral ink, not hue.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Each axis fitted to its own extent; the network fills the square
-          canvas; nothing cut off.
+        comment: Each axis fitted to its extent; the network fills the square between
+          subtitle and key row; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes; legend title 'Trade volume ($B)' carries the unit.
+        comment: N/A for axes (none by design); the key title 'Shared scenes' names
+          the weight and its unit.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Nodes #009E73 in both themes; backgrounds #FAF8F1 / #1A1A17; chrome
-          from tokens.'
+        comment: 'Groups take Imprint positions 1-3 (#009E73, #C475FD, #4467A3) by
+          index, identical in both themes; backgrounds #FAF8F1 / #1A1A17; chrome from
+          tokens.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Haloed bold labels, subtitle naming both encodings, title/subtitle/legend
-          hierarchy.
+        passed: true
+        comment: Bold ink names with a page halo, a quieter subtitle naming both encodings,
+          and one centered key row that joins the group swatches and the weight samples.
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Labels in each node's widest angular gap, round caps, page-colored
-          node rings; the legend box is about twice its content's width.
+        passed: true
+        comment: Label reach computed from each name's width and angle, a node-to-edge
+          clearance force that keeps every edge off the nodes it does not join, round
+          caps and page-colored node rings.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Width and opacity ramp with the heaviest corridor boosted make USA-CAN/MEX/CHN
-          the focal point.
+        passed: true
+        comment: The three heaviest pairs are the darkest, shortest strokes at the
+          cores of the three colored clusters, with Edda-Rowan readable as the main
+          bridge between families.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,26 +139,28 @@ review:
         comment: Weighted network graph with force-directed layout.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'C1-C5 met: width grows with weight, spring layout without axes,
-          legend $12B/$396B/$780B, node size named in subtitle, edges kept apart.'
+        comment: C1-C5 met in the render (width and alpha grow with weight, weight-biased
+          spring layout with heavy pairs shortest, key 2/18/34, size and color named,
+          edges clear of foreign nodes); the code does not merge repeated pairs into
+          one summed line as the Data and Notes ask (defect line).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 14 nodes and 24 edges; positions are layout (exempt); widths
+        comment: All 15 nodes and 26 edges drawn; positions are layout (exempt); widths
           linear in weight.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; weight legend labeled with unit.
+        comment: Title format exact; key names all three sides and the weight samples.
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -158,21 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide weight range, hubs, triangles, single-link peripheral nodes.
+        comment: Weights 2-34 with three clearly heavier pairs, hubs, cross-group
+          bridges and groups.
       - id: DQ-02
         name: Realistic Context
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: Real country codes carry invented trade volumes, against the spec's
-          invented-names rule (defect line).
+        passed: true
+        comment: 'An invented novel: invented characters, two families and a harbour
+          crew; no real names.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: weights $12B-$780B with legend samples min/mid/max; plausible
-          magnitudes for bilateral trade. No Check values in the Notes.'
+        comment: 'Checked: 15 nodes, 26 edges, weights 2-34, key samples min 2, mid
+          round(18) and max 34 match the data; no Check values in the Notes.'
     code_quality:
       score: 10
       max: 10
@@ -182,8 +193,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level data, layout loop, scales, edge datasets and a Chart.js
-          plugin object; edgeWidth/edgeAlpha/withAlpha are short helpers.
+        comment: 'Top-down: data, node lookup, layout loop, scales, edge datasets,
+          a Chart.js plugin object; pair() in the Data block and edgeWidth/edgeAlpha/withAlpha
+          are short helpers.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,13 +213,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Force layout written out because Chart.js has none; no fake UI.
+        comment: Force layout written out because Chart.js has none; the clearance
+          force has a visible effect; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, responsive, animation: false.'
+        comment: Mount-node contract, responsive, maintainAspectRatio false, animation
+          false.
     library_mastery:
       score: 6
       max: 10
@@ -216,38 +230,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Edges as type 'line' datasets, nodes as a scatter dataset with per-point
-          radius, layered via order, hidden fitted scales.
+        passed: true
+        comment: Edges as type 'line' datasets with per-dataset borderWidth, nodes
+          as a scatter dataset with per-point radius and color arrays, layered via
+          order, hidden fitted linear scales.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Mixed-type chart plus the plugin afterDatasetsDraw hook and built-in
-          subtitle plugin.
+        comment: Mixed-type chart, an afterDatasetsDraw plugin hook for names and
+          key, and the built-in subtitle plugin.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
-  rendered_at: '2026-12-15T10:09:03Z'
-  last_kept:
-    pr: 24097
-    code: regression
-    note: '#24097 was kept because the review found it worse than the live version
-      here: The network no longer fills the canvas height: equal-scale fitting leaves
-      empty bands above and below, where the predecessor filled the square (top and
-      bottom of the plot area, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-31T03:24:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - annotations
   - layer-composition
-  - html-export
-  patterns: []
-  dataprep:
-  - normalization
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
   - edge-highlighting
