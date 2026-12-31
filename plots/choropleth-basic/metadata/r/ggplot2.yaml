@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: choropleth-basic
 created: '2026-09-02T15:26:10Z'
-updated: '2026-12-26T02:52:21Z'
+updated: '2026-12-31T20:38:48Z'
 generated_by: claude-sonnet
-workflow_run: 51885783645
+workflow_run: 53033458372
 issue: 3069
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,47 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choroplet
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 87
 review:
   strengths:
-  - 'Uses the current imprint_seq fields ramp with its theme-specific stops via scale_fill_gradientn(values
-    = ...): pale mint → brand green → deep blue → violet on light, dark olive → green
-    → pale blue on dark, so the regional pattern (low south-west, high east and Río
-    de la Plata) reads from the fills in both themes'
-  - Tile labels take the light or dark ink by the luminance of the fill they sit on
-    (scale_color_identity over the same gradient_n_pal mapping), so every country
-    code reads on its tile in both renders
-  - 'Missing data handled natively through na.value: Guyana is a neutral gray tile
-    clearly apart from every color of the ramp, explained in the caption'
-  - One plain country-code label per country, placed on the tile nearest the country's
-    centre, so no label straddles a tile seam
-  - Thin page-colored tile seams separate the cells without competing with the fills;
-    legend in the elevated surface color with framed colorbar and percent ticks
-  - 'Realistic, neutral data: renewable share of electricity per South American country
-    (Paraguay 100 %, Uruguay 94 %, Brazil 85 %, Argentina and Bolivia 30 %)'
+  - Real country outlines (Natural Earth 1:50m, simplified) projected in the script
+    to a Lambert azimuthal equal-area projection centred on South America and drawn
+    with geom_polygon(aes(group = part)), as the library prompt prescribes for maps
+    without sf
+  - 'imprint_seq fields ramp with its theme-specific stops via scale_fill_gradientn(values
+    = ...): Ecuador and Colombia stand out dark on light and pale on dark, the thinly
+    settled Guianas and Bolivia at the light/olive end'
+  - French Guiana, without its own World Bank entry, is drawn in a neutral gray set
+    off from every ramp color and from the page, and explained by a native 'No data'
+    legend key ordered below the colorbar (guides(order =), override.aes)
+  - Country codes take dark or light ink from the luminance of the exact fill they
+    sit on (gradient_n_pal + scale_color_identity), placed at each country's interior
+    anchor, Chile's turned along its strip
+  - Thin page-colored borders separate neighbours of similar shade (Guyana/Suriname,
+    Peru/Brazil/Chile) in both themes without competing with the fills
+  - 'Real, sourced data: World Bank WDI 2022 population density, named in the code
+    with its licence'
   weaknesses:
-  - 'SC-01, SC-02 (both): the map is a schematic unit-tile mosaic, not regions with
-    their real outlines in a projection suited to South America (spec bullet: every
-    region as a filled area with its real outline, in a map projection), and country
-    borders look the same as the seams between cells of one country, so similar neighbours
-    such as Colombia and Ecuador merge → draw each country''s outline as polygons
-    projected in the script (e.g. simplified lon/lat outlines projected to an equal-area
-    projection) with geom_polygon(aes(group = ...)) or geom_sf where available, per
-    the library prompt''s rule for geographic maps. Likely cause: the cells list and
-    geom_tile() used in place of country outlines.'
-  - 'Suggestion: the lower-right quadrant stays empty; with real outlines the legend
-    could sit in the ocean area beside the continent.'
+  - 'Suggestion: the colorbar panel is stretched wide by its one-line title, leaving
+    an empty block right of the bar; a two-line title would make the legend more compact.'
+  - 'Suggestion: placing the legends in the open ocean area to the lower right of
+    the continent would let the map grow a little on the square canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, #FAF8F1, not pure white.
-      Chrome: title "choropleth-basic · r · ggplot2 · anyplot.ai" in dark ink, centred, about 60 % of the width; subtitle "Schematic tile map of South America · adjacency preserved, not to scale" in soft gray; caption "Gray tile: no data (Guyana)" at the bottom; legend on the right on the elevated surface with title "Renewable share of electricity" and ticks 40 %–100 %. All text readable.
-      Data: a South-America-shaped mosaic of square tiles with thin page-colored seams, filled on the imprint_seq light fields ramp: Argentina/Bolivia pale mint (30 %), Chile and Suriname light green, Peru brand green, Venezuela/Colombia/Ecuador teal, Brazil deep blue, Paraguay and Uruguay dark violet. Guyana is a dark neutral gray tile. Bold country codes on one tile each, white on dark fills, near-black on light fills — all readable. Continuous ramp, so no categorical series.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "choropleth-basic · r · ggplot2 · anyplot.ai" in dark ink at the top, about 57 % of the width; on the right an elevated panel with the colorbar titled "People per km², 2022" (ticks 20, 40, 60, framed in soft ink) and below it a second panel with a gray swatch "No data". No axes. All text readable.
+      Data: South America in an equal-area projection, 13 polygons with real simplified outlines (Chile's southern islands and Tierra del Fuego included), thin near-white borders. Fills on the imprint_seq light fields ramp: Guyana and Suriname pale mint (4), Bolivia light mint (11), Argentina/Paraguay/Uruguay mint-green (17-19), Brazil/Peru/Chile/Venezuela brand-green (25-32), Colombia blue-teal (47), Ecuador dark violet (72). French Guiana dark neutral gray. Bold two-letter codes inside each country, near-black on light fills, off-white on CO and EC; CL rotated along the strip. Continuous ramp, so no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, #1A1A17, not pure black.
-      Chrome: same title, subtitle, caption and legend in light ink; legend box on the dark elevated surface with light frame. No dark-on-dark text anywhere.
-      Data: same layout, filled on the dark fields ramp (dark olive → brand green → pale blue): Argentina/Bolivia dark olive, Chile/Suriname olive green, Peru/Venezuela green, Ecuador/Colombia light teal, Brazil pale blue-green, Paraguay/Uruguay pale blue. Guyana is a light neutral gray, distinct from the ramp. Seams are page-colored. Country codes switch ink by fill and all read clearly. The ramp uses its dark-theme stops as required.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: same title in light ink, legend panels on the dark elevated surface with light frame and light-gray tick labels. No dark-on-dark text.
+      Data: same geometry with dark page-colored borders; fills on the dark fields ramp: Guyana/Suriname dark olive, Bolivia olive, Argentina/Paraguay/Uruguay dark green, Brazil/Peru/Chile mid green, Venezuela brighter green, Colombia light teal, Ecuador pale blue. French Guiana light neutral gray, distinct from the ramp and the page. Codes switch to near-black on CO, EC, VE and GF, light ink elsewhere; all read. The ramp uses its dark-theme stops as required.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,51 +59,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 12, subtitle/caption/legend 8, legend
-          title 10, tile codes 3.2 mm bold); tile codes take the contrasting ink per
-          fill; readable in both themes
+        comment: All sizes set explicitly (title 12, legend title 10, legend text
+          8, country codes 2.7 mm bold); codes switch between dark and light ink by
+          fill lightness; everything reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; each code sits inside one tile
+        comment: No text collisions; every code sits inside its country, Chile's code
+          rotated along the strip
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tiles large and clear; colorbar and gray no-data tile visible in
-          both themes
+        comment: All 13 areas clearly filled; colorbar and the No data swatch visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Fields ramp changes in lightness and hue; no-data gray distinct;
-          no red-green signal
+        comment: Fields ramp changes in lightness as well as hue; the no-data gray
+          is neutral and apart from every ramp color; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; map spans the full height, legend beside
-          it, nothing clipped
+        comment: Square 2400x2400 canvas; the continent spans almost the full height,
+          legends beside it, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes not applicable on a map; legend title names the metric, ticks
-          carry %
+        comment: Axes not applicable on a map; the legend title names measure, unit
+          and year
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops for each theme; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq fields stops for each theme (mint-green-blue-violet
+          light, olive-green-pale blue dark); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -116,15 +113,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: per-fill label ink, elevated legend panel without
-          border, a subtitle that states the schematic nature'
+        comment: 'Beyond baseline: per-fill label ink computed from the same ramp,
+          bold codes, two elevated legend panels without frame'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: thin page-colored seams instead of wide gaps, labels
-          deliberately placed on the most central tile of each country'
+        comment: 'Beyond baseline: codes placed at each country''s pole of inaccessibility,
+          Chile''s code turned along the narrow strip, legend order fixed with the
+          no-data key below the bar'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -132,36 +130,39 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the ramp
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: 'Related but different form: a tile cartogram instead of regions
-          with real outlines (defect line)'
+        comment: 'A real choropleth: each country a filled polygon with its Natural
+          Earth outline; no unasked layers'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Legend with range, sequential ramp, visible quiet seams, gray no-data,
-          single layer present; misses C1 real outlines in a projection (defect line)
+        comment: C1 outlines in an equal-area (Lambert azimuthal) projection; C2 sequential
+          ramp with colorbar naming measure, unit and year; C3 thin page-colored borders;
+          C4 French Guiana gray and explained as No data; C5 single layer plus plain
+          codes
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every country filled by its own value; legend limits cover 30–100
-          %
+        comment: Each polygon filled by its own country's value; colorbar limits 4-72
+          with ticks 20/40/60 to read values off
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend title readable text with % ticks
+        comment: Title in the mandated format; legend title readable text 'People
+          per km², 2022' and a 'No data' key
     data_quality:
       score: 15
       max: 15
@@ -171,20 +172,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide value range and one missing-data region shown
+        comment: Wide value range (4-72) with a clear spatial pattern and one region
+          without a value
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Renewable electricity share by country — real, neutral
+        comment: Population density of South American countries, World Bank WDI 2022
+          named in the code; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Shares in 0–100 % and close to real figures (Paraguay ~100 %, Uruguay
-          ~94 %, Brazil ~85 %); no Check values in the spec
+        comment: 'Checked the code''s densities against the WDI 2022 figures named
+          in the change request (ARG 17 ... VEN 32): all match; French Guiana without
+          its own WDI entry stays NA. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -194,26 +198,27 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → data → plot → save; the lapply lambda sits in
-          the Data block
+        comment: Imports -> tokens -> data -> plot -> save; the projection is a short
+          math helper above its first use and the lapply lambdas sit in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hand-authored data
+        comment: Deterministic, hand-authored data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: dplyr, tibble, scales, ragg all used
+        comment: ggplot2, dplyr, tibble, scales, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; complexity fits the technique
+        comment: No fake UI; the projection is computed in the script as the library
+          prompt asks for maps (no sf)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,36 +234,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: scale_fill_gradientn with stop positions and na.value, guide_colorbar
-          styling, label_percent, coord_fixed, .data pronoun
+        comment: geom_polygon with group per ring, scale_fill_gradientn with stop
+          positions, guides(order=) and override.aes for the no-data key, coord_fixed,
+          .data pronoun
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: scale_color_identity driven by scales::gradient_n_pal so label inks
-          follow the exact fill mapping
+          follow the exact fill mapping; a mapped constant alpha to get a native legend
+          key for No data
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-26T02:47:50Z'
-  last_kept:
-    pr: 24161
-    code: regression
-    note: '#24161 was kept because the review found it worse than the live version
-      here: Country codes no longer all sit inside their country: the Peru-Brazil
-      border runs through PE, the Chile-Argentina border cuts through CL (half in
-      Argentina), SR spills over the Guyana-Suriname border. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-31T20:34:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   patterns:
-  - data-generation
-  - explicit-figure
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - coordinate-projection
   styling:
-  - publication-ready
-  - minimal-chrome
+  - custom-colormap
+  - edge-highlighting
