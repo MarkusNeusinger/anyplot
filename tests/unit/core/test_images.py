@@ -1,10 +1,12 @@
 """Tests for core.images module."""
 
+import subprocess
 from pathlib import Path
 
 import pytest
 from PIL import Image
 
+import core.images
 from core.constants import IMAGE_COPYRIGHT_NOTICE, IMAGE_CREDIT_TEXT, IMAGE_LICENSE_PAGE_URL
 from core.images import (
     RIGHTS_XMP,
@@ -304,6 +306,60 @@ class TestOptimizePng:
         optimize_png(str(sample_image), str(output_path))
 
         assert output_path.exists()
+
+
+class TestPictureWithTooManyColors:
+    """A filled color field doesn't fit into 256 colors: pngquant gives up with status 99 and writes nothing."""
+
+    @pytest.fixture
+    def color_field(self, tmp_path: Path) -> Path:
+        """Every red and green value once, each with a blue one of its own: 65,536 colors."""
+        path = tmp_path / "field.png"
+        field = Image.new("RGB", (256, 256))
+        field.putdata([(x, y, (x * 7 + y * 13) % 256) for y in range(256) for x in range(256)])
+        field.save(path)
+        return path
+
+    @staticmethod
+    def _pngquant_ends_with(status: int, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("core.images._HAS_PNGQUANT", True)
+        monkeypatch.setattr("subprocess.run", lambda args, **_: subprocess.CompletedProcess(args, status))
+
+    def test_the_picture_is_kept_in_place(self, color_field: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        before = color_field.read_bytes()
+        self._pngquant_ends_with(99, monkeypatch)
+        assert optimize_png(color_field) == 0
+        assert color_field.read_bytes() == before
+
+    def test_the_picture_reaches_another_output(
+        self, color_field: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._pngquant_ends_with(99, monkeypatch)
+        assert optimize_png(color_field, tmp_path / "out.png") == 0
+        assert (tmp_path / "out.png").read_bytes() == color_field.read_bytes()
+
+    def test_another_spelling_of_the_same_file_is_kept_too(
+        self, color_field: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        monkeypatch.chdir(color_field.parent)
+        self._pngquant_ends_with(99, monkeypatch)
+        with caplog.at_level("WARNING"):
+            assert optimize_png(color_field.name, color_field) == 0
+        assert "can't keep quality" in caplog.text
+
+    def test_any_other_failure_still_stops(self, color_field: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self._pngquant_ends_with(2, monkeypatch)
+        with pytest.raises(subprocess.CalledProcessError):
+            optimize_png(color_field)
+
+    @pytest.mark.skipif(not core.images._HAS_PNGQUANT, reason="needs the pngquant binary")
+    def test_the_real_pngquant_leaves_such_a_picture_publishable(self, color_field: Path, tmp_path: Path) -> None:
+        out, thumb = tmp_path / "plot.png", tmp_path / "thumb.png"
+        assert process_plot_image(color_field, out, thumb, thumb_width=128)["bytes_saved"] == 0
+        with Image.open(color_field) as before, Image.open(out) as after:
+            assert before.convert("RGB").tobytes() == after.convert("RGB").tobytes()
+        assert thumb.exists()
+        assert IMAGE_CREDIT_TEXT in _xmp_of(out)
 
 
 class TestErrorCases:

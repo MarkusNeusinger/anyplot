@@ -19,6 +19,7 @@ Usage as CLI:
 
 import logging
 import os
+import shutil
 import struct
 import threading
 import time
@@ -210,6 +211,9 @@ try:
 except (FileNotFoundError, subprocess.SubprocessError, subprocess.TimeoutExpired):  # fmt: skip
     _HAS_PNGQUANT = False
 
+# pngquant's exit status when the result would fall below the minimum of --quality
+PNGQUANT_BELOW_QUALITY = 99
+
 
 # =============================================================================
 # Rights metadata (XMP) embedded in published renders
@@ -347,7 +351,8 @@ def optimize_png(input_path: str | Path, output_path: str | Path | None = None, 
     Args:
         input_path: Path to the source PNG image.
         output_path: Path for optimized image. If None, overwrites input.
-        quality: Quality level for lossy compression (1-100). Only used with pngquant.
+        quality: Lowest quality of the lossy compression (1-100). Only used with pngquant.
+            A picture that can't reach it with 256 colors is kept unchanged.
 
     Returns:
         Size reduction in bytes (positive = smaller file).
@@ -359,11 +364,19 @@ def optimize_png(input_path: str | Path, output_path: str | Path | None = None, 
     if _HAS_PNGQUANT:
         import subprocess
 
-        subprocess.run(
+        result = subprocess.run(
             ["pngquant", "--force", "--quality", f"{quality}-100", "--output", str(output_path), str(input_path)],
             timeout=60,
-            check=True,
         )
+        if result.returncode == PNGQUANT_BELOW_QUALITY:
+            # A filled color field needs more than the 256 colors of a palette PNG. pngquant writes
+            # nothing then, so the picture is published as it is instead of losing the whole run.
+            # A warning, because the command line below sets up no logging and would swallow anything less.
+            logger.warning("pngquant can't keep quality %d for %s, file left as it is", quality, input_path)
+            if output_path.resolve() != input_path.resolve():
+                shutil.copyfile(input_path, output_path)
+        else:
+            result.check_returncode()
     else:
         # Fallback: Pillow optimize
         img = Image.open(input_path)

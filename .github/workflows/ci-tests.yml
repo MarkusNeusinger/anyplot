@@ -191,6 +191,12 @@ jobs:
       if: steps.check.outputs.should_test == 'true'
       run: sudo apt-get install -y --no-install-recommends libcairo2
 
+    # The pipeline shrinks every PNG with it (core/images.py). Without the
+    # program the tests take the Pillow fallback and skip the real one.
+    - name: Install pngquant
+      if: steps.check.outputs.should_test == 'true'
+      run: sudo apt-get install -y --no-install-recommends pngquant
+
     # The eight `lib-*` extras the renderer image installs, without the image
     # export stacks it leaves out (the same `--no-install-package` list as
     # agents/renderer/Dockerfile): the validator tests walk every module it
