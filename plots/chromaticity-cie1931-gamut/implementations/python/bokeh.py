@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 84/100 | Created: 2026-12-31
@@ -13,6 +13,7 @@ import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, LabelSet, Legend, LegendItem, Range1d
 from bokeh.plotting import figure
+from scipy.spatial import Delaunay
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -44,15 +45,6 @@ XYZ_TO_LINEAR_SRGB = np.array(
 def polygon_area(xy):
     """Shoelace area of a polygon given as an (n, 2) array of corners."""
     return 0.5 * abs(np.dot(xy[:, 0], np.roll(xy[:, 1], 1)) - np.dot(xy[:, 1], np.roll(xy[:, 0], 1)))
-
-
-def inside_polygon(px, py, xy):
-    """Even-odd ray test: True where the points (px, py) fall inside the closed polygon xy."""
-    inside = np.zeros(px.shape, dtype=bool)
-    for (x0, y0), (x1, y1) in zip(xy, np.roll(xy, -1, axis=0), strict=True):
-        crosses = (y0 > py) != (y1 > py)
-        inside ^= crosses & (px < x0 + (py - y0) * (x1 - x0) / np.where(y1 == y0, 1e-12, y1 - y0))
-    return inside
 
 
 # Columns: set these to your table's column names
@@ -146,19 +138,19 @@ others = pd.DataFrame(
         (GAMUT, "Rec. 2020", 0.170, 0.797),
         (GAMUT, "Rec. 2020", 0.131, 0.046),
         (WHITE_POINT, "D65", 0.3127, 0.3290),
-        (SAMPLE, "Firefly lantern", 0.405, 0.545),
-        (SAMPLE, "Foxfire fungus", 0.215, 0.520),
-        (SAMPLE, "Glowworm", 0.255, 0.655),
-        (SAMPLE, "Dinoflagellate bloom", 0.145, 0.120),
-        (SAMPLE, "Deep-sea jellyfish", 0.105, 0.255),
-        (SAMPLE, "Railroad worm head lamp", 0.590, 0.365),
+        (SAMPLE, "Firefly lantern", 0.460, 0.440),
+        (SAMPLE, "Foxfire fungus", 0.185, 0.635),
+        (SAMPLE, "Glowworm", 0.310, 0.480),
+        (SAMPLE, "Dinoflagellate bloom", 0.220, 0.220),
+        (SAMPLE, "Sea pansy", 0.040, 0.480),
+        (SAMPLE, "Railroad worm head lamp", 0.550, 0.370),
     ],
     columns=[LAYER, NAME, X, Y],
 )
 df = pd.concat([locus, others], ignore_index=True)[[LAYER, NAME, WAVELENGTH, X, Y]]
 
 # Plot: reads only df and the constants above
-spectrum = df[df[WAVELENGTH].notna()].sort_values(WAVELENGTH).reset_index(drop=True)  # only locus rows have one
+spectrum = df.dropna(subset=[WAVELENGTH, X, Y]).sort_values(WAVELENGTH).reset_index(drop=True)  # locus rows only
 gamuts = df[df[LAYER] == GAMUT]
 whites = df[df[LAYER] == WHITE_POINT]
 samples = df[df[LAYER] == SAMPLE]
@@ -182,7 +174,9 @@ xyz = np.stack([gx / gy_safe, np.ones_like(gx), (1 - gx - gy) / gy_safe], axis=-
 rgb = np.clip(xyz @ XYZ_TO_LINEAR_SRGB.T, 0, None)
 rgb = rgb / np.nanmax(rgb, axis=-1, keepdims=True)
 rgb = np.where(rgb <= 0.0031308, 12.92 * rgb, 1.055 * np.power(rgb, 1 / 2.4) - 0.055)
-inside = inside_polygon(gx, gy, outline)
+inside = (
+    Delaunay(outline).find_simplex(np.column_stack([gx.ravel(), gy.ravel()])).reshape(gx.shape) >= 0
+)  # convex outline
 rgba = np.zeros(gx.shape + (4,), dtype=np.uint8)
 rgba[..., :3] = np.nan_to_num(np.round(rgb * 255)).astype(np.uint8)
 rgba[..., 3] = np.where(inside, 255, 0)
@@ -224,15 +218,15 @@ direction = direction / np.linalg.norm(direction, axis=1, keepdims=True)
 p.segment(
     x0=marks[X],
     y0=marks[Y],
-    x1=marks[X] + 0.014 * direction[:, 0],
-    y1=marks[Y] + 0.014 * direction[:, 1],
+    x1=marks[X] + 0.02 * direction[:, 0],
+    y1=marks[Y] + 0.02 * direction[:, 1],
     line_color=INK,
     line_width=4,
 )
 mark_source = ColumnDataSource(
     {
-        "x": marks[X] + 0.034 * direction[:, 0],
-        "y": marks[Y] + 0.034 * direction[:, 1],
+        "x": marks[X] + 0.046 * direction[:, 0],
+        "y": marks[Y] + 0.046 * direction[:, 1],
         "text": [f"{w:.0f}" for w in marks[WAVELENGTH]],
     }
 )
@@ -290,7 +284,7 @@ legend_items.append(LegendItem(label=f"{', '.join(whites[NAME])} white point", r
 legend_items.append(LegendItem(label="Bioluminescence (invented values)", renderers=[sample_marks]))
 for layer_rows in (whites, samples):
     # names on the long-wavelength side sit left of their mark, clear of the locus labels
-    on_right = layer_rows[X] > centre_x + 0.1
+    on_right = layer_rows[X] > centre_x + 0.05
     named = layer_rows.assign(align=np.where(on_right, "right", "left"), offset=np.where(on_right, -30, 30))
     p.add_layout(
         LabelSet(
@@ -353,8 +347,8 @@ for grid in (p.xgrid, p.ygrid):
     grid.grid_line_alpha = 0.15
 p.legend.label_text_font_size = "30pt"
 p.legend.label_text_color = INK_SOFT
-p.legend.glyph_height = 56
-p.legend.glyph_width = 70
+p.legend.glyph_height = 96  # bokeh draws legend markers at 0.4 x the glyph box: 38 px, like the marks
+p.legend.glyph_width = 96
 p.legend.label_standoff = 16
 p.legend.spacing = 14
 p.legend.padding = 24
