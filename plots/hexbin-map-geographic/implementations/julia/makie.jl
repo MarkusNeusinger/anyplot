@@ -1,7 +1,7 @@
 # anyplot.ai
 # hexbin-map-geographic: Hexagonal Binning Map
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 83/100 | Updated: 2026-12-31
 
 using CairoMakie
 using Colors
@@ -38,26 +38,13 @@ const LAT = "Latitude"   # role: lat
 const LON_LO, LON_HI = -122.515, -122.360
 const LAT_LO, LAT_HI =   37.700,   37.835
 
-# Simplified coastlines (Makie auto-closes last -> first).
-# SF Bay water: the eastern SF waterfront (south -> north), then the box corners.
-bay_pts = Point2f[
-    (-122.374, 37.700), (-122.376, 37.748), (-122.381, 37.762),
-    (-122.386, 37.776), (-122.393, 37.790), (-122.400, 37.800),
-    (-122.407, 37.805), (-122.414, 37.808), (-122.432, 37.804),
-    (-122.443, 37.803), (-122.455, 37.803), (-122.464, 37.804),
-    (-122.479, 37.808),                       # Golden Gate Bridge, SF side
-    (-122.479, LAT_HI), (LON_HI, LAT_HI), (LON_HI, LAT_LO),
-]
-
-# Pacific Ocean: the western SF coast (north -> south), then the box corners.
-pac_pts = Point2f[
-    (-122.479, 37.808),                       # Golden Gate Bridge, SF side
-    (-122.484, 37.800), (-122.493, 37.798),
-    (-122.499, 37.794), (-122.505, 37.789),
-    (-122.509, 37.782), (-122.511, 37.770),
-    (-122.512, 37.748), (-122.511, 37.710),
-    (LON_LO, LAT_LO), (LON_LO, LAT_HI),
-    (-122.479, LAT_HI),
+# Land of San Francisco County: the shoreline rings (peninsula, Yerba Buena and
+# Treasure Island, Alcatraz) from the US Census Bureau cartographic boundary
+# file of US counties (2023, 1:500,000), 143 points in total; longitude, latitude.
+const LAND_RINGS = [
+    Point2f[(-122.51448, 37.78083), (-122.50984, 37.78461), (-122.50531, 37.78831), (-122.49376, 37.78796), (-122.49288, 37.78793), (-122.48578, 37.79063), (-122.48576, 37.79068), (-122.48030, 37.80129), (-122.47817, 37.80835), (-122.47719, 37.80912), (-122.47679, 37.80944), (-122.47070, 37.80855), (-122.46379, 37.80465), (-122.44848, 37.80602), (-122.44103, 37.80669), (-122.43243, 37.80746), (-122.42657, 37.80799), (-122.42092, 37.80849), (-122.42026, 37.80855), (-122.41948, 37.80858), (-122.40953, 37.80890), (-122.40549, 37.80703), (-122.40311, 37.80592), (-122.40179, 37.80531), (-122.40085, 37.80488), (-122.40108, 37.80362), (-122.39733, 37.79947), (-122.39227, 37.79389), (-122.38848, 37.78970), (-122.38777, 37.78892), (-122.38767, 37.78881), (-122.38767, 37.78739), (-122.38767, 37.78718), (-122.38767, 37.78279), (-122.38767, 37.77680), (-122.38522, 37.76877), (-122.38571, 37.76725), (-122.38676, 37.76400), (-122.38685, 37.76371), (-122.38228, 37.76085), (-122.38133, 37.75531), (-122.38285, 37.75359), (-122.38310, 37.75331), (-122.38227, 37.75315), (-122.37656, 37.75207), (-122.37624, 37.74852), (-122.37299, 37.74531), (-122.36780, 37.74018), (-122.36824, 37.73987), (-122.37384, 37.73957), (-122.37578, 37.73582), (-122.37587, 37.73566), (-122.37518, 37.73470), (-122.37498, 37.73386), (-122.37461, 37.73288), (-122.37333, 37.73319), (-122.37202, 37.73421), (-122.37008, 37.73279), (-122.36977, 37.73270), (-122.36739, 37.73200), (-122.36616, 37.73284), (-122.36467, 37.73186), (-122.35928, 37.72859), (-122.36365, 37.72207), (-122.36287, 37.71811), (-122.36477, 37.71639), (-122.37929, 37.72430), (-122.38323, 37.72073), (-122.38304, 37.72061), (-122.37748, 37.71698), (-122.37598, 37.71600), (-122.38006, 37.71087), (-122.37877, 37.70952), (-122.37939, 37.70866), (-122.39155, 37.70976), (-122.39338, 37.70827), (-122.39511, 37.70834), (-122.40468, 37.70833), (-122.40529, 37.70826), (-122.40537, 37.70826), (-122.40648, 37.70832), (-122.41238, 37.70830), (-122.41518, 37.70823), (-122.41622, 37.70833), (-122.42008, 37.70823), (-122.42389, 37.70824), (-122.42535, 37.70862), (-122.43003, 37.70828), (-122.43134, 37.70823), (-122.43338, 37.70823), (-122.43459, 37.70813), (-122.44126, 37.70831), (-122.44208, 37.70823), (-122.44448, 37.70833), (-122.44588, 37.70823), (-122.44975, 37.70821), (-122.45230, 37.70814), (-122.45247, 37.70815), (-122.45436, 37.70823), (-122.45851, 37.70823), (-122.45905, 37.70823), (-122.46490, 37.70819), (-122.46894, 37.70823), (-122.46906, 37.70823), (-122.47133, 37.70823), (-122.48579, 37.70812), (-122.48613, 37.70815), (-122.48638, 37.70816), (-122.49809, 37.70813), (-122.50243, 37.70813), (-122.50648, 37.72373), (-122.50812, 37.73544), (-122.50999, 37.74881), (-122.51207, 37.76366), (-122.51313, 37.77078), (-122.51313, 37.77121)],
+    Point2f[(-122.37768, 37.83046), (-122.37345, 37.83230), (-122.36875, 37.83129), (-122.36291, 37.82270), (-122.36429, 37.81887), (-122.35878, 37.81428), (-122.36078, 37.81283), (-122.36111, 37.80803), (-122.36229, 37.80702), (-122.36714, 37.80743), (-122.37165, 37.80938), (-122.37284, 37.81107), (-122.37127, 37.81467), (-122.37896, 37.82690)],
+    Point2f[(-122.42523, 37.82859), (-122.42324, 37.82872), (-122.42025, 37.82651), (-122.42072, 37.82525), (-122.42277, 37.82526), (-122.42541, 37.82727)],
 ]
 
 # Ray-casting point-in-polygon test, used to keep ride starts on land
@@ -98,7 +85,7 @@ end
 
 on_land = [
     LON_LO <= x <= LON_HI && LAT_LO <= y <= LAT_HI &&
-    !in_polygon(x, y, bay_pts) && !in_polygon(x, y, pac_pts)
+    any(ring -> in_polygon(x, y, ring), LAND_RINGS)
     for (x, y) in zip(lons, lats)
 ]
 df = DataFrame(LON => lons[on_land], LAT => lats[on_land])
@@ -117,10 +104,10 @@ ax = Axis(
     titlecolor         = INK,
     xlabel             = LON,
     ylabel             = LAT,
-    xlabelsize         = 14,
-    ylabelsize         = 14,
-    xticklabelsize     = 12,
-    yticklabelsize     = 12,
+    xlabelsize         = 21,
+    ylabelsize         = 21,
+    xticklabelsize     = 18,
+    yticklabelsize     = 18,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
     xticklabelcolor    = INK_SOFT,
@@ -138,9 +125,12 @@ ax = Axis(
     yminorgridvisible  = false,
 )
 
-# Base map: water bodies drawn before the hexbins so the shoreline shows through
-poly!(ax, bay_pts; color = WATER_FILL, strokecolor = COAST_LINE, strokewidth = 1.2)
-poly!(ax, pac_pts; color = WATER_FILL, strokecolor = COAST_LINE, strokewidth = 1.2)
+# Base map: the water fills the extent, the land is drawn over it in the page
+# color with the Census shoreline as its outline, all before the hexbins
+poly!(ax, Rect2f(LON_LO, LAT_LO, LON_HI - LON_LO, LAT_HI - LAT_LO); color = WATER_FILL)
+for ring in LAND_RINGS
+    poly!(ax, ring; color = PAGE_BG, strokecolor = COAST_LINE, strokewidth = 1.2)
+end
 
 # Hexagonal density map overlaid on the base map
 rows = dropmissing(df, [LON, LAT])
@@ -155,12 +145,12 @@ hb = hexbin!(ax, rows[!, LON], rows[!, LAT];
 
 Colorbar(fig[1, 2], hb;
     label           = "Ride Count",
-    labelsize       = 13,
+    labelsize       = 20,
     labelcolor      = INK,
-    ticklabelsize   = 11,
+    ticklabelsize   = 17,
     ticklabelcolor  = INK_SOFT,
     tickcolor       = INK_SOFT,
-    width           = 18,
+    width           = 24,
 )
 
 limits!(ax, LON_LO, LON_HI, LAT_LO, LAT_HI)
