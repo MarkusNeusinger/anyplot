@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-marginal: Scatter Plot with Marginal Distributions
 // Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-14
+// Quality: pending | Updated: 2026-12-14
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
