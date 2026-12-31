@@ -1,7 +1,7 @@
 // anyplot.ai
 // chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 89/100 | Created: 2026-12-31
+// Quality: 90/100 | Created: 2026-12-31
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
