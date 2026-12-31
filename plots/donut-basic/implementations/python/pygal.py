@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 donut-basic: Basic Donut Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-05
@@ -120,7 +120,7 @@ chart = pygal.Pie(
 )
 
 for cat, val in zip(categories, values, strict=True):
-    chart.add(cat, val)
+    chart.add(cat, [{"value": val, "label": f"${val:,}K"}])
 
 # Render to SVG, then inject center-label text (pygal has no native donut-hole label).
 svg_text = chart.render(is_unicode=True)
@@ -173,11 +173,10 @@ html_content = f"""<!DOCTYPE html>
     <style>
         body {{ margin: 0; background: {PAGE_BG}; display: flex;
                 justify-content: center; align-items: center; min-height: 100vh; }}
-        .chart {{ max-width: 100%; height: auto; }}
     </style>
 </head>
 <body>
-    <figure class="chart">
+    <figure class="chart" style="width: 100%; margin: 0;">
         {output_svg}
     </figure>
 </body>
