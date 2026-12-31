@@ -35,10 +35,17 @@ ELEVATION <- "Elevation (m)"   # role: color
 set.seed(42)
 n_points <- 240
 s <- seq(0, 1, length.out = n_points)
+# Anchor waypoints follow the shore on land; a smooth spline joins them
+anchor_s   <- seq(0, 1, length.out = 11)
+anchor_lon <- c(-121.9405, -121.9217, -121.9117, -121.9017, -121.8842, -121.8717,
+                -121.8590, -121.8517, -121.8442, -121.8305, -121.8211)
+anchor_lat <- c(36.6282, 36.6197, 36.6086, 36.5995, 36.5939, 36.5817,
+                36.5728, 36.5826, 36.5957, 36.5966, 36.5905)
 df <- tibble::tibble(
-  !!LON       := -121.945 + 0.125 * s + 0.003 * sin(s * 9 * pi) + rnorm(n_points, 0, 0.00006),
-  !!LAT       := 36.640 - 0.060 * s + 0.020 * sin(s * 2.4 * pi) + 0.006 * cos(s * 7 * pi) +
-                 rnorm(n_points, 0, 0.00006),
+  !!LON       := splinefun(anchor_s, anchor_lon, method = "monoH.FC")(s) +
+                 0.0004 * sin(s * 25 * pi) + rnorm(n_points, 0, 0.00006),
+  !!LAT       := splinefun(anchor_s, anchor_lat, method = "fmm")(s) +
+                 0.0003 * cos(s * 21 * pi) + rnorm(n_points, 0, 0.00006),
   !!SEQUENCE  := seq_len(n_points),
   !!ELEVATION := pmax(2, 8 + 70 * sin(s * 3 * pi)^2 * (0.4 + 0.6 * s) +
                  12 * sin(s * 17 * pi) + rnorm(n_points, 0, 2))
