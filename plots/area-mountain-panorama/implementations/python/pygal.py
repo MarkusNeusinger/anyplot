@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 89/100 | Updated: 2026-12-31
@@ -28,7 +28,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Semantic rock tones: the nearest layer is the strongest, each farther one steps toward the sky
 ROCK_NEAR = "#26302D" if THEME == "light" else "#4F6A60"
-ROCK_FAR = "#93A5AF" if THEME == "light" else "#26343F"
+ROCK_FAR = "#93A5AF" if THEME == "light" else "#3A5262"
 PRINT_INK = "#F0EFE8"  # small print on the rock reads light in both themes
 
 # Constants
