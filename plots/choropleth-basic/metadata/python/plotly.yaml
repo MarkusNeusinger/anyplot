@@ -2,52 +2,55 @@ library: plotly
 language: python
 specification_id: choropleth-basic
 created: '2025-12-31T13:56:19Z'
-updated: '2026-11-21T19:10:00Z'
+updated: '2026-12-31T20:41:41Z'
 generated_by: claude-sonnet
-workflow_run: 44938873211
+workflow_run: 53034152718
 issue: 3069
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/plotly/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Uses plotly's built-in geo scope='africa' with the natural earth projection, so
-    the extent fits the data without hand-made bounds
-  - Missing countries (Eritrea, South Sudan, Somalia, Western Sahara) are drawn by
-    geo landcolor in a theme-tuned gray that never reads as a scale value
-  - Page-colored 0.8 px boundaries keep neighbouring countries of similar shade apart
-    in both themes without competing with the fills
-  - imprint_seq continuous scale with range_color taken from the data; colorbar title
-    carries the unit
+  - Uses px.choropleth with scope='africa', the natural earth projection and geo fitbounds='locations',
+    so Africa fills the square canvas without hand-made bounds
+  - 'imprint_seq with the theme''s fields stops: light to dark on the light page,
+    dark to bright on the dark page, with range_color taken from the data'
+  - Countries without a value are drawn by the native geo landcolor in a theme-tuned
+    gray and explained by a 'No data' key beside the color bar
+  - Page-colored 0.8 px boundaries keep neighbours of similar shade apart in both
+    themes without competing with the fills
+  - Color-bar title names measure, year span and unit; the source (World Bank WDI,
+    CC BY 4.0) is named in the code
   - Clean six-zone structure with column constants and fully theme-adaptive chrome;
     HTML output keeps native hover
   weaknesses:
-  - 'VQ-05 (both): the map fills only about the middle 55 % of the 2400 px height,
-    leaving an empty band of about 320 px (display) between the title and the top
-    of Africa and about 250 px below it → let the map fill the plot area (about +25
-    % map height). Likely cause: the default africa scope bounds inside a square geo
-    domain; fig.update_geos(fitbounds="locations") or a tighter lataxis/lonaxis range.'
-  - 'Suggestion: shorten the colorbar to the map''s height so legend and map share
-    a top and bottom line.'
+  - 'Suggestion: tick the color bar every 10 points (coloraxis_colorbar dtick=10)
+    so the values near its ends, 31 and 93, read as easily as the middle.'
+  - 'Suggestion: give the hover a hovertemplate with the unit and the country name
+    (for example ''%{location}: %{z} %<extra></extra>'') instead of the column-name
+    default.'
+  - 'Suggestion: on the dark render the olive low end (#404C02, Chad) sits close in
+    lightness to the no-data gray #3A3A35; a slightly lighter no-data gray would set
+    them further apart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no ocean fill or frame.
-      Chrome: title 'choropleth-basic · python · plotly · anyplot.ai' in dark INK centered at the top (~65 % width); colorbar title 'Adult literacy rate (%)' in INK, ticks 30-90 in INK_SOFT; all readable.
-      Data: 49 African countries shaded with imprint_seq from #009E73 (low literacy: Chad, Mali, Niger) to #4467A3 (high: South Africa, Libya, Equatorial Guinea); Eritrea, South Sudan, Somalia and Western Sahara in light gray no-data; page-colored hairline boundaries. Map sits in the middle of the square canvas with wide empty bands above and below.
+      Background: warm off-white #FAF8F1, no ocean fill, lakes or frame.
+      Chrome: title 'choropleth-basic · python · plotly · anyplot.ai' in dark INK centered at the top (~65 % width); color-bar title 'Adult literacy, / latest year 2014 / to 2024 (%)' in INK at the lower left over the Atlantic, ticks 40/60/80 in INK_SOFT; 'No data' label with a gray swatch beside the color bar; all readable.
+      Data: Africa fills the canvas from just below the title to the bottom edge. 39 countries shaded with the light fields ramp: pale mint for the lowest (Chad, Mali, Niger), brand green mid-range, deep blue to dark violet for the highest (South Africa, Zimbabwe, Namibia, Gabon). Countries without a value (among them Algeria, Libya, Sudan, South Sudan, Eritrea, Kenya, Botswana, Republic of Congo, Liberia and Western Sahara) in light gray #CFCDC4, set off from the mint low end. Page-colored hairline boundaries.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and colorbar title in light INK, ticks in light INK_SOFT; no dark-on-dark text.
-      Data: fills identical to the light render; no-data countries in dark gray #3A3A35, distinct from the scale; boundaries in the page color stay visible as thin dark lines between fills.
+      Chrome: title, color-bar title and 'No data' label in light INK, ticks in light INK_SOFT; no dark-on-dark text.
+      Data: same layout; the ramp uses the dark fields stops, dark olive for the lowest (Chad) through brand green to pale blue for the highest (Zimbabwe, South Africa), so high values stand out. No-data countries in dark gray #3A3A35, distinct in hue from the olive low end; boundaries in the page color read as thin dark lines between fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,50 +58,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20 px, colorbar title 14 px, ticks 13 px, all explicitly set
-          and readable in both themes
+        comment: Title 20 px, color-bar title and ticks 13 px, No-data label 13 px,
+          all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with the map or with other text
+        comment: No text collides with the map or other text; the legend sits in the
+          empty Atlantic quadrant
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 49 mapped countries visible as filled areas; tiny island states
-          (Cape Verde, Mauritius) are hard to see, which the spec permits (C6)
+        comment: All 39 valued countries and the gray no-data countries visible as
+          filled areas; tiny islands are hard to see, which C6 permits
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential Imprint scale, gray no-data distinct from
-          both ends; no red-green signal
+        comment: Fields ramp changes in lightness and hue in both themes; no red-green
+          signal; no-data gray set off from the ramp
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square 2400x2400 canvas, but the map fills only the middle ~55 %
-          of the height with a ~320 px empty band under the title (defect line)
+        passed: true
+        comment: Square 2400x2400; fitbounds='locations' and a full geo domain let
+          Africa fill the canvas from below the title to the bottom edge
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar title 'Adult literacy rate (%)' is descriptive with unit
+        comment: Color-bar title 'Adult literacy, latest year 2014 to 2024 (%)' names
+          measure, span and unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 -> #4467A3) for the continuous value; backgrounds
+        comment: 'imprint_seq with the theme''s fields stops (#66E2B2 -> #009E73 ->
+          #024582 -> #351E45 light, #404C02 -> #009E73 -> #CDD9FF dark); backgrounds
           #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -106,15 +112,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Above baseline: page-colored hairline boundaries and no ocean/frame
-          give a clean cut-out map; no-data gray tuned per theme'
+        comment: 'Above baseline: a cut-out map without ocean, lakes or frame, and
+          the color bar and No-data key stacked into the empty Atlantic quadrant with
+          a wrapped three-line legend title'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Frame, ocean and lakes removed so only land and fills remain; colorbar
-          outline removed; the empty top band holds it back
+        comment: Map fitted to the data extent and legend placed in otherwise empty
+          space so the map can take the full canvas; color-bar outline removed
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -130,29 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single-layer choropleth, no unasked overlays
+        comment: Single-layer choropleth with boundaries, color legend and no-data
+          style; no overlays
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Color legend with range, projection (natural earth) suited to the
-          extent, thin boundaries, gray no-data for Eritrea, South Sudan, Somalia
-          and Western Sahara: all Notes and C1-C5 met'
+        comment: 'All Notes and C1-C5 met: color bar with measure, span and unit;
+          natural earth projection for a continent; thin page-colored boundaries;
+          gray no-data explained by a ''No data'' key'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: ISO-3 codes map to the correct countries; range_color from the data
-          covers all values
+        comment: ISO-3 codes map to the right countries; range_color from the data
+          (31-93); ticks 40/60/80 let a value be read off
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'choropleth-basic · python · plotly · anyplot.ai' correct;
-          colorbar title matches the value column
+          color bar and No-data key explain every fill
     data_quality:
       score: 15
       max: 15
@@ -162,22 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows regional variation (Sahel low, south and north high) and the
-          missing-data style
+        comment: Shows regional variation (Sahel low, south high) and the no-data
+          style
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Adult literacy rate by African country: real, neutral, rate not
-          raw total'
+        comment: Adult literacy, a neutral rate, from World Bank WDI (CC BY 4.0),
+          source named in the code
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Chad 27 %, Mali 31 %, Niger 37 %, South Africa 95 %, Libya
-          91 % - plausible for latest UNESCO estimates; range 27-95 on the colorbar'
+        comment: 'Checked against the values stated in the change request: Chad 31,
+          Mali and Niger 36, Zimbabwe 93, South Africa and Eswatini 91 (lines 34-47);
+          color bar spans 31-93'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -205,7 +214,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact 99 lines, range from df, no dead code
+        comment: Range from df, no dead code; native landcolor carries the no-data
+          fill
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,23 +232,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: px.choropleth with scope/projection plus update_geos; landcolor used
-          as the native no-data fill for countries absent from df
+        comment: px.choropleth with scope/projection, update_geos for geography styling,
+          landcolor as the native fill for countries absent from df
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Plotly's built-in geo scope='africa' subsetting and hover-ready HTML
-          output; nothing more distinctive
+        comment: Geo fitbounds='locations' and scope='africa' subsetting; hover-ready
+          HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
-  rendered_at: '2026-11-21T19:05:57Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
+  rendered_at: '2026-12-31T20:37:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - annotations
+  - custom-legend
+  - hover-tooltips
   - html-export
   patterns: []
   dataprep: []
