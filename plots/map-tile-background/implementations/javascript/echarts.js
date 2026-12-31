@@ -1,26 +1,26 @@
 // anyplot.ai
 // map-tile-background: Map with Tile Background
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2026-12-31
+// Quality: 88/100 | Updated: 2026-12-31
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
 
 // --- Data (in-memory, deterministic) ----------------------------------------
-// Major U.S. landmark cities with annual visitor counts (millions).
+// Major U.S. cities with rounded, illustrative annual visitor counts (millions).
 const cities = [
-  { name: 'New York', lat: 40.7128, lon: -74.006, visitors: 8.2 },
-  { name: 'Los Angeles', lat: 34.0522, lon: -118.2437, visitors: 5.9 },
-  { name: 'Chicago', lat: 41.8781, lon: -87.6298, visitors: 4.1 },
-  { name: 'Houston', lat: 29.7604, lon: -95.3698, visitors: 2.3 },
-  { name: 'Phoenix', lat: 33.4484, lon: -112.074, visitors: 1.8 },
-  { name: 'San Francisco', lat: 37.7749, lon: -122.4194, visitors: 6.5 },
-  { name: 'Seattle', lat: 47.6062, lon: -122.3321, visitors: 3.2 },
-  { name: 'Denver', lat: 39.7392, lon: -104.9903, visitors: 2.7 },
-  { name: 'Miami', lat: 25.7617, lon: -80.1918, visitors: 5.4 },
-  { name: 'Boston', lat: 42.3601, lon: -71.0589, visitors: 3.9 },
-  { name: 'Atlanta', lat: 33.749, lon: -84.388, visitors: 2.9 },
-  { name: 'New Orleans', lat: 29.9511, lon: -90.0715, visitors: 3.4 },
+  { name: 'New York', lat: 40.7128, lon: -74.006, visitors: 62 },
+  { name: 'Los Angeles', lat: 34.0522, lon: -118.2437, visitors: 50 },
+  { name: 'Chicago', lat: 41.8781, lon: -87.6298, visitors: 55 },
+  { name: 'Houston', lat: 29.7604, lon: -95.3698, visitors: 22 },
+  { name: 'Phoenix', lat: 33.4484, lon: -112.074, visitors: 25 },
+  { name: 'San Francisco', lat: 37.7749, lon: -122.4194, visitors: 26 },
+  { name: 'Seattle', lat: 47.6062, lon: -122.3321, visitors: 40 },
+  { name: 'Denver', lat: 39.7392, lon: -104.9903, visitors: 32 },
+  { name: 'Miami', lat: 25.7617, lon: -80.1918, visitors: 27 },
+  { name: 'Boston', lat: 42.3601, lon: -71.0589, visitors: 24 },
+  { name: 'Atlanta', lat: 33.749, lon: -84.388, visitors: 50 },
+  { name: 'New Orleans', lat: 29.9511, lon: -90.0715, visitors: 19 },
 ];
 
 // Equirectangular projection with a latitude-corrected longitude scale — the
@@ -90,8 +90,8 @@ for (let row = 0; row < ROWS; row++) {
 
 // Size key: three round visitor numbers, drawn with the same diameter formula as
 // the markers (symbolSize below), bottom-aligned in the empty Pacific corner.
-const markerSize = visitors => 24 + visitors * 6;
-const KEY_VALUES = [2, 5, 8];
+const markerSize = visitors => 18 + visitors * 0.9;
+const KEY_VALUES = [20, 40, 60];
 const KEY_X = [34, 108, 196];
 const KEY_BASE = 100;
 const keyElements = [
@@ -106,6 +106,7 @@ KEY_VALUES.forEach((v, i) => {
   const r = markerSize(v) / 2;
   keyElements.push({
     type: 'circle',
+    z: 10,
     x: KEY_X[i],
     y: KEY_BASE - r,
     shape: { r },
@@ -156,7 +157,8 @@ chart.setOption({
           fontSize: 14,
         },
       },
-      { type: 'group', left: 70, bottom: 80, children: keyElements },
+      // z above the translucent tile series so the key glyphs keep the markers' exact fill.
+      { type: 'group', left: 70, bottom: 80, z: 10, children: keyElements },
     ],
   },
   series: [
