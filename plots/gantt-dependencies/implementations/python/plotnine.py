@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: pending | Updated: 2026-12-04
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 89/100 | Updated: 2026-12-31
 """
 
 import os
