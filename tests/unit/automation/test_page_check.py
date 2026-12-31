@@ -91,6 +91,8 @@ PAGES = {
         ' style="position:absolute;left:650px;top:10px;width:300px;height:80px;background:#4A4A44"><summary></summary></details>\');'
     ),
     "undefined": page(hover("North: undefined")),
+    "null": page(hover("Share: null")),
+    "words-not-values": page(hover("Null model: 0.04, null hypothesis kept, undefined behavior, Infinity Pool")),
     "nan": page(hover("Count: NaN")),
     "placeholder": page(hover("Distance: ???")),
     "unfilled": page(hover("@{Month name}")),
@@ -99,6 +101,21 @@ PAGES = {
     "markup": page(hover("<b>North</b>")),
     "throws-on-hover": page(HOVER.format(on="tip.textContent = 'North'; missingName();")),
     "file-missing": page(hover("North: 12.5"), head='<script src="not-there.js"></script>'),
+    "tile-missing": page(hover("North: 12.5") + "new Image().src = 'tiles/3/2/1.png';"),
+    "button-next": page(
+        hover("North: 12.5") + "document.getElementById('next').onclick = () => { marks[7].style.display = 'none'; };",
+        legend='<rect id="next" style="cursor:pointer" x="700" y="20" width="120" height="24" fill="#4A4A44"/>',
+    ),
+    "leaves-window": page(hover("North: 12.5") + "tip.style.left = '-40px';"),
+    "in-shadow": page(
+        "const tip = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' })"
+        ".appendChild(document.createElement('div')); tip.style.cssText = 'position:absolute;left:400px;top:520px';"
+        " marks.forEach((mark) => { mark.onmouseenter = () => { tip.textContent = 'North: 12.5'; }; mark.onmouseleave = () => { tip.textContent = ''; }; });"
+    ),
+    "opens-late": page(
+        "let timer; const tip = document.getElementById('tip'); document.onmousemove = (event) => { clearTimeout(timer); tip.textContent = '';"
+        " if (event.target.classList.contains('mark')) timer = setTimeout(() => { tip.textContent = 'North: 12.5'; }, 250); };"
+    ),
     "empty": '<!DOCTYPE html><html><body style="background:#FAF8F1"></body></html>',
     "svg-title": page("marks.forEach((mark, i) => { mark.innerHTML = `<title>Column ${i}</title>`; });"),
     "in-frame": f'<!DOCTYPE html><html><body style="margin:0"><iframe style="border:0;width:1000px;height:620px" srcdoc="{page(hover("North: 12.5")).replace("&", "&amp;").replace(chr(34), "&quot;")}"></iframe></body></html>',
@@ -181,7 +198,9 @@ def reports(checkout: Checkout, tmp_path_factory: pytest.TempPathFactory) -> dic
         return dict(done_jobs)
 
 
-@pytest.mark.parametrize("name", ["answers", "svg-title", "in-frame", "legend-toggles"])
+@pytest.mark.parametrize(
+    "name", ["answers", "svg-title", "in-frame", "in-shadow", "opens-late", "words-not-values", "legend-toggles"]
+)
 def test_a_page_that_works_is_clean(reports: dict[str, Report], name: str) -> None:
     report = reports[name]
     assert (report.code, report.data["findings"]) == (0, [])
@@ -196,6 +215,7 @@ def test_a_page_that_works_is_clean(reports: dict[str, Report], name: str) -> No
         ("only-chart-title", "silent", "answers a hover"),
         ("only-page-control", "silent", "answers a hover"),
         ("undefined", "text", "undefined"),
+        ("null", "text", "null"),
         ("nan", "text", "NaN"),
         ("placeholder", "text", "a placeholder"),
         ("unfilled", "text", "an unfilled placeholder"),
@@ -221,10 +241,14 @@ def test_a_legend_click_that_throws_is_named_with_its_entry(reports: dict[str, R
     assert report.kinds() == ["script-error", "legend"]
 
 
-def test_a_legend_click_without_effect_is_only_a_hint(reports: dict[str, Report]) -> None:
-    report = reports["legend-dead"]
-    assert (report.code, report.kinds(), report.kinds(advisory=True)) == (0, [], ["legend"])
-    assert any(line.endswith("(advisory)") for line in report.lines)
+@pytest.mark.parametrize(
+    ("name", "kind"),
+    [("legend-dead", "legend"), ("button-next", "legend"), ("tile-missing", "not-loaded"), ("leaves-window", "cut")],
+)
+def test_a_doubtful_case_is_only_a_hint(reports: dict[str, Report], name: str, kind: str) -> None:
+    report = reports[name]
+    assert (report.code, report.kinds(), report.kinds(advisory=True)) == (0, [], [kind])
+    assert any(line.startswith(f"page-check ({kind}): ") and line.endswith("(advisory)") for line in report.lines)
 
 
 @pytest.mark.parametrize("library", ["chartjs", "echarts"])

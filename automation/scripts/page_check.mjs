@@ -17,12 +17,13 @@
 // the last line. A line tagged `(advisory)` doesn't count for the verdict.
 //
 //   script-error  the page throws while it loads, on a hover or on a click
-//   not-loaded    a file the page asks for doesn't arrive
+//   not-loaded    a file the page asks for doesn't arrive (advisory for a picture or a map tile)
 //   blank         the page shows next to nothing when it is opened on its own
 //   silent        no place in the plot answers a hover
 //   text          a hover text shows a placeholder, a missing value or a raw number
 //   legend        a legend click throws, or a second click doesn't undo the first
-//   legend (advisory)  a click on a legend entry changes nothing
+//   legend (advisory)  a click on a legend entry changes nothing, or, in D3, a second click doesn't
+//                      undo the first: D3 has no legend of its own, so the entry may be a button
 //   cut (advisory)     a hover text leaves the window
 //
 // Exit code: 0 clean, 1 findings, 2 the check could not run.
@@ -53,10 +54,10 @@ const MAX_WINDOW = { width: 3400, height: 2600 }; // a Bokeh page is as large as
 const BAD_TEXTS = [
   [/\?\?\?/, "a placeholder"],
   [/\bNaN\b/, "NaN"],
-  [/\bundefined\b/, "undefined"],
+  [/\bundefined\b(?! [a-z])/, "undefined"],
   [/\[object /, "an object instead of a value"],
-  [/\bnull\b/, "null"],
-  [/\bInfinity\b/, "Infinity"],
+  [/(^|[:=(|,]\s*)null\b(?! [a-z])/, "null"], // where a value stands, so "null model" passes
+  [/(^|[:=(|,]\s*)[-+]?Infinity\b(?! [A-Za-z])/, "Infinity"],
   [/[@%$]\{/, "an unfilled placeholder"],
   [/<\/?(b|br|i|span|div)\b[^>]*>/, "visible markup"],
   [/\d\.\d{7,}/, "a raw number"],
@@ -332,11 +333,11 @@ async function clickLegend(page, helper, library, errors) {
   return clicks;
 }
 
-function findings({ errors, missing, blank, hover, legend }) {
+function findings({ library, errors, missing, blank, hover, legend }) {
   const lines = [];
   const add = (kind, what, advisory = false) => lines.push({ kind, what, advisory });
   for (const error of new Set(errors)) add("script-error", error);
-  for (const file of new Set(missing)) add("not-loaded", file);
+  for (const { url, isPicture } of missing) add("not-loaded", url, isPicture);
   if (blank) add("blank", "the page shows next to nothing when it is opened on its own");
   else if (!hover.answered) add("silent", `none of ${hover.places} places in the plot answers a hover`);
   for (const [pattern, name] of BAD_TEXTS) {
@@ -345,7 +346,7 @@ function findings({ errors, missing, blank, hover, legend }) {
   }
   for (const { name, changed, left, errors: thrown } of legend) {
     if (thrown.length) add("legend", `a click on "${name}" throws: ${thrown[0]}`);
-    else if (left > STUCK_CLICK_PX) add("legend", `a second click on "${name}" doesn't bring the picture back`);
+    else if (left > STUCK_CLICK_PX) add("legend", `a second click on "${name}" doesn't bring the picture back`, library === "d3");
     else if (changed < DEAD_CLICK_PX) add("legend", `a click on "${name}" changes nothing`, true);
   }
   if (hover.cut) add("cut", `${hover.cut} of ${hover.answered} hover texts leave the window`, true);
@@ -357,9 +358,16 @@ async function check(browser, file, library) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
   const helper = await browser.newPage();
   page.on("pageerror", (error) => report.errors.push(error.message.slice(0, 200)));
-  page.on("requestfailed", (request) => report.missing.push(request.url().slice(0, 160)));
+  const miss = (request, status = "") => {
+    const url = request.url();
+    if (url.includes("favicon") || report.missing.some((known) => known.url.endsWith(url.slice(0, 160)))) return;
+    // A map asks for tiles that don't exist at the edge of the covered area, so a missing tile is only a hint.
+    const isPicture = request.resourceType() === "image" || /\/\d+\/\d+\/\d+(\.\w+)?([?#]|$)/.test(url);
+    report.missing.push({ url: `${status}${url.slice(0, 160)}`, isPicture });
+  };
+  page.on("requestfailed", (request) => miss(request));
   page.on("response", (response) => {
-    if (response.status() >= 400 && !response.url().includes("favicon")) report.missing.push(`${response.status()} ${response.url().slice(0, 160)}`);
+    if (response.status() >= 400) miss(response.request(), `${response.status()} `);
   });
   await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: LOAD_TIMEOUT_MS });
   // Plotly's hint "double-click to isolate" fades out after seconds and would count as a changed picture.

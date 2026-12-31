@@ -432,7 +432,7 @@ It exits 0 when both themes stay within 0.5 % of differing pixels at the same ca
 
 ### Step 3d: Page self-check (interactive libraries only)
 
-**altair, bokeh, chartjs, d3, echarts, highcharts, letsplot, muix, plotly and pygal run this step; the other five write no page and skip it.** The review sees only the picture, so nobody after you notices a page whose hover is silent or shows `undefined`. This command opens the page in a browser, hovers up to 90 places, reads what appears, and clicks the legend. It takes 10 to 60 seconds:
+**altair, bokeh, chartjs, d3, echarts, highcharts, letsplot, muix, plotly and pygal run this step; the other five write no page and skip it.** The review sees only the picture, so nobody after you notices a page whose hover is silent or shows `undefined`. This command opens the page in a browser, hovers up to 90 places, reads what appears, and clicks the legend. It takes 10 to 60 seconds, and it stops by itself before two minutes:
 
 ```bash
 cd "$GITHUB_WORKSPACE"
@@ -440,10 +440,10 @@ node /tmp/anyplot-page-check/automation/scripts/page_check.mjs \
     plots/{SPEC_ID}/implementations/{LANGUAGE}/plot-light.html --library={LIBRARY}
 ```
 
-It prints one `page-check (<kind>): …` line per finding, a verdict, and one hover text as an example. It exits 0 when the page is clean, 1 when there is something to fix, and 2 when the check cannot run.
+It prints one `page-check (<kind>): …` line per finding, a verdict, and one hover text as an example. It exits 0 when the page is clean, 1 when there is something to fix, and 2 when the check cannot run. A "took longer than" there means that the page itself may hang on a hover or a click, so look at its event handlers before you go on.
 
 - **Fix every line that is not tagged `(advisory)`,** as `prompts/plot-generator.md`, "The Interactive Page Must Answer", and `prompts/library/{LIBRARY}.md` say. Then re-render both themes, re-run Step 3b, and run this check once more. When the fix touched the Data block or a plot call, also run the self-check of Step 3c again.
-- **Read the example text.** The check can't know what a value means: does the text name the right thing, with its unit, in a form a reader understands?
+- **Read the example text and the count.** The check can't know what a value means: does the text name the right thing, with its unit, in a form a reader understands? And does the number of places that answer fit the marks? One answer among 90 on a chart full of bars means that most bars stay silent.
 - **A `silent` page is a finding on a regeneration too,** also when the previous version was silent. Add the library's own tooltip and change nothing in the picture.
 - **The picture never changes for this step,** and no label moves from it into the tooltip.
 - **At most two runs.** The check never blocks the implementation. If a finding remains, or the check cannot run, say so in the commit body and go on to Step 4.
