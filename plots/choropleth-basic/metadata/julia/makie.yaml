@@ -2,60 +2,55 @@ library: makie
 language: julia
 specification_id: choropleth-basic
 created: '2026-09-02T15:32:19Z'
-updated: '2026-12-27T02:41:40Z'
+updated: '2026-12-31T20:51:22Z'
 generated_by: claude-sonnet
-workflow_run: 52044842983
+workflow_run: 53033877652
 issue: 3069
-language_version: 1.13.5
+language_version: 1.13.6
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 82
 review:
   strengths:
-  - 'imprint_seq with the fields stops of each theme on the map fills: low values
-    light mint and high values deep plum on the light page, dark olive to pale lavender
-    on the dark page'
-  - Tile-label ink follows each fill's lightness (Gray(fill) < 0.45), so every state
-    code reads on its own tile in both themes
-  - Missing states are gray tiles with a matching 'No data reported' legend swatch,
-    distinct from every color of the scale
-  - Household broadband share is a real, neutral variable with a plausible regional
-    pattern (Deep South lowest, Northeast and Mountain leaders highest) and values
-    in a realistic 75 to 95 % range
-  - Clear Imports, tokens, data, plot, save structure with a seeded, DataFrame-backed
-    data block
+  - Real US Census state outlines in an Albers equal-area projection, with Alaska
+    (scaled) and Hawaii as insets in their own Albers frames
+  - imprint_div with the fields stops of each theme, centred on 0 with a symmetric
+    range, so the one declining state (West Virginia) reads at once against the growing
+    blues
+  - Published 2010-2020 census population change for all 50 states and DC, source
+    named in the code, colorbar title naming measure, unit and span
+  - State-code ink follows each fill's lightness and sits at the roomiest interior
+    point of each state
+  - Thin translucent INK_SOFT boundaries separate neighbours of similar shade in both
+    themes without competing with the fills
   weaknesses:
-  - 'SC-01, SC-02 (both): states are drawn as equal squares on a schematic tile grid,
-    not as filled areas with their real outlines in a projection suited to the US
-    (C1) → real state polygons in an Albers equal-area projection, drawn with poly!.
-    Likely cause: the tile layout in the tiles list and the Rect2f per state.'
-  - 'VQ-05 (both): the colorbar sits at the right canvas edge, separated from the
-    map by an empty band about 13 % of the canvas width, while the map leaves a matching
-    empty band on the left → bring the colorbar next to the map, for example by giving
-    the Axis column the map''s own width (colsize! or tellwidth). Likely cause: DataAspect()
-    centres the map inside a full-width Axis cell.'
-  - 'CQ-03 (code): `using ColorSchemes` is never used; cgrad comes from Makie → remove
-    the import. Likely cause: the import template.'
-  - 'Suggestion: draw all tiles with one vectorized poly! call (color = values, colormap,
-    colorrange, nan_color for missing) instead of mapping each color by hand.'
+  - 'CQ-01 (code): line 109 `function albers` defines two nested functions, `rho(phi)`
+    and `xy(lo, la)`, inside it → write them as expressions inside albers or as short
+    top-level helpers above it. Likely cause: closures for the Albers formulas.'
+  - 'Suggestion: state-code coverage depends on the room > 0.02 threshold, so large
+    states such as Florida, New York, Michigan and North Carolina are unlabeled while
+    Kansas is; a lower threshold or a per-state anchor would label them consistently.'
+  - 'Suggestion: draw all states with one poly! call (a vector of polygons, color
+    = values, colormap, colorrange = (-m, m)) and pass that plot to Colorbar instead
+    of sampling IMPRINT_DIV by hand.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white matching #FAF8F1, not pure white.
-      Chrome: bold title 'choropleth-basic · julia · makie · anyplot.ai' in dark ink at the top centre; vertical colorbar at the right edge labelled 'Households with broadband (%)' with ticks 75, 80, 85, 90 in soft dark ink; 'No data reported' legend with a gray swatch at the bottom centre. All readable.
-      Data: 50 US states as square tiles on a schematic grid (AK top left, HI bottom left, ME top right, FL bottom), filled with the light fields stops of imprint_seq: mint for the lowest (KY, WV, LA, MS), #009E73 green in the middle, blue to deep plum for the highest (MA darkest, UT, NJ, CT dark navy). MT, WY, SD are gray no-data tiles. State codes switch between dark ink on light tiles and light ink on dark tiles; all readable. Page-colored seams separate the tiles.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'choropleth-basic · julia · makie · anyplot.ai' in dark ink at top centre; horizontal colorbar centred under the map, titled 'Population change, 2010 to 2020 (%)', ticks -18 to 18 every 6 in soft dark ink. All readable.
+      Data: the lower 48 states as real outlines in an Albers equal-area projection, Alaska (scaled) and Hawaii as insets lower left. Fills from imprint_div fields stops: near-page white for states near 0 (IL, MS, WY, KS, OH, PA), light to mid blue for growth, deepest blue for UT, ID, TX, ND, CO, NV; West Virginia the only pink (decline). Thin gray boundaries. State codes in dark ink, white on the darkest fills (UT, ID); small eastern states unlabeled.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black matching #1A1A17, not pure black.
-      Chrome: title, colorbar label, ticks and legend text in light ink; no dark-on-dark text.
-      Data: same tile layout; the continuous ramp takes the dark fields stops: dark olive for the lowest states (KY, WV, LA, MS), green in the middle, pale blue to lavender for the highest (MA brightest). No-data tiles are a lighter gray, distinct from the pale blues. State codes again follow the fill lightness (dark ink on pale tiles, light ink on olive and green tiles); all readable.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, colorbar label and ticks in light ink; no dark-on-dark text.
+      Data: same map; the diverging ramp takes the dark fields midpoint, so states near 0 are near-black, growth rises to brighter blue (UT, ID brightest), West Virginia dark red. Boundaries in light soft gray keep every near-zero state outlined against the page. State codes in light ink, readable on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,108 +58,110 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 22, tile labels 16, colorbar label 18,
-          ticks 16, legend 16, all above the Makie reference); tile-label ink follows
-          each fill's lightness, so every label reads on its tile in both themes
+        comment: All sizes explicit (title 22, state codes 15, colorbar label 18,
+          ticks 16); state-code ink follows each fill's lightness, readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; labels sit centred in their tiles
+        comment: No text collisions; codes sit in the roomiest point of each state,
+          small states left unlabeled
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 50 large tiles with page-colored seams; the no-data legend swatch
-          matches the gray tiles in both themes
+        comment: All 51 regions visible incl. the Hawaii and Alaska insets; boundaries
+          thin but visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Fields ramp runs light to dark (light) and dark to bright (dark)
-          with a wide lightness range; the gray no-data tiles stay distinct from every
-          scale color
+        comment: Red-blue diverging ramp is CVD-safe; the one negative state (WV)
+          reads clearly against the blues
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; the colorbar sits far right, separated from the
-          map by an empty band about 13 % of the width (defect line)
+        comment: Map fills the canvas height, horizontal colorbar centred directly
+          beneath it; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar label 'Households with broadband (%)' is descriptive with
-          its unit
+        comment: Colorbar label 'Population change, 2010 to 2020 (%)' names measure,
+          unit and span
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq with the fields stops of each theme for map fills; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'imprint_div with the fields stops (#AE3030, page color, #4467A3)
+          in each theme; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'The style-guide baseline: Imprint fields ramp, theme tokens, explicit
-          sizes; nothing decided beyond it'
+        comment: 'Beyond the baseline: a half-width horizontal colorbar centred under
+          the map and Alaska/Hawaii insets tucked into the empty south-west corner
+          give a compact atlas-like composition'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Decorations hidden, seams in the page color; nothing beyond the baseline
+        comment: Boundaries and decorations meet the spec and style guide; label coverage
+          is uneven (FL, NY, MI unlabeled while KS is), so no refinement credit
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: 'The data itself carries a readable regional story: the Deep South
-          tiles (MS, LA, KY, WV, AR, AL) read light while the Northeast and Mountain
-          leaders (MA, NJ, CT, UT) read darkest'
+        passed: false
+        comment: The data carries the story (Mountain West and Texas growth, West
+          Virginia decline); the diverging scale was prescribed, no hierarchy chosen
+          beyond it
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: A choropleth-style shaded map, but as a schematic tile-grid cartogram
-          instead of real region outlines in a projection (defect line, C1)
+        comment: Real state polygons in an Albers equal-area projection, one shaded
+          layer with insets for AK and HI, as the basic variant allows
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Color legend, quiet boundaries and gray no-data tiles present; the
-          real outlines and projection of C1 are missing (defect line)
+        comment: Color legend names measure, unit and span; equal-area projection;
+          diverging scale around 0; quiet boundaries; no region lacks a value, so
+          no no-data style is needed (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each state's value drives its fill; colorbar limits fit the data
-          with round ticks every 5 points
+        comment: Each fill maps its state's value on a symmetric range around 0; colorbar
+          ticks every 6 points let a value be read off
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; colorbar label and a 'No data reported' key explain
-          both encodings
+        comment: Title format exact; colorbar keys the only encoding
     data_quality:
       score: 15
       max: 15
@@ -174,55 +171,59 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full value range, a clear regional gradient and three missing states
+        comment: Shows both sides of the diverging scale (WV, MS, IL below 0), a full
+          range of growth and clear neighbour patterns
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Household broadband share by US state: real, neutral and comprehensible'
+        comment: US Census Bureau 2010-2020 population change by state, real and neutral,
+          source named in the code
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: values 75 to about 95 %, plausible for US household broadband;
-          lowest values in MS, LA, AR, WV, KY, highest in MA and NJ, matching the
-          known pattern; comment marks the values as illustrative'
+        comment: 'Checked against the 2020 census: UT 18.4, ID 17.3, TX 15.9, ND 15.8
+          highest, WV -3.2, MS -0.2, IL -0.1 the only declines; all 51 values match
+          the request'
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Imports, theme tokens, data, plot and save, top to bottom; no functions
+        comment: albers() (line 109) defines two nested functions rho and xy (defect
+          line); inner_point is a pure layout helper and costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Random.seed!(42)
+        comment: Deterministic data, no randomness
       - id: CQ-03
         name: Clean Imports
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: ColorSchemes is imported but never used (defect line)
+        comment: CairoMakie, Colors, DataFrames all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Projection and label anchor written out because no geo package is
+          installed; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2); current size = API
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2); current API
     library_mastery:
       score: 4
       max: 10
@@ -232,9 +233,8 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct poly!/text!/Colorbar/Legend with PolyElement and DataAspect,
-          but colors are mapped by hand per tile instead of one vectorized poly! with
-          colormap, colorrange and nan_color
+        comment: poly!/text!/Colorbar with DataAspect; colors sampled by hand per
+          ring instead of one poly! with color values, colormap and colorrange
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -244,28 +244,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
-  rendered_at: '2026-12-27T02:36:58Z'
-  last_kept:
-    pr: 24674
-    code: regression
-    note: '#24674 was kept because the review found it worse than the live version
-      here: The FL state label, readable on its tile before, now sits on the bare
-      page in the Gulf off Florida and is invisible light-on-light in the light render
-      (below the Florida peninsula, light render (invis; State codes that sat centred
-      in their tiles now straddle boundary strokes (LA across the Louisiana-Mississippi
-      line, ID on the Idaho-Montana border) (Louisiana and Idaho labels, both renders).
-      Keep these as the live version has them.'
+  rendered_at: '2026-12-31T20:46:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - custom-legend
   - patches
   patterns:
-  - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome
+  - custom-colormap
+  - edge-highlighting
