@@ -104,8 +104,8 @@ const windBarbPlugin = {
       ctx.lineTo(tip.x, tip.y);
       ctx.stroke();
 
-      // Feathers swept back from the staff, consistently on one side.
-      const barbDir = rotate(staffDir, 120);
+      // Feathers lean outward, away from the station (120° from the staff base), consistently on one side.
+      const barbDir = rotate(staffDir, 60);
       const attach = (dist) => ({
         x: cx + staffDir.x * dist,
         y: cy + staffDir.y * dist,
