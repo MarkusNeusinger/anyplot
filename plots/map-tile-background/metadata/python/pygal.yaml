@@ -2,54 +2,56 @@ library: pygal
 language: python
 specification_id: map-tile-background
 created: '2026-01-20T22:46:06Z'
-updated: '2026-11-26T16:11:33Z'
+updated: '2026-12-31T04:36:49Z'
 generated_by: claude-sonnet
-workflow_run: 45855642527
+workflow_run: 52901476117
 issue: 3756
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/pygal/plot-dark.html
-quality_score: 76
+quality_score: 86
 review:
   strengths:
-  - Explicit-value tick labels ({label, value} dicts) put every longitude/latitude
-    tick at its true coordinate, so stations read off the grid correctly
-  - 'Fully theme-adaptive chrome: PAGE_BG on page and plot area, INK/INK_MUTED text
-    and grid; readable in both renders'
-  - Semantic temperature colors (blue/green/red from Imprint) with redundant marker
-    sizes for CVD safety
-  - 'Per-point tooltip labels (station: temperature) in pygal''s interactive HTML'
-  - View fitted to the data bounds with rounded 10°/5° tick limits and padding
+  - Real USGS The National Map topographic tiles at zoom 5 fill the whole plot area,
+    fetched from the key-free public-domain service the spec names, stitched with
+    PIL and cropped to the exact range pygal draws, so Seattle, Los Angeles, Chicago,
+    Detroit, Boston and Miami sit on their own city labels
+  - Points and tiles share one Web Mercator coordinate system, with degree tick labels
+    placed at their true Mercator positions through pygal's {label, value} x_labels/y_labels
+    dicts
+  - Tiles drawn at 0.6 opacity over the page color keep the basemap quieter than the
+    data in both themes, and a page-colored 4 px outline on every dot lifts the markers
+    off the map texture
+  - 'Credit ''Basemap: USGS The National Map'' sits in the bottom-right corner of
+    the map on a translucent page-colored backing, readable in both renders and clear
+    of markers and legend'
+  - Semantic temperature bands in Imprint blue / green / red with a redundant 16/20/24
+    px size step; climate values close to the published normals
+  - Per-point label and formatter dicts give pygal's native HTML tooltips the station
+    name and its temperature, without raw Mercator coordinates
   weaknesses:
-  - 'SC-01, SC-02 (both): no tile background — the stations sit on a blank #FAF8F1
-    / #1A1A17 plane with grid lines, so the render is a lat/lon scatter, not a map
-    with street, terrain or satellite tiles (C1) → draw tile imagery from a provider
-    under the markers, covering the whole plot area. Likely cause: pygal has no tile
-    layer and nothing in the code fetches or embeds tile imagery (e.g. stitch OSM/CartoDB
-    tiles into an image and place it as the plot background).'
-  - 'SC-02 (both): no tile-provider attribution anywhere on the map (C4) → readable
-    attribution text such as ''© OpenStreetMap contributors'' in a map corner, clear
-    of markers and legend. Likely cause: no attribution text in the chart config.'
-  - 'DQ-03 (both): Phoenix is given an annual mean of 28.5 °C and Houston 24.5 °C,
-    about +4 °C and +3.5 °C above their climate normals (~24.5 °C and ~21 °C) → use
-    normals (Phoenix ≈ 24.5 °C, Houston ≈ 21 °C). Likely cause: the TEMP list in the
-    Data block.'
-  - 'Suggestion: a legend title ''Annual mean temperature'' with short band labels
-    would read more compactly than repeating ''Annual mean'' in every entry.'
+  - 'Suggestion: the wide 2.5:1 plot area forces about 15° of open ocean on each side
+    of the data; the square 2400x2400 canvas or a narrower plot area would let the
+    view hug the stations'' longitude span more tightly.'
+  - 'Suggestion: the y tick labels end right at the map''s left edge; the pygal prompt''s
+    inline CSS translate on ''.axis.y text'' would give them a little air.'
+  - 'Suggestion: the bottom legend splits into an uneven two-column layout with the
+    third entry on its own row; legend_at_bottom_columns=3 would set the three bands
+    in one line.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on page and plot area; no tile imagery.
-      Chrome: title 'map-tile-background · python · pygal · anyplot.ai' in dark ink at the top (~60% width); axis titles 'Longitude (°)' and 'Latitude (°)'; ticks -130°…-70° and 25°…50° in uniform dark text; dashed INK_MUTED grid; legend below the x-axis title with 'Annual mean < 12 °C', 'Annual mean 12–22 °C', 'Annual mean > 22 °C'.
-      Data: 25 station dots — blue #4467A3 (16 px), green #009E73 (20 px), red #AE3030 (24 px), each at its coordinates (Seattle top-left, Miami bottom-right).
+      Background: warm off-white #FAF8F1 page; the plot area is filled edge to edge by the USGS topographic basemap (continental US, southern Canada, northern Mexico, Pacific and Atlantic, Gulf of Mexico) at 0.6 opacity over the page color.
+      Chrome: title 'map-tile-background · python · pygal · anyplot.ai' in dark ink centred at the top (~60% of the width); axis titles 'Longitude (°)' and 'Latitude (°)'; ticks -130°…-60° and 25°…45° in dark text; dashed INK_MUTED grid over the map; legend below the x title with 'Annual mean < 12 °C', 'Annual mean 12–22 °C', 'Annual mean > 22 °C'; credit 'Basemap: USGS The National Map' in the bottom-right map corner on a translucent page-colored box. All text readable.
+      Data: 25 station dots with page-colored outlines — blue #4467A3 (16 px), green #009E73 (20 px), red #AE3030 (24 px: Phoenix, Tampa, Miami) — each on its city on the tiles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 on page and plot area.
-      Chrome: title, axis titles, ticks and legend in light #F0EFE8 text; grid subtle but visible; no dark-on-dark text.
-      Data: the same blue/green/red dots as the light render, identical colors and positions.
+      Background: warm near-black #1A1A17 page; the same basemap at 0.6 opacity over the dark page reads as a dimmed, muted map.
+      Chrome: title, axis titles, ticks and legend in light #F0EFE8 text; grid subtle but visible over the map; credit in light text on a translucent dark box; no dark-on-dark text.
+      Data: the same blue/green/red dots, identical colors, sizes and positions to the light render, with dark outlines; all distinguishable against the dimmed tiles.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,104 +63,108 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, ticks/legend 44 set via Style; all text readable in both
-          themes
+        comment: Title 66, ticks/legend 44, credit 38 set explicitly; all text readable
+          in both themes, credit on a translucent backing over the tiles
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; 25 well-separated markers
+        comment: No text collisions; dots covering the tiles' own city labels are
+          permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers 16/20/24 px clearly visible on both backgrounds; legend swatches
-          match the marker colors
+        comment: 16/20/24 px dots with page-colored outlines stand out on the tiles
+          in both themes; legend swatches match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue/green/red bands backed by a redundant size encoding
+        comment: Blue/green/red bands backed by a redundant size step; no color as
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, plot area fills the width, legend below the axis
-          title; nothing cut off
+        comment: 3200x1800, map fills the plot width, legend below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Latitude (°) / Longitude (°) with units, degree tick labels
+        comment: Latitude (°) / Longitude (°) with degree tick labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic temperature exception (blue/green/red from Imprint); #FAF8F1
-          / #1A1A17 backgrounds; INK_MUTED grid'
+        comment: 'Semantic temperature exception (Imprint blue/green/red); #FAF8F1
+          / #1A1A17 page; tile colors permitted by the spec'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: Tiles set to 0.6 opacity over the page color so the basemap recedes
+          behind the data in both themes, a deliberate figure/ground decision beyond
+          the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Page-colored 4 px halo on every dot and a translucent backing box
+          for the credit keep marks and text clean on busy tiles
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Data displayed by temperature band; no focal point chosen beyond
-          the encoding
+        comment: Muted basemap plus color-and-size bands make the warm southern stations
+          (Phoenix, Tampa, Miami) the visual focal points
     spec_compliance:
-      score: 9
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: 'A lat/lon scatter on a blank plane, not a map with a tile background:
-          the defining element of the type is absent (defect line)'
+        passed: true
+        comment: Point map on real tile imagery
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: C1 tile background missing, C4 provider attribution missing (defect
-          lines); C3 view fitted to the data bounds met; C5 legend present
+        passed: true
+        comment: C1 tiles cover the whole map area, aligned; C2 markers on tiles with
+          outline; C3 view fitted, zoom 5 suits the continental extent; C4 USGS credit
+          in the corner; C5 legend names the variable; key-free USGS source as the
+          Notes ask
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = longitude, y = latitude; explicit-value ticks sit at their coordinates;
-          all points inside the frame
+        comment: x/y in Web Mercator matching the tiles; degree ticks at their true
+          Mercator positions; every station on its city, all inside the frame
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend entries name the variable ('Annual mean
-          < 12 °C' …) with the band ranges
+        comment: Title format correct; legend entries name the variable and band ranges
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -166,8 +172,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 25 stations across the continental US with a value driving color
-          and size
+        comment: 25 stations across the US with a value driving color and size on
+          a street/terrain basemap
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,12 +182,13 @@ review:
         comment: Real US cities, neutral climate scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Coordinates checked (Seattle, Miami, Boston, Denver) accurate; Phoenix
-          28.5 °C and Houston 24.5 °C annual means are several degrees above their
-          normals (defect line); no check values in the spec
+        passed: true
+        comment: 'Checked coordinates (Seattle, Miami, Boston, Denver) and annual
+          means against normals: Phoenix 24.0, Miami 25.0, Tampa 23.5, Houston 21.5,
+          Las Vegas 21.0, Minneapolis 7.5 °C all plausible; no Check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -191,31 +198,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Top to bottom; only two short Mercator helpers above first use, each
+          used several times
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data
+        comment: Deterministic hardcoded data; fixed tile zoom
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: importlib/math/os/sys/pandas all used
+        comment: base64/importlib/io/math/os/re/sys/cairosvg/pandas/requests/PIL all
+          used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: pd.cut for banding, comprehension for points; appropriate complexity
+        comment: Tile fetch, stitch and crop are the needed steps; no available call
+          replaces them
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the pygal 3 API
+        comment: Saves plot-{THEME}.png (cairosvg at 3200x1800) and plot-{THEME}.html;
+          pygal 3 API
     library_mastery:
       score: 5
       max: 10
@@ -225,26 +236,35 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: pygal.XY with Style tokens and per-series dots_size; standard usage
+        comment: pygal.XY with Style tokens, per-series dots_size, inline css for
+          the dot outline; standard usage
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: x_labels/y_labels as {label, value} dicts put ticks at true coordinates;
-          per-point 'label' dicts feed pygal's native hover tooltips in the HTML
+        comment: '{label, value} x/y_labels dicts place degree ticks at Mercator positions;
+          per-point label and formatter dicts drive pygal''s native tooltips'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-ef876c8336
-  rendered_at: '2026-11-26T16:08:49Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-31T04:32:18Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
+  - requests
+  - cairosvg
   techniques:
+  - manual-ticks
   - hover-tooltips
   - html-export
+  - layer-composition
+  - annotations
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
   - binning
-  styling: []
+  styling:
+  - alpha-blending
+  - edge-highlighting
+  - grid-styling
