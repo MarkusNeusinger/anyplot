@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2026-12-31
@@ -20,8 +20,8 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1
 SKY_TOP = "#E8C8A0" if THEME == "light" else "#252D40"
 # Rock tones: the nearest ridge is the darkest, the farthest ridge fades toward the sky
-ROCK_NEAR = "#1B1B18" if THEME == "light" else "#070706"
-ROCK_FAR = "#9AA0AE" if THEME == "light" else "#8A96C0"
+ROCK_NEAR = "#1B1B18" if THEME == "light" else "#0B0B0A"
+ROCK_FAR = "#9AA0AE" if THEME == "light" else "#566384"
 ROCK_TEXT = "#F0EFE8"  # small print on the nearest rock, dark in both themes
 
 # Constants
