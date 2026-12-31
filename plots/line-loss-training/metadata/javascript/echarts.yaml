@@ -2,25 +2,26 @@ library: echarts
 language: javascript
 specification_id: line-loss-training
 created: '2026-09-05T07:19:49Z'
-updated: '2026-12-13T20:05:55Z'
+updated: '2026-12-31T11:06:52Z'
 generated_by: claude-sonnet
-workflow_run: 49156806194
+workflow_run: 52952441965
 issue: 2860
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
   - 'Imprint compliance: training #009E73, validation #C475FD, identical across themes,
     with theme-correct chrome on #FAF8F1 / #1A1A17'
   - Optional optimal-stopping marker sits exactly at epoch 43, the validation minimum,
-    via an ink ring scatter plus a series markLine with an insideEndTop label
-  - Gap between the curves shaded from the stopping epoch onward with ECharts stack
-    composition, making the overfitting region the focal point
+    via an ink ring scatter plus a series markLine
+  - Minimum label set horizontally at the upper end of the faint dashed rule in full
+    inkSoft at 15 px, with its alignment switched near either end of the epoch range
+    so it stays inside the picture
   - 'Realistic deterministic data: steep early drop, shared decay, and a validation
     upturn while training loss keeps falling'
   - Data block isolated behind column constants so the plot code reads only the rows
@@ -28,18 +29,16 @@ review:
   weaknesses:
   - 'Suggestion: a direct label naming the shaded region (e.g. ''generalization gap'')
     would make the band self-explanatory.'
-  - 'Suggestion: a slightly stronger band opacity would carry the overfitting story
-    further in the light render.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title 'line-loss-training · javascript · echarts · anyplot.ai' in dark ink; legend 'Training loss' / 'Validation loss' below it with slim line-shaped icons; axis names 'Epoch' and 'Cross-Entropy Loss' in dark ink; ticks 0-2.5 and 1-60 in soft gray; subtle horizontal grid, no axis lines. All readable.
-      Data: training loss (#009E73) decays from ~2.08 to ~0.16; validation loss (#C475FD) tracks it, plateaus near 0.36 and rises to ~0.44 after epoch 43. An ink ring and dashed vertical rule with rotated gray label 'Min val loss · epoch 43' mark the minimum; a light lavender band fills the gap between the curves from epoch 43 to 60. First series is #009E73.
+      Chrome: centered title 'line-loss-training · javascript · echarts · anyplot.ai' in dark ink; legend 'Training loss' / 'Validation loss' below it with slim line icons; axis names 'Epoch' and 'Cross-Entropy Loss' in dark ink; ticks 0-2.5 and 1-60 in soft gray; subtle horizontal grid, no axis lines. The label 'Min val loss · epoch 43' stands horizontally above the plot top at the upper end of the dashed rule, in the soft-gray tick color, clear of legend and curves. All readable.
+      Data: training loss (#009E73) decays from ~2.08 to ~0.16; validation loss (#C475FD) tracks it, plateaus near 0.36 and rises to ~0.44 after epoch 43. An ink ring and a faint dashed vertical rule mark the minimum at epoch 43; a light lavender band fills the gap between the curves from epoch 43 to 60. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout with light title, axis names and light-gray ticks/legend; dashed rule and ring in light ink; annotation label dimmer gray but readable. No dark-on-dark text.
+      Chrome: same layout with light title, axis names, light-gray ticks and legend; the minimum label in light gray, as legible as the tick labels; ring in light ink, rule faint. No dark-on-dark text.
       Data: green and lavender identical to the light render; the gap band renders as a muted dark purple, still visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -53,21 +52,21 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 22, axis names 16, ticks 14, legend 15, annotation
-          13); all text readable in both themes
+          15); all text readable in both themes, the minimum label in full inkSoft
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; the rotated min-loss label runs along its rule clear
-          of both curves
+        comment: No text collisions; the minimum label sits above the plot area clear
+          of curves and legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px lines suit 60 points; the 16 px ink ring is prominent; legend
-          line samples match the symbol-less curves
+        comment: 3.5 px lines suit 60 points; 16 px ink ring prominent; legend line
+          samples match the symbol-less curves
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -101,24 +100,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Beyond the baseline: a three-level ink hierarchy for the stopping
-          point (ink ring, half-opacity dashed rule, soft rotated label) and slim
-          24x3 legend line samples'
+          point (ink ring, half-alpha dashed rule, soft label) and slim 24x3 legend
+          line samples'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Both axis lines dropped with a y-only grid, the annotation label
-          tucked along its rule at insideEndTop, x range pinned exactly to 1-60
+        comment: Axis lines dropped with a y-only grid, the minimum label set horizontally
+          at the rule's upper end above the plot, x range pinned exactly to 1-60
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
-        comment: 'Self-chosen focal point: the generalization gap is shaded only from
-          the stopping epoch onward, so the overfitting region reads at a glance'
+        passed: true
+        comment: 'Self-chosen focal point: the gap between the curves is shaded only
+          from the stopping epoch onward, so the overfitting region reads at a glance'
     spec_compliance:
       score: 15
       max: 15
@@ -166,15 +165,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible neural-network training run
+        comment: Neutral, plausible neural-network training run with cross-entropy
+          loss
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Cross-entropy ~2.1 at start to ~0.16 train / ~0.44 val; checked the
-          marker at epoch 43 sits on the lowest validation point in the render (min
-          computed via Math.min/indexOf)
+          ring at epoch 43 sits on the lowest validation point in the render (computed
+          via Math.min/indexOf)
     code_quality:
       score: 10
       max: 10
@@ -211,7 +211,7 @@ review:
         passed: true
         comment: Mount-node contract, animation disabled, ECharts 6 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -219,29 +219,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Declarative option with value axes, series-level markLine, stacked
-          line series for the band
+        comment: Declarative option with value axes, series-level markLine attached
+          to the marker series, stacked line series for the band
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
         comment: ECharts stack composition (invisible base + delta area) for the gap
-          band and markLine with insideEndTop label positioning
+          band and markLine label positioning
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T20:02:56Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
+  rendered_at: '2026-12-31T11:03:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
