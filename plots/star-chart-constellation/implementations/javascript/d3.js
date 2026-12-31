@@ -74,7 +74,7 @@ const catalogue = [
   ["Alderamin", 21.310, 62.59, 2.45, "Cep", "Alfirk;ζ Cep"],
   ["Alfirk", 21.477, 70.56, 3.23, "Cep", "γ Cep"],
   ["γ Cep", 23.656, 77.63, 3.21, "Cep", "ι Cep"],
-  ["ι Cep", 22.828, 66.20, 3.52, "Cep", "Alderamin"],
+  ["ι Cep", 22.828, 66.20, 3.52, "Cep", "ζ Cep;Alfirk"],
   ["ζ Cep", 22.181, 58.20, 3.35, "Cep", null],
   ["Deneb", 20.690, 45.28, 1.25, "Cyg", "Sadr"],
   ["Sadr", 20.370, 40.26, 2.23, "Cyg", "Albireo;Gienah;δ Cyg"],
@@ -180,37 +180,30 @@ const catalogue = [
   ["ε Del", 20.554, 11.30, 4.03, "Del", null],
   ["β Lac", 22.392, 52.23, 4.43, "Lac", "α Lac"],
   ["α Lac", 22.522, 50.28, 3.77, "Lac", "4 Lac"],
-  ["4 Lac", 22.508, 49.48, 4.57, "Lac", "5 Lac"],
-  ["5 Lac", 22.800, 47.71, 4.36, "Lac", "6 Lac"],
-  ["6 Lac", 22.926, 43.12, 4.51, "Lac", null],
+  ["4 Lac", 22.409, 49.48, 4.57, "Lac", "5 Lac"],
+  ["5 Lac", 22.492, 47.71, 4.36, "Lac", "6 Lac"],
+  ["6 Lac", 22.508, 43.12, 4.51, "Lac", null],
   ["Altarf", 8.275, 9.19, 3.52, "Cnc", "Asellus Australis"],
   ["Asellus Australis", 8.745, 18.15, 3.94, "Cnc", "Asellus Borealis;Acubens"],
   ["Asellus Borealis", 8.721, 21.47, 4.66, "Cnc", "ι Cnc"],
   ["Acubens", 8.975, 11.86, 4.25, "Cnc", null],
   ["ι Cnc", 8.778, 28.76, 4.02, "Cnc", null],
+  ["Sirius", 6.752, -16.72, -1.46, "CMa", null],
+  ["Spica", 13.420, -11.16, 0.98, "Vir", null],
+  ["Mirzam", 6.378, -17.96, 1.98, "CMa", null],
+  ["Alphard", 9.460, -8.66, 1.98, "Hya", null],
+  ["Diphda", 0.726, -17.99, 2.04, "Cet", null],
+  ["Rasalhague", 17.582, 12.56, 2.08, "Oph", null],
 ];
 
-// Faint background stars: fixed-seed LCG, uniform over the sphere's area
-let seed = 20260617;
-const rand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
-const sinFloor = Math.sin((-9.5 * Math.PI) / 180);
-const faint = d3.range(280).map((i) => [
-  `Field ${i + 1}`,
-  rand() * 24,
-  (Math.asin(sinFloor + (1 - sinFloor) * rand()) * 180) / Math.PI,
-  3.9 + rand() * 1.1,
-  null,
-  null,
-]);
-
-const data = [...catalogue, ...faint].map(([star, ra, dec, mag, con, links]) => ({
+const data = catalogue.map(([star, ra, dec, mag, con, links]) => ({
   [STAR_ID]: star, [RA]: ra, [DEC]: dec, [MAG]: mag, [CONSTELLATION]: con, [LINKS]: links,
 }));
 
 // Plot: reads only data and the constants above
 // --- Projection: north-polar azimuthal equidistant, edge at the southernmost 10° band
 const stars = data.filter((d) => d[RA] != null && d[DEC] != null && d[MAG] != null);
-const DEC_EDGE = Math.floor((d3.min(stars, (d) => d[DEC]) - 5) / 10) * 10; // horizon ring, a margin below the southernmost star
+const DEC_EDGE = Math.floor((d3.min(stars, (d) => d[DEC]) - 1) / 10) * 10; // horizon ring, the 10° band below the southernmost star
 const decToR = (dec) => (R * (90 - dec)) / (90 - DEC_EDGE);
 const project = (raHours, dec) => {
   const ang = (raHours / 24) * 2 * Math.PI; // 0h points up, RA winds clockwise
@@ -239,9 +232,9 @@ for (const d of stars) {
 // Constellation name anchors: centroid of the stars its figure joins
 const conLabels = d3.groups(edges, (e) => e.con).map(([con, es]) => {
   const pts = [...new Set(es.flatMap((e) => [e.a, e.b]))];
-  return { name: CON_NAMES[con] ?? con, x: d3.mean(pts, (p) => p.x), y: d3.mean(pts, (p) => p.y) };
+  return { con, name: CON_NAMES[con] ?? con, x: d3.mean(pts, (p) => p.x), y: d3.mean(pts, (p) => p.y) };
 });
-const starLabels = dots.filter((s) => s.con != null && s.mag <= NAME_MAG);
+const starLabels = dots.filter((s) => s.mag <= NAME_MAG);
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -316,7 +309,7 @@ raSpokes.forEach((h) => {
 const placed = [];
 const linePts = edges.flatMap((e) => {
   const n = Math.max(2, Math.ceil(Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y) / 4));
-  return d3.range(n + 1).map((i) => [e.a.x + ((e.b.x - e.a.x) * i) / n, e.a.y + ((e.b.y - e.a.y) * i) / n]);
+  return d3.range(n + 1).map((i) => [e.a.x + ((e.b.x - e.a.x) * i) / n, e.a.y + ((e.b.y - e.a.y) * i) / n, e.con]);
 });
 
 // Cost of a w x h box centred on (x, y), counting only the obstacles in `near`
@@ -329,7 +322,7 @@ const spotCost = (x, y, w, h, near) => {
   for (const s of near.dots) {
     const dx = s.x - Math.max(x0, Math.min(s.x, x1));
     const dy = s.y - Math.max(y0, Math.min(s.y, y1));
-    if (Math.hypot(dx, dy) < s.r + 3) c += s.con != null ? 600 : 30;
+    if (Math.hypot(dx, dy) < s.r + 3) c += 600;
   }
   for (const [px, py] of near.pts) {
     if (px > x0 - 3 && px < x1 + 3 && py > y0 - 3 && py < y1 + 3) c += 40;
@@ -340,8 +333,27 @@ const spotCost = (x, y, w, h, near) => {
   return c;
 };
 
+// Coarse points (about every 12 px) along each figure, grouped by constellation
+const figPts = d3.group(
+  edges.flatMap((e) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y) / 12));
+    return d3.range(n + 1).map((i) => [e.a.x + ((e.b.x - e.a.x) * i) / n, e.a.y + ((e.b.y - e.a.y) * i) / n, e.con]);
+  }),
+  (p) => p[2],
+);
+
+// True when another figure runs nearer to (x, y) than constellation `con`'s own
+const nearerOther = (x, y, con) => {
+  const own = d3.min(figPts.get(con) ?? [], (p) => Math.hypot(p[0] - x, p[1] - y)) ?? Infinity;
+  for (const [c, pts] of figPts) {
+    if (c === con) continue;
+    for (const p of pts) if (Math.hypot(p[0] - x, p[1] - y) < own) return true;
+  }
+  return false;
+};
+
 // Pick the cheapest centre among candidates [x, y, penalty] and reserve its box
-const placeLabel = (node, candidates) => {
+const placeLabel = (node, candidates, extra = () => 0) => {
   const w = node.getComputedTextLength() + 6;
   const h = FONT + 4;
   const [lx0, lx1] = d3.extent(candidates, (c) => c[0]);
@@ -351,7 +363,17 @@ const placeLabel = (node, candidates) => {
     dots: dots.filter((s) => inWindow(s.x, s.y)),
     pts: linePts.filter(([x, y]) => inWindow(x, y)),
   };
-  const best = d3.least(candidates, ([x, y, pen]) => spotCost(x, y, w, h, near) + pen);
+  // `extra` is the costly term: add it in order of rising base cost, stop once no later candidate can win
+  const ranked = candidates
+    .map((c) => ({ c, base: spotCost(c[0], c[1], w, h, near) + c[2] }))
+    .sort((p, q) => p.base - q.base);
+  let best = null;
+  let bestCost = Infinity;
+  for (const { c, base } of ranked) {
+    if (base >= bestCost) break;
+    const cost = base + extra(c[0], c[1]);
+    if (cost < bestCost) [best, bestCost] = [c, cost];
+  }
   placed.push({ x0: best[0] - w / 2 - 4, x1: best[0] + w / 2 + 4, y0: best[1] - h / 2 - 4, y1: best[1] + h / 2 + 4 });
   d3.select(node).attr("x", best[0]).attr("y", best[1] + FONT * 0.35);
 };
@@ -388,7 +410,8 @@ inner.selectAll("text.con").data(conLabels).join("text")
   .each(function (d) {
     const spots = d3.cross(d3.range(-96, 97, 6), d3.range(-60, 61, 5))
       .map(([dx, dy]) => [d.x + dx, d.y + dy, 2 * Math.hypot(dx, dy)]);
-    placeLabel(this, spots);
+    // a name must stand at least as near its own figure as any other figure
+    placeLabel(this, spots, (x, y) => (nearerOther(x, y, d.con) ? 1e4 : 0));
   });
 
 // --- Title -------------------------------------------------------------------
