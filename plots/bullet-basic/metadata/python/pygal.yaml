@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bullet-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bullet-basic/python/pygal/plot-dark.html
-quality_score: 78
+quality_score: 77
 review:
   strengths:
   - 'Complete bullet chart: grayscale bands, a narrower one-color #009E73 measure
@@ -24,8 +24,8 @@ review:
   - The label column fits the metric labels, so the bullets use most of the canvas
     width
   weaknesses:
-  - 'LM-01 (code): the measure bars and target markers - the bullet''s main content
-    - are SVG rects the file writes into the rendered SVG (lines 147-177) beside the
+  - 'LM-01 (code): the measure bars and target markers, the bullet''s main content,
+    are SVG rects the file writes into the rendered SVG (lines 147-177) beside the
     None placeholder series Actual/Target (lines 130-131); pygal draws only the bands
     → pass the measure and marker through chart.add() as stacked-bar segments so pygal
     draws them. Likely cause: regex SVG injection of the marks.'
@@ -38,8 +38,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title 'bullet-basic · python · pygal · anyplot.ai' in dark ink at top; seven metric labels with native values on the left (e.g. 'Inventory Turnover (8x)'), right-aligned beside the plot; x ticks 0-100 at one size; x-axis title 'Performance (% of Maximum)'; bottom legend (Actual, Target, Poor (0-50%), Satisfactory (50-75%), Good (75-100%)) below the axis title. All text readable.
-      Data: three warm-gray bands per row (light -> mid -> dark), a narrower #009E73 measure bar in every row, thin dark-ink target markers taller than the bar; one measure color throughout; page-colored gutters between bullets.
+      Chrome: title 'bullet-basic · python · pygal · anyplot.ai' in dark ink at top center; seven metric labels with native values (e.g. 'Inventory Turnover (8x)') right-aligned beside the plot, each with short dotted guide stubs left and right of the plot; x ticks 0-100 every 10; x-axis title 'Performance (% of Maximum)'; bottom legend in two rows (Actual, Target, Poor (0–50%) / Satisfactory (50–75%), Good (75–100%)). All text readable.
+      Data: three warm-gray bands per bullet (light -> mid -> dark), a narrower flat #009E73 measure bar from zero in every bullet, thin near-black target markers taller than the bar; one measure color throughout; page-colored gutters between bullets.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -100,7 +100,7 @@ review:
         comment: 'Measure #009E73; neutral bands; #FAF8F1 / #1A1A17 backgrounds, theme-correct
           chrome'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -111,11 +111,11 @@ review:
         comment: Style-guide baseline with consistent typography; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: 'Grid chosen for this chart: y-guides off, x-guides show only in
-          the page-colored gutters between bullets'
+        comment: Spine and grid rules met; default dotted y-guide stubs beside the
+          labels remain; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -145,8 +145,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Bars from zero on a linear 0-100 scale; markers at targets; turnover
-          8/12=66.7, 10/12=83.3
+        comment: Bars from zero on a linear 0-100 scale; markers at targets
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -205,16 +204,14 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: Regex parsing of the rendered SVG for band coordinates and string
-          splicing of marks (lines 137-177) where chart.add() series could carry the
-          data (defect line)
+        comment: Regex parsing of the rendered SVG and string splicing of marks (lines
+          137-177) where chart.add() series could carry the data (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via render_to_png and plot-{THEME}.html, pygal 3
-          API
+        comment: plot-{THEME}.png and plot-{THEME}.html written; pygal 3 API
     library_mastery:
       score: 0
       max: 10
@@ -239,13 +236,13 @@ review:
   rendered_at: '2026-12-03T23:03:02Z'
   drawn_by_file: file
   last_kept:
-    pr: 24937
+    pr: 24951
     code: regression
-    note: '#24937 was kept because the review found it worse than the live version
-      here: The plot area is narrower: a blank strip of about 530 px opens left of
-      the metric labels, and the bullets shrink from about 2280 px to about 1930 px
-      wide (left margin and all seven bullets, both rende. Keep these as the live
-      version has them.'
+    note: '#24951 was kept because the review found it worse than the live version
+      here: Faint 1-px horizontal seams from the 13 stacked rows per bullet now pinstripe
+      every measure bar and band; the predecessor''s fills were flat (every measure
+      bar and band, both renders (clearest in the g. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
