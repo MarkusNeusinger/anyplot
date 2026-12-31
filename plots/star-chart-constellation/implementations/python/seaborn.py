@@ -1,7 +1,7 @@
 """ anyplot.ai
 star-chart-constellation: Star Chart with Constellations
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-06
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-31
 """
 
 import os
@@ -69,6 +69,7 @@ CONSTELLATION_NAMES = {
     "And": "Andromeda",
     "Peg": "Pegasus",
 }
+LABEL_AWAY = {"Rigel": "Aldebaran"}  # a star's name stands on the side of its dot away from this star
 SOUTH_LIMIT = -45  # declination (°) at the chart's circular edge
 OBLIQUITY = 23.44  # tilt of the ecliptic to the celestial equator (°)
 NGP_RA, NGP_DEC, NCP_L = 192.85948, 27.12825, 122.93192  # J2000 galactic frame (°)
@@ -96,8 +97,6 @@ CONSTELLATION = "Constellation"  # role: constellation
 LINKS = "Links"  # role: links
 
 # Data - Named stars with RA (hours, J2000), Dec (degrees), apparent magnitude, IAU constellation
-np.random.seed(42)
-
 stars = {
     # Orion
     "Betelgeuse": (5.92, 7.41, 0.42, "Ori"),
@@ -127,7 +126,7 @@ stars = {
     "Schedar": (0.68, 56.54, 2.23, "Cas"),
     "Caph": (0.15, 59.15, 2.27, "Cas"),
     "Gamma Cas": (0.95, 60.72, 2.47, "Cas"),
-    "Ruchbah": (1.36, 60.24, 2.68, "Cas"),
+    "Ruchbah": (1.43, 60.24, 2.68, "Cas"),
     "Segin": (1.91, 63.67, 3.37, "Cas"),
     # Cepheus
     "Alderamin": (21.31, 62.59, 2.45, "Cep"),
@@ -168,7 +167,7 @@ stars = {
     "Pollux": (7.76, 28.03, 1.14, "Gem"),
     "Castor": (7.58, 31.89, 1.58, "Gem"),
     "Alhena": (6.63, 16.40, 1.93, "Gem"),
-    "Wasat": (7.07, 21.98, 3.53, "Gem"),
+    "Wasat": (7.335, 21.98, 3.53, "Gem"),
     "Mebsuta": (6.73, 25.13, 2.98, "Gem"),
     "Tejat": (6.38, 22.51, 2.88, "Gem"),
     # Taurus
@@ -244,6 +243,14 @@ stars = {
     "Enif": (21.74, 9.88, 2.39, "Peg"),
     "Homam": (22.69, 10.83, 3.40, "Peg"),
     "Matar": (22.72, 30.22, 2.94, "Peg"),
+    # Bright stars of no stick figure
+    "Procyon": (7.66, 5.22, 0.40, "CMi"),
+    "Fomalhaut": (22.96, -29.62, 1.17, "PsA"),
+    "Alphard": (9.46, -8.66, 1.99, "Hya"),
+    "Hamal": (2.12, 23.46, 2.01, "Ari"),
+    "Diphda": (0.73, -17.99, 2.04, "Cet"),
+    "Menkent": (14.11, -36.37, 2.06, "Cen"),
+    "Rasalhague": (17.58, 12.56, 2.08, "Oph"),
 }
 
 star_names = list(stars.keys())
@@ -254,19 +261,6 @@ named_stars = pd.DataFrame(
         DEC: [stars[s][1] for s in star_names],
         MAGNITUDE: [stars[s][2] for s in star_names],
         CONSTELLATION: [stars[s][3] for s in star_names],
-    }
-)
-
-# ~200 fainter field stars spread evenly over the visible sky (mag <= 5.5 keeps the chart uncluttered)
-n_bg = 200
-bg_df = pd.DataFrame(
-    {
-        STAR: [f"BG{i}" for i in range(n_bg)],
-        RA: np.random.uniform(0, 24, n_bg),
-        DEC: np.degrees(np.arcsin(np.random.uniform(np.sin(np.radians(-44)), 1, n_bg))),
-        # star counts grow about threefold per magnitude, so most field stars sit near the faint limit
-        MAGNITUDE: 2 * np.log10(np.random.uniform(10 ** (3.5 / 2), 10 ** (5.5 / 2), n_bg)),
-        CONSTELLATION: "---",
     }
 )
 
@@ -394,8 +388,7 @@ figure_lines = [
 ]
 links = {name: ";".join(s2 for s1, s2 in figure_lines if s1 == name) for name in star_names}
 named_stars[LINKS] = named_stars[STAR].map(links)
-bg_df[LINKS] = ""
-df = pd.concat([named_stars, bg_df], ignore_index=True)
+df = named_stars
 
 # Plot - azimuthal equidistant projection centred on the north celestial pole:
 # angle = right ascension (0h at the top, growing clockwise), radius = 90° − declination
@@ -404,7 +397,7 @@ sky = df.assign(theta=np.radians(df[RA].astype(float) * 15), radius=90 - df[DEC]
 sky = sky[sky[RADIUS] <= 90 - SOUTH_LIMIT]
 
 # Stick-figure edges from each star's links; a star on any line is a figure star,
-# every other star belongs to the faint background field
+# every other star is drawn in the same ink but carries no constellation name
 link_lists = sky[LINKS].fillna("").astype(str).str.split(";")
 edges = [
     (star, target.strip())
@@ -415,7 +408,7 @@ edges = [
 named_mask = sky[STAR].isin({star for edge in edges for star in edge})
 located = sky[[THETA, RADIUS]].notna().all(axis=1)
 figure_stars = sky[named_mask & located]
-field_stars = sky[~named_mask & located]
+all_stars = sky[located]
 star_lookup = figure_stars.set_index(STAR)[[THETA, RADIUS]].to_dict("index")
 
 # Brighter stars (lower magnitude) get larger points: seaborn maps the size range in reverse
@@ -454,23 +447,9 @@ for s1, s2 in edges:
         t2 = t1 + (t2 - t1 + np.pi) % (2 * np.pi) - np.pi
         ax.plot([t1, t2], [r1, r2], color=BRAND, linewidth=0.9, alpha=0.6, solid_capstyle="round", zorder=2)
 
-# Stars via seaborn: one shared magnitude → size scale, figure stars in full ink, field stars muted
+# Stars via seaborn: one shared magnitude → size scale, every star in the same ink
 sns.scatterplot(
-    data=field_stars,
-    x=THETA,
-    y=RADIUS,
-    size=MAGNITUDE,
-    sizes=star_sizes,
-    size_norm=mag_range,
-    color=INK_MUTED,
-    alpha=0.6,
-    edgecolor="none",
-    legend=False,
-    ax=ax,
-    zorder=3,
-)
-sns.scatterplot(
-    data=figure_stars,
+    data=all_stars,
     x=THETA,
     y=RADIUS,
     size=MAGNITUDE,
@@ -510,9 +489,8 @@ pt_per_px = 72 / fig.dpi
 disc_centre = ax.transData.transform((0, 0)) * pt_per_px
 disc_radius = np.hypot(*(ax.transData.transform((0, 90 - SOUTH_LIMIT)) * pt_per_px - disc_centre))
 star_pts = ax.transData.transform(sky.loc[located, [THETA, RADIUS]].to_numpy()) * pt_per_px
-star_radii = np.sqrt(np.interp(sky.loc[located, MAGNITUDE], mag_range, star_sizes)) / 2
-star_weights = np.where(named_mask[located], 4, 0.25)
-obstacles = [np.column_stack([star_pts, np.zeros((len(star_pts), 2)), star_radii, star_weights])]
+star_radii = np.sqrt(np.interp(sky.loc[located, MAGNITUDE], mag_range, star_sizes)) / 2 + 2  # + a 2 pt margin
+obstacles = [np.column_stack([star_pts, np.zeros((len(star_pts), 2)), star_radii, np.full(len(star_pts), 4)])]
 for s1, s2 in edges:
     if s1 in star_lookup and s2 in star_lookup:
         ends = ax.transData.transform([list(star_lookup[s1].values()), list(star_lookup[s2].values())]) * pt_per_px
@@ -525,7 +503,7 @@ for tick_label in ax.get_yticklabels():
 label_boxes = {}  # every placed label as an obstacle to the others
 
 
-def place_label(label, anchor, gaps, own, rivals):
+def place_label(label, anchor, gaps, own, rivals, away):
     """Move a centred label to the spot around anchor (pt) that keeps the most room to the obstacles
     and lies nearer its own stars than any rival star (both as discs: x, y, radius in pt)."""
     # the inked part of the text: its line box also holds room for descenders and accents it may not use
@@ -565,9 +543,11 @@ def place_label(label, anchor, gaps, own, rivals):
     misread = 2 * np.maximum(own_gap - rival_gap + 2, 0)
     # the tightest obstacle counts, every overlap adds to it, and nearer spots win a tie
     score = np.minimum(clearance.min(axis=1), 3) + np.minimum(clearance, 0).sum(axis=1) - 0.05 * np.hypot(*offsets.T)
-    k = np.argmax(score - misread)
+    # a spot on the side of the dot that faces the star to keep away from would read as that star's name
+    toward = 0 if away is None else np.maximum(offsets @ (away - anchor), 0) > 0
+    k = np.argmax(score - misread - 100 * toward)
     label.xyann = tuple(offsets[k])
-    label_boxes[label] = [[*centres[k], half_w, half_h, 1.5, 1]]
+    label_boxes[label] = [[*centres[k], half_w, half_h, 1.5, 6]]
 
 
 text_stroke = [pe.withStroke(linewidth=2.4, foreground=PAGE_BG)]
@@ -575,12 +555,12 @@ text_stroke = [pe.withStroke(linewidth=2.4, foreground=PAGE_BG)]
 # Names of the brightest stars, next to their point
 figure_discs = np.column_stack(
     [
-        ax.transData.transform(figure_stars[[THETA, RADIUS]].to_numpy()) * pt_per_px,
-        np.nan_to_num(np.sqrt(np.interp(figure_stars[MAGNITUDE], mag_range, star_sizes))) / 2,
+        ax.transData.transform(all_stars[[THETA, RADIUS]].to_numpy()) * pt_per_px,
+        np.nan_to_num(np.sqrt(np.interp(all_stars[MAGNITUDE], mag_range, star_sizes))) / 2,
     ]
 )
-star_spots = []  # (label, anchor, gaps, own stars, rival stars), all in pt, placed below
-for _, star in figure_stars[figure_stars[MAGNITUDE] < BRIGHT_LIMIT].iterrows():
+star_spots = []  # (label, anchor, gaps, own stars, rival stars, star to keep away from), all in pt, placed below
+for _, star in all_stars[all_stars[MAGNITUDE] < BRIGHT_LIMIT].iterrows():
     marker_r = np.sqrt(np.interp(star[MAGNITUDE], mag_range, star_sizes)) / 2
     name_label = ax.annotate(
         star[STAR],
@@ -596,9 +576,11 @@ for _, star in figure_stars[figure_stars[MAGNITUDE] < BRIGHT_LIMIT].iterrows():
         zorder=5,
     )
     anchor = ax.transData.transform((star[THETA], star[RADIUS])) * pt_per_px
-    is_star = (figure_stars[STAR] == star[STAR]).to_numpy()
+    is_star = (all_stars[STAR] == star[STAR]).to_numpy()
     gaps = marker_r + np.array([1, 3, 5, 8])
-    star_spots.append((name_label, anchor, gaps, figure_discs[is_star], figure_discs[~is_star]))
+    away = all_stars[all_stars[STAR] == LABEL_AWAY.get(star[STAR])]
+    away_pt = ax.transData.transform(away[[THETA, RADIUS]].to_numpy()[0]) * pt_per_px if len(away) else None
+    star_spots.append((name_label, anchor, gaps, figure_discs[is_star], figure_discs[~is_star], away_pt))
 
 # Constellation names near the centroid of each figure, averaged on the chart plane
 plane = figure_stars.assign(
@@ -624,9 +606,9 @@ for k, (abbr, centroid) in enumerate(zip(centroids.index, centroid_polar, strict
         path_effects=text_stroke,
         zorder=5,
     )
-    in_figure = (figure_stars[CONSTELLATION] == abbr).to_numpy()
+    in_figure = (all_stars[CONSTELLATION] == abbr).to_numpy()
     gaps = [-4, 0, 4, 8, 14, 20, 28]
-    name_spots.append((name_label, centroid_pts[k], gaps, figure_discs[in_figure], figure_discs[~in_figure]))
+    name_spots.append((name_label, centroid_pts[k], gaps, figure_discs[in_figure], figure_discs[~in_figure], None))
 
 # Star names first, then constellation names; a second pass lets each label look again
 # with every other label in place
