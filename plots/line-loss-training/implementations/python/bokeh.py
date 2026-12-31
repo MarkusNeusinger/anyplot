@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-loss-training: Training Loss Curve
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import os
@@ -33,13 +33,13 @@ TRAIN_LOSS = "Training Loss"  # role: train_loss
 VAL_LOSS = "Validation Loss"  # role: val_loss
 
 # Data: replace this block with your own table, for example df = pd.read_csv("history.csv")
-np.random.seed(42)
+rng = np.random.default_rng(42)
 n_epochs = 150
 epochs = np.arange(1, n_epochs + 1)
-train_loss = 2.5 * np.exp(-0.015 * (epochs - 1)) + 0.15 + np.random.normal(0, 0.02, n_epochs)
-val_loss = 2.5 * np.exp(-0.012 * (epochs - 1)) + 0.2 + np.random.normal(0, 0.035, n_epochs)
-val_loss[80:] += np.linspace(0, 0.08, n_epochs - 80)  # overfitting drift in late epochs
-df = pd.DataFrame({EPOCH: epochs, TRAIN_LOSS: np.maximum(train_loss, 0.15), VAL_LOSS: np.maximum(val_loss, 0.18)})
+train_loss = 0.2 + 2.5 * np.exp(-(epochs - 1) / 30) + rng.normal(0, 0.012, n_epochs)
+overfit = 0.37 * np.clip((epochs - 90) / 60, 0, 1) ** 1.5  # validation loss turns up after epoch 90
+val_loss = 0.53 + 2.2 * np.exp(-(epochs - 1) / 22) + overfit + rng.normal(0, 0.012, n_epochs)
+df = pd.DataFrame({EPOCH: epochs, TRAIN_LOSS: train_loss, VAL_LOSS: val_loss})
 
 # Plot: reads only df and the constants above
 best = df.loc[df[VAL_LOSS].idxmin()]
@@ -65,9 +65,10 @@ p = figure(
     y_range=Range1d(0, loss_top * 1.08),
 )
 
+lines = {}
 for i, column in enumerate([TRAIN_LOSS, VAL_LOSS]):
     color = IMPRINT_PALETTE[i]
-    p.line(
+    lines[column] = p.line(
         x=EPOCH,
         y=column,
         source=source,
@@ -93,17 +94,23 @@ p.add_layout(
     Label(
         x=best_epoch,
         y=best_loss,
-        x_offset=-40,
-        y_offset=-35,
+        x_offset=0,
+        y_offset=90,
         text=f"Epoch {best_epoch}, loss {best_loss:.3f}",
         text_color=INK,
         text_font_size="30pt",
         text_baseline="middle",
-        text_align="right",
+        text_align="center",
     )
 )
 
-p.add_tools(HoverTool(tooltips=[(EPOCH, f"@{{{EPOCH}}}"), ("Loss", "$y{0.000}")], mode="vline"))
+# One box per epoch: the vline hover is bound to the training line only, so it fires once
+tooltip = (
+    f'<div style="font-size:34pt; line-height:1.3">{EPOCH}: <b>@{{{EPOCH}}}</b><br>'
+    f"{TRAIN_LOSS}: <b>@{{{TRAIN_LOSS}}}{{0.000}}</b><br>"
+    f"{VAL_LOSS}: <b>@{{{VAL_LOSS}}}{{0.000}}</b></div>"
+)
+p.add_tools(HoverTool(renderers=[lines[TRAIN_LOSS]], tooltips=tooltip, mode="vline"))
 
 # Style
 p.title.text_font_size = "50pt"
@@ -137,6 +144,12 @@ p.legend.label_text_color = INK_SOFT
 p.legend.label_text_font_size = "34pt"
 p.legend.location = "top_right"
 p.legend.click_policy = "mute"
+p.legend.title_text_font_size = "34pt"
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
+p.legend.spacing = 12
+p.legend.padding = 20
 
 # Save HTML, then screenshot it with headless Chrome
 output_file(f"plot-{THEME}.html")
@@ -159,6 +172,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")

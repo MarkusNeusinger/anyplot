@@ -2,56 +2,52 @@ library: bokeh
 language: python
 specification_id: line-loss-training
 created: '2026-05-14T05:36:32Z'
-updated: '2026-11-21T14:32:51Z'
+updated: '2026-12-31T11:04:58Z'
 generated_by: claude-sonnet
-workflow_run: 44913736528
+workflow_run: 52951910928
 issue: 2860
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/python/bokeh/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - 'Correct theme-adaptive chrome: all text readable on both #FAF8F1 and #1A1A17,
-    Imprint colors identical across themes'
-  - Optimal epoch marked by a large outlined marker exactly at the lowest validation
-    point with a readable value label
-  - Linear loss axis from 0 keeps the late-epoch gap between the curves readable
-  - 'Native bokeh interactivity in the HTML: muting legend (click_policy=''mute'')
-    and vline HoverTool'
-  - 'Adaptable-code layout: column constants, tidy df, ColumnDataSource, ranges from
-    the data'
+  - 'Theme-adaptive chrome threaded through every element: all text readable on #FAF8F1
+    and #1A1A17, Imprint green/purple identical across themes'
+  - Optimal epoch marked by a large outlined purple marker exactly at the validation
+    minimum (epoch 93, 0.547), with a value label above it clear of both curves and
+    the same numbers in the legend
+  - Linear loss axis from 0 keeps the late-epoch gap and the validation upturn after
+    epoch 93 readable
+  - Legend glyphs sized to the 34 pt labels (glyph_width/height 40) so each line and
+    the optimum marker are legible keys
+  - 'Native bokeh interactivity in the HTML: click_policy=''mute'' legend and a vline
+    HoverTool bound to the training renderer that shows one box with epoch, training
+    and validation loss to three decimals'
+  - 'Adaptable layout: column-name constants, tidy df, one ColumnDataSource, ranges
+    derived from the data'
   weaknesses:
-  - 'VQ-03 (both): the legend glyphs are about 20 px line stubs and dots beside 34
-    pt labels, and the ''Optimal epoch'' glyph reads as a tiny ink dot instead of
-    the purple outlined marker it explains → glyphs scaled to the label size (about
-    50-60 px). Likely cause: p.legend.glyph_width / glyph_height left at the 20 px
-    defaults.'
-  - 'DQ-03 (code): the comment on line 41 says ''overfitting drift in late epochs'',
-    but the render shows validation loss still falling, with its minimum at epoch
-    146 of 150 → describe the data as it is, or make the drift outweigh the decay.
-    Likely cause: the +0.08 drift is smaller than the exponential decay over epochs
-    80-150.'
-  - 'Suggestion: a drift that makes validation loss turn upward before the end would
-    place the optimum mid-run, where early stopping reads as a decision.'
+  - 'Suggestion: the ''Optimal epoch'' legend glyph renders smaller than the 30 px
+    marker it explains; a slightly larger legend glyph would echo the marker more
+    closely.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page and plot area, thin INK_SOFT outline.
-      Chrome: bold title 'line-loss-training · python · bokeh · anyplot.ai' top-left in dark ink; 'Epoch' and 'Loss (Cross-Entropy)' axis titles in italic dark ink; tick labels 0-2.5 and 20-140 in soft dark grey; very faint grid; legend box top-right (Training Loss, Validation Loss, Optimal epoch: 146) with tiny glyphs. All readable.
-      Data: green #009E73 training line and purple #C475FD validation line with small translucent point markers, both falling from ~2.7 to 0.42 / 0.72 over 150 epochs; large purple marker with dark outline at epoch 146, loss 0.690, labelled 'Epoch 146, loss 0.690' to its lower left.
+      Chrome: bold dark title 'line-loss-training · python · bokeh · anyplot.ai' top-left; italic 'Epoch' and 'Loss (Cross-Entropy)' axis titles; tick labels 0-2.5 and 20-140 in soft dark grey; very faint grid (y slightly stronger than x); legend top-right on #FFFDF6 with Training Loss, Validation Loss, Optimal epoch: 93 and visible line/marker glyphs. All readable.
+      Data: green #009E73 training line and purple #C475FD validation line with small translucent point markers; both fall steeply from ~2.7, training on to ~0.2, validation to a minimum near epoch 93 then rising to ~0.9 at epoch 150; large purple marker with dark outline at epoch 93 / 0.547, labelled 'Epoch 93, loss 0.547' above it, clear of both curves.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, tick labels in light grey, legend on #242420 with light text; no dark-on-dark text. Optimal marker outline flips to light ink.
-      Data: same green and purple lines, identical to light render.
+      Background: warm near-black #1A1A17, legend on #242420.
+      Chrome: title and axis titles in light ink, tick labels and legend text in light grey; no dark-on-dark text; optimum marker outline flips to light ink.
+      Data: same green and purple lines and markers, identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,23 +55,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (title 50pt, axis titles 42pt, ticks 34pt,
-          legend 34pt, annotation 30pt); everything readable in both themes
+        comment: All sizes explicit (title 50pt, axis titles 42pt, ticks/legend 34pt,
+          label 30pt); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; annotation sits clear of both curves, legend
-          clear of data
+        comment: No text collisions; the optimum label sits above the validation curve,
+          clear of both lines; legend clear of data
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Lines (width 5) and markers (size 9, alpha 0.6) suit 150 points,
-          but the legend glyphs are tiny and the optimal-epoch glyph does not show
-          the marker's purple fill (defect line)
+        passed: true
+        comment: Width-5 lines with size-9 alpha-0.6 points suit 150 epochs; legend
+          glyphs at 40 px visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,7 +82,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, plot fills most of the canvas, balanced margins
+        comment: 3200x1800 canvas, plot fills it with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,7 +97,7 @@ review:
         comment: '#009E73 training, #C475FD validation (Imprint 1-2); backgrounds
           #FAF8F1/#1A1A17; data colors identical across themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -113,16 +108,17 @@ review:
         comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met; nothing beyond
+        comment: 'Grid density chosen for this chart: y grid at 0.10 alpha, x grid
+          fainter at 0.05, so loss levels read first'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The optional optimum marker is the Notes' suggestion; no hierarchy
+        comment: The optimum marker is the Notes' optional suggestion; no hierarchy
           chosen beyond it
     spec_compliance:
       score: 15
@@ -140,21 +136,21 @@ review:
         max: 4
         passed: true
         comment: Distinct colors, legend, x axis 1-150, loss-function label, optimum
-          marked at the lowest validation point (C1-C5 met)
+          marked at the validation minimum (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Epoch on x, loss on y; marks at their values; full range visible
+        comment: Epoch on x, loss on y from 0; marks at their values; full run visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend labels readable
+        comment: Title in mandated format; legend labels each curve and the optimum
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -162,7 +158,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Noisy validation curve, gap between curves, steep early drop
+        comment: Steep early drop, noisy validation, widening gap and a validation
+          upturn after the minimum
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,12 +168,12 @@ review:
         comment: Neural-network training history with cross-entropy loss, a real scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: loss starts ~2.7, ends 0.42/0.72, minimum 0.690 at epoch
-          146 read off the axis and matching the label; but the ''overfitting drift''
-          comment misstates the data (defect line)'
+        passed: true
+        comment: 'Checked: both start ~2.7, training ends ~0.2, validation minimum
+          0.547 at epoch 93 read off the axis and matching label and legend (computed
+          by idxmin), ~0.9 at epoch 150; comment on line 40 matches the data'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +189,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -220,19 +217,20 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: ColumnDataSource built from the tidy df with column-name constants,
-          legend_label on glyphs, Range1d from data, Label model for the annotation
+        comment: ColumnDataSource from the tidy df with column constants, legend_label
+          on glyphs, Range1d from data, Label model, HoverTool bound to one renderer
+          via renderers=[...]
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Legend click_policy='mute' with muted_alpha and a vline-mode HoverTool
-          for epoch-wise inspection in the HTML
+        comment: Legend click_policy='mute' with muted_alpha, vline HoverTool with
+          an HTML tooltip and number formatters showing both losses per epoch
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-21T14:28:54Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-31T11:01:13Z'
 impl_tags:
   dependencies:
   - selenium
@@ -240,13 +238,12 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
-  - columndatasource
   - iteration-over-groups
+  - columndatasource
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
   - grid-styling
