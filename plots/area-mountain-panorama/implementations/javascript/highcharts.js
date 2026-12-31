@@ -1,8 +1,7 @@
 // anyplot.ai
 // area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
-// Library: Highcharts | Node
-// License: Highcharts — commercial license, free for non-commercial use (highcharts.com/license)
-// Quality: pending | Updated: 2026-12-31
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2026-12-31
 
 //# anyplot-orientation: landscape
 
