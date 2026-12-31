@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: network-weighted
 created: '2026-05-17T14:52:18Z'
-updated: '2026-11-22T06:40:08Z'
+updated: '2026-12-31T07:41:43Z'
 generated_by: claude-sonnet
-workflow_run: 44994269518
+workflow_run: 52924007370
 issue: 3290
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,52 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-w
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-weighted/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 75
+quality_score: 84
 review:
   strengths:
-  - 'Spring layout (Fruchterman-Reingold, attraction scaled by weight) places strong
-    partners close together: the USA/China/India/Japan/Germany core sits in a tight
-    cluster while Brazil-Canada-Mexico trail off on light links'
-  - Weight mapped natively through scale_linewidth_continuous with readable breaks
-    (100/300/600) and guide_legend(override.aes) keeping the samples in the edges'
-    green and alpha
-  - 'Theme tokens threaded through every chrome element; node labels use PAGE_BG for
-    contrast inside the #009E73 nodes'
-  - Nodes and labels drawn on top of round-capped edges
+  - Weighted Fruchterman-Reingold layout with division anchors puts each division
+    in its own cluster, heavy pairs short and close
+  - Weight mapped natively through scale_linewidth_continuous with data-derived breaks
+    and guide_legend(override.aes) so the samples match the edges
+  - Label placement chooses for each name the side that crosses the fewest edges,
+    nodes and other names
+  - Theme tokens threaded through all chrome; both renders fully legible
   weaknesses:
-  - 'VQ-03 (both): the India-China edge (380 bn) is almost entirely hidden because
-    the layout places the Ind and Chi nodes nearly touching, so its thickness cannot
-    be read along its length → keep connected nodes at least one node diameter apart.
-    Likely cause: the repulsion constant (8 * k^2 / dist) is too weak against the
-    weight-scaled attraction in the dense core.'
-  - 'VQ-05 (both): the network fills only the left-centre of the canvas, with the
-    core cluster squeezed into the top third and a large empty band under the legend
-    and in the lower right → spread the layout over the panel. Likely cause: coord_equal
-    on an elongated layout plus the weak repulsion that compacts the core.'
-  - 'VQ-06 (both): node labels are the first three letters of the country name, so
-    ''Sou'' (South Korea) and ''Net'' (Netherlands) do not tell a reader which country
-    they are → full names. Likely cause: substr(node, 1, 3).'
-  - 'DQ-02 (both): real countries (USA, China, Germany, ...) carry invented trade
-    volumes, which read as facts about them; the spec asks for invented names where
-    the weights are invented → invented entities, e.g. departments or fictional regions.
-    Likely cause: the countries vector in the Data block.'
+  - 'VQ-02 (both): the names Sales, Support, Legal and Finance touch the rim of their
+    own node and ''Research'' sits right against the Research-Engineering edge → leave
+    a visible gap of about half a node radius between each name and its node (+~0.05
+    data units on GAP). Likely cause: GAP = 0.17 with node size 6 and LABEL_W/LABEL_H
+    boxes that ignore the node radius.'
+  - 'VQ-05 (both): the plot leaves an empty band of about 9 % of the height above
+    the title and about 12 % below the network → let the network fill the height.
+    Likely cause: coord_equal() with expansion(mult = 0.22) on x forcing a shorter
+    panel than the canvas.'
   - 'Suggestion: sizing nodes by weighted degree, which the Notes allow, would let
-    the hubs stand out at a glance.'
+    the Engineering and Sales hubs stand out.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, no grid.
-      Chrome: bold title "network-weighted · r · ggplot2 · anyplot.ai" in near-black, about 50 % of the width; legend "Trade volume (bn USD)" with green line samples 100 / 300 / 600 in soft ink. All readable.
-      Data: 14 large #009E73 nodes with bold off-white three-letter labels (Ind, USA, Chi, Ger, Jap, UK, Sou, Net, Fra, Ita, Spa, Bra, Can, Mex); semi-transparent green edges from thin to thick. Dense core in the upper centre, Brazil-Canada-Mexico chain to the lower left, Italy-Spain to the right; Ind and Chi nearly touch and hide their edge; the lower right of the panel is empty.
+      Chrome: bold near-black title "Company Messages · network-weighted · r · ggplot2 · anyplot.ai" (~77 % of width); right-hand legends "Messages per week" (grey samples 200/400/600) and "Division" (Product, Market, Administration, Operations). All text readable; an empty band sits above the title and below the network.
+      Data: 15 department nodes in four Imprint colors (Product #009E73 top right, Market lavender top left, Administration blue bottom left, Operations ochre bottom right), full names beside each node; grey edges 0.4-4 mm thick, heaviest inside the divisions (Design-Engineering, Sales-Marketing, Manufacturing-Logistics), thin bridges between them; about four crossings. Sales, Support, Legal and Finance names touch their node rims.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and legend title in light ink, legend entries in soft light gray; no dark-on-dark text.
-      Data: same #009E73 nodes and layout; node labels flip to near-black and read well on the green; edges appear darker green, thinnest still visible.
+      Chrome: title, names and legend titles in light ink, legend entries soft light grey; no dark-on-dark text.
+      Data: node colors identical to the light render; edges a lighter grey that reads well on the dark surface, thinnest bridge still visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -65,68 +56,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, legend 9-10 pt, node labels 3.2 mm bold inside the nodes;
+        comment: Title 12 pt bold, node names 3.6 mm (~10 pt), legend 9-10 pt; all
           readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
-        max: 6
-        passed: true
-        comment: No text collisions; labels sit inside their nodes
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: India-China edge hidden under the nearly touching nodes (defect line)
+        comment: Names Sales, Support, Legal and Finance abut their own node circles;
+          'Research' sits right under the Research-Engineering edge (defect line)
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Thinnest 50-msg edge still visible in both themes; legend line samples
+          match the edges' grey and alpha
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single hue, thickness carries the weight; good contrast
+        comment: Four distinct Imprint hues on nodes, weight carried by thickness,
+          grey edges contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 3
         max: 4
         passed: false
-        comment: Network crowded in the left-centre with a large empty lower right
-          (defect line)
+        comment: Empty bands above the title and below the network (defect line)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Three-letter truncations 'Sou'/'Net' are not readable names (defect
-          line)
+        passed: true
+        comment: No axes by design; full department names; legend titled 'Messages
+          per week'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 for nodes and edges, correct backgrounds in both themes'
+        comment: 'Divisions in Imprint order starting with #009E73; backgrounds #FAF8F1
+          / #1A1A17; categorical colors identical across themes'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Style-guide baseline, nothing beyond it
+        passed: false
+        comment: Neutral grey edges let the four division colors carry the grouping;
+          names in plain ink beside the nodes keep a clear hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Axes and grid removed as the spec asks; nothing beyond
+        passed: false
+        comment: Each name placed on the side where it crosses the fewest edges, nodes
+          and names (lines 106-140)
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Data displayed, no hierarchy chosen beyond the Notes
+        passed: false
+        comment: Divisions form four corner clusters joined by thin bridges, so the
+          silo structure reads at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -142,8 +139,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 thickness grows with weight; C2 weighted spring layout puts heavy
-          partners close; C3 legend with labelled widths; nodes over edges
+        comment: C1 continuous linewidth; C2 weighted spring layout, no axes or grid;
+          C3 legend 200/400/600 with matching samples; C4 division color in a legend;
+          C5 edges apart, none behind a foreign node, nodes and names on top
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -155,9 +153,10 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; legend titled from the weight column
+        comment: '''Company Messages · network-weighted · r · ggplot2 · anyplot.ai'';
+          both legends titled for a reader'
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -165,19 +164,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hubs, bridges, peripheral single-link nodes, 65-640 range
+        comment: 15 nodes, 26 edges, hubs, dense clusters, light bridges, 50-610 range
       - id: DQ-02
         name: Realistic Context
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: Real countries carry invented trade volumes (defect line)
+        passed: true
+        comment: Weekly messages between departments of an invented company; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Bilateral trade in bn USD in plausible magnitudes; no Check values
+        comment: 50-610 messages per week is plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -187,7 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Top to bottom; two short layout helpers (seg_hits_box, label_box)
+          above their use; lambdas in sapply
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,51 +205,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Hand-written Fruchterman-Reingold is needed: no layout package in
-          the R setup'
+        comment: Spring layout and label placement written out; no layout or repel
+          package is available in the R setup
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via ragg
+        comment: plot-{THEME}.png via ragg, current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: The library draws the data with geom_segment/geom_point; scale_linewidth_continuous
-          with guide_legend(override.aes)
+        passed: false
+        comment: The library draws the data (geom_segment/geom_point from data frames);
+          .data[[...]] pronoun, scale breaks as a function (pretty), guide_legend(override.aes)
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-11-22T06:36:25Z'
-  last_kept:
-    pr: 24108
-    code: regression
-    note: '#24108 was kept because the review found it worse than the live version
-      here: Heavy pairs no longer tend to sit close: Marketing-Sales (590) and Manufacturing-Logistics
-      (520) are among the longest edges, where the predecessor''s spring layout kept
-      its heaviest pairs adjacent (C2. Keep these as the live version has them.'
+  rendered_at: '2026-12-31T07:37:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
-  - force-directed-layout
+  - normalization
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
