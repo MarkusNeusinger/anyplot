@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-04
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import os
@@ -52,37 +52,45 @@ OFFSET = 0.002  # strain offset of the yield-point construction (0.2 % offset me
 STRAIN = "Engineering strain"  # role: strain
 STRESS = "Engineering stress (MPa)"  # role: stress_mpa
 REGION = "Deformation region"  # role: extra
+REGION_ELASTIC = "Elastic"
+REGION_PLASTIC = "Plastic (strain hardening)"
+REGION_NECKING = "Necking"
 
 # Data: replace this block with your own table, for example df = pd.read_csv("tensile_test.csv")
-np.random.seed(42)
 youngs_modulus = 210000  # MPa, mild steel
 yield_strength = 250  # MPa
-uts = 400  # MPa
+uts = 420  # MPa
 uts_strain = 0.22
 fracture_strain = 0.35
+fracture_stress = 290  # MPa
 plateau_end = 0.015
+yield_strain = OFFSET + yield_strength / youngs_modulus  # where the 0.2 % offset line meets the plateau
 
-strain_elastic = np.linspace(0, yield_strength / youngs_modulus, 60)
+strain_elastic = np.linspace(0, yield_strength / youngs_modulus, 40)
 stress_elastic = youngs_modulus * strain_elastic
 
-strain_plateau = np.linspace(yield_strength / youngs_modulus, plateau_end, 20)
-stress_plateau = yield_strength + np.random.normal(0, 1.5, 20)
+strain_plateau = np.linspace(yield_strength / youngs_modulus, plateau_end, 50)[1:]
+stress_plateau = np.full(strain_plateau.size, float(yield_strength))
 
-strain_hardening = np.linspace(plateau_end, uts_strain, 120)
-stress_hardening = yield_strength + (uts - yield_strength) * (
-    1 - np.exp(-8 * (strain_hardening - plateau_end) / (uts_strain - plateau_end))
-)
-stress_hardening += np.random.normal(0, 1.0, 120)
+# Hardening rises steeply, then levels off to zero slope at the UTS (about 375 MPa at 0.10)
+strain_hardening = np.linspace(plateau_end, uts_strain, 120)[1:]
+progress = (strain_hardening - plateau_end) / (uts_strain - plateau_end)
+stress_hardening = yield_strength + (uts - yield_strength) * (1 - (1 - progress) ** 2.48)
 
-strain_necking = np.linspace(uts_strain, fracture_strain, 60)
-stress_necking = uts - (uts - 280) * ((strain_necking - uts_strain) / (fracture_strain - uts_strain)) ** 1.5
-stress_necking += np.random.normal(0, 1.5, 60)
+# Necking: stress falls faster and faster from the UTS to fracture
+strain_necking = np.linspace(uts_strain, fracture_strain, 60)[1:]
+stress_necking = uts - (uts - fracture_stress) * ((strain_necking - uts_strain) / (fracture_strain - uts_strain)) ** 2
 
+strain_all = np.concatenate([strain_elastic, strain_plateau, strain_hardening, strain_necking])
 df = pd.DataFrame(
     {
-        STRAIN: np.concatenate([strain_elastic, strain_plateau, strain_hardening, strain_necking]),
+        STRAIN: strain_all,
         STRESS: np.concatenate([stress_elastic, stress_plateau, stress_hardening, stress_necking]),
-        REGION: ["Elastic"] * 80 + ["Strain Hardening"] * 120 + ["Necking"] * 60,
+        REGION: np.select(
+            [strain_all <= yield_strain, strain_all <= uts_strain],
+            [REGION_ELASTIC, REGION_PLASTIC],
+            default=REGION_NECKING,
+        ),
     }
 )
 
@@ -108,7 +116,10 @@ offset_anchor = 0.45 * yield_row[STRESS]
 offset_anchor_strain = OFFSET + offset_anchor / elastic_modulus
 
 # Region bands, spanning each region's strain range
-df_bands = df.groupby(REGION, sort=False)[STRAIN].agg(xmin="min", xmax="max").reset_index()
+band_edges = [0, yield_row[STRAIN], uts_row[STRAIN], x_max]
+df_bands = pd.DataFrame(
+    {"xmin": band_edges[:-1], "xmax": band_edges[1:], REGION: [REGION_ELASTIC, REGION_PLASTIC, REGION_NECKING]}
+)
 df_bands["ymin"] = 0
 df_bands["ymax"] = y_top
 df_region_labels = pd.DataFrame(
@@ -157,9 +168,9 @@ df_segments = pd.DataFrame(
 color_curve = IMPRINT_PALETTE[0]
 color_offset = IMPRINT_PALETTE[5]
 fill_values = {
-    "Elastic": IMPRINT_PALETTE[2],
-    "Strain Hardening": IMPRINT_PALETTE[3],
-    "Necking": IMPRINT_PALETTE[6],
+    REGION_ELASTIC: IMPRINT_PALETTE[2],
+    REGION_PLASTIC: IMPRINT_PALETTE[3],
+    REGION_NECKING: IMPRINT_PALETTE[6],
     "Yield": IMPRINT_PALETTE[1],
     "UTS": IMPRINT_PALETTE[4],
     "Fracture": IMPRINT_PALETTE[7],
