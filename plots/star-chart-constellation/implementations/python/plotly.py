@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
@@ -23,7 +23,6 @@ if THEME == "light":
     GRID_COL = "rgba(26,26,23,0.15)"
     EQUATOR_COL = "rgba(26,26,23,0.30)"
     BOUNDARY_COL = "rgba(74,74,68,0.55)"
-    BG_STAR_COL = "rgba(107,106,99,0.45)"
     MW_COL = "rgba(107,106,99,0.13)"
 else:
     PAGE_BG = "#1A1A17"
@@ -35,7 +34,6 @@ else:
     GRID_COL = "rgba(240,239,232,0.16)"
     EQUATOR_COL = "rgba(240,239,232,0.32)"
     BOUNDARY_COL = "rgba(184,183,176,0.55)"
-    BG_STAR_COL = "rgba(184,183,176,0.50)"
     MW_COL = "rgba(168,167,159,0.16)"
 
 # Stars: pale yellow on the dark sky, dark ink on the light ground (spec notes);
@@ -47,8 +45,10 @@ ECLIPTIC_COL = "rgba(221,204,119,0.90)"
 # Constants
 R_BOUNDARY = 156.0  # outer sky frame, just beyond the southernmost catalogued stars
 DEC_RINGS = [60, 30, 0, -30, -60]  # labelled declination circles
+DIST_PENALTY = 4.0  # label cost per data unit of distance from its anchor
 LABEL_MAG = 0.2  # stars brighter than this magnitude carry their own name label
 PLOT_PX = 440  # height of the square plot area in px (600 canvas minus margins)
+MAG_FAINT = 6.0  # magnitude drawn at the smallest marker size (naked-eye limit)
 MAX_SIZE, MIN_SIZE = 15.0, 1.6  # marker size px of the brightest and faintest star
 CONSTELLATION_NAMES = {
     "Ori": "Orion",
@@ -91,7 +91,7 @@ def project(ra_hours, dec_deg):
 # Magnitude -> marker size (brighter / lower magnitude = larger)
 def mag_size(m, lo, hi):
     size = MAX_SIZE - (np.asarray(m, dtype=float) - lo) / (hi - lo) * (MAX_SIZE - MIN_SIZE)
-    return np.nan_to_num(size, nan=MIN_SIZE)
+    return np.clip(np.nan_to_num(size, nan=MIN_SIZE), MIN_SIZE, MAX_SIZE)
 
 
 # Galactic (l, b) -> equatorial (RA hours, Dec deg), J2000 pole constants.
@@ -119,7 +119,6 @@ LINKS = "Linked stars"  # role: links
 
 # Data: replace this block with your own star table (one row per star; stars of
 # no constellation have an empty constellation; LINKS lists the stars a star is joined to)
-np.random.seed(42)
 
 stars = {
     # Orion
@@ -142,7 +141,7 @@ stars = {
     "Schedar": (0.68, 56.54, 2.23, "Cas"),
     "Caph": (0.15, 59.15, 2.27, "Cas"),
     "Gamma Cas": (0.95, 60.72, 2.47, "Cas"),
-    "Ruchbah": (1.36, 60.24, 2.68, "Cas"),
+    "Ruchbah": (1.43, 60.24, 2.68, "Cas"),
     "Segin": (1.91, 63.67, 3.37, "Cas"),
     # Leo
     "Regulus": (10.14, 11.97, 1.35, "Leo"),
@@ -250,6 +249,16 @@ stars = {
     "Mimosa": (12.80, -59.69, 1.25, "Cru"),
     "Gacrux": (12.52, -57.11, 1.64, "Cru"),
     "Delta Cru": (12.25, -58.75, 2.80, "Cru"),
+    # Bright stars outside every stick figure
+    "Canopus": (6.40, -52.70, -0.62, None),
+    "Achernar": (1.63, -57.24, 0.45, None),
+    "Alnair": (22.14, -46.96, 1.73, None),
+    "Gamma Vel": (8.16, -47.34, 1.75, None),
+    "Avior": (8.38, -59.51, 1.86, None),
+    "Alsephina": (8.75, -54.71, 1.93, None),
+    "Peacock": (20.43, -56.74, 1.94, None),
+    "Polaris": (2.53, 89.26, 1.97, None),
+    "Alphard": (9.46, -8.66, 1.99, None),
 }
 
 # Constellation line connections (pairs of star names)
@@ -360,38 +369,29 @@ edges = [
     ("Zubeneschamali", "Zubenelgenubi"),
 ]
 
-# Dimmer background field: faint stars that belong to no constellation
-bg_ra = np.random.uniform(0, 24, 220)
-bg_dec = np.random.uniform(-58, 87, 220)
-bg_mag = np.random.uniform(4.6, 6.0, 220)  # near the naked-eye limit
-
 links = {name: [] for name in stars}
 for first, second in edges:
     links[first].append(second)
 
 df = pd.DataFrame(
     {
-        STAR: list(stars) + [f"Field star {i + 1}" for i in range(len(bg_ra))],
-        RA: [v[0] for v in stars.values()] + list(bg_ra),
-        DEC: [v[1] for v in stars.values()] + list(bg_dec),
-        MAGNITUDE: [v[2] for v in stars.values()] + list(bg_mag),
-        CONSTELLATION: [v[3] for v in stars.values()] + [None] * len(bg_ra),
-        LINKS: [tuple(v) for v in links.values()] + [() for _ in bg_ra],
+        STAR: list(stars),
+        RA: [v[0] for v in stars.values()],
+        DEC: [v[1] for v in stars.values()],
+        MAGNITUDE: [v[2] for v in stars.values()],
+        CONSTELLATION: [v[3] for v in stars.values()],
+        LINKS: [tuple(v) for v in links.values()],
     }
 )
 
 # Plot: reads only df and the constants above
-named = df[df[CONSTELLATION].notna()].reset_index(drop=True)
-field = df[df[CONSTELLATION].isna()]
-star_names = named[STAR].tolist()
-mag = named[MAGNITUDE].to_numpy()
-star_x, star_y = project(named[RA], named[DEC])
-bg_x, bg_y = project(field[RA], field[DEC])
+star_names = df[STAR].tolist()
+mag = df[MAGNITUDE].to_numpy(dtype=float)
+star_x, star_y = project(df[RA], df[DEC])
 position = dict(zip(star_names, zip(star_x, star_y, strict=True), strict=True))
 
-mag_min, mag_max = df[MAGNITUDE].min(), df[MAGNITUDE].max()  # NaN-skipping
+mag_min, mag_max = min(df[MAGNITUDE].min(), 0.0), MAG_FAINT  # NaN-skipping
 sizes = mag_size(mag, mag_min, mag_max)
-bg_sizes = mag_size(field[MAGNITUDE], mag_min, mag_max)
 
 fig = go.Figure()
 
@@ -487,8 +487,8 @@ fig.add_trace(
 
 # Constellation stick-figure lines (projected, single trace with separators)
 line_x, line_y = [], []
-for s1, partners in zip(named[STAR], named[LINKS], strict=True):
-    for s2 in partners:
+for s1, partners in zip(df[STAR], df[LINKS], strict=True):
+    for s2 in partners if isinstance(partners, (tuple, list)) else ():
         if s2 in position:
             line_x.extend([float(position[s1][0]), float(position[s2][0]), None])
             line_y.extend([float(position[s1][1]), float(position[s2][1]), None])
@@ -499,19 +499,7 @@ fig.add_trace(
     )
 )
 
-# Background stars (dense field), sized by the same magnitude rule
-fig.add_trace(
-    go.Scatter(
-        x=bg_x,
-        y=bg_y,
-        mode="markers",
-        marker={"size": bg_sizes, "color": BG_STAR_COL, "line": {"width": 0}},
-        hoverinfo="skip",
-        showlegend=False,
-    )
-)
-
-# Named stars - size encodes magnitude
+# Stars - size encodes magnitude
 fig.add_trace(
     go.Scatter(
         x=star_x,
@@ -519,8 +507,8 @@ fig.add_trace(
         mode="markers",
         marker={"size": sizes, "color": STAR_COL, "opacity": 0.95, "line": {"width": 0}},
         text=[
-            f"{name}<br>Mag {m:.2f}<br>{CONSTELLATION_NAMES.get(abbr, abbr)}"
-            for name, m, abbr in zip(star_names, mag, named[CONSTELLATION], strict=True)
+            f"{name}<br>Mag {m:.2f}" + (f"<br>{CONSTELLATION_NAMES.get(abbr, abbr)}" if isinstance(abbr, str) else "")
+            for name, m, abbr in zip(star_names, mag, df[CONSTELLATION], strict=True)
         ],
         hoverinfo="text",
         showlegend=False,
@@ -528,7 +516,7 @@ fig.add_trace(
 )
 
 # Legend keys for the marker size scale (magnitude)
-for key_mag in (0, 2, 4, 6):
+for key_mag in (0, 2, 4):
     fig.add_trace(
         go.Scatter(
             x=[None],
@@ -558,7 +546,7 @@ def clash(cx, cy, w, h):
     lines = np.sum((np.abs(edge_x - cx) < w / 2) & (np.abs(edge_y - cy) < h / 2))
     labels = sum(abs(bx - cx) < (bw + w) / 2 and abs(by - cy) < (bh + h) / 2 for bx, by, bw, bh in boxes)
     outside = max(0.0, np.hypot(cx, cy) + w / 2 - (R_BOUNDARY - 2))
-    return 60 * dots + lines + 400 * labels + 20 * outside
+    return 400 * dots + lines + 1500 * labels + 20 * outside
 
 
 # Declination ring labels (placed along a clear gap between spokes)
@@ -583,34 +571,42 @@ ann.append(
 )
 boxes.append((0.0, -7.0, 4 * 10.5 * units_per_px, 14 * units_per_px))
 
+# Right-ascension labels sit outside the rim; reserve their boxes
+for h in range(0, 24, 2):
+    a = np.radians(h * 15)
+    boxes.append(((R_BOUNDARY + 6) * np.sin(a), (R_BOUNDARY + 6) * np.cos(a), 4 * 10 * units_per_px, 14 * units_per_px))
+
 # Label specs: brightest stars first (anchored on their dot), then every constellation
 # name (anchored on the centroid of its stars)
 specs = []
-for i, name in enumerate(star_names):
-    if mag[i] < LABEL_MAG:
-        specs.append((name, float(star_x[i]), float(star_y[i]), 10, INK, float(star_r[i])))
-groups = {abbr: np.flatnonzero(named[CONSTELLATION] == abbr) for abbr in named[CONSTELLATION].unique()}
+groups = {
+    abbr: np.flatnonzero((df[CONSTELLATION] == abbr).fillna(False).to_numpy(dtype=bool))
+    for abbr in df[CONSTELLATION].dropna().unique()
+}
 for abbr in groups:
     members = groups[abbr]
     specs.append(
         (
             CONSTELLATION_NAMES.get(abbr, abbr),
-            float(star_x[members].mean()),
-            float(star_y[members].mean()),
+            float(np.nanmean(star_x[members])),
+            float(np.nanmean(star_y[members])),
             11,
             INK_SOFT,
             0.0,
         )
     )
 
-angles = np.radians(np.arange(0, 360, 22.5))
+for i, name in enumerate(star_names):
+    if mag[i] < LABEL_MAG:
+        specs.append((name, float(star_x[i]), float(star_y[i]), 10, INK, float(star_r[i])))
+angles = np.radians(np.arange(0, 360, 15))
 for text, ax, ay, fs, color, r0 in specs:
-    w, h = (len(text) * 0.52 * fs + 2) * units_per_px, 1.3 * fs * units_per_px
+    w, h = (len(text) * 0.54 * fs + 3) * units_per_px, 1.35 * fs * units_per_px
     candidates = [(0.0, 0.0)] if r0 == 0 else []
-    for extra in np.arange(0, 26, 2.0):
+    for extra in np.arange(0, 50, 2.0):
         for ang in angles:
             candidates.append((np.cos(ang) * (w / 2 + r0 + extra), np.sin(ang) * (h / 2 + r0 + extra)))
-    costs = [clash(ax + ox, ay + oy, w, h) + 1.5 * np.hypot(ox, oy) for ox, oy in candidates]
+    costs = [clash(ax + ox, ay + oy, w, h) + DIST_PENALTY * np.hypot(ox, oy) for ox, oy in candidates]
     ox, oy = candidates[int(np.argmin(costs))]
     boxes.append((ax + ox, ay + oy, w, h))
     ann.append(
@@ -632,7 +628,7 @@ for h in range(0, 24, 2):
             "y": float((R_BOUNDARY + 6) * np.cos(a)),
             "text": f"{h}h",
             "showarrow": False,
-            "font": {"size": 9, "color": INK_SOFT, "family": "Arial"},
+            "font": {"size": 10, "color": INK_SOFT, "family": "Arial"},
         }
     )
 
