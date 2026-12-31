@@ -1,7 +1,7 @@
 // anyplot.ai
 // windbarb-basic: Wind Barb Plot for Meteorological Data
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2026-12-31
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -85,13 +85,13 @@ const yMax = yHi + (yHi - yLo) * 0.14;
 // The staff points toward the direction the wind blows FROM; half barb = 5 kt,
 // full barb = 10 kt, pennant = 50 kt, rounded to the nearest 5 kt; calm
 // (< 2.5 kt) is a bare open circle. Every feather sits on the same side of the
-// staff, angled back toward the station. The path is relative to the station.
+// staff, leaning outward away from the station. The path is relative to the station.
 const SHAFT_LEN = 52;
 const BARB_LEN = 20;
 const BARB_GAP = 9;
 const CALM_RADIUS = 6;
 const STROKE = 2.5;
-const BARB_ANGLE = (55 * Math.PI) / 180;
+const BARB_ANGLE = (60 * Math.PI) / 180; // feather vs. outward staff: 120° from the staff toward the station
 
 function barbPath(u, v) {
   const speedRaw = Math.sqrt(u * u + v * v);
@@ -101,8 +101,8 @@ function barbPath(u, v) {
   const rad = (fromBearing * Math.PI) / 180;
   const ux = Math.sin(rad);
   const uy = -Math.cos(rad);
-  const bx = -ux * Math.cos(BARB_ANGLE) - uy * Math.sin(BARB_ANGLE);
-  const by = -uy * Math.cos(BARB_ANGLE) + ux * Math.sin(BARB_ANGLE);
+  const bx = ux * Math.cos(BARB_ANGLE) - uy * Math.sin(BARB_ANGLE);
+  const by = uy * Math.cos(BARB_ANGLE) + ux * Math.sin(BARB_ANGLE);
 
   const path = [["M", 0, 0], ["L", ux * SHAFT_LEN, uy * SHAFT_LEN]];
   let speed = Math.round(speedRaw / 5) * 5;
@@ -198,7 +198,7 @@ const chart = Highcharts.chart("container", {
 // --- Notation key: lives in the reserved right margin, never over a station ---
 const key = chart.renderer.g("wind-barb-key").add();
 const boxW = 200;
-const boxH = 360;
+const boxH = 384;
 const boxX = chart.plotLeft + chart.plotWidth + 16;
 const boxY = chart.plotTop + 8;
 chart.renderer
@@ -217,8 +217,10 @@ const keyEntries = [
   { label: "25", u: 0, v: -25 },
   { label: "50", u: 0, v: -50 },
 ];
-const rowY0 = boxY + 84;
-const rowGap = SHAFT_LEN + 14;
+// A glyph reaches SHAFT_LEN + BARB_LEN * sin(30°) above its row, so the row pitch
+// keeps a clear gap of well over two line widths between neighbouring glyphs.
+const rowY0 = boxY + 48;
+const rowGap = SHAFT_LEN + BARB_LEN / 2 + 16;
 const iconX = boxX + 34;
 keyEntries.forEach((entry, i) => {
   const rowY = rowY0 + i * rowGap;
