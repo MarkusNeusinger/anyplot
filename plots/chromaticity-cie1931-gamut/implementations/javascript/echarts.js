@@ -16,7 +16,6 @@ const LABEL_FROM_NM = 460;
 const LABEL_TO_NM = 620;
 const LABEL_EXTRA_NM = [450, 640, 700]; // … and only a few at the crowded ends
 const SAMPLE_LEGEND = "LED samples (invented)";
-const LABEL_REACH = 0.15; // width of a sample name in chromaticity units
 const CELLS_ACROSS = 260; // fill cells along the longer axis
 // The fill sits on light and saturated colors in both themes, so its outlines and labels keep one dark ink
 const ON_FILL_INK = "#1A1A17";
@@ -77,11 +76,11 @@ const OTHER_ROWS = [
   ["gamut", "sRGB", 0.64, 0.33], ["gamut", "sRGB", 0.3, 0.6], ["gamut", "sRGB", 0.15, 0.06],
   ["gamut", "Rec. 2020", 0.708, 0.292], ["gamut", "Rec. 2020", 0.17, 0.797], ["gamut", "Rec. 2020", 0.131, 0.046],
   ["white point", "D65", 0.3127, 0.329],
-  ["sample", "Fault red LED", 0.682, 0.305],
-  ["sample", "Warning amber LED", 0.562, 0.418],
+  ["sample", "Fault red LED", 0.58, 0.32],
+  ["sample", "Warning amber LED", 0.48, 0.42],
   ["sample", "Run green LED", 0.172, 0.702],
   ["sample", "Coolant cyan LED", 0.085, 0.42],
-  ["sample", "Service blue LED", 0.148, 0.072],
+  ["sample", "Service blue LED", 0.21, 0.2],
   ["sample", "Phosphor white LED", 0.3805, 0.3768],
 ];
 const data = [
@@ -147,6 +146,26 @@ for (let x = x0 - CELL; x < x1; x += CELL) {
     if (touches) cells.push([x, y, xyToRgb(x + CELL / 2, y + CELL / 2)]);
   }
 }
+
+// Each sample name takes the first side where its box stays inside the outline and no gamut edge or locus runs through it
+const SAMPLE_FONT = 15;
+const LABEL_GAP = 18; // half the diamond plus the label distance, in pixels
+const edges = [locus, ...gamuts.map((g) => g.corners)].flatMap((poly) => poly.map((p, i) => [p, poly[(i + 1) % poly.length]]));
+const labelBox = (x, y, name, side) => {
+  const w = (name.length * 0.56 * SAMPLE_FONT + 8) / ppu;
+  const h = (SAMPLE_FONT + 8) / ppu;
+  const g = LABEL_GAP / ppu;
+  if (side === "right") return [x + g, x + g + w, y - h / 2, y + h / 2];
+  if (side === "left") return [x - g - w, x - g, y - h / 2, y + h / 2];
+  if (side === "top") return [x - w / 2, x + w / 2, y + g, y + g + h];
+  return [x - w / 2, x + w / 2, y - g - h, y - g];
+};
+const labelFits = ([xa, xb, ya, yb]) =>
+  [[xa, ya], [xb, ya], [xa, yb], [xb, yb]].every((p) => inside(p, locus)) &&
+  !edges.some(([[ax, ay], [bx, by]]) =>
+    Array.from({ length: 41 }, (_, k) => [ax + ((bx - ax) * k) / 40, ay + ((by - ay) * k) / 40]).some(([px, py]) => px > xa && px < xb && py > ya && py < yb),
+  );
+const labelSide = (x, y, name) => ["right", "left", "top", "bottom"].find((s) => labelFits(labelBox(x, y, name, s))) ?? "right";
 
 const chromaTip = (label, x, y) => `${label}<br/>x ${x.toFixed(4)} · y ${y.toFixed(4)}`;
 const axisStyle = (name) => ({
@@ -294,10 +313,9 @@ chart.setOption({
       type: "scatter",
       name: SAMPLE_LEGEND,
       z: 11,
-      // a name goes left of its mark where it would otherwise run out over the outline
       data: sampleRows.map((d) => ({
         value: [d[CIE_X], d[CIE_Y], d[NAME]],
-        label: { position: inside([d[CIE_X] + LABEL_REACH, d[CIE_Y]], locus) ? "right" : "left" },
+        label: { position: labelSide(d[CIE_X], d[CIE_Y], d[NAME]) },
       })),
       symbol: "diamond",
       symbolSize: 20,
@@ -308,7 +326,7 @@ chart.setOption({
         distance: 8,
         formatter: (p) => p.value[2],
         color: ON_FILL_INK,
-        fontSize: 15,
+        fontSize: SAMPLE_FONT,
         textBorderColor: ON_FILL_HALO,
         textBorderWidth: 3,
         opacity: 1,
