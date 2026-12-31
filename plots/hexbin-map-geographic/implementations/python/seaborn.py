@@ -1,7 +1,7 @@
 """ anyplot.ai
 hexbin-map-geographic: Hexagonal Binning Map
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 82/100 | Updated: 2026-12-31
+Quality: 83/100 | Updated: 2026-12-31
 """
 
 import os
@@ -10,7 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.cm import ScalarMappable
+from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.path import Path
 
 
@@ -444,21 +445,41 @@ ax.set_aspect(aspect)
 grid_x = 28
 grid_y = round(grid_x * (y_max - y_min) * aspect / (x_max - x_min) / np.sqrt(3))
 
-# Mean aggregation per hexbin cell (count: omit C/reduce_C_function; sum: np.sum)
-hb = ax.hexbin(
-    df[LONGITUDE],
-    df[LATITUDE],
-    C=df[RICHNESS],
-    reduce_C_function=np.mean,
-    gridsize=(grid_x, grid_y),
-    extent=(x_min, x_max, y_min, y_max),
-    mincnt=1,
-    cmap=imprint_seq,
+# Hexagonal binning: every point goes to the nearer of two staggered lattices
+# (rows are sqrt(3) apart in cell widths, so the cells are regular hexagons)
+col = (df[LONGITUDE] - x_min) / ((x_max - x_min) / grid_x)
+row = (df[LATITUDE] - y_min) / ((y_max - y_min) / grid_y)
+near_a = (col - np.round(col)) ** 2 + 3 * (row - np.round(row)) ** 2
+near_b = (col - np.floor(col) - 0.5) ** 2 + 3 * (row - np.floor(row) - 0.5) ** 2
+use_a = near_a < near_b
+df["cell_col"] = np.where(use_a, np.round(col), np.floor(col) + 0.5)
+df["cell_row"] = np.where(use_a, np.round(row), np.floor(row) + 0.5)
+
+mean_label = f"Mean {RICHNESS}"
+# Mean aggregation per cell (count: .size(); sum: .sum())
+cells = df.groupby(["cell_col", "cell_row"])[RICHNESS].mean().rename(mean_label).reset_index()
+cells[LONGITUDE] = x_min + cells["cell_col"] * (x_max - x_min) / grid_x
+cells[LATITUDE] = y_min + cells["cell_row"] * (y_max - y_min) / grid_y
+
+# One hexagon marker per cell, colored by its mean through the seaborn hue mapping
+value_norm = Normalize(cells[mean_label].min(), cells[mean_label].max())
+sns.scatterplot(
+    data=cells,
+    x=LONGITUDE,
+    y=LATITUDE,
+    hue=mean_label,
+    hue_norm=value_norm,
+    palette=imprint_seq,
+    marker="h",
+    s=100,
     alpha=0.85,
-    edgecolors=PAGE_BG,
-    linewidths=0.15,
+    edgecolor=PAGE_BG,
+    linewidth=0.15,
+    legend=False,
     zorder=2,
+    ax=ax,
 )
+hexagons = ax.collections[-1:]  # empty when no point falls inside the map
 
 # Base map drawn over the translucent cells
 geo_kw = {"color": INK_SOFT, "lw": 1.1, "zorder": 3, "solid_capstyle": "round"}
@@ -487,8 +508,8 @@ ax.set_ylabel("Latitude (°N)", fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 
 # Colorbar
-cbar = fig.colorbar(hb, ax=ax, shrink=0.6, pad=0.03, aspect=18)
-cbar.set_label("Mean Species Richness", fontsize=9, color=INK, labelpad=6)
+cbar = fig.colorbar(ScalarMappable(norm=value_norm, cmap=imprint_seq), ax=ax, shrink=0.6, pad=0.03, aspect=18)
+cbar.set_label(mean_label, fontsize=9, color=INK, labelpad=6)
 cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
 
@@ -499,4 +520,10 @@ title_fontsize = max(8, round(12 * (67 / n if n > 67 else 1.0)))
 ax.set_title(title, fontsize=title_fontsize, color=INK, fontweight="medium")
 
 plt.tight_layout()
+
+# Size the markers so neighbouring hexagons share edges: the circumradius is the cell width / sqrt(3)
+fig.canvas.draw()
+cell_width_pt = ax.get_window_extent().width / grid_x * 72 / fig.dpi
+for collection in hexagons:
+    collection.set_sizes([(2 * cell_width_pt / np.sqrt(3)) ** 2])
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
