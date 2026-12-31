@@ -243,6 +243,16 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
   rendered_at: '2026-12-31T17:08:51Z'
+  last_kept:
+    pr: 25042
+    code: regression
+    note: '#25042 was kept because the review found it worse than the live version
+      here: The view is no longer fitted to the route: the loop shrank to a small
+      central part of the plot while the axes keep the same basemap extent, leaving
+      the lower half of the map empty of route (whole plot; The first time class (olive
+      #6F7E20) now lies entirely on the dark olive park fill and barely separates
+      from it (0:00–0:42 h segment on the park''s east edge, dark render). Keep these
+      as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
