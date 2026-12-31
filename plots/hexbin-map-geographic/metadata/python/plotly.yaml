@@ -2,7 +2,7 @@ library: plotly
 language: python
 specification_id: hexbin-map-geographic
 created: '2026-01-20T21:16:12Z'
-updated: '2026-12-31T14:26:57Z'
+updated: '2026-12-31T14:38:21Z'
 generated_by: claude-opus
 workflow_run: 52979897607
 issue: 3767
@@ -12,48 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-ma
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - Hexagons are a regular grid of equal pointy-top cells with shared edges, each
-    lying over its pickup cluster, colored by mean fare from the Imprint SEQ_FIELDS
-    ramp with the theme's own stops (pale mint to dark violet on light, olive to pale
-    blue on dark)
-  - Colorbar is titled 'Avg Fare ($)' with $-prefixed ticks, so the statistic drawn
-    is named
-  - USGS topographic raster basemap through a MapLibre map_style dict, faded with
-    a theme-tuned raster opacity (0.55 light, 0.3 dark) over the page color so streets,
-    rivers and boroughs show through the 0.75-opacity hexagons
-  - Count, total and mean are all aggregated per cell and exposed in a formatted hover
-    (hover_data with :, / :$.2f / :$,.0f) in the HTML output
-  - Map view is fitted to the hexagon extent with a computed Web Mercator zoom, and
-    HEX_SIZE is a single configurable constant
-  - 'All chrome threads theme tokens: title and colorbar text readable in both renders,
-    colorbar and attribution box on the elevated surface'
+  - 'Uses plotly''s own ff.create_hexbin_map, which bins the points in Web Mercator,
+    builds the hexagon GeoJSON and colors cells by mean fare in one call: equal hexagons
+    with shared edges, sitting over the points they aggregate'
+  - Theme-correct SEQ_FIELDS ramp for the hexbin field in both renders, with a colorbar
+    titled 'Avg Fare ($)' that names the statistic and uses $ tick prefixes
+  - MapLibre style dict with a page-colored background layer under the USGS raster
+    tiles at a theme-tuned opacity (0.55 light, 0.3 dark), so the basemap stays quieter
+    than the hexagons in both themes
+  - Hover template shows trips, mean fare and total fare per cell (count, sum and
+    mean from the same grid, matched by hexagon id), as the Notes ask
+  - Hexagon size is set by one HEX_COLUMNS constant and the zoom is fitted to the
+    point extent, so the clusters fill the map height
   weaknesses:
-  - 'CQ-04 (code): lines 83-108 write out the hexagonal binning by hand (axial projection,
-    cube rounding, per-cell masks) and lines 119-141 rebuild every hexagon polygon,
-    an algorithm plotly''s figure factory computes the same way → bin and aggregate
-    with plotly.figure_factory.create_hexbin_map(lat=..., lon=..., color=FARE, agg_func=np.mean,
-    nx_hexagon=...) or keep the choropleth but drop the hand-rolled rounding. Likely
-    cause: hexbin implemented manually instead of the library''s hexbin helper.'
-  - 'Suggestion: the static render shows only the mean fare; with clusters of nearly
-    constant fare the map reads as a cluster-fare map, and coloring by trip count
-    (the spec''s default) would show where demand concentrates.'
-  - 'Suggestion: a small sliver of the map canvas shows at the bottom-right corner
-    of the map area in both renders (a light notch in dark); trimming the map domain
-    or margin would remove it.'
+  - 'Suggestion: a small light rectangle sits at the bottom-right corner of the map
+    in both renders (most visible on dark), probably the collapsed map attribution
+    control; hiding it would clean the corner.'
+  - 'Suggestion: the USGS raster tiles are upscaled at the scale-4 export and their
+    labels look soft; higher-resolution tiles (tileSize 512 or @2x tiles) would make
+    the basemap crisper.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around a USGS topographic basemap of Manhattan, Brooklyn, Queens and Jersey City, faded to a soft grey with light-blue water.
-      Chrome: centered title "NYC Taxi Fares · hexbin-map-geographic · python · plotly · anyplot.ai" in dark ink (~80% width), framed colorbar at right titled "Avg Fare ($)" with ticks $20-$40, attribution box "Basemap: USGS The National Map" bottom-left. All readable.
-      Data: about 85 equal pointy-top hexagons in eight clusters (Upper West/East Side, Midtown, Village, Long Island City, Williamsburg, Downtown Brooklyn) with dark outlines, colored by mean fare on the light SEQ_FIELDS ramp: pale mint (low) through brand green #009E73 to deep blue and dark violet (high). Basemap streets show through the translucent cells.
+      Background: warm off-white #FAF8F1 around the map area and colorbar; the USGS topographic basemap is faded over the page color.
+      Chrome: title "NYC Taxi Fares · hexbin-map-geographic · python · plotly · anyplot.ai" centered in dark ink at about 15 px, about 60% of the width; colorbar "Avg Fare ($)" with $15 to $45 ticks on an elevated framed box at right; "Basemap: USGS The National Map" credit box at bottom-left. All readable.
+      Data: eight clusters of equal hexagons with dark outlines over Manhattan, Long Island City, Williamsburg and Downtown Brooklyn, colored by mean fare on the light fields ramp (pale mint, through brand green #009E73, to deep blue and violet); the Upper West Side and Williamsburg clusters are deep blue (about $35 to $40), the rest mint to green; one violet cell at about $45. The streets show through the 0.75-opacity cells.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; the same basemap at lower opacity reads dark grey with muted roads and water.
-      Chrome: title and colorbar title in light ink, ticks in soft light grey, colorbar and attribution box on the elevated dark surface with light borders. No dark-on-dark text.
-      Data: same hexagons with light outlines, colored on the dark SEQ_FIELDS stops: dark olive (low) through brand green to pale blue (high) — the continuous ramp correctly flips; high-fare cells stand out brightest. Low olive cells remain visible against the dark map.
+      Background: warm near-black #1A1A17; the basemap is a muted grey at 0.3 tile opacity over the dark page.
+      Chrome: title in light ink, colorbar title and ticks light on the #242420 elevated box, credit box light text on dark. No dark-on-dark text.
+      Data: same grid and cells; the continuous ramp uses the dark fields stops (dark olive, through brand green, to pale blue), so the high-fare clusters now read pale blue-teal and the low ones olive and green, with light hexagon outlines. A small light rectangle sits at the bottom-right map corner.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,48 +56,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, colorbar title 12, ticks 10 at scale 4; all readable in
-          both themes
+        comment: Title 15 px, colorbar title 12 px, ticks and credit 10 px, all explicit
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; colorbar and attribution clear of hexagons
+        comment: No text collides with text or data; the credit box sits on the basemap
+          only
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Hexagons with themed outlines clearly visible over the faded basemap
-          in both renders
+        comment: Hexagons with theme-adapted outlines stand out from the basemap in
+          both renders, low-end olive cells included
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies in lightness and hue; no red-green signal
+        comment: Sequential ramp changes in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the canvas, view fitted to the hexagon extent, colorbar
-          balanced at right
+        comment: Map fills the canvas with balanced margins, clusters span the map
+          height, nothing cut off; canvas gate passed (3200x1800)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar title 'Avg Fare ($)' names statistic and unit; no axes on
-          a map
+        comment: No axes on a map; colorbar title 'Avg Fare ($)' is descriptive with
+          unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'SEQ_FIELDS with the theme''s stops for filled cells; #FAF8F1 / #1A1A17
-          backgrounds'
+        comment: 'imprint_seq fields stops per theme for the hexbin field; page backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -115,22 +107,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Theme-tuned basemap opacity over the page color keeps the map quieter
-          than the data; elevated-surface colorbar and credit box
+        passed: true
+        comment: Basemap themed by a page-colored background layer under the tiles
+          with per-theme tile opacity, so the map recedes behind the cells in both
+          themes
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Theme-specific hexagon outline colors and a zoom computed to fit
-          the data extent
+        passed: true
+        comment: Hexagon outline color tuned per theme and zoom fitted to the data
+          extent; basemap tiles look soft
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed, no focal hierarchy chosen beyond the Notes
+        passed: true
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -140,26 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Hexbin map over a base map
+        comment: Hexagonal binning over a geographic basemap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Configurable HEX_SIZE, count/sum/mean aggregated, sequential colormap
-          with legend, basemap, translucent cells, hover statistics
+        comment: Configurable hexagon size, count/sum/mean (mean drawn, all three
+          in hover), sequential colormap with legend naming the statistic, basemap,
+          translucent cells, hover tooltips; all four good-version bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each cell lies over its points; colorbar ticks readable
+        comment: Cells at the binned positions; colorbar fitted to the data ($15-$45)
+          with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title prefix + mandated format; colorbar names the statistic
+        comment: Title in the mandated format with a descriptive prefix; colorbar
+          keys the color
     data_quality:
       score: 15
       max: 15
@@ -169,23 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Aggregation boundaries, gaps, varied cell values and several clusters
-          shown
+        comment: Clusters, gaps between them and a few strong cells show the binning
+          and aggregation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NYC taxi pickup hotspots with fares, neutral
+        comment: NYC taxi pickups by neighborhood with mean fares, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Mean fares about $17-$45 and 5,000 points in ~0.8 km cells are plausible;
-          no Check values in the spec
+        comment: 5,000 points; fares about $15-$45 plausible for NYC taxi trips; no
+          Check values in the Notes
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -205,55 +201,54 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, numpy, pandas, figure_factory all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-written hex binning and polygon building where plotly's create_hexbin_map
-          computes it (defect line)
+        passed: true
+        comment: Library call does the binning; the extra count/sum calls reuse the
+          same helper since it takes one agg_func
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, current choropleth_map / map_style API
+        comment: plot-{THEME}.png and .html; current create_hexbin_map / map_style
+          API
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: px.choropleth_map with geojson and hover_data; default
+        passed: true
+        comment: figure_factory hexbin map, coloraxis colorbar config, customdata
+          with hovertemplate
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: MapLibre style dict with a custom raster source and raster-opacity
-          layer; formatted hover_data
-  verdict: REJECTED
+        passed: true
+        comment: Plotly-specific create_hexbin_map plus a full MapLibre style object
+          with a raster source as map_style
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
-  rendered_at: '2026-12-31T14:22:44Z'
+  rendered_at: '2026-12-31T14:34:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - hover-tooltips
   - html-export
-  - basemap-tiles
+  - annotations
   patterns:
   - data-generation
-  - columns-as-constants
   dataprep:
   - binning
-  - hexagonal-binning
-  - groupby-aggregation
   styling:
   - alpha-blending
-  - theme-adaptive
+  - edge-highlighting
