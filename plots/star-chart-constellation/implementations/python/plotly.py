@@ -57,7 +57,7 @@ LABEL_AT = {
     "Capella": (4.9, 65),
     "Rigil Kentaurus": (14.2, -37),
     "Canopus": (6.1, -45),
-    "Andromeda": (23.6, 46),
+    "Andromeda": (23.8, 43.5),
     "Aquila": (20.1, -1),
     "Aries": (2.4, 11),
     "Auriga": (6.8, 50),
