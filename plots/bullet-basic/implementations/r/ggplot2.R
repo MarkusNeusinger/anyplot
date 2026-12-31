@@ -24,12 +24,12 @@ MEASURE_COLOR <- "#009E73"
 
 # Columns: set these to your table's column names
 LABEL  <- "Metric"                                                    # role: label
-ACTUAL <- "Actual (% of goal)"                                         # role: actual
-TARGET <- "Target (% of goal)"                                         # role: target
+ACTUAL <- "Actual (%)"                                                 # role: actual
+TARGET <- "Target (%)"                                                 # role: target
 RANGES <- c("Poor up to (%)", "Satisfactory up to (%)", "Good up to (%)")  # role: range_
 
 # Data: replace this block with your own table, for example df <- read.csv("kpis.csv", check.names = FALSE)
-# Q2 departmental KPI dashboard: actual performance vs. targets (% of goal)
+# Q2 departmental KPI dashboard: actual performance vs. targets (%)
 df <- tibble::tibble(
   !!LABEL  := c("Revenue", "Customer Sat.", "Cost Efficiency", "Product Quality", "Market Share"),
   !!ACTUAL := c(87, 72, 63, 91, 58),
@@ -138,7 +138,7 @@ p <- ggplot() +
   ) +
   labs(
     title   = title_str,
-    x       = "Performance (% of goal)",
+    x       = "Performance (% of the top of each metric's Good band)",
     y       = NULL,
     caption = "Bar = actual performance  ·  Vertical line = target  ·  Label = actual value"
   ) +
