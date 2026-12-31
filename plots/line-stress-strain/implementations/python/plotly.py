@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-04
@@ -35,32 +35,30 @@ STRAIN = "Engineering Strain"  # role: strain
 STRESS = "Engineering Stress (MPa)"  # role: stress_mpa
 
 # Data: replace this block with your own table, for example df = pd.read_csv("tensile_test.csv")
-np.random.seed(42)
-modulus, yield_stress, uts, uts_strain, fracture_strain, fracture_stress = 210000, 250, 400, 0.22, 0.35, 310
+modulus, yield_stress, uts, uts_strain, fracture_strain, fracture_stress = 210000, 240, 400, 0.24, 0.36, 310
 yield_strain = yield_stress / modulus
+plateau_end = 0.02
 
 strain_elastic = np.linspace(0, yield_strain, 50)
 stress_elastic = modulus * strain_elastic
 
-strain_plateau = np.linspace(yield_strain, 0.02, 20)
-stress_plateau = yield_stress + 5000 * (strain_plateau - yield_strain)
+strain_plateau = np.linspace(yield_strain, plateau_end, 30)
+stress_plateau = np.full_like(strain_plateau, yield_stress)
 
-strain_hardening = np.linspace(0.02, uts_strain, 100)
-t = (strain_hardening - 0.02) / (uts_strain - 0.02)
-stress_hardening = stress_plateau[-1] + (uts - stress_plateau[-1]) * (1 - (1 - t) ** 2)
+# Strain hardening: rounded start, steep rise, zero slope at the UTS
+strain_hardening = np.linspace(plateau_end, uts_strain, 220)[1:]
+t = (strain_hardening - plateau_end) / (uts_strain - plateau_end)
+stress_hardening = yield_stress + (uts - yield_stress) * (1 - (1 - t) ** 2.5) * (1 - np.exp(-t / 0.03))
 
-strain_necking = np.linspace(uts_strain, fracture_strain, 50)
+# Necking: zero slope at the UTS, falling faster and faster to the fracture point
+strain_necking = np.linspace(uts_strain, fracture_strain, 90)[1:]
 t_neck = (strain_necking - uts_strain) / (fracture_strain - uts_strain)
-stress_necking = uts - (uts - fracture_stress) * t_neck**1.5
+stress_necking = uts - (uts - fracture_stress) * t_neck**2
 
-noise = np.random.normal(0, 1.0, 220)
-noise[:50] = 0  # the elastic segment stays clean
 df = pd.DataFrame(
     {
         STRAIN: np.concatenate([strain_elastic, strain_plateau, strain_hardening, strain_necking]),
-        STRESS: np.maximum(
-            np.concatenate([stress_elastic, stress_plateau, stress_hardening, stress_necking]) + noise, 0
-        ),
+        STRESS: np.concatenate([stress_elastic, stress_plateau, stress_hardening, stress_necking]),
     }
 )
 
@@ -233,7 +231,7 @@ fig.add_annotation(
 )
 fig.add_annotation(
     x=necking_x,
-    y=np.interp(necking_x, strain, stress) + 0.15 * top,
+    y=np.interp(necking_x, strain, stress) - 0.1 * top,
     text="Necking",
     showarrow=False,
     font={"size": 11, "color": INK_MUTED},
