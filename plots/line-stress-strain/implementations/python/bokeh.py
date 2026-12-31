@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 89/100 | Updated: 2026-12-31
 """
 
 import os
@@ -44,24 +44,26 @@ STRESS = "Engineering Stress (MPa)"  # role: stress_mpa
 
 # Data: replace this block with your own table, for example df = pd.read_csv("tensile_test.csv")
 # Mild steel tensile test simulation
-np.random.seed(42)
-modulus, yield_stress, peak_stress, end_stress = 210000, 250, 400, 320  # MPa
-strain_uts, strain_end = 0.22, 0.35
+modulus, yield_stress, plateau_stress, peak_stress, end_stress = 210000, 260, 262, 400, 320  # MPa
+strain_plateau, strain_uts, strain_end = 0.015, 0.22, 0.35
 strain_y = yield_stress / modulus
 
 strain_elastic = np.linspace(0, strain_y, 60)
-strain_plastic = np.linspace(strain_y, strain_uts, 200)
-strain_necking = np.linspace(strain_uts, strain_end, 80)
-hardening = (strain_plastic - strain_y) / (strain_uts - strain_y)
+strain_flat = np.linspace(strain_y, strain_plateau, 100)[1:]
+strain_plastic = np.linspace(strain_plateau, strain_uts, 200)[1:]
+strain_necking = np.linspace(strain_uts, strain_end, 80)[1:]
+flat = (strain_flat - strain_y) / (strain_plateau - strain_y)
+hardening = (strain_plastic - strain_plateau) / (strain_uts - strain_plateau)
 necking = (strain_necking - strain_uts) / (strain_end - strain_uts)
 df = pd.DataFrame(
     {
-        STRAIN: np.concatenate([strain_elastic, strain_plastic, strain_necking]),
+        STRAIN: np.concatenate([strain_elastic, strain_flat, strain_plastic, strain_necking]),
         STRESS: np.concatenate(
             [
                 modulus * strain_elastic,
-                yield_stress + (peak_stress - yield_stress) * hardening**0.45,
-                peak_stress - (peak_stress - end_stress) * necking**0.8,
+                yield_stress + (plateau_stress - yield_stress) * flat,
+                plateau_stress + (peak_stress - plateau_stress) * (1 - (1 - hardening) ** 3),
+                peak_stress - (peak_stress - end_stress) * necking**2,
             ]
         ),
     }
@@ -178,9 +180,9 @@ fracture_glyph = p.scatter(
 p.add_layout(
     Label(
         x=0.063 * strain_max,
-        y=0.99 * stress_max,
+        y=1.02 * stress_max,
         text="Elastic",
-        text_font_size="24pt",
+        text_font_size="30pt",
         text_color=color_region,
         text_font_style="italic",
     )
@@ -189,7 +191,7 @@ p.add_layout(
     Arrow(
         end=VeeHead(size=14, fill_color=color_region, line_color=color_region),
         x_start=0.057 * strain_max,
-        y_start=0.95 * stress_max,
+        y_start=1.0 * stress_max,
         x_end=yield_x * 0.5,
         y_end=0.9 * yield_y,
         line_color=color_region,
@@ -202,17 +204,17 @@ p.add_layout(
         x=0.286 * strain_max,
         y=0.75 * stress_max,
         text="Strain Hardening",
-        text_font_size="24pt",
+        text_font_size="30pt",
         text_color=color_region,
         text_font_style="italic",
     )
 )
 p.add_layout(
     Label(
-        x=0.77 * strain_max,
-        y=0.95 * stress_max,
+        x=0.80 * strain_max,
+        y=1.02 * stress_max,
         text="Necking",
-        text_font_size="24pt",
+        text_font_size="30pt",
         text_color=color_region,
         text_font_style="italic",
     )
@@ -224,7 +226,7 @@ p.add_layout(
         x=yield_x + 0.03 * strain_max,
         y=yield_y - 0.1 * stress_max,
         text=f"Yield Point ({yield_y:.0f} MPa)",
-        text_font_size="20pt",
+        text_font_size="30pt",
         text_color=label_yield,
         text_font_style="bold",
     )
@@ -234,7 +236,7 @@ p.add_layout(
         x=uts_x - 0.1 * strain_max,
         y=uts_y + 0.035 * stress_max,
         text=f"UTS ({uts_y:.0f} MPa)",
-        text_font_size="20pt",
+        text_font_size="30pt",
         text_color=label_uts,
         text_font_style="bold",
     )
@@ -244,8 +246,8 @@ p.add_layout(
         x=fracture_x - 0.08 * strain_max,
         y=fracture_y - 0.09 * stress_max,
         text="Fracture",
-        text_font_size="20pt",
-        text_color=color_fracture,
+        text_font_size="30pt",
+        text_color=INK,
         text_font_style="bold",
     )
 )
@@ -256,7 +258,7 @@ p.add_layout(
         x=0.063 * strain_max,
         y=0.85 * stress_max,
         text=f"E = {youngs_modulus / 1000:.0f} GPa",
-        text_font_size="20pt",
+        text_font_size="30pt",
         text_color=color_main,
         text_font_style="bold",
     )
