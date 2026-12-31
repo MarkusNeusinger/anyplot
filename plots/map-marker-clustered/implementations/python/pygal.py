@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-marker-clustered: Clustered Marker Map
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-31
@@ -32,8 +32,8 @@ CATEGORY_WEIGHTS = [0.10, 0.55, 0.35]
 hubs = [
     (40.71, -73.99, 70, 0.010),  # downtown core
     (40.80, -73.90, 55, 0.012),  # riverside district
-    (40.60, -73.85, 45, 0.012),  # uptown district
-    (40.55, -74.05, 50, 0.013),  # harbor district
+    (40.68, -73.80, 45, 0.012),  # uptown district
+    (40.58, -74.14, 50, 0.013),  # harbor district
 ]
 
 lats, lons, cats = [], [], []
@@ -43,8 +43,8 @@ for center_lat, center_lon, point_count, spread in hubs:
     cats.extend(np.random.choice(CATEGORIES, point_count, p=CATEGORY_WEIGHTS))
 
 n_outlying = 25
-lats.extend(np.random.uniform(40.45, 40.90, n_outlying))
-lons.extend(np.random.uniform(-74.15, -73.75, n_outlying))
+lats.extend(np.random.uniform(40.62, 40.90, n_outlying))
+lons.extend(np.random.uniform(-74.18, -73.75, n_outlying))
 cats.extend(np.random.choice(CATEGORIES, n_outlying, p=CATEGORY_WEIGHTS))
 
 lats = np.array(lats)
