@@ -12,113 +12,120 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-moun
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 72
 review:
   strengths:
-  - Piecewise-linear tent functions with per-peak asymmetric flanks plus light noise
-    give an angular, notched alpine skyline
-  - 'Slate silhouette stands out against the sky in both themes, lifted to #3B4B66
-    on the dark page'
-  - Three label tiers keep all 16 two-line labels clear of each other
+  - Three label tiers keep all 16 two-line labels and their leaders clear of each
+    other
+  - Matterhorn set apart with a bold label, a larger dot and a heavier leader
+  - 'Slate silhouette and green summit dots stand out in both themes, the fill lifted
+    to #3B4B66 on the dark page'
   - Idiomatic plotnine layering with per-layer data= subsets for the anchor and the
     other summits
-  - Data block keeps one row per skyline sample with the summit name on its apex;
-    limits, ticks and label tiers derive from df
   weaknesses:
-  - 'Suggestion: an optional sky gradient or a lighter background ridge (both allowed
-    by the Notes) would add photographic depth.'
+  - 'DQ-01, DQ-03 (both): the skyline is built from piecewise-linear tent functions
+    plus noise, a row of evenly spaced invented triangles under real summit names,
+    not an outline taken from an elevation model → real ridge lines computed from
+    an official elevation model such as swisstopo DHM25. Likely cause: the tent-function
+    and noise block (lines 72-98).'
+  - 'SC-02 (both): one silhouette layer only, no ridge lines at several distances
+    fading toward the sky → two to four filled layers drawn far to near, each to the
+    lower edge. Likely cause: a single geom_ribbon on one profile.'
+  - 'SC-03, SC-02 (both): the vertical position is elevation in meters with an ''Elevation
+    (m)'' axis and ticks 2,500-4,500, where the spec''s vertical position is the viewing
+    angle and heights belong only in the labels → map the viewing angle and drop the
+    meter axis. Likely cause: ELEVATION mapped to y with scale_y_continuous breaks
+    in meters.'
+  - 'SC-02 (both): no source of the heights inside the picture → small print such
+    as ''Heights: © swisstopo'' in a lower corner. Likely cause: no source text layer.'
+  - 'VQ-01 (both): summit labels at 6.5 pt sit below the 8 pt tick labels and the
+    8-10 pt annotation reference → 8-10 pt (+1.5 to +3.5 pt). Likely cause: geom_text
+    size=6.5.'
+  - 'Suggestion: an optional sky gradient behind the silhouette would add depth.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'Wallis from Gornergrat · area-mountain-panorama · python · plotnine · anyplot.ai' top-left in dark ink, y-axis title 'Elevation (m)', ticks 2,500-4,500, faint y-only grid, no x axis. All readable; the top label tier starts just below the title.
-      Data: dark slate #263040 jagged silhouette with 16 triangular summits filling the upper canvas, #009E73 summit markers with page-colored outlines, thin grey leaders to three staggered two-line label tiers; Matterhorn bold with larger marker and heavier leader.
+      Chrome: title 'Wallis from Gornergrat · area-mountain-panorama · python · plotnine · anyplot.ai' in dark ink; y axis titled 'Elevation (m)' with ticks 2,500-4,500 and a faint horizontal grid; no x axis. All readable.
+      Data: one dark slate (#263040) silhouette of 16 evenly spaced triangular peaks with light noise; #009E73 summit dots with page-colored outlines; thin grey leaders to three staggered tiers of two-line labels at 6.5 pt; Matterhorn bold with a larger dot and heavier leader. No source print.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis title, ticks and peak labels in light ink, all readable; no dark-on-dark text.
-      Data: silhouette lifted to slate #3B4B66, clearly lighter than the sky; markers identical #009E73; leaders light grey, Matterhorn leader near-white.
+      Chrome: title, axis title, ticks and labels in light ink, all readable; no dark-on-dark text.
+      Data: silhouette lifted to slate #3B4B66, clearly apart from the page; summit dots identical #009E73; leaders light grey, the Matterhorn leader near-white.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Explicit sizes; peak labels at geom_text size 6.5 (anchor 8, bold)
-          and 8 pt ticks read clearly in both themes
+        passed: false
+        comment: Summit labels at 6.5 pt sit below the 8 pt tick labels (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Three label tiers keep all 16 two-line labels and their leaders clear
-          of each other and of the title
+        comment: Three label tiers keep all 16 labels and leaders clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Silhouette, brand-green summit markers and thin leaders visible in
-          both themes; 1600 samples drawn as a filled area
+        comment: Silhouette, summit dots and leaders visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green markers on slate with ink labels; no hue-only signal
+        comment: No hue-only signal, good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Label tiers start just under the title; ridgeline and labels fill
-          the landscape canvas; nothing cut off
+        comment: Silhouette and label tiers fill the landscape canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Elevation (m)'' with unit; x axis hidden as the Notes allow'
+        comment: Axis title with unit; the meter axis itself is scored under SC-03
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 markers, #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome;
-          silhouette lifted to #3B4B66 on the dark page'
+        comment: '#009E73 markers, correct page colors and chrome in both themes'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: 'Restrained decided palette beyond the baseline: slate silhouette
-          against the warm page, green summit dots with page-colored outlines, two-weight
-          leader hierarchy'
+        comment: The style-guide baseline with a slate silhouette; nothing decided
+          beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Low-alpha ridgeline outline and thin muted leaders chosen for this
-          chart, x ticks removed
+        comment: Low-alpha ridge outline and thin muted leaders chosen for this chart
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Matterhorn emphasis is what the Notes prescribe; no further hierarchy
-          chosen
+        comment: Matterhorn emphasis is what the spec prescribes; no further hierarchy
     spec_compliance:
-      score: 15
+      score: 10
       max: 15
       items:
       - id: SC-01
@@ -129,19 +136,19 @@ review:
         comment: Filled panorama silhouette with labeled summits
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 1
         max: 4
-        passed: true
-        comment: 'Jagged tent-function skyline, dark fill, leaders with name/elevation
-          labels, three-tier stagger, y in meters from 2,500 m, Matterhorn focal:
-          Notes and C1-C5 met'
+        passed: false
+        comment: 'Missed: ridge layers at two to four distances (C2), heights only
+          in labels with no meter axis (C4), source print inside the picture (C5)
+          (defect lines)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: Summit markers at their listed angle and elevation; y from 2,500
-          m with 500 m ticks; no displacement
+        passed: false
+        comment: Vertical position maps elevation in meters instead of the viewing
+          angle (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -149,30 +156,30 @@ review:
         passed: true
         comment: Descriptive prefix + mandated title; single series, legend N/A
     data_quality:
-      score: 15
+      score: 10
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: Asymmetric triangular peaks, deep and shallow saddles, notches, 16
-          named summits
+        passed: false
+        comment: The skyline is a row of invented triangles, not a real outline with
+          shoulders and notches (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Wallis panorama from Gornergrat with real names and elevations
+        comment: Real Wallis summits from Gornergrat
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: 'Checked labels against the spec list: Matterhorn 4,478, Monte Rosa
-          4,634, Dom 4,545, Weisshorn 4,506, Allalinhorn 4,027 m; apexes pinned in
-          the data code'
+        passed: false
+        comment: Summit heights match their official values (Matterhorn 4478, Monte
+          Rosa 4634, Dom 4545 m), but the outline between them is generated by tent
+          functions and noise, not taken from an elevation model (defect line)
     code_quality:
       score: 10
       max: 10
@@ -182,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, tokens, column constants, Data block, Plot, Save; no functions
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,7 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized tent functions and pandas rolling; appropriate complexity
+        comment: Vectorized data generation, appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -208,16 +215,16 @@ review:
         passed: true
         comment: plot.save to plot-{THEME}.png
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Layered grammar with per-layer data= subsets for anchor vs. other
-          summits, geom_ribbon silhouette, theme() element tokens
+        comment: Correct layered grammar with per-layer data subsets and constant
+          fills
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -226,8 +233,15 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
   rendered_at: '2026-12-03T22:18:34Z'
+  last_kept:
+    pr: 25179
+    code: regression
+    note: '#25179 was kept because the review found it worse than the live version
+      here: The skyline fills a smaller share of the plot height (about 48 % against
+      about 76 %), leaving an empty band of sky above it under one hoisted label (upper
+      part of the panel, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
