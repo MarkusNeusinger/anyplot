@@ -135,7 +135,7 @@ const orderLabelPlugin = {
   afterDatasetsDraw(chart) {
     const { ctx, chartArea, scales } = chart;
     ctx.save();
-    ctx.font = "600 13px sans-serif";
+    ctx.font = "600 16px sans-serif";
     ctx.fillStyle = t.inkSoft;
     ctx.textAlign = "right";
     ctx.textBaseline = "bottom";
@@ -191,7 +191,7 @@ new Chart(canvas, {
         position: "bottom",
         labels: {
           color: t.ink,
-          font: { size: 14 },
+          font: { size: 16 },
           usePointStyle: true,
           boxWidth: 20,
           padding: 16,
