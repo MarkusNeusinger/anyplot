@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/timeline-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/timeline-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 80
 review:
   strengths:
   - Horizontal timeline with markers at their true day offsets and labels alternating
@@ -30,16 +30,18 @@ review:
   - 'CQ-03 (code): `using Random` and `Random.seed!(42)` seed nothing, as the data
     has no random call → remove both. Likely cause: a leftover from a random data
     template.'
+  - 'CQ-04 (code): the category is the color role, yet lines 55-56 repeat the palette
+    with `mod1` and line 122 looks each legend color up again through `palette_idx[findfirst(...)]`,
+    and line 90 `hidespines!` repeats the spine keywords of the Axis → `IMPRINT_PALETTE[group]`
+    failing loudly at a ninth category, `IMPRINT_PALETTE[i]` in the legend, one spine
+    setting. Likely cause: a generic template not reduced to this color role.'
   - 'Suggestion: the bottom spine at the lane limit draws a second horizontal line
-    far below the baseline; hiding it and keeping only the year caption would tighten
-    the layout.'
-  - 'Suggestion: the category is the color role, so the library prompt asks for IMPRINT_PALETTE[group]
-    failing loudly at a ninth category instead of repeating the palette with mod1.'
+    far below the baseline; hiding it would tighten the layout.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold centered title 'timeline-basic · julia · makie · anyplot.ai', dark gray baseline, a bottom spine with the '2024' caption, horizontal legend (Planning, Design, Build, Testing, Launch) at the bottom; all dark text, clearly readable.
-      Data: 10 circular markers with a page-colored ring on the baseline, stems alternating up and down to two-line labels (name + 'Mon d'); Planning #009E73 (first series), Design #C475FD, Build #4467A3, Testing #BD8233, Launch #AE3030. Events fall at near-monthly intervals.
+      Chrome: bold centered title 'timeline-basic · julia · makie · anyplot.ai', dark gray baseline, a bottom spine far below it with the '2024' caption, horizontal legend (Planning, Design, Build, Testing, Launch) at the bottom; all dark text, clearly readable.
+      Data: 10 circular markers with a page-colored ring on the baseline, stems alternating up and down to two-line labels (name + 'Mon d'); Planning #009E73 (first series), Design #C475FD, Build #4467A3, Testing #BD8233, Launch #AE3030. Events fall at near-monthly intervals from Jan 15 to Nov 25.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -105,21 +107,21 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: theme tokens, explicit sizes; nothing beyond
           it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Page-colored stroke ring separates markers from the baseline, stems
           take the category color
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Chronology displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -136,8 +138,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1 markers at dates, C2 alternating labels, C3 month-day dates,
-          C4 category legend, C5 no extra layers: all met'
+        comment: C1 markers at dates, C2 alternating labels, C3 month-day dates, C4
+          category legend, C5 no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -152,16 +154,16 @@ review:
         passed: true
         comment: Mandated title; legend names all five categories
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: Events fall roughly monthly (gaps 19-43 days) with no cluster of
-          close events, short of the uneven spacing the Data asks for (defect line)
+        comment: Events fall at near-monthly intervals (gaps 19-43 days) with no cluster,
+          short of the uneven spacing the Data asks for (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,7 +178,7 @@ review:
         comment: One-year 2024 project cadence; printed dates match marker positions
           (Jan 15 to Nov 25)
     code_quality:
-      score: 9
+      score: 8
       max: 10
       items:
       - id: CQ-01
@@ -199,10 +201,12 @@ review:
         comment: Random imported only for a seed that seeds nothing (defect line)
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity, no fake UI
+        passed: false
+        comment: Category color repeated with mod1 against the library prompt's color-role
+          rule, legend colors looked up again through palette_idx, spines hidden twice
+          (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,13 +221,13 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Axis kwargs, hlines!, lines!, text! with align, scatter!; default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: Legend of MarkerElements placed in the figure's GridLayout row with
           rowsize!(..., Relative(0.08))
   verdict: APPROVED
@@ -231,12 +235,10 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
   rendered_at: '2026-12-09T03:56:08Z'
   last_kept:
-    pr: 24082
-    code: regression
-    note: '#24082 was kept because the review found it worse than the live version
-      here: The drawing no longer spans the canvas height: about a fifth of it is
-      blank above the title and below the legend (top and bottom margins, both renders).
-      Keep these as the live version has them.'
+    pr: 24795
+    code: no_defect_improvement
+    note: '#24795 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
