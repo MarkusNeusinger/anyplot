@@ -472,7 +472,7 @@ jobs:
       # production. That is also why no probe here carries a category the site
       # prerenders: its page would be fetched from the production API. The
       # prerendered side of Cloudflare's verdict is probed after the deploy
-      # (app/cloudbuild.yaml) and daily (bot-serving-check.yml).
+      # (app/deploy_smoke.sh) and daily (bot-serving-check.yml).
       - name: Machine-read lines (a browser writes none, a crawler one)
         if: steps.check.outputs.should_build == 'true'
         run: |

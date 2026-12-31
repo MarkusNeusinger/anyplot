@@ -231,7 +231,7 @@ steps:
         # no `pipefail` — a later hardening pass that adds it would red every
         # deploy. Writing the body out also lets each failure name the probe and
         # what was expected, which is the whole value of a log someone reads
-        # while a deploy is blocked. Same helper as app/cloudbuild.yaml.
+        # while a deploy is blocked. Same helper as app/deploy_smoke.sh.
         _check() {
           grep -qF "$$2" body.out || { echo "$$3 ($$1 is missing: $$2)"; exit 1; }
           echo "OK: $$1"
