@@ -1,7 +1,7 @@
 """ anyplot.ai
 campbell-basic: Campbell Diagram
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-27
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-31
 """
 
 import os
@@ -19,6 +19,8 @@ from plotnine import (
     geom_point,
     geom_text,
     ggplot,
+    guide_legend,
+    guides,
     labs,
     scale_color_manual,
     scale_linetype_manual,
@@ -68,7 +70,8 @@ FREQUENCY = "Natural Frequency (Hz)"
 MODE = "Mode"
 speeds = df[SPEED].to_numpy()
 mode_names = list(MODES)
-mode_colors = {mode: IMPRINT_PALETTE[i] for i, mode in enumerate(mode_names)}
+mode_palette = [c for c in IMPRINT_PALETTE if c != CRITICAL_COLOR]  # red stays reserved for the critical speeds
+mode_colors = {mode: mode_palette[i % len(mode_palette)] for i, mode in enumerate(mode_names)}
 df_modes = df.melt(id_vars=SPEED, value_vars=MODES, var_name=MODE, value_name=FREQUENCY)
 top = df_modes[FREQUENCY].max() * 1.1
 
@@ -101,12 +104,14 @@ for order in ENGINE_ORDERS:
             if crit_freq <= top:
                 critical_points.append({CRITICAL_SPEED: crit_speed, FREQUENCY: crit_freq})
 df_critical = pd.DataFrame(critical_points, columns=[CRITICAL_SPEED, FREQUENCY])
+CRITICAL_LABEL = "Critical speed"
+df_critical[MODE] = CRITICAL_LABEL
 
-# One colour and linetype scale for modes and engine orders, with a single legend entry for the lines
-color_map = {**mode_colors, **dict.fromkeys(eo_names, INK_MUTED)}
-ltype_map = {**dict.fromkeys(mode_names, "solid"), **dict.fromkeys(eo_names, "dashed")}
-breaks = mode_names + eo_names[:1]
-labels = mode_names + ["Engine Order (" + ", ".join(f"{o}×" for o in ENGINE_ORDERS) + ")"]
+# One colour and linetype scale for modes, engine orders and critical speeds, with a single legend entry for the lines
+color_map = {**mode_colors, **dict.fromkeys(eo_names, INK_MUTED), CRITICAL_LABEL: CRITICAL_COLOR}
+ltype_map = {**dict.fromkeys(mode_names, "solid"), **dict.fromkeys(eo_names, "dashed"), CRITICAL_LABEL: "None"}
+breaks = mode_names + eo_names[:1] + [CRITICAL_LABEL]
+labels = mode_names + ["Engine Order (" + ", ".join(f"{o}×" for o in ENGINE_ORDERS) + ")", CRITICAL_LABEL]
 
 plot = (
     ggplot(df_modes, aes(SPEED, FREQUENCY, color=MODE, linetype=MODE, group=MODE))
@@ -114,8 +119,7 @@ plot = (
     + geom_line(df_eo, size=EO_WIDTH)
     + geom_point(
         df_critical,
-        aes(CRITICAL_SPEED, FREQUENCY),
-        color=CRITICAL_COLOR,
+        aes(CRITICAL_SPEED, FREQUENCY, color=MODE),
         fill=PAGE_BG,
         size=3.6,
         shape="D",
@@ -133,6 +137,16 @@ plot = (
     )
     + scale_color_manual(values=color_map, breaks=breaks, labels=labels)
     + scale_linetype_manual(values=ltype_map, breaks=breaks, labels=labels)
+    + guides(
+        color=guide_legend(
+            nrow=2,
+            override_aes={
+                "linetype": ["solid"] * len(mode_names) + ["dashed", "None"],
+                "shape": [""] * (len(mode_names) + 1) + ["D"],
+            },
+        ),
+        linetype="none",
+    )
     + coord_cartesian(xlim=(0, np.nanmax(speeds)), ylim=(0, top))
     + labs(title="campbell-basic · python · plotnine · anyplot.ai")
     + theme_minimal()
