@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-loss-training: Training Loss Curve
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-21
@@ -21,6 +21,7 @@ from plotnine import (
     labs,
     scale_color_manual,
     scale_x_continuous,
+    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -29,7 +30,6 @@ from plotnine import (
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
@@ -46,9 +46,9 @@ np.random.seed(42)
 n_epochs = 50
 epochs = np.arange(1, n_epochs + 1)
 # Training loss: starts high, decreases with diminishing returns
-train_loss = 2.5 * np.exp(-0.08 * epochs) + 0.15 + np.random.normal(0, 0.02, n_epochs)
+train_loss = 2.2 * np.exp(-0.09 * epochs) + 0.2 + np.random.normal(0, 0.02, n_epochs)
 # Validation loss: follows training at first, then turns upward (overfitting)
-val_loss = 2.5 * np.exp(-0.06 * epochs) + 0.25 + np.random.normal(0, 0.03, n_epochs)
+val_loss = 2.0 * np.exp(-0.1 * epochs) + 0.55 + np.random.normal(0, 0.015, n_epochs)
 val_loss[30:] += np.linspace(0, 0.25, n_epochs - 30)
 df = pd.DataFrame({EPOCH: epochs, TRAIN_LOSS: train_loss, VAL_LOSS: val_loss})
 
@@ -58,8 +58,15 @@ long_df = df.melt(id_vars=EPOCH, value_vars=series, var_name="Series", value_nam
 
 best_row = df.loc[df[VAL_LOSS].idxmin()]
 best_epoch = best_row[EPOCH]
-loss_span = df[series].max().max() - df[series].min().min()
 x_span = df[EPOCH].max() - df[EPOCH].min()
+
+# Loss axis: starts at 0 (or below, for negative losses), a gridline every 0.5, wider on longer axes
+y_low_data = min(0.0, df[series].min().min())
+y_high_data = df[series].max().max()
+y_step = 0.5 * np.ceil((y_high_data - y_low_data) / 3.0)
+y_low = np.floor(y_low_data / y_step) * y_step
+y_high = np.ceil(y_high_data / y_step) * y_step
+y_breaks = np.arange(y_low, y_high + y_step / 2, y_step)
 
 plot = (
     ggplot(long_df, aes(x=EPOCH, y="Loss", color="Series"))
@@ -69,13 +76,14 @@ plot = (
     + annotate(
         "text",
         x=best_epoch - x_span * 0.015,
-        y=best_row[VAL_LOSS] + loss_span * 0.10,
+        y=y_low + (y_high - y_low) * 0.55,
         label=f"Best: epoch {int(best_epoch)}",
         size=9,
         ha="right",
         color=INK_SOFT,
     )
     + scale_x_continuous(limits=(df[EPOCH].min(), df[EPOCH].max()), expand=(0.02, 0))
+    + scale_y_continuous(limits=(y_low, y_high), breaks=y_breaks, expand=(0.02, 0))
     + scale_color_manual(values=IMPRINT_PALETTE, limits=series)
     + labs(title="line-loss-training · python · plotnine · anyplot.ai", y="Cross-Entropy Loss", color="")
     + theme_minimal()
@@ -85,7 +93,6 @@ plot = (
         panel_background=element_rect(fill=PAGE_BG),
         panel_grid_major=element_line(color=INK, size=0.3, alpha=0.15),
         panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
-        panel_border=element_rect(color=INK_SOFT, fill=None),
         text=element_text(size=7, color=INK),
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
@@ -93,8 +100,8 @@ plot = (
         plot_title=element_text(size=12, weight="bold", color=INK),
         legend_position="top",
         legend_direction="horizontal",
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
+        legend_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        legend_key=element_rect(fill=PAGE_BG, color=PAGE_BG),
         legend_text=element_text(size=8, color=INK_SOFT),
     )
 )
