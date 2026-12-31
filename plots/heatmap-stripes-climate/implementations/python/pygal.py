@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-stripes-climate: Climate Warming Stripes
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-30
@@ -131,7 +131,7 @@ chart.add("Temperature Anomaly", [{"value": 1, "color": bar_colors[i]} for i in 
 cairosvg.svg2png(bytestring=chart.render(), write_to=f"plot-{THEME}.png")
 
 # Interactive HTML — year/anomaly tooltips leverage pygal SVG interactivity
-html_chart = pygal.Bar(**_base, show_x_labels=True, margin_bottom=140)
+html_chart = pygal.Bar(**_base, show_x_labels=True, margin_bottom=140, value_formatter=lambda _: "")
 html_chart._series_margin = html_chart._serie_margin = 0
 html_chart.x_labels = [str(y) for y in years]
 html_chart.x_labels_major = [str(y) for y in years if y % 25 == 0]
@@ -147,9 +147,8 @@ html_content = f"""<!DOCTYPE html>
     <meta charset="utf-8">
     <title>heatmap-stripes-climate - python - pygal - anyplot.ai</title>
     <style>
-        body {{ margin: 0; display: flex; justify-content: center; align-items: center;
-               min-height: 100vh; background: {PAGE_BG}; }}
-        .chart {{ max-width: 100%; height: auto; }}
+        body {{ margin: 0; background: {PAGE_BG}; }}
+        .chart {{ margin: 0; width: 100%; }}
     </style>
 </head>
 <body>
