@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 horizon-basic: Horizon Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-03
@@ -11,7 +11,6 @@ import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import to_rgb
 from scipy.ndimage import gaussian_filter1d
 
 
@@ -22,15 +21,16 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions in canonical order
+# Imprint palette: all eight positions in canonical order (series are rows here, so the band colors below carry the encoding)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Opaque band colors per polarity, low to high; blue above the baseline, red below it
+POS_COLORS = ["#BDC8D7", "#8197BD", "#4467A3"] if THEME == "light" else ["#283446", "#364D74", "#4467A3"]
+NEG_COLORS = ["#E1B5B1", "#C77370", "#AE3030"] if THEME == "light" else ["#4B211F", "#7D2928", "#AE3030"]
+
 # Constants
-N_BANDS = 3  # equal-width bands per polarity; a higher band is drawn more opaque
-BAND_ALPHA = np.linspace(0.37, 0.77, N_BANDS)  # fill opacity per band, low to high
+N_BANDS = 3  # equal-width bands per polarity; a higher band is drawn over the lower ones in a stronger color
 BAND_NAMES = ["Low", "Mid", "High"]
-POS_COLOR = to_rgb(IMPRINT_PALETTE[0])  # Imprint green: positive deviation
-NEG_COLOR = to_rgb(IMPRINT_PALETTE[4])  # Imprint matte red: negative deviation
 
 # Columns: set these to your table's column names
 TIME = "Time (Hour of Day)"  # role: date
@@ -77,9 +77,9 @@ for ax, (name, rows_of) in zip(axes, groups, strict=True):
     for band_idx in range(N_BANDS):
         lower, upper = band_edges[band_idx], band_edges[band_idx + 1]
         pos_folded = np.clip(np.clip(normalized, 0, None) - lower, 0, upper - lower)
-        ax.fill_between(x, 0, pos_folded, color=(*POS_COLOR, BAND_ALPHA[band_idx]), linewidth=0)
+        ax.fill_between(x, 0, pos_folded, color=POS_COLORS[band_idx], linewidth=0)
         neg_folded = np.clip(np.clip(-normalized, 0, None) - lower, 0, upper - lower)
-        ax.fill_between(x, 0, neg_folded, color=(*NEG_COLOR, BAND_ALPHA[band_idx]), linewidth=0)
+        ax.fill_between(x, 0, neg_folded, color=NEG_COLORS[band_idx], linewidth=0)
 
     ax.set_ylim(0, 1 / N_BANDS + 0.05)
     ax.set_xlim(x.min(), x.max())
@@ -116,8 +116,8 @@ fig.suptitle("horizon-basic · python · matplotlib · anyplot.ai", fontsize=12,
 
 # Legend: band intensity for each polarity
 legend_elements = [
-    plt.Rectangle((0, 0), 1, 1, facecolor=(*color, BAND_ALPHA[i]), label=f"{band} {sign}")
-    for color, sign in ((POS_COLOR, "+"), (NEG_COLOR, "−"))
+    plt.Rectangle((0, 0), 1, 1, facecolor=colors[i], label=f"{band} {sign}")
+    for colors, sign in ((POS_COLORS, "+"), (NEG_COLORS, "−"))
     for i, band in enumerate(BAND_NAMES)
 ]
 leg = fig.legend(
