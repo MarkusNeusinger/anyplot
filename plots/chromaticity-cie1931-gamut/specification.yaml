@@ -6,21 +6,17 @@ title: CIE 1931 Chromaticity Diagram with Color Gamuts
 
 # Specification tracking
 created: "2026-12-22T13:28:09Z"
-updated: "2026-12-22T13:28:09Z"
+updated: "2026-12-30T23:18:00Z"
 issue: 22912
 suggested: MarkusNeusinger
 
 # Where the idea came from, and the literature the values follow
 sources:
-  data: computed
+  data: real
   references:
-    - title: "CIE 1931 colour-matching functions, 2 degree observer (CIE dataset, CC BY-SA 4.0)"
-      url: "https://doi.org/10.25039/CIE.DS.xvudnb9b"
-      doi: "10.25039/CIE.DS.xvudnb9b"
-    - title: "CIE 1931 color space"
-      url: "https://en.wikipedia.org/wiki/CIE_1931_color_space"
-    - title: "Rec. 2020"
-      url: "https://en.wikipedia.org/wiki/Rec._2020"
+    - title: "I. Nimeroff, Colorimetry, National Bureau of Standards Monograph 104 (1968)"
+      url: "https://doi.org/10.6028/NBS.MONO.104"
+      doi: "10.6028/NBS.MONO.104"
 
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
