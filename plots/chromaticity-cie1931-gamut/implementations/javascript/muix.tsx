@@ -1,8 +1,7 @@
 // anyplot.ai
 // chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
-// Library: MUI X Charts | React | Node
-// License: @mui/x-charts — MIT (community). Pro/Premium are out of scope.
-// Quality: pending | Created: 2026-12-31
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 88/100 | Created: 2026-12-31
 //# anyplot-orientation: square
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
