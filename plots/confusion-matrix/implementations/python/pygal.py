@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 confusion-matrix: Confusion Matrix Heatmap
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-06
@@ -6,6 +6,7 @@ Quality: 87/100 | Updated: 2026-12-06
 
 import math
 import os
+import re
 from itertools import pairwise
 
 import pandas as pd
@@ -96,6 +97,8 @@ for s, true_class in enumerate(reversed(matrix.index)):
     if s:
         gap = {"value": ROW_GAP, "style": "fill: none; stroke: none", "formatter": lambda _: ""}
         rows.append([dict(gap) for _ in range(n_classes)])
+        # the page answers a hover on a cell only, never on the unpainted gap between two rows
+        cell_text_css.append(f".series.serie-{len(rows) - 1} .reactive {{ pointer-events: none !important; }}")
     cells = []
     for j, predicted_class in enumerate(matrix.columns):
         count = int(matrix.loc[true_class, predicted_class])
@@ -106,7 +109,7 @@ for s, true_class in enumerate(reversed(matrix.index)):
                 "value": 1,
                 "style": f"fill: {color}; stroke: {edge}",
                 "formatter": lambda _, c=count: str(c),
-                "label": f"{TRUE_LABEL}: {true_class} · {PREDICTED_LABEL}: {predicted_class}",
+                "label": f"Actual: {true_class} · Predicted: {predicted_class}",
             }
         )
         cell_text_css.append(
@@ -180,19 +183,22 @@ for k, tick in enumerate(ticks):
 chart.render_to_file(f"plot-{THEME}.svg")
 chart.render_to_png(f"plot-{THEME}.png")
 
+# pygal gives each y tick label a native tooltip with its raw axis value (3.909...): hovering outside a cell shows nothing
+svg_page = re.sub(r"<title>-?[\d.]+</title>", "", chart.render(is_unicode=True))
+
 html_content = f"""<!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
     <title>confusion-matrix - pygal</title>
     <style>
-        body {{ margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: {PAGE_BG}; }}
-        .chart {{ max-width: 100%; height: auto; }}
+        body {{ margin: 0; background: {PAGE_BG}; }}
+        .chart {{ margin: 0; }}
     </style>
 </head>
 <body>
-    <figure class="chart">
-        {chart.render(is_unicode=True)}
+    <figure class="chart" style="width: 100%">
+        {svg_page}
     </figure>
 </body>
 </html>
