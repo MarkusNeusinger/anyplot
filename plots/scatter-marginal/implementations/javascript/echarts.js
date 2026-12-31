@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-marginal: Scatter Plot with Marginal Distributions
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 const size = window.ANYPLOT_SIZE;
@@ -23,7 +23,10 @@ function randNormal() {
 }
 const data = Array.from({ length: 420 }, () => {
   const distance = Math.exp(2.35 + 0.45 * randNormal());
-  const time = 2.1 * distance + 5 + 6 * randNormal();
+  // Time follows 5 min + 2.1 min/km; single trips stray by about a fifth (clipped at 2 sd,
+  // so no trip is faster than a plausible speed for its distance).
+  const stray = Math.min(2, Math.max(-2, randNormal()));
+  const time = (5 + 2.1 * distance) * (1 + 0.2 * stray);
   return { [DISTANCE]: distance, [TIME]: time };
 });
 
@@ -122,7 +125,7 @@ chart.setOption({
       nameTextStyle: { color: t.ink, fontSize: 16 },
       axisLabel: { color: t.inkSoft, fontSize: 14, showMaxLabel: false, showMinLabel: false },
       axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
-      splitLine: { lineStyle: { color: t.grid } },
+      splitLine: { showMaxLine: false, lineStyle: { color: t.grid } },
     },
     {
       gridIndex: 1,
@@ -159,7 +162,7 @@ chart.setOption({
       nameTextStyle: { color: t.ink, fontSize: 16 },
       axisLabel: { color: t.inkSoft, fontSize: 14, showMaxLabel: false, showMinLabel: false },
       axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
-      splitLine: { lineStyle: { color: t.grid } },
+      splitLine: { showMaxLine: false, lineStyle: { color: t.grid } },
     },
     {
       gridIndex: 1,
