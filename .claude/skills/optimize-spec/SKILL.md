@@ -199,8 +199,8 @@ How a sentence is written:
    neighbor and another name onto a line, and the pipeline's review
    passed both. `regen:kept` without a merge before it means that
    nothing changed: read the gate's notice in the review log, then report
-   it. Test hover text and legend clicks of every new interactive page in
-   a headless browser.
+   it. Test hover text and legend clicks of every new interactive page
+   with `automation/scripts/page_check.mjs`.
 6. Run `scripts/site-smoke.mjs` on `/<spec>` and two of its libraries,
    and report: what was wrong, what changed, what stayed and why.
 
@@ -259,10 +259,34 @@ How a sentence is written:
   better under data and library use and not under a property of the spec
   or a repaired defect. Get the sentence onto `main` first, and let the
   request ask for that property.
-- **Nobody in the pipeline opens the interactive page.** Hover boxes that
+- **Name the stored defect first.** Only a repaired defect carries a new
+  picture past the gate: an "A good version shows" bullet, or a VQ, SC,
+  DQ, or CQ criterion other than DQ-01 whose score rises. Read
+  `weaknesses` in the picture's metadata file before you write the
+  request, and open with the entry that has such a criterion. A training
+  curve was refused while its request said to keep the frame that VQ-05
+  had marked down, and merged once the request named that frame first.
+- **Read the spec's bullets on layout before you ask for a layout.** A
+  timeline with all names on one side of its axis was easier to read and
+  still refused, because the spec asks for alternating sides.
+- **Name a ramp, not its hex values.** Where the spec has a color role,
+  the chat's check wants the file to read the house palette by name. A
+  request that lists hex values leads to a file with those values in it,
+  and the gate refuses it as an adapt regression. Write "the field ramp"
+  or "the diverging ramp" instead.
+- **A real map needs its table in the request.** Left alone, a file
+  comes with numbers its own comment calls approximate, of no named year.
+  Download the published values yourself, check the license of each
+  indicator, and put the rounded list into the request, with the source
+  and the year.
+- **The review doesn't open the interactive page.** Hover boxes that
   named the wrong patient, legend clicks that broke the chart, and blank
-  pages all passed the review. Open the page yourself, before the list
-  and after every repair. Three traps: pygal's hover box shows the
+  pages all passed it. The generator and the repair now run
+  `automation/scripts/page_check.mjs` on their own page, but the review
+  and the gate don't read its result. Run the script yourself on the live
+  page, before the list and after every repair, and read the texts it
+  reports: it finds a silent page, but it can't know that a name is the
+  wrong one. Three traps: pygal's hover box shows the
   internal position of a point that the code placed itself, an Altair line
   with `filled=True` opens no box inside its shape (an area with two edges
   does), and a hover text that the browser draws from an SVG `title` is
