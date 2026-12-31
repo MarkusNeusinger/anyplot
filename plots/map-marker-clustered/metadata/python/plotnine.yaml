@@ -2,11 +2,11 @@ library: plotnine
 language: python
 specification_id: map-marker-clustered
 created: '2026-01-20T18:52:40Z'
-updated: '2026-12-13T02:50:48Z'
+updated: '2026-12-31T18:29:13Z'
 generated_by: claude-sonnet
-workflow_run: 49057955273
+workflow_run: 53016166359
 issue: 3766
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/python/plotnine/plot-dark.png
@@ -17,32 +17,31 @@ review:
   strengths:
   - Cluster markers sit at the mean lat/lon of their members (scipy linkage/fcluster
     + pandas groupby.agg), with bold white counts legible on every fill in both themes
+  - Single-linkage clustering at a 0.5° merge distance leaves twelve isolated stores
+    as small individual dots at their own coordinates, so clusters and single markers
+    read side by side
+  - State outlines simplified from Natural Earth give a recognisable, quiet basemap
+    drawn in INK_SOFT at alpha 0.5
   - Marker size grows with the count via scale_size_continuous, so the 42-point Los
     Angeles cluster reads as the smallest group
-  - City labels are placed per city (left, right, above or below) so that none is
-    crossed by a basemap line, in both themes
-  - 'Imprint positions 1-4 assigned by category frequency, Retail first in #009E73;
-    scale_color_manual(limits=) lists only the categories shown'
+  - City labels placed per city so that none is crossed by a basemap line, in both
+    themes
   - guides(override_aes) gives filled, visible legend glyphs for both the category
-    and the size legend; legend padded inside its elevated frame
-  - Theme tokens threaded through all chrome; no dark-on-dark text
+    and the size legend; theme tokens threaded through all chrome
   weaknesses:
-  - 'Suggestion: close the simplified California outline (its north-east edge at 42°N
-    between -117° and -114.6° is missing, leaving the eastern border as a dangling
-    line) so the basemap reads as complete state shapes.'
-  - 'Suggestion: a few isolated locations away from the metro areas would show individual
-    markers next to the clusters (C2).'
+  - 'Suggestion: a size-legend entry for a single store (count 1) would tie the small
+    dots to the size scale.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: centered title 'map-marker-clustered · python · plotnine · anyplot.ai', axis titles 'Longitude (°)' / 'Latitude (°N)', ticks in soft ink; framed legend on the elevated surface with 'Category' (Retail, Service, Restaurant, Entertainment) and 'Points in cluster' (50, 60), all text padded inside the frame. All readable.
-      Data: five cluster circles with bold white counts over grey WA/OR/CA outlines - Seattle 67 green #009E73, Portland 66 blue #4467A3, San Francisco 68 purple #C475FD, Los Angeles 42 ochre #BD8233 (smallest), San Diego 57 green. City names in INK_SOFT: Seattle right of its marker, Portland below, San Francisco and San Diego to the left over the ocean, Los Angeles above; no label is crossed by a boundary line. Map fills the left two thirds, legend on the right.
+      Chrome: centered title 'map-marker-clustered · python · plotnine · anyplot.ai', axis titles 'Longitude (°)' / 'Latitude (°N)', ticks in soft ink; framed legend on the elevated surface with 'Category' (Retail, Service, Restaurant, Entertainment) and 'Points in cluster' (50, 60). All readable.
+      Data: detailed grey WA/OR/CA outlines (Puget Sound, Columbia River, Bay Area, CA's angled eastern border). Five cluster circles with bold white counts - Seattle 67 green #009E73, Portland 66 blue #4467A3, San Francisco 68 purple #C475FD, Los Angeles 42 ochre #BD8233, San Diego 57 green - plus twelve small single-store dots in category colors (Spokane, Yakima, Eugene, Bend, Medford, Redding, Sacramento, Stockton, Fresno, Bakersfield, Santa Barbara, Palm Springs). City names in INK_SOFT clear of basemap lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, city names and legend text in light ink; legend on #242420 with a light frame; no dark-on-dark text.
-      Data: categorical colors identical to the light render; size-legend glyphs in light grey; same layout and label placement.
+      Data: categorical colors identical to the light render; basemap lines in light grey, subtle; size-legend glyphs light grey; same layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,36 +53,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 11 pt, ticks and city names 9 pt; all readable
-          in both themes, white counts legible on every marker
+        comment: Title 12 pt, axis titles 11 pt, ticks and city names 9 pt, set explicitly;
+          white bold counts legible on every cluster fill; all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; every city label sits clear of basemap lines
-          and markers
+        comment: No text collisions; city labels clear of basemap lines, cluster markers
+          and the single-store dots
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five cluster markers sized 6-11 with white counts; legend glyphs
-          filled and visible in both themes
+        comment: Five cluster markers sized 6-11 and twelve single-store dots at size
+          2.2, all clearly visible; legend glyphs filled in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple, blue and ochre are distinct; counts in white bold
-          on saturated fills
+        comment: Green, purple, blue and ochre are distinct; counts white bold on
+          saturated fills
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas suits the tall West Coast map; legend content padded
-          inside its frame; nothing cut off
+        comment: Square canvas suits the tall West Coast map; legend padded inside
+          its frame; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,8 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 by frequency (Retail #009E73, Service #C475FD,
-          Restaurant #4467A3, Entertainment #BD8233); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Imprint positions 1-4 by frequency, Retail #009E73 first; backgrounds
+          #FAF8F1 / #1A1A17; colors identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -112,8 +112,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Label placement chosen per city (left/right/above/below) to clear
-          every basemap line; legend padded on the elevated surface
+        comment: City labels placed per city (left, right, above, below) so that none
+          is crossed by a basemap line
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -130,24 +130,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Clustered marker map: cluster markers with counts over a state-outline
-          basemap'
+        comment: 'Clustered marker map: count-labelled cluster markers and individual
+          markers over a state-outline basemap'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1 counts on markers, C2 markers at member centroids, C3 size grows
-          with count, C4 dominant-category colors with legend, C5 quiet state-outline
-          basemap: all present; interactive Notes not applicable to a static library
-          (static image permitted by C6)'
+        comment: C1 counts on markers, C2 clusters at member centroids and isolated
+          stores as individual dots, C3 size grows with count, C4 dominant-category
+          colors with legend, C5 quiet Natural Earth state outlines; interactive Notes
+          not applicable to a static library (permitted by C6)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Clusters at the mean lat/lon of their members; no displacement; geographic
-          aspect via coord_fixed
+        comment: Clusters at the mean lat/lon of their members, singles at their own
+          coordinates; no displacement; coord_fixed keeps the geographic aspect
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,23 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clusters with counts, count-scaled size and dominant category shown;
-          no isolated points in the data, so C2's individual-marker condition is not
-          triggered
+        comment: Shows clusters with counts, count-scaled size, dominant-category
+          colors and isolated single stores between the metro areas
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 300 West Coast business locations by type in five metro areas; neutral
-          and plausible
+        comment: 312 West Coast business locations by type in five metro areas and
+          twelve towns; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: city coordinates (Seattle 47.6/-122.3, San Diego 32.7/-117.2
-          read off the axes); counts 67+66+68+42+57 = 300'
+          read off the axes); counts 67+66+68+42+57 = 300 metro points plus 12 singles;
+          state outlines match their real positions'
     code_quality:
       score: 10
       max: 10
@@ -197,7 +197,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.seed(42) and default_rng(7)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -210,8 +210,7 @@ review:
         max: 2
         passed: true
         comment: scipy linkage/fcluster and pandas groupby.agg do the clustering;
-          three geom_text layers only because plotnine takes ha as a parameter; no
-          dead code
+          the long outline table is data, not logic
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,8 +226,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Layered grammar with per-layer data; guides(override_aes) for visible
-          legend glyphs and scale_color_manual(limits=) to list only the shown categories
+        comment: Layered grammar with per-layer data, guides(override_aes) for visible
+          legend glyphs, scale_color_manual(limits=) to list only the shown categories
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -237,19 +236,20 @@ review:
         comment: Nothing distinctive beyond standard ggplot-grammar layers
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-13T02:47:37Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2026-12-31T18:24:58Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
+  - custom-legend
   - layer-composition
   patterns:
   - data-generation
+  - groupby-aggregation
   dataprep:
   - hierarchical-clustering
-  - groupby-aggregation
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
