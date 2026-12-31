@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -12,6 +12,7 @@ import sys
 sys.path = [p for p in sys.path if os.path.abspath(p) != os.path.dirname(os.path.abspath(__file__))]
 
 import altair as alt
+import numpy as np
 import pandas as pd
 from PIL import Image
 
@@ -25,8 +26,8 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: one position per project phase, in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-# Amber semantic anchor: "caution" role suits dependency lines (delays propagate)
-DEP_COLOR = "#DDCC77"
+# Dependency links: solid muted ink, so the palette colors stay with the phases
+DEP_COLOR = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Columns: set these to your table's column names
 TASK = "task"  # role: task
@@ -140,43 +141,94 @@ chart_df["bottom"] = chart_df["idx"] + chart_df["header"].map({True: 0.12, False
 idx_of = {name: i for i, name in enumerate(row_labels)}
 n_rows = len(row_labels)
 
-# Elbow connectors: stub right from the predecessor's end, drop into the gap below its row, run through the
-# gaps (vertical leg in the free column of the intermediate rows), enter the successor's row from its left
-STUB = pd.Timedelta(hours=8)
-days = pd.date_range(df[START].min(), df[END].max(), freq="D")
+# Elbow connectors: stub right from the predecessor's end, drop into the gap below (or above) its row, run through
+# the gaps, descend in a column free of bars, and enter the successor's row from its left. Time runs in float days
+# so the allocation below is plain numpy; every column and lane is checked against the links placed before it.
+t0 = df[START].min()
+span_days = (df[END].max() - t0) / pd.Timedelta(days=1)
+STUB = 8 / 24
+SEP = span_days * 0.0095  # least spacing of parallel verticals: well over 8 px on a 1600 px page
+LANE_STEP = 0.24  # offset of a gap's extra lanes, in rows
+LANES = [0.0, -LANE_STEP, LANE_STEP]
+row_idx = chart_df["idx"].to_numpy()
+row_b = ((chart_df["begin"] - t0) / pd.Timedelta(days=1)).to_numpy()
+row_f = ((chart_df["finish"] - t0) / pd.Timedelta(days=1)).to_numpy()
+columns = np.arange(0, span_days + 1, 0.5)
+placed_v = []  # (x, y_lo, y_hi, (predecessor, successor))
+placed_h = {}  # gap -> [(lane, x_lo, x_hi, link)]
 
 
-def blocked(x, lo, hi):
-    inside = chart_df[(chart_df["idx"] > lo) & (chart_df["idx"] < hi)]
-    return int(((inside["begin"] - STUB <= x) & (x <= inside["finish"] + STUB)).sum())
+def shares(a, b):
+    return a[0] == b[0] or a[1] == b[1]
 
+
+def pick_lane(gap, x1, x2, link):
+    lo, hi = min(x1, x2) - SEP, max(x1, x2) + SEP
+    taken = placed_h.setdefault(gap, [])
+    bad = [
+        sum(1 for ln, a, b, who in taken if ln == lane and a < hi and lo < b and not shares(who, link))
+        for lane in LANES
+    ]
+    lane = LANES[bad.index(min(bad))]
+    taken.append((lane, lo + SEP, hi - SEP, link))
+    return lane
+
+
+links = df.dropna(subset=[PREDECESSOR]).merge(df, left_on=PREDECESSOR, right_on=TASK, suffixes=("", "_pred"))
+# The stub columns are fixed by the dates: register them first so no descent column lands beside one
+for _, r in links.iterrows():
+    i, j = idx_of[f"   {r[TASK + '_pred']}"], idx_of[f"   {r[TASK]}"]
+    step = 1 if j > i else -1
+    link = (r[TASK + "_pred"], r[TASK])
+    d_end, d_start = (r[END + "_pred"] - t0) / pd.Timedelta(days=1), (r[START] - t0) / pd.Timedelta(days=1)
+    placed_v += [
+        (d_end + STUB, min(i, i + 0.7 * step), max(i, i + 0.7 * step), link),
+        (d_start - STUB, min(j, j - 0.7 * step), max(j, j - 0.7 * step), link),
+    ]
 
 dep_rows = []
 dep_id = 0
-for _, r in df.dropna(subset=[PREDECESSOR]).iterrows():
-    match = df[df[TASK] == r[PREDECESSOR]]
-    if match.empty:
-        continue
-    pred = match.iloc[0]
+for _, r in links.iterrows():
+    pred = {TASK: r[TASK + "_pred"], END: r[END + "_pred"]}
     i, j = idx_of[f"   {pred[TASK]}"], idx_of[f"   {r[TASK]}"]
-    x_out, x_in = pred[END] + STUB, r[START] - STUB
+    link = (pred[TASK], r[TASK])
+    d_end, d_start = (pred[END] - t0) / pd.Timedelta(days=1), (r[START] - t0) / pd.Timedelta(days=1)
+    x_out, x_in = d_end + STUB, d_start - STUB
+    step = 1 if j > i else -1
+    g_out, g_in = i + 0.5 * step, j - 0.5 * step
     lo, hi = min(i, j), max(i, j)
-    # Descent column: free of bars in the rows between, as near the link's own span as possible
-    x_down = min([x_out] + list(days), key=lambda x: (blocked(x, lo, hi), max(x_out - x, pd.Timedelta(0), x - x_in)))
-    g_out = i + 0.5 if j > i else i - 0.5
-    g_in = j - 0.5 if j > i else j + 0.5
+    if hi - lo == 1:
+        x_down = x_out
+        y_out = y_in = g_out + pick_lane(g_out, x_out, x_in, link)
+    else:
+        # Descent column: free of bars in the rows between, clear of other verticals, near the link's own span
+        cand = np.append(columns, [x_out, x_in])
+        inside = (row_idx > lo) & (row_idx < hi)
+        hit = (row_b[inside, None] - STUB <= cand) & (cand <= row_f[inside, None] + STUB)
+        penalty = hit.sum(axis=0) * 1000.0
+        y_lo, y_hi = min(g_out, g_in) - 0.3, max(g_out, g_in) + 0.3
+        for x, a, b, who in placed_v:
+            if a < y_hi and y_lo < b:
+                gap = np.abs(cand - x)
+                penalty += 100.0 * ((gap < SEP) & ((gap > 0) | (not shares(who, link))))
+        reach = np.maximum.reduce([x_out - cand, np.zeros_like(cand), cand - x_in])
+        x_down = cand[np.argmin(penalty + reach + 0.01 * np.abs(cand - x_out))]
+        y_out = g_out + pick_lane(g_out, x_out, x_down, link)
+        y_in = g_in + pick_lane(g_in, x_down, x_in, link)
+    placed_v.append((x_down, min(y_out, y_in) - 0.3, max(y_out, y_in) + 0.3, link))
     path = [
-        (pred[END], i),
+        (d_end, i),
         (x_out, i),
-        (x_out, g_out),
-        (x_down, g_out),
-        (x_down, g_in),
-        (x_in, g_in),
+        (x_out, y_out),
+        (x_down, y_out),
+        (x_down, y_in),
+        (x_in, y_in),
         (x_in, j),
-        (r[START], j),
+        (d_start, j),
     ]
+    path = [p for k, p in enumerate(path) if k == 0 or p != path[k - 1]]
     for seq, (x, y) in enumerate(path):
-        dep_rows.append({"x": x, "idx": y, "dep_id": dep_id, "seq": seq})
+        dep_rows.append({"x": t0 + pd.Timedelta(days=x), "idx": y, "dep_id": dep_id, "seq": seq})
     dep_id += 1
 dep_df = pd.DataFrame(dep_rows, columns=["x", "idx", "dep_id", "seq"])
 head_df = dep_df[dep_df["seq"] == dep_df.groupby("dep_id")["seq"].transform("max")]
@@ -277,7 +329,7 @@ group_bars = (
 
 dep_lines = (
     alt.Chart(dep_df)
-    .mark_line(strokeWidth=1.5, opacity=0.95, color=DEP_COLOR, strokeDash=[5, 3])
+    .mark_line(strokeWidth=1.5, color=DEP_COLOR)
     .encode(
         x=alt.X("x", type="temporal"),
         y=y_plain,
@@ -295,7 +347,7 @@ arrow_heads = (
 
 key_line = (
     alt.Chart(key_df)
-    .mark_line(strokeWidth=1.5, color=DEP_COLOR, strokeDash=[5, 3])
+    .mark_line(strokeWidth=1.5, color=DEP_COLOR)
     .encode(x=alt.X("x", type="temporal"), y=y_plain, order=alt.Order("seq", type="quantitative"))
 )
 key_head = (
