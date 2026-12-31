@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hexbin-map-geographic: Hexagonal Binning Map
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
@@ -21,10 +21,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, WMTSTileSource
+from bokeh.models import ColorBar, ColumnDataSource, HoverTool, Label, LinearColorMapper, WMTSTileSource
 from bokeh.plotting import figure
 from bokeh.transform import transform
-from bokeh.util.hex import hexbin
+from bokeh.util.hex import axial_to_cartesian, hexbin
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -40,27 +40,36 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 LON = "Longitude"  # role: lon
 LAT = "Latitude"  # role: lat
 
-# Data: simulated NYC taxi pickup GPS coordinates; replace this block with your own table,
+# Data: simulated NYC taxi pickup GPS coordinates on land in Manhattan; replace this block with your own table,
 # for example df = pd.read_csv("pickups.csv")
-np.random.seed(42)
+rng = np.random.default_rng(42)
 n_points = 8000
 
-cluster_centers = [
-    (-73.984, 40.754),  # Times Square / Midtown
-    (-73.965, 40.782),  # Upper West Side
-    (-74.005, 40.724),  # SoHo / TriBeCa
-    (-73.991, 40.735),  # Greenwich Village
-    (-73.951, 40.773),  # Carnegie Hill / Museum Mile
-]
+# Manhattan as a strip from the Battery (south) to East Harlem (north); every pickup gets a
+# place along the island and a distance across it within the width of the island there
+battery = np.array([-74.014, 40.703])  # lon, lat
+east_harlem = np.array([-73.935, 40.800])
+km_per_deg = np.array([111.32 * np.cos(np.radians(40.75)), 110.57])
+axis_km = (east_harlem - battery) * km_per_deg
+axis_len = np.hypot(*axis_km)
+along_dir = axis_km / axis_len  # unit vector along the island, in km (east, north)
+across_dir = np.array([-along_dir[1], along_dir[0]])  # unit vector across the island, in km
 
-lon_list = []
-lat_list = []
-for cx, cy in cluster_centers:
-    n = n_points // len(cluster_centers) + np.random.randint(-300, 300)
-    lon_list.extend(np.random.normal(cx, 0.018, n))
-    lat_list.extend(np.random.normal(cy, 0.014, n))
+# Position along the island (0 = Battery, 1 = East Harlem): two busy areas, Midtown and
+# Lower Manhattan, over an even spread of pickups along the whole island
+area = rng.choice(3, size=n_points, p=[0.45, 0.35, 0.20])
+centers = np.array([0.46, 0.14, 0.5])
+spreads = np.array([0.07, 0.05, 0.28])
+along = np.clip(rng.normal(centers[area], spreads[area]), 0.0, 1.0)
 
-df = pd.DataFrame({LON: lon_list, LAT: lat_list})
+# Half-width of the island in km: narrow at the Battery, widest in Midtown, narrower again in the north
+half_width = 0.3 + 0.7 * np.sin(np.pi * along) ** 0.6
+across = rng.uniform(-1.0, 1.0, n_points) * half_width
+
+offset_km = along[:, None] * axis_km + across[:, None] * across_dir
+pickups = battery + offset_km / km_per_deg
+
+df = pd.DataFrame({LON: pickups[:, 0], LAT: pickups[:, 1]})
 
 # Plot: reads only df and the constants above
 lon = df[LON].to_numpy(dtype=float)
@@ -72,15 +81,28 @@ merc_x = lon * (K * np.pi / 180.0)
 merc_y = np.log(np.tan((90.0 + lat) * np.pi / 360.0)) * K
 
 # Hexagonal binning (size in Web Mercator meters)
-hex_size = 650
+hex_size = 300
 bins = hexbin(merc_x, merc_y, hex_size)
-source = ColumnDataSource(data={"q": np.array(bins.q), "r": np.array(bins.r), "counts": np.array(bins.counts)})
 
-# imprint_seq colormap (marks stops of the current theme), 256 even steps for LinearColorMapper
-SEQ_MARKS = (
-    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+# Cell centers back in degrees for the hover box
+cell_x, cell_y = axial_to_cartesian(np.array(bins.q), np.array(bins.r), hex_size, "pointytop", 1)
+cell_lon = cell_x / (K * np.pi / 180.0)
+cell_lat = np.degrees(2 * np.arctan(np.exp(cell_y / K)) - np.pi / 2)
+source = ColumnDataSource(
+    data={
+        "q": np.array(bins.q),
+        "r": np.array(bins.r),
+        "counts": np.array(bins.counts),
+        "cell_lon": cell_lon,
+        "cell_lat": cell_lat,
+    }
+)
+
+# imprint_seq colormap (fields stops of the current theme: the cells fill the map), 256 even steps
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
-    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
 )
 
 
@@ -96,7 +118,7 @@ def ramp_color(stops, t):
     )
 
 
-imprint_seq = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
+imprint_seq = [ramp_color(SEQ_FIELDS, k / 255) for k in range(256)]
 mapper = LinearColorMapper(palette=imprint_seq, low=float(bins.counts.min()), high=float(bins.counts.max()))
 
 # Map viewport: the data extent plus a modest pad, widened on the short side so the
@@ -113,11 +135,10 @@ y_range = (float(cy - half_h), float(cy + half_h))
 # Title — 51 chars, under 67 baseline, no scaling needed
 title = "hexbin-map-geographic · python · bokeh · anyplot.ai"
 
-# Keyless Esri canvas tiles for geographic context, light or dark to match the theme
-canvas = "World_Dark_Gray_Base" if THEME == "dark" else "World_Light_Gray_Base"
+# Keyless USGS The National Map topographic tiles for geographic context (same in both themes)
 tile_source = WMTSTileSource(
-    url=f"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{canvas}/MapServer/tile/{{Z}}/{{Y}}/{{X}}",
-    attribution="Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors",
+    url="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{Z}/{Y}/{X}",
+    attribution="",
     max_zoom=16,
 )
 
@@ -140,7 +161,22 @@ p = figure(
 )
 
 # Geographic base layer
-p.add_tile(tile_source)
+p.add_tile(tile_source, alpha=0.45)
+p.add_layout(
+    Label(
+        x=x_range[1],
+        y=y_range[0],
+        x_offset=-20,
+        y_offset=20,
+        text="Basemap: USGS The National Map",
+        text_align="right",
+        text_baseline="bottom",
+        text_font_size="26pt",
+        text_color=INK,
+        background_fill_color=PAGE_BG,
+        background_fill_alpha=0.8,
+    )
+)
 
 # Hex tiles
 p.hex_tile(
@@ -148,7 +184,10 @@ p.hex_tile(
 )
 
 # Hover tooltip
-hover = HoverTool(tooltips=[("Taxi Pickups", "@counts"), ("Hex Cell", "(@q, @r)")], mode="mouse")
+hover = HoverTool(
+    tooltips=[("Taxi Pickups", "@counts"), (f"{LAT} (°)", "@cell_lat{0.0000}"), (f"{LON} (°)", "@cell_lon{0.0000}")],
+    mode="mouse",
+)
 p.add_tools(hover)
 
 # Color bar
@@ -221,6 +260,10 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the browser page in the page color so no light edge line shows in the PNG
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(5)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
