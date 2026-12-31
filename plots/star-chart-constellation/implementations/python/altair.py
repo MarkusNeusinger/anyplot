@@ -1,7 +1,7 @@
 """ anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 87/100 | Updated: 2026-12-31
+Quality: 90/100 | Updated: 2026-12-31
 """
 
 import os
@@ -367,9 +367,9 @@ for abbr, (dlon, dlat) in label_nudge.items():
 label_shift = {
     "Boo": (40, 0),
     "CrB": (25, -22),
-    "Her": (45, 13),
+    "Her": (45, 3),
     "Dra": (0, -9),
-    "UMi": (-53, 16),
+    "UMi": (-39, 13),
     "Cyg": (-4, 49),
     "Per": (-2, -14),
     "Peg": (-7, 42),
