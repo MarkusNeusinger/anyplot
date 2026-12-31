@@ -43,12 +43,14 @@ const points = data.map((d) => ({ x: d[LON], y: d[LAT], u: d[U], v: d[V] }));
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Wind barb rendering plugin ----------------------------------------------
+// --- Barb geometry (screen pixels) -------------------------------------------
 const STAFF_LEN = 76; // px, station to barb tip
 const BARB_LEN = 20; // px, feather length
 const BARB_SPACING = 15; // px, spacing between feathers along the staff
 const PENNANT_WIDTH = 16; // px, base width of a 50kt pennant along the staff
+const PENNANT_FILL_STEPS = 24; // lines that fill a pennant solid
 const CALM_RADIUS = 6; // px, open circle for calm winds
+const STROKE = 2.5; // px, staff and feather width
 
 const rotate = (v, deg) => {
   const a = (deg * Math.PI) / 180;
@@ -67,101 +69,71 @@ const decomposeKnots = (speed) => {
   return { pennants, fullBarbs, halfBarb };
 };
 
-const windBarbPlugin = {
-  id: "windBarbPlugin",
-  afterDatasetsDraw(chart) {
-    const ctx = chart.ctx;
-    const meta = chart.getDatasetMeta(0);
-    const pts = chart.data.datasets[0].data;
-
-    ctx.save();
-    ctx.strokeStyle = t.palette[0];
-    ctx.fillStyle = t.palette[0];
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = "round";
-
-    pts.forEach((point, i) => {
-      const cx = meta.data[i].x;
-      const cy = meta.data[i].y;
-      const speed = Math.sqrt(point.u * point.u + point.v * point.v);
-
-      // Calm winds: open circle, no staff (spec: < 2.5 knots).
-      if (speed < 2.5) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, CALM_RADIUS, 0, 2 * Math.PI);
-        ctx.stroke();
-        return;
-      }
-
-      // Staff points FROM the direction the wind blows (opposite of the
-      // (u, v) motion vector). Canvas y grows downward, so a northward (+v)
-      // component maps to a negative screen dy.
-      const staffDir = { x: -point.u / speed, y: point.v / speed };
-      const tip = { x: cx + staffDir.x * STAFF_LEN, y: cy + staffDir.y * STAFF_LEN };
-
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(tip.x, tip.y);
-      ctx.stroke();
-
-      // Feathers lean outward, away from the station (120° from the staff base), consistently on one side.
-      const barbDir = rotate(staffDir, 60);
-      const attach = (dist) => ({
-        x: cx + staffDir.x * dist,
-        y: cy + staffDir.y * dist,
-      });
-
-      const { pennants, fullBarbs, halfBarb } = decomposeKnots(speed);
-      let dist = STAFF_LEN;
-
-      for (let p = 0; p < pennants; p += 1) {
-        const base1 = attach(dist);
-        const base2 = attach(dist - PENNANT_WIDTH);
-        const mid = { x: (base1.x + base2.x) / 2, y: (base1.y + base2.y) / 2 };
-        const apex = { x: mid.x + barbDir.x * BARB_LEN, y: mid.y + barbDir.y * BARB_LEN };
-        ctx.beginPath();
-        ctx.moveTo(base1.x, base1.y);
-        ctx.lineTo(base2.x, base2.y);
-        ctx.lineTo(apex.x, apex.y);
-        ctx.closePath();
-        ctx.fill();
-        dist -= PENNANT_WIDTH;
-      }
-
-      for (let b = 0; b < fullBarbs; b += 1) {
-        const p0 = attach(dist);
-        const p1 = { x: p0.x + barbDir.x * BARB_LEN, y: p0.y + barbDir.y * BARB_LEN };
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.stroke();
-        dist -= BARB_SPACING;
-      }
-
-      if (halfBarb) {
-        const p0 = attach(dist);
-        const p1 = { x: p0.x + barbDir.x * BARB_LEN * 0.5, y: p0.y + barbDir.y * BARB_LEN * 0.5 };
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.stroke();
-      }
-    });
-
-    ctx.restore();
-  },
+// Pixel offsets from the station for one barb, as polylines (staff, feathers, pennant fill)
+const barbPaths = (point) => {
+  const speed = Math.sqrt(point.u * point.u + point.v * point.v);
+  // Staff points FROM the direction the wind blows (opposite of the (u, v)
+  // motion vector); screen y grows downward, so +v maps to a positive dy.
+  const staffDir = { x: -point.u / speed, y: point.v / speed };
+  const barbDir = rotate(staffDir, 60); // feathers lean outward, away from the station
+  const at = (dist, lean = 0) => ({
+    x: staffDir.x * dist + barbDir.x * lean,
+    y: staffDir.y * dist + barbDir.y * lean,
+  });
+  const paths = [[at(0), at(STAFF_LEN)]];
+  const { pennants, fullBarbs, halfBarb } = decomposeKnots(speed);
+  let dist = STAFF_LEN;
+  for (let p = 0; p < pennants; p += 1) {
+    const mid = dist - PENNANT_WIDTH / 2;
+    // the pennant is filled by lines parallel to its base, from the base to the apex
+    for (let k = 0; k <= PENNANT_FILL_STEPS; k += 1) {
+      const f = k / PENNANT_FILL_STEPS;
+      const half = (PENNANT_WIDTH / 2) * (1 - f);
+      const lean = at(mid, BARB_LEN * f);
+      paths.push([
+        { x: lean.x + staffDir.x * half, y: lean.y + staffDir.y * half },
+        { x: lean.x - staffDir.x * half, y: lean.y - staffDir.y * half },
+      ]);
+    }
+    dist -= PENNANT_WIDTH;
+  }
+  for (let b = 0; b < fullBarbs; b += 1) {
+    paths.push([at(dist), at(dist, BARB_LEN)]);
+    dist -= BARB_SPACING;
+  }
+  if (halfBarb) paths.push([at(dist), at(dist, BARB_LEN * 0.5)]);
+  return paths;
 };
 
 // --- Chart ---------------------------------------------------------------
-new Chart(canvas, {
+const gap = { x: null, y: null };
+const calm = points.filter((p) => Math.hypot(p.u, p.v) < 2.5); // spec: calm below 2.5 kt
+const windy = points.filter((p) => Math.hypot(p.u, p.v) >= 2.5);
+const chart = new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: [
       {
-        label: "Surface stations",
-        data: points,
+        label: "Wind barbs",
+        data: [],
+        showLine: true,
+        spanGaps: false,
         pointRadius: 0,
-        showLine: false,
+        pointHoverRadius: 0,
+        borderColor: t.palette[0],
+        borderWidth: STROKE,
+        borderCapStyle: "round",
+        borderJoinStyle: "round",
+      },
+      {
+        label: "Calm",
+        data: calm,
+        pointStyle: "circle",
+        pointRadius: CALM_RADIUS,
+        pointHoverRadius: CALM_RADIUS,
+        backgroundColor: "transparent",
+        borderColor: t.palette[0],
+        borderWidth: STROKE,
       },
     ],
   },
@@ -198,5 +170,15 @@ new Chart(canvas, {
       },
     },
   },
-  plugins: [windBarbPlugin],
 });
+
+// Barb geometry is in pixels, so convert it to data units with the laid-out scales
+const pxLon = (lonMax - lonMin) / (chart.scales.x.right - chart.scales.x.left);
+const pxLat = (latMax - latMin) / (chart.scales.y.bottom - chart.scales.y.top);
+chart.data.datasets[0].data = windy.flatMap((p) =>
+  barbPaths(p).flatMap((path) => [
+    ...path.map((o) => ({ x: p.x + o.x * pxLon, y: p.y - o.y * pxLat })),
+    gap,
+  ]),
+);
+chart.update();
