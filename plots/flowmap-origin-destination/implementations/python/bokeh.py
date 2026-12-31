@@ -1,7 +1,7 @@
 """ anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 86/100 | Updated: 2026-12-31
+Quality: 87/100 | Updated: 2026-12-31
 """
 
 import math
@@ -196,7 +196,8 @@ p = figure(
     min_border_top=110,
     min_border_right=50,
 )
-p.add_tile(WMTSTileSource(url=tile_url, max_zoom=8), alpha=0.45)
+TILE_ALPHA = 0.45 if THEME == "light" else 0.27  # quieter basemap on the dark page so thin olive arcs stay visible
+p.add_tile(WMTSTileSource(url=tile_url, max_zoom=8), alpha=TILE_ALPHA)
 
 arcs = p.multi_line(
     xs="xs",
