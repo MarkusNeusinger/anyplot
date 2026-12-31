@@ -2,89 +2,97 @@ library: bokeh
 language: python
 specification_id: scatter-map-geographic
 created: '2026-01-10T04:04:15Z'
-updated: '2026-11-22T14:02:36Z'
+updated: '2026-12-31T07:06:34Z'
 generated_by: claude-sonnet
-workflow_run: 45029957445
+workflow_run: 52919775248
 issue: 3617
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/bokeh/plot-dark.html
-quality_score: 85
+quality_score: 83
 review:
   strengths:
-  - Theme-matched Esri Light Gray / Dark Gray Canvas basemaps keep the map quieter
-    than the points in both renders
-  - Size key draws reference circles at the markers' real pixel sizes, framed on the
-    elevated surface in an empty ocean band
+  - Elevation mapped through the imprint_seq marks stops of each theme with opaque
+    markers and a matching ColorBar
+  - Circle area proportional to population, and the size key draws 1, 10 and 25 million
+    at the markers' real pixel sizes
   - x/y_axis_type='mercator' gives degree tick labels on Web Mercator coordinates;
     every city sits at its true position
-  - HoverTool tooltips with city, population, elevation and coordinates in the HTML
-    output; pan/zoom tools enabled
+  - HoverTool scoped with renderers=[cities] shows city, population, elevation and
+    coordinates in the HTML; pan and zoom enabled
   weaknesses:
-  - 'VQ-07 (both): the elevation ramp interpolates #009E73 to #4467A3 in both themes
-    and the ramp-colored markers are drawn at fill_alpha 0.78, instead of the imprint_seq
-    marks stops of each theme (light #009E73, #024582, #351E45; dark #6F7E20, #009E73,
-    #CDD9FF), opaque → use SEQ_MARKS per theme with ramp_color and fill_alpha=1.0.
-    Likely cause: lerp_hex(''#009E73'', ''#4467A3'', …) for IMPRINT_SEQ256 and fill_alpha=0.78.'
-  - 'Suggestion: the size-key box covers Patagonia; a narrower box or one placed further
+  - 'VQ-04 (dark): the low-elevation majority of cities is filled olive #6F7E20 on
+    mid-gray land around #515150, about 1.7:1, so the fills read weakly and only the
+    light outlines carry the points → land around #3F3F41 or darker (−0x12 per channel
+    or more) so the fills clearly separate from it. Likely cause: the light USGS topo
+    tiles at TILE_ALPHA=0.25 still lift the land well above the #1A1A17 page.'
+  - 'VQ-01 (both): size-key labels and the color-bar labels at 26pt and the basemap
+    credit at 22pt sit below bokeh''s 34pt legend reference and read small beside
+    the 34pt ticks → 30-34pt (+4 to +8pt; credit about +6pt). Likely cause: text_font_size=''26pt''
+    in the size key, major_label_text_font_size=''26pt'' on the ColorBar, Label text_font_size=''22pt''.'
+  - 'SC-02 (both): a world extent from about -60° to 68° latitude is drawn in Web
+    Mercator, where the Notes and C1 ask for a projection suited to a world map (Natural
+    Earth, Robinson) → a world projection, or an extent regional enough for Mercator.
+    Likely cause: Web Mercator tiles via WMTSTileSource with mercator axes.'
+  - 'Suggestion: the size-key box still covers Patagonia; a narrower box placed further
     west in the empty South Pacific would leave all land visible.'
-  - 'Suggestion: highlight the high-elevation outliers (Mexico City, Johannesburg)
-    so the color channel tells a story beyond its color bar.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around an Esri Light Gray Canvas basemap (light land, mid-gray oceans, faint borders and country names)
-      Chrome: title 'scatter-map-geographic · python · bokeh · anyplot.ai' bold dark at top-left (~58% width); italic 'Latitude (°)' and 'Longitude (°)' axis titles; degree ticks in dark gray; subtle grid; color bar 'Elevation (m)' 0–2000 at the upper right; framed size key 'Population (millions)' 0.7 / 3.4 / 24.9 bottom-left. All readable.
-      Data: 30 city circles with dark outlines at alpha 0.78 on a green-to-blue ramp (#009E73 to #4467A3) — mostly green, Mexico City blue, Johannesburg and Madrid blue-teal; sizes 20–62 px by population
+      Background: warm off-white #FAF8F1 page around a USGS National Map topographic basemap at 50% opacity (near-page-colored land with faint green terrain, light blue oceans, thin borders and tiny place names)
+      Chrome: title 'scatter-map-geographic · python · bokeh · anyplot.ai' bold dark at top-left (~58% width); italic 'Latitude (°)' and 'Longitude (°)' axis titles in dark ink; degree ticks in dark gray; subtle grid; color bar 'Elevation (m)' 0–2000 at the upper right; framed size key 'Population (millions)' 1 / 10 / 25 bottom-left; credit 'Basemap: USGS The National Map' bottom-right. All readable; key, color-bar labels and credit smaller than the ticks.
+      Data: 30 opaque city circles with dark outlines on the light imprint_seq marks ramp — mostly #009E73 green, Johannesburg navy, Mexico City deep purple, São Paulo teal-blue; area proportional to population (Shanghai largest)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page around an Esri Dark Gray Canvas basemap (dark-gray land, darker oceans)
-      Chrome: title, axis titles and ticks in light ink; color bar labels light gray; size key on #242420 with light text and light-outlined circles. No dark-on-dark text.
-      Data: the same fill colors as the light render (the ramp does not switch to the dark stops); outlines flip to light ink; points stand out clearly against the dark basemap
+      Background: warm near-black #1A1A17 page; the topographic basemap at 25% opacity leaves land mid-gray (~#515150) and oceans dark slate blue
+      Chrome: title, axis titles and ticks in light ink; color bar labels light gray; size key on #242420 with light text and light-outlined circles; credit in light ink. No dark-on-dark text.
+      Data: same positions and sizes; fills switch to the dark marks stops (olive #6F7E20 for low cities, green #009E73 for mid, pale blue #CDD9FF for Mexico City) as a continuous ramp should; light outlines. The olive fills read weakly against the mid-gray land, the outlines carry them.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: Title 50pt, axis titles 42pt, ticks 34pt, color bar and size-key
-          text 26-30pt, credit 26pt; all readable in both themes
+        comment: Title 50pt, axis titles 42pt, ticks 34pt readable in both themes;
+          size-key and color-bar labels at 26pt and the basemap credit at 22pt sit
+          below bokeh's 34pt legend reference and read small beside the ticks (defect
+          line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or points; New York/Philadelphia and LA/San
-          Diego touch but stay apart by their outlines
+        comment: No text collides; New York/Philadelphia and LA/San Diego touch but
+          stay apart by their outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 ink-outlined circles at 20-62 px; size-key circles at the markers'
-          real pixel sizes, visible in both themes
+        comment: 30 opaque, ink-outlined circles at 10-62 px; size-key circles drawn
+          at the markers' real pixel sizes, visible in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Green-to-blue points with ink outlines stand out on the neutral gray
-          basemaps of both themes
+        passed: false
+        comment: 'Dark render: the olive low-elevation fills (#6F7E20) sit on mid-gray
+          land (#515150) at about 1.7:1; only the light outlines carry the points
+          (defect line)'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, map fills the frame, balanced margins, title ~58% of width,
-          nothing clipped
+        comment: 3200x1800, map fills the frame, title ~58% of width, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,12 +101,12 @@ review:
         comment: Latitude (°), Longitude (°), Elevation (m), Population (millions)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Elevation ramp interpolates #009E73 to #4467A3 in both themes instead
-          of the theme''s imprint_seq marks stops, and the ramp-colored marks are
-          translucent (fill_alpha 0.78) (defect line)'
+        passed: true
+        comment: 'imprint_seq marks stops per theme (light #009E73-#024582-#351E45,
+          dark #6F7E20-#009E73-#CDD9FF), opaque marks, color bar matching; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -108,16 +116,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Raised one: basemap chosen per theme (Esri Light Gray / Dark Gray
-          Canvas) so the basemap stays quieter than the points, size key on the elevated
-          surface token'
+        comment: 'Raised one: basemap opacity tuned per theme over the page color,
+          size key on the elevated surface token, discreet credit label'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Raised one: size key placed in the empty south-Pacific band clear
-          of all points, with the y-range extended to make room for it'
+        comment: 'Raised one: y-range extended to open an empty south-Pacific band
+          for the size key and credit, clear of all points'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -126,7 +133,7 @@ review:
         comment: Data displayed with the spec's dual encoding; no focal point chosen
           beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,20 +141,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Geographic scatter on a Web Mercator tile basemap
+        comment: Geographic scatter on a tile basemap
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Basemap with coastlines and borders, Mercator, color bar, size legend,
-          zoom/pan; C1-C3 met in both themes
+        passed: false
+        comment: 'Basemap, color bar, size legend, zoom/pan, C2-C3 met; C1''s projection
+          suited to the extent missed: a world extent (-60° to 68°) in Web Mercator
+          where the Notes name Natural Earth/Robinson (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their projected lat/lon, none moved; all 30 cities in view
+        comment: Points at their projected lat/lon, none moved; circle area proportional
+          to population (diameter 12.4*sqrt(millions)); all 30 cities in view
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -177,8 +186,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Checked Mexico City 2240 m and Johannesburg 1753 m at the top of
-          the color bar, São Paulo 760 m, Madrid 657 m; coordinates match the cities
+        comment: Checked Mexico City 2240 m at the top of the color bar, Johannesburg
+          1753 m, Shanghai 24.9 M as the largest circle, coordinates of Lagos and
+          Sydney
     code_quality:
       score: 10
       max: 10
@@ -188,8 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; the short marker_size() helper above its first use
-          and lerp_hex cost nothing under CQ-01
+        comment: Top to bottom; the short ramp_color helper above its first use costs
+          nothing; size computed inline
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,15 +217,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a tile map with a hand-built size key
-          (bokeh has no native size legend)
+        comment: Appropriate complexity; hand-built size key because bokeh has no
+          native size legend
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; toolbar_location=None;
-          Bokeh 3 API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -225,27 +234,20 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Raised one: x/y_axis_type=''mercator'' for degree ticks on projected
-          coordinates, ColumnDataSource with a field transform, WMTSTileSource, match_aspect'
+        comment: 'Raised one: mercator axis types for degree ticks, ColumnDataSource
+          with a field transform, WMTSTileSource with alpha, HoverTool scoped via
+          renderers=[cities]'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Raised one: HoverTool tooltips with field formatters in the HTML
-          output'
+        comment: 'Raised one: HoverTool with field formatters answering on the cities
+          only in the HTML output'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
-  rendered_at: '2026-11-22T13:58:24Z'
-  last_kept:
-    pr: 24849
-    code: regression
-    note: '#24849 was kept because the review found it worse than the live version
-      here: In the dark render the translucent light topo tiles make the land a mid
-      gray-olive, so the low-end olive markers lose contrast and the basemap reads
-      louder than the points (C2); the predecessor''s dark. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-31T07:01:43Z'
 impl_tags:
   dependencies:
   - selenium
@@ -253,14 +255,14 @@ impl_tags:
   - colorbar
   - custom-legend
   - hover-tooltips
+  - annotations
   - html-export
   - layer-composition
   patterns:
   - columndatasource
+  - explicit-figure
   dataprep:
-  - normalization
-  styling:
   - custom-colormap
-  - alpha-blending
+  styling:
   - edge-highlighting
-  - grid-styling
+  - alpha-blending
