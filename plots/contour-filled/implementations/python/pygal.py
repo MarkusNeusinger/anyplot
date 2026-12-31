@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-filled: Filled Contour Plot
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 81/100 | Updated: 2026-12-31
@@ -55,7 +55,7 @@ def ramp_color(stops, t):
     )
 
 
-table = df.pivot(index=Y_POS, columns=X_POS, values=INTENSITY)
+table = df.dropna(subset=[X_POS, Y_POS]).pivot(index=Y_POS, columns=X_POS, values=INTENSITY)
 xs, ys = table.columns.to_numpy(float), table.index.to_numpy(float)
 z = np.ma.masked_invalid(table.to_numpy(float))
 
@@ -224,10 +224,30 @@ chart = pygal.XY(
     show_y_guides=False,
     show_dots=False,
     stroke=False,
+    margin_left=plot_x,
+    margin_right=width - plot_x - plot_w,
+    margin_top=plot_y - 76,  # pygal adds the title's height on top
+    margin_bottom=height - plot_y - plot_h,
+    xrange=(xs.mean() - (xs[-1] - xs[0]) / 2.08, xs.mean() + (xs[-1] - xs[0]) / 2.08),  # pygal pads each end by 2 %
+    range=(ys.mean() - (ys[-1] - ys[0]) / 2.08, ys.mean() + (ys[-1] - ys[0]) / 2.08),
 )
-chart.add("", [(0, 0)])  # pygal needs one point to render
+# Invisible dots on every third grid point carry the hover text of the page; the picture stays the same
+hover_dots = [
+    {
+        "value": (float(xs[j]), float(ys[i])),
+        "label": f"{z[i, j]:.2f}",
+        "formatter": lambda p: f"({p[0]:.2f}, {p[1]:.2f})",
+        "node": {"r": 22, "opacity": 0},
+    }
+    for i in range(0, len(ys), 3)
+    for j in range(0, len(xs), 3)
+    if np.isfinite(z[i, j])
+]
+chart.add(INTENSITY, hover_dots, show_dots=True, stroke=False)
 
-output_svg = chart.render(is_unicode=True).replace("</svg>", "\n".join(svg_parts) + "\n</svg>")
+output_svg = chart.render(is_unicode=True).replace(
+    "</svg>", '<g pointer-events="none">' + "\n".join(svg_parts) + "\n</g></svg>"
+)
 
 # Save
 cairosvg.svg2png(bytestring=output_svg.encode("utf-8"), write_to=f"plot-{THEME}.png")
