@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-mountain-panorama: Mountain Panorama Profile with Labeled Peaks
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-04
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import os
@@ -10,7 +10,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
-from scipy.ndimage import gaussian_filter1d
 
 
 # Theme-adaptive chrome tokens (Imprint palette)
@@ -20,99 +19,136 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1
 SKY_TOP = "#E8C8A0" if THEME == "light" else "#252D40"
-# Dark silhouette fill: very dark near-black for photo-like alpine silhouette
-MOUNTAIN_FILL = "#23231F" if THEME == "light" else "#0D0D0B"
+# Rock tones: the nearest ridge is the darkest, the farthest ridge fades toward the sky
+ROCK_NEAR = "#1B1B18" if THEME == "light" else "#070706"
+ROCK_FAR = "#9AA0AE" if THEME == "light" else "#8A96C0"
+ROCK_TEXT = "#F0EFE8"  # small print on the nearest rock, dark in both themes
 
 # Constants
 ANCHOR = "Matterhorn"  # the summit the panorama emphasizes
-COMPASS = ["W", "SW", "S", "SE", "E"]  # one label every 45° of bearing
-COMPASS_STEP = 45
+START_BEARING, BEARING_STEP = 116.25, 0.5  # bearing of the first value of every ridge line, and the step
+POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]  # compass points, one every 45° of bearing
 
 # Columns: set these to your table's column names
-ANGLE = "Bearing (°)"  # role: angle_deg
-ELEVATION = "Elevation (m)"  # role: elevation_m
+BEARING = "Bearing (°)"  # role: bearing_deg
+VIEW_ANGLE = "View angle (°)"  # role: view_angle_deg
+RIDGE = "Ridge"  # role: ridge
 PEAK = "Peak"  # role: peak
+ELEVATION = "Elevation (m)"  # role: elevation_m
 
-# Data: replace this block with your own skyline table, for example df = pd.read_csv("skyline.csv")
-# One row per skyline sample; PEAK names the summit at that sample and is empty elsewhere.
-# Wallis (Valais) summit panorama, ordered W → E
-peaks = [
-    ("Weisshorn", 12, 4506),
-    ("Zinalrothorn", 30, 4221),
-    ("Ober Gabelhorn", 45, 4063),
-    ("Dent Blanche", 58, 4358),
-    ("Dent d'Hérens", 76, 4171),
-    ("Matterhorn", 92, 4478),
-    ("Breithorn", 120, 4164),
-    ("Pollux", 132, 4092),
-    ("Castor", 139, 4223),
-    ("Liskamm", 152, 4527),
-    ("Monte Rosa", 170, 4634),
-    ("Strahlhorn", 192, 4190),
-    ("Rimpfischhorn", 204, 4199),
-    ("Allalinhorn", 215, 4027),
-    ("Alphubel", 225, 4206),
-    ("Täschhorn", 236, 4491),
-    ("Dom", 250, 4545),
+# Data: replace this block with your own skyline table, for example df = pd.read_csv("panorama.csv")
+# One row per bearing and ridge; PEAK and ELEVATION stand on the skyline (the farthest ridge) only, empty elsewhere.
+# Ridge lines computed from swisstopo DHM25, summit names and heights from swissNAMES3D, © swisstopo
+# Each line holds viewing angles in hundredths of a degree (762 means 7.62)
+ridge_lines = {
+    1: [
+        "-37 -38 -41 -38 -26 2 89 126 150 147 68 14 -1 -2 -3 -13 -32 -61 -68 -71 -73 -68 -63 -59 -54 -47 -43 -42 -37 -33 -24 -23 -24 -33 -39 -44 -53 -63 -69 -62 -45 -31 -34 -51",
+        "-67 -78 -77 -76 -84 -84 -95 -116 -125 -127 -128 -135 -143 -151 -157 -160 -157 -155 -158 -167 -166 -169 -174 -171 -169 -164 -160 -160 -161 -159 -159 -162 -170 -176 -185",
+        "-190 -200 -201 -201 -204 -199 -196 -198 -204 -197 -183 -167 -158 -142 -134 -132 -126 -117 -100 -80 -10 83 109 151 210 234 243 240 235 232 225 222 229 241 250 258 266 274",
+        "280 284 286 291 323 360 361 355 370 389 411 432 428 405 373 346 323 316 321 329 347 350 349 343 329 299 262 231 221 216 222 230 235 235 238 238 236 259 346 408 421 431",
+        "431 427 419 408 383 352 324 312 302 291 278 263 255 245 234 219 207 195 184 174 163 154 147 144 135 125 125 134 131 137 181 232 290 308 296 260 231 200 180 145 114 86 51",
+        "5 -14 -25 -45 -68 -90 -125 -161 -205 -235 -250 -262 -279 -298 -318 -344 -359 -373 -383 -389 -395 -399 -403 -408 -408 -414 -427 -442 -443 -422 -388 -355 -349 -395 -394",
+        "-382 -377 -377 -393 -417 -427 -428 -430 -432 -433 -442 -442 -440 -438 -441 -444 -455 -459 -445 -428 -402 -374 -327 -288 -260 -253 -260 -265 -257 -254 -262 -269 -276 -287",
+        "-300 -311 -322 -329 -342 -354 -372 -395 -418 -429 -437 -448 -462 -480 -508 -517 -529 -534 -545 -551 -554 -560 -565 -567 -585 -595 -595 -595 -595 -595 -595 -595 -595 -595",
+        "-595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595",
+        "-595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595",
+        "-595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595",
+        "-595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595",
+        "-595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595",
+    ],
+    2: [
+        "762 771 779 784 790 807 832 850 862 872 876 876 826 748 699 692 702 711 719 730 736 740 742 741 736 752 761 772 782 788 793 795 793 765 703 676 641 631 631 628 623 605",
+        "592 563 514 475 462 450 427 424 421 416 413 406 398 387 386 386 383 388 392 394 398 428 464 493 526 599 687 746 800 843 901 952 1003 1049 1081 1085 1084 1080 1076 1071",
+        "1053 1019 982 947 918 889 881 875 867 861 836 818 812 805 798 796 790 778 765 752 743 734 722 707 689 688 691 696 711 748 773 791 827 865 885 875 850 808 778 739 714 754",
+        "821 861 873 874 863 833 802 783 756 687 652 620 603 617 719 756 843 889 931 923 906 910 911 911 926 936 969 1008 988 999 1028 1038 1052 1066 1053 1021 999 989 961 949 941",
+        "939 936 944 964 994 1022 1030 1046 1054 1054 1057 1056 1049 1048 1034 1027 1012 996 991 997 1001 1010 1021 1037 1049 1050 1041 1026 1010 987 944 869 808 735 689 651 586",
+        "563 560 567 577 585 620 634 625 585 541 531 536 535 521 505 484 462 415 345 303 261 212 159 117 113 108 101 97 93 89 85 82 80 77 96 133 181 206 219 242 258 257 237 205",
+        "177 166 158 153 148 157 182 194 183 157 134 119 101 70 49 38 35 23 7 -5 -11 -19 -29 -39 -49 -56 -63 -72 -81 -93 -106 -122 -135 -146 -154 -163 -172 -183 -190 -196 -203",
+        "-195 -196 -209 -218 -218 -214 -213 -214 -217 -232 -244 -252 -252 -251 -252 -264 -275 -288 -318 -323 -324 -352 -364 -325 -308 -299 -301 -313 -293 -246 -209 -209 -212 -209",
+        "-234 -260 -285 -323 -358 -403 -439 -461 -481 -497 -523 -550 -570 -582 -588 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595",
+        "-595 -595 -595 -595 -595 -595 -595 -595 -548 -491 -446 -411 -391 -370 -360 -345 -320 -313 -305 -288 -270 -267 -265 -262 -261 -263 -273 -279 -277 -279 -283 -299 -336 -368",
+        "-398 -424 -433 -440 -468 -513 -537 -554 -579 -595 -595 -595 -595 -595 -595 -595 -579 -549 -520 -491 -447 -415 -387 -357 -323 -282 -258 -254 -253 -250 -246 -246 -261 -311",
+        "-351 -388 -419 -429 -451 -464 -485 -513 -558 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595 -595",
+        "-595 -595 -595 -595",
+    ],
+    3: [
+        "762 771 779 784 790 809 851 871 895 906 916 927 937 956 972 992 1027 1028 1013 998 982 970 965 967 1007 1031 1024 992 970 955 924 901 896 896 850 817 804 768 728 699 688",
+        "696 718 724 719 695 685 697 702 703 695 673 658 681 681 704 749 789 809 819 824 839 851 875 909 948 999 1011 1007 978 995 1007 1020 1030 1037 1056 1081 1085 1084 1080",
+        "1076 1071 1053 1019 982 947 918 889 881 875 867 861 836 818 812 805 798 796 790 778 765 755 748 741 730 721 715 717 739 772 805 813 835 841 845 865 885 875 850 810 780",
+        "739 714 754 821 861 873 874 863 833 802 783 756 687 652 620 603 617 719 756 843 889 931 923 906 910 911 911 926 936 969 1008 988 999 1028 1038 1052 1066 1053 1021 999 989",
+        "961 949 941 939 936 944 964 994 1022 1030 1046 1054 1054 1057 1056 1049 1048 1034 1027 1012 996 991 997 1001 1010 1021 1037 1049 1050 1041 1026 1010 987 944 869 808 735",
+        "689 651 586 563 560 567 577 585 620 634 625 585 541 531 536 535 521 505 484 462 415 345 303 261 238 238 225 200 191 182 176 170 162 153 132 142 157 171 186 198 206 219",
+        "242 266 257 237 205 184 179 173 168 177 193 209 226 241 247 233 219 199 191 183 162 158 164 183 213 227 232 217 201 187 184 175 159 151 146 125 123 127 133 122 106 98 93",
+        "89 91 103 131 130 116 119 131 141 227 333 380 424 509 516 535 543 546 467 402 334 252 183 119 94 76 66 49 25 -2 -46 -65 -91 -133 -145 -171 -209 -234 -260 -285 -323 -358",
+        "-395 -426 -454 -476 -496 -510 -524 -540 -544 -548 -548 -547 -542 -540 -521 -500 -487 -472 -445 -419 -386 -368 -347 -330 -306 -282 -245 -204 -165 -125 -91 -52 -14 19 26 41",
+        "52 67 93 94 101 90 144 197 242 254 251 219 180 153 153 166 167 104 70 10 -18 -11 -10 5 38 54 66 6 -27 -27 -33 -32 -33 -61 -80 -82 -93 -97 -79 -72 -71 -72 -55 -33 -28 -23",
+        "-7 9 21 24 30 39 43 55 63 66 75 96 116 136 160 159 152 135 77 64 47 46 19 23 49 76 107 125 127 110 90 99 130 159 169 149 115 79 19 -32 -72 -114 -110 -112 -125 -167 -175",
+        "-170 -176 -202 -240 -280 -319",
+    ],
+    4: [
+        "762 771 779 784 790 809 851 871 895 906 916 927 937 956 972 992 1027 1028 1013 998 982 970 965 967 1007 1031 1024 992 970 955 924 901 896 896 850 817 804 768 734 749 755",
+        "751 747 739 719 695 685 697 713 703 695 695 661 681 681 704 749 789 809 819 824 839 851 875 909 948 999 1011 1007 978 995 1007 1020 1030 1037 1056 1081 1085 1084 1080",
+        "1076 1071 1053 1019 982 947 918 889 881 875 867 861 836 818 812 805 798 796 790 778 765 755 748 741 730 721 715 717 739 772 805 813 835 841 845 865 885 875 850 810 780",
+        "739 714 754 821 861 873 874 863 833 802 783 756 687 652 620 603 617 719 756 843 889 931 923 906 910 911 911 926 936 969 1008 988 999 1028 1038 1052 1066 1053 1021 999 989",
+        "961 949 941 939 936 944 964 994 1022 1030 1046 1054 1054 1057 1056 1049 1048 1034 1027 1012 996 991 997 1001 1010 1021 1037 1049 1050 1041 1026 1010 987 944 869 808 735",
+        "689 651 586 563 560 567 577 585 620 634 625 585 541 531 536 535 521 505 484 462 415 345 303 261 238 238 225 200 191 182 176 170 162 153 132 142 157 171 186 198 206 219",
+        "242 266 257 237 205 184 179 173 168 177 193 209 226 241 247 233 219 199 191 183 162 158 164 183 213 227 232 217 201 187 191 221 220 234 266 253 253 271 265 261 269 283",
+        "289 295 295 277 270 271 270 281 326 358 469 529 589 605 724 770 763 709 642 568 426 409 369 334 303 272 235 199 198 181 175 171 161 151 147 139 131 130 126 145 161 174",
+        "171 154 137 132 136 142 153 159 158 157 151 191 220 221 221 224 229 253 281 299 299 301 323 342 376 408 436 460 469 449 407 382 322 259 254 246 248 260 265 269 278 298",
+        "296 245 239 253 329 369 404 448 480 471 420 388 378 376 365 384 409 410 377 338 301 272 246 220 264 295 291 265 272 284 298 324 336 343 344 352 354 372 398 424 465 504",
+        "518 487 435 412 395 380 355 362 374 369 332 302 307 318 326 309 286 279 299 333 365 364 347 316 281 260 263 293 336 366 393 425 478 526 545 515 465 439 406 377 353 337",
+        "316 293 285 242 200 160 144 153 173 187",
+    ],
+}
+summit_lines = [
+    "Dufourspitze; 128.75; 4633",
+    "Liskamm; 149.75; 4532",
+    "Castor; 174.25; 4223",
+    "Pollux; 179.75; 4087",
+    "Breithorn; 211.25; 4160",
+    "Klein Matterhorn; 220.25; 3883",
+    "Matterhorn; 265.25; 4478",
+    "Dent Blanche; 292.75; 4357",
+    "Ober Gabelhorn; 303.75; 4063",
+    "Zinalrothorn; 320.75; 4221",
+    "Weisshorn; 337.75; 4505",
 ]
-
-# Skyline construction — piecewise-linear triangular tent peaks (NOT Gaussian)
-np.random.seed(42)
-n_pts = 2000
-angle = np.linspace(0, 262, n_pts)
-
-# Base ridge: smoothed random walk in the 3000–3700 m belt (foothills + minor cols)
-walk = gaussian_filter1d(np.cumsum(np.random.randn(n_pts) * 1.5), 22, mode="constant", truncate=3)
-walk = (walk - walk.min()) / (walk.max() - walk.min())
-ridge = 3000 + walk * 700
-
-# Asymmetric triangular tent functions — steep linear flanks, sharp pointed apexes.
-# Each flank starts on the ridge built so far, so it runs down into the col without a step.
-for _, pos, elev in peaks:
-    left_w = np.random.uniform(5.0, 8.5)  # asymmetric half-widths in degrees
-    right_w = np.random.uniform(7.0, 11.5)
-    i_l = int(np.searchsorted(angle, pos - left_w))
-    i_r = int(np.searchsorted(angle, pos + right_w, side="right")) - 1
-    i_p = int(np.argmin(np.abs(angle - pos)))
-    tent = np.zeros(n_pts)
-    tent[i_l : i_p + 1] = np.linspace(ridge[i_l], elev, i_p - i_l + 1)
-    tent[i_p : i_r + 1] = np.linspace(elev, ridge[i_r], i_r - i_p + 1)
-    ridge = np.maximum(ridge, tent)
-
-# Rocky jaggedness: lightly smoothed high-frequency noise for rugged alpine texture
-rock_noise = gaussian_filter1d(np.random.randn(n_pts) * 22, 1.5, mode="constant", truncate=3.3)
-ridge = ridge + rock_noise
-
-# Pin the apex of every labeled summit to its true height after the noise
-peak_names = np.full(n_pts, None, dtype=object)
-for name, pos, elev in peaks:
-    apex_idx = int(np.argmin(np.abs(angle - pos)))
-    ridge[apex_idx] = elev
-    peak_names[apex_idx] = name
-
-df = pd.DataFrame({ANGLE: angle, ELEVATION: ridge, PEAK: peak_names})
+frames = []
+for ridge_no, text_lines in ridge_lines.items():
+    angles = np.array(" ".join(text_lines).split(), dtype=float) / 100
+    bearings = START_BEARING + BEARING_STEP * np.arange(len(angles))
+    frames.append(pd.DataFrame({BEARING: bearings, VIEW_ANGLE: angles, RIDGE: ridge_no}))
+df = pd.concat(frames, ignore_index=True)
+summit_rows = [line.split(";") for line in summit_lines]
+summit_at = {float(bearing): (name.strip(), float(height)) for name, bearing, height in summit_rows}
+skyline_ridge = df[RIDGE].max()
+df[PEAK] = df[BEARING].map(lambda b: summit_at.get(b, (None, np.nan))[0]).where(df[RIDGE] == skyline_ridge)
+df[ELEVATION] = np.where(
+    df[RIDGE] == skyline_ridge, df[BEARING].map(lambda b: summit_at.get(b, ("", np.nan))[1]), np.nan
+)
 
 # Plot: reads only df and the constants above
-x_min, x_max = df[ANGLE].min(), df[ANGLE].max()
-summits = df.dropna(subset=[PEAK]).sort_values(ANGLE)
-top_peak = summits[ELEVATION].max()
-y_min = np.floor(df[ELEVATION].min() / 100) * 100 - 500  # lower bound: ridgeline in the upper portion
-y_max = top_peak * 1.22  # headroom for the label ladder
-y_floor = y_min - 100  # fill baseline, just below the visible axis
+on_skyline = df[RIDGE] == df[RIDGE].max()
+ridges = sorted(df[RIDGE].dropna().unique())  # nearest first
+x_min, x_max = df[BEARING].min(), df[BEARING].max()
+y_min = df[VIEW_ANGLE].min()  # lower edge of the plot: every layer is filled down to it
+skyline_top = df[VIEW_ANGLE].max()
+y_max = skyline_top * 1.65  # headroom for the staggered labels
+summits = df.dropna(subset=[PEAK]).sort_values(BEARING)
 
-# Top 3 summits by elevation get extra emphasis; the anchor is the Matterhorn
-top_elevations = set(summits[ELEVATION].nlargest(3))
+rock = LinearSegmentedColormap.from_list("rock", [ROCK_NEAR, ROCK_FAR])
+rock_tone = {r: rock(i / max(len(ridges) - 1, 1)) for i, r in enumerate(ridges)}
 
 # Canvas — landscape 3200×1800 px (figsize=(8, 4.5) × dpi=400)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
+fig.subplots_adjust(left=0.02, right=0.98, top=0.93, bottom=0.11)
 
-# Sky gradient above ridgeline (dusk mood: warm peach for light, deep navy for dark)
+# Sky gradient behind all layers: page color at the base, dusk tone at the top
 sky_cmap = LinearSegmentedColormap.from_list("sky", [PAGE_BG, SKY_TOP])
-sky_gradient = np.linspace(0, 1, 256).reshape(-1, 1)
 ax.imshow(
-    sky_gradient,
-    extent=(x_min, x_max, y_floor, y_max),
+    np.linspace(0, 1, 256).reshape(-1, 1),
+    extent=(x_min, x_max, y_min, y_max),
     aspect="auto",
     cmap=sky_cmap,
     origin="lower",
@@ -120,115 +156,100 @@ ax.imshow(
     interpolation="bilinear",
 )
 
-# Mountain silhouette — dark solid fill (photo-like silhouette, evening/dusk feel)
-ax.fill_between(df[ANGLE], y_floor, df[ELEVATION], color=MOUNTAIN_FILL, linewidth=0, zorder=2)
-# Brand-green ridge highlight line for identity against the dark mountain body
-ax.plot(df[ANGLE], df[ELEVATION], color=BRAND, linewidth=1.0, alpha=0.7, zorder=3)
+# Ridge layers from far to near, each filled down to the lower edge
+for order, ridge_no in enumerate(reversed(ridges)):
+    layer = df[df[RIDGE] == ridge_no]
+    ax.fill_between(layer[BEARING], y_min, layer[VIEW_ANGLE], color=rock_tone[ridge_no], linewidth=0, zorder=2 + order)
+sky = df[on_skyline]
+ax.plot(sky[BEARING], sky[VIEW_ANGLE], color=BRAND, linewidth=0.8, alpha=0.8, zorder=2.5)
 
 # Axes, title and chrome (set before the labels are measured, so the layout is final)
-ax.set_ylim(y_min, y_max)
 ax.set_xlim(x_min, x_max)
-ax.set_ylabel(ELEVATION, fontsize=10, color=INK)
+ax.set_ylim(y_min, y_max)
+ax.yaxis.set_visible(False)
+for side in ("left", "right", "top"):
+    ax.spines[side].set_visible(False)
+ax.spines["bottom"].set_color(INK_SOFT)
+first_tick = np.ceil(x_min / 45) * 45
+ticks = np.arange(first_tick, x_max, 45)
+ax.set_xticks(ticks, [f"{POINTS[int(t // 45) % 8]} {t % 360:.0f}°" for t in ticks])
+ax.tick_params(axis="x", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
+ax.set_xlabel(BEARING, fontsize=10, color=INK)
 
-title = "Wallis Alps · area-mountain-panorama · python · matplotlib · anyplot.ai"
+title = "Matterhorn and Monte Rosa from Gornergrat · area-mountain-panorama · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
-ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad=10)
+ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad=8)
 
-# Compass bearings on x-axis: one tick every 45° of bearing, SW on the anchor summit
-anchor_rows = summits[summits[PEAK] == ANCHOR]
-anchor_x = anchor_rows[ANGLE].iloc[0] if len(anchor_rows) else x_min + (x_max - x_min) / 3
-ax.set_xticks(anchor_x + (np.arange(len(COMPASS)) - 1) * COMPASS_STEP, COMPASS, fontsize=8, color=INK_SOFT)
-ax.tick_params(axis="x", colors=INK_SOFT, length=0)
-ax.tick_params(axis="y", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
+# Source of the heights, small print on the nearest rock in the lower left corner
+ax.text(
+    x_min + 0.5 * (x_max - x_min) / 100,
+    y_min + 1.5 * (y_max - y_min) / 100,
+    "Heights: © swisstopo",
+    fontsize=7,
+    color=ROCK_TEXT,
+    ha="left",
+    va="bottom",
+    zorder=20,
+)
 
-ax.spines["top"].set_visible(False)
-ax.spines["right"].set_visible(False)
-for s in ("left", "bottom"):
-    ax.spines[s].set_color(INK_SOFT)
-ax.yaxis.grid(True, alpha=0.10, linewidth=0.6, color=INK)
-fig.tight_layout(pad=0.8)
-
-# Peak labels on a ladder of vertical levels. A search picks one level per summit so that no label
-# meets another label, a leader line or the ridge, judged on the rendered text extents.
-label_levels = top_peak * np.linspace(0.95, 1.12, 8)
+# Labels: each summit takes the lowest level at which its label meets no other label, no leader line
+# and no ridge; levels are measured on the rendered text, so labels stagger where summits are close.
 renderer = fig.canvas.get_renderer()
-labels = []  # (peak, bearing, elevation, text artist, half-width in degrees, height in metres)
-for name, pos, elev in summits[[PEAK, ANGLE, ELEVATION]].itertuples(index=False):
-    if name == ANCHOR:
-        weight, color, alpha, lw, fsize = "bold", INK, 0.85, 1.2, 10
-    elif elev in top_elevations:
-        weight, color, alpha, lw, fsize = "semibold", INK_SOFT, 0.65, 0.9, 9
-    else:
-        weight, color, alpha, lw, fsize = "regular", INK_SOFT, 0.45, 0.7, 8
+to_data = ax.transData.inverted()
+unit_x, unit_y = (x_max - x_min) / 100, (y_max - y_min) / 100  # one percent of each axis
+gap_x, gap_y = 0.17 * unit_x, 0.6 * unit_y  # clearance around a label
+placed = []  # (centre, bottom, half width, height) of every label already set
+leaders = []  # (bearing, summit angle, label bottom) of every leader line already set
+for name, pos, elev, top in summits[[PEAK, BEARING, ELEVATION, VIEW_ANGLE]].itertuples(index=False):
+    anchor = name == ANCHOR
     text = ax.text(
         pos,
-        label_levels[0],
-        f"{name}\n{elev:,.0f} m",
+        y_max,
+        f"{name}\n{elev:.0f} m",
         ha="center",
         va="bottom",
-        fontsize=fsize,
-        fontweight=weight,
-        color=color,
+        fontsize=10 if anchor else 8,
+        fontweight="bold" if anchor else "regular",
+        color=INK if anchor else INK_SOFT,
         linespacing=1.3,
-        zorder=5,
+        zorder=30,
     )
-    box = text.get_window_extent(renderer).transformed(ax.transData.inverted())
-    labels.append((pos, elev, text, box.width / 2, box.height, color, alpha, lw))
-
-PAD_X, PAD_Y = 0.3, 0.004 * top_peak  # clearance around a label: degrees of bearing, metres
-n_lab, n_lev = len(labels), len(label_levels)
-x_pos = np.array([lab[0] for lab in labels])
-half_w = np.array([lab[3] for lab in labels]) + PAD_X
-lab_h = np.array([lab[4] for lab in labels]) + 2 * PAD_Y
-# An option is a level and a side: centred on its leader, or shifted left or right so the leader meets
-# the label near its end. Option o = level index * 3 + side index.
-SIDE = np.array([0.0, -0.8, 0.8])
-n_opt = n_lev * 3
-opt_level = label_levels[np.arange(n_opt) // 3]
-opt_side = SIDE[np.arange(n_opt) % 3]
-centre = x_pos[:, None] + opt_side[None, :] * half_w[:, None]  # label centre per summit and option
-# clear[i, o]: the label sits above the ridge under its whole width
-clear = np.zeros((n_lab, n_opt), dtype=bool)
-for i in range(n_lab):
-    for o in range(n_opt):
-        under = df.loc[df[ANGLE].between(centre[i, o] - half_w[i], centre[i, o] + half_w[i]), ELEVATION].max()
-        clear[i, o] = opt_level[o] - PAD_Y > under + 60
-# clash[i, j, o, p]: summit i with option o meets summit j with option p (label on label,
-# or a leader line through a label)
-clash = np.zeros((n_lab, n_lab, n_opt, n_opt), dtype=bool)
-for i in range(n_lab):
-    for j in range(i):
-        for o in range(n_opt):
-            for p in range(n_opt):
-                lo_i, lo_j = opt_level[o] - PAD_Y, opt_level[p] - PAD_Y
-                boxes_meet = (
-                    abs(centre[i, o] - centre[j, p]) < half_w[i] + half_w[j]
-                    and lo_i < lo_j + lab_h[j]
-                    and lo_j < lo_i + lab_h[i]
-                )
-                i_through_j = abs(x_pos[i] - centre[j, p]) < half_w[j] and opt_level[o] - 50 > lo_j
-                j_through_i = abs(x_pos[j] - centre[i, o]) < half_w[i] and opt_level[p] - 50 > lo_i
-                clash[i, j, o, p] = boxes_meet or i_through_j or j_through_i
-
-# Depth-first search left to right for the first assignment without a clash
-assign, tried = [], [0]
-while len(assign) < n_lab and tried:
-    i, o = len(assign), tried[-1]
-    while o < n_opt and (not clear[i, o] or any(clash[i, j, o, assign[j]] for j in range(i))):
-        o += 1
-    if o < n_opt:
-        tried[-1] = o + 1
-        assign.append(o)
-        tried.append(0)
-    else:
-        tried.pop()
-        if assign:
-            assign.pop()
-if len(assign) < n_lab:  # no clash-free assignment: centred labels cycling through the levels
-    assign = [(i % n_lev) * 3 for i in range(n_lab)]
-
-for i, (pos, elev, text, _, _, color, alpha, lw) in enumerate(labels):
-    text.set_position((centre[i, assign[i]], opt_level[assign[i]]))
-    ax.plot([pos, pos], [elev + 20, opt_level[assign[i]] - 50], color=color, linewidth=lw, alpha=alpha, zorder=4)
+    box = text.get_window_extent(renderer).transformed(to_data)
+    half_w, height = box.width / 2 + gap_x, box.height + 2 * gap_y
+    later = summits.loc[summits[BEARING] > pos, [BEARING, VIEW_ANGLE]].to_numpy()  # leaders still to come
+    boxes, lines = np.array(placed).reshape(-1, 4), np.array(leaders).reshape(-1, 3)
+    options = []  # (bottom, shift size, centre): the lowest level for each sideways shift
+    for shift in (0.0, -0.8, 0.8):
+        centre = min(max(pos + shift * half_w, x_min + half_w + 0.13 * unit_x), x_max - half_w - 0.13 * unit_x)
+        under = df.loc[df[BEARING].between(centre - half_w, centre + half_w) & on_skyline, VIEW_ANGLE].max()
+        bottom = max(top, under) + 4 * unit_y
+        coming = later[np.abs(later[:, 0] - centre) < half_w, 1]
+        while bottom + height < y_max:
+            label_hits = (
+                (np.abs(centre - boxes[:, 0]) < half_w + boxes[:, 2])
+                & (bottom < boxes[:, 1] + boxes[:, 3])
+                & (boxes[:, 1] < bottom + height)
+            ).any()
+            leader_hits = (
+                (np.abs(lines[:, 0] - centre) < half_w) & (bottom < lines[:, 2]) & (lines[:, 1] < bottom + height)
+            ).any() or (
+                (np.abs(pos - boxes[:, 0]) < boxes[:, 2]) & (boxes[:, 1] < bottom) & (top < boxes[:, 1] + boxes[:, 3])
+            ).any()
+            if not (label_hits or leader_hits or (coming < bottom).any()):
+                break
+            bottom += unit_y
+        options.append((bottom, abs(shift), centre))
+    bottom, _, centre = min(options)
+    text.set_position((centre, bottom + gap_y))
+    placed.append((centre, bottom, half_w, height))
+    leaders.append((pos, top, bottom))
+    ax.plot(
+        [pos, pos],
+        [top + 0.6 * unit_y, bottom + gap_y - 0.2 * unit_y],
+        color=INK if anchor else INK_SOFT,
+        linewidth=1.1 if anchor else 0.7,
+        alpha=0.85 if anchor else 0.6,
+        zorder=25,
+    )
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
