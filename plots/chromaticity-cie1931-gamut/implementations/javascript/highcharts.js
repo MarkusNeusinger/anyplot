@@ -134,6 +134,9 @@ for (let gx = xMin + step / 2; gx < xMax; gx += step) {
 // wavelength labels point away from the centre of the outline
 const cx = outline.reduce((s, p) => s + p[0], 0) / (outline.length || 1);
 const cy = outline.reduce((s, p) => s + p[1], 0) / (outline.length || 1);
+// distance from a mark to the label centre along the outward unit vector (ux, uy): 12 px from the mark centre to the
+// line edge and clear gap, plus the half extent of a three-digit 14 px label box in that direction (14 px wide, 8 px high)
+const gap = (ux, uy) => 20 + 14 * Math.abs(ux) + 8 * Math.abs(uy);
 const locusPoints = locus.map((d) => {
   const labelled = LABELLED_NM.includes(d[WAVELENGTH]);
   const [dx, dy] = [d[CIE_X] - cx, d[CIE_Y] - cy];
@@ -141,7 +144,7 @@ const locusPoints = locus.map((d) => {
   return {
     x: d[CIE_X], y: d[CIE_Y], nm: d[WAVELENGTH],
     marker: { enabled: labelled, radius: 3.5, fillColor: t.ink, lineWidth: 0 },
-    dataLabels: { enabled: labelled, x: (24 * dx) / len, y: (-20 * dy) / len },
+    dataLabels: { enabled: labelled, x: (dx / len) * gap(dx / len, dy / len), y: (-dy / len) * gap(dx / len, dy / len) },
   };
 });
 
@@ -204,9 +207,9 @@ Highcharts.chart("container", {
   series: [
     { type: "scatter", name: "Approximate sRGB fill", data: fill, showInLegend: false, enableMouseTracking: false,
       zIndex: 1, marker: { symbol: "square", lineWidth: 0 } },
-    { type: "line", name: "Spectral locus (labels in nm)", data: locusPoints, color: t.ink, lineWidth: 3.5, zIndex: 2,
+    { type: "line", name: "Spectral locus (labels in nm)", data: locusPoints, color: t.ink, lineWidth: 3.5, zIndex: 4.5,
       dataLabels: { format: "{point.nm}", align: "center", verticalAlign: "middle", crop: false, overflow: "allow",
-                    style: lineStyle },
+                    style: { color: t.ink, fontSize: "14px", fontWeight: "500", textOutline: "none" } },
       tooltip: { headerFormat: "", pointFormat: "<b>{point.nm} nm</b><br>x {point.x:.4f}, y {point.y:.4f}" } },
     { type: "line", name: "Line of purples", data: outline.length ? [outline[outline.length - 1], outline[0]] : [],
       color: t.inkSoft, lineWidth: 3.5, zIndex: 2, marker: { enabled: false },
