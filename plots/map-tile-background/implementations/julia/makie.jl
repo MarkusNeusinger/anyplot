@@ -7,7 +7,6 @@ using CairoMakie
 using Colors
 using Random
 using Downloads
-using PNGFiles
 
 Random.seed!(42)
 
@@ -21,10 +20,12 @@ const ANYPLOT_SEQ = THEME == "light" ?
     cgrad([colorant"#009E73", colorant"#024582", colorant"#351E45"], [0.0, 0.687, 1.0]) :
     cgrad([colorant"#6F7E20", colorant"#009E73", colorant"#CDD9FF"], [0.0, 0.21, 1.0])
 
-# OpenStreetMap tiles; the dark theme inverts their lightness (keyless dark
-# basemaps now serve watermarked tiles)
-const TILE_URL    = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-const TILE_CREDIT = "© OpenStreetMap contributors"
+# USGS The National Map topographic tiles (no dark variant): the same tiles in both
+# themes, drawn translucent over the page color so the map stays quieter than the data
+const TILE_URL     = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
+const TILE_CREDIT  = "Basemap: USGS The National Map"
+const TILE_ALPHA   = THEME == "light" ? 0.55f0 : 0.72f0
+const CAPTION      = "Illustrative visitor numbers, not published statistics."
 
 # City data: major tourist destinations with annual visitor counts (millions)
 const city_names = [
@@ -84,7 +85,7 @@ n_tx = tx_max - tx_min + 1
 n_ty = ty_max - ty_min + 1
 
 # Stitched raster: [pixel_x, pixel_y] where x = west→east, y = north→south
-stitched = fill(RGBA{Float32}(0.87f0, 0.87f0, 0.87f0, 1.0f0), TILE_PX * n_tx, TILE_PX * n_ty)
+stitched = fill(RGBA{Float32}(0.87f0, 0.87f0, 0.87f0, 0.0f0), TILE_PX * n_tx, TILE_PX * n_ty)
 
 mktempdir() do tmpdir
     for iy in 0:(n_ty - 1), ix in 0:(n_tx - 1)
@@ -94,17 +95,10 @@ mktempdir() do tmpdir
             "{z}" => string(ZOOM), "{x}" => string(tx), "{y}" => string(ty))
         fpath = joinpath(tmpdir, "$(tx)_$(ty).png")
         try
-            Downloads.download(url, fpath;
-                headers = ["User-Agent" =>
-                    "anyplot.ai static visualization; contact@anyplot.ai"])
-            tile_mat = PNGFiles.load(fpath)   # size = (height, width) = [row, col] = [y, x]
+            Downloads.download(url, fpath)
+            tile_mat = Makie.FileIO.load(fpath)   # size = (height, width) = [row, col] = [y, x]
             # Transpose to [x, y] layout expected by the stitched array
-            tile_rgba = RGBA{Float32}.(tile_mat)
-            if THEME == "dark"   # invert lightness into dark greys
-                lum = 0.299f0 .* red.(tile_rgba) .+ 0.587f0 .* green.(tile_rgba) .+ 0.114f0 .* blue.(tile_rgba)
-                g = 0.07f0 .+ 0.30f0 .* (1f0 .- lum)
-                tile_rgba = RGBA{Float32}.(g, g, g .* 1.04f0, 1f0)
-            end
+            tile_rgba = RGBA{Float32}.(RGB{Float32}.(tile_mat), TILE_ALPHA)
             tile_t = permutedims(tile_rgba, (2, 1))
             stitched[ix*TILE_PX+1:(ix+1)*TILE_PX, iy*TILE_PX+1:(iy+1)*TILE_PX] = tile_t
         catch e
@@ -180,26 +174,49 @@ scatter!(ax, lons, y_merc;
 
 # Labels for top 8 most-visited cities
 top8 = sortperm(visitors, rev = true)[1:8]
+# Each label sits on a small translucent plate in the page color; (dx, dy) in {-1, 0, 1}
+# picks the side of the marker, chosen to stay clear of neighbouring markers and tile names
+label_side = Dict(
+    "Paris" => (1, -1), "London" => (-1, 1), "New York" => (1, 1), "Tokyo" => (-1, 1),
+    "Dubai" => (1, 1), "Istanbul" => (1, 1), "Singapore" => (1, -1), "Bangkok" => (-1, 0),
+)
+label_fs = 11
+const PLATE_K = 1.6   # a :rect marker draws smaller than its markersize
 for i in top8
+    w = 0.58 * label_fs * length(city_names[i]) + 10
+    h = label_fs + 8
+    dx, dy = label_side[city_names[i]]
+    r = marker_sizes[i] / 2 + 3
+    centre = (dx * (r + w / 2), dy * (r + h / 2))
+    scatter!(ax, [lons[i]], [y_merc[i]];
+        marker        = :rect,
+        markersize    = Vec2f(w, h) .* PLATE_K,
+        marker_offset = Vec2f(centre...),
+        color         = (PAGE_BG, 0.78),
+    )
     text!(ax, lons[i], y_merc[i];
         text     = city_names[i],
-        fontsize = 11,
+        fontsize = label_fs,
         color    = INK,
-        # offset clears the marker edge; London goes west (clear of Amsterdam), Bangkok drops
-        # below-right so it does not overprint the tile's own "Bangkok" label
-        offset   = city_names[i] == "London" ? (-(marker_sizes[i] / 2 + 4), 5) :
-                   city_names[i] == "Bangkok" ? (marker_sizes[i] / 2 + 4, -4) : (marker_sizes[i] / 2 + 4, 5),
-        align    = (city_names[i] == "London" ? :right : :left, city_names[i] == "Bangkok" ? :top : :bottom),
+        offset   = centre,
+        align    = (:center, :center),
     )
 end
 
-# Tile provider attribution (bottom-right)
+# Tile credit and caption on one plate in the bottom-right corner of the map
+credit_w = 0.55 * 10 * length(CAPTION) + 12
+scatter!(ax, [ax_lon_max], [ax_merc_min];
+    marker        = :rect,
+    markersize    = Vec2f(credit_w, 32) .* PLATE_K,
+    marker_offset = Vec2f(-credit_w / 2 - 2, 18),
+    color         = (PAGE_BG, 0.78),
+)
 text!(ax, ax_lon_max, ax_merc_min;
-    text     = TILE_CREDIT,
+    text     = TILE_CREDIT * "\n" * CAPTION,
     fontsize = 10,
-    color    = INK_SOFT,
+    color    = INK,
     align    = (:right, :bottom),
-    offset   = (-4, 4),
+    offset   = (-6, 5),
 )
 
 Colorbar(
