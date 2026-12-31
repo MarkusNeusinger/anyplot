@@ -1,7 +1,7 @@
 """ anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-10
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import math
@@ -19,7 +19,7 @@ sys.path = [p for p in sys.path if Path(p).resolve() != Path(__file__).resolve()
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, Range1d, WMTSTileSource
+from bokeh.models import ColorBar, ColumnDataSource, HoverTool, Label, LinearColorMapper, Range1d, Title, WMTSTileSource
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -91,7 +91,7 @@ flow_pairs = [
     ("Hong Kong", "Hamburg", 410),
     ("Rotterdam", "New York", 530),
     ("Dubai", "Singapore", 380),
-    ("Tokyo", "Los Angeles", 560),
+    ("Tokyo", "Los Angeles", 270),
     ("Tokyo", "Shanghai", 470),
     ("Shanghai", "Singapore", 650),
     ("Los Angeles", "New York", 420),
@@ -175,11 +175,9 @@ x_lo, x_hi = arc_x.min(), arc_x.max()
 y_lo, y_hi = arc_y.min(), arc_y.max()
 pad_x, pad_y = (x_hi - x_lo) * 0.04, (y_hi - y_lo) * 0.08
 
-# Theme-adaptive basemap tiles
-tile_url = (
-    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/"
-    f"{'World_Light_Gray_Base' if THEME == 'light' else 'World_Dark_Gray_Base'}/MapServer/tile/{{Z}}/{{Y}}/{{X}}"
-)
+# USGS The National Map topographic tiles: no dark variant, so the same tiles are drawn
+# translucent over the page color in both themes and the map stays quieter than the data
+tile_url = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{Z}/{Y}/{X}"
 
 p = figure(
     width=3200,
@@ -198,7 +196,7 @@ p = figure(
     min_border_top=110,
     min_border_right=50,
 )
-p.add_tile(WMTSTileSource(url=tile_url))
+p.add_tile(WMTSTileSource(url=tile_url, max_zoom=8), alpha=0.45)
 
 arcs = p.multi_line(
     xs="xs",
@@ -224,6 +222,30 @@ ports_r = p.scatter(
 p.add_tools(
     HoverTool(renderers=[arcs], tooltips=[("Route", f"@{{{ORIGIN}}} → @{{{DEST}}}"), (FLOW, f"@{{{FLOW}}}{{,}}")]),
     HoverTool(renderers=[ports_r], tooltips=[("Port", "@name"), ("Lat", "@lat{0.00}°"), ("Lon", "@lon{0.00}°")]),
+)
+
+p.add_layout(
+    Title(
+        text="Illustrative volumes, not published statistics. Every arc bends to the left of its direction of travel.",
+        text_font_size="30pt",
+        text_font_style="normal",
+        text_color=INK_SOFT,
+    ),
+    "above",
+)
+p.add_layout(
+    Label(
+        x=14,
+        y=12,
+        x_units="screen",
+        y_units="screen",
+        text="Basemap: USGS The National Map",
+        text_font_size="26pt",
+        text_color=INK,
+        background_fill_color=PAGE_BG,
+        background_fill_alpha=0.8,
+        border_line_color=None,
+    )
 )
 
 # Style: theme-adaptive chrome
