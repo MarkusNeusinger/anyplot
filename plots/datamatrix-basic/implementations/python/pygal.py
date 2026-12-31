@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 datamatrix-basic: Basic Data Matrix 2D Barcode
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 79/100 | Updated: 2026-12-31
@@ -18,7 +18,6 @@ for _p in _removed:
     sys.path.remove(_p)
 
 try:
-    import cairosvg
     import pygal
     from pygal.style import Style
 finally:
@@ -204,91 +203,80 @@ caption_detail = (
 )
 
 
+# Dark modules as horizontal runs, one line piece per run: pygal draws each run as a thick line
+CELL = 88  # whole-pixel module size in the saved PNG, so adjacent modules meet without seams
+total = max(rows, cols) + 2 * QUIET_ZONE
+runs = []
+for r in range(rows):
+    c = 0
+    while c < cols:
+        if not modules[r, c]:
+            c += 1
+            continue
+        start = c
+        while c < cols and modules[r, c]:
+            c += 1
+        y = total - (r + QUIET_ZONE + 0.5)  # row 0 at the top
+        runs += [(start + QUIET_ZONE, y), (c + QUIET_ZONE, y), None]
+runs = runs[:-1]
+
 # Style
+SYMBOL_INK = "#1A1A17"  # the symbol stays black on its light tile in both themes, for scan contrast
 custom_style = Style(
     background=PAGE_BG,
-    plot_background=PAGE_BG,
+    plot_background=TILE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_SOFT,
-    guide_stroke_color=INK_SOFT,
-    major_guide_stroke_color=INK_SOFT,
-    colors=tuple(IMPRINT_PALETTE),
+    colors=(SYMBOL_INK,),
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
-    legend_font_size=44,
+    legend_font_size=36,
     value_font_size=36,
+    opacity="1",
+    stroke_opacity="1",
+    stroke_width=CELL,
 )
 
-chart = pygal.Line(
+side = total * CELL
+margin_side = (2400 - side) // 2
+chart = pygal.XY(
     width=2400,
     height=2400,
     style=custom_style,
     title="datamatrix-basic · python · pygal · anyplot.ai",
-    show_legend=False,
-    margin=100,
+    x_title=caption,
+    show_legend=True,
+    legend_at_bottom=True,
+    margin_left=margin_side,
+    margin_right=margin_side,
+    margin_top=60,
+    margin_bottom=206,
     show_x_labels=False,
     show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
-    show_dots=False,
+    xrange=(0, total),
+    range=(0, total),
+    allow_interruptions=True,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.legends .legend rect { stroke-width: 2px !important; }",
+        "inline:.series .line { stroke-linecap: butt; shape-rendering: crispEdges; }",
+        f"inline:.plot .background {{ stroke: {INK_SOFT}; stroke-width: 2px; }}",
+    ],
 )
-# pygal needs a series to draw; it stays invisible, the symbol itself is added to the SVG below
-chart.add("", [0, 0], stroke=False)
-
-# pygal draws no barcodes: append the symbol to the SVG tree as one path of dark modules
-total = max(rows, cols) + 2 * QUIET_ZONE
-cell = (2400 - 2 * 265) // total  # whole-pixel module size, so adjacent modules meet without seams
-side = total * cell
-x0 = (2400 - side) // 2
-y0 = 300
-r_idx, c_idx = np.nonzero(modules)
-outline = "".join(
-    f"M{x0 + (c + QUIET_ZONE) * cell} {y0 + (r + QUIET_ZONE) * cell}h{cell}v{cell}h-{cell}z"
-    for r, c in zip(r_idx, c_idx, strict=True)
+chart.add(
+    caption_detail,
+    [{"value": p, "node": {"r": CELL // 2, "opacity": 0}} if p is not None else None for p in runs],
+    stroke_style={"linecap": "butt"},
+    show_dots=True,
+    formatter=lambda p: f"{caption} ({rows} × {cols} Data Matrix)",
 )
-label_x = x0 + side // 2
-symbol_svg = (
-    '<g shape-rendering="crispEdges">'
-    f"<g><title>{caption} ({rows} × {cols} Data Matrix)</title>"
-    f'<rect x="{x0}" y="{y0}" width="{side}" height="{side}" fill="{TILE_BG}" stroke="{INK_SOFT}"/>'
-    f'<path d="{outline}" fill="#1A1A17"/></g>'
-    f'<text x="{label_x}" y="{y0 + side + 70}" text-anchor="middle" fill="{INK}" '
-    f'style="font-size:44px;font-weight:bold;font-family:sans-serif">{caption}</text>'
-    f'<text x="{label_x}" y="{y0 + side + 128}" text-anchor="middle" fill="{INK_SOFT}" '
-    f'style="font-size:36px;font-family:sans-serif">{caption_detail}</text>'
-    "</g>"
-)
-svg_content = chart.render(is_unicode=True).replace("</svg>", symbol_svg + "</svg>")
 
 # Save
-cairosvg.svg2png(bytestring=svg_content.encode("utf-8"), write_to=f"plot-{THEME}.png")
-
-html_content = f"""<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>datamatrix-basic - python - pygal - anyplot.ai</title>
-    <style>
-        body {{
-            margin: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            background: {PAGE_BG};
-        }}
-        .chart {{ width: 100%; margin: 0; height: auto; }}
-    </style>
-</head>
-<body>
-    <figure class="chart">
-        {svg_content}
-    </figure>
-</body>
-</html>
-"""
-
-with open(f"plot-{THEME}.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
+chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
