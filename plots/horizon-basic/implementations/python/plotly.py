@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 horizon-basic: Horizon Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-12
@@ -23,8 +23,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 # Horizon bands: light to dark steps of the Imprint blue (above baseline) and Imprint red (below)
-COLORS_POS = ["#B4C3DC", "#4467A3", "#1F3358"]
-COLORS_NEG = ["#E2AEAE", "#AE3030", "#5E1515"]
+LIGHT = THEME == "light"
+IMPRINT_BLUE, IMPRINT_RED = IMPRINT_PALETTE[2], IMPRINT_PALETTE[4]
+COLORS_POS = ["#B4C3DC", IMPRINT_BLUE, "#1F3358"] if LIGHT else ["#1F3358", IMPRINT_BLUE, "#B4C3DC"]
+COLORS_NEG = ["#E2AEAE", IMPRINT_RED, "#5E1515"] if LIGHT else ["#5E1515", IMPRINT_RED, "#E2AEAE"]
 
 # Columns: set these to your table's column names
 HOUR = "Hour of day"  # role: date
@@ -36,7 +38,7 @@ rng = np.random.default_rng(42)
 n_points = 200
 hours = np.linspace(0, 24, n_points)
 frames = []
-for i, name in enumerate(["Server A", "Server B", "Server C", "Server D", "Server E", "Server F"]):
+for i, name in enumerate(["web-01", "web-02", "api-gateway", "db-primary", "cache-01", "queue-worker"]):
     daily_cycle = np.sin(hours * np.pi / 12 + i * 0.5) * 15
     drift = np.cumsum(rng.standard_normal(n_points) * 0.5)
     spikes = rng.choice([0, 1], n_points, p=[0.95, 0.05]) * rng.standard_normal(n_points) * 20
@@ -72,17 +74,15 @@ for row, server in enumerate(servers, 1):
                 col=1,
             )
     fig.add_annotation(
-        x=0.008,
+        x=0,
         y=0.5,
         xref="x domain" if row == 1 else f"x{row} domain",
         yref="y domain" if row == 1 else f"y{row} domain",
         text=f"<b>{server}</b>",
         showarrow=False,
-        font=dict(size=11, color=INK),
-        xanchor="left",
-        bgcolor=PAGE_BG,
-        opacity=0.85,
-        borderpad=2,
+        font=dict(size=12, color=INK),
+        xanchor="right",
+        xshift=-8,
     )
 
 # Style
@@ -93,7 +93,7 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     font=dict(color=INK),
     showlegend=False,
-    margin=dict(l=40, r=30, t=70, b=55),
+    margin=dict(l=110, r=30, t=70, b=55),
 )
 fig.update_xaxes(showgrid=False, linecolor=INK_SOFT, tickfont=dict(size=10, color=INK_SOFT))
 fig.update_xaxes(title_text=HOUR, title_font=dict(size=12, color=INK), row=len(servers), col=1)
@@ -107,7 +107,7 @@ fig.add_annotation(
     yref="paper",
     text=(
         f"<b>Above baseline:</b> blue | <b>Below baseline:</b> red | "
-        f"each shade step = {band_size:.1f} points, darker = larger"
+        f"each shade step = {band_size:.1f} points, stronger color = larger"
     ),
     showarrow=False,
     font=dict(size=10, color=INK_SOFT),
