@@ -1,7 +1,7 @@
 // anyplot.ai
 // donut-nested: Nested Donut Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2026-12-31
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -205,6 +205,9 @@ new Chart(canvas, {
       },
       legend: {
         position: "right",
+        // The default click hides arc i in every ring, which would pull a department
+        // arc out of the inner ring and break the radial alignment; the key is static.
+        onClick: () => {},
         labels: {
           color: t.inkSoft,
           font: { size: 15 },
