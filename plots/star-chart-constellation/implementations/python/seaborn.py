@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2026-12-31
@@ -540,7 +540,7 @@ def place_label(label, anchor, gaps, own, rivals, away):
         ).min(axis=1, initial=np.inf)
         for discs in (own, rivals)
     )
-    misread = 2 * np.maximum(own_gap - rival_gap + 2, 0)
+    misread = 2 * np.maximum(own_gap - rival_gap + 2, 0) + 40 * (own_gap > rival_gap)
     # the tightest obstacle counts, every overlap adds to it, and nearer spots win a tie
     score = np.minimum(clearance.min(axis=1), 3) + np.minimum(clearance, 0).sum(axis=1) - 0.05 * np.hypot(*offsets.T)
     # a spot on the side of the dot that faces the star to keep away from would read as that star's name
