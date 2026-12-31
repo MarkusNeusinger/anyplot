@@ -34,6 +34,15 @@ const inside = (poly, x, y) => {
   }
   return hit;
 };
+// the squares (centre x, y, side s) that lie wholly inside the polygon, a straddling square halved down `depth` times
+const cellsInside = (poly, x, y, s, depth) => {
+  const h = s / 2;
+  const corners = [[x - h, y - h], [x + h, y - h], [x - h, y + h], [x + h, y + h]];
+  const hits = corners.filter(([px, py]) => inside(poly, px, py)).length;
+  if (hits === 4) return [[x, y, s]];
+  if (depth === 0 || (hits === 0 && !inside(poly, x, y))) return [];
+  return corners.flatMap(([px, py]) => cellsInside(poly, (x + px) / 2, (y + py) / 2, h, depth - 1));
+};
 // shoelace area of a polygon given as [x, y] pairs
 const area = (poly) => Math.abs(poly.reduce((s, [x0, y0], i) => {
   const [x1, y1] = poly[(i + 1) % poly.length];
@@ -76,7 +85,7 @@ const pointRows = [
   [GAMUT, "Rec. 2020", 0.708, 0.292], [GAMUT, "Rec. 2020", 0.170, 0.797], [GAMUT, "Rec. 2020", 0.131, 0.046],
   [WHITE_POINT, "D65", 0.3127, 0.3290],
   ["sample", "Lobby warm white", 0.459, 0.410],
-  ["sample", "Gallery neutral white", 0.345, 0.355],
+  ["sample", "Gallery neutral white", 0.3805, 0.3768],
   ["sample", "Amber sign", 0.530, 0.360],
   ["sample", "Pool cyan", 0.080, 0.420],
   ["sample", "Ride green", 0.205, 0.695],
@@ -108,16 +117,19 @@ const [marginTop, marginLeft, marginBottom] = [70, 90, 140];
 const plotH = Math.min(mountH - marginTop - marginBottom, ((mountW - marginLeft - 40) * (yMax - yMin)) / (xMax - xMin));
 const plotW = (plotH * (xMax - xMin)) / (yMax - yMin);
 
-// the fill: one square per grid cell whose centre lies inside the outline, coloured by its chromaticity
+// the fill: squares wholly inside the outline, finer along its edge, coloured by their chromaticity
 const columns = 230;
 const step = (xMax - xMin) / columns;
+const pxPerUnit = plotW / (xMax - xMin);
 const fill = [];
 for (let gx = xMin + step / 2; gx < xMax; gx += step) {
   for (let gy = yMin + step / 2; gy < yMax; gy += step) {
-    if (outline.length > 2 && inside(outline, gx, gy)) fill.push({ x: gx, y: gy, color: chromaticityColor(gx, gy) });
+    if (outline.length < 3) continue;
+    for (const [x, y, s] of cellsInside(outline, gx, gy, step, 3)) {
+      fill.push({ x, y, color: chromaticityColor(x, y), marker: { radius: (s * pxPerUnit) / 2 + 0.6 } });
+    }
   }
 }
-const cellPx = (step / (xMax - xMin)) * plotW;
 
 // wavelength labels point away from the centre of the outline
 const cx = outline.reduce((s, p) => s + p[0], 0) / (outline.length || 1);
@@ -155,7 +167,8 @@ const pointSeries = pointLayers.map((layer, i) => ({
   zIndex: 5,
   marker: { symbol: layer === WHITE_POINT ? "diamond" : "circle", radius: layer === WHITE_POINT ? 8 : 6.5,
             lineColor: t.pageBg, lineWidth: 2 },
-  dataLabels: { enabled: true, format: "{point.name}", style: lineStyle, y: -8, allowOverlap: true },
+  dataLabels: { enabled: true, format: "{point.name}", style: lineStyle, verticalAlign: "top", y: 8,
+                allowOverlap: true },
   tooltip: { headerFormat: "", pointFormat: "<b>{point.name}</b><br>x {point.x:.4f}, y {point.y:.4f}" },
 }));
 
@@ -190,7 +203,7 @@ Highcharts.chart("container", {
                            states: { inactive: { opacity: 1 } } } },
   series: [
     { type: "scatter", name: "Approximate sRGB fill", data: fill, showInLegend: false, enableMouseTracking: false,
-      zIndex: 1, marker: { symbol: "square", radius: cellPx / 2 + 0.6, lineWidth: 0 } },
+      zIndex: 1, marker: { symbol: "square", lineWidth: 0 } },
     { type: "line", name: "Spectral locus (labels in nm)", data: locusPoints, color: t.ink, lineWidth: 3.5, zIndex: 2,
       dataLabels: { format: "{point.nm}", align: "center", verticalAlign: "middle", crop: false, overflow: "allow",
                     style: lineStyle },
