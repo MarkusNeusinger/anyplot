@@ -1,7 +1,7 @@
 """ anyplot.ai
 andrews-curves: Andrews Curves for Multivariate Data
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-31
 """
 
 import os
@@ -66,7 +66,7 @@ p = figure(
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
-    min_border_right=50,
+    min_border_right=110,
 )
 
 # Style
@@ -91,14 +91,18 @@ p.xgrid.grid_line_alpha = 0.10
 p.ygrid.grid_line_alpha = 0.10
 
 legend_items = []
+curve_renderers = []
 for i, (species, rows) in enumerate(df.groupby(SPECIES, sort=False).indices.items()):
     source = ColumnDataSource(
         {"xs": [t_values] * len(rows), "ys": [curves[r] for r in rows], SPECIES: [species] * len(rows)}
     )
     lines = p.multi_line(xs="xs", ys="ys", source=source, line_color=IMPRINT_PALETTE[i], line_alpha=0.4, line_width=3)
-    legend_items.append((str(species), [lines]))
+    curve_renderers.append(lines)
+    # Legend key: an empty line glyph drawn opaque and thick, so the key stays visible
+    key = p.line(x=[np.nan], y=[np.nan], line_color=IMPRINT_PALETTE[i], line_alpha=1.0, line_width=12)
+    legend_items.append((str(species), [key]))
 
-p.add_tools(HoverTool(tooltips=[(SPECIES, f"@{{{SPECIES}}}")]))
+p.add_tools(HoverTool(renderers=curve_renderers, tooltips=[(SPECIES, f"@{{{SPECIES}}}")]))
 
 legend = Legend(items=legend_items, location="top_right")
 legend.title = SPECIES
@@ -111,6 +115,7 @@ legend.background_fill_alpha = 0.95
 legend.border_line_color = INK_SOFT
 legend.glyph_width = 60
 legend.glyph_height = 40
+legend.margin = 60
 p.add_layout(legend, "right")
 
 # Save HTML and screenshot it with headless Chrome
@@ -133,6 +138,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
