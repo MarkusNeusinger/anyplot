@@ -156,7 +156,7 @@ function makeCanvas(cell) {
 }
 
 // --- Main scatter --------------------------------------------------------
-new Chart(makeCanvas(mainCell), {
+const mainChart = new Chart(makeCanvas(mainCell), {
   type: "scatter",
   data: {
     datasets: [
@@ -297,6 +297,13 @@ new Chart(makeCanvas(rightCell), {
         ticks: { display: false },
         grid: { display: false },
         border: { display: false },
+        // Take the same inset the main y axis reserves for its end tick labels,
+        // so both value scales span the same pixels.
+        afterFit: (scale) => {
+          const main = mainChart.scales.y;
+          scale.paddingTop = main.paddingTop;
+          scale.paddingBottom = main.paddingBottom;
+        },
       },
     },
   },
