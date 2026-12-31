@@ -247,6 +247,14 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
   rendered_at: '2026-12-31T16:32:47Z'
+  last_kept:
+    pr: 25031
+    code: criterion_below
+    note: '#25031 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-01 2 < 3: Flat script, but read_bits() and read_sym() are
+      defined inside decode_jpeg() (nesting; defect line). The decoder itself is a
+      computation helper not deducted for length. Do not score lower than the live
+      version on them.'
 impl_tags:
   dependencies: []
   techniques:
