@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-map-geographic: Scatter Map with Geographic Points
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-31
@@ -224,7 +224,7 @@ df = pd.DataFrame(
 EARTH_RADIUS = 6378137  # Web Mercator sphere radius in meters
 PX_PER_ROOT_MILLION = 12.4  # circle diameter in px per sqrt(million people): area is proportional to population
 SIZE_KEY_VALUES = (1, 10, 25)  # population values (millions) shown in the size key
-TILE_ALPHA = 0.5 if THEME == "light" else 0.25  # basemap opacity over the page color
+TILE_ALPHA = 0.5 if THEME == "light" else 0.14  # basemap opacity over the page color
 
 df["x"] = np.radians(df[LONGITUDE]) * EARTH_RADIUS
 df["y"] = np.log(np.tan(np.pi / 4 + np.radians(df[LATITUDE]) / 2)) * EARTH_RADIUS
@@ -291,9 +291,9 @@ p.add_layout(
     ColorBar(
         color_mapper=color_mapper,
         title=ELEVATION,
-        title_text_font_size="30pt",
+        title_text_font_size="34pt",
         title_text_color=INK,
-        major_label_text_font_size="26pt",
+        major_label_text_font_size="32pt",
         major_label_text_color=INK_SOFT,
         label_standoff=15,
         background_fill_color=PAGE_BG,
@@ -326,7 +326,7 @@ p.text(
     x=[key_left + key_width * 0.04],
     y=[key_top - span_y * 0.015],
     text=[POPULATION],
-    text_font_size="26pt",
+    text_font_size="32pt",
     text_color=INK,
     text_baseline="top",
 )
@@ -346,7 +346,7 @@ for k, ref in enumerate(SIZE_KEY_VALUES):
         x=[mx + key_width * 0.07],
         y=[my],
         text=[f"{ref}"],
-        text_font_size="26pt",
+        text_font_size="32pt",
         text_color=INK_SOFT,
         text_baseline="middle",
     )
@@ -357,7 +357,7 @@ p.add_layout(
         x=df["x"].max() + pad_x * 0.95,
         y=df["y"].min() - span_y_total * 0.265,
         text="Basemap: USGS The National Map",
-        text_font_size="22pt",
+        text_font_size="28pt",
         text_color=INK,
         text_align="right",
         background_fill_color=PAGE_BG,
