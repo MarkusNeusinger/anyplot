@@ -4,4 +4,4 @@
   short criteria table in `prompts/quality-evaluator.md`, which only `scripts/evaluate-plot.py` reads, asked
   every first series for the brand green and accepted a column identifier as an axis title. It now names the
   exception for ordered categories (steps of one Imprint ramp) and caps a raw column identifier at one point,
-  as `prompts/quality-criteria.md` does.
+  as `prompts/quality-criteria.md` does. (#24998)
