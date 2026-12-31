@@ -1,7 +1,7 @@
 // anyplot.ai
 // windbarb-basic: Wind Barb Plot for Meteorological Data
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 79/100 | Updated: 2026-12-31
+// Quality: pending | Updated: 2026-12-31
 
 const t = window.ANYPLOT_TOKENS;
 
