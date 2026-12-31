@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 map-marker-clustered: Clustered Marker Map
-Library: pygal 3.1.3 | Python 3.13.15
-Quality: pending | Created: 2026-08-24
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-31
 """
 
 import os
