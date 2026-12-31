@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-marker-clustered: Clustered Marker Map
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-12
@@ -56,7 +56,14 @@ for city, (lat, lon, count, lead) in cities.items():
 df = pd.DataFrame({LAT: lats, LON: lons, LABEL: labels, METRO: metros, CATEGORY: cats})
 
 # Plot
-map_style = "carto-positron" if THEME == "light" else "carto-darkmatter"
+# USGS The National Map topographic tiles, the same in both themes, translucent over the page colour
+TILES = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
+CREDIT = "Basemap: USGS The National Map"
+TILE_OPACITY = 0.55
+# Cluster discs grow with their count in three steps: up to 40, 41 to 80, over 80 stores
+STEP_START = [-1, 41, 81]
+STEP_SIZE = [20, 27, 34]
+LIGHT_TEXT = "#FAF8F1"  # count text on the blue fill
 groups = [c for c in categories if c in set(df[CATEGORY])]
 group_colors = {g: IMPRINT_PALETTE[i] for i, g in enumerate(groups)}
 n_stores = len(df)
@@ -78,7 +85,14 @@ for g in groups:
             customdata=rows[CATEGORY],
             hovertemplate="<b>%{text}</b><br>%{customdata}<extra></extra>",
             showlegend=False,
-            cluster={"enabled": True, "maxzoom": 10, "size": 24, "color": group_colors[g], "opacity": 0.95},
+            cluster={
+                "enabled": True,
+                "maxzoom": 10,
+                "step": STEP_START,
+                "size": STEP_SIZE,
+                "color": group_colors[g],
+                "opacity": 1,
+            },
         )
     )
 # Legend entries for the per-store category colours that appear once clusters expand
@@ -86,6 +100,54 @@ for g in groups:
     fig.add_trace(
         go.Scattermap(lat=[None], lon=[None], mode="markers", marker={"size": 12, "color": group_colors[g]}, name=g)
     )
+
+# Plotly cannot recolour the native cluster counts (always dark). On the blue fill a light count reads
+# better, so the blue clusters of the first view get a matching disc with a light count on top; it
+# fades out at the zoom where clusters start to expand, and the native clusters take over.
+blue = next(g for g in groups if group_colors[g] == IMPRINT_PALETTE[2])
+blue_metros = df[df["dominant"] == blue].groupby(METRO).agg(lat=(LAT, "mean"), lon=(LON, "mean"), n=(LABEL, "size"))
+overlay_layers = []
+for _, m in blue_metros.iterrows():
+    point = {"type": "Point", "coordinates": [m["lon"], m["lat"]]}
+    radius = STEP_SIZE[int(np.searchsorted(STEP_START, m["n"], side="right")) - 1]
+    overlay_layers.append(
+        {
+            "sourcetype": "geojson",
+            "source": point,
+            "type": "circle",
+            "circle": {"radius": radius},
+            "color": group_colors[blue],
+            "opacity": 1,
+            "maxzoom": 3.4,
+        }
+    )
+    overlay_layers.append(
+        {
+            "sourcetype": "geojson",
+            "source": point,
+            "type": "symbol",
+            "symbol": {"icon": "", "text": str(int(m["n"])), "textfont": {"size": 12, "color": LIGHT_TEXT}},
+            "maxzoom": 3.4,
+        }
+    )
+
+map_layers = [
+    {
+        "sourcetype": "geojson",
+        "source": {"type": "Polygon", "coordinates": [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]]},
+        "type": "fill",
+        "color": PAGE_BG,
+        "below": "traces",
+    },
+    {
+        "sourcetype": "raster",
+        "source": [TILES],
+        "type": "raster",
+        "opacity": TILE_OPACITY,
+        "below": "traces",
+        "sourceattribution": CREDIT,
+    },
+] + overlay_layers
 
 fig.update_layout(
     autosize=False,
@@ -97,7 +159,7 @@ fig.update_layout(
         "x": 0.5,
         "xanchor": "center",
     },
-    map={"style": map_style, "center": {"lat": 37.5, "lon": -96.0}, "zoom": 2.75},
+    map={"style": "white-bg", "layers": map_layers, "center": {"lat": 37.5, "lon": -96.0}, "zoom": 2.75},
     legend={
         "title": {"text": "Category (cluster = dominant)", "font": {"size": 12, "color": INK}},
         "font": {"size": 11, "color": INK_SOFT},
