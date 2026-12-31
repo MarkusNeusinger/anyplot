@@ -1,7 +1,7 @@
 """ anyplot.ai
 pyramid-basic: Basic Pyramid Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-06
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 84/100 | Updated: 2026-12-31
 """
 
 import os
@@ -46,10 +46,12 @@ custom_style = Style(
     colors=tuple(IMPRINT_PALETTE),
     title_font_size=66,
     label_font_size=56,
-    major_label_font_size=44,
+    major_label_font_size=56,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=0,
+    opacity="1",
+    stroke_opacity="1",
 )
 
 chart = pygal.Pyramid(
@@ -67,6 +69,7 @@ chart = pygal.Pyramid(
     legend_at_bottom=True,
     legend_at_bottom_columns=2,
     legend_box_size=36,
+    margin_top=70,
     margin_bottom=40,
     margin_left=40,
 )
