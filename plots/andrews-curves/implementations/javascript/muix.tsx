@@ -139,6 +139,7 @@ export default function Chart() {
             color: t.palette[speciesList.indexOf(d[SPECIES])],
             curve: "natural" as const,
             showMark: false,
+            valueFormatter: () => null, // a null value drops the row from the hover box
           })),
           ...speciesList.map((sp, g) => ({
             id: `mean-${g}`,
@@ -147,10 +148,20 @@ export default function Chart() {
             label: sp,
             curve: "natural" as const,
             showMark: false,
+            valueFormatter: (v: number | null) => (v == null ? null : v.toFixed(2)),
           })),
         ]}
         margin={{ top: 12, right: 40, bottom: 8, left: 24 }}
         slotProps={{
+          tooltip: {
+            // keep the hover box inside the page wherever the pointer is
+            popperOptions: {
+              modifiers: [
+                { name: "preventOverflow", options: { altAxis: true, rootBoundary: "viewport", padding: 8 } },
+                { name: "flip", options: { rootBoundary: "viewport", padding: 8 } },
+              ],
+            },
+          },
           legend: {
             position: { vertical: "bottom", horizontal: "center" },
             sx: { fontSize: 15, color: t.ink },
