@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-loss-training: Training Loss Curve
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-21
@@ -56,7 +56,7 @@ ax.plot(df[EPOCH], df[TRAIN_LOSS], linewidth=2.5, color=IMPRINT_PALETTE[0], labe
 ax.plot(df[EPOCH], df[VAL_LOSS], linewidth=2.5, color=IMPRINT_PALETTE[1], label=VAL_LOSS)
 
 # Mark the minimum validation loss (optimal early-stopping epoch)
-ax.scatter([best_epoch], [best_loss], s=110, color=IMPRINT_PALETTE[0], zorder=5, edgecolors=PAGE_BG, linewidth=1.2)
+ax.scatter([best_epoch], [best_loss], s=110, color=IMPRINT_PALETTE[1], zorder=5, edgecolors=INK, linewidth=1.0)
 ax.annotate(
     f"Min validation loss\nEpoch {best_epoch}: {best_loss:.2f}",
     xy=(best_epoch, best_loss),
