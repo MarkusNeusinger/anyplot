@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 choropleth-basic: Choropleth Map with Regional Coloring
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-21
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2026-12-31
 """
 
 import os
