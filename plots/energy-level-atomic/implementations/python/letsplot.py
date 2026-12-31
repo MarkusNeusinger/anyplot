@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 energy-level-atomic: Atomic Energy Level Diagram
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 90/100 | Updated: 2026-12-06
@@ -85,6 +85,8 @@ levels["energy_label"] = levels[ENERGY].map(lambda e: f"{e:.2f} eV")
 ion_y = 0.0
 y_top = ion_y if bound else levels["y"].max()
 y_span = y_top - levels["y"].min()
+# Pointer strip around each level line, a few pixels either side of it
+levels["strip_lo"], levels["strip_hi"] = levels["y"] - 0.012 * y_span, levels["y"] + 0.012 * y_span
 
 # Schematic horizontal layout (not data)
 x_start, x_end = 0.08, 0.70
@@ -121,6 +123,9 @@ arrow_df["series"] = arrow_df["lower"].map(
 )
 emission_only, absorption_only = emits["all"].all(), not emits["any"].any()
 legend_title = "Emission series" if emission_only else "Absorption series" if absorption_only else "Transition series"
+arrow_df["strip_xmin"], arrow_df["strip_xmax"] = arrow_df["x"] - 0.012, arrow_df["x"] + 0.012
+arrow_df["strip_lo"] = arrow_df[["y_from", "y_to"]].min(axis=1)
+arrow_df["strip_hi"] = arrow_df[["y_from", "y_to"]].max(axis=1)
 arrow_df["transition"] = arrow_df[LEVEL] + " → " + arrow_df[TRANSITION_TO]
 arrow_df["is_last"] = arrow_df["k"] == arrow_df.groupby("series_idx")["k"].transform("max")
 series_order = list(arrow_df.drop_duplicates("series_idx")["series"])
@@ -187,24 +192,43 @@ plot = (
         fill=INK_SOFT,
         alpha=0.10,
         color=PAGE_BG,
+        tooltips="none",
+    )
+    # Invisible strip over each level line: the pointer target of the interactive page
+    + geom_rect(
+        data=levels,
+        mapping=aes(xmin="x_start", xmax="x_end", ymin="strip_lo", ymax="strip_hi"),
+        fill=PAGE_BG,
+        alpha=0,
+        color="transparent",
+        tooltips=layer_tooltips().line(f"@{LEVEL}").line("Energy: @energy_label"),
     )
     # Energy level horizontal lines
     + geom_segment(
-        data=levels,
-        mapping=aes(x="x_start", xend="x_end", y="y", yend="y"),
-        size=2.0,
-        color=INK,
-        tooltips=layer_tooltips().line(f"@{LEVEL}").line("Energy: @energy_label"),
+        data=levels, mapping=aes(x="x_start", xend="x_end", y="y", yend="y"), size=2.0, color=INK, tooltips="none"
     )
     # Quantum state labels (left of each level line)
     + geom_text(
-        data=levels, mapping=aes(x="x_label_left", y="y", label=LEVEL), hjust=1, size=4.2, color=INK, fontface="bold"
+        data=levels,
+        mapping=aes(x="x_label_left", y="y", label=LEVEL),
+        hjust=1,
+        size=4.2,
+        color=INK,
+        fontface="bold",
+        tooltips="none",
     )
     # Ionization limit dashed line and label
     + geom_segment(
-        data=ion_df, mapping=aes(x="x", xend="xend", y="y", yend="yend"), size=1.2, color=INK_SOFT, linetype="dashed"
+        data=ion_df,
+        mapping=aes(x="x", xend="xend", y="y", yend="yend"),
+        size=1.2,
+        color=INK_SOFT,
+        linetype="dashed",
+        tooltips="none",
     )
-    + geom_text(data=ion_label_df, mapping=aes(x="x", y="y", label="label"), hjust=0, size=4, color=INK_MUTED)
+    + geom_text(
+        data=ion_label_df, mapping=aes(x="x", y="y", label="label"), hjust=0, size=4, color=INK_MUTED, tooltips="none"
+    )
 )
 
 # Transition arrows (native open arrowheads), one layer per line width
@@ -214,11 +238,20 @@ for width in sorted(arrow_df["size"].unique()):
         mapping=aes(x="x", xend="x", y="y_from", yend="y_to", color="series"),
         size=width,
         arrow=arrow(angle=28, length=9, type="open"),
-        tooltips=layer_tooltips().line("@series series").line("@transition").line("λ = @wavelength_label"),
+        tooltips="none",
     )
 
 plot = (
     plot
+    # Invisible strip over each arrow: the pointer target of the interactive page
+    + geom_rect(
+        data=arrow_df,
+        mapping=aes(xmin="strip_xmin", xmax="strip_xmax", ymin="strip_lo", ymax="strip_hi"),
+        fill=PAGE_BG,
+        alpha=0,
+        color="transparent",
+        tooltips=layer_tooltips().line("@series").line("@transition").line("λ = @wavelength_label"),
+    )
     # Wavelength labels on the last transition of each series
     + geom_text(
         data=alpha_arrows,
@@ -227,6 +260,7 @@ plot = (
         size=3.8,
         color=INK_MUTED,
         fontface="italic",
+        tooltips="none",
     )
     + scale_color_manual(
         values=[IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(series_order))],
