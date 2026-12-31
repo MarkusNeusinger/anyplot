@@ -12,30 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatri
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/pygal/plot-dark.html
-quality_score: 83
+quality_score: 79
 review:
   strengths:
   - 'Complete ECC 200 pipeline at module level: ASCII codewords, ISO pseudo-random
     padding, GF(256) Reed-Solomon with roots alpha^1..alpha^n, and the ISO/IEC 16022
     Annex F placement with its corner cases'
   - 'Finder and clock exactly as the symbology defines them: solid left column and
-    bottom row meeting in the lower-left, top row and right column alternating with
-    the top-right white and bottom-right black'
+    bottom row meeting in the lower left, top row and right column alternating with
+    the top-right module white'
   - 'Seamless crisp modules: whole-pixel cell size, all dark modules in one SVG path,
     shape-rendering crispEdges'
   - 'Theme handling correct in both renders: page and text tokens flip, the symbol
     stays black on a light tile for scan contrast'
-  - Caption derived from the symbol itself (matrix size and EC codeword count), outside
-    the quiet zone
+  - Caption derived from the encoded symbol (matrix size and EC codeword count), placed
+    outside the quiet zone
   weaknesses:
+  - 'LM-01 (code): the file draws the data — the modules are one SVG <path> string-appended
+    to chart.render() output (lines 245-262) beside a placeholder series chart.add('''',
+    [0, 0]) (line 238); pygal has no barcode chart, and its call that could take the
+    modules as data would be pygal.XY or a Dot chart fed the module coordinates →
+    let a pygal series hold the module cells. Likely cause: symbol built as raw SVG
+    markup.'
   - 'Suggestion: the pygal Line chart with an invisible series only supplies title
-    and background; a lighter carrier (e.g. pygal.Bar with no data and no axes) would
-    read more plainly.'
+    and background; a lighter carrier would read more plainly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; symbol on a cream tile (#FFFDF6) with a thin soft-ink frame, tile about 78% of the canvas width, just below the title
-      Chrome: title 'datamatrix-basic · python · pygal · anyplot.ai' in dark ink at the top; below the tile 'Encoded: NDC:0069-0069-20' (bold) and 'Matrix: 18 × 18 | ECC 200 | 14 of 32 codewords for error correction' (soft ink) — all readable
-      Data: 18x18 Data Matrix in near-black #1A1A17; solid left column and bottom row meeting lower-left; top row and right column alternating (top-right white, bottom-right black); data region of square seamless modules; 2-module quiet zone
+      Background: warm off-white #FAF8F1 page; the symbol on a cream tile (#FFFDF6) with a thin soft-ink frame, about 78% of the canvas width, below the title
+      Chrome: title 'datamatrix-basic · python · pygal · anyplot.ai' in dark ink at the top; below the tile 'Encoded: NDC:0069-0069-20' (bold) and 'Matrix: 18 × 18 | ECC 200 | 14 of 32 codewords for error correction' (soft ink); all readable
+      Data: 18x18 Data Matrix in near-black #1A1A17; solid left column and bottom row meeting lower left; top row and right column alternating, top-right white; square seamless modules; 2-module quiet zone; no categorical series
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -53,21 +58,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66 px, captions 44/36 px set explicitly; all text readable
+        comment: Title 66 px and captions 44/36 px set explicitly; every text readable
           in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Captions below the tile, title clear; no collisions
+        comment: Captions sit below the tile, title clear of it; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'Whole-pixel module size, one path, crispEdges: modules merge into
-          solid edges without seams'
+        comment: Whole-pixel modules in one path with crispEdges merge into solid
+          finder edges without seams
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -79,8 +84,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Tile fills about 78% of the canvas width, sits just below the title
-          with captions beneath; balanced column, nothing cut off
+        comment: Square canvas 2400x2400; the tile fills most of the width with the
+          title above and captions below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,8 +98,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Page #FAF8F1 / #1A1A17 correct; symbol black on a light tile in
-          both themes, which the spec permits; no categorical series'
+        comment: 'Page #FAF8F1 / #1A1A17; symbol black on a light tile in both themes,
+          which the spec permits; no categorical series'
     design_excellence:
       score: 9
       max: 20
@@ -104,15 +109,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline with a bold content caption over a soft-ink
-          detail line
+        comment: 'Style-guide baseline: a bold content caption over a soft-ink detail
+          line, nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Thin soft-ink tile frame and captions centred on the symbol axis,
-          a little beyond the baseline
+        comment: 'Thin soft-ink tile frame and captions centred on the symbol axis,
+          the quiet-zone tile sized to whole modules: a little beyond the baseline'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -128,22 +133,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single Data Matrix symbol; caption outside the quiet zone, no layers
+        comment: Single Data Matrix symbol; captions outside the quiet zone, no layers
           on the code
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 solid left/bottom finder meeting lower-left; C2 clock on top and
-          right (top-right white, bottom-right black); C3 square crisp modules; C4
-          2-module quiet zone free of text; C5 single symbol
+        comment: C1 solid left/bottom finder meeting lower left; C2 clock on top and
+          right, top-right white; C3 square crisp modules black on white; C4 2-module
+          quiet zone free of text; C5 single symbol
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Module positions follow ECC 200 symbology: ASCII codewords, ISO
+        comment: 'Module positions follow ECC 200: ASCII codewords (+1), ISO 253-state
           padding, RS over GF(256)/0x12D, Annex F placement with corner cases'
       - id: SC-04
         name: Title & Legend
@@ -168,15 +173,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Pharmaceutical NDC serial, a real application listed in the spec;
-          neutral
+        comment: Pharmaceutical NDC serial, an application the spec lists; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 16 ASCII codewords -> 18x18 symbol (18 data + 14 EC codewords), the
-          correct smallest ECC 200 size; caption values match the code
+        comment: 'Checked in code: 16 ASCII codewords exceed the 16x16 capacity (12),
+          so 18x18 with 18 data + 14 EC codewords is the smallest fitting ECC 200
+          size; the caption''s 14 of 32 matches. No reader was available to decode
+          the render'
     code_quality:
       score: 10
       max: 10
@@ -213,26 +219,32 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: pygal Style tokens and a chart rendered for title/background; the
-          symbol is appended SVG
+        comment: 'The file draws the data: the modules are an SVG path appended to
+          the rendered output (lines 251-262) beside a placeholder series (line 238)'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: The file draws the data; no pygal feature carries the symbol
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-1af27e5100.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
   rendered_at: '2026-11-28T11:54:20Z'
+  last_kept:
+    pr: 25033
+    code: no_visible_improvement
+    note: '#25033 was kept because the review saw no visible improvement over the
+      live version.'
+  drawn_by_file: no_data
 impl_tags:
   dependencies:
   - cairosvg
