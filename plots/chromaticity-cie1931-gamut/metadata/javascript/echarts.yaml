@@ -2,7 +2,7 @@ library: echarts
 language: javascript
 specification_id: chromaticity-cie1931-gamut
 created: '2026-12-31T15:51:30Z'
-updated: '2026-12-31T15:55:30Z'
+updated: '2026-12-31T16:02:53Z'
 generated_by: claude-opus
 workflow_run: 52992950020
 issue: 22912
@@ -12,51 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chromatic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - The spectral locus is drawn from the 65 NBS Monograph 104 points as written in
-    the spec, named in a comment, and closed back to 380 nm with a straight line of
-    purples; x and y share one pixels-per-unit scale, so the horseshoe keeps its true
-    shape on axes 0-0.8 and 0-0.9
-  - The fill is a custom series whose renderItem colours small cells by their own
-    xy-to-sRGB conversion and clips them with an ECharts clipPath polygon on the locus,
-    so it ends exactly at the outline and the page stays plain outside it
-  - Gamut coverage is computed from the file's own locus and triangles with a shoelace
-    area (33.6 % for sRGB, 63.6 % for Rec. 2020, both check values met) and written
-    into the legend entries
-  - Gamut triangles carry a dark ink halo line beneath the palette-coloured outline,
-    and sample and D65 labels use one dark ink with a cream text border, so they stay
-    readable on the saturated fill in both themes
-  - Wavelength labels sit along an outward normal to the locus, every 10 nm from 460
-    to 620 nm plus 450, 640 and 700, each next to its own mark; labels near the x
-    axis move sideways
-  - Native ECharts tooltips on locus points, primaries, D65 and samples give exact
-    chromaticities in the HTML view; animation is off
+  - Fill drawn with an ECharts custom series whose renderItem places sRGB-converted
+    cells through api.coord/api.size and clips the whole group to the locus polygon
+    with a native clipPath, so the fill ends exactly at the outline and the background
+    outside stays plain in both themes
+  - 'Gamut coverage computed from the file''s own locus and triangles (shoelace area)
+    and printed in the legend: sRGB 33.6 % and Rec. 2020 63.6 %, both matching the
+    spec''s check values'
+  - Gamut outlines use Imprint green and purple over a dark halo line, readable on
+    every part of the saturated fill in both renders; the D65 marker flips ink and
+    ring with the theme
+  - Equal x/y scale computed from one pixels-per-unit value, so the horseshoe keeps
+    its true shape; wavelength labels thin from every 10 nm to a few at the ends,
+    each offset outward along the locus normal
+  - Samples are named, marked with diamonds, identified as invented in the legend
+    and in their tooltips; rich item tooltips give x and y for every locus point,
+    primary and sample in the HTML
   weaknesses:
-  - 'VQ-02 (both): the ''Service blue LED'' label is crossed by both the sRGB and
-    the Rec. 2020 lines (blue-primary edges), and the ''Warning amber LED'' label''s
-    ''LED'' is crossed by the sRGB red-green edge → keep the sample names clear of
-    the gamut outlines. Likely cause: the left/right rule in the sample series'' label
-    position only checks the locus (LABEL_REACH), not the triangle edges; choosing
-    invented sample chromaticities a little away from the gamut edges (data generation)
-    or picking the side away from the edges fixes it.'
-  - 'Suggestion: the 620 nm mark sits just behind the ''Fault red LED'' diamond; a
-    sample chromaticity slightly further from the locus would leave the mark free.'
-  - 'Suggestion: the locus line between 600 and 640 nm nearly merges with the Rec.
-    2020 outline; a slightly thinner gamut halo near the locus would keep the wavelength
-    marks crisper.'
+  - 'VQ-02 (both): the Run green LED diamond at (0.172, 0.702) sits right on the Rec.
+    2020 edge and half covers it, so a reader cannot tell which side of the gamut
+    the sample is on → choose a sample chromaticity clearly inside or outside the
+    triangle (e.g. x about 0.21). Likely cause: the sample row ["sample", "Run green
+    LED", 0.172, 0.702].'
+  - 'VQ-03 (both): the 600, 610 and 620 nm locus marks sit under the 8 px dark halo
+    of the Rec. 2020 edge, which runs almost along the locus there, so the 620 nm
+    dot is nearly hidden and its label floats without a visible mark → draw the wavelength-mark
+    scatter above the gamut lines (z above 8). Likely cause: wavelength-mark series
+    z: 5 below the gamut lines'' z: 7/8.'
+  - 'Suggestion: a thinner text halo (textBorderWidth 2) on the sample labels would
+    make the 15 px names look less heavy on the fill.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: title "chromaticity-cie1931-gamut · javascript · echarts · anyplot.ai" in dark ink, a grey source subtitle (NBS Monograph 104, fill approximate outside sRGB), axis titles "CIE x" and "CIE y", ticks 0.0-0.8 and 0.0-0.9 every 0.1, subtle grid; vertical legend top right (Spectral locus, sRGB · 33.6 % of the xy area, Rec. 2020 · 63.6 % of the xy area, D65 white point, LED samples (invented)). All readable.
-      Data: horseshoe outline in near-black ink with small dark marks and grey wavelength labels (450, 460, 470, 480, 490, 500, 510, 520, 530 ... 620, 640, 700), filled with saturated approximate sRGB colours (green top, cyan/blue left, red right, magenta along the line of purples), white near D65. sRGB triangle in brand green #009E73, Rec. 2020 in lavender #C475FD, both with a dark halo; Rec. 2020 corners touch the locus. D65 a dark dot labelled in bold. Six blue #4467A3 diamonds with dark-ink, cream-haloed names. 'Service blue LED' and 'Warning amber LED' labels are crossed by gamut lines.
+      Background: warm off-white #FAF8F1, plain outside the horseshoe.
+      Chrome: bold dark title "chromaticity-cie1931-gamut · javascript · echarts · anyplot.ai" with a grey source subtitle (NBS Monograph 104), axis titles "CIE x" / "CIE y", ticks 0.0–0.8 and 0.0–0.9 at equal scale, subtle grid; legend top-right inside the plot (Spectral locus, sRGB · 33.6 % of the xy area, Rec. 2020 · 63.6 % of the xy area, D65 white point, LED samples (invented)). All readable.
+      Data: horseshoe filled with approximate sRGB colors (green top, cyan/blue left, red right, magenta/violet along the line of purples, white near D65), dark locus outline closed by the straight line of purples; wavelength dots and labels at 450, 460, 470–620 every 10 nm, 640 and 700. sRGB triangle in Imprint green #009E73 and Rec. 2020 in purple, both over a dark halo, corners at the primaries, Rec. 2020 corners on the locus. Black D65 dot with bold label; six blue diamond LED samples with dark haloed labels. The Run green LED diamond sits on the Rec. 2020 edge; the 620 nm dot is almost hidden under the Rec. 2020 halo.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend flip to light ink; grid subtle. No dark-on-dark text.
-      Data: locus outline and wavelength marks flip to light ink; the sRGB fill, green and lavender triangles and blue diamonds are identical to the light render. D65 becomes a light dot with a dark ring; on-fill labels keep the dark ink with cream halo, readable on the fill. Same label/line crossings as the light render.
+      Chrome: title, subtitle, axis titles, tick labels and legend in light ink; grid subtle; no dark-on-dark text. Wavelength labels light grey, readable.
+      Data: identical fill and identical categorical colors (green sRGB, purple Rec. 2020, blue samples); locus outline and wavelength dots flip to light ink; D65 becomes a light dot with a dark ring; on-fill labels keep dark ink with light halo, readable on the fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -68,51 +66,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, legend 16, ticks 15, wavelength labels
-          14); readable in both themes, on-fill labels use dark ink with cream halo
+        comment: Explicit sizes (22/14/18/15/16); all text readable in both themes,
+          on-fill labels haloed
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: true
-        comment: '''Service blue LED'' crossed by both gamut lines, ''Warning amber
-          LED'' crossed by the sRGB edge (defect line)'
+        comment: Run green LED diamond sits on the Rec. 2020 edge (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Marks, triangles with halos, diamonds and legend glyphs visible in
-          both themes
+        comment: 600–620 nm locus dots hidden under the Rec. 2020 halo (defect line);
+          other marks clear
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender gamuts are CVD-distinct; outlines carry a dark
-          halo on the fill
+        comment: Green vs purple gamuts plus halos; contrast fine
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used; legend sits in the empty upper right of
-          the plot area
+        comment: Square canvas well used, legend in the empty corner
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: CIE x / CIE y as the spec asks; chromaticity is unitless
+        comment: CIE x / CIE y as the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'sRGB #009E73 first, Rec. 2020 #C475FD, samples #4467A3; fill follows
-          sRGB colours as the spec demands; backgrounds correct'
+        comment: 'First series #009E73, Imprint order; spec-sanctioned sRGB fill;
+          theme backgrounds correct'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -120,22 +115,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Dedicated on-fill ink/halo pair for labels and triangle halos chosen
-          for the saturated fill, a source subtitle with clear hierarchy
+        comment: Title/source-subtitle hierarchy and a legend set into the empty upper-right
+          of the plot area
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Wavelength labels placed along the outward locus normal and moved
-          sideways near the axis; two sample labels still collide with gamut lines
+        comment: Wavelength labels offset along the locus normal and sample labels
+          placed on the first side clear of edges
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Computed coverage percentages in the legend make the sRGB vs Rec.
-          2020 comparison the focal reading
+        comment: Legend carries the computed coverage share of each gamut, making
+          the comparison the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -145,28 +140,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: CIE 1931 chromaticity diagram with gamut triangles
+        comment: CIE 1931 chromaticity diagram with gamuts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Locus with thinned wavelength marks, line of purples, equal scale,
-          sRGB fill clipped to the outline, named triangles with halos, labelled D65,
-          samples marked as invented
+        comment: Locus from NBS 104 with source, line of purples, thinned nm marks,
+          clipped sRGB fill, both triangles with halos, D65, invented samples
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their data values; axes 0-0.8 and 0-0.9 with readable 0.1
-          ticks
+        comment: Equal scale, axes 0–0.8 / 0–0.9, marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries readable and match the marks
+        comment: Mandated title; legend entries readable and complete
     data_quality:
       score: 15
       max: 15
@@ -176,22 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two gamuts, white point, six samples spread across the diagram, including
-          outside sRGB
+        comment: Samples inside and outside sRGB show what three primaries can and
+          cannot reach
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Indicator LEDs of a machine-tool signal tower, marked invented
+        comment: Signal-tower indicator LEDs, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: sRGB 33.6 % and Rec. 2020 63.6 % computed by shoelace from
-          own locus and triangles; Rec. 2020 corners touch the locus near 630, between
-          530 and 540, and near 467 nm in the render'
+        comment: 'Checked: sRGB 33.6 % and Rec. 2020 63.6 % computed by area() from
+          the locus and corners; Rec. 2020 corners touch the locus near 630, 532 and
+          467 nm in the render'
     code_quality:
       score: 10
       max: 10
@@ -201,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers (xyToRgb, inside, area) above first
-          use; renderItem is the library's hook
+        comment: Top to bottom; short math/layout helpers above first use; renderItem
+          is library-required
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,20 +207,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; globals only
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no ECharts call computes polygon area or
-          point-in-polygon
+        comment: Point-in-polygon, shoelace and xy→sRGB have no ECharts call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container, animation false, current API'
+        comment: Mount-node contract, animation off, ECharts 6 API
     library_mastery:
       score: 7
       max: 10
@@ -237,33 +229,34 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Line and scatter series with per-item label offsets, api.coord/api.size
-          in renderItem, item tooltips with formatters
+        comment: Line/scatter series with per-item label offsets and positions, series-level
+          tooltip formatters
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Custom series with a group clipPath polygon for the clipped colour
-          fill, a transparent hover-only series for locus tooltips
-  verdict: REJECTED
+        comment: Custom series renderItem with group clipPath polygon and api.coord/api.size
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
-  rendered_at: '2026-12-31T15:52:05Z'
+  rendered_at: '2026-12-31T15:59:46Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-renderer
   - annotations
-  - clip-path
+  - layer-composition
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
-  - columns-config
+  - data-generation
   - iteration-over-groups
+  - matrix-construction
   dataprep:
-  - color-space-conversion
-  - polygon-area
+  - normalization
   styling:
-  - halo-outline
   - publication-ready
+  - edge-highlighting
+  - gradient-fill
+  - grid-styling
