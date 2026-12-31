@@ -141,11 +141,12 @@ const data = RIDGE_LINES.flatMap((lines, r) =>
 // Plot: reads only data and the constants above
 const skylineRidge = Math.max(...data.map((d) => d[RIDGE]));
 const TICK_STEP = 15; // degrees between two bearing ticks
-const ticks = Array.from({ length: Math.floor((Math.max(...data.map((d) => d[BEARING])) - Math.ceil(Math.min(...data.map((d) => d[BEARING])) / TICK_STEP) * TICK_STEP) / TICK_STEP) + 1 }, (_, i) => (Math.ceil(Math.min(...data.map((d) => d[BEARING])) / TICK_STEP) + i) * TICK_STEP);
-const ridges = [...new Set(data.map((d) => d[RIDGE]))].sort((a, b) => b - a); // far to near
 const bearings = data.map((d) => d[BEARING]);
 const xMin = Math.min(...bearings);
 const xMax = Math.max(...bearings);
+const firstTick = Math.ceil(xMin / TICK_STEP) * TICK_STEP;
+const ticks = Array.from({ length: Math.floor((xMax - firstTick) / TICK_STEP) + 1 }, (_, i) => firstTick + i * TICK_STEP);
+const ridges = [...new Set(data.map((d) => d[RIDGE]))].sort((a, b) => b - a); // far to near
 const yMin = Math.min(...data.map((d) => d[VIEW_ANGLE]));
 const skyline = data.filter((d) => d[RIDGE] === skylineRidge);
 const skyMax = Math.max(...skyline.map((d) => d[VIEW_ANGLE]));
