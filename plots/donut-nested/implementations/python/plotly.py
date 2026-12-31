@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 donut-nested: Nested Donut Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-05
@@ -69,7 +69,7 @@ child_colors = [
     for parent, rank in zip(df[DEPARTMENT], child_rank, strict=True)
 ]
 
-# Largest parent and largest child are the focal points: bold and pulled out slightly
+# Largest parent and largest child are the focal points: bold labels
 top_parent = parents.idxmax()
 top_child = df.loc[df[BUDGET].idxmax(), CATEGORY]
 inner_labels = [
@@ -80,23 +80,20 @@ outer_labels = [
     (f"<b>{name}</b>" if name == top_child else name) if value / total >= LABEL_MIN_SHARE else ""
     for name, value in zip(df[CATEGORY], df[BUDGET], strict=True)
 ]
-inner_pull = [0.04 if name == top_parent else 0 for name in parents.index]
-outer_pull = [0.04 if name == top_child else 0 for name in df[CATEGORY]]
 
 fig = go.Figure()
 
-# Inner ring - parents. Its domain sits slightly inside the outer ring's hole so a
-# thin gap separates the two levels. Both traces share direction and rotation so each
+# Inner ring - parents. Its domain sits inside the outer ring's hole so an even
+# gap separates the two levels. Both traces share direction and rotation so each
 # parent's children span exactly the parent's arc.
 fig.add_trace(
     go.Pie(
         values=parents.values,
         labels=parents.index,
         text=inner_labels,
-        hole=0.4,
-        domain={"x": [0.305, 0.655], "y": [0.189, 0.811]},
+        hole=0.3,
+        domain={"x": [0.2997, 0.6603], "y": [0.18, 0.82]},
         marker={"colors": [parent_colors[name] for name in parents.index], "line": {"color": PAGE_BG, "width": 3}},
-        pull=inner_pull,
         textinfo="text",
         textposition="inside",
         insidetextorientation="horizontal",
@@ -115,10 +112,9 @@ fig.add_trace(
         values=df[BUDGET],
         labels=df[CATEGORY],
         text=outer_labels,
-        hole=0.72,
-        domain={"x": [0.12, 0.84], "y": [0.05, 0.95]},
-        marker={"colors": child_colors, "line": {"color": PAGE_BG, "width": 2}},
-        pull=outer_pull,
+        hole=0.78,
+        domain={"x": [0.2335, 0.7265], "y": [0.0625, 0.9375]},
+        marker={"colors": child_colors, "line": {"color": PAGE_BG, "width": 3}},
         textinfo="text",
         textposition="outside",
         textfont={"size": 11, "color": INK},
@@ -149,18 +145,20 @@ fig.update_layout(
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
+        "itemclick": False,
+        "itemdoubleclick": False,
     },
     uniformtext={"minsize": 11, "mode": "show"},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
-    margin={"l": 40, "r": 50, "t": 50, "b": 40},
+    margin={"l": 40, "r": 50, "t": 35, "b": 15},
     annotations=[
         {
             "text": f"<b>${total}M</b><br>Total Budget",
             "x": 0.48,
             "y": 0.5,
-            "font": {"size": 14, "color": INK},
+            "font": {"size": 12, "color": INK},
             "showarrow": False,
         }
     ],
