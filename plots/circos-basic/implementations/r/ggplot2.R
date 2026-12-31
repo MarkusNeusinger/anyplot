@@ -215,14 +215,15 @@ segment_polys <- bind_rows(lapply(seq_len(nrow(segment_totals)), function(i) {
     ) %>% mutate(segment = seg$segment, color = seg$color)
 }))
 
-# --- Segment labels: level text beside each arc, pushed outward by its angle
+# --- Segment labels: level text that starts (right half) or ends (left half) at
+#     the middle of its arc, so the letters run away from the ring
 segment_totals <- segment_totals %>%
     mutate(
         mid_angle   = (angle_start + angle_end) / 2,
         label_r     = r_seg_outer + 0.05,
         label_x     = label_r * cos(deg2rad(mid_angle)),
         label_y     = label_r * sin(deg2rad(mid_angle)),
-        label_hjust = (1 - cos(deg2rad(mid_angle))) / 2,
+        label_hjust = if_else(cos(deg2rad(mid_angle)) >= 0, 0, 1),
         label_vjust = (1 - sin(deg2rad(mid_angle))) / 2
     )
 
