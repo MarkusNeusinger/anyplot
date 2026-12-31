@@ -1,27 +1,25 @@
-""" anyplot.ai
+"""anyplot.ai
 choropleth-basic: Choropleth Map with Regional Coloring
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 84/100 | Updated: 2026-12-31
 """
 
+import json
 import math
 import os
+import urllib.request
 from itertools import pairwise
 
 import pandas as pd
+import pygal
 from pygal.style import Style
-from pygal_maps_world.maps import World
 
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 NO_DATA_FILL = "#A8A79F" if THEME == "light" else "#5C5B55"
-
-# Imprint palette (the map uses the sequential field ramp below instead)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Imprint sequential ramp for fields (filled map regions), low to high
 SEQ_FIELDS = (
@@ -84,8 +82,41 @@ labels = (
 )
 class_of = pd.cut(df[SHARE], bins=edges, right=False, labels=False)
 
-# Regions of the map that the table lacks (Antarctica is hidden below)
-no_data_codes = sorted(set(World.x_labels) - set(df[REGION]) - {"aq"})
+# Outlines: Natural Earth 1:110m countries (public domain, naturalearthdata.com), Antarctica left out
+GEOJSON_URL = (
+    "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson"
+)
+with urllib.request.urlopen(GEOJSON_URL, timeout=60) as response:
+    features = [f for f in json.load(response)["features"] if f["properties"]["ISO_A2_EH"] != "AQ"]
+
+
+def equal_earth(lon, lat):
+    """Equal Earth projection (Savric et al. 2018): longitude and latitude in degrees to x, y."""
+    theta = math.asin(math.sqrt(3) / 2 * math.sin(math.radians(lat)))
+    t2, t6 = theta**2, theta**6
+    x = 2 * math.sqrt(3) * math.radians(lon) * math.cos(theta)
+    x /= 3 * (1.340264 + 3 * -0.081106 * t2 + t6 * (7 * 0.000893 + 9 * 0.003796 * t2))
+    return x, theta * (1.340264 - 0.081106 * t2 + t6 * (0.000893 + 0.003796 * t2))
+
+
+# Projected rings per country (the outer ring and the holes of every polygon), and the class of its value
+region_class = {code: int(k) for code, k in zip(df[REGION], class_of, strict=True)}
+region_value = dict(zip(df[REGION], df[SHARE], strict=True))
+regions = []
+for feature in features:
+    props, geometry = feature["properties"], feature["geometry"]
+    polygons = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
+    rings = [[equal_earth(lon, lat) for lon, lat in ring] for polygon in polygons for ring in polygon]
+    code = props["ISO_A2_EH"].lower()
+    biggest = max((r for polygon in polygons for r in polygon[:1]), key=len)
+    lons, lats = [p[0] for p in biggest], [p[1] for p in biggest]
+    anchor = equal_earth((min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2)
+    regions.append((code, props["NAME"], rings, anchor, region_class.get(code)))
+
+# Equal-aspect data window around the projected map
+all_points = [p for _, _, rings, _, _ in regions for ring in rings for p in ring]
+x_min, x_max = min(p[0] for p in all_points), max(p[0] for p in all_points)
+y_min, y_max = min(p[1] for p in all_points), max(p[1] for p in all_points)
 
 custom_style = Style(
     background=PAGE_BG,
@@ -102,7 +133,7 @@ custom_style = Style(
     stroke_opacity="1",
 )
 
-worldmap = World(
+worldmap = pygal.XY(
     style=custom_style,
     width=3200,
     height=1800,
@@ -112,31 +143,63 @@ worldmap = World(
     legend_at_bottom=True,
     legend_at_bottom_columns=n_classes + 1,
     legend_box_size=44,
+    show_x_labels=False,
+    show_y_labels=False,
+    show_x_guides=False,
+    show_y_guides=False,
+    stroke=False,
     margin=10,
     margin_bottom=50,
     margin_left=60,
     margin_right=60,
     spacing=10,
-    value_formatter=lambda v: f"{v:.1f} %",
-    css=[
-        "file://style.css",
-        "file://graph.css",
-        "inline:.map-element { fill-opacity: 1 !important; stroke: " + PAGE_BG + " !important; stroke-width: 0.7; }",
-        "inline:.map-element:not(.series) { fill: " + NO_DATA_FILL + "; }",
-        "inline:.aq { display: none; }",
-        "inline:#countries { transform: translate(-148px, -10px) scale(1.12); }",
-    ],
+    css=["file://style.css", "file://graph.css", "inline:.axis, .guides { display: none; }"],
 )
 
-# One series per class, so each class has one flat fill and one legend swatch
-for k in range(n_classes):
-    members = df[class_of == k]
-    worldmap.add(labels[k], list(zip(members[REGION], members[SHARE], strict=True)))
-worldmap.add(
-    NO_DATA_LABEL,
-    [(code, 0) for code in no_data_codes],
-    formatter=lambda point: f"{World.area_names[point[0]]}: no data",
-)
+# One series per class, so each class has one flat fill and one legend swatch. Its points are the hover targets
+# (invisible dots at each country's anchor); the outlines are added below, with the same projection.
+for k in [*range(n_classes), None]:
+    hover_points = []
+    for code, name, _, anchor, region_k in regions:
+        if region_k == k:
+            text = "no data" if k is None else f"{region_value[code]:.1f} %"
+            hover_points.append(
+                {"value": anchor, "label": name, "formatter": lambda _, t=text: t, "node": {"r": 14, "opacity": 0}}
+            )
+    worldmap.add(NO_DATA_LABEL if k is None else labels[k], hover_points, show_dots=True)
+
+
+plot_box = {}
+
+
+def add_outlines(root):
+    """Draw the country outlines under the hover dots, through the chart's own view."""
+    plot_box.update(width=worldmap.view.width, height=worldmap.view.height)
+    layer = worldmap.svg.node(worldmap.nodes["plot"], class_="regions")
+    worldmap.nodes["plot"].remove(layer)
+    worldmap.nodes["plot"].insert(1, layer)
+    for _, _name, rings, _, region_k in regions:
+        fill = NO_DATA_FILL if region_k is None else class_colors[region_k]
+        d = " ".join(
+            "M" + " L".join(f"{px:.1f},{py:.1f}" for px, py in map(worldmap.view, ring)) + " Z" for ring in rings
+        )
+        style = f"fill: {fill}; fill-opacity: 1; fill-rule: evenodd; stroke: {PAGE_BG}; stroke-width: 1.4"
+        worldmap.svg.node(layer, "path", d=d, style=style)
+    return root
+
+
+worldmap.add_xml_filter(add_outlines)
+
+# Measure the plot box once, then fit the data window to its aspect so the map is not stretched
+worldmap.render()
+box_w, box_h = plot_box["width"], plot_box["height"]
+map_w, map_h = x_max - x_min, y_max - y_min
+if box_w / box_h > map_w / map_h:
+    pad = (map_h * box_w / box_h - map_w) / 2
+    worldmap.xrange, worldmap.range = (x_min - pad, x_max + pad), (y_min, y_max)
+else:
+    pad = (map_w * box_h / box_w - map_h) / 2
+    worldmap.xrange, worldmap.range = (x_min, x_max), (y_min - pad, y_max + pad)
 
 # Save outputs
 worldmap.render_to_file(f"plot-{THEME}.svg")
