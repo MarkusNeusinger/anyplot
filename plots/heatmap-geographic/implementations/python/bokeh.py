@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-31
+Quality: 87/100 | Updated: 2026-12-31
 """
 
 import os
@@ -51,6 +51,8 @@ GRID_CELLS = 200  # density grid resolution along the longer side
 PAD_DEGREES = 1.0  # map margin around the data, in degrees
 MAX_LAYER_ALPHA = 0.9  # opacity of the density layer at its densest
 TILE_ALPHA = 0.55  # opacity of the basemap tiles over the page color
+MIN_SUPPORT = 0.15  # cells with less station support than this don't set the color range
+FULL_SUPPORT = 0.5  # station support at which the layer is fully opaque
 R_EARTH = 20037508.34  # Web Mercator half-circumference, in meters
 
 # Columns: set these to your table's column names
@@ -85,23 +87,27 @@ lat_bounds = np.array([df[LATITUDE].min() - PAD_DEGREES, df[LATITUDE].max() + PA
 x_min, x_max = lon_bounds * R_EARTH / 180
 y_min, y_max = np.log(np.tan((90 + lat_bounds) * np.pi / 360)) / np.pi * R_EARTH
 
-# Weighted 2D histogram, then Gaussian smoothing for a continuous density surface
+# Smoothed station counts and smoothed AQI sums; their ratio is the local average AQI
 nx = GRID_CELLS
 ny = max(2, round(GRID_CELLS * (y_max - y_min) / (x_max - x_min)))
-heatmap, _, _ = np.histogram2d(
-    df["x"], df["y"], bins=[np.linspace(x_min, x_max, nx + 1), np.linspace(y_min, y_max, ny + 1)], weights=df[VALUE]
-)
-smooth = gaussian_filter(heatmap, SIGMA_CELLS)
+bins = [np.linspace(x_min, x_max, nx + 1), np.linspace(y_min, y_max, ny + 1)]
+counts, _, _ = np.histogram2d(df["x"], df["y"], bins=bins)
+totals, _, _ = np.histogram2d(df["x"], df["y"], bins=bins, weights=df[VALUE])
+smooth_counts = gaussian_filter(counts, SIGMA_CELLS)
+smooth_totals = gaussian_filter(totals, SIGMA_CELLS)
+support = smooth_counts / smooth_counts.max()  # how many stations stand behind each cell, 0 to 1
+mean_aqi = np.divide(smooth_totals, smooth_counts, out=np.zeros_like(smooth_totals), where=smooth_counts > 1e-9)
 
-# Density layer as RGBA: color from the ramp, opacity rising from zero with the density
-top = smooth.max()
-level = np.clip(smooth / top, 0, 1)
+# Density layer as RGBA: color from the local average AQI, opacity rising from zero with station support
+trusted = mean_aqi[support > MIN_SUPPORT]
+low, high = trusted.min(), trusted.max()
+level = np.clip((mean_aqi - low) / (high - low), 0, 1)
 rgba = np.zeros((*level.shape, 4), dtype=np.uint8)
 for channel in range(3):
     rgba[..., channel] = np.interp(level, stop_pos, stop_rgb[:, channel]).round()
-rgba[..., 3] = (255 * MAX_LAYER_ALPHA * level**0.8).round()
+rgba[..., 3] = (255 * MAX_LAYER_ALPHA * np.clip(support / FULL_SUPPORT, 0, 1) ** 0.8).round()
 layer = np.ascontiguousarray(rgba.transpose(1, 0, 2)).view(np.uint32).reshape(ny, nx)
-color_mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=0, high=top)
+color_mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=low, high=high)
 
 p = figure(
     width=3200,
@@ -173,7 +179,7 @@ color_bar = ColorBar(
     label_standoff=16,
     border_line_color=None,
     location=(0, 0),
-    title="AQI-weighted density",
+    title="AQI (local average)",
     title_text_font_size="34pt",
     title_text_color=INK,
     major_label_text_font_size="34pt",
