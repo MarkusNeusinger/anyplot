@@ -85,6 +85,20 @@ Highcharts.chart("container", {
       format: "{value}%",
     },
   },
+  tooltip: {
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    style: { color: t.ink, fontSize: "14px" },
+    formatter() {
+      const row = data[this.point.index];
+      const name = this.series.name;
+      const band = RANGES.indexOf(name);
+      let detail = `${name}: ${row[ACTUAL]}%`;
+      if (name === "Target") detail = `Target: ${row[TARGET]}%`;
+      else if (band >= 0) detail = `${name}: ${band === 0 ? 0 : row[RANGES[band - 1]]} to ${row[name]}%`;
+      return `<b>${row[LABEL]}</b><br/>${detail}`;
+    },
+  },
   legend: {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
