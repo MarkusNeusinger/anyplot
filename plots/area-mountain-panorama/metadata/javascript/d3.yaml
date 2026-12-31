@@ -2,49 +2,54 @@ library: d3
 language: javascript
 specification_id: area-mountain-panorama
 created: '2026-06-30T22:29:48Z'
-updated: '2026-12-13T00:23:36Z'
+updated: '2026-12-31T23:29:45Z'
 generated_by: claude-sonnet
-workflow_run: 49044840063
+workflow_run: 53054151779
 issue: 5365
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'Skyline built from asymmetric tent functions with rocky LCG jitter: sharp triangular
-    apexes, notched ridges and deep saddles read as alpine rock'
-  - The silhouette is a near-black rock fill that stands out against a lighter blue
-    sky in both themes, with a thin ridge stroke for a crisp edge
-  - 'The Matterhorn is the clear focal point: Imprint-green summit dot, solid green
-    leader and a larger bold label against neutral ink for all other peaks'
-  - Collision-aware label stagger computed from the data (d3.range().find) keeps all
-    12 labels clear, raising only Liskamm and Dent Blanche
-  - 'Idiomatic D3: role-keyed records, d3.extent/d3.max scales, .join() data joins
-    including a nested group per summit, d3.area/d3.line with .defined()'
+  - 'Ridge lines from swisstopo DHM25 drawn as given with d3.area and curveLinear:
+    the true Les Diablerets outline with shoulders, notches and unnamed tops, recognizable
+    from Rochers de Naye'
+  - Four filled layers from far to near on a per-theme rock ramp that fades toward
+    the sky, separated by a thin light rim, distinct in both themes
+  - Text-measured backtracking label layout keeps all 11 name/height labels and leaders
+    apart, with vertical leaders at each summit
+  - 'Les Diablerets is the focal point: Imprint-green dot and solid leader with a
+    larger bold label'
+  - 'Idiomatic D3: role-keyed records, d3.groups, d3.extent domains, nested .join()
+    groups per summit, SVG <title> hover on each labelled summit'
   weaknesses:
-  - 'Suggestion: label Täschhorn (4491 m), the prominent unnamed summit right of Dom;
-    the data defines it but leaves it unnamed.'
-  - 'Suggestion: the y domain''s 16.5% headroom leaves a wide empty sky band above
-    the highest label; slightly less would give the ridgeline more height.'
+  - 'VQ-07 (both): the four ordered distance layers are filled with a custom slate
+    ramp (#7B95AD to #101C28 light, #2A4258 to #060A0E dark) outside the Imprint palette
+    → steps of an Imprint ramp from the theme''s tokens (t.seqMarks) in distance order.
+    Likely cause: the ROCK constant.'
+  - 'Suggestion: HEADROOM 0.6 leaves a ~27 % empty sky band above the highest label;
+    about 0.4 would still fit the labels and give the skyline more height.'
+  - 'Suggestion: place ''Heights: © swisstopo'' in a lower corner rather than at 55
+    % of the width.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the plot area holds a sky gradient from mid blue at the top to pale blue at the horizon
-      Chrome: title 'area-mountain-panorama · javascript · d3 · anyplot.ai' bold dark ink centred; y ticks 3200 m-4600 m with 'Elevation (m)'; bearings SSW, SW, WSW, W, WNW, NW with 'Compass bearing'; all dark text readable
-      Data: near-black jagged silhouette with asymmetric triangular peaks, rocky notches and a deep saddle right of the Matterhorn; 12 summits labelled name over elevation, Liskamm and Dent Blanche raised; non-anchor dashed leaders and dots in soft dark ink, clearly visible; the Matterhorn carries the #009E73 dot, solid green leader and a larger bold label
+      Background: warm off-white #FAF8F1 page; plot area holds a sky gradient from mid blue at the top to pale blue at the horizon
+      Chrome: title 'Les Diablerets from Rochers de Naye · area-mountain-panorama · javascript · d3 · anyplot.ai' bold dark ink; bottom axis with ESE 112.5°, SE 135°, SSE 157.5°, S 180° and 'Bearing (degrees clockwise from north)'; no vertical axis; 'Heights: © swisstopo' in light small print on the dark rock; all text readable
+      Data: four filled ridge layers from a pale slate far skyline to near-black near ridge, each with a thin light rim; 11 summits with dot, thin leader and name over height, staggered (Tête à Pierre Grept above Haut de Cry); Les Diablerets with #009E73 dot, green leader and larger bold label
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; plot-area sky gradient from deep navy at the top to a dusk blue at the horizon
-      Chrome: title, axis titles, tick and bearing labels in light ink, all readable; no dark-on-dark text
-      Data: same skyline and labels; the near-black rock fill stands out clearly against the lighter dusk-blue sky, with a muted blue ridge stroke; leaders and dots in light soft ink, visible; Matterhorn accent the same #009E73 as in light
+      Background: warm near-black #1A1A17 page; plot-area sky from deep navy to dusk blue at the horizon
+      Chrome: title, ticks, axis title and labels in light ink, all readable; no dark-on-dark text
+      Data: same layers on the dark rock ramp (#2A4258 far to #060A0E near), each distinct from the next and from the sky, light rim edges; labels, leaders and dots in light ink; Les Diablerets accent the same #009E73 as in light
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -52,49 +57,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes in both themes: title 22px, axis titles 17px, ticks
-          and bearings 15px, peak names 15px (Matterhorn 19px), elevations 14px; all
-          readable on both surfaces'
+        comment: 'Explicit px sizes: title 24px, ticks 17px, axis title 18px, names
+          17px (anchor 22px), heights 15px (anchor 18px), source 15px; all readable
+          in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the stagger lifts Liskamm and Dent Blanche clear
-          of their neighbours
+        comment: No text collisions; the backtracking stagger keeps the 11 labels
+          and all leader lines apart, Tête à Pierre Grept stacked above Haut de Cry
+          with its own leader beside it
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dashed inkSoft leader lines (1.4px) and r 3.5 summit dots are clearly
-          visible on the sky in both themes; the 1401-sample silhouette is crisp
+        comment: Four layers each clearly apart with a thin rim edge; summit dots
+          (r 4, anchor 6) and leaders visible on the sky in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Dark rock against blue sky plus one green accent; no red-green signal
+        comment: Lightness ramp of the rock layers plus one green accent; no red-green
+          signal; neighbouring layers read as distinct in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape, plot fills the canvas, nothing cut off; title
-          proportion fine
+        comment: 3200x1800, layers reach both side edges, nothing cut off; title ~66%
+          of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Elevation (m) and Compass bearing, ticks with m units
+        comment: Bearing (degrees clockwise from north) with compass points and degrees
+          on the ticks
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17; the single accent is Imprint #009E73;
-          sky and rock are the spec-permitted photographic fills'
+        passed: false
+        comment: 'Backgrounds #FAF8F1/#1A1A17 and Imprint #009E73 for the anchor,
+          but the four ordered distance layers use a custom slate ramp (#7B95AD to
+          #101C28 / #2A4258 to #060A0E) instead of steps of an Imprint ramp (defect
+          line)'
     design_excellence:
       score: 12
       max: 20
@@ -103,24 +113,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Three-step label hierarchy (bold name, soft-ink elevation, enlarged
-          anchor label) and vertical rock and sky gradients chosen per theme
+        passed: false
+        comment: Per-theme rock ramp fading toward the sky, three-step label hierarchy
+          (bold name, soft-ink height, enlarged bold anchor) beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: Thin ridge stroke over the gradient fill clipped to the plot rect,
-          dashed vs solid leader distinction, gridlines stopped at the highest summit
+        passed: false
+        comment: Thin light rim between layers separates overlapping fills; no grid;
+          compass+degree ticks on a single bottom axis; source tucked into the rock
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The Matterhorn focal point the Notes ask for is carried by a single
-          Imprint-green accent (dot, solid leader, larger bold type) against neutral
-          ink for all others
+        passed: false
+        comment: Les Diablerets carried by an Imprint-green dot and solid leader on
+          top of the bolder label, giving a single focal point against neutral ink
     spec_compliance:
       score: 15
       max: 15
@@ -130,29 +139,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled panorama silhouette with labelled summits
+        comment: Layered panorama by bearing and viewing angle with labelled summits
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Jagged tent-function skyline (C1), dark silhouette standing out against
-          the sky in both themes (C2), leader lines with name over elevation and staggered
-          heights (C3), deep saddles and an emphasised Matterhorn (C4), metre y axis
-          with compass bearings (C5)
+        comment: 'Real swisstopo outline (C1), four filled layers fading toward the
+          sky (C2), leaders with name over height, staggered (C3), no metre axis and
+          bearings clockwise L-R (C4), skyline fills a good part of the height, bold
+          anchor and ''Heights: © swisstopo'' print (C5); viewpoint named in the title'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Apex dots at each peak's exact angle and elevation; y domain from
-          the data minimum; no displaced marks
+        comment: Ridge values drawn as given with curveLinear, summit dots at their
+          own skyline samples; labels shift sideways but leaders stay vertical at
+          the summit; x domain is the data extent
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; single series needs no legend (N/A)
+        comment: Title 'Les Diablerets from Rochers de Naye · area-mountain-panorama
+          · javascript · d3 · anyplot.ai'; no legend needed (layers are depth, labelled
+          summits direct)
     data_quality:
       score: 15
       max: 15
@@ -162,22 +174,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 12 labelled summits, unnamed sub-peaks, deep saddles, asymmetric
-          flanks and rocky notches
+        comment: Broad shoulders, notches, unnamed tops, near ridges hiding the range,
+          4 layers, 406 bearings each, 11 summits
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Wallis panorama, neutral geography
+        comment: Real view from Rochers de Naye computed from swisstopo DHM25; neutral
+          geography
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the labelled elevations against the spec list: Matterhorn
-          4478, Dom 4545, Monte Rosa 4634, Liskamm 4527, Weisshorn 4506, Dent Blanche
-          4358 etc. all match; apex samples are set exactly'
+        comment: Checked all 11 heights against the change request list (Wildhorn
+          3250 ... Le Tour Noir 3836) and the angle range -1.6 to 2.983 deg; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -187,14 +200,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; data built in one Data-block IIFE with an LCG;
-          only a short labelHalf helper
+        comment: Top to bottom; data in one Data-block IIFE; label layout through
+          short layout helpers (textWidth, isFree, boxes, place), which CQ-01 does
+          not deduct
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed Park-Miller LCG
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,14 +220,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no dead code
+        comment: Appropriate for the job; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract respected; harness writes PNG and HTML; current
-          D3 7 API
+        comment: Mount-node contract, harness writes PNG+HTML, D3 7 API, no animations
     library_mastery:
       score: 6
       max: 10
@@ -222,30 +235,33 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Records keyed by role constants, d3.extent/d3.max for domains, .join()
-          data joins, d3.area/d3.line with .defined()
+        passed: false
+        comment: Role-keyed records, d3.groups, d3.extent domains, d3.area/d3.line
+          with .defined(), d3.axisBottom tickValues/tickFormat, .join() data joins
+          with a nested group per summit
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Nested data join (one g.peak group per summit with line, circle and
-          two texts) and d3.axisLeft with tickValues/tickFormat from scale ticks
+        passed: false
+        comment: d3.scaleLinear with interpolateRgb for the layer ramp and getComputedTextLength
+          measuring for the label layout; SVG gradient/clipPath defs
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T00:20:33Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-034cba5aa3
+  rendered_at: '2026-12-31T23:25:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - gradient-fill
-  - manual-ticks
   - layer-composition
+  - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
+  - explicit-figure
+  - iteration-over-groups
   dataprep: []
   styling:
   - gradient-fill
-  - grid-styling
+  - edge-highlighting
