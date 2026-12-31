@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-mandelbrot: Mandelbrot Set Fractal Visualization
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-28
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 81/100 | Updated: 2026-12-31
 """
 
 import base64
@@ -272,7 +272,8 @@ html_content = f"""<!DOCTYPE html>
     <style>
         body {{ margin: 0; display: flex; justify-content: center; align-items: center;
                min-height: 100vh; background: {PAGE_BG}; }}
-        .chart {{ max-width: 100%; height: auto; }}
+        .chart {{ width: 100%; margin: 0; }}
+        .chart svg {{ display: block; width: 100%; height: auto; }}
     </style>
 </head>
 <body>
