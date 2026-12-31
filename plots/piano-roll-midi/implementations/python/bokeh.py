@@ -1,7 +1,7 @@
 """ anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-30
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2026-12-31
 """
 
 import math
@@ -164,8 +164,8 @@ beat_grid = ColumnDataSource(
         "beat": beats,
         "y0": np.full(len(beats), pitch_lo - 0.5),
         "y1": np.full(len(beats), pitch_hi + 0.5),
-        "alpha": np.where(is_measure, 0.40, 0.12),
-        "width": np.where(is_measure, 2.5, 1.0),
+        "alpha": np.where(is_measure, 0.60, 0.30),
+        "width": np.where(is_measure, 4, 2),
     }
 )
 p.segment(
@@ -181,7 +181,7 @@ p.segment(
 )
 
 # Notes: x = onset, width = duration, color = velocity
-p.rect(
+note_glyphs = p.rect(
     x=X_MID,
     y=PITCH,
     width=DURATION,
@@ -195,12 +195,13 @@ p.rect(
 
 p.add_tools(
     HoverTool(
+        renderers=[note_glyphs],
         tooltips=[
             ("Note", f"@{NOTE}"),
             (START, f"@{{{START}}}"),
             (DURATION, f"@{{{DURATION}}}"),
             ("Velocity", f"@{{{VELOCITY}}}"),
-        ]
+        ],
     )
 )
 

@@ -1,7 +1,7 @@
 // anyplot.ai
 // piano-roll-midi: MIDI Piano Roll Visualization
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2026-12-31
 
 //# anyplot-orientation: landscape
 
@@ -103,10 +103,10 @@ const pianoRollPlugin = {
     }
 
     // Beat gridlines (between measure boundaries)
-    ctx.lineWidth = 0.5;
+    ctx.lineWidth = 1;
     ctx.strokeStyle = THEME === 'light'
-      ? 'rgba(26,26,23,0.10)'
-      : 'rgba(240,239,232,0.10)';
+      ? 'rgba(26,26,23,0.22)'
+      : 'rgba(240,239,232,0.22)';
     for (let beat = 1; beat < MAX_BEAT; beat++) {
       if (beat % 4 !== 0) {
         const px = x.getPixelForValue(beat);
@@ -118,10 +118,10 @@ const pianoRollPlugin = {
     }
 
     // Measure boundary lines (stronger)
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2;
     ctx.strokeStyle = THEME === 'light'
-      ? 'rgba(26,26,23,0.22)'
-      : 'rgba(240,239,232,0.22)';
+      ? 'rgba(26,26,23,0.50)'
+      : 'rgba(240,239,232,0.50)';
     for (let m = 0; m <= MEASURES; m++) {
       const px = x.getPixelForValue(m * 4);
       ctx.beginPath();
