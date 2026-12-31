@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: map-connection-lines
 created: '2026-01-21T16:30:21Z'
-updated: '2026-12-31T17:50:16Z'
+updated: '2026-12-31T17:57:14Z'
 generated_by: claude-sonnet
-workflow_run: 53010359837
+workflow_run: 53011789562
 issue: 3746
 language_version: 3.14.11
 library_version: 3.10.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-conne
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-connection-lines/python/bokeh/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Arcs are true great circles from spherical interpolation, cut at ±180° so the
@@ -27,11 +27,6 @@ review:
   - Theme tokens threaded through all chrome; both renders fully legible, data colors
     identical across themes
   weaknesses:
-  - 'VQ-02 (both): the JFK code''s ''J'' touches the transatlantic bundle leaving
-    JFK to the upper right, and an arc runs behind the top of the FRA code → keep
-    both codes clear of the arcs by a few px, e.g. JFK below-right of its dot (y offset
-    about +30 px) and FRA lower (+10 px). Likely cause: the default (14, 8) offset
-    for JFK and LABEL_OFFSETS[''FRA''] = (20, 20).'
   - 'Suggestion: a Robinson or Natural Earth projection of the arcs, land and markers
     would make the base map read as a world map, as the Notes suggest.'
   - 'Suggestion: low-volume arcs at alpha 0.5 read dim on the dark background; a slightly
@@ -39,18 +34,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'map-connection-lines · python · bokeh · anyplot.ai' in dark ink top left; 'Longitude (°)' / 'Latitude (°)' axis titles and tick labels in dark grey; subtle grid; framed 'Passenger Volume' key (Low/Med/High) on the elevated surface in the upper left; all readable.
-      Data: 15 #009E73 great-circle arcs of varying width and alpha over grey Natural Earth land outlines in lon/lat space; LAX-HND, SFO-SIN and LAX-SYD leave the map at 180° and continue from the opposite edge across the Pacific; 12 blue #4467A3 airport dots with bold codes. LHR code sits up-left clear of its arcs; JFK code touches its departing bundle, an arc runs behind the top of FRA.
+      Chrome: title 'map-connection-lines · python · bokeh · anyplot.ai' in dark ink top left (~55% of width); 'Longitude (°)' / 'Latitude (°)' axis titles and tick labels in dark grey; subtle grid; framed 'Passenger Volume' key (Low/Med/High) on the elevated surface upper left; all readable.
+      Data: 15 #009E73 great-circle arcs of varying width and alpha over grey Natural Earth land outlines in lon/lat space; LAX-HND, SFO-SIN and LAX-SYD leave at 180° and continue from the opposite edge; 12 blue #4467A3 airport dots with bold codes. JFK code now sits below-right of its dot clear of the transatlantic bundle; FRA code sits below the arc passing its dot; LHR, AMS, CDG clear.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend text in light ink; no dark-on-dark text; grid subtle; legend on the dark elevated surface.
-      Data: same #009E73 arcs and #4467A3 markers as light; land a lighter grey; airport codes in light cream, readable; low-alpha arcs dimmer but visible.
+      Chrome: title, axis titles, ticks and legend text in light ink; no dark-on-dark text; subtle grid; legend on the dark elevated surface.
+      Data: same #009E73 arcs and #4467A3 markers as light; land a lighter grey; airport codes in light cream, readable and clear of the arcs; low-alpha arcs dimmer but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,16 +54,16 @@ review:
         max: 8
         passed: true
         comment: Title 50pt, axis titles 42pt, ticks 34pt, legend 30/32pt and bold
-          22pt airport codes, all explicitly set; INK/INK_SOFT tokens give dark text
-          on light and light text on dark, all readable in both themes
+          22pt airport codes, all set explicitly; INK/INK_SOFT tokens give dark text
+          on light and light text on dark, readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Airport labels clear of each other and LHR now sits up-left clear
-          of its arcs, but the JFK code's first letter touches the departing transatlantic
-          bundle and an arc runs behind the top of the FRA code (defect line)
+        comment: 'Airport codes clear of each other and of the arcs in both renders:
+          JFK sits below-right of its dot away from the departing transatlantic bundle,
+          FRA sits below the arc passing its dot'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -90,7 +85,7 @@ review:
         max: 4
         passed: true
         comment: 3200x1800 (gate passed); the -180..180 x -60..80 world extent fills
-          the plot area, legend in the upper-left corner, nothing cut off
+          the plot area, legend over empty high latitudes, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -113,8 +108,8 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: real Natural Earth coastlines drawn as a quiet
-          tinted layer, a bold-titled legend on the elevated surface token, bold airport
+        comment: 'Beyond the baseline: real Natural Earth coastlines as a quiet tinted
+          layer, a bold-titled legend on the elevated surface token, bold airport
           codes as a third typographic level'
       - id: DE-02
         name: Visual Refinement
@@ -122,8 +117,7 @@ review:
         max: 6
         passed: true
         comment: Per-airport label offsets chosen for the European cluster and the
-          framed legend placed over empty high latitudes; otherwise the required subtle
-          grid
+          US hubs, framed legend placed over empty high latitudes
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -157,8 +151,7 @@ review:
         max: 3
         passed: true
         comment: Arcs computed by slerp from the true coordinates and cut at ±180°,
-          so the three Pacific routes now cross the Pacific; markers at their true
-          positions
+          so the three Pacific routes cross the Pacific; markers at their true positions
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -188,9 +181,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Checked all 12 airport coordinates against their real positions (e.g.
-          SYD -33.94/151.18, HND 35.55/139.78); 15 routes within 10-100; LAX-SYD crosses
-          180° near -15° latitude as the true great circle does
+        comment: Checked the airport coordinates against their real positions (e.g.
+          SYD -33.94/151.18, JFK 40.64/-73.78); 15 routes within 10-100; LAX-SYD crosses
+          180° in the southern Pacific as the true great circle does
     code_quality:
       score: 10
       max: 10
@@ -213,15 +206,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (Legend, LegendItem, HoverTool included)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Slerp written out is fine (no geodesy package available); the ~1,960
-          lines of embedded Natural Earth rings draw the visible base map, no available
-          call provides it
+        comment: Slerp written out (no geodesy call in use for bokeh's lon/lat axes);
+          the embedded Natural Earth rings draw the visible base map; legend sample
+          renderers are the usual bokeh way to key a width encoding
       - id: CQ-05
         name: Output & API
         score: 1
@@ -238,7 +231,8 @@ review:
         max: 5
         passed: true
         comment: ColumnDataSource with per-row line_width/line_alpha columns on multi_line,
-          patches, scatter, text, and a native Legend of LegendItems added via add_layout
+          patches, scatter, text with per-row pixel offsets, and a native Legend of
+          LegendItems added via add_layout
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -249,23 +243,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
-  rendered_at: '2026-12-31T17:45:41Z'
+  rendered_at: '2026-12-31T17:54:07Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - patches
   - hover-tooltips
+  - custom-legend
   - html-export
-  - annotations
   patterns:
   - data-generation
+  - iteration-over-groups
   - columndatasource
-  - explicit-figure
-  dataprep:
-  - interpolation
-  - normalization
+  dataprep: []
   styling:
   - alpha-blending
-  - linewidth
-  - grid-styling

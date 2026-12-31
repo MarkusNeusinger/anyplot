@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-connection-lines: Connection Lines Map (Origin-Destination)
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 86/100 | Updated: 2026-12-31
+Quality: 87/100 | Updated: 2026-12-31
 """
 
 import os
@@ -2076,7 +2076,8 @@ LABEL_OFFSETS = {
     "LHR": (-70, -34),  # up-left of the dot, clear of every arc into LHR
     "AMS": (14, -26),  # above-right; AMS is the northernmost hub
     "CDG": (-78, 34),  # below-left; CDG is the southwestern hub
-    "FRA": (20, 20),  # below-right of its dot
+    "FRA": (20, 30),  # below-right of its dot, under the arc that passes its top
+    "JFK": (14, 30),  # below-right, clear of the transatlantic bundle leaving upper right
 }
 airport_x_offsets = [LABEL_OFFSETS.get(a, (14, 8))[0] for a in airport_names]
 airport_y_offsets = [LABEL_OFFSETS.get(a, (14, 8))[1] for a in airport_names]
