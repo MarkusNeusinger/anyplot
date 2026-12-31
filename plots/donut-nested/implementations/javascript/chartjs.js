@@ -205,6 +205,9 @@ new Chart(canvas, {
       },
       legend: {
         position: "right",
+        // The default click hides arc i in every ring, which would pull a department
+        // arc out of the inner ring and break the radial alignment; the key is static.
+        onClick: () => {},
         labels: {
           color: t.inkSoft,
           font: { size: 15 },
