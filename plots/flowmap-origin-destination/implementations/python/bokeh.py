@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: pending | Updated: 2026-12-31
+Quality: 87/100 | Updated: 2026-12-31
 """
 
 import math
