@@ -2,11 +2,11 @@ library: bokeh
 language: python
 specification_id: horizon-basic
 created: '2025-12-24T22:17:43Z'
-updated: '2026-12-03T04:14:03Z'
+updated: '2026-12-31T09:15:49Z'
 generated_by: claude-sonnet
-workflow_run: 47032572718
+workflow_run: 52936110074
 issue: 1877
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/bokeh/plot-dark.png
@@ -22,27 +22,30 @@ review:
     the same magnitude in every series, and the legend states each band's value range
     (±0–29, ±29–59, ±59–88)
   - Six rows of equal data height on one shared time axis, title and legend grouped
-    in a header strip above them, zebra rows from the elevated token to trace a row
-    across the width
-  - One Range1d shared by all panels links pan and zoom across rows, with a vline
-    HoverTool reporting the unfolded load value and a CrosshairTool in the HTML output
-  - Bands drawn as bokeh varea glyphs from ColumnDataSource columns named by the column
-    constants
+    in a header strip, zebra rows from the elevated token to trace a row across the
+    width
+  - One transparent quad cell per sample carries the row's data, and a single HoverTool
+    restricted to it (renderers=, follow_mouse) opens exactly one theme-colored hover
+    box at the row-label size, wherever bands overlap
+  - One Range1d shared by all panels links pan and zoom across rows, with a CrosshairTool
+    for precise reading in the HTML output
   weaknesses:
+  - 'Suggestion: the varea sources still carry LOAD and SERVER columns that no tool
+    reads since the hover moved to the cell glyph; dropping them would shorten the
+    band loop.'
   - 'Suggestion: a unit or scale note for ''Load deviation'' (for example percent
     of capacity) in the legend headings would let a reader size the band ranges.'
-  - 'Suggestion: ''−0–29'' reads awkwardly; ''0 to −29'' would read more naturally.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page with alternating #FFFDF6 zebra rows; no pure white.
-      Chrome: small INK_SOFT 'horizon-basic · python · bokeh · anyplot.ai' line at the top, bold 'Server Metrics: Hourly Performance Across 24 Hours' title below it, then a legend row ('Load deviation above zero' with swatches +0–29 / +29–59 / +59–88, 'Load deviation below zero' with −0–29 / −29–59 / −59–88). Bold row names on the left of each row; x-axis ticks 0–20 and 'Hour of Day (0-24h)' at the bottom. All text dark ink, readable.
-      Data: six horizon rows of equal height (Database, Load Balancer, API Gateway, Cache Server, Web Server 2, Web Server 1), three blue bands above zero and three red bands below folded onto the row baseline, darker = larger; Imprint blue #4467A3 and red #AE3030 as the poles. Peaks cut flat at row top, mostly palest band, mid band frequent, darkest band in a few spikes.
+      Chrome: small INK_SOFT 'horizon-basic · python · bokeh · anyplot.ai' line at the top, bold 'Server Metrics: Hourly Performance Across 24 Hours' title below it, then a legend row ('Load deviation above zero' with swatches +0–29 / +29–59 / +59–88, 'Load deviation below zero' with −0–29 / −29–59 / −59–88). Bold row names on the left (Database, Load Balancer, API Gateway, Cache Server, Web Server 2, Web Server 1); x-axis ticks 0–20 and italic 'Hour of Day (0-24h)' at the bottom. All text dark ink and readable.
+      Data: six horizon rows of equal height, three blue bands above zero and three red bands below folded onto the row baseline, darker = larger, poles Imprint blue #4467A3 and red #AE3030. Peaks cut flat at the row top; the palest band dominates, the middle band is frequent, the darkest band appears in a few spikes. Blue dominates the morning, red the afternoon and evening.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with #242420 zebra rows; no pure black, no light edge lines.
-      Chrome: title, subtitle, legend headings, value-range labels, row names and axis text in light ink; no dark-on-dark text.
-      Data: same layout and folding; the band steps ramp from the dark page toward the same #4467A3 / #AE3030 poles (the field ramp's dark-theme midpoint), so the palest band is dim but distinguishable from the row background and all three steps per sign are told apart.
+      Chrome: title, spec line, legend headings, range labels, row names and axis text all in light ink; no dark-on-dark text.
+      Data: same layout and folding; the band steps ramp from the dark page toward the same #4467A3 / #AE3030 poles, so a stronger band is brighter; the palest band is dim but distinguishable from the row background and all three steps per sign are told apart. Data hues identical in pole to the light render (field ramp with its per-theme midpoint).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,49 +57,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (50 pt title, 30 pt legend and row labels, 34/42 pt
-          axis); readable in both themes
+        comment: All sizes set (50 pt title, 24 pt spec line, 30 pt legend and bold
+          row names, 34/42 pt axis); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend labels sit beside their swatches; bold
-          row names readable over the pale bands
+        comment: No text collisions; legend labels beside their swatches; bold row
+          names readable over the pale lowest bands in both themes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bands well sized for 200 points per row; every intensity step visible
-          in both themes
+        comment: Filled bands suit 200 points per row; all three intensity steps per
+          sign visible in both themes; legend swatches match the band colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue/red poles differ in hue and lightness; CVD-safe
+        comment: Blue and red poles differ in hue and lightness, CVD-safe; neighbouring
+          steps read as distinct colors in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Rows of equal data height, header strip with title and legend on
-          top, canvas used fully
+        comment: Six rows of equal data height fill the width; header strip with title
+          and legend on top; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Hour of Day (0-24h)'' descriptive with unit; rows without value
-          axis permitted by the spec'
+        comment: '''Hour of Day (0-24h)'' descriptive with unit; rows without a value
+          axis are permitted by the spec (C6)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bands sampled from imprint_div (fields, page-colored midpoint) toward
-          #4467A3/#AE3030; chrome theme-correct'
+        comment: 'Bands sampled from the Imprint diverging field ramp (page midpoint
+          toward #4467A3 / #AE3030); #FAF8F1 / #1A1A17 chrome, theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -113,14 +117,14 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Equal row heights, legend aligned in one row with ranges beside swatches,
-          no grid or outlines on the bands
+        comment: Equal row heights, legend in one aligned row with each range beside
+          its swatch, no grid or band outlines
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Rows ordered by peak magnitude, most eventful server first — a reading
+        comment: Rows ordered by peak magnitude, most eventful server first, a reading
           order the spec does not prescribe
     spec_compliance:
       score: 15
@@ -131,20 +135,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Folded horizon chart via varea bands, no excluded layers
+        comment: Folded horizon chart from varea bands; no overlay line, reference
+          line, highlight or callout
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 met: rows on shared time axis with labels, equal-range folded
-          bands, mirrored red negatives, one band size for every row'
+        comment: 'C1-C5 met: labeled rows on a shared time axis, equal-range folded
+          bands with stronger color for higher bands, mirrored red negatives, one
+          band size and color set for every row, legend shows the row colors'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = hour, folded values on the zero baseline; all data visible
+        comment: X = hour fitted to the data range; folded values on the zero baseline;
+          all data visible
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,21 +168,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both signs, all three bands, quiet and eventful stretches shown
+        comment: Both signs, all three bands, quiet and eventful stretches all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral server load-deviation dashboard with real-sounding server
-          roles
+        comment: Neutral server load-deviation dashboard with real server roles
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Load deviations within about ±88 plausible; no Check values in the
-          spec
+        comment: Load deviations within about ±88, plausible; band edges 29/59/88
+          follow from max|value|/3 in the code; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -186,6 +192,7 @@ review:
         max: 3
         passed: true
         comment: Imports → constants → Data → Plot → Save; one short _lerp_hex helper
+          above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; _lerp_hex does what the prompt's ramp_color
-          does at the same size
+        comment: Appropriate complexity; _lerp_hex is the same size as the prompt's
+          ramp_color
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,35 +228,34 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: figure + ColumnDataSource + varea per band, Label/Title layouts,
-          column() layout
+        comment: figure + ColumnDataSource + varea per band, HoverTool restricted
+          to the data glyph with renderers=, Label/Title layouts, column() layout
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: One Range1d shared by all panels links pan/zoom across rows; vline
-          HoverTool with the unfolded value and CrosshairTool
+        comment: One Range1d shared by all panels links pan and zoom across rows;
+          one transparent quad cell per sample carries a single follow_mouse HoverTool
+          with a theme-colored HTML template at the row-label size, plus a CrosshairTool
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-03T04:10:35Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2ce26d87df
+  rendered_at: '2026-12-31T09:10:56Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - custom-legend
   - hover-tooltips
   - html-export
-  - layer-composition
+  - custom-legend
   - subplots
   patterns:
   - data-generation
   - iteration-over-groups
   - columndatasource
   dataprep:
-  - normalization
+  - binning
   styling:
-  - custom-colormap
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome

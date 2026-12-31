@@ -1,7 +1,7 @@
 """ anyplot.ai
 horizon-basic: Horizon Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-03
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2026-12-31
 """
 
 import os
@@ -153,10 +153,19 @@ for idx, (name, group) in enumerate(groups):
     )
     p.add_layout(label)
 
-    # Add customized HoverTool showing actual values and crosshair for better interactivity
+    # One invisible cell glyph per row carries the data, so the pointer always hits exactly
+    # one cell and the row opens one hover box, whatever bands lie on top of each other.
+    x = group[HOUR].to_numpy()
+    half_step = np.diff(x).mean() / 2
+    cells = ColumnDataSource(
+        data={"left": x - half_step, "right": x + half_step, HOUR: x, LOAD: values, SERVER: [name] * len(x)}
+    )
+    cell_glyph = p.quad(left="left", right="right", bottom=0, top=band_size, source=cells, fill_alpha=0, line_alpha=0)
     hover = HoverTool(
-        tooltips=[(SERVER, f"@{{{SERVER}}}"), (HOUR, f"@{{{HOUR}}}{{0.1}}"), (LOAD, f"@{{{LOAD}}}{{0.1}}")],
-        mode="vline",
+        renderers=[cell_glyph],
+        tooltips=f'<div style="padding:6px 14px; font-size:30pt; line-height:1.35; color:{INK}; background:{ELEVATED_BG}; border:3px solid {INK_SOFT}; border-radius:6px; white-space:nowrap"><div>{SERVER}: @{{{SERVER}}}</div><div>{HOUR}: @{{{HOUR}}}{{0.0}}</div><div>{LOAD}: @{{{LOAD}}}{{0.0}}</div></div>',
+        mode="mouse",
+        point_policy="follow_mouse",
     )
     p.add_tools(hover)
 
@@ -165,7 +174,6 @@ for idx, (name, group) in enumerate(groups):
     p.add_tools(crosshair)
 
     # Draw horizon bands (folded areas)
-    x = group[HOUR].to_numpy()
     for band_idx in range(N_BANDS):
         band_min = band_idx * band_size
 
