@@ -292,7 +292,7 @@ stars <- df %>%
     filter(radius <= SKY_RADIUS)
 
 # Dot size follows magnitude: radius in mm, so the belt of Orion stays three separate dots
-SIZE_RANGE <- c(0.35, 1.35)
+SIZE_RANGE <- c(0.35, 2.0)
 DOT_UNITS  <- 0.74   # chart units of dot radius per unit of size
 mag_breaks <- seq(ceiling(min(stars$mag)), floor(max(stars$mag)))
 
@@ -344,14 +344,17 @@ DEC_SIZE <- 2.7
 NAME_SIZE <- 3.0
 EM <- UNITS_PER_IN * 2.845 / 72
 
-# Obstacles: every star (its dot radius plus a gap) and points sampled along every stick-figure line
+# Obstacles: every star (its dot radius plus a gap), points sampled along every stick-figure line
+# and points along the dashed ecliptic
 t_along <- seq(0, 1, length.out = 16)
+ecl_pts <- ecliptic %>% filter(!is.na(x)) %>% slice(seq(1, n(), by = 3))
 obstacles <- tibble::tibble(
-    x   = c(stars$x, outer(edge_lines$x, 1 - t_along) + outer(edge_lines$xend, t_along)),
-    y   = c(stars$y, outer(edge_lines$y, 1 - t_along) + outer(edge_lines$yend, t_along)),
+    x   = c(stars$x, outer(edge_lines$x, 1 - t_along) + outer(edge_lines$xend, t_along), ecl_pts$x),
+    y   = c(stars$y, outer(edge_lines$y, 1 - t_along) + outer(edge_lines$yend, t_along), ecl_pts$y),
     pad = c(
         DOT_UNITS * rescale(-stars$mag, to = SIZE_RANGE, from = range(-stars$mag)) + 1.2,
-        rep(0.9, length(edge_lines$x) * length(t_along))
+        rep(0.9, length(edge_lines$x) * length(t_along)),
+        rep(0.9, nrow(ecl_pts))
     )
 )
 
