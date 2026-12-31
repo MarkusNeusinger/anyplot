@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 map-tile-background: Map with Tile Background
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: pending | Updated: 2026-12-31
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import io
