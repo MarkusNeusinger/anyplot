@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hexbin-map-geographic: Hexagonal Binning Map
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-05
@@ -17,7 +17,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-MAP_STYLE = "carto-positron" if THEME == "light" else "carto-darkmatter"
 HEX_BORDER = "rgba(30,30,30,0.7)" if THEME == "light" else "rgba(220,220,220,0.5)"
 
 # Imprint sequential ramp for fields (filled cells on a map)
@@ -27,13 +26,24 @@ SEQ_FIELDS = (
     else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
 )
 
+# Basemap: USGS The National Map topographic tiles, the same in both themes, drawn translucent over the page color
+TILE_URL = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
+TILE_CREDIT = "Basemap: USGS The National Map"
+TILE_OPACITY = 0.55
+
 # Constants
+TITLE = "NYC Taxi Fares · hexbin-map-geographic · python · plotly · anyplot.ai"
 HEX_SIZE = 0.004  # hexagon size in local-degree units (~0.3 km cells at NYC latitude)
 
 # Columns: set these to your table's column names
 LAT = "Latitude"  # role: lat
 LON = "Longitude"  # role: lon
 FARE = "Fare"  # role: value
+HEX_ID = "hex_id"  # derived: cell key
+COUNT = "Trips"  # derived: pickups per cell
+TOTAL = "Total fare ($)"  # derived: summed fare per cell
+MEAN = "Mean fare ($)"  # derived: mean fare per cell
+HOVER_DATA = {HEX_ID: False, COUNT: ":,", MEAN: ":$.2f", TOTAL: ":$,.0f"}  # hover box of each cell
 
 # Data: replace this block with your own table, for example df = pd.read_csv("pickups.csv")
 rng = np.random.default_rng(42)
@@ -41,19 +51,18 @@ n_points = 5000
 # Pickup hotspots on land: Midtown, Upper East Side, Upper West Side, Greenwich Village,
 # East Village, Williamsburg, Long Island City, Downtown Brooklyn
 cluster_lats = np.array([40.7549, 40.7745, 40.7870, 40.7336, 40.7265, 40.7140, 40.7440, 40.6920])
-cluster_lons = np.array([-73.9840, -73.9560, -73.9690, -73.9970, -73.9830, -73.9570, -73.9400, -73.9860])
+cluster_lons = np.array([-73.9780, -73.9600, -73.9640, -73.9890, -73.9840, -73.9530, -73.9360, -73.9800])
 assignments = rng.choice(8, n_points, p=rng.dirichlet(np.ones(8)))
 cluster_fares = rng.uniform(12, 45, 8)  # typical fare level per pickup cluster
 df = pd.DataFrame(
     {
-        LAT: cluster_lats[assignments] + rng.normal(0, 0.006, n_points),
-        LON: cluster_lons[assignments] + rng.normal(0, 0.008, n_points),
+        LAT: cluster_lats[assignments] + rng.normal(0, 0.0025, n_points),
+        LON: cluster_lons[assignments] + rng.normal(0, 0.003, n_points),
         FARE: cluster_fares[assignments] * rng.lognormal(0, 0.25, n_points),
     }
 )
 
 # Plot
-HEX_ID, COUNT, TOTAL, MEAN = "hex_id", "Trips", "Total fare ($)", "Mean fare ($)"  # derived column names
 df = df.dropna(subset=[LAT, LON])  # rows without a position cannot be binned
 lat0, lon0 = df[LAT].mean(), df[LON].mean()
 
@@ -133,8 +142,7 @@ geojson = {
 }
 
 # Title with length-aware font scaling
-title = "NYC Taxi Fares · hexbin-map-geographic · python · plotly · anyplot.ai"
-n_chars = len(title)
+n_chars = len(TITLE)
 title_fontsize = max(11, round(16 * 67 / n_chars)) if n_chars > 67 else 16
 
 # Fit the map view to the extent of all hexagon corners
@@ -158,8 +166,7 @@ fig = px.choropleth_map(
     opacity=0.75,
     center={"lat": view_lat, "lon": view_lon},
     zoom=zoom,
-    map_style=MAP_STYLE,
-    hover_data={HEX_ID: False, COUNT: ":,", MEAN: ":$.2f", TOTAL: ":$,.0f"},
+    hover_data=HOVER_DATA,
 )
 
 fig.update_traces(marker_line_width=1.5, marker_line_color=HEX_BORDER)
@@ -168,17 +175,41 @@ fig.update_layout(
     autosize=False,
     paper_bgcolor=PAGE_BG,
     font={"color": INK},
-    title={"text": title, "font": {"size": title_fontsize, "color": INK}, "x": 0.5, "xanchor": "center"},
+    title={"text": TITLE, "font": {"size": title_fontsize, "color": INK}, "x": 0.5, "xanchor": "center"},
     coloraxis_colorbar={
         "title": {"text": f"Avg {FARE} ($)", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickprefix": "$",
+        "dtick": 5,
         "len": 0.7,
         "thickness": 20,
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
     },
+    map={
+        "style": {
+            "version": 8,
+            "sources": {},
+            "layers": [{"id": "page", "type": "background", "paint": {"background-color": PAGE_BG}}],
+        },
+        "layers": [{"sourcetype": "raster", "source": [TILE_URL], "below": "traces", "opacity": TILE_OPACITY}],
+    },
+    annotations=[
+        {
+            "text": TILE_CREDIT,
+            "xref": "paper",
+            "yref": "paper",
+            "x": 0.01,
+            "y": 0.01,
+            "xanchor": "left",
+            "yanchor": "bottom",
+            "showarrow": False,
+            "font": {"size": 10, "color": INK_SOFT},
+            "bgcolor": ELEVATED_BG,
+            "borderpad": 3,
+        }
+    ],
     margin=margin,
 )
 
