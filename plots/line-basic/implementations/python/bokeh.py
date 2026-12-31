@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-basic: Basic Line Plot
 Library: bokeh 3.10.1 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-07
@@ -68,6 +68,7 @@ p.yaxis.major_label_text_color = INK_SOFT
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = None
+p.outline_line_alpha = 0
 
 p.xaxis.axis_line_color = INK_SOFT
 p.yaxis.axis_line_color = INK_SOFT
@@ -99,6 +100,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
