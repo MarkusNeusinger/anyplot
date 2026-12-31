@@ -17,7 +17,7 @@ A slope chart (slopegraph) visualizes changes between two time points by connect
 - `value_start` (numeric) - Value at first time point
 - `value_end` (numeric) - Value at second time point
 - Size: 5-15 entities for optimal readability
-- Example: Sales figures for 10 products comparing Q1 vs Q4
+- Example: Sales figures for 10 products comparing Q1 vs Q4; real countries or companies carry published values with their source
 
 ## Notes
 
@@ -29,7 +29,7 @@ A slope chart (slopegraph) visualizes changes between two time points by connect
 ## What a good version looks like
 
 - A good version shows: one straight line per entity joining its value at one time point to its value at the next, every end placed on one shared value scale so steepness reflects the size of the change, for few enough entities that each line can be followed, as the Notes ask.
-- A good version shows: an entity label at both ends of every line, as the Notes ask, with the value beside it if drawn; where ends crowd, a label may shift along its axis to stay clear of its neighbors, but the line end stays at its value.
+- A good version shows: an entity label at both ends of every line, as the Notes ask, with the value beside it if drawn; where ends crowd, a label may shift along its axis to stay clear of its neighbors, but the line end stays at its value, and no line runs through a label.
 - A good version shows: each vertical axis labeled with the name of its time point, as the Notes ask.
 - A good version shows: direction colors, if used as the Notes allow: one color for increases and another for decreases, applied to every line by its actual direction, told apart in both themes and explained in a legend or note.
 - A good version shows: the basic variant's one line per entity with its end labels, besides the direction colors the Notes allow, and no reference or average lines, trend lines, lines or bands highlighted beyond the direction colors, or callouts.
