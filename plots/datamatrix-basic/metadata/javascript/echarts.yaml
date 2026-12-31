@@ -2,45 +2,50 @@ library: echarts
 language: javascript
 specification_id: datamatrix-basic
 created: '2026-09-02T00:09:26Z'
-updated: '2026-12-13T17:46:37Z'
-generated_by: claude-sonnet
-workflow_run: 49142036214
+updated: '2026-12-31T14:13:13Z'
+generated_by: claude-opus
+workflow_run: 52978212617
 issue: 3811
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/javascript/echarts/plot-dark.html
-quality_score: 77
+quality_score: 86
 review:
   strengths:
-  - Finder L solid on the left and bottom; clock tracks alternate in step from the
-    finder, upper-right corner white
-  - 'The dark render keeps the symbol black on white on a #FAF8F1 tile covering the
-    symbol and its 2-module quiet zone, the permitted white tile'
-  - 'Idiomatic ECharts route: one custom series whose renderItem draws a rect per
-    dark module, sized with api.size([1, 1]) on hidden category axes'
-  - 'Mount contract met: animation off, __anyplotReady set on ''finished'''
+  - 'A real ISO/IEC 16022 ECC 200 encoder: ASCII encodation with digit-pair compaction
+    (44, 71, 26, 09), the 253-state pad codewords, Reed-Solomon check codewords over
+    GF(256) with the 0x12D polynomial and generator roots 2^1..2^18, and the Annex
+    F Utah placement with all four corner cases; the 19 codewords correctly pick the
+    20x20 symbol (22 data + 18 check codewords), and the fixed 2x2 lower-right pattern
+    is visible where the 320 bits leave 4 modules free'
+  - Finder L solid on the left and bottom, meeting in the lower-left corner; the clock
+    tracks alternate in step with the grid along the top and right, with the upper-right
+    module white
+  - ECharts custom series on two category axes with api.coord and api.size draws one
+    sharp square per dark module on a regular grid, with no gradient or gap
+  - The white tile in the dark theme carries the 2-module quiet zone, so the symbol
+    stays black on white in both renders
+  - The tooltip reports each dark module's column and row from the top in the HTML
+    view
+  - The quiet zone is free of marks; the content caption in INK_SOFT sits well outside
+    it as a quiet secondary line
   weaknesses:
-  - 'DQ-01 (both): the data region is a mulberry32 pseudo-random fill seeded from
-    the content, not the ECC 200 encoding the Notes require, so a standard reader
-    returns nothing instead of ''PART:TRQ-4471/LOT:2609A'' → encode the content per
-    ISO/IEC 16022 (ASCII codewords, pads, Reed-Solomon over GF(256) 0x12D, Annex F
-    placement). Likely cause: rand() < 0.5 for every interior module (line 54).'
-  - 'Suggestion: scale the grid up (about 1100 px instead of 900 px) so the symbol
-    fills more of the square canvas.'
+  - 'Suggestion: the symbol could grow by about 15 % into the empty band between the
+    title and the code, so it fills more of the square canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: centred title "datamatrix-basic · javascript · echarts · anyplot.ai" in dark ink, readable; no axes, ticks or grid.
-      Data: a 20x20 Data Matrix layout in near-black #1A1A17 modules: solid L finder on the left column and bottom row, clock tracks on the top row and right column (upper-right corner white), a pseudo-random data region, a blank 2-module quiet zone. A standard reader (zxing-cpp) returns nothing.
+      Background: warm off-white #FAF8F1 across the whole square 2400x2400 canvas; the quiet zone is that page color around the symbol.
+      Chrome: centred title "datamatrix-basic · javascript · echarts · anyplot.ai" in dark ink at the top; caption "Encodes: PART:TRQ-4471/LOT:2609A" in soft grey ink at the bottom; no axes, ticks, grid or legend (permitted). All text readable.
+      Data: a 20x20 Data Matrix in #1A1A17 square modules: solid finder L on the left and bottom, alternating clock tracks on the top and right with a white upper-right corner, a noise-like data region with the fixed 2x2 pattern in the lower right of the region. Black on white, sharp edges. No categorical palette is involved.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: same title in light ink, readable; no dark-on-dark text.
-      Data: identical module layout and colors to the light render: #1A1A17 modules on a #FAF8F1 tile covering the symbol and its quiet zone.
+      Background: warm near-black #1A1A17; a #FAF8F1 tile behind the symbol carries a 2-module quiet zone (permitted by the spec).
+      Chrome: title in light ink and caption in a lighter grey, both clearly readable on the dark page; no dark-on-dark text.
+      Data: the identical module pattern to the light render, black modules on the white tile; finder and clock patterns as in the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,68 +57,70 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title at 22 px set explicitly, readable in both themes; no other
-          text
+        comment: Title at 22 and caption at 18 as the library prompt sets them; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'Nothing collides: the title sits well above the symbol'
+        comment: No text collides; the caption sits outside the quiet zone
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20x20 modules render as crisp equal squares in both themes
+        comment: Modules about 60 px each, crisp, full-cell squares
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Two-tone black on white, maximum contrast, no color-only signal
+        comment: Maximum-contrast black on white, colorblind-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, symbol centred and large, nothing cut off
+        comment: Square canvas, centred symbol with title and caption; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: a barcode has no data axes; title in the mandated format'
+        comment: N/A for axes (permitted); the caption names the encoded content
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17; modules #1A1A17 on a #FAF8F1 tile
-          in both themes, black on white as the spec asks'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17 correct; black-on-white modules as
+          the spec requires; theme-correct chrome'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: clean title, plain modules; nothing beyond
-          it'
+        passed: true
+        comment: 'A two-level type hierarchy: the soft-ink caption sits quietly under
+          the symbol, beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Axes hidden as the plot type demands; no refinement beyond the baseline
+        passed: true
+        comment: The dark-theme tile is sized exactly to the 2-module quiet zone and
+          centred on the symbol
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The symbol is displayed; no hierarchy chosen beyond the spec
+        comment: Data displayed with no hierarchy beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -123,53 +130,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Data Matrix layout: finder L, clock tracks, data region, quiet zone;
-          no extra layers'
+        comment: A single Data Matrix symbol with no unasked layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 finder L, C2 in-phase clock tracks with a white upper-right corner,
-          C4 quiet zone, C5 single symbol; the missing real encoding is a computation
-          gap, routed to DQ-01
+        comment: 'Finder L, clock tracks with a white upper-right corner, quiet zone,
+          ECC 200, black on white, square modules: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Modules sit on the regular module grid
+        comment: Each module sits at its grid cell; the rows are flipped correctly
+          from matrix order to the bottom-up axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches 'datamatrix-basic · javascript · echarts · anyplot.ai';
-          no legend needed
+        comment: Title format correct; a legend is N/A
     data_quality:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 1
+        score: 6
         max: 6
-        passed: false
-        comment: 'The data region is a seeded pseudo-random fill, not the ECC 200
-          encoding of the content: a standard reader returns nothing (defect line)'
+        passed: true
+        comment: Shows every structural part, including the fixed 2x2 corner pattern
+          of a 20x20 symbol
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral industrial part/lot serial PART:TRQ-4471/LOT:2609A
+        comment: A part and lot serial, the plausible content of an industrial marking
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20x20 is a valid ECC 200 square size; 2-module quiet zone; the comment
-          honestly states the fill is a stand-in
+        comment: '19 ASCII codewords (digit pairs compacted) correctly select 20x20
+          (22 data, 18 check). The encoder was checked against ISO 16022 by reading
+          the code: pads, the RS generator and the Annex F corner and wrap rules.
+          Not decoded with a reader, because none is installed in the runner'
     code_quality:
       score: 10
       max: 10
@@ -179,62 +186,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; the short mulberry32 seeded generator
-          and the renderItem callback cost nothing
+        comment: Reads top to bottom; only short helpers (gfMul, place, placeAll,
+          utah) above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seed derived deterministically from the content string
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the global echarts
+        comment: No imports; uses the harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact single custom series, no dead code
+        comment: 'The encoder is needed: no barcode library is available in the harness'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation off, __anyplotReady on 'finished'
+        comment: 'Renders into #container, animation off, sets __anyplotReady on finished'
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: 'Custom series with renderItem drawing a rect per dark module on
-          hidden category axes, sized with api.size([1, 1]): idiomatic, default credit'
+        passed: true
+        comment: A custom series on category axes, sized per cell with api.coord and
+          api.size, is the ECharts way to draw cell grids
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Uses ECharts' custom series renderItem plus an item tooltip formatter
+          with module coordinates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
-  rendered_at: '2026-12-13T17:43:48Z'
-  last_kept:
-    pr: 24737
-    code: no_defect_improvement
-    note: '#24737 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
+  rendered_at: '2026-12-31T14:09:45Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - patches
+  - hover-tooltips
   patterns:
   - data-generation
   - matrix-construction
