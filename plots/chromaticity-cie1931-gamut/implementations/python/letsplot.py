@@ -1,7 +1,7 @@
 """anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 89/100 | Created: 2026-12-31
+Quality: pending | Created: 2026-12-31
 """
 
 import os
