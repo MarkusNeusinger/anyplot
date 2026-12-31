@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -41,8 +41,8 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Piano key shading and grid lines (theme-adaptive structure, not data colors)
 WHITE_KEY_BG = "#EDE9DE" if THEME == "light" else "#272720"
 BLACK_KEY_BG = "#D8D4C8" if THEME == "light" else "#0D0D0B"
-BEAT_LINE = "#C4C0B4" if THEME == "light" else "#3A3A35"
-MEASURE_LINE = "#8A8780" if THEME == "light" else "#4A4A46"
+BEAT_LINE = "#A29E92" if THEME == "light" else "#5C5C56"
+MEASURE_LINE = "#4A4944" if THEME == "light" else "#9A9992"
 OCTAVE_LINE = "#ABA89C" if THEME == "light" else "#363632"
 CLIMAX = "#AE3030"  # Imprint red, semantic: the peak of the phrase
 
@@ -141,6 +141,9 @@ bg_fill = [BLACK_KEY_BG if p % 12 in BLACK_KEYS else WHITE_KEY_BG for p in rows]
 label_pitches = [int(p) for p in rows if p % 12 in LABELED_SEMITONES]
 label_names = [f"{NOTE_NAMES[p % 12]}{p // 12 - 1}" for p in label_pitches]
 
+# Beat lines span the key rows only, so chord names and dynamic marks stay clear of them
+beat_lines = pd.DataFrame({START: beat_starts, YMIN: rows.min() - 0.5, YMAX: rows.max() + 0.5})
+
 # Octave boundary lines at each C
 octave_cs = [int(p) for p in rows if p % 12 == 0]
 octaves = pd.DataFrame({START: -x_pad, END: total_beats + x_pad, PITCH: [c - 0.5 for c in octave_cs]})
@@ -172,8 +175,10 @@ plot = (
     # Background rows: black/white key distinction
     + geom_rect(bg, aes(xmin=START, xmax=END, ymin=YMIN, ymax=YMAX), fill=bg_fill, color=None, show_legend=False)
     # Beat grid (subtle dotted), measure boundaries (solid), octave boundaries (dashed)
-    + geom_vline(xintercept=beat_starts, color=BEAT_LINE, size=0.25, linetype="dotted")
-    + geom_vline(xintercept=measure_starts, color=MEASURE_LINE, size=0.5, linetype="solid")
+    + geom_segment(
+        beat_lines, aes(x=START, xend=START, y=YMIN, yend=YMAX), color=BEAT_LINE, size=0.55, linetype="solid"
+    )
+    + geom_vline(xintercept=measure_starts, color=MEASURE_LINE, size=1.1, linetype="solid")
     + geom_segment(
         octaves, aes(x=START, xend=END, y=PITCH, yend=PITCH), color=OCTAVE_LINE, size=0.35, linetype="dashed"
     )
@@ -190,7 +195,7 @@ plot = (
         ha="left",
     )
     # Chord labels above, dynamic markings below
-    + geom_text(chords, aes(x=START, y=PITCH, label=LABEL), size=6.0, color=INK_SOFT, fontstyle="italic")
+    + geom_text(chords, aes(x=START, y=PITCH, label=LABEL), size=8, color=INK_SOFT, fontstyle="italic")
     + geom_text(dynamics, aes(x=START, y=PITCH, label=LABEL), size=8, color=INK_MUTED, fontstyle="italic")
     + scale_fill_gradientn(
         colors=[c for _, c in SEQ_MARKS],
