@@ -12,42 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-ma
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 82
 review:
   strengths:
   - 'geom_hex computes the hexagonal binning natively (bins=[40, 40]): equal hexagons
     with shared edges at a size that shows each cluster''s shape'
-  - imprint_seq fields ramp with the theme's stops sampled by ramp_color for scale_fill_gradientn,
+  - imprint_seq fields ramp with each theme's stops sampled by ramp_color for scale_fill_gradientn,
     with a log10 transform and a 'Pickup Count' colour bar
-  - Square canvas with a map window computed from the basemap extent, so boroughs
-    and clusters fill the canvas
-  - Manhattan cluster follows the island's NNE axis inside the outline; translucent
-    hexes let the borough outlines show through
-  - layer_tooltips hover counts in the HTML export; seeded flat script with only used
-    imports
+  - Square canvas with a map window computed from the basemap extent; layer_tooltips
+    hover counts in the HTML export; seeded flat script
   weaknesses:
-  - 'DQ-02 (both): a few pale fringe cells still sit over water beyond the drawn outlines
-    — the LGA cluster''s top cells (about lat 40.79–40.80, lon −73.88) lie north of
-    the Queens edge (~40.785), and two Manhattan cells near lon −74.01, lat 40.69
-    lie in the harbour below the island''s tip → keep every cell on land: move the
-    LGA centre about −0.004° lat south (40.765 → 40.761) and trim the Manhattan lat
-    sd 0.018 → about 0.016. Likely cause: lga_lat centre 40.765, manhattan_lat sd
-    0.018.'
-  - 'Suggestion: the tooltip could add cell coordinates next to the count, as the
-    Notes list.'
-  - 'Suggestion: coord_map() (or ratio ≈ 1.32) would show the boroughs with their
+  - 'DQ-02 (both): many pickups lie in the water beyond the drawn shores — the LGA
+    cluster''s top half north of the Queens edge (lat ~40.79), Manhattan cells east
+    of the island and below its southern tip (lat ~40.69) → keep every pickup on land.
+    Likely cause: normal draws around the cluster centres with no land test.'
+  - 'SC-02 (both): the basemap is three polygons of about a dozen straight edges each,
+    not coastlines, so the Hudson, East River and bay barely show → real borough shorelines
+    (C4). Likely cause: hand-typed outline vertex lists.'
+  - 'DE-02 (both): a dark panel box encloses the map on all four sides, against the
+    style guide''s spine rule → no panel border. Likely cause: panel_background=element_rect(fill=PAGE_BG)
+    without size=0.'
+  - 'Suggestion: the tooltip could add the cell''s coordinates next to the count,
+    as the Notes list.'
+  - 'Suggestion: coord_map() or a ratio near 1.32 would show the boroughs in their
     true proportions.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 over the whole 2400x2400 square canvas.
-      Chrome: title 'NYC Taxi Pickups · hexbin-map-geographic · python · letsplot · anyplot.ai' in dark ink top-left (~74 % of width), axis titles 'Longitude (°)' / 'Latitude (°)', dark-grey ticks (-74 … -73.7, 40.55 … 40.9), subtle grid, panel frame; horizontal 'Pickup Count' colour bar (log ticks 1, 10, 100) in a cream box under the map. All readable, no collisions.
-      Data: three hex clusters on the imprint_seq light fields ramp (pale mint → #009E73 → deep blue → dark violet): a narrow NNE band now lying along the Manhattan outline with dark-violet cores, a round LGA cluster on Queens' north shore and an oval JFK cluster in south-east Queens, over translucent light-grey Manhattan/Brooklyn/Queens polygons whose outlines show through. Only a few pale fringe cells sit beyond the outlines (LGA's top, Manhattan's south tip).
+      Chrome: title 'NYC Taxi Pickups · hexbin-map-geographic · python · letsplot · anyplot.ai' in dark ink (~74 % of width), axis titles 'Longitude (°)' / 'Latitude (°)', dark-grey ticks, grey grid, a dark panel box around the map; horizontal 'Pickup Count' colour bar (log ticks 1, 10, 100) in a cream box under the map. All readable.
+      Data: three hex clusters on the imprint_seq light fields ramp (pale mint → #009E73 → deep blue → dark violet): a NNE Manhattan band, a round LGA cluster and an oval JFK cluster, over three coarse light-grey polygons of a dozen straight edges each standing for Manhattan, Brooklyn and Queens. The LGA cluster's top half sits north of the Queens edge, and Manhattan cells spill east of the island outline and below its southern tip.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 over the whole canvas.
-      Chrome: light title and axis titles, light-grey ticks, subtle grid, colour bar in a dark elevated box with light text. No dark-on-dark text.
-      Data: identical cell geometry; the continuous ramp uses the dark fields stops (dark olive fringe → brand green → pale blue cores), high counts stand out. Borough polygons dark grey with mid-grey outlines, visible.
+      Chrome: light title and axis titles, light-grey ticks, mid-grey panel box, colour bar in a dark elevated box with light text. No dark-on-dark text.
+      Data: identical cell geometry; the ramp uses the dark fields stops (dark olive → brand green → pale blue cores). Borough polygons dark grey with mid-grey outlines.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,8 +65,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; translucent hexes over outlines are the intended
-          layering
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -80,30 +78,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies strongly in lightness, CVD-safe, no red-green signal
+        comment: Ramp varies strongly in lightness, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; map window fitted to the basemap fills it,
-          colour bar below
+        comment: Square canvas; map window fitted to the basemap fills it, colour
+          bar below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Longitude (°)'' / ''Latitude (°)'' with units; legend ''Pickup
-          Count'''
+        comment: '''Longitude (°)'' / ''Latitude (°)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops of each theme sampled at 256 steps with
-          ramp_color; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq fields stops of each theme via ramp_color; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -115,21 +112,20 @@ review:
           nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 1
         max: 6
         passed: false
-        comment: Map window computed from the basemap extent, padded and squared so
-          the geometry sits centred with even margins; horizontal colour bar in an
-          elevated box under the map
+        comment: A dark panel box encloses the map on all four sides, against the
+          style guide's spine rule (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: log10 colour transform chosen so both the pale fringes and the dense
-          cores read, making the Manhattan spine the focal point
+        comment: log10 colour transform chosen so both fringes and dense cores read,
+          making the Manhattan spine the focal point
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,25 +136,26 @@ review:
         comment: Hexagonal binning map over a borough basemap
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Configurable N_BINS, count aggregation, sequential ramp with legend,
-          translucent hexes over the basemap, hover tooltips; C1-C4 all shown
+        passed: false
+        comment: 'Configurable N_BINS, count aggregation, ramp with legend, tooltips
+          present; C4 only partly met: the basemap is a few straight-line polygons,
+          not coastlines (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: geom_hex bins at the true lon/lat; window shows all cells; log colour
-          bar ticks 1/10/100 readable
+          bar readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'NYC Taxi Pickups · hexbin-map-geographic · python · letsplot
-          · anyplot.ai'; legend names the statistic
+        comment: Title in the mandated format with a descriptive prefix; legend names
+          the statistic
     data_quality:
       score: 14
       max: 15
@@ -169,21 +166,20 @@ review:
         max: 6
         passed: true
         comment: Clusters of different density and shape, sparse fringes, dense cores,
-          gaps between clusters
+          gaps
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
         passed: false
-        comment: NYC taxi pickups is plausible and neutral; a few pale fringe cells
-          still sit over water beyond the drawn outlines (defect line)
+        comment: NYC taxi pickups is plausible and neutral, but many pickups lie in
+          the water beyond the drawn shores (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '15,000 points, counts 1 to a few hundred per cell; NYC coordinates
-          checked: Midtown ~40.75, JFK ~40.64/-73.78, LGA ~40.77/-73.87'
+        comment: '15,000 points; checked: Midtown ~40.75, JFK ~40.64/-73.78, LGA ~40.77/-73.87'
     code_quality:
       score: 10
       max: 10
@@ -220,27 +216,32 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html via ggsave
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Native geom_hex stat with bins=[N, N], scale_fill_gradientn with
           trans='log10', coord_fixed with limits
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: layer_tooltips is required by the Notes and gggrid canvas painting
-          is the library-prompt pattern; nothing beyond
+        comment: geom_hex's stat-computed @..count.. in layer_tooltips; gggrid canvas
+          painting is the library-prompt pattern
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-aca0a6acca
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
   rendered_at: '2026-11-27T16:52:47Z'
+  last_kept:
+    pr: 25094
+    code: readiness_regression
+    note: '#25094 was kept because the agent chat''s validator refused its source
+      for security:string-length, which it does not refuse the live version for.'
 impl_tags:
   dependencies: []
   techniques:
