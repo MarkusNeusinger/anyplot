@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-31
@@ -35,6 +35,7 @@ from lets_plot import (
     scale_y_continuous,
     theme,
 )
+from scipy.spatial import Delaunay
 
 
 LetsPlot.setup_html()
@@ -67,14 +68,6 @@ XYZ_TO_LINEAR_SRGB = np.array([[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0
 def shoelace_area(xs, ys):
     """Area of the closed polygon through the points in order."""
     return 0.5 * abs(np.dot(xs, np.roll(ys, -1)) - np.dot(ys, np.roll(xs, -1)))
-
-
-def inside_polygon(px, py, vx, vy):
-    """Even-odd ray test of the points (px, py) against the closed polygon (vx, vy)."""
-    x0, y0, x1, y1 = vx[:, None], vy[:, None], np.roll(vx, -1)[:, None], np.roll(vy, -1)[:, None]
-    rise = np.where(y1 == y0, 1.0, y1 - y0)
-    crosses = ((y0 > py) != (y1 > py)) & (px < x0 + (x1 - x0) * (py - y0) / rise)
-    return crosses.sum(axis=0) % 2 == 1
 
 
 # Columns: set these to your table's column names
@@ -110,13 +103,13 @@ rows += [(GAMUT, "Rec. 2020", np.nan, x, y) for x, y in [(0.708, 0.292), (0.170,
 rows += [(WHITE_POINT, "D65", np.nan, 0.3127, 0.3290)]
 # Invented LED chromaticities for a grocery store's display and signage lighting
 rows += [
-    (SAMPLE, "Meat case LED", np.nan, 0.425, 0.365),
-    (SAMPLE, "Bakery LED", np.nan, 0.470, 0.430),
-    (SAMPLE, "Produce LED", np.nan, 0.315, 0.455),
-    (SAMPLE, "Seafood LED", np.nan, 0.265, 0.265),
-    (SAMPLE, "Red sign LED", np.nan, 0.660, 0.300),
-    (SAMPLE, "Blue sign LED", np.nan, 0.128, 0.090),
-    (SAMPLE, "Shelf strip LED", np.nan, 0.090, 0.610),
+    (SAMPLE, "Meat case", np.nan, 0.425, 0.365),
+    (SAMPLE, "Bakery", np.nan, 0.400, 0.420),
+    (SAMPLE, "Produce", np.nan, 0.315, 0.455),
+    (SAMPLE, "Seafood", np.nan, 0.265, 0.265),
+    (SAMPLE, "Red sign", np.nan, 0.550, 0.310),
+    (SAMPLE, "Cyan sign", np.nan, 0.035, 0.520),
+    (SAMPLE, "Shelf strip", np.nan, 0.030, 0.700),
 ]
 df = pd.DataFrame(rows, columns=[LAYER, NAME, WAVELENGTH, CIE_X, CIE_Y])
 
@@ -140,7 +133,8 @@ y_low = min(locus[CIE_Y].min(), 0) - x_top * 0.05
 step = x_top / 200
 gx, gy = np.meshgrid(np.arange(step / 2, x_top, step), np.arange(step / 2, y_top, step))
 cells = np.column_stack([gx.ravel(), gy.ravel()])
-cells = cells[inside_polygon(cells[:, 0], cells[:, 1], locus[CIE_X].to_numpy(), locus[CIE_Y].to_numpy())]
+# The locus closed by the line of purples is convex, so its triangulation covers exactly the inside
+cells = cells[Delaunay(locus[[CIE_X, CIE_Y]].to_numpy()).find_simplex(cells) >= 0]
 xyz = np.column_stack([cells[:, 0] / cells[:, 1], np.ones(len(cells)), (1 - cells.sum(axis=1)) / cells[:, 1]])
 rgb = np.clip(xyz @ XYZ_TO_LINEAR_SRGB.T, 0, None)
 rgb = rgb / rgb.max(axis=1, keepdims=True)
@@ -267,7 +261,7 @@ plot = (
     + labs(
         title="chromaticity-cie1931-gamut · python · letsplot · anyplot.ai",
         caption="Locus wavelengths in nm (NBS Monograph 104, 1968); dashed: line of purples.\n"
-        "Fill is approximate sRGB, clipped outside the sRGB triangle. LED samples are invented.",
+        "Fill is approximate sRGB, clipped outside the sRGB triangle. Samples are invented store LEDs.",
     )
     + anyplot_theme
 )
