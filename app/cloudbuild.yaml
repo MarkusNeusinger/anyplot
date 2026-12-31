@@ -3,9 +3,8 @@
 # This file follows the same candidate-rollout PATTERN as api/cloudbuild.yaml:
 # build -> push the build tag -> wait until no older build of this service runs
 # -> deploy --no-traffic --tag=candidate -> smoke the candidate -> update-traffic
-# to exactly that revision. The step chains are
-# not identical: this one pushes `:latest` only after the promotion (the API
-# still pushes it alongside the deploy) and has no final get-url step.
+# to exactly that revision -> push `:latest`. The step chains are not identical:
+# this one has no final get-url step.
 #
 # Why this service deserves the same care as the API: it serves the public
 # website AND carries the whole crawler path in app/nginx.conf (the `$is_bot`
