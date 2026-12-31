@@ -31,11 +31,13 @@ class Site:
     gate: str | None = "ok"
     csp_nonce: str = NONCE
     second_tag: str = f'<script nonce="{NONCE}" src="/b.js"></script>'
+    script_tags: bool = True
     precompressed_shell: bool = False
     crawlers_get_the_shell: bool = False
     drops_the_route: bool = False
     prerendered_categories: tuple[str, ...] = ("Search Engine Crawler",)
     robots: str = "User-agent: *\nSitemap: https://anyplot.ai/sitemap.xml\n"
+    llms: str = "# anyplot — any library\n"
     llms_type: str = "text/plain; charset=utf-8"
     url: str = ""
     seen: list[tuple[str, dict[str, str]]] = field(default_factory=list)
@@ -43,7 +45,8 @@ class Site:
     def shell(self, stamped: bool = True) -> str:
         first = f'<script nonce="{NONCE}">let a = 1</script>' if stamped else "<script>let a = 1</script>"
         second = self.second_tag if stamped else '<script src="/b.js"></script>'
-        return f'<html><head>{first}{second}</head><body><div id="root"></div></body></html>'
+        tags = first + second if self.script_tags else ""
+        return f'<html><head>{tags}</head><body><div id="root"></div></body></html>'
 
     def page(self, path: str) -> str:
         route = "/" if self.drops_the_route else path
@@ -70,7 +73,7 @@ def site() -> Iterator[Site]:
             elif self.path == "/robots.txt":
                 body = state.robots.encode()
             elif self.path == "/llms.txt":
-                body, headers["Content-Type"] = "# anyplot — any library\n".encode(), state.llms_type
+                body, headers["Content-Type"] = state.llms.encode(), state.llms_type
             elif crawler or verified:
                 body = state.page(self.path).encode()
             else:
@@ -148,6 +151,7 @@ def test_without_a_secret_the_probes_run_bare_while_the_gate_is_off(site: Site, 
         ({"gate": "mismatch"}, "not the one it was given"),
         ({"gate": None}, "carries no X-Origin-Gate header"),
         ({"csp_nonce": ""}, "carries no 32-hex-digit nonce"),
+        ({"script_tags": False}, "served no <script> tag at all"),
         ({"second_tag": '<script src="/b.js"></script>'}, "1 of 2 <script> tag(s)"),
         ({"second_tag": f'<script nonce="{"f" * 32}"></script>'}, "1 of 2 <script> tag(s)"),
         ({"precompressed_shell": True}, "0 of 2 <script> tag(s)"),
@@ -159,6 +163,7 @@ def test_without_a_secret_the_probes_run_bare_while_the_gate_is_off(site: Site, 
             "a verified bot of a category that is not prerendered did not get the app",
         ),
         ({"robots": "User-agent: *\n"}, "robots.txt did not come from the location = bypass"),
+        ({"llms": "an empty page\n"}, "llms.txt did not come from the location = bypass"),
         ({"llms_type": "text/plain"}, "expected a utf-8 charset"),
     ],
 )
