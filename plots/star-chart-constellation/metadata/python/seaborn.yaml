@@ -251,6 +251,16 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
   rendered_at: '2026-12-31T08:15:48Z'
+  last_kept:
+    pr: 24885
+    code: regression
+    note: '#24885 was kept because the review found it worse than the live version
+      here: The PERSEUS name is now drawn over two stars (Almach and Algol, each about
+      a third hidden); the predecessor''s name was clear of every dot (PERSEUS name,
+      both renders); Constellation names stack into list-like columns (ANDROMEDA over
+      CASSIOPEIA, SAGITTARIUS over CYGNUS over LYRA), a less clear label layout than
+      the predecessor''s (upper-left and centre-top labels, bot. Keep these as the
+      live version has them.'
 impl_tags:
   dependencies: []
   techniques:
