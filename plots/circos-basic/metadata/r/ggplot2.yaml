@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: circos-basic
 created: '2026-09-04T22:16:42Z'
-updated: '2026-12-26T03:55:15Z'
+updated: '2026-12-31T00:20:15Z'
 generated_by: claude-sonnet
-workflow_run: 51892390514
+workflow_run: 52868561123
 issue: 3005
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,48 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/circos-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/circos-basic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 84
 review:
   strengths:
-  - 'Complete circos structure: eight labelled segment arcs with 4° gaps, an inner
-    track of enrolled-student bars aligned with each arc, and ribbons anchored side
-    by side on sub-arcs of both segments they join'
+  - 'Complete circos structure: eight named segment arcs with 4° gaps, an inner track
+    of enrolled-student bars aligned with each arc, and ribbons anchored side by side
+    on sub-arcs of both segments they join'
   - Every connection is drawn in both directions as its own ribbon, as wide at its
     target as at its source on one scale; the ribbon ends fill the arcs exactly, so
     arc length needs no caption
   - The inner track shows a quantity the ribbons do not (students enrolled), as bars
     from zero on a band tinted from the field's color, with its scale in the caption
     (full bar = 5,000)
-  - Field names stay level, pushed outward by angle-dependent hjust/vjust, so none
-    is rotated or upside down
   - 'Imprint palette in canonical order from #009E73, identical in both themes; ribbons
     in the source field''s color with a theme-specific alpha (0.42 / 0.58) and a thin
     page-colored edge, large flows drawn first'
   - Layered geom_polygon + geom_text with data, scale_fill_identity, coord_fixed(clip
     = 'off') and theme_void; the ring fills about 70% of the square canvas
+  - Field names stay level and start (right half) or end (left half) at the middle
+    of their arc, so every name runs away from the ring with free page between, none
+    upside down
   weaknesses:
-  - 'VQ-02 (both): ''Engineering'' is printed across the green Engineering arc and
-    ''Mathematics'' across the blue Mathematics arc → each name clear of the ring
-    with at least about 20 px of free page at 2400 px, as Law and Biology have. Likely
-    cause: label_r = r_seg_outer + 0.05 with hjust/vjust from the angle, which lets
-    long names near the diagonals swing back over the arc.'
   - 'Suggestion: the caption could also say that arc length is the sum of each field''s
     outgoing and incoming changes, so readers do not mistake it for enrollment.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1, not pure white.
-      Chrome: title "Changes of Study Field · circos-basic · r · ggplot2 · anyplot.ai" in dark ink, about 84% of the width. Eight level field names in dark ink beside their arcs; "Engineering" is printed across the green Engineering arc and "Mathematics" across the blue Mathematics arc, the others sit clear; "Informatics" reaches close to the right edge but is whole. Two-line soft-grey caption naming ribbon width and the inner bars with full bar = 5,000. The ring spans about 70% of the canvas, centred.
+      Chrome: title "Changes of Study Field · circos-basic · r · ggplot2 · anyplot.ai" in dark ink, about 84% of the width. Eight level field names in dark ink, each clear of the ring: Engineering and Mathematics now start at the middle of their arcs and run right with about 35 px of free page to the ring, the left-half names end at their arc middles; Informatics reaches close to the right edge but is whole. Two-line soft-grey caption naming ribbon width and the inner bars with full bar = 5,000. Ring spans about 70% of the canvas, centred.
       Data: outer ring of eight arcs with 4° gaps, Engineering #009E73 first, then lavender, blue, ochre, red, cyan, plum, olive. Inner track of field-tinted bands with bars from zero; 13 translucent ribbons in the source color, ends as wide as the value on both segments.
-      Legibility verdict: PASS (text readable; two names overlap the ring)
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17, not pure black.
-      Chrome: title and names in light ink, caption light grey; no dark-on-dark text; the same two names cross their arcs.
+      Chrome: title and names in light ink, caption light grey; no dark-on-dark text; names placed as in the light render, all clear of the ring.
       Data: hues identical to the light render; track bands as dark tints, ribbons at alpha 0.58 clear of the page.
-      Legibility verdict: PASS (text readable; two names overlap the ring)
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,36 +57,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, labels 3.4 mm, caption 7.5 pt set explicitly; all readable
-          in both themes
+        comment: Title 12 pt, names 3.4 mm, caption 7.5 pt set explicitly; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: '''Engineering'' and ''Mathematics'' are printed across the outer
-          ring''s arcs (defect line)'
+        passed: true
+        comment: Every field name sits clear of the ring (Engineering and Mathematics
+          now start at the middle of their arcs and run outward); no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ring, track bars and ribbons clearly visible in both themes; dark
-          alpha 0.58
+        comment: Ring, track bars and translucent ribbons clearly visible in both
+          themes; dark alpha 0.58
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus a direct label on every arc; no red-green-only
-          signal
+        comment: Imprint hues plus a direct name on every arc; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The ring spans about 70% of the canvas, centred, margins hold the
-          title, labels and caption; Informatics close to the right edge but whole
+        comment: Ring spans about 70% of the square canvas, centred; title, names
+          and caption fit; Informatics and Psychology near the side edges but whole
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -114,21 +109,21 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: each track band is the field''s color mixed toward
-          the page, so bars read on a tinted channel of their own field; quiet INK_SOFT
-          caption under an INK title'
+          the page, so every bar reads on a tinted channel of its own field; quiet
+          INK_SOFT caption under an INK title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Consistent 4° gaps carried through ring and track, and clear gutters
-          between ribbons, track and ring
+        comment: The 4° gaps carried consistently through ring and track, with clear
+          gutters between ribbons, track and ring
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; drawing large flows first keeps thin ones traceable,
+        comment: Data displayed; large flows drawn first keeps thin ones traceable,
           but no hierarchy chosen beyond that
     spec_compliance:
       score: 15
@@ -163,7 +158,7 @@ review:
         max: 3
         passed: true
         comment: Title 'Changes of Study Field · circos-basic · r · ggplot2 · anyplot.ai'
-          correct; segments directly labelled; caption keys width and bars
+          correct; segments named directly; caption keys width and bars
     data_quality:
       score: 15
       max: 15
@@ -187,7 +182,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: flows 15–120 per year and enrollments 900–4,600 are plausible;
+        comment: 'Checked: flows 15-120 per year and enrollments 900-4,600 plausible;
           Engineering bar 4,600/5,000 nearly full and Law 900/5,000 thin in the render;
           no Check values in the Notes'
     code_quality:
@@ -226,7 +221,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via ragg::agg_png at 6×6 in, 400 dpi; current
+        comment: Saves plot-{THEME}.png via ragg::agg_png, 6x6 in at 400 dpi; current
           linewidth API
     library_mastery:
       score: 4
@@ -248,30 +243,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-26T03:51:26Z'
-  last_kept:
-    pr: 24215
-    code: regression
-    note: '#24215 was kept because the review found it worse than the live version
-      here: The circle shrank: the outer ring spans about 57% of the canvas instead
-      of about 70%, leaving empty bands between the title and the ring and between
-      the ring and the caption (whole drawing, both rende. Keep these as the live
-      version has them.'
+  rendered_at: '2026-12-31T00:17:01Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - ragg
   techniques:
-  - annotations
   - layer-composition
   - bezier-curves
   - patches
+  - annotations
   patterns:
   - data-generation
-  - groupby-aggregation
   - iteration-over-groups
   dataprep:
-  - cumulative-sum
-  - normalization
+  - groupby-aggregation
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome

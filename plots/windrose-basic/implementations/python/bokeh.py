@@ -1,7 +1,7 @@
 """ anyplot.ai
 windrose-basic: Wind Rose Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-03
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2026-12-31
 """
 
 import math
@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, Legend, LegendItem
+from bokeh.models import ColumnDataSource, HoverTool, Legend, LegendItem, Title
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -25,7 +25,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint sequential ramp (marks stops), sampled at one step per ordered speed bin
 SEQ_MARKS = (
@@ -57,15 +56,17 @@ DIRECTION = "Wind direction (degrees)"  # role: direction
 SPEED = "Wind speed (m/s)"  # role: speed
 
 # Data: replace this block with your own table, for example df = pd.read_csv("wind.csv")
-# Observations from a coastal weather station, winds favoring SW, W and NW
+# One invented year of hourly winds (8760 hours) on an open plain: S and NW each blow about a quarter of the
+# hours, E and NE are rare, and the strong winds come mainly from NW
 np.random.seed(42)
-n_observations = 5000
-direction_weights = [0.08, 0.06, 0.05, 0.08, 0.10, 0.18, 0.25, 0.20]  # N, NE, E, SE, S, SW, W, NW
-sector = np.random.choice(8, size=n_observations, p=direction_weights)
+n_hours = 8760
+hours_share = [0.11, 0.03, 0.03, 0.09, 0.24, 0.13, 0.13, 0.24]  # N, NE, E, SE, S, SW, W, NW
+speed_scale = [5.0, 5.0, 4.5, 5.0, 5.5, 5.5, 5.5, 7.5]  # Weibull scale in m/s per sector
+sector = np.repeat(np.arange(8), np.round(np.array(hours_share) * n_hours).astype(int))
 df = pd.DataFrame(
     {
-        DIRECTION: (sector * 45 + np.random.uniform(-22.5, 22.5, n_observations)) % 360,
-        SPEED: np.random.weibull(2.2, n_observations) * 6,
+        DIRECTION: (sector * 45 + np.random.uniform(-22.5, 22.5, len(sector))) % 360,
+        SPEED: np.random.weibull(2.3, len(sector)) * np.array(speed_scale)[sector],
     }
 )
 
@@ -94,25 +95,47 @@ inner_radii = outer_radii - frequencies
 max_ring = int(np.ceil(outer_radii[:, -1].max() / RING_STEP)) * RING_STEP
 rings = list(range(RING_STEP, max_ring + 1, RING_STEP))
 label_radius = max_ring + RING_STEP
-extent = label_radius * 7 / 6
+extent = label_radius * 1.12
 
 # Create figure - square format for polar-like display
+FRAME = 1850  # px; a square frame on equal ranges keeps every ring a true circle beside the legend
 p = figure(
     width=2400,
     height=2400,
-    title="windrose-basic · python · bokeh · anyplot.ai",
+    frame_width=FRAME,
+    frame_height=FRAME,
     x_range=(-extent, extent),
     y_range=(-extent, extent),
-    match_aspect=True,  # keep wedges/circles round even though the legend eats frame width
     tools="",
     toolbar_location=None,
-    min_border_right=100,
+    min_border_left=40,
+    min_border_right=40,
+    min_border_top=40,
+    margin=(160, 0, 0, 0),  # centers the figure on the 2400 px page, which the fixed frame leaves short
+    min_border_bottom=190,
 )
 
-# Style title and overall appearance
-p.title.text_font_size = "50pt"
-p.title.text_color = INK
-p.title.align = "center"
+# Subtitle first, so it sits nearest the plot and the title stands above it
+p.add_layout(
+    Title(
+        text="Wind from each direction (% of hours)",
+        text_font_size="34pt",
+        text_font_style="normal",
+        text_color=INK_SOFT,
+        align="center",
+    ),
+    "above",
+)
+p.add_layout(
+    Title(
+        text="windrose-basic · python · bokeh · anyplot.ai",
+        text_font_size="50pt",
+        text_font_style="bold",
+        text_color=INK,
+        align="center",
+    ),
+    "above",
+)
 
 # Theme-adaptive background
 p.background_fill_color = PAGE_BG
@@ -148,6 +171,7 @@ for angle in center_angles:
 
 # One vectorized annular_wedge glyph per speed bin, spanning all directions
 legend_items = []
+wedge_renderers = []
 gap = 0.02  # radians of separation between neighboring direction sectors
 for speed_idx in range(n_bins):
     source = ColumnDataSource(
@@ -156,6 +180,9 @@ for speed_idx in range(n_bins):
             "outer_radius": outer_radii[:, speed_idx],
             "start_angle": center_angles - sector_width / 2 + gap,
             "end_angle": center_angles + sector_width / 2 - gap,
+            "sector_name": COMPASS,
+            "speed_bin": [speed_labels[speed_idx]] * n_sectors,
+            "share": frequencies[:, speed_idx],
         }
     )
     renderer = p.annular_wedge(
@@ -172,17 +199,34 @@ for speed_idx in range(n_bins):
         line_width=1.5,
     )
     legend_items.append(LegendItem(label=speed_labels[speed_idx], renderers=[renderer]))
+    wedge_renderers.append(renderer)
+
+# Hover text as large as the ring labels, plain text in an HTML box
+p.add_tools(
+    HoverTool(
+        renderers=wedge_renderers,
+        point_policy="follow_mouse",
+        tooltips=(
+            f'<div style="font-size:34pt;color:{INK};background:{ELEVATED_BG};padding:6px 14px">'
+            "@sector_name, @speed_bin: @share{0.0}%</div>"
+        ),
+    )
+)
 
 # Frequency and direction labels are added last so they render on top of the wedges
-# (the ring labels sit just above the east spoke, in the empty strip between wedges)
+# (the ring labels stand upright on their rings, between the NE and E sectors)
+ring_label_angle = np.radians(22.5)  # compass 67.5 degrees, the gap between NE and E
 for radius in rings:
     p.text(
-        x=[radius + 0.8],
-        y=[0.8],
+        x=[radius * np.cos(ring_label_angle)],
+        y=[radius * np.sin(ring_label_angle)],
         text=[f"{radius}%"],
         text_font_size="34pt",
         text_color=INK_SOFT,
-        text_baseline="bottom",
+        text_align="center",
+        text_baseline="middle",
+        background_fill_color=PAGE_BG,
+        background_fill_alpha=1.0,
     )
 
 for angle, label in zip(center_angles, COMPASS, strict=True):
@@ -200,6 +244,9 @@ for angle, label in zip(center_angles, COMPASS, strict=True):
 # Legend with theme-adaptive styling
 legend = Legend(
     items=legend_items,
+    title=SPEED,
+    title_text_font_size="34pt",
+    title_text_color=INK_SOFT,
     location="center",
     label_text_font_size="34pt",
     label_text_color=INK_SOFT,
@@ -208,24 +255,13 @@ legend = Legend(
     label_standoff=16,
     spacing=14,
     padding=20,
-    margin=60,
+    margin=30,
     background_fill_alpha=0.95,
     background_fill_color=ELEVATED_BG,
     border_line_color=INK_SOFT,
     border_line_width=2,
 )
 p.add_layout(legend, "right")
-
-# Subtitle naming the legend's quantity
-p.text(
-    x=[0],
-    y=[-(extent - 2)],
-    text=[SPEED],
-    text_font_size="26pt",
-    text_color=INK_MUTED,
-    text_align="center",
-    text_baseline="top",
-)
 
 # Save as HTML
 output_file(f"plot-{THEME}.html")

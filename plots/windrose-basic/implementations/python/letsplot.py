@@ -1,7 +1,7 @@
 """ anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 86/100 | Updated: 2026-12-25
+Quality: 85/100 | Updated: 2026-12-31
 """
 
 import math
@@ -146,6 +146,7 @@ plot = (
         plot_title=element_text(size=16, color=INK, hjust=0.5),
         axis_text=element_text(size=10, color=INK_SOFT),
         axis_text_y=element_blank(),
+        axis_tooltip=element_blank(),
         axis_title_y=element_text(size=12, color=INK),
         legend_title=element_text(size=12, color=INK),
         legend_text=element_text(size=10, color=INK_SOFT),
