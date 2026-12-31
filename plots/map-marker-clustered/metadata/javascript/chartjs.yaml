@@ -2,139 +2,133 @@ library: chartjs
 language: javascript
 specification_id: map-marker-clustered
 created: '2026-09-02T02:44:48Z'
-updated: '2026-09-02T03:00:57Z'
+updated: '2026-12-31T18:24:16Z'
 generated_by: claude-sonnet
-workflow_run: 33583473151
+workflow_run: 53015430365
 issue: 3766
-language_version: 22.23.2
-library_version: 4.4.7
+language_version: 22.24.0
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 90
 review:
   strengths:
   - 'Real interaction in the HTML: onClick re-runs buildClusters at a third of the
     radius over the clicked cluster''s members and refits the scales with an animated
-    chart.update() (applyView), and a click on empty space resets the continental
-    view, so click-to-expand and smooth zoom transitions genuinely work.'
-  - onHover drives a spiderLinesPlugin from the hovered cluster's centroid to each
-    member store plus a pointer cursor, matching the Notes' spider-line suggestion;
-    tooltip callbacks name the count and the click hint.
-  - Cluster markers sit at their members' centroid with sqrt-scaled radii (20 to 80
-    stores), so the largest groups stand out, and each carries its count centred on
-    the marker.
-  - 'Bubble datasets per category carry the data natively: Flagship #009E73 first,
-    Standard and Outlet in Imprint order, a circle-style legend at the bottom, and
-    theme tokens for all chrome in both renders.'
+    chart.update(), and a click on empty space resets the continental view, so click-to-expand
+    and smooth zoom transitions genuinely work.'
+  - onHover drives a spider-lines plugin from the hovered cluster's centroid to each
+    member store plus a pointer cursor; tooltip callbacks name the count and the click
+    hint.
+  - 'Bubble datasets per category carry the clusters natively: Flagship #009E73 first,
+    Standard and Outlet in Imprint order, a circle-style legend at the bottom, theme
+    tokens for all chrome in both renders.'
+  - 'Basemap from US Census state outlines as shared arcs: land in the elevated token,
+    a heavier country outline and thin state lines, quieter than the markers in both
+    themes.'
+  - Count labels are inked per fill (dark on violet, white on green and blue) and
+    read clearly on every marker in both themes.
   - Each metro hub carries its own store-type mix, so regions differ in their dominant
-    category (Flagship coasts, Standard Midwest, Outlet Denver and Atlanta), a regional
-    story beyond the Notes.
-  - The basemap is a smoothed US outline filled with the elevated token and stroked
-    in soft ink at 0.6 alpha, quieter than the markers in both themes.
+    category, with sqrt-scaled bubble sizes making the largest groups stand out.
   weaknesses:
-  - 'VQ-01 (both): the white 15 px count labels on the lavender Standard clusters
-    (#C475FD, the 35, 70, 55 and 40 markers) reach only about 2.9:1 contrast and read
-    faint beside the counts on green and blue → a count ink with at least 4.5:1 on
-    every fill, e.g. the dark ink token on the lavender fill or a darker text on all
-    markers. Likely cause: clusterCountPlugin sets ctx.fillStyle = "#FFFFFF" for every
-    category.'
-  - 'Suggestion: the end ticks -128°, -63° and 23° fall off the 10°/5° step and crowd
-    their neighbours; round FULL_BOUNDS (e.g. -130 to -60, 20 to 50) so every tick
-    sits on the step.'
-  - 'Suggestion: state or regional boundary lines would give the basemap more geographic
-    context than the single outline.'
+  - 'Suggestion: the end ticks -128°, -63° and 23° fall off the 10°/5° step; rounding
+    FULL_BOUNDS (e.g. -130 to -60, 20 to 50) would put every tick on the step.'
+  - 'Suggestion: take the count ink from the theme tokens (t.ink / t.pageBg) instead
+    of the literals #1A1A17 and #FFFFFF.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the US outline is filled with a slightly lighter elevated tone and stroked in soft grey ink. A subtle 0.5 px cartesian grid runs across the plot area.
-      Chrome: title "map-marker-clustered · javascript · chartjs · anyplot.ai" in dark ink at the top, about 36 % of the width; axis titles "Longitude (°)" and "Latitude (°)" in dark ink; degree-suffixed tick labels (-128° … -63°, 23° … 50°) in soft ink; bottom legend Flagship / Standard / Outlet with circle swatches. All readable.
-      Data: eight cluster bubbles at the metro centroids (Seattle 35, Los Angeles 65, Denver 20, Dallas 55, Chicago 70, Atlanta 25, New York 80, Miami 40), sized by sqrt(count), filled by dominant category: Flagship #009E73 (first series), Standard lavender, Outlet blue, each with a thin page-colored border and a white bold count centred inside. The white counts on lavender are lower in contrast than on green and blue.
-      Legibility verdict: PASS (count labels on lavender faint but readable)
+      Background: warm off-white #FAF8F1 page; the contiguous US drawn from real state outlines, land filled in a slightly lighter elevated tone that hides the grid over land; a heavier grey country outline and thin grey state lines.
+      Chrome: title "map-marker-clustered · javascript · chartjs · anyplot.ai" in dark ink at the top; axis titles "Longitude (°)" and "Latitude (°)" in dark ink; degree-suffixed tick labels (-128° … -63°, 23° … 50°) in soft ink; bottom legend Flagship / Standard / Outlet with circle swatches. All readable.
+      Data: eight cluster bubbles at the metro centroids (Seattle 35, Los Angeles 65, Denver 20, Dallas 55, Chicago 70, Atlanta 25, New York 80, Miami 40), sized by sqrt(count), filled by dominant category: Flagship #009E73 (first series), Standard violet, Outlet blue, each with a page-colored ring. Counts in bold: dark ink on violet, white on green and blue, all clearly legible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; the US outline is a slightly lighter charcoal fill with a mid-grey stroke, distinct from the page; faint grid lines visible.
-      Chrome: title, axis titles, tick labels and legend text flip to light ink and read clearly; no dark-on-dark text anywhere.
-      Data: bubble fills (green, lavender, blue) and white count labels identical to the light render; bubble borders flip to the dark page color. Brand green clearly visible.
+      Background: warm near-black #1A1A17 page; land in a slightly lighter charcoal, country outline and state lines in mid-grey, distinct from the page and quieter than the markers.
+      Chrome: title, axis titles, tick labels and legend text in light ink, all clearly readable; no dark-on-dark text.
+      Data: bubble fills (green, violet, blue) identical to the light render; rings flip to the dark page color; counts dark on violet and white on green and blue, legible. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set; chrome readable in both themes; white
-          count labels on the lavender Standard clusters reach only about 2.9:1 (defect
-          line)
+        comment: All sizes set (title 24, axis titles 16, ticks 14, legend 16, counts
+          600 15 px); counts are dark ink on the violet Standard fill and white on
+          green and blue, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; bubbles are well apart
+        comment: No text collisions; the eight cluster markers are well apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Eight large bubbles clearly visible; legend circle swatches match
-          the fills in both themes
+        comment: Eight large count-scaled bubbles with page-colored rings; legend
+          circles match the fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / lavender / blue trio is CVD-distinguishable; borders separate
-          marks from the basemap
+        comment: Green / violet / blue trio is CVD-distinguishable, each count inked
+          for its fill
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The map fills the plot area with balanced margins; nothing cut off
+        comment: The contiguous US fills the plot area with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°) / Latitude (°) with units
+        comment: Longitude (°) / Latitude (°) with units, degree-suffixed ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Flagship #009E73 first, Imprint order, theme-correct backgrounds
-          and chrome in both renders'
+        comment: 'Flagship #009E73 first, Imprint order, #FAF8F1 / #1A1A17 backgrounds
+          and theme tokens for chrome and basemap'
     design_excellence:
-      score: 10
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: The style-guide baseline with explicit type hierarchy; nothing decided
-          clearly beyond it
+        comment: 'Beyond the baseline: a two-weight border hierarchy (country outline
+          1.8 px at 0.7 alpha, shared state lines 0.9 px at 0.45 alpha) and count
+          ink chosen per fill'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Page-colored bubble rings and a basemap fill in the elevated token
-          with a 0.6-alpha stroke, quieter than the markers; a subtle cartesian grid
-          kept over the map
+        comment: Land filled in the elevated token and clipped to the chart area so
+          the grid only shows over water, page-colored bubble rings, 0.5 px grid
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Hub-specific store-type mixes make regions differ in their dominant
-          category, with count-scaled bubbles as the hierarchy
+        comment: Hub-specific store-type mixes make regions differ in dominant category
+          (Flagship coasts, Standard Midwest/South, Outlet Denver/Atlanta), with count-scaled
+          bubbles as the hierarchy
     spec_compliance:
       score: 15
       max: 15
@@ -144,16 +138,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Clustered marker map: count bubbles over a basemap, with real click-driven
-          re-clustering'
+        comment: 'Clustered marker map: count bubbles over a state basemap with real
+          click-driven re-clustering'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Counts on clusters, animated transitions on drill-down, category
-          colors with dominant category, click-to-zoom, hover spider lines, basemap;
-          C1-C5 met
+        comment: Counts on clusters, animated transitions on drill-down, dominant-category
+          colors, click-to-zoom, hover spider lines, state-boundary basemap; C1-C5
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -176,23 +170,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clusters with counts from 20 to 80, three dominant categories across
-          regions; one zoom level is permitted (C6), and the data has no isolated
-          store, so lone markers are not owed
+        comment: Clusters from 20 to 80 stores, three dominant categories across regions;
+          one zoom level is permitted (C6) and the data has no isolated store, so
+          lone markers are not owed
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral retail store-locator across real US metros, store types Flagship/Standard/Outlet
+        comment: Neutral retail store-locator across real US metros with Flagship/Standard/Outlet
+          store types
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked hub coordinates against the real metros (Seattle 47.6/-122.3,
-          NYC 40.7/-74.0, Miami 25.8/-80.2): correct; 390 stores within the 100-5000
-          range'
+          Chicago 41.9/-87.6, NYC 40.7/-74.0, Miami 25.8/-80.2) and the state outlines
+          against the render: correct; 390 stores within 100-5000'
     code_quality:
       score: 10
       max: 10
@@ -202,8 +197,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers, a pure clustering/layout computation,
-          Chart.js plugin objects and callbacks are not scored
+        comment: Top to bottom; makeLcg, short helpers, the pure clustering computation
+          and Chart.js plugin objects/callbacks are not deducted
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,8 +216,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clustering written out is allowed (no JS clustering available); interaction
-          is real, no fake UI
+        comment: Embedded shared-arc outlines are needed offline; clustering written
+          out is allowed (no JS clustering available); interaction is real
       - id: CQ-05
         name: Output & API
         score: 1
@@ -239,32 +234,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Bubble datasets per category, beforeDatasetsDraw/afterDatasetsDraw
-          plugin hooks, scale getPixelForValue
+        comment: Bubble datasets per category carry the data; beforeDatasetsDraw/afterDatasetsDraw
+          plugin hooks with scale getPixelForValue
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: onClick/onHover interaction API with animated chart.update() re-clustering
-          and tooltip callbacks
+        comment: onClick/onHover interaction API with animated chart.update() re-clustering,
+          refit scale bounds and tooltip label callbacks
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1cf136fc3c
-  last_kept:
-    pr: 23787
-    code: no_visible_improvement
-    note: '#23787 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7943863565
+  rendered_at: '2026-12-31T18:20:25Z'
 impl_tags:
   dependencies: []
   techniques:
+  - hover-tooltips
+  - html-export
   - annotations
-  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - clustering
   styling:
-  - publication-ready
   - edge-highlighting
