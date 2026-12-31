@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: piano-roll-midi
 created: '2026-06-03T03:59:24Z'
-updated: '2026-12-31T12:06:06Z'
+updated: '2026-12-31T12:13:43Z'
 generated_by: claude-sonnet
-workflow_run: 52960628630
+workflow_run: 52961712072
 issue: 4565
 language_version: 22.24.0
 library_version: 6.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/piano-rol
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Idiomatic ECharts custom series: renderItem with api.value/api.coord draws each
@@ -21,32 +21,28 @@ review:
   - minorTick + minorSplitLine give beat lines under heavier measure splitLines, the
     grid the spec asks for
   - Velocity colors come from the theme's imprint_seq marks stops normalised to the
-    data range; the color bar names both ends with the nearest dynamic and its value
-    (ff (112), mp (62))
+    data range; the color bar names both ends with the nearest dynamic (ff (112),
+    mp (62)) and carries round velocity ticks 70-110
   - 'Musically coherent C major data: rising/falling melody, C-major and D-minor block
     chords, cadence to a sustained C4'
   - 'Theme-adaptive chrome throughout (t.ink, t.inkSoft, t.grid); all text readable
     on #FAF8F1 and #1A1A17'
   weaknesses:
-  - 'SC-03 (both): the velocity color bar carries only its two end values (112, 62),
-    so the velocity of a mid-ramp note cannot be read off it → labelled round ticks
-    along the bar (e.g. 70, 80, 90, 100, 110). Likely cause: the graphic rect color
-    bar with only two text elements at its ends.'
-  - 'Suggestion: an ECharts visualMap (continuous, dimension 3, inRange sampled evenly
-    from t.seqMarks as the library prompt shows) could color the notes via api.visual(''color'')
-    and draw a ticked color bar natively instead of the graphic rect.'
-  - 'Suggestion: show the beat numbers (1-4) as minor axis labels so onsets can be
-    read off the axis, not only the measure starts.'
+  - 'Suggestion: draw the pitch-axis split lines at the row boundaries (pitch ± 0.5)
+    instead of the row centres, so the horizontal grid stops running through the middle
+    of every note bar.'
+  - 'Suggestion: set the pitch-axis min/max to minPitch - 0.5 / maxPitch + 0.5 so
+    the margin rows B3 and F5 show at full height instead of half rows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; black-key rows shaded in light gray across the full width, behind the notes.
-      Chrome: bold dark title 'piano-roll-midi · javascript · echarts · anyplot.ai' centered; 'Pitch' and 'Measure' axis names in dark ink; white-key note names B3-F5 and measure labels M1-M5 in soft ink; 'Velocity' color bar at the right labelled 'ff (112)' at the top and 'mp (62)' at the bottom. All readable.
-      Data: 24 note bars on the imprint_seq marks ramp, green (softest, A4 just before M2) through teal and blue to deep purple (C5 at M4, loudest); M3 block chords stacked; thin beat lines, heavier measure lines.
+      Background: warm off-white #FAF8F1; black-key rows shaded in light warm gray across the full width, behind the notes.
+      Chrome: bold dark title 'piano-roll-midi · javascript · echarts · anyplot.ai' centered; 'Pitch' and 'Measure' axis names in dark ink; white-key note names B3-F5 and measure labels M1-M5 in soft ink; 'Velocity' color bar at the right with 'ff (112)' above, 'mp (62)' below and round ticks 70, 80, 90, 100, 110 beside it. All readable.
+      Data: 24 note bars on the imprint_seq marks ramp, green (softest, A4 just before M2) through teal and blue to deep purple (C5 at M4, loudest); M3 block chords stacked; thin beat lines, slightly heavier measure lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with lighter gray black-key bands.
-      Chrome: title, axis names, ticks and color-bar labels ('ff (112)', 'mp (62)') all in light ink; no dark-on-dark text.
+      Chrome: title, axis names, ticks, color-bar labels and velocity ticks all in light ink; no dark-on-dark text.
       Data: same notes on the dark marks stops (continuous ramp, theme stops): olive for the softest, green and teal in the middle, pale blue to lavender for the loudest; every note stands clear of both row shades.
       Legibility verdict: PASS
   criteria_checklist:
@@ -59,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis names 20, ticks 15/16, color-bar labels 14/16 CSS
-          px, all at or above the JS references; readable in both themes
+        comment: 'Title 22, axis names 20, ticks 15/16, color-bar labels 14/16 px;
+          all readable on #FAF8F1 and #1A1A17'
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -73,8 +69,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 24 note bars fill 72% of their row and stand clear of both row shades
-          in both themes; color bar visible
+        comment: 24 note bars at 72% of the row height stand clear of both row shades
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -94,15 +90,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Pitch axis with note names; Measure axis with M1-M5 measure starts
+        comment: Pitch axis with note names; Measure axis labelled M1-M5
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Velocity on the theme''s t.seqMarks stops (light: green to deep
-          purple, dark: olive to lavender); backgrounds #FAF8F1 / #1A1A17; chrome
-          theme-correct'
+        comment: Velocity on the theme's t.seqMarks stops (light green to deep purple,
+          dark olive to lavender); backgrounds and chrome theme-correct
     design_excellence:
       score: 9
       max: 20
@@ -112,16 +107,14 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: The style-guide baseline (Imprint ramp, theme tokens, explicit sizes)
-          and nothing decided beyond it
+        comment: The style-guide baseline and nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: 'Beyond baseline: notes inset 1 px and padded to 72% of the row so
-          stacked and touching notes stay separable; black-key rows unlabeled to keep
-          the pitch axis clean'
+          stacked and touching notes stay separable; black-key rows left unlabeled'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -129,7 +122,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,21 +138,22 @@ review:
         passed: true
         comment: 'C1-C5 met: bars at data values, note-name axis fitted B3-F5 with
           a row per semitone, black-key shading behind notes, beat lines under stronger
-          measure lines, sequential velocity scale whose ends are named'
+          measure lines, sequential velocity scale with named ends'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Notes at onset/duration/pitch, pitch range fitted with one semitone
-          margin; but the color bar carries only its two end values (defect line)
+        passed: true
+        comment: Notes at onset/duration/pitch; pitch range fitted with one semitone
+          margin; color bar carries round velocity ticks 70-110 on the ramp's min..max
+          scale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; color bar titled Velocity with soft and loud
-          ends named
+        comment: Exact mandated title; color bar titled Velocity with soft (mp) and
+          loud (ff) ends named
     data_quality:
       score: 15
       max: 15
@@ -170,7 +164,7 @@ review:
         max: 6
         passed: true
         comment: Melody, block chords, short and sustained notes, touching repeated
-          rhythm, velocity 62-112
+          rhythm, velocities 62-112
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,9 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: MIDI 60 labelled C4 (noteName line 50), 16 beats = 4 measures,
-          durations 0.5/1/2, velocities in MIDI range; color-bar ends ff (112) and
-          mp (62) match the nearest Notes dynamics (ff 112, mp 64)'
+        comment: 'Checked: MIDI 60 labelled C4 (noteName), 16 beats = 4 measures,
+          durations 0.5/1/2, velocities in MIDI range; ends ff (112) and mp (62) match
+          the Notes'' ff 112 and mp 64'
     code_quality:
       score: 10
       max: 10
@@ -214,8 +208,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: rampAt is the library prompt's ramp sampler; dynamicLabel is a two-line
-          nearest-name lookup; no dead code
+        comment: rampAt is the library prompt's ramp sampler; the hand-placed tick
+          labels have no native equivalent (a continuous visualMap shows only end
+          texts)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -238,25 +233,26 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Custom-series renderItem for note rectangles in value coordinates
-          plus minorTick/minorSplitLine beat subdivisions
+        comment: Custom-series renderItem in value coordinates plus minorTick/minorSplitLine
+          beat subdivisions
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ecf958bd79
-  rendered_at: '2026-12-31T12:02:35Z'
+  rendered_at: '2026-12-31T12:10:34Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - custom-legend
   - layer-composition
+  - manual-ticks
   - html-export
   patterns:
-  - explicit-figure
+  - data-generation
   dataprep:
   - normalization
+  - interpolation
   styling:
-  - custom-colormap
-  - edge-highlighting
+  - minimal-chrome
   - grid-styling
   - gradient-fill
