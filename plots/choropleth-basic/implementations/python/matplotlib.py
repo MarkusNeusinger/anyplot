@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 choropleth-basic: Choropleth Map with Regional Coloring
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-08
+Quality: 85/100 | Updated: 2026-12-31
 """
 
 import json
@@ -32,13 +32,19 @@ NO_DATA = "#D9D6CC" if THEME == "light" else "#3A3A35"
 
 # Imprint palette and the sequential ramp for continuous values
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 # Constants
 GEOMETRY_URL = (
     "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson"
 )
 GEOMETRY_KEY = "ADM0_A3"  # ISO alpha-3 code property in the Natural Earth file
+GEOMETRY_ALIAS = {"SDS": "SSD", "KOS": "XKX"}  # Natural Earth codes that differ from the ISO / World Bank ones
 LAT_RANGE = (-58, 84)  # Antarctica is left out of the world view
 # Robinson projection table: latitude (deg), parallel length, distance from equator
 ROBINSON_LAT = np.arange(0, 95, 5)
@@ -53,33 +59,32 @@ ROBINSON_PDFE = np.array([
 
 # Columns: set these to your table's column names
 COUNTRY = "Country (ISO alpha-3)"  # role: region_id
-LIFE_EXPECTANCY = "Life expectancy at birth (years)"  # role: value
+LIFE_EXPECTANCY = "Life expectancy at birth, 2023 (years)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("life_expectancy.csv")
 life_expectancy = {
-    "CAN": 82.0, "USA": 78.0, "MEX": 75.0, "GTM": 74.0, "BLZ": 74.6, "HND": 75.1, "SLV": 73.1, "NIC": 74.9,
-    "CRI": 80.3, "PAN": 78.5, "CUB": 79.0, "JAM": 74.5, "HTI": 64.0, "DOM": 74.1, "BHS": 73.9, "TTO": 73.5,
-    "COL": 76.0, "VEN": 72.1, "GUY": 69.9, "SUR": 71.6, "ECU": 77.4, "PER": 74.0, "BOL": 71.5, "BRA": 76.0,
-    "PRY": 74.3, "URY": 77.9, "ARG": 76.0, "CHL": 80.2,
-    "ISL": 83.0, "NOR": 83.2, "SWE": 82.8, "FIN": 81.9, "DNK": 81.4, "GBR": 81.0, "IRL": 82.0, "FRA": 83.0,
-    "BEL": 81.9, "NLD": 82.3, "LUX": 82.6, "DEU": 82.0, "CHE": 83.8, "AUT": 81.7, "ITA": 84.0, "ESP": 84.0,
-    "PRT": 81.8, "POL": 79.0, "CZE": 79.3, "SVK": 77.8, "HUN": 76.9, "SVN": 81.3, "HRV": 78.6, "BIH": 77.4,
-    "SRB": 76.0, "MNE": 76.8, "MKD": 76.2, "ALB": 78.0, "GRC": 81.1, "BGR": 75.1, "ROU": 75.6, "MDA": 72.0,
-    "UKR": 73.0, "BLR": 74.8, "LTU": 76.0, "LVA": 75.4, "EST": 78.8, "RUS": 72.0, "CYP": 81.2,
-    "MAR": 73.9, "DZA": 77.1, "TUN": 76.7, "LBY": 72.9, "EGY": 72.0, "MRT": 68.4, "MLI": 62.8, "SEN": 68.7,
-    "GMB": 65.5, "GNB": 59.7, "GIN": 61.0, "SLE": 60.1, "LBR": 64.1, "CIV": 62.9, "BFA": 62.7, "GHA": 64.1,
-    "TGO": 61.6, "BEN": 63.8, "NER": 63.3, "NGA": 54.0, "TCD": 59.6, "CMR": 62.4, "CAF": 53.9, "GNQ": 61.7,
-    "GAB": 66.5, "COG": 64.6, "COD": 61.6, "SDN": 65.3, "SDS": 58.6, "ERI": 66.8, "ETH": 67.8, "DJI": 66.6,
-    "SOM": 56.5, "KEN": 67.0, "UGA": 64.4, "RWA": 69.6, "BDI": 62.4, "TZA": 66.2, "AGO": 62.0, "ZMB": 64.2,
-    "MWI": 65.6, "MOZ": 61.7, "ZWE": 61.5, "NAM": 64.6, "BWA": 69.8, "ZAF": 65.0, "LSO": 54.3, "SWZ": 59.7,
-    "MDG": 65.2,
-    "TUR": 78.6, "ISR": 82.0, "LBN": 79.0, "SYR": 72.1, "JOR": 74.4, "IRQ": 71.3, "SAU": 76.0, "YEM": 64.6,
-    "OMN": 78.1, "ARE": 79.2, "QAT": 80.4, "KWT": 78.7, "IRN": 76.0, "GEO": 73.6, "ARM": 75.2, "AZE": 72.9,
-    "KAZ": 71.4, "UZB": 72.1, "TKM": 69.3, "KGZ": 71.9, "TJK": 71.6, "AFG": 63.1, "PAK": 67.0, "IND": 68.0,
-    "NPL": 70.9, "BTN": 72.2, "BGD": 73.0, "LKA": 76.4, "MMR": 67.4, "THA": 77.0, "LAO": 68.1, "KHM": 70.7,
-    "VNM": 74.0, "MYS": 76.2, "BRN": 74.7, "IDN": 72.0, "PHL": 72.0, "TLS": 69.9, "PNG": 65.4, "CHN": 78.0,
-    "MNG": 71.0, "PRK": 73.3, "KOR": 83.0, "JPN": 84.0, "TWN": 80.9,
-    "AUS": 83.0, "NZL": 82.0, "FJI": 67.1, "SLB": 70.3, "VUT": 70.4,
+    "AFG": 66.0, "AGO": 65.0, "ALB": 80.0, "ARE": 83.0, "ARG": 77.0, "ARM": 77.0, "AUS": 83.0, "AUT": 82.0,
+    "AZE": 74.0, "BDI": 64.0, "BEL": 82.0, "BEN": 61.0, "BFA": 61.0, "BGD": 75.0, "BGR": 76.0, "BHS": 75.0,
+    "BIH": 78.0, "BLR": 74.0, "BLZ": 74.0, "BOL": 69.0, "BRA": 76.0, "BRN": 75.0, "BTN": 73.0, "BWA": 69.0,
+    "CAF": 57.0, "CAN": 82.0, "CHE": 84.0, "CHL": 81.0, "CHN": 78.0, "CIV": 62.0, "CMR": 64.0, "COD": 62.0,
+    "COG": 66.0, "COL": 78.0, "CRI": 81.0, "CUB": 78.0, "CYP": 82.0, "CZE": 80.0, "DEU": 81.0, "DJI": 66.0,
+    "DNK": 82.0, "DOM": 74.0, "DZA": 76.0, "ECU": 77.0, "EGY": 72.0, "ERI": 69.0, "ESP": 84.0, "EST": 79.0,
+    "ETH": 67.0, "FIN": 82.0, "FJI": 67.0, "FRA": 83.0, "GAB": 68.0, "GBR": 81.0, "GEO": 74.0, "GHA": 65.0,
+    "GIN": 61.0, "GMB": 66.0, "GNB": 64.0, "GNQ": 64.0, "GRC": 82.0, "GRL": 71.0, "GTM": 73.0, "GUY": 70.0,
+    "HND": 73.0, "HRV": 78.0, "HTI": 65.0, "HUN": 77.0, "IDN": 71.0, "IND": 72.0, "IRL": 83.0, "IRN": 78.0,
+    "IRQ": 72.0, "ISL": 82.0, "ISR": 83.0, "ITA": 83.0, "JAM": 71.0, "JOR": 78.0, "JPN": 84.0, "KAZ": 74.0,
+    "KEN": 64.0, "KGZ": 72.0, "KHM": 71.0, "KOR": 83.0, "KWT": 83.0, "LAO": 69.0, "LBN": 78.0, "LBR": 62.0,
+    "LBY": 69.0, "LKA": 77.0, "LSO": 57.0, "LTU": 77.0, "LUX": 83.0, "LVA": 75.0, "MAR": 75.0, "MDA": 71.0,
+    "MDG": 64.0, "MEX": 75.0, "MKD": 75.0, "MLI": 60.0, "MMR": 67.0, "MNE": 78.0, "MNG": 72.0, "MOZ": 64.0,
+    "MRT": 68.0, "MWI": 67.0, "MYS": 77.0, "NAM": 67.0, "NCL": 79.0, "NER": 61.0, "NGA": 54.0, "NIC": 75.0,
+    "NLD": 82.0, "NOR": 83.0, "NPL": 70.0, "NZL": 82.0, "OMN": 80.0, "PAK": 68.0, "PAN": 80.0, "PER": 78.0,
+    "PHL": 70.0, "PNG": 66.0, "POL": 78.0, "PRI": 82.0, "PRK": 74.0, "PRT": 82.0, "PRY": 74.0, "PSE": 65.0,
+    "QAT": 82.0, "ROU": 76.0, "RUS": 73.0, "RWA": 68.0, "SAU": 79.0, "SDN": 66.0, "SEN": 69.0, "SLB": 71.0,
+    "SLE": 62.0, "SLV": 72.0, "SOM": 59.0, "SRB": 76.0, "SSD": 58.0, "SUR": 74.0, "SVK": 78.0, "SVN": 82.0,
+    "SWE": 83.0, "SWZ": 64.0, "SYR": 72.0, "TCD": 55.0, "TGO": 63.0, "THA": 76.0, "TJK": 72.0, "TKM": 70.0,
+    "TLS": 68.0, "TTO": 73.0, "TUN": 77.0, "TUR": 77.0, "TZA": 67.0, "UGA": 68.0, "UKR": 73.0, "URY": 78.0,
+    "USA": 78.0, "UZB": 72.0, "VEN": 73.0, "VNM": 75.0, "VUT": 71.0, "XKX": 78.0, "YEM": 69.0, "ZAF": 66.0,
+    "ZMB": 66.0, "ZWE": 63.0,
 }  # fmt: skip
 df = pd.DataFrame({COUNTRY: list(life_expectancy), LIFE_EXPECTANCY: list(life_expectancy.values())})
 
@@ -96,7 +101,8 @@ rings, ring_values = [], []
 for feature in countries:
     geometry = feature["geometry"]
     polygons = geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
-    value = values.get(feature["properties"][GEOMETRY_KEY], np.nan)
+    code = feature["properties"][GEOMETRY_KEY]
+    value = values.get(GEOMETRY_ALIAS.get(code, code), np.nan)
     for polygon in polygons:
         lon, lat = np.asarray(polygon[0], dtype=float).T
         if lat.max() < LAT_RANGE[0]:
@@ -114,7 +120,7 @@ frame_y = 1.3523 * np.sign(frame_lat) * np.interp(np.abs(frame_lat), ROBINSON_LA
 frame = np.column_stack([np.r_[frame_x, -frame_x[::-1]], np.r_[frame_y, frame_y[::-1]]])
 
 fig = plt.figure(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-ax = fig.add_axes([0.01, 0.05, 0.86, 0.84])
+ax = fig.add_axes([0.0, 0.08, 0.9, 0.78])
 ax.set_facecolor(PAGE_BG)
 
 ax.fill(frame[:, 0], frame[:, 1], color=ELEVATED_BG, edgecolor=INK_SOFT, linewidth=0.6, zorder=0)
@@ -136,7 +142,7 @@ ax.set_aspect("equal")
 ax.set_axis_off()
 
 # Color legend for the value range, plus a swatch for regions without data
-cax = fig.add_axes([0.885, 0.2, 0.018, 0.57])
+cax = fig.add_axes([0.918, 0.2, 0.016, 0.57])
 cbar = fig.colorbar(regions, cax=cax)
 cbar.set_label(LIFE_EXPECTANCY, fontsize=9, color=INK)
 cbar.ax.tick_params(labelsize=8, colors=INK_SOFT, length=2)
@@ -155,6 +161,6 @@ plt.setp(legend.get_texts(), color=INK_SOFT)
 # Title
 title = "World Life Expectancy · choropleth-basic · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
-fig.suptitle(title, x=0.45, y=0.875, fontsize=title_fontsize, color=INK)
+fig.suptitle(title, x=0.45, y=0.9, fontsize=title_fontsize, color=INK)
 
 plt.savefig(os.path.join(script_dir, f"plot-{THEME}.png"), dpi=400, facecolor=PAGE_BG)
