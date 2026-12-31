@@ -1,12 +1,11 @@
 # anyplot.ai
 # star-chart-constellation: Star Chart with Constellations
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 87/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 85/100 | Updated: 2026-12-31
 
 using CairoMakie
 using Colors
 using DataFrames
-using Random
 using Statistics
 
 # --- Theme tokens -----------------------------------------------------------
@@ -49,8 +48,6 @@ const CONST = "Constellation"                  # role: constellation
 const LINKS = "Linked stars"                   # role: links
 
 # Data: replace this block with your own table, for example df = CSV.read("stars.csv", DataFrame)
-Random.seed!(42)
-
 # Bright stars (RA hours, Dec degrees, magnitude); each edge (i, j) is a stick-figure line
 catalog = [
     (abbr = "Ori",
@@ -79,8 +76,9 @@ catalog = [
      edges = [(1, 2), (2, 3), (3, 4), (4, 1)]),
     (abbr = "Per",
      stars = [(3.405, 49.861, 1.79), (3.136, 40.956, 2.12), (3.902, 31.884, 2.85),
-              (3.964, 40.010, 2.89), (3.715, 47.788, 3.01)],
-     edges = [(5, 1), (1, 4), (4, 3), (1, 2)]),
+              (3.964, 40.010, 2.89), (3.715, 47.788, 3.01),
+              (3.080, 53.510, 2.91)],
+     edges = [(6, 1), (1, 5), (5, 4), (4, 3), (1, 2)]),
     (abbr = "Eri",
      stars = [(2.939, -8.898, 3.89), (3.549, -9.458, 3.73),
               (3.721, -9.764, 3.54), (3.967, -13.509, 2.95)],
@@ -103,12 +101,13 @@ catalog = [
      edges = [(3, 5), (5, 2), (2, 4), (2, 1)]),
     (abbr = "Lyn",
      stars = [(9.351, 34.392, 3.14), (9.318, 36.803, 3.82), (8.382, 43.188, 4.25),
-              (6.908, 58.421, 4.35), (6.323, 59.011, 4.44)],
+              (6.955, 58.421, 4.35), (6.323, 59.011, 4.44)],
      edges = [(1, 2), (2, 3), (3, 4), (4, 5)]),
     (abbr = "Hya",
      stars = [(8.925, 5.946, 3.11), (8.779, 6.419, 3.38), (8.622, 5.704, 4.14),
-              (8.644, 3.341, 4.45), (8.720, 3.399, 4.30), (8.795, 5.835, 4.35)],
-     edges = [(1, 6), (6, 2), (2, 3), (3, 4), (4, 5), (5, 1)]),
+              (8.644, 3.341, 4.45), (8.720, 3.399, 4.30), (8.795, 5.835, 4.35),
+              (9.239, 2.310, 3.89), (9.664, -1.140, 3.90), (9.460, -8.660, 1.99)],
+     edges = [(1, 6), (6, 2), (2, 3), (3, 4), (4, 5), (5, 1), (1, 7), (7, 8), (8, 9)]),
     (abbr = "Pup",
      stars = [(8.060, -40.003, 2.25), (8.125, -24.304, 2.81), (7.286, -37.097, 2.70),
               (7.487, -43.301, 3.25), (6.629, -43.196, 3.17)],
@@ -116,7 +115,7 @@ catalog = [
     (abbr = "Cet",
      stars = [(3.038, 4.090, 2.53), (2.721, 3.236, 3.47), (2.658, 0.329, 4.07),
               (2.322, -2.977, 3.04), (2.468, 8.460, 4.28), (2.749, 10.114, 4.27),
-              (2.990, 8.460, 4.70)],
+              (2.990, 8.910, 4.70)],
      edges = [(1, 7), (7, 6), (6, 5), (5, 2), (2, 1), (2, 3), (3, 4)]),
     (abbr = "Ari",
      stars = [(2.120, 23.462, 2.00), (1.911, 20.808, 2.64), (1.892, 19.294, 3.88)],
@@ -130,6 +129,8 @@ catalog = [
     (abbr = "Cam",
      stars = [(4.901, 66.343, 4.29), (5.057, 60.442, 4.03)],
      edges = [(1, 2)]),
+    (abbr = "And", stars = [(2.065, 42.330, 2.10)], edges = Tuple{Int,Int}[]),
+    (abbr = "Car", stars = [(6.399, -52.700, -0.72)], edges = Tuple{Int,Int}[]),
 ]
 
 star_id = String[]; star_ra = Float64[]; star_dec = Float64[]; star_mag = Float64[]
@@ -143,21 +144,6 @@ for c in catalog
     end
 end
 
-# Faint background stars, kept inside the sky window around the constellations
-fig_ra  = (minimum(star_ra) + maximum(star_ra)) / 2
-fig_dec = (minimum(star_dec) + maximum(star_dec)) / 2
-fig_rad = maximum(angdist.(fig_ra, fig_dec, star_ra, star_dec))
-n_cand = 1100
-cand_ra  = fig_ra .- 5.0 .+ 10.0 .* rand(n_cand)
-cand_dec = fig_dec .- 55.0 .+ 110.0 .* rand(n_cand)
-cand_mag = 3.3 .+ 3.2 .* rand(n_cand)
-keep = findall(angdist.(fig_ra, fig_dec, cand_ra, cand_dec) .<= fig_rad)[1:200]
-for i in keep
-    push!(star_id, "Field $(length(star_id) + 1)"); push!(star_ra, cand_ra[i])
-    push!(star_dec, cand_dec[i]); push!(star_mag, cand_mag[i])
-    push!(star_con, ""); push!(star_links, "")
-end
-
 df = DataFrame(STAR => star_id, RA => star_ra, DEC => star_dec, MAG => star_mag,
                CONST => star_con, LINKS => star_links)
 
@@ -167,7 +153,6 @@ con = [ismissing(c) ? "" : String(c) for c in rows[!, CONST]]
 lnk = [ismissing(l) ? "" : String(l) for l in rows[!, LINKS]]
 ra_h = mod.(Float64.(rows[!, RA]), 24); mag = Float64.(rows[!, MAG])
 dec_d = clamp.(Float64.(rows[!, DEC]), -90, 90)
-named = con .!= ""
 
 # Sky window: circle around the midrange of the stars, just wide enough for all of them
 RA0  = (minimum(ra_h) + maximum(ra_h)) / 2
@@ -214,7 +199,10 @@ end
 for (x, y) in zip(ra_tx, ra_ty)
     push!(obs_x, x); push!(obs_y, y); push!(obs_r, 0.02 * RBND)
 end
-for k in 1:3:length(edge_x)-2, t in range(0, 1, length = 24)
+for (x, y) in zip(dec_tx, dec_ty)
+    push!(obs_x, x - 0.03 * RBND); push!(obs_y, y); push!(obs_r, 0.04 * RBND)
+end
+for k in 1:3:length(edge_x)-2, t in range(0, 1, length = 12)
     push!(obs_x, edge_x[k] + t * (edge_x[k+1] - edge_x[k]))
     push!(obs_y, edge_y[k] + t * (edge_y[k+1] - edge_y[k]))
     push!(obs_r, 0.004 * RBND)
@@ -225,8 +213,8 @@ label_x = Float64[]; label_y = Float64[]; label_t = String[]
 lw = 0.045 * RBND; lh = 0.026 * RBND          # half width and half height of a name
 clearance(near, px, py) = minimum(hypot(max(abs(obs_x[k] - px) - lw, 0), max(abs(obs_y[k] - py) - lh, 0)) - obs_r[k]
                                  for k in near)
-offsets = sort([(dx, dy) for dx in -0.12:0.005:0.12, dy in -0.10:0.005:0.10][:], by = o -> hypot(o...))
-for name in unique(con[named])
+offsets = sort([(dx, dy) for dx in -0.20:0.01:0.20, dy in -0.16:0.01:0.16][:], by = o -> hypot(o...))
+for name in unique(con)
     idx = findall(con .== name)
     lx, ly = proj(mean(ra_h[idx]), mean(dec_d[idx]))
     best = (lx, ly); bestc = -Inf
@@ -237,6 +225,7 @@ for name in unique(con[named])
         free = all(abs(label_x[k] - px) > 2 * lw * 1.1 || abs(label_y[k] - py) > 2 * lh * 1.1
                    for k in eachindex(label_x))
         free || continue
+        hypot(abs(px) + lw, abs(py) + lh) <= 0.95 * RBND || continue   # whole name inside the sky circle
         c = clearance(near, px, py)
         if c >= 0.006 * RBND
             best = (px, py); break
@@ -246,10 +235,6 @@ for name in unique(con[named])
     end
     push!(label_x, best[1]); push!(label_y, best[2]); push!(label_t, name)
 end
-
-# Faint stars are tinted by magnitude, so the dimmest almost fade into the page
-field_color = [RGBAf(INK.r, INK.g, INK.b, clamp(0.22 + (6.4 - m) * 0.12, 0.2, 0.85))
-               for m in mag[.!named]]
 
 # Coordinate grid (RA hours, Dec every 15°) clipped to the sky window, plus the boundary
 θ = range(0, 2π, length = 400)
@@ -290,16 +275,12 @@ limits!(ax, -1.18 * RBND, 1.18 * RBND, -1.18 * RBND, 1.18 * RBND)
 lines!(ax, grid_x, grid_y; color = RGBAf(INK.r, INK.g, INK.b, 0.13), linewidth = 1.0)
 lines!(ax, boundary_x, boundary_y; color = RGBAf(INK.r, INK.g, INK.b, 0.45), linewidth = 2.5)
 
-# background star field
-scatter!(ax, sx[.!named], sy[.!named]; markersize = magsize.(mag[.!named]),
-    color = field_color, strokewidth = 0)
-
 # constellation stick figures
 lines!(ax, edge_x, edge_y; color = RGBAf(IMPRINT_PALETTE[1].r, IMPRINT_PALETTE[1].g,
     IMPRINT_PALETTE[1].b, THEME == "light" ? 0.55 : 0.8), linewidth = 2.0)
 
 # constellation bright stars
-scatter!(ax, sx[named], sy[named]; markersize = magsize.(mag[named]),
+scatter!(ax, sx, sy; markersize = magsize.(mag),
     color = INK, strokecolor = PAGE_BG, strokewidth = 1.0)
 
 # constellation name labels
