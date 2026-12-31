@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-loss-training: Training Loss Curve
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 82/100 | Updated: 2026-12-31
+Quality: 84/100 | Updated: 2026-12-31
 """
 
 import os
@@ -54,6 +54,7 @@ custom_style = Style(
     value_font_size=36,
     tooltip_font_size=38,
     stroke_width=5,
+    stroke_opacity="1",
 )
 
 chart = pygal.Line(
@@ -63,10 +64,12 @@ chart = pygal.Line(
     title="line-loss-training · python · pygal · anyplot.ai",
     x_title=EPOCH,
     y_title=LOSS_FUNCTION,
-    show_x_guides=True,
+    show_x_guides=False,
     show_y_guides=True,
     dots_size=7,
-    legend_at_bottom=False,
+    legend_at_bottom=True,
+    legend_at_bottom_columns=2,
+    margin_bottom=50,
     legend_box_size=36,
     x_label_rotation=0,
     truncate_label=-1,
