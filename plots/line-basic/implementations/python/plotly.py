@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-basic: Basic Line Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-07
@@ -6,7 +6,6 @@ Quality: 83/100 | Updated: 2026-11-07
 
 import os
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
@@ -23,15 +22,13 @@ BRAND = "#009E73"
 
 # Columns: set these to your table's column names
 MONTH = "Month"  # role: x
-TEMPERATURE = "Temperature (°C)"  # role: y
+LEVEL = "Reservoir level (m)"  # role: y
 
-# Data: replace this block with your own table, for example df = pd.read_csv("temperature.csv")
-np.random.seed(42)
-month_numbers = np.arange(1, 13)
+# Data: replace this block with your own table, for example df = pd.read_csv("reservoir.csv")
 df = pd.DataFrame(
     {
         MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-        TEMPERATURE: 15 + 12 * np.sin((month_numbers - 4) * np.pi / 6) + np.random.randn(12) * 1.5,
+        LEVEL: [118.4, 117.1, 118.9, 124.6, 133.2, 139.8, 137.5, 131.9, 126.3, 122.7, 121.4, 119.8],
     }
 )
 
@@ -40,7 +37,7 @@ fig = go.Figure()
 fig.add_trace(
     go.Scatter(
         x=df[MONTH],
-        y=df[TEMPERATURE],
+        y=df[LEVEL],
         mode="lines+markers",
         line={"color": BRAND, "width": 3},
         marker={"size": 8, "color": BRAND},
@@ -68,7 +65,7 @@ fig.update_layout(
         "linecolor": INK_SOFT,
     },
     yaxis={
-        "title": {"text": TEMPERATURE, "font": {"size": 12, "color": INK}},
+        "title": {"text": LEVEL, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": True,
         "gridwidth": 1,
