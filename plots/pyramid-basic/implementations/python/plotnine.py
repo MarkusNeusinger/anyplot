@@ -1,7 +1,7 @@
 """ anyplot.ai
 pyramid-basic: Basic Pyramid Chart
-Library: plotnine 0.15.8 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-06
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 81/100 | Updated: 2026-12-31
 """
 
 import os
@@ -75,9 +75,11 @@ anyplot_theme = theme(
     axis_title=element_text(color=INK, size=10),
     axis_text=element_text(color=INK_SOFT, size=8),
     plot_title=element_text(color=INK, size=11),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+    legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+    legend_key=element_rect(fill=ELEVATED_BG, color="none"),
     legend_text=element_text(color=INK_SOFT, size=8),
     legend_title=element_text(color=INK, size=9),
+    legend_margin=8,
     legend_position="bottom",
 )
 
