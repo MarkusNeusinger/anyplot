@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bullet-basic: Basic Bullet Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-05
@@ -88,14 +88,10 @@ df_bars = pd.DataFrame(
 
 df_target = pd.DataFrame({"x": df[TARGET] / top * 100, "ymin": y_center - marker_h, "ymax": y_center + marker_h})
 
-# Value label just past the end of whichever is longer, the bar or the target marker
-df_label = pd.DataFrame(
-    {
-        "x": pd.concat([df_bars["xmax"], df_target["x"]], axis=1).max(axis=1) + 2,
-        "y": y_center,
-        "label": df[ACTUAL].map(lambda v: f"{v:g}"),
-    }
-)
+# Value labels in one left-aligned column just right of the bands, each level with its bar
+label_x = 100 + 2.0  # just right of the top band (= 100)
+df_label = pd.DataFrame({"x": label_x, "y": y_center, "label": df[ACTUAL].map(lambda v: f"{v:g}")})
+df_head = pd.DataFrame({"x": [label_x], "y": [n - 0.28], "label": [ACTUAL]})
 
 plot = (
     ggplot()
@@ -120,9 +116,10 @@ plot = (
     )
     + geom_segment(data=df_target, mapping=aes(x="x", y="ymin", xend="x", yend="ymax"), size=2.5, color=INK)
     + geom_text(data=df_label, mapping=aes(x="x", y="y", label="label"), size=4, hjust=0, fontface="bold", color=INK)
+    + geom_text(data=df_head, mapping=aes(x="x", y="y", label="label"), size=4, hjust=0, color=INK_SOFT)
     + scale_fill_manual(values=BAND_COLORS)
     + scale_x_continuous(name="Performance (% of top band)", limits=[0, 112], expand=[0, 0])
-    + scale_y_continuous(breaks=list(y_center), labels=list(df[METRIC]), limits=[-0.6, n - 0.4], expand=[0, 0])
+    + scale_y_continuous(breaks=list(y_center), labels=list(df[METRIC]), limits=[-0.6, n - 0.1], expand=[0, 0])
     + labs(
         title="bullet-basic · python · letsplot · anyplot.ai",
         subtitle="Q4 2024 Dashboard — Actual vs. Target Performance",
