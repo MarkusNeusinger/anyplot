@@ -1,7 +1,7 @@
 // anyplot.ai
 // star-chart-constellation: Star Chart with Constellations
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-31
+// Quality: 87/100 | Updated: 2026-12-31
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -211,8 +211,27 @@ const labels = constellations.map((name) => {
 const rectHitsStar = (r, s) => Math.hypot(s.x - Math.max(r.x0, Math.min(s.x, r.x1)), s.y - Math.max(r.y0, Math.min(s.y, r.y1))) < s.r + 2;
 const rectsOverlap = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 const labelRect = (cx, cy, w, h) => ({ x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2 });
-const labelCost = (r, stars, placed) =>
-  1000 * stars.filter((s) => rectHitsStar(r, s)).length + 1000 * placed.filter((q) => rectsOverlap(r, q)).length;
+// Liang-Barsky clip of the segment against the rectangle
+const rectHitsSegment = (r, [a, b]) => {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  let lo = 0;
+  let hi = 1;
+  const sides = [[-dx, a.x - r.x0], [dx, r.x1 - a.x], [-dy, a.y - r.y0], [dy, r.y1 - a.y]];
+  for (const [p, q] of sides) {
+    if (p === 0) {
+      if (q < 0) return false;
+    } else {
+      const f = q / p;
+      if (p < 0) lo = Math.max(lo, f);
+      else hi = Math.min(hi, f);
+    }
+  }
+  return lo <= hi;
+};
+const labelCost = (r, stars, placed, segs = []) =>
+  1000 * stars.filter((s) => rectHitsStar(r, s)).length + 1000 * placed.filter((q) => rectsOverlap(r, q)).length +
+  300 * segs.filter((sg) => rectHitsSegment(r, sg)).length;
 
 // Plugin: RA/Dec grid and stick figures behind the stars; labels and key in front
 const skyPlugin = {
@@ -288,6 +307,11 @@ const skyPlugin = {
       const [sx, sy] = toPx(p.x, p.y);
       return { x: sx, y: sy, r: magRadius(data[i][MAG]) };
     });
+    const segs = edges.map(([a, b]) => {
+      const [ax, ay] = toPx(a.x, a.y);
+      const [bx, by] = toPx(b.x, b.y);
+      return [{ x: ax, y: ay }, { x: bx, y: by }];
+    });
     const placed = [];
     ctx.font = `italic 600 16px ${FONT}`;
     const names = labels.map((l) => {
@@ -297,7 +321,7 @@ const skyPlugin = {
       for (let dy = -40; dy <= 40; dy += 6) {
         for (let dx = -80; dx <= 80; dx += 8) {
           const r = labelRect(bx + dx, by + dy, w, 20);
-          const cost = labelCost(r, stars, placed) + Math.hypot(dx, dy);
+          const cost = labelCost(r, stars, placed, segs) + Math.hypot(dx, dy);
           if (!best || cost < best.cost) best = { cost, r, x: bx + dx, y: by + dy };
         }
       }
