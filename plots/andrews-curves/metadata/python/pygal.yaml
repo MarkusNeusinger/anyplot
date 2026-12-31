@@ -2,59 +2,50 @@ library: pygal
 language: python
 specification_id: andrews-curves
 created: '2025-12-31T21:35:14Z'
-updated: '2026-11-21T20:56:17Z'
+updated: '2026-12-31T06:46:11Z'
 generated_by: claude-sonnet
-workflow_run: 44948304326
+workflow_run: 52917430823
 issue: 2859
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/andrews-curves/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/andrews-curves/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/andrews-curves/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/andrews-curves/python/pygal/plot-dark.html
-quality_score: 76
+quality_score: 82
 review:
   strengths:
-  - Variables are z-scored before the Fourier transform, so the three species differ
-    in curve shape, not only in offset
-  - Dense sampling (200 points along t from -π to π) keeps every curve smooth, with
-    no visible corners
-  - Theme tokens thread through one pygal Style object; both renders are legible with
-    identical Imprint data colors
-  - Font sizes and canvas follow the 3200x1800 library defaults, with a three-column
-    bottom legend naming the species
-  - Interactive HTML output carries pygal's native hover and legend toggling
+  - allow_interruptions=True makes the None separators end each curve, so every one
+    of the 45 observations is its own curve from t=-π to t=π with nothing joining
+    one curve to the next, while one series per species keeps a three-entry legend
+    whose click toggles all 15 curves of a species in the HTML
+  - 'Variables are z-scored before the Fourier transform, so the three species differ
+    in curve shape: Setosa troughs near t≈0.6 and peaks near t≈2.4, while Versicolor
+    and Virginica merge on the left and separate on the right'
+  - The Andrews transform is one numpy basis matrix (1/√2, sin t, cos t, sin 2t …)
+    and a matrix product per observation, evaluated at 200 points along t, so every
+    curve is smooth with no corners
+  - Transparency comes natively from Style(stroke_opacity=0.4), below the Notes' 0.5,
+    so similar observations stack into denser bands in both themes
+  - Theme tokens thread through one pygal Style, grid colored from INK_MUTED, Imprint
+    colors identical in both renders; both renders fully legible
+  - Interactive HTML output carries pygal's native hover tooltips and legend toggling
   weaknesses:
-  - 'SC-03, SC-02 (both): each species series is one continuous SVG path, so 14 straight
-    retrace segments per species (42 in all) run from the end of one curve at t=π
-    back to the start of the next at t=−π, drawing near-flat lines across the whole
-    plot at values no observation has (violates C1, every curve at its computed values)
-    → 0 retrace segments, one separate curve per observation. Likely cause: the None
-    separators are ignored because pygal.XY is built without allow_interruptions=True.'
-  - 'SC-02 (both): curve opacity is 0.7, above the Notes'' alpha < 0.5 for many curves,
-    so the 45 overlapping curves read as a tangle more than as darker bundles → alpha
-    about 0.35–0.45 (−0.25 to −0.35). Likely cause: CURVE_ALPHA = 0.7.'
-  - 'CQ-04 (code): with_alpha() (the rgba hex conversion) hand-builds per-color transparency
-    that pygal''s Style(opacity=...) applies natively → delete the helper and pass
-    colors=IMPRINT_PALETTE with Style(opacity=CURVE_ALPHA). Likely cause: the with_alpha()
-    helper.'
-  - 'CQ-01 (code): two helper functions, andrews() and with_alpha(), break the flat
-    script structure → compute the Andrews values inline (for example a harmonic matrix
-    built with numpy and a matrix product) and drop with_alpha() as above. Likely
-    cause: def andrews and def with_alpha.'
-  - 'Suggestion: drawing all 50 observations per species at a lower alpha would let
-    the bundles carry more of the density story.'
+  - 'Suggestion: tick labels at ±π/2 and ±π could read as π fractions (−π, −π/2, 0,
+    π/2, π) via x_value_formatter instead of 3.14 decimals'
+  - 'Suggestion: the bottom legend''s three columns spread across the full width;
+    a tighter legend near the x-axis title would group the keys'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: title "andrews-curves · python · pygal · anyplot.ai" centered at the top in dark ink; x-axis title "t (radians)", y-axis title "f(t), standardized variables"; x ticks -3.14, -1.57, 0.00, 1.57, 3.14, y ticks -3 to 3; dotted muted grid in both directions; legend at the bottom (Setosa, Versicolor, Virginica) with colored swatches. All text dark and readable.
-      Data: 45 Andrews curves (15 per species) at alpha 0.7: Setosa in #009E73, Versicolor in #C475FD lavender, Virginica in #4467A3 blue. Setosa swings wide (troughs near -3.4, peaks near 3.3 around t≈2.4); Versicolor and Virginica overlap more. Many near-straight lines span the full width (around y 0.2–1.0 for Setosa, -1.7–0.2 for the others) — retrace segments joining the end of one curve at t=π to the start of the next at t=−π.
+      Chrome: title "andrews-curves · python · pygal · anyplot.ai" centered at the top in dark ink (~55 % of the width); x-axis title "t (radians)", y-axis title "f(t), standardized variables"; x ticks -3.14, -1.57, 0.00, 1.57, 3.14; y ticks -3 to 3; muted dotted grid both ways plus axis lines at t=0 and f=0; bottom legend Setosa, Versicolor, Virginica with colored swatches. All text dark and readable.
+      Data: 45 separate smooth Andrews curves (15 per species) at stroke opacity 0.4, each starting at t=-π and ending at t=π, no straight joins between curves. Setosa #009E73 swings wide (troughs near -3.4 around t≈0.6, peaks near 3.3 around t≈2.4); Versicolor #C475FD and Virginica #4467A3 overlap on the left half and separate on the right (Virginica peaks up to ~3.9 near t≈0.8). First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend text in light ink, all readable; grid subtle dark dotted; no dark-on-dark text.
-      Data: same three colors at the same alpha as in the light render; only chrome flipped. Virginica blue reads dimmer on the dark surface but stays visible; the same full-width retrace lines appear.
+      Chrome: title, axis titles, tick labels and legend text in light ink, all readable; grid muted dotted and visible; no dark-on-dark text.
+      Data: identical curves and the same three Imprint colors at the same opacity; only chrome flipped. Virginica blue reads dimmer on the dark page but every curve stays visible; Setosa green and Versicolor lavender read clearly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,21 +57,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, axis titles 56, ticks and legend 44 source-px as the library
+        comment: Title 66, axis titles 66, ticks and legend 44 source-px as the library
           prompt sets; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; curve crossings are permitted by the spec
+        comment: No text collisions; curve crossings are permitted by the spec (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 45 curves at stroke width 4, visible on both surfaces; legend swatches
-          match the curve colors
+        comment: 45 curves at stroke width 4 and opacity 0.4, visible on both pages
+          (Virginica dimmer on dark but visible); legend swatches match the curve
+          colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -93,8 +85,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; title about 55 % of the width; balanced margins;
-          bottom legend in three columns
+        comment: 3200x1800 canvas; drawing fills the canvas, balanced margins, legend
+          at the bottom near the axis title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -132,7 +124,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,22 +132,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Andrews curves via the Fourier transform on an XY chart
+        comment: Andrews curves via the Fourier transform on an XY chart; no unasked
+          additions
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 missed: the curves are joined by straight retrace segments, so
-          not every line is a curve at its computed values; Notes'' alpha < 0.5 not
-          met (0.7). Normalization, t range, category color and legend present'
+        passed: true
+        comment: 'C1 smooth separate curves at computed values, C2 t from -π to π
+          for every curve, C3 z-scored variables, C4 alpha 0.4 < 0.5, C5 colored by
+          species with a legend: all met'
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: 42 straight retrace segments from t=pi back to t=-pi show values
-          no observation has (defect line)
+        passed: true
+        comment: t on x, f(t) on y; axes fitted to the data; every curve at its computed
+          values; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,31 +165,33 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Setosa separates clearly while Versicolor and Virginica merge in
-          parts of the t range
+        comment: Setosa separates clearly while Versicolor and Virginica merge over
+          part of the t range and separate elsewhere
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris-like measurements with plausible species means; neutral
+        comment: Iris-like measurements with plausible species means and spreads;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: z-scored variables give f(t) within about -3.5 to 4; t from -pi to
-          pi read off the axis
+        comment: No Check values in the spec; z-scored variables give f(t) within
+          about -3.5 to 4; t from -π to π read off the axis
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Two helper functions, andrews() and with_alpha() (defect line)
+        passed: true
+        comment: 'Flat top-to-bottom script: imports, tokens, data, transform, plot,
+          save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,17 +206,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: with_alpha() hand-builds rgba strings that Style(opacity=...) provides
-          (defect line)
+        passed: true
+        comment: Andrews transform as one basis matrix and a matrix product; opacity
+          through Style
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html
+        comment: plot-{THEME}.png and plot-{THEME}.html, current pygal 3 API
     library_mastery:
       score: 4
       max: 10
@@ -230,8 +225,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: XY chart with a Style object, the library-prompt pattern
+        passed: false
+        comment: XY chart with a Style object and allow_interruptions, the library-prompt
+          pattern; nothing beyond it
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -240,15 +236,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-21T20:52:13Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-31T06:42:26Z'
 impl_tags:
   dependencies: []
   techniques:
+  - manual-ticks
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
+  - matrix-construction
   dataprep:
   - normalization
   styling:
