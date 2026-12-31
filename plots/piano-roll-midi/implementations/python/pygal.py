@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Updated: 2026-12-31
@@ -223,7 +223,8 @@ chart = pygal.XY(
         "file://style.css",
         "file://graph.css",
         "inline:.axis.x text { transform: translate(0, 26px); }",
-        "inline:.axis.y text { transform: translate(-14px, 0); }",
+        # 33 pitch rows are about 35 px high, so the pitch labels are set smaller than the time labels
+        "inline:.axis.y text { transform: translate(-14px, 0); font-size: 38px !important; }",
         # solid beat lines 2 px wide, measure lines 5 px, pitch-row guides faint
         "inline:.axis.x .guide.line { stroke-width: 2px; }",
         "inline:.axis.x .major.guide.line { stroke-width: 5px; }",
