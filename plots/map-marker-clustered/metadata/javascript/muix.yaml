@@ -2,62 +2,54 @@ library: muix
 language: javascript
 specification_id: map-marker-clustered
 created: '2026-09-02T02:46:36Z'
-updated: '2026-10-23T21:08:13Z'
-generated_by: gemini-4-argon
-adopted_from: gemini/12267-muix-9-batch1 (8cfea568c)
-workflow_run: 40023109235
+updated: '2026-12-31T18:29:21Z'
+generated_by: claude-sonnet
+workflow_run: 53016020687
 issue: 3766
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.24.0
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/muix/plot-dark.html
-quality_score: 81
+quality_score: 88
 review:
   strengths:
+  - Distance-based agglomerative clustering in screen pixels merges each metro into
+    one cluster without overlapping markers
   - Cluster markers sized in three count tiers and colored by dominant store format
     through a zAxis ordinal colorMap, with the count centered in luminance-chosen
     ink
+  - Natural Earth coastline, US-Canada and state borders drawn as a quiet basemap
+    via useXScale/useYScale, water tinted and land page-colored
   - Equal-distance framing scales longitude by cos(latitude), so the Pacific Northwest
     is not stretched
-  - Quiet basemap — tinted Pacific and Puget Sound plus dashed Canada and WA/OR borders
-    — drawn via useXScale/useYScale in data coordinates
-  - Category and cluster-size legends name both encodings; item tooltip adds detail
-    in the HTML
+  - Item tooltip with a per-series valueFormatter gives count, place to one decimal
+    and dominant format in the HTML
   weaknesses:
-  - 'SC-02 (both): the fixed lat/lon grid (LAT_CELL 0.55°, LON_CELL 0.75°) splits
-    single metro areas along cell edges — Seattle into 34 + 17 + 4 + 4, Bellingham
-    into 15 + 3, Eugene into 6 + 4 + 3 + 3 — so nearby points are not merged → cluster
-    by distance in pixel space (merge centers closer than about one large-marker diameter).
-    Likely cause: Math.floor grid keys in the cells Map.'
-  - 'VQ-02 (both): grid-split clusters overlap each other — the Bellingham 3 sits
-    half under the 15, the Eugene 6/4/3/3 pile onto each other → markers clear of
-    each other once nearby clusters merge. Likely cause: the same grid binning.'
-  - 'SC-02 (code): the Notes ask for click-to-zoom on clusters; the HTML only offers
-    a tooltip and the clustering is fixed at one level → handle ScatterPlot onItemClick
-    with React state that narrows the axis min/max around the clicked cluster and
-    re-clusters at the new scale. Likely cause: no click handler or zoom state.'
-  - 'VQ-05 (both): the 7+ stores size-legend circle (54 px) fills the 56 px legend
-    band and touches the bottom canvas edge → about 10 px of margin below it (LEGEND_HEIGHT
-    +16 px). Likely cause: LEGEND_HEIGHT = 56.'
+  - 'Suggestion: the WA/OR state border breaks into short dashed pieces with visible
+    gaps along the Columbia River (about 121°W and 120.5°W); joining the Natural Earth
+    segments would read as one continuous line.'
+  - 'Suggestion: the US-Canada border at 48.99°N runs right beside the 49°N grid line
+    and reads as a doubled dashed line; dropping that grid line or the duplicated
+    border segments would clean it up.'
   - 'Suggestion: faint city labels on the basemap would anchor the geography for readers
     who do not know the coastline.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: centered bold title 'TrailBrew Coffee Co. · map-marker-clustered · javascript · muix · anyplot.ai'; y axis 44°N–49°N titled 'Latitude (°)', x axis 126°W–118°W titled 'Longitude (°)'; subtle grid; dark ink text, all readable. Bottom legend: 'Store format:' Flagship / Standard / Kiosk and 'Cluster size:' 1 store / 2–6 stores / 7+ stores grey circles; the largest touches the bottom edge.
-      Data: tinted Pacific and Puget Sound, dashed borders at 49°N and 46°N. Cluster markers with bold counts: green #009E73 15, 4, 17, 34, 4, 4, 2; purple 3, 2, 10, 4, 27, 6, 4, 3, 3; blue 22 (light count text); single-store dots scattered. Adjacent clusters overlap near Bellingham, Seattle and Eugene.
+      Chrome: centered bold title 'TrailBrew Coffee Co. · map-marker-clustered · javascript · muix · anyplot.ai' (~56 % of width); y axis 44°N-49°N titled 'Latitude (°)', x axis 126°W-118°W titled 'Longitude (°)'; subtle grid; dark ink text, all readable. Bottom legend: 'Store format:' Flagship / Standard / Kiosk and 'Cluster size:' 1 store / 2-6 stores / 7+ stores grey circles, clear of the bottom edge.
+      Data: Natural Earth basemap - Pacific, Strait of Juan de Fuca and Puget Sound tinted, land page-colored with a thin outline, dashed US-Canada and WA/OR borders. Clusters with bold counts: green #009E73 18 (Bellingham), 49 (Seattle), 4, 2; blue 28 (Tacoma, light count text); purple 13, 28, 4 (Portland), 15 (Eugene); single-store dots scattered across WA/OR. No markers overlap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks and legend text in light ink, all readable; grid subtle; no dark-on-dark text.
-      Data: marker colors identical to the light render; water tinted slightly lighter than the page; dashed borders visible; counts readable.
+      Data: marker colors identical to the light render; water tinted slightly lighter than the page-colored land; outlines and dashed borders visible but quiet; counts readable on every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,37 +57,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title ~19 px, ticks 14 px, axis titles 16 px, cluster counts 13/16
-          px bold with luminance-chosen ink; all readable in both themes
+        comment: Title ~19 px, tick labels 14 px, axis titles 16 px, cluster counts
+          13/16 px bold in luminance-chosen ink; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: 'Adjacent grid-cell clusters overlap: the Bellingham 3 sits half
-          under the 15, the Seattle 4 against the 17, the Eugene 6/4/3/3 overlap each
-          other; counts still readable (defect line)'
+        passed: true
+        comment: Distance merging keeps every cluster clear of its neighbours; no
+          count or label collides with another mark
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Single-store dots and cluster tiers clearly visible; size-legend
+        comment: Single-store dots and both cluster tiers are clearly visible; size-legend
           circles visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / purple / blue are CVD-distinguishable; counts contrast with
-          their fills
+        comment: Green / purple / blue distinguishable under CVD; counts contrast
+          with their fills
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: The 7+ stores legend circle (54 px) fills the 56 px legend band and
-          touches the bottom canvas edge (defect line)
+        passed: true
+        comment: Square canvas filled by the equal-distance map; legend band now leaves
+          a margin below the 7+ circle
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,26 +98,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1–3 (#009E73 first), identical across themes;
+        comment: 'Imprint positions 1-3 with #009E73 first, identical across themes;
           #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: Equal-distance framing via cos(latitude) and contrast-aware count
           ink per fill, beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Basemap layered beneath the grid at low opacity; dashed half-opacity
-          borders keep geography behind the markers
+        passed: true
+        comment: Tinted water against page-colored land with a 45 % outline, half-opacity
+          dashed borders and a clip path keep the basemap well behind the markers
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,7 +126,7 @@ review:
         comment: Size tiers carry the hierarchy the spec asks for; no further focal
           point chosen
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,29 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Clustered marker map with count labels on a basemap
+        comment: Clustered marker map with counts on a basemap
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Counts, dominant-category color, basemap and legend shown; missed:
-          nearby points merged (C1) — Seattle, Bellingham and Eugene are split by
-          grid-cell edges — and click-to-zoom on clusters (Notes) (defect lines)'
+        passed: true
+        comment: Counts on clusters, nearby points merged by distance (C1), centroids
+          and singles (C2), size grows with count (C3), dominant-format color with
+          legend (C4), basemap with coast, state and country borders (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Cluster markers at member centroids, singles at their own coordinates,
-          no displacement
+          axes fitted to the data with whole-degree ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with descriptive prefix; category and size legends
-          name both encodings
+        comment: Mandated title with descriptive prefix; category and cluster-size
+          legends name both encodings
     data_quality:
       score: 15
       max: 15
@@ -189,8 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 179 stores within 100–5000; coordinates in WA/OR; cluster counts
-          sum consistently
+        comment: 179 stores within 100-5000; Bellingham, Seattle, Tacoma, Portland
+          and Eugene clusters sit at their real coordinates; counts sum to 179
     code_quality:
       score: 10
       max: 10
@@ -200,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; grid binning at module level; muix component and hook
-          layers are exempt
+        comment: Top to bottom; clustering loop at module level; muix hook components
+          are exempt
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,7 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Grid binning and luminance check are short and needed; no fake UI
+        comment: Agglomerative merge and luminance check are short and needed; outline
+          data is inline as required; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,47 +219,39 @@ review:
         passed: true
         comment: Default-exported component, skipAnimation, v9 ChartsContainer API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: ChartsContainer composition with ScatterPlot, ChartsGrid, axes and
-          item tooltip
+          item tooltip with per-series valueFormatter
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: zAxis ordinal colorMap by dominant category; useXScale/useYScale
+        passed: true
+        comment: zAxis ordinal colorMap colors clusters by dominant format; useXScale/useYScale
           layers draw basemap and counts in data coordinates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-4fa9ff935b
-  rendered_at: '2026-10-23T21:05:10Z'
-  last_kept:
-    pr: 24697
-    code: criterion_below
-    note: '#24697 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-01 2 < 3: clusterStores nests gap and add inside itself (defect
-      line); muix component and hook layers are exempt. Do not score lower than the
-      live version on them.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2495c74f5b
+  rendered_at: '2026-12-31T18:25:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - layer-composition
   - hover-tooltips
-  - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - binning
-  - aggregation
+  - hierarchical-clustering
   styling:
   - alpha-blending
+  - publication-ready
