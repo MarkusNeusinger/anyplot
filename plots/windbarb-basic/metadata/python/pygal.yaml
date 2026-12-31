@@ -243,6 +243,16 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
   rendered_at: '2026-12-31T13:43:04Z'
   drawn_by_file: file
+  last_kept:
+    pr: 24996
+    code: regression
+    note: '#24996 was kept because the review found it worse than the live version
+      here: Feathers are joined by diagonal connector strokes that lean back toward
+      the station, so multi-feather barbs read as zigzags and can no longer be counted
+      (C2, C4 lost) (every barb with two or more feat; The key moved from its own
+      bottom margin row onto the data grid, with the latitude axis stretched to about
+      11°N below the 25°N stations (bottom of the plot area, both renders). Keep these
+      as the live version has them.'
 impl_tags:
   dependencies:
   - cairosvg
