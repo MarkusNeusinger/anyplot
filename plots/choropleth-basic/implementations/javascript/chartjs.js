@@ -1,7 +1,7 @@
 // anyplot.ai
 // choropleth-basic: Choropleth Map with Regional Coloring
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-27
+// Quality: pending | Updated: 2026-12-27
 
 // Chart.js has no map type, so each country is a closed polygon drawn as a
 // filled line dataset (fill: "shape") on two linear axes holding Albers
