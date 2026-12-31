@@ -2,49 +2,54 @@ library: pygal
 language: python
 specification_id: windbarb-basic
 created: '2026-05-19T06:53:40Z'
-updated: '2026-11-22T16:39:29Z'
+updated: '2026-12-31T13:47:22Z'
 generated_by: claude-sonnet
-workflow_run: 45044281111
+workflow_run: 52974330022
 issue: 3694
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/windbarb-basic/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 79
 review:
   strengths:
   - 'Standard notation drawn correctly: pennants, full and half barbs summed from
-    round(speed/5)*5, all on the left of the staff, staff pointing to the wind''s
-    origin'
-  - Calm stations drawn as an open circle without a staff, and a key decodes 5/10/20/50
-    kt and calm
-  - Barbs positioned with pygal's own view.x/view.y transform so they sit exactly
-    on the station grid
-  - Degree tick formatting via x_value_formatter / value_formatter; theme tokens threaded
-    through the Style in both renders
+    round(speed/5)*5, all on the Northern Hemisphere left of the staff, staffs pointing
+    to the wind''s origin'
+  - Glyphs scale with the station pitch (k = pitch / 150 px), so a denser table shrinks
+    the barbs before neighbors can touch; at this grid they keep full size with 6
+    px strokes
+  - Single calm station at the low's centre drawn as an open circle without a staff,
+    and a key decodes 5/10/20/50 kt and calm
+  - Degree tick formatting via x_value_formatter / value_formatter and xrange/range
+    for the extent; theme tokens threaded through the Style in both renders
+  - 'Flat top-down structure: no class and no function, each column name in its own
+    constant'
   weaknesses:
-  - 'CQ-01 (code): lines 59–125 hold all barb and key drawing in a `barb_elems` helper
-    and a `class WindBarbXY(pygal.XY)` with `__init__`, `_draw` and `_draw_key`, and
-    a class cannot be adapted by the agent chat → draw the barbs at the top level
-    without a subclass. Likely cause: a pygal subclass used to reach the view transform,
-    with the key split into its own method.'
-  - 'Suggestion: set the key labels in the chart''s font instead of a hard-coded sans-serif,
-    so they match the monospace tick labels.'
+  - 'LM-01 (code): every barb, pennant, calm circle and key glyph is SVG markup appended
+    to the rendered SVG (lines 140-175, layer inserted at line 176) beside a `chart.add("range",
+    ...)` series that holds only two corner points (line 108) → pygal has no barb
+    glyph; hand the staffs and feathers to pygal as XY line series (one `chart.add`
+    per glyph with `stroke=True`, or None-separated segments in one series) so pygal
+    draws the marks. Likely cause: hand-built SVG layer for the glyph geometry.'
   - 'Suggestion: a lone 5 kt half barb is conventionally set one spacing in from the
-    staff tip.'
+    staff tip, as in the key''s 5 kt sample.'
+  - 'Suggestion: recovering the data-to-pixel map by regex over the rendered SVG (lines
+    129-139) breaks if pygal''s markup changes; a comment naming that dependency would
+    help an adapter.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'windbarb-basic · python · pygal · anyplot.ai' in dark ink, axis titles Longitude / Latitude, ticks 125°W–70°W and 25°N–55°N, dotted muted guides; all readable.
-      Data: 84 green #009E73 barbs on a 12x7 station grid circling a low near 100°W 40°N; pennants near the centre, full/half barbs elsewhere, feathers on the left; two open calm circles (80°W 40°N, 75°W 25°N); key row at the bottom (5, 10, 20, 50 kt, Calm).
+      Chrome: title 'windbarb-basic · python · pygal · anyplot.ai' in dark ink, axis titles Longitude / Latitude, ticks 125°W–70°W and 25°N–55°N on the station columns and rows, dotted muted guides; all readable.
+      Data: 84 green #009E73 barbs with 6 px strokes on a 12x7 station grid circling a low at 100°W 40°N; pennant + full barb (60 kt) on the ring around it, feathers fading to one half barb or one full barb at the western and eastern edges, all feathers on the left; one open calm circle at 100°W 40°N; key row at the bottom (5, 10, 20, 50 kt, Calm (<2.5 kt)) in muted monospace.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and ticks in light ink, key labels in muted light grey, guides muted; no dark-on-dark text.
-      Data: identical #009E73 barbs, calm circles and key as the light render.
+      Data: identical #009E73 barbs, calm circle and key as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,22 +61,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 66, ticks 44, key 40 source-px; all text readable on #FAF8F1
-          and #1A1A17'
+        comment: 'Title 66, ticks 44, key labels 40 source-px; all text readable on
+          #FAF8F1 and #1A1A17'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 84 barbs on a 5° grid stay clear of each other; ticks and key entries
-          do not collide
+        comment: 84 barbs on the 5-degree grid stay clear of each other; key entries
+          and tick labels do not collide
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3 px green strokes; half barbs, full barbs, pennants and calm circles
-          countable in both themes; key glyphs match the marks
+        comment: '6 px strokes, 96 px staffs, 18 px feather spacing: every half barb,
+          full barb and pennant countable in both themes; key glyphs match the marks'
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -83,14 +88,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; station grid fills the plot area, key in a bottom margin,
-          nothing clipped
+        comment: 3200x1800; station grid fills the plot area, key row in the bottom
+          margin, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude / Latitude with °W / °N tick formatting
+        comment: Longitude / Latitude with degree W / N tick formatting
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -98,29 +103,30 @@ review:
         passed: true
         comment: '#009E73 marks, #FAF8F1 / #1A1A17 pages, theme-adaptive chrome'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Dotted guides on the station lines and the default pygal frame; nothing
-          beyond the baseline
+        comment: 'Guides placed exactly on the station rows and columns, so every
+          barb anchor sits on a grid intersection: a grid density chosen for this
+          chart'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The cyclonic circulation is in the data; no hierarchy chosen beyond
-          the Notes
+        comment: The cyclonic ring is in the data; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
       score: 15
       max: 15
@@ -130,23 +136,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard wind barb plot with calm circles and a notation key, no
+        comment: Standard wind barb plot with a calm circle and a notation key, no
           extra layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'From-direction staffs, 5/10/50 kt notation, feathers on one side
-          (NH, left), calm circles without staff, non-overlapping spacing, key: C1–C4
-          and C6 met'
+        comment: 'From-direction staffs, 5/10/50 kt notation rounded to 5 kt, feathers
+          on the NH left side, calm circle without staff, non-overlapping spacing,
+          key: C1-C4 and C6 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Barbs anchored at view.x(lon)/view.y(lat); ticks align with the station
-          rows and columns
+        comment: Barbs anchored at the fitted data-to-pixel map of each station; ticks
+          align with the station rows and columns
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,33 +168,35 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Half barbs, full barbs, pennants, two calm stations, all directions
+        comment: Half barbs, full barbs, pennants, a calm station, all directions
           around the low
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Surface station grid over the continental US circling a low-pressure
-          centre
+        comment: Surface station grid over the continental US around a low at 100W
+          40N
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: speeds clipped to 3–70 kt, calm at 1.5 kt; from-direction
-          recovered via arctan2(-u,-v); no Check values in the spec'
+        comment: 'Checked: ring stations 5-7 degrees from the low compute to about
+          59 kt and draw pennant + full barb (60 kt); edges 5-11 kt (125W 40N 10 kt,
+          70W 40N 5 kt); centre 1.5 kt calm; direction recovered via arctan2(-u,-v).
+          No Check values in the spec'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: barb_elems helper plus a three-method WindBarbXY subclass (lines
-          59–125) hold all barb and key drawing (defect line)
+        passed: true
+        comment: Top to bottom, no class and no function; glyph loop written out at
+          the top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,7 +214,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact barb geometry; no available call computes barbs in pygal
+        comment: Barb geometry compact; no available call computes barbs in pygal
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,40 +222,37 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 5
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: pygal.XY with x_value_formatter / value_formatter for degree ticks
-          and xrange/range for the extent
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: Barbs drawn through self.svg inside a subclass earn no credit (no
-          credit for a class); nothing else beyond the mandates
+        comment: 'The file draws the data: barbs are SVG markup appended to the rendered
+          SVG beside a two-point range series (defect line)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: The file draws the data; no Library Mastery points
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-1af27e5100.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
-  rendered_at: '2026-11-22T16:35:03Z'
-  last_kept:
-    pr: 15193
-    code: no_visible_improvement
-    note: '#15193 was kept because the review saw no visible improvement over the
-      live version.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
+  rendered_at: '2026-12-31T13:43:04Z'
+  drawn_by_file: file
 impl_tags:
-  dependencies: []
+  dependencies:
+  - cairosvg
   techniques:
+  - custom-svg
   - custom-legend
-  - html-export
   - manual-ticks
   patterns:
   - data-generation
+  - columns-as-constants
   dataprep: []
   styling:
-  - grid-styling
+  - theme-adaptive
