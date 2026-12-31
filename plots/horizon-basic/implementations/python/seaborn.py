@@ -1,7 +1,7 @@
 """ anyplot.ai
 horizon-basic: Horizon Chart
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 79/100 | Updated: 2026-12-31
+Quality: 83/100 | Updated: 2026-12-31
 """
 
 import os
@@ -85,7 +85,7 @@ sns.set_theme(
     },
 )
 
-# One row per sector via seaborn's FacetGrid, hand-filled with folded horizon bands
+# One row per sector via seaborn's FacetGrid, each folded horizon band drawn with sns.histplot
 g = sns.FacetGrid(df, row=STOCK, row_order=stocks, sharex=True, sharey=True, despine=True)
 g.fig.set_size_inches(8, 4.5)
 g.fig.set_dpi(400)
@@ -98,21 +98,43 @@ tick_positions = np.arange(day_min, day_max + 1, X_TICK_STEP)
 for idx, (stock, ax) in enumerate(zip(stocks, g.axes.flat, strict=True)):
     rows = df[df[STOCK] == stock]
     # Resample finely so each fill ends exactly at its zero crossing, not a day short
-    x = np.linspace(day_min, day_max, 20 * len(rows))
+    n_bins = 20 * len(rows)
+    edges = np.linspace(day_min, day_max, n_bins + 1)
+    x = (edges[:-1] + edges[1:]) / 2
     values = np.interp(x, rows[DAY], rows[DEVIATION])
-
-    ax.set_xlim(day_min, day_max)
-    ax.set_ylim(0, band_height)
-    ax.set_xticks(tick_positions)
 
     for band_idx in range(N_BANDS):
         band_min = band_idx * band_height
         loss_folded = np.clip(-values - band_min, 0, band_height)
-        ax.fill_between(x, 0, loss_folded, color=loss_colors[band_idx], linewidth=0)
+        sns.histplot(
+            x=x,
+            weights=loss_folded,
+            bins=n_bins,
+            binrange=(day_min, day_max),
+            element="step",
+            color=loss_colors[band_idx],
+            linewidth=0,
+            alpha=1,
+            ax=ax,
+        )
         gain_folded = np.clip(values - band_min, 0, band_height)
-        ax.fill_between(x, 0, gain_folded, color=gain_colors[band_idx], linewidth=0)
+        sns.histplot(
+            x=x,
+            weights=gain_folded,
+            bins=n_bins,
+            binrange=(day_min, day_max),
+            element="step",
+            color=gain_colors[band_idx],
+            linewidth=0,
+            alpha=1,
+            ax=ax,
+        )
 
-    ax.set_ylabel(stock, fontsize=16, rotation=0, ha="right", va="center", labelpad=15, color=INK)
+    ax.set_xlim(day_min, day_max)
+    ax.set_ylim(0, band_height)
+    ax.set_xticks(tick_positions)
+    ax.set_ylabel("")
+    ax.text(-0.015, 0.5, stock, transform=ax.transAxes, fontsize=16, ha="right", va="center", color=INK)
     ax.set_yticks([])
     ax.grid(True, axis="x", alpha=0.2, linewidth=0.8, color=INK_SOFT)
     ax.set_axisbelow(True)

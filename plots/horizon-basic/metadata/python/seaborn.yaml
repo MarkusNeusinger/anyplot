@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: horizon-basic
 created: '2025-12-24T22:16:46Z'
-updated: '2026-12-31T10:41:04Z'
+updated: '2026-12-31T10:51:48Z'
 generated_by: claude-sonnet
-workflow_run: 52948479620
+workflow_run: 52950044331
 issue: 1877
 language_version: 3.14.11
 library_version: 0.13.2
@@ -12,37 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/horizon-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/horizon-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 83
 review:
   strengths:
   - 'Correct folded horizon chart: three equal 5 pp bands per polarity on a zero baseline,
     identical band ranges and colors in every row'
-  - 'Band colors read from the imprint_div fields ramp (page-colored midpoint) at
-    one, two and three thirds toward each pole, so each higher band stands out more
-    from the page in both themes: darker on light, brighter on dark'
-  - Fine linear resampling before fill_between lets every fill end exactly at its
-    zero crossing, with no gaps between gain and loss runs
-  - Deviation derived from a random-walk price minus its own rolling 20-day mean,
-    so the runs drift smoothly as a real moving-average deviation does
-  - Legend laid out band by band as an 'above' row over a 'below' row, swatches exactly
-    as the fills look in the rows
+  - 'Band colors taken from the imprint_div fields ramp at one, two and three thirds
+    toward each pole, so each higher band stands out more from the page in both themes:
+    darker on light, brighter on dark'
+  - One FacetGrid row per sector with every band drawn by sns.histplot (weights, element='step')
+    on 1800 fine bins, so fills end at their zero crossings
+  - Legend laid out as an 'above' row over a 'below' row, swatches exactly as the
+    fills look in the rows
   weaknesses:
-  - 'LM-01, LM-02 (code): no seaborn plotting call shows the data; sns.FacetGrid only
-    lays out the rows and ax.fill_between (lines 111-113) draws every band, so matplotlib
-    draws the data → seaborn has no call that takes folded horizon bands; LM credit
-    would need a seaborn plotting call that shows the values. Likely cause: horizon
-    bands hand-filled on the facet axes.'
+  - 'Suggestion: a weighted histogram standing in for an area is an unusual seaborn
+    idiom; sns.lineplot-based fills or a short comment on why histplot is used would
+    make the intent clearer to readers adapting the code.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'horizon-basic · python · seaborn · anyplot.ai', soft-ink subtitle 'Deviation from 20-day moving average (percentage points)', right-aligned dark row labels TECH/FINANCE/ENERGY/HEALTHCARE/RETAIL, x ticks Day 0..Day 75 on the bottom row only with faint gridlines through all rows, axis title 'Trading days (90-day period)', legend in an elevated box: '0-5 / 5-10 / 10-15 pp above' over '0-5 / 5-10 / 10-15 pp below'; all text readable.
-      Data: five compact rows of folded bands over 90 days; gains in pale blue-grey -> mid slate blue -> #4467A3, losses in pale pink -> mid red -> #AE3030, each step darker than the one below it; fills meet at the zero crossings. No categorical series, so no #009E73 is expected.
+      Chrome: bold dark title 'horizon-basic · python · seaborn · anyplot.ai', soft-ink subtitle 'Deviation from 20-day moving average (percentage points)', dark right-aligned row labels TECH/FINANCE/ENERGY/HEALTHCARE/RETAIL just left of the rows, x ticks Day 0..Day 75 on the bottom row only, faint vertical gridlines through all rows, axis title 'Trading days (90-day period)', legend in an elevated box: '0-5 / 5-10 / 10-15 pp above' over '0-5 / 5-10 / 10-15 pp below'. All text readable.
+      Data: five compact rows of folded bands over 90 days; gains pale blue-grey -> slate blue -> #4467A3, losses pale pink -> mid red -> #AE3030, each higher band darker; fills meet at zero crossings. No categorical series, so no #009E73 is expected.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, row labels and axis title in light ink, ticks and subtitle in soft grey, legend box on the dark elevated shade with light border and text; no dark-on-dark text.
-      Data: same band shapes; the ramp's page midpoint is the dark page, so the steps run from dark navy / dark maroon to #4467A3 / #AE3030, each higher band brighter against the page. The lowest bands are low-contrast but clearly visible; all three steps per hue are distinguishable. Legend swatches match the fills.
+      Data: same band shapes; the imprint_div fields midpoint is the dark page, so steps run dark navy / dark maroon -> #4467A3 / #AE3030, each higher band brighter against the page; all three steps per hue distinguishable; legend swatches match the fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,16 +50,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes throughout (title 18 bold, subtitle 13, row labels
-          16, ticks 14, axis title 18, legend 15); every text element readable in
-          both themes
+        comment: Every size set explicitly (title 18 bold, subtitle 13, row labels
+          16, ticks 14, axis title 18, legend 15); all text readable in both themes,
+          no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend clear below the axis title, row labels
-          clear of the bands
+        comment: No text collisions; row labels sit clear left of the bands, legend
+          clear below the axis title
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -76,14 +72,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Blue/red diverging pair is CVD-safe; neighbouring steps per hue distinguishable
-          in both themes
+        comment: Red/blue diverging pair is CVD-safe; the three steps per hue read
+          as three colors in both themes, including the dark low band
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas used by rows, title block and legend with balanced
+        comment: Rows, title block and legend fill the 3200x1800 canvas with balanced
           margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -91,15 +87,15 @@ review:
         max: 2
         passed: true
         comment: Subtitle names the measure with its unit (percentage points); x title
-          'Trading days (90-day period)' is descriptive
+          'Trading days (90-day period)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Band steps from the imprint_div fields ramp with the page color
-          as midpoint toward #AE3030 / #4467A3; backgrounds #FAF8F1 / #1A1A17; both
-          renders theme-correct'
+        comment: 'Band steps from imprint_div with the fields stops (page-colored
+          midpoint) toward #AE3030 / #4467A3, so each higher band stands out more
+          from each page; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -117,8 +113,8 @@ review:
         max: 6
         passed: false
         comment: Tight row spacing (hspace 0.06), x ticks only on the shared bottom
-          axis with gridlines through every row, legend aligned band by band in polarity
-          rows
+          axis with faint gridlines running through every row, legend arranged band
+          by band in an above row over a below row
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,27 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct folded horizon chart, basic variant, no excluded layers
+        comment: Folded horizon chart, basic variant, no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets and C1-C5 met: each higher band stands out more
-          from the page in both themes'
+        comment: 'All Notes bullets and C1-C5 met: 3 equal bands per polarity on a
+          zero baseline, mirrored red/blue, higher band stands out more in both themes,
+          same ranges in every row'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Linear resampling so each fill ends at its zero crossing; no overshoot;
-          folding correct
+        comment: Linear resampling into 1800 fine bins so each fill ends at its zero
+          crossing; no overshoot; folding correct
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend labels match the band ranges
+        comment: Mandated title format; legend labels match the band ranges
     data_quality:
       score: 15
       max: 15
@@ -165,20 +162,21 @@ review:
         max: 6
         passed: true
         comment: Both polarities reach all three bands; quiet and strong runs, sign
-          changes and band crossings shown
+          changes and band crossings
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral sector-price deviation scenario
+        comment: Neutral sector price deviation from a 20-day moving average
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Deviation from a rolling 20-day mean stays within about +/-15 pp;
-          band height computed as 5*ceil(max/3/5) = 5 pp, matching the legend ranges
+        comment: 'Checked: band height computed as 5*ceil(max|dev|/3/5) = 5 pp, matching
+          the legend''s 0-5/5-10/10-15 pp; deviations stay within about +/-15 pp.
+          No check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -188,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> constants -> data -> plot -> save, no functions or classes
+        comment: Imports -> constants -> data -> plot -> save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,33 +212,34 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png; current API
     library_mastery:
-      score: 0
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'No seaborn plotting call shows the data: sns.FacetGrid only supplies
-          the row axes and ax.fill_between (matplotlib) draws every band, so the file
-          draws the data (route rule; defect line)'
+        passed: true
+        comment: FacetGrid rows plus sns.histplot(weights=..., element='step') draw
+          every band; correct, though a weighted histogram standing in for an area
+          is not a recommended pattern
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: '0 by the drawing route: matplotlib draws the data'
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-12-31T10:37:45Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-31T10:48:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
   - custom-legend
+  - manual-ticks
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
@@ -248,5 +247,4 @@ impl_tags:
   - rolling-window
   - interpolation
   styling:
-  - publication-ready
   - minimal-chrome
