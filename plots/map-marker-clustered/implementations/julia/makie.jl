@@ -154,10 +154,8 @@ ax = Axis(
 )
 
 # Basemap: the land outlines over the water-colored axis
-for outline in LAND_OUTLINES
-    poly!(ax, Point2f.(first.(outline), last.(outline));
-        color = LAND_COLOR, strokecolor = COAST_COLOR, strokewidth = 1.0)
-end
+poly!(ax, [Point2f.(first.(o), last.(o)) for o in LAND_OUTLINES];
+    color = LAND_COLOR, strokecolor = COAST_COLOR, strokewidth = 1.0)
 
 # Water body labels
 text!(ax, x_lo + 0.005, y_lo + 0.65 * (y_hi - y_lo);
