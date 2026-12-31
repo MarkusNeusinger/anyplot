@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-05
@@ -42,9 +42,9 @@ NAME_PAD, NAME_GAP = 0.8, 3.0  # clearance between a name and a star or line, an
 LINE_COST = 0.2  # cost of one stick-line sample under a name, relative to a star
 CROWD_RADIUS = 30.0  # marks within this distance of a figure's centroid count towards its crowding
 STAR_R_BASE, STAR_R_PER_MAG = 1.0, 0.45  # drawn star radius in projected degrees: base + per magnitude of brightness
+HALO_R = (12.0, 8.5)  # drawn radius of the strong and the soft glow halo in projected degrees
 LINE_HALF = 0.8  # half width of a stick line in projected degrees
-DEC_LABEL_HALF = (8.0, 3.5)  # half width and half height of a Dec label in projected degrees
-NAME_STEP, NAME_MAX_OFFSET = 1.0, 34.0  # search step and farthest search from the figure's centroid
+NAME_STEP, NAME_MAX_OFFSET = 1.0, 46.0  # search step and farthest search from the figure's centroid
 CONSTELLATION_NAMES = {
     "Ori": "Orion",
     "UMa": "Ursa Major",
@@ -161,7 +161,7 @@ stars_data = [
     # Perseus
     ("Mirfak", 3.41, 49.86, 1.79, "Per"),
     ("Algol", 3.14, 40.96, 2.12, "Per"),
-    ("Atik", 3.96, 31.88, 2.85, "Per"),
+    ("Zeta Per", 3.90, 31.88, 2.85, "Per"),
     # Cepheus
     ("Alderamin", 21.31, 62.59, 2.45, "Cep"),
     ("Alfirk", 21.48, 70.56, 3.23, "Cep"),
@@ -282,7 +282,7 @@ stars_data = [
     ("Cor Caroli", 12.93, 38.32, 2.89, ""),
     ("Chara", 12.56, 41.36, 4.26, ""),
     ("Seginus", 14.53, 38.31, 3.03, ""),
-    ("Nekkar", 15.26, 40.39, 3.50, ""),
+    ("Nekkar", 15.03, 40.39, 3.50, ""),
     ("Gamma Per", 3.08, 53.51, 2.93, ""),
     ("Delta Per", 3.72, 47.79, 3.01, ""),
     ("Epsilon Per", 3.96, 40.01, 2.89, ""),
@@ -293,7 +293,7 @@ stars_data = [
     ("Hatysa", 5.59, -5.91, 2.77, "Ori"),
     ("Phi1 Ori", 5.62, 9.29, 4.39, "Ori"),
     ("Pi3 Ori", 4.83, 6.96, 3.19, "Ori"),
-    ("Pi2 Ori", 4.80, 8.90, 4.36, "Ori"),
+    ("Pi2 Ori", 4.84, 8.90, 4.36, "Ori"),
     ("Pi4 Ori", 4.85, 5.61, 3.69, "Ori"),
     ("Pi5 Ori", 4.91, 2.44, 3.72, "Ori"),
     ("Alcor", 13.42, 54.99, 4.01, "UMa"),
@@ -311,7 +311,7 @@ stars_data = [
     ("Kappa Cyg", 19.29, 53.37, 3.77, "Cyg"),
     ("Eta Cyg", 19.94, 35.08, 3.89, "Cyg"),
     ("Zeta Cyg", 21.22, 30.23, 3.20, "Cyg"),
-    ("Tau Cyg", 21.21, 37.55, 3.72, "Cyg"),
+    ("Tau Cyg", 21.25, 38.05, 3.72, "Cyg"),
     ("Larawag", 16.84, -34.29, 2.29, "Sco"),
     ("Mu1 Sco", 16.86, -38.05, 3.08, "Sco"),
     ("Girtab", 17.71, -39.03, 2.41, "Sco"),
@@ -354,8 +354,8 @@ stars_data = [
     ("Theta Her", 17.94, 37.25, 3.86, "Her"),
     ("Iota Her", 17.66, 46.01, 3.80, "Her"),
     ("Xi Her", 17.97, 29.25, 3.70, "Her"),
-    ("Mu Sgr", 18.47, -21.06, 3.86, "Sgr"),
-    ("Omicron Sgr", 19.05, -21.02, 3.77, "Sgr"),
+    ("Mu Sgr", 18.23, -21.06, 3.86, "Sgr"),
+    ("Omicron Sgr", 19.08, -21.74, 3.77, "Sgr"),
     ("Xi2 Sgr", 18.96, -21.11, 3.51, "Sgr"),
     ("Pi Sgr", 19.16, -21.02, 2.89, "Sgr"),
     ("Minelauva", 12.93, 3.40, 3.38, "Vir"),
@@ -363,7 +363,7 @@ stars_data = [
     ("Mu Vir", 14.72, -5.66, 3.88, "Vir"),
     ("41 Ari", 2.83, 27.26, 3.63, "Ari"),
     ("Zeta Oph", 16.62, -10.57, 2.56, "Oph"),
-    ("Lambda Oph", 16.63, 1.98, 3.82, "Oph"),
+    ("Lambda Oph", 16.52, 1.98, 3.82, "Oph"),
     ("Kappa Oph", 16.96, 9.38, 3.20, "Oph"),
     ("Theta Oph", 17.36, -25.00, 3.27, "Oph"),
     ("Nu Oph", 17.99, -9.77, 3.34, "Oph"),
@@ -427,7 +427,7 @@ edges = [
     ("Arcturus", "Izar"),
     ("Arcturus", "Muphrid"),
     ("Mirfak", "Algol"),
-    ("Algol", "Atik"),
+    ("Algol", "Zeta Per"),
     ("Meissa", "Betelgeuse"),
     ("Meissa", "Bellatrix"),
     ("Alderamin", "Alfirk"),
@@ -453,7 +453,8 @@ edges = [
     ("Alpheratz", "Mirach"),
     ("Mirach", "Almach"),
     ("Markab", "Scheat"),
-    ("Scheat", "Algenib"),
+    ("Scheat", "Alpheratz"),
+    ("Alpheratz", "Algenib"),
     ("Algenib", "Markab"),
     ("Markab", "Homam"),
     ("Homam", "Enif"),
@@ -588,29 +589,21 @@ seg_x = (df_edges[PX].to_numpy() + seg_t * (df_edges[PX_END] - df_edges[PX]).to_
 seg_y = (df_edges[PY].to_numpy() + seg_t * (df_edges[PY_END] - df_edges[PY]).to_numpy()).ravel()
 mark_xy = np.vstack([stars[[PX, PY]].to_numpy(), np.c_[seg_x, seg_y]])
 
-# Grid tick labels: Dec rings along one sparse meridian, RA hours around the rim
-dec_hours = np.arange(0, 24, 0.25)
-dec_hour = []
-for ring in DEC_RINGS:  # each Dec label takes the hour of its ring with the fewest stars and lines under it
-    lx, ly = sky_xy(dec_hours, [ring] * len(dec_hours))
-    clutter = [
-        ((np.abs(mark_xy[:, 0] - x) < 10) & (np.abs(mark_xy[:, 1] - y) < 6)).sum() for x, y in zip(lx, ly, strict=True)
-    ]
-    dec_hour.append(dec_hours[int(np.argmin(clutter))])
-dec_x, dec_y = sky_xy(dec_hour, DEC_RINGS)
-df_declab = pd.DataFrame({PX: dec_x, PY: dec_y, LABEL: [f"{d}°" for d in DEC_RINGS]})
 df_ralab = pd.DataFrame({PX: rim_label_x, PY: rim_label_y, LABEL: [f"{h}h" for h in ra_hours]})
 
 # Constellation names: each name sits as near the centroid of its figure as it can without
 # touching a star, a line, another name or the sky boundary; candidate spots fill a grid around it
-obst_xy = np.vstack([mark_xy, df_declab[[PX, PY]].to_numpy()])
-# Half extent of every obstacle: a star its drawn radius, a line sample its stroke, a Dec label its text box
+obst_xy = mark_xy
+# Half extent of every obstacle: a star its drawn radius (a glowing one its halo), a line sample its
+# stroke
 star_r = STAR_R_BASE + STAR_R_PER_MAG * stars[BRIGHTNESS].to_numpy()
-n_seg, n_dec = len(mark_xy) - len(stars), len(df_declab)
-obst_w = np.concatenate([star_r, np.full(n_seg, LINE_HALF), np.full(n_dec, DEC_LABEL_HALF[0])])
-obst_h = np.concatenate([star_r, np.full(n_seg, LINE_HALF), np.full(n_dec, DEC_LABEL_HALF[1])])
-# A star or Dec label under a name costs a full hit, one sample of a thin translucent line a fraction
-obst_cost = np.concatenate([np.ones(len(stars)), np.full(n_seg, LINE_COST), np.ones(n_dec)])
+star_r = np.where(stars[MAGNITUDE] < HALO_MAGS[1], np.maximum(star_r, HALO_R[1]), star_r)
+star_r = np.where(stars[MAGNITUDE] < HALO_MAGS[0], np.maximum(star_r, HALO_R[0]), star_r)
+n_seg = len(mark_xy) - len(stars)
+obst_w = np.concatenate([star_r, np.full(n_seg, LINE_HALF)])
+obst_h = np.concatenate([star_r, np.full(n_seg, LINE_HALF)])
+# A star under a name costs a full hit, one sample of a thin translucent line a fraction
+obst_cost = np.concatenate([np.ones(len(stars)), np.full(n_seg, LINE_COST)])
 grid = np.arange(-NAME_MAX_OFFSET, NAME_MAX_OFFSET + NAME_STEP, NAME_STEP)
 offsets = np.array([(dx, dy) for dx in grid for dy in grid if np.hypot(dx, dy) <= NAME_MAX_OFFSET])
 name_boxes = []
@@ -627,6 +620,7 @@ for abbr, grp in sorted(named.groupby(CONSTELLATION), key=lambda g: -crowd[g[0]]
     lines = name.split("\n")
     half_w, half_h = NAME_CHAR_W * max(map(len, lines)) / 2, (NAME_H + NAME_LINE * (len(lines) - 1)) / 2
     cx, cy = grp[PX].mean(), grp[PY].mean()
+    other = named[named[CONSTELLATION] != abbr]
     sx, sy = cx + offsets[:, 0], cy + offsets[:, 1]
     # Cost of a spot: marks under the name, plus a heavy penalty for hitting another name or
     # leaving the disc; the cheapest spot wins, the nearest to the centroid on ties
@@ -638,11 +632,38 @@ for abbr, grp in sorted(named.groupby(CONSTELLATION), key=lambda g: -crowd[g[0]]
     for bx, by, bw, bh in name_boxes:
         on_name |= (np.abs(sx - bx) < half_w + bw + NAME_GAP) & (np.abs(sy - by) < half_h + bh + NAME_GAP)
     off_disc = np.hypot(np.abs(sx) + half_w, np.abs(sy) + half_h) >= r_bound - 4
-    costs = 100 * (under @ obst_cost[near]) + np.hypot(sx - cx, sy - cy) + 1e6 * (on_name | off_disc)
+    # A name belongs to the figure whose nearest star is closest to it: a spot nearer to another
+    # figure's star than to its own is ruled out, and among the rest the one beside its own wins
+    own_d = np.hypot(sx[:, None] - grp[PX].to_numpy(), sy[:, None] - grp[PY].to_numpy()).min(axis=1)
+    other_d = np.hypot(sx[:, None] - other[PX].to_numpy(), sy[:, None] - other[PY].to_numpy()).min(axis=1)
+    costs = 100 * (under @ obst_cost[near]) + own_d + 0.2 * np.hypot(sx - cx, sy - cy)
+    costs += 1e6 * (on_name | off_disc | (other_d < own_d))
     x, y = sx[np.argmin(costs)], sy[np.argmin(costs)]
     name_boxes.append((x, y, half_w, half_h))
     name_rows.append({PX: x, PY: y, NAME: name})
 df_names = pd.DataFrame(name_rows)
+
+# Grid tick labels: each Dec ring is labelled at the hour with the fewest stars, lines and names under it
+name_pts = np.array(
+    [
+        (bx + u, by + v)
+        for bx, by, bw, bh in name_boxes
+        for u in np.linspace(-bw, bw, 6)
+        for v in np.linspace(-bh, bh, 3)
+    ]
+)
+label_obst = np.vstack([mark_xy, name_pts])
+dec_hours = np.arange(0, 24, 0.25)
+dec_hour = []
+for ring in DEC_RINGS:
+    lx, ly = sky_xy(dec_hours, [ring] * len(dec_hours))
+    clutter = [
+        ((np.abs(label_obst[:, 0] - x) < 12) & (np.abs(label_obst[:, 1] - y) < 7)).sum()
+        for x, y in zip(lx, ly, strict=True)
+    ]
+    dec_hour.append(dec_hours[int(np.argmin(clutter))])
+dec_x, dec_y = sky_xy(dec_hour, DEC_RINGS)
+df_declab = pd.DataFrame({PX: dec_x, PY: dec_y, LABEL: [f"{d}°" for d in DEC_RINGS]})
 
 plot = (
     ggplot()
@@ -653,7 +674,18 @@ plot = (
     # Constellation stick-figure lines
     + geom_segment(aes(x=PX, y=PY, xend=PX_END, yend=PY_END), data=df_edges, color=STAR_COLOR, size=0.7, alpha=0.45)
     # Faint background stars
-    + geom_point(aes(x=PX, y=PY, size=BRIGHTNESS), data=background, color=INK_MUTED, alpha=0.75, shape=16)
+    + geom_point(
+        aes(x=PX, y=PY, size=BRIGHTNESS),
+        data=background,
+        color=INK_MUTED,
+        alpha=0.75,
+        shape=16,
+        tooltips=layer_tooltips()
+        .title(f"@{{{STAR_ID}}}")
+        .line(f"Magnitude|@{{{MAGNITUDE}}}")
+        .line(f"RA|@{{{RA}}}h")
+        .line(f"Dec|@{{{DEC}}}°"),
+    )
     # Glow halo beneath the brightest stars
     + geom_point(aes(x=PX, y=PY), data=bright_2, color=STAR_COLOR, alpha=0.07, size=13, shape=16)
     + geom_point(aes(x=PX, y=PY), data=bright_1, color=STAR_COLOR, alpha=0.10, size=19, shape=16)
@@ -686,7 +718,7 @@ plot = (
     + geom_text(aes(x=PX, y=PY, label=LABEL), data=df_ralab, color=INK_MUTED, size=6.5)
     + labs(
         title="star-chart-constellation · python · letsplot · anyplot.ai",
-        caption="Azimuthal equidistant projection · point size ∝ brightness (lower magnitude = brighter)",
+        caption="Azimuthal equidistant projection · size ∝ brightness · grey: stars outside the figures",
     )
     + coord_fixed(ratio=1)
     + scale_x_continuous(limits=[-plot_limit, plot_limit])
