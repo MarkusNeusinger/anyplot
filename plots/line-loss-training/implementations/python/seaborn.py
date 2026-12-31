@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-loss-training: Training Loss Curve
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 83/100 | Updated: 2026-12-31
 """
 
 import os
@@ -30,18 +30,16 @@ LOSS = "Cross-Entropy Loss"  # y axis title: the loss function used
 SPLIT = "Split"  # legend title key for the long table built below
 
 # Data: replace this block with your own table, for example df = pd.read_csv("history.csv")
-# (one row per epoch and split: epoch, loss value, and "Training"/"Validation")
+# (wide table, one row per epoch: epoch, training loss, validation loss; melted to long form below)
 np.random.seed(42)
 epochs = np.arange(1, 101)
 
-# Training loss: exponential decay with some noise
-train_loss = 2.5 * np.exp(-0.04 * epochs) + 0.15 + np.random.normal(0, 0.03, len(epochs))
-train_loss = np.clip(train_loss, 0.1, 3.0)
+# Training loss: steep exponential decay from near 3.0 to about 0.3
+train_loss = 0.3 + 2.7 * np.exp(-0.05 * epochs) + np.random.normal(0, 0.015, len(epochs))
 
-# Validation loss: similar decay but plateaus earlier and shows slight overfitting after epoch 70
-val_loss = 2.5 * np.exp(-0.035 * epochs) + 0.25 + np.random.normal(0, 0.04, len(epochs))
-val_loss[69:] = val_loss[69:] + 0.002 * (epochs[69:] - 70)
-val_loss = np.clip(val_loss, 0.15, 3.0)
+# Validation loss: bottoms out near epoch 60, then rises as the model overfits
+val_loss = 0.85 + 2.15 * np.exp(-0.06 * epochs) + 0.45 * (np.clip(epochs - 60, 0, None) / 40) ** 2
+val_loss = val_loss + np.random.normal(0, 0.015, len(epochs))
 
 df = pd.DataFrame({EPOCH: epochs, TRAIN_LOSS: train_loss, VAL_LOSS: val_loss})
 
@@ -82,7 +80,7 @@ sns.lineplot(
 )
 
 # Mark the epoch of minimum validation loss
-ax.axvline(x=best_epoch, color=INK_SOFT, linestyle="--", linewidth=1.2, alpha=0.5)
+ax.vlines(best_epoch, 0, best_loss, color=INK_SOFT, linestyle="--", linewidth=1.2, alpha=0.5)
 ax.scatter([best_epoch], [best_loss], s=80, color=IMPRINT_PALETTE[1], zorder=5, edgecolor=INK_SOFT, linewidth=1.2)
 ax.annotate(
     f"Optimal: Epoch {best_epoch:.0f}",
@@ -107,4 +105,5 @@ ax.yaxis.grid(True, linewidth=0.6)
 ax.xaxis.grid(False)
 ax.legend(title=None, fontsize=8, loc="upper right", framealpha=0.95)
 
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

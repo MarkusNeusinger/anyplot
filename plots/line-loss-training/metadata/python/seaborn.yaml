@@ -2,55 +2,50 @@ library: seaborn
 language: python
 specification_id: line-loss-training
 created: '2025-12-31T00:04:00Z'
-updated: '2026-11-21T14:33:42Z'
+updated: '2026-12-31T11:31:05Z'
 generated_by: claude-sonnet
-workflow_run: 44913996043
+workflow_run: 52956004322
 issue: 2860
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-loss-training/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 83
 review:
   strengths:
-  - Canvas exactly 3200x1800 with dpi=400 and no bbox_inches trimming, per the library's
-    canvas contract
   - Long-form melt fed to sns.lineplot(hue=..., errorbar=None) with the palette sliced
-    from the counted hue levels
-  - Minimum validation loss found with idxmin and marked by a marker, dashed vertical
-    line and arrow annotation
-  - 'Theme tokens threaded through sns.set_theme rc: both renders read cleanly, data
-    colors identical across themes'
+    to the counted hue levels; seaborn titles the axis and legend from the column
+    constants
+  - plt.tight_layout() before savefig fits the axes to the exact 3200x1800 canvas,
+    so the chart fills the frame with all text whole
+  - Validation minimum computed with idxmin (epoch 64, about 0.89) and marked by a
+    lilac marker on the validation curve, a dashed drop line that stops at the marker,
+    and an arrow annotation placed in empty space
+  - 'Invented run shows the full training story: steep early drop, validation bottoming
+    out at epoch 64 and rising to about 1.3 while training keeps falling to about
+    0.3, gap readable on a linear axis'
+  - 'Theme tokens threaded through sns.set_theme rc: both renders read cleanly and
+    data colors are identical across themes'
   weaknesses:
-  - 'DQ-01 (both): the validation minimum falls at epoch 90 of 100 and the curve only
-    wobbles flat after it, so the run shows no stopping point well before the last
-    epoch and no rise → a validation loss that bottoms out well before the end (around
-    epoch 50-70) and then stays level or rises visibly. Likely cause: the val_loss
-    generator, whose +0.002/epoch drift after epoch 70 is smaller than its 0.04 noise.'
-  - 'VQ-05 (both): the axes keep matplotlib''s default margins (about 12 % left, 10
-    % right, 12 % top), an empty frame around the chart that the library prompt names
-    → fit the axes to the canvas with the layout call. Likely cause: no plt.tight_layout()
-    before plt.savefig.'
-  - 'Suggestion: the data-block comment describes a long table (''one row per epoch
-    and split'') while df is built wide; align it with the wide table the plot block
-    melts.'
+  - 'Suggestion: a direct label at the right end of each curve could replace the framed
+    legend and shorten the eye''s path from line to name.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and axes.
-      Chrome: title 'line-loss-training · python · seaborn · anyplot.ai' in dark ink, centered at about half the width; axis titles 'Epoch' and 'Cross-Entropy Loss' and 8 pt ticks in dark ink-soft; subtle horizontal grid; top and right spines removed; framed legend top right on #FFFDF6; annotation 'Optimal: Epoch 90' in dark ink with an arrow to the marker. Default matplotlib margins leave an empty frame around the axes. All readable.
-      Data: training loss in #009E73 and validation loss in #C475FD fall from about 2.6 to about 0.19 and 0.34 at epoch 100; the validation curve is noisy and stays nearly flat after epoch 70; lilac marker at the validation minimum (epoch 90, about 0.34) with a dashed grey vertical line that runs up behind the legend. x 1-100, y 0-2.8.
+      Chrome: title 'line-loss-training · python · seaborn · anyplot.ai' in dark ink, centered at about half the width; axis titles 'Epoch' and 'Cross-Entropy Loss' and 8 pt ticks in dark ink-soft; subtle horizontal grid only; top and right spines removed; framed legend top right on #FFFDF6; annotation 'Optimal: Epoch 64' in dark ink with an arrow to the marker. The axes fill the canvas after tight_layout. All text readable.
+      Data: training loss in #009E73 and validation loss in #C475FD both start near 2.85 at epoch 1 and drop steeply; training falls to about 0.31 at epoch 100, validation bottoms out at about 0.89 at epoch 64 and rises to about 1.29 at epoch 100. Lilac marker with ink-soft outline at the validation minimum, dashed grey drop line from the x axis up to the marker. x 1-100, y 0-3.1.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and annotation in light ink, ticks light grey, faint grid, legend on #242420 with light text and outline; no dark-on-dark text.
-      Data: same #009E73 and #C475FD lines, marker and dashed line as the light render; only chrome flipped.
+      Chrome: title, axis titles and annotation in light ink, ticks light grey, faint grid, legend on #242420 with light text and outline; arrow and marker outline light grey; no dark-on-dark text.
+      Data: same #009E73 and #C475FD lines, marker and dashed drop line as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,29 +60,28 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides; the annotation sits in empty space above the curves
-          and its arrow ends at the marker
+        comment: No collisions; the annotation sits in empty space above the curves
+          and the drop line no longer runs behind the legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.8 pt lines suit 100 points per series; the minimum marker and the
-          legend line samples are visible in both themes
+        comment: 1.8 pt lines suit 100 points per series; minimum marker and legend
+          line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green against lilac differs in hue and lightness; CVD-safe, no red-green
-          signal
+        comment: Green against lilac differs in hue and lightness; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: '3200x1800 canvas, but no plt.tight_layout(): matplotlib''s default
-          margins leave an empty frame around the axes (defect line)'
+        passed: true
+        comment: 3200x1800; plt.tight_layout() fits the axes to the canvas, no empty
+          frame, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,7 +97,7 @@ review:
         comment: 'Training #009E73, validation #C475FD (Imprint order); #FAF8F1 /
           #1A1A17 surfaces; data colors identical across themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -114,10 +108,12 @@ review:
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: The spine and grid rules met (despine, y grid only), nothing beyond
+        comment: 'Beyond the spine and grid rules: the drop line stops at the marker
+          instead of spanning the axes, keeping the legend corner and the area above
+          the curve clear'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,34 +136,34 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Distinct colors, legend, x axis from epoch 1 to 100, loss function
-          in the y title, optional minimum marker; C1-C5 met
+        comment: Distinct colors, legend, x axis epoch 1-100, loss function in the
+          y title, optional minimum marker; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Epoch on x, loss on y; marker at the computed minimum validation
-          loss (epoch 90, about 0.34); all data in view
+        comment: Epoch on x, loss on y; marker at the computed minimum (epoch 64,
+          about 0.89); all data in view
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-loss-training · python · seaborn · anyplot.ai'; legend
-          'Training Loss' / 'Validation Loss'
+        comment: Title in the mandated format; legend 'Training Loss' / 'Validation
+          Loss'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The validation minimum falls at epoch 90 of 100 and the curve stays
-          noisy-flat after it, so no stopping point well before the end and no visible
-          overfitting (defect line)
+        passed: true
+        comment: 'Steep early drop, a validation minimum well before the end (epoch
+          64) and a clear rise to about 1.3 while training keeps falling: overfitting
+          and the stopping point both visible'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,8 +176,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: losses from about 2.6 down to 0.19 (train) and 0.34 (validation);
-          minimum at epoch 90 computed with idxmin'
+        comment: 'Checked: losses from about 2.85 down to 0.31 (train); validation
+          minimum 0.89 at epoch 64 via idxmin, rising to 1.29; no Check values in
+          the spec'
     code_quality:
       score: 10
       max: 10
@@ -224,8 +221,8 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Long-form table fed to sns.lineplot with hue and errorbar=None, sns.set_theme
+        passed: false
+        comment: Long-form table to sns.lineplot with hue and errorbar=None, sns.set_theme
           rc dict, sns.despine; the default
       - id: LM-02
         name: Distinctive Features
@@ -236,12 +233,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2026-11-21T14:30:23Z'
-  last_kept:
-    pr: 24932
-    code: no_defect_improvement
-    note: '#24932 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  rendered_at: '2026-12-31T11:27:53Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -249,8 +241,6 @@ impl_tags:
   patterns:
   - data-generation
   - wide-to-long
-  - explicit-figure
   dataprep: []
   styling:
-  - grid-styling
-  - edge-highlighting
+  - publication-ready
