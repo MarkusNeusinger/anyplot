@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-22
@@ -16,8 +16,9 @@ sys.path = [p for p in sys.path if p not in (str(Path(__file__).parent.absolute(
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from bokeh.io import output_file, save  # noqa: E402
-from bokeh.models import BasicTicker, ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, WMTSTileSource  # noqa: E402
+from bokeh.models import BasicTicker, ColorBar, ColumnDataSource, HoverTool, Label, LinearColorMapper, WMTSTileSource  # noqa: E402
 from bokeh.plotting import figure  # noqa: E402
+from scipy.ndimage import gaussian_filter  # noqa: E402
 from selenium import webdriver  # noqa: E402
 from selenium.webdriver.chrome.options import Options  # noqa: E402
 
@@ -32,22 +33,25 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: first series is always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-
-def lerp_hex(c0, c1, t):
-    """Linear blend between two hex colors."""
-    a = [int(c0[i : i + 2], 16) for i in (1, 3, 5)]
-    b = [int(c1[i : i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(a, b, strict=True))
-
-
-# Imprint sequential ramp (single polarity): green (sparse) to blue (dense)
-IMPRINT_SEQ256 = [lerp_hex("#009E73", "#4467A3", t / 255.0) for t in range(256)]
+# Imprint sequential ramp for fields (colored cells that fill the plot), as (position, hex) stops
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+stop_pos = np.array([pos for pos, _ in SEQ_FIELDS])
+stop_rgb = np.array([[int(hex_color[i : i + 2], 16) for i in (1, 3, 5)] for _, hex_color in SEQ_FIELDS])
+ramp_t = np.linspace(0, 1, 256)
+ramp_rgb = np.stack([np.interp(ramp_t, stop_pos, stop_rgb[:, c]) for c in range(3)], axis=1).round().astype(int)
+IMPRINT_SEQ256 = [f"#{r:02X}{g:02X}{b:02X}" for r, g, b in ramp_rgb]
 
 # Constants
-MIN_VISIBLE = 0.01  # share of the color-scale top below which the layer stays transparent
 SIGMA_CELLS = 4  # Gaussian smoothing bandwidth, in grid cells
 GRID_CELLS = 200  # density grid resolution along the longer side
 PAD_DEGREES = 1.0  # map margin around the data, in degrees
+MAX_LAYER_ALPHA = 0.9  # opacity of the density layer at its densest
+TILE_ALPHA = 0.55  # opacity of the basemap tiles over the page color
+R_EARTH = 20037508.34  # Web Mercator half-circumference, in meters
 
 # Columns: set these to your table's column names
 LATITUDE = "Latitude (°)"  # role: latitude
@@ -59,30 +63,27 @@ rng = np.random.default_rng(42)
 n_points = 500
 clusters = [(36.5, -121.0, 0.8, 0.5), (34.0, -118.0, 0.6, 0.7), (38.5, -121.5, 0.5, 0.4)]
 sizes = [n_points // 3, n_points // 3, n_points - 2 * (n_points // 3)]
-df = pd.concat(
-    [
-        pd.DataFrame({LATITUDE: rng.normal(lat, s_lat, n), LONGITUDE: rng.normal(lon, s_lon, n)})
-        for (lat, lon, s_lat, s_lon), n in zip(clusters, sizes, strict=True)
-    ],
-    ignore_index=True,
-)
+# Approximate California coastline (latitude, longitude): stations stay east of it, on land
+coast_lat = [32.5, 34.0, 34.5, 35.4, 36.6, 37.8, 38.3, 40.4, 42.0]
+coast_lon = [-117.1, -118.5, -120.5, -120.9, -121.9, -122.5, -123.0, -124.4, -124.3]
+parts = []
+for (lat, lon, s_lat, s_lon), n in zip(clusters, sizes, strict=True):
+    draw = pd.DataFrame({LATITUDE: rng.normal(lat, s_lat, 4 * n), LONGITUDE: rng.normal(lon, s_lon, 4 * n)})
+    on_land = draw[LONGITUDE] > np.interp(draw[LATITUDE], coast_lat, coast_lon) + 0.1
+    parts.append(draw[on_land].head(n))
+df = pd.concat(parts, ignore_index=True)
 df[VALUE] = rng.exponential(scale=50, size=len(df)) + 20
 
 # Plot: reads only df and the constants above
-R_EARTH = 20037508.34
+# Web Mercator coordinates of the stations
+df["x"] = df[LONGITUDE] * R_EARTH / 180
+df["y"] = np.log(np.tan((90 + df[LATITUDE]) * np.pi / 360)) / np.pi * R_EARTH
 
-
-def to_mercator(lat, lon):
-    x = np.asarray(lon) * R_EARTH / 180
-    y = np.log(np.tan((90 + np.asarray(lat)) * np.pi / 360)) / (np.pi / 180) * R_EARTH / 180
-    return x, y
-
-
-df["x"], df["y"] = to_mercator(df[LATITUDE], df[LONGITUDE])
-
-# Map extent: the data's bounds plus a margin
-x_min, y_min = to_mercator(df[LATITUDE].min() - PAD_DEGREES, df[LONGITUDE].min() - PAD_DEGREES)
-x_max, y_max = to_mercator(df[LATITUDE].max() + PAD_DEGREES, df[LONGITUDE].max() + PAD_DEGREES)
+# Map extent: the data's bounds plus a margin, in Web Mercator
+lon_bounds = np.array([df[LONGITUDE].min() - PAD_DEGREES, df[LONGITUDE].max() + PAD_DEGREES])
+lat_bounds = np.array([df[LATITUDE].min() - PAD_DEGREES, df[LATITUDE].max() + PAD_DEGREES])
+x_min, x_max = lon_bounds * R_EARTH / 180
+y_min, y_max = np.log(np.tan((90 + lat_bounds) * np.pi / 360)) / np.pi * R_EARTH
 
 # Weighted 2D histogram, then Gaussian smoothing for a continuous density surface
 nx = GRID_CELLS
@@ -90,15 +91,17 @@ ny = max(2, round(GRID_CELLS * (y_max - y_min) / (x_max - x_min)))
 heatmap, _, _ = np.histogram2d(
     df["x"], df["y"], bins=[np.linspace(x_min, x_max, nx + 1), np.linspace(y_min, y_max, ny + 1)], weights=df[VALUE]
 )
-offsets = np.arange(-3 * SIGMA_CELLS, 3 * SIGMA_CELLS + 1)
-kernel = np.exp(-(offsets**2) / (2 * SIGMA_CELLS**2))
-kernel /= kernel.sum()
-smooth = np.apply_along_axis(lambda v: np.convolve(v, kernel, mode="same"), 0, heatmap)
-smooth = np.apply_along_axis(lambda v: np.convolve(v, kernel, mode="same"), 1, smooth)
+smooth = gaussian_filter(heatmap, SIGMA_CELLS)
 
-top = np.percentile(smooth[smooth > 0], 95)
-display = np.where(smooth < top * MIN_VISIBLE, np.nan, smooth)
-color_mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=0, high=top, nan_color="rgba(0, 0, 0, 0)")
+# Density layer as RGBA: color from the ramp, opacity rising from zero with the density
+top = smooth.max()
+level = np.clip(smooth / top, 0, 1)
+rgba = np.zeros((*level.shape, 4), dtype=np.uint8)
+for channel in range(3):
+    rgba[..., channel] = np.interp(level, stop_pos, stop_rgb[:, channel]).round()
+rgba[..., 3] = (255 * MAX_LAYER_ALPHA * level**0.8).round()
+layer = np.ascontiguousarray(rgba.transpose(1, 0, 2)).view(np.uint32).reshape(ny, nx)
+color_mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=0, high=top)
 
 p = figure(
     width=3200,
@@ -118,26 +121,40 @@ p = figure(
     min_border_right=50,
 )
 
-# Theme-appropriate basemap tiles
-style = "World_Light_Gray_Base" if THEME == "light" else "World_Dark_Gray_Base"
+# Basemap: USGS The National Map topographic tiles, translucent over the page color in both themes
 p.add_tile(
     WMTSTileSource(
-        url=f"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{style}/MapServer/tile/{{Z}}/{{Y}}/{{X}}"
-    )
+        url="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{Z}/{Y}/{X}",
+        attribution="Basemap: USGS The National Map",
+    ),
+    alpha=TILE_ALPHA,
 )
 
-p.image(image=[display.T], x=x_min, y=y_min, dw=x_max - x_min, dh=y_max - y_min, color_mapper=color_mapper, alpha=0.7)
+p.image_rgba(image=[layer], x=x_min, y=y_min, dw=x_max - x_min, dh=y_max - y_min)
+p.add_layout(
+    Label(
+        x=20,
+        y=20,
+        x_units="screen",
+        y_units="screen",
+        text="Basemap: USGS The National Map",
+        text_font_size="26pt",
+        text_color=INK_SOFT,
+        background_fill_color=ELEVATED_BG,
+        background_fill_alpha=0.8,
+    )
+)
 
 # Monitoring stations, hover shows the AQI reading
 stations = p.scatter(
     x="x",
     y="y",
     source=ColumnDataSource(df),
-    size=12,
+    size=6,
     color=IMPRINT_PALETTE[0],
     line_color=INK,
-    line_width=1.5,
-    alpha=0.8,
+    line_width=1,
+    alpha=0.35,
     legend_label="Monitoring stations",
 )
 p.add_tools(
@@ -211,5 +228,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 time.sleep(3)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
+time.sleep(1)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
