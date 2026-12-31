@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: waffle-basic
 created: '2025-12-24T09:50:34Z'
-updated: '2026-12-31T07:22:29Z'
+updated: '2026-12-31T08:00:50Z'
 generated_by: claude-sonnet
-workflow_run: 52922116584
+workflow_run: 52926644236
 issue: 998
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,45 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waffle-ba
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/python/pygal/plot-dark.html
-quality_score: 75
+quality_score: 84
 review:
   strengths:
+  - 'pygal draws every square: a StackedBar with one layer per run of a category in
+    a grid row, each value a {value, color, label, formatter} dict, so the waffle
+    is pygal''s own drawing without a class'
   - Cumulative rounding gives exactly 100 whole squares (42/28/18/12) in contiguous
     row-by-row blocks
+  - Transparent gap layers sized from BAR_MARGIN make the row gap exactly equal to
+    the column gap, and the plot width is set so every square is as tall as it is
+    wide
+  - Two-column legend sits directly under the grid within its width, naming each category
+    with its computed percentage
   - Imprint positions 1-4 at full opacity, identical in both themes, with theme-correct
-    chrome threaded through pygal's Style object
-  - Legend built from the data names each category with its computed percentage
-  - Rounded corners and an even gap give the grid a clean, countable rhythm
-  - Legend swatches at legend_box_size=40 match the legend text height and read clearly
-    in both themes
+    chrome threaded through pygal's Style
+  - In the HTML, hovering a square shows its category and percentage while the gap
+    layers ignore the pointer
   weaknesses:
-  - 'CQ-01 (code): line 32 `class Waffle(Graph)` holds the whole drawing of the plot
-    in its `_plot` method, and the agent chat''s validator refuses every class → no
-    class; hand the squares to a pygal chart type at the top level, for example a
-    `StackedBar` with one series per grid row and each value `{"value": 1, "color":
-    ...}`. Likely cause: a custom Graph subclass.'
-  - 'VQ-05 (both): the legend sits about 25 px under the grid''s last row while about
-    220 px stay empty below it, and its four columns span the full 3200 px width so
-    ''Operations'' starts at the far left edge, far from the centered grid → keep
-    the legend under the grid and balance the bottom margin. Likely cause: margin_bottom=170
-    with legend_at_bottom_columns=4 over the full width.'
-  - 'LM-01 (code): lines 40-99 replace `_plot` and write every square with `self.svg.node(...,
-    "rect")`, so pygal draws none of the data marks → give the squares to pygal through
-    `chart.add(...)`, e.g. `pygal.StackedBar` with one series per row of the grid
-    and per-value colors. Likely cause: a Graph subclass that renders the SVG itself.'
-  - 'Suggestion: a few pixels more space between each legend swatch and its label
-    would separate the key from the text.'
+  - 'VQ-05 (both): the square 10x10 grid sits in the middle of the 3200x1800 landscape
+    canvas with empty bands of about 28 % of the width left and right of it → the
+    2400x2400 square canvas, where the same grid with title and legend can grow about
+    40 % taller. Likely cause: width=3200, height=1800 on pygal.StackedBar for a square
+    drawing.'
+  - 'Suggestion: a few pixels between each 48 px legend swatch and its label would
+    separate the key from the text; the label now starts right at the swatch edge.'
+  - 'Suggestion: the plot height is read back with a regex from a first chart.render()
+    (line 119); deriving it from the known canvas, margins and legend arithmetic would
+    avoid parsing pygal''s SVG.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, canvas 3200x1800
-      Chrome: title 'Budget Allocation · waffle-basic · python · pygal · anyplot.ai' in dark ink at the top, about 78 % of the width; legend in one row under the grid: Operations (42%), Marketing (28%), R&D (18%), Admin (12%) in dark text with 40 px color squares; no axes or grid lines
-      Data: centered 10x10 grid of rounded squares with even gaps, filled row by row: 42 green #009E73, 28 purple #C475FD, 18 blue #4467A3, 12 ochre #BD8233; first series is #009E73
+      Chrome: title 'Budget Allocation · waffle-basic · python · pygal · anyplot.ai' in dark ink at the top, about 78 % of the width; two-column legend directly under the grid and within its width: Operations (42%), Marketing (28%) / R&D (18%), Admin (12%) in dark text with 48 px color swatches; no axes or grid lines; empty bands of about 28 % of the width left and right of the square grid
+      Data: centered 10x10 grid of equal rounded squares with equal row and column gaps, filling the height between title and legend, filled row by row: 42 green #009E73, 28 purple #C475FD, 18 blue #4467A3, 12 ochre #BD8233; first series is #009E73
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title and legend text in light ink #F0EFE8, fully readable; no dark-on-dark text; legend swatches clearly visible
-      Data: identical square colors and counts to the light render; brand green clearly visible
+      Data: square colors and counts identical to the light render; brand green clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,44 +62,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66 px, legend 44 px at the style-guide sizes; all text readable
+        comment: Title 66 px and legend 44 px at the style-guide sizes; all text readable
           in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or squares
+        comment: No text collides with text or squares; legend sits clear below the
+          grid
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Squares large and clearly visible; legend swatches now 40 px, as
-          tall as the 44 px legend text, in both themes
+        comment: 100 large opaque squares; 48 px legend swatches match the square
+          colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple, blue and ochre well separated in hue and lightness;
-          no red-green sole signal
+        comment: Green, purple, blue and ochre differ in hue and lightness; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: Legend sits about 25 px under the grid's last row while about 220
-          px stay empty below it, and its four columns span the full canvas width
-          so 'Operations' starts at the far left edge, far from the centered grid
-          (defect line)
+        comment: Grid fills the height between title and legend and the legend sits
+          directly under it, but the square grid leaves empty bands of about 28 %
+          of the width left and right on the landscape canvas (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: a waffle has no axes; descriptive title prefix ''Budget Allocation''
-          names the subject'
+        comment: 'N/A: a waffle has no axes; descriptive title prefix ''Budget Allocation'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -108,7 +107,7 @@ review:
         comment: 'Imprint positions 1-4 in canonical order at full opacity, identical
           in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -117,14 +116,15 @@ review:
         max: 8
         passed: true
         comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
-          nothing beyond it'
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Rounded square corners (rx 10 %) and an even 12 % gap chosen for
-          this chart, beyond the spine and grid rules
+        comment: Row gap computed to equal the column gap exactly, rounded_bars=10
+          corners, and a two-column legend aligned to the grid's width directly beneath
+          it
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -146,15 +146,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: '10x10 grid, whole squares, contiguous row-by-row blocks, distinct
-          colors, legend with percentages: C1-C5 all met'
+        comment: '10x10 equal squares with even gaps, whole squares filling the grid,
+          contiguous row-by-row blocks, distinct colors, legend with percentages:
+          C1-C5 all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Square counts 42/28/18/12 match the data; cumulative rounding fills
-          exactly 100 squares; no axes as C1 asks
+          exactly 100 squares; no axes or guides as C1 asks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,8 +172,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Blocks of very different size, blocks ending partway through a row:
-          shows the type fully'
+        comment: 'Four blocks of very different size, blocks ending partway through
+          a row: shows the type fully'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,19 +185,19 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: values sum to 100 and the render shows 42, 28, 18, 12 squares
-          (green 4 rows + 2, purple 8 + 2 rows, blue 1 row + 8, ochre 2 + 1 row)'
+        comment: 'Checked in the render: green 4 rows + 2 = 42, purple 8 + 2 rows
+          = 28, blue 1 row + 8 = 18, ochre 2 + 1 row = 12; values sum to 100'
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: '`class Waffle(Graph)` (line 32) holds the whole drawing of the plot
-          in `_plot`: row 0 (defect line)'
+        passed: true
+        comment: Top to bottom at the top level, no class or function; only formatter
+          lambdas passed to pygal
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,58 +209,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, sys, pandas, Graph and Style all used
+        comment: os, re, pandas, pygal and Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI
+        comment: Layout arithmetic is what no pygal option provides; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current pygal
-          3 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the pygal 3 API
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: '0: the file draws the data itself: a replaced `_plot` writes every
-          square with `self.svg.node(...)` (defect line)'
+        passed: true
+        comment: 'pygal draws every square: StackedBar with per-value dicts through
+          chart.add (line 116), the pattern the library prompt names; the plot height
+          is read back by regex from a first render'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
-        passed: false
-        comment: '0: the file draws the data itself (drawing route)'
+        passed: true
+        comment: rounded_bars, inverse_y_axis and an inline css rule that turns off
+          pointer events on the gap layers so only squares carry tooltips
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
-  rendered_at: '2026-12-31T07:19:05Z'
-  drawn_by_file: file
-  last_kept:
-    pr: 24861
-    code: regression
-    note: '#24861 was kept because the review found it worse than the live version
-      here: The even gap between squares on both axes (C1) is lost: rows now sit about
-      1 px apart while columns stay about 19 px apart, so the rows touch and read
-      as bands (whole grid, both renders). Keep these as the live version has them.'
+  rendered_at: '2026-12-31T07:56:47Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
+  - hover-tooltips
   - html-export
   patterns:
   - iteration-over-groups
   dataprep:
   - cumulative-sum
-  - normalization
   styling:
   - minimal-chrome
