@@ -2,11 +2,11 @@ library: pygal
 language: python
 specification_id: flamegraph-basic
 created: '2026-03-14T20:27:44Z'
-updated: '2026-12-04T15:03:16Z'
+updated: '2026-12-31T22:34:34Z'
 generated_by: claude-sonnet
-workflow_run: 47359237571
+workflow_run: 53048215996
 issue: 4665
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/pygal/plot-dark.png
@@ -22,26 +22,29 @@ review:
     both themes, with page-coloured separators between frames
   - In-bar labels centred and shown only where they fit, with per-depth ink chosen
     from the bar's luminance so every label reads in both themes
-  - Uniform 44 px tick labels and monospace typography suited to profiler output
-  - Neutral, realistic web-service CPU profile (42 stacks, 6 depths) with consistent
-    parent/child sample totals
+  - Monospace typography suited to profiler output, uniform 44 px ticks
+  - Native pygal tooltips in the HTML carry 'function (samples)' for every frame,
+    including the unlabeled narrow ones
   weaknesses:
-  - 'Suggestion: the label fit test (px_per_char=24) is conservative for a 36 px DejaVu
-    Sans Mono glyph (~21.7 px), so execute_sql and parse_headers'' count are dropped
-    though they would fit; ~22 px per char would label them.'
+  - 'Suggestion: a 1 px hairline shows at the right edge (x = 1000) in the depth-3
+    and depth-5 rows of both renders where no frame ends; checking the trailing transparent
+    spacers'' edge rounding would remove it.'
   - 'Suggestion: replace the private chart._series_margin override if a public pygal
     setting gives touching rows.'
+  - 'Suggestion: the label fit test (px_per_char=24) is conservative for a 36 px DejaVu
+    Sans Mono glyph, so execute_sql and parse_headers'' count are dropped though they
+    would fit.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'flamegraph-basic · python · pygal · anyplot.ai' in dark monospace at top centre; y title 'Call stack depth', rows 'Depth 0'..'Depth 5'; x ticks 0-1000 every 100, all one size (44 px); x title 'Samples'. All readable.
-      Data: six touching rows of full-opacity bars in a warm ramp, pale amber root (main), ochre middle rows, matte red leaves at depth 5; thin page-coloured separators between frames. Labels centred inside their bars: 'main (1000)', 'gc_collect', 'process_request (780)', 'execute_handler (340)', 'parse_headers', 'route_dispatch (200)' in dark ink, 'db_query (160)' and 'regex_match' in light ink on the depth-3 ochre bars. Narrow frames unlabeled; no label spills.
+      Chrome: dark monospace title 'flamegraph-basic · python · pygal · anyplot.ai' at top centre; y title 'Call stack depth' with rows 'Depth 0'..'Depth 5'; x ticks 0-1000 every 100, x title 'Samples'. All readable.
+      Data: six touching rows of full-opacity bars in a warm ramp: pale amber root 'main (1000)', ochre middle rows, matte red leaves at depth 5; thin page-coloured separators between frames. Labels centred in their bars: 'gc_collect', 'process_request (780)', 'execute_handler (340)', 'parse_headers', 'route_dispatch (200)' in dark ink, 'db_query (160)' and 'regex_match' in light ink on depth 3. Narrow frames unlabeled; no label spills. A 1 px hairline at x=1000 in depth rows 3 and 5. Single warm ramp (no categorical series).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: light-ink title, axis titles and ticks; no dark-on-dark text.
-      Data: bar fills identical to the light render (opacity 1), separators now dark page colour; same labels with the same inks, all readable.
+      Data: bar fills identical to the light render, separators in the dark page colour; same labels with the same inks, all readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,9 +56,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Ticks one size (44 px) on both axes, axis titles and title readable,
-          in-bar labels at 36 px with per-depth ink (dark on amber/ochre rows, light
-          on the depth-3 rows) readable in both themes
+        comment: Title 66 px, axis titles, 44 px ticks on both axes and 36 px in-bar
+          labels all readable in both themes; per-depth label ink (dark on amber/ochre
+          rows, light on the depth-3 ochre rows) reads on its fill
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -68,20 +71,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All frames visible at full opacity in both themes, thin page-coloured
+        comment: All 42 frames visible at full opacity in both themes, thin page-coloured
           separators between frames
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Warm single-hue-family ramp plus luminance steps; no red-green signal
+        comment: Warm single-family ramp with luminance steps per depth; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas, nothing overflows or clips
+        comment: Flame graph fills the 3200x1800 canvas; nothing overflows or clips
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,9 +98,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Warm semantic ramp built from Imprint amber, ochre and matte red
-          as the spec asks; fills identical in both themes (opacity 1); backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: 'Warm ramp from the Imprint amber anchor #DDCC77 through ochre #BD8233
+          to matte red #AE3030, as the spec''s warm palette asks; fills identical
+          in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -106,22 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Monospace typography chosen for the profiler domain; per-depth label
-          ink picked from the bar's luminance
+        comment: Monospace typography chosen for profiler output; label ink picked
+          per depth from the bar's luminance
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Labels centred in their bars with a measured fit test, so no text
-          spills; guides off for this chart; rows touching
+        comment: Labels gated by a measured fit test so none spills; guides switched
+          off for this chart
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Sample counts only on the widest frames (main, process_request, execute_handler,
-          route_dispatch, db_query) give a reading hierarchy toward the heavy paths
+        comment: 'Sample counts printed only on the widest frames (main, process_request,
+          execute_handler, route_dispatch, db_query), names alone on mid-width ones:
+          a reading hierarchy toward the heavy paths'
     spec_compliance:
       score: 15
       max: 15
@@ -131,27 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct flame graph, no unasked layers
+        comment: Correct flame graph; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: depth rows root at bottom, adjacent siblings, warm palette
-          with separators, names inside bars that fit, single profile'
+        comment: 'C1-C5 met: depth rows root at bottom with callees on their callers,
+          adjacent siblings, warm ramp with separators, names inside bars that fit,
+          single profile'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Callees sit on their callers within their widths; x axis 0-1000 samples
-          with readable ticks every 100
+        comment: Frames sit at their cumulative sample offsets within their callers;
+          x axis 0-1000 samples, ticks every 100
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend N/A (single ramp keyed by depth
+        comment: Title in the mandated format; legend N/A (one ramp keyed by depth
           rows)
     data_quality:
       score: 15
@@ -169,14 +175,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible web-service CPU profile with real function names
+        comment: Neutral, plausible web-service CPU profile with real-looking function
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Child samples never exceed their parent (process_request children
-          140+200+340+100=780; main 780+90+70+60=1000); no Check values in the spec
+        comment: Child samples never exceed their parent (process_request 140+200+340+100=780;
+          main 780+90+70+60=1000); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -186,7 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; two short re.sub helpers for the label recolouring
+        comment: Reads top to bottom; short re.sub helpers for label recolouring and
+          tooltip text
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,13 +212,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for pygal's lack of a flame-graph type
+        comment: Complexity fits pygal's lack of a flame-graph type
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html
+        comment: Writes plot-{THEME}.png and plot-{THEME}.html; the HTML page shows
+          the chart at window width
     library_mastery:
       score: 4
       max: 10
@@ -219,7 +228,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: HorizontalStackedBar with per-value dicts and transparent offset
           values, the library prompt's floating-bar pattern; default
       - id: LM-02
@@ -227,24 +236,22 @@ review:
         score: 1
         max: 5
         passed: false
-        comment: Native tooltips in the HTML; nothing beyond the documented per-value
-          dict pattern
+        comment: Native pygal tooltips in the HTML; nothing beyond the documented
+          per-value dict pattern
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-04T14:59:02Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
+  rendered_at: '2026-12-31T22:29:40Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - hierarchical-layout
+  dataprep: []
   styling:
   - edge-highlighting
-  - minimal-chrome
-  - custom-colormap
