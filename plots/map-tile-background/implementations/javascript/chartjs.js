@@ -305,16 +305,16 @@ const minValue = Math.min(...values);
 const maxValue = Math.max(...values);
 const radiusFor = (v) => 10 + (maxValue > minValue ? ((v - minValue) / (maxValue - minValue)) * 22 : 0.5 * 22);
 
-// View fitted to the data bounds, with room on the right for the labels
+// View fitted to the data bounds (snapped to whole degrees so the end ticks are true), with room on the right for the labels
 const lons = data.map((d) => d[LON]);
 const lats = data.map((d) => d[LAT]);
 const lonSpan = Math.max(...lons) - Math.min(...lons);
 const latSpan = Math.max(...lats) - Math.min(...lats);
 const viewBounds = {
-  xMin: Math.min(...lons) - 0.12 * lonSpan,
-  xMax: Math.max(...lons) + 0.3 * lonSpan,
-  yMin: Math.min(...lats) - 0.1 * latSpan,
-  yMax: Math.max(...lats) + 0.1 * latSpan,
+  xMin: Math.floor(Math.min(...lons) - 0.12 * lonSpan),
+  xMax: Math.ceil(Math.max(...lons) + 0.3 * lonSpan),
+  yMin: Math.floor(Math.min(...lats) - 0.1 * latSpan),
+  yMax: Math.ceil(Math.max(...lats) + 0.1 * latSpan),
 };
 
 const pointInPolygon = (lon, lat, polygon) => {
