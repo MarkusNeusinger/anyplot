@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-marker-clustered: Clustered Marker Map
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-31
+Quality: 87/100 | Updated: 2026-12-31
 """
 
 import os
@@ -56,8 +56,11 @@ for city, (lat, lon, count, lead) in cities.items():
 df = pd.DataFrame({LAT: lats, LON: lons, LABEL: labels, METRO: metros, CATEGORY: cats})
 
 # Plot
-# USGS The National Map topographic tiles, drawn translucent over the page color in both themes
-TILES = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
+# NASA GIBS Blue Marble tiles (no place labels), drawn translucent over the page color in both themes
+TILES = (
+    "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/"
+    "GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg"
+)
 # Cluster disc sizes by store count: below 41, 41-80, 81 and up
 CLUSTER_STEPS = [41, 81]
 CLUSTER_SIZES = [22, 32, 44]
@@ -88,7 +91,7 @@ for g in groups:
                 "step": CLUSTER_STEPS,
                 "size": CLUSTER_SIZES,
                 "color": group_colors[g],
-                "opacity": 0.95,
+                "opacity": 1,
             },
         )
     )
@@ -154,7 +157,7 @@ fig.add_annotation(
     y=0.02,
     xref="paper",
     yref="paper",
-    text="Basemap: USGS The National Map",
+    text="Imagery: NASA GIBS",
     showarrow=False,
     font={"size": 11, "color": INK_SOFT},
     xanchor="right",
