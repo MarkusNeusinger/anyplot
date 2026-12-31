@@ -2,47 +2,46 @@ library: letsplot
 language: python
 specification_id: map-tile-background
 created: '2026-01-20T22:39:27Z'
-updated: '2026-11-26T16:19:49Z'
+updated: '2026-12-31T03:49:15Z'
 generated_by: claude-sonnet
-workflow_run: 45856832000
+workflow_run: 52895569901
 issue: 3756
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - Interactive HTML uses geom_livemap with real CARTO Positron / Lets-Plot dark tilesets
-    fitted to the data bounds via location=[...], with layer_tooltips showing station
-    name and trips
-  - 'Static basemap is latitude-corrected: coord_fixed(ratio=1/cos(lat)) keeps the
-    map and its tile seams square on screen'
-  - 'Theme-adaptive water, land and park tones with #009E73 markers and page-colored
-    outlines that separate close stations in both themes'
-  - Realistic, neutral bike-share scenario with plausible station coordinates across
-    Manhattan, Brooklyn, Queens and Jersey City
+  - 'Real USGS The National Map topographic tiles in the PNG: fetched at zoom 14,
+    stitched and drawn with geom_imshow(extent=...) in Web Mercator meters, so every
+    station sits on its street'
+  - 'Tiles blended into the page color so that the basemap recedes and the #009E73
+    stations with page-colored outlines read clearly in both themes'
+  - 'Attribution ''Basemap: USGS The National Map'' on an elevated panel in the lower-right
+    map corner, clear of markers and legend'
+  - Interactive HTML uses geom_livemap with a maptiles_zxy USGS tileset fitted to
+    the data bounds, plus layer_tooltips with station name and trips
+  - Neutral NYC bike-share scenario with a caption that marks the trip numbers as
+    illustrative
   weaknesses:
-  - 'SC-02 (both): the PNG shows a simplified land/water polygon basemap with drawn
-    seams instead of imagery from a tile provider, so the static render has no street-level
-    context (C1) → render real provider tiles in the PNG where the lets-plot export
-    allows it. Likely cause: static branch built from geom_polygon + geom_segment
-    because geom_livemap does not rasterize via ggsave.'
-  - 'Suggestion: place the attribution caption at a corner of the map frame rather
-    than below the legend so it reads as belonging to the basemap.'
+  - 'Suggestion: zoom 15 tiles (at about twice the download) would make the USGS street
+    labels sharper at the 2400 px canvas.'
+  - 'Suggestion: compute merc(df[LON], df[LAT]) once instead of twice in the df_map
+    assignment (line 173).'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; square 2400x2400 canvas.
-      Chrome: title 'map-tile-background · python · letsplot · anyplot.ai' in dark ink top-left; bottom legend panel (#FFFDF6) titled 'Average daily trips' with seven reference circles 600-1,800 in two rows; caption 'Simplified basemap outline, not provider tiles | HTML version: © OpenStreetMap contributors, © CARTO' in muted ink at the bottom. All readable.
-      Data: simulated basemap of Lower/Midtown Manhattan with the Hudson and East River in pale blue-grey, land in warm grey, Central Park as a pale green strip, square tile seams; 26 #009E73 station markers (alpha 0.85) with page-colored outlines, sized by trips; Penn Station and Grand Central largest.
+      Background: warm off-white #FAF8F1 page, square 2400x2400 canvas.
+      Chrome: title 'map-tile-background · python · letsplot · anyplot.ai' in dark ink top-left; a bottom legend panel (#FFFDF6) titled 'Average daily trips' with three circles 600, 1,200, 1,800; attribution 'Basemap: USGS The National Map' in soft ink on an elevated box in the map's lower-right corner; caption 'Illustrative trip numbers, not published statistics.' below. All readable.
+      Data: USGS topographic tiles of Lower/Midtown Manhattan, Brooklyn, Queens and Jersey City (streets, rivers, parks, labels), blended 55 % over the page so that they look pale; 26 #009E73 station markers at alpha 0.85 with page-colored outlines, sized by trips, Penn Station and Grand Central largest.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page.
-      Chrome: title in light ink, legend panel #242420 with light title and soft-grey value labels, caption in muted light grey. No dark-on-dark text.
-      Data: basemap flips to dark water, dark land and dark-green park; markers the same #009E73 with dark page-colored outlines, identical categorical color to the light render.
+      Chrome: title in light ink; legend panel #242420 with light title and soft-grey labels; attribution box dark-elevated with light-grey text; caption in soft light grey. No dark-on-dark text.
+      Data: the same USGS tiles blended into the dark page, which gives a muted grey-blue map; markers the same #009E73 as the light render, with dark page-colored outlines that separate them from the tiles.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,36 +53,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, legend title/labels and caption 10 pt explicitly set;
-          all text readable in both themes
+        comment: Title 16 pt, legend and caption 10 pt, attribution label size 3.5
+          explicitly set; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; close stations (Grand Central / Murray Hill)
-          overlap as C6 permits and stay distinguishable by their outlines
+        comment: No text collisions; the attribution box sits in the map's lower-right
+          corner clear of every marker; close stations (Grand Central / Murray Hill)
+          overlap as the spec permits and stay apart by their outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 26 sparse markers sized 4-13 with page-color outline, clearly visible;
-          size-legend circles visible in both themes
+        comment: 26 sparse markers sized 4-13 with a page-colored outline stand out
+          from the translucent tiles; the three legend circles are visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series on a neutral basemap; size carries the value,
-          no red-green signal
+        comment: One green series over a muted basemap; size carries the value, no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; map frame, bottom legend and caption fill
-          it; nothing cut off
+        comment: Square 2400x2400 canvas; the map is taller than wide because of the
+          data's geography, legend and caption below, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,10 +96,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Markers #009E73 in both renders; page #FAF8F1 / #1A1A17; chrome
-          theme-correct'
+        comment: 'Markers #009E73 in both renders; pages #FAF8F1 / #1A1A17; chrome
+          theme-correct; the tile colors are permitted not to follow the theme'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -106,24 +107,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Theme-adaptive basemap palette with distinct water, land and park
-          tones; tile seams kept square on screen via cos(latitude)
+        comment: Tiles blended at 55 % into the page color so that the basemap recedes
+          in both themes; the attribution set on an elevated, borderless panel that
+          matches the legend panel
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: 'Style-guide baseline: elevated bottom legend panel, page-colored
-          outlines; nothing beyond'
+        comment: Attribution box flush in the map corner with zero radius and border;
+          legend in one compact row with three round breaks
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Size hierarchy is the data itself; no focal point chosen beyond the
-          Notes
+        comment: The translucent tile wash makes the green stations the clear foreground
+          over a detailed street map
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,22 +133,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Point map over a tile-style basemap
+        comment: Point map over real tile imagery
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'HTML: real CARTO / Lets-Plot tiles, auto-fit location, zoom/pan,
-          tooltips. PNG: a simplified polygon basemap instead of provider tiles (C1),
-          now labelled honestly in the caption (defect line)'
+        passed: true
+        comment: 'USGS National Map tiles cover the whole map (C1), markers outlined
+          on top (C2), view fitted to data bounds at zoom 14 (C3), ''Basemap: USGS
+          The National Map'' in the lower-right map corner (C4), size legend clear
+          of the credit (C5); HTML has livemap zoom/pan on the same tiles'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at their lat/lon; view fitted to data bounds with Mercator-corrected
-          aspect; every point inside the frame
+        comment: Stations projected to Web Mercator, the same coordinates as the tile
+          mosaic's extent; every point inside the frame
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -162,21 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Points on a basemap, size encoding of value, fitted view, attribution
+        comment: Points on a tile basemap, size encoding of value, fitted view, attribution
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral NYC bike-share stations with real station names and plausible
-          coordinates
+        comment: Neutral NYC bike-share scenario with real place names and a caption
+          marking the numbers as illustrative
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 520-1,850 average daily trips per station is plausible; no Check
-          values in the spec
+        comment: 480-1,850 daily trips per station is plausible; checked station positions
+          against the tiles (Battery Park at the southern tip, DUMBO by the Manhattan
+          Bridge, Grove Street in Jersey City); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -186,13 +190,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes
+        comment: Top to bottom; only short helpers tile_xy and merc above their first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -204,13 +209,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No dead code; appropriate complexity
+        comment: Tile fetch, stitch and Mercator extent are the necessary steps for
+          a static tile layer in lets-plot; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current lets-plot
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current lets-plot
           API
     library_mastery:
       score: 7
@@ -221,28 +227,34 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Layered grammar, coord_fixed with Mercator ratio, theme_void, gggrid
-          page-color wrap
+        comment: Layered grammar with geom_imshow(extent=...) under geom_point in
+          shared Mercator coordinates, coord_fixed limits, theme_void, gggrid page-color
+          wrap
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: geom_livemap with tilesets (CARTO_POSITRON / LETS_PLOT_DARK) and
-          layer_tooltips().title().line() in the HTML
+        comment: geom_livemap with a custom maptiles_zxy USGS tileset and attribution,
+          layer_tooltips().title().line() in the HTML; geom_imshow raster layer in
+          the PNG
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
-  rendered_at: '2026-11-26T16:16:30Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2295a8e91d
+  rendered_at: '2026-12-31T03:44:38Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
   - layer-composition
   - hover-tooltips
   - html-export
-  patterns: []
+  - annotations
+  - manual-ticks
+  patterns:
+  - data-generation
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome
