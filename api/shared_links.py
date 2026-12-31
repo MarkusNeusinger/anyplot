@@ -28,9 +28,8 @@ Who fetched decides what the fetch is:
   owner's section on /debug shows it, so a new platform is noticed.
 
 Only the production service counts (`settings.is_production`): a test or a
-local request for an image counts nothing. A `HEAD` counts nothing either,
-because it takes no image. The count is written after the image was served and
-never delays or fails it.
+local request for an image counts nothing. The count is written after the
+image was served and never delays or fails it.
 """
 
 import asyncio
@@ -53,10 +52,6 @@ logger = logging.getLogger(__name__)
 
 # A fetch by a client that is neither a preview platform nor a known crawler.
 OTHER = "other"
-
-# Set in the ASGI scope of a request that arrived as a HEAD. `HeadAsGetMiddleware`
-# (`api/main.py`) hands the routes a GET, so the method no longer tells the two apart.
-HEAD_SCOPE_KEY = "anyplot.head"
 
 # The window of both readers, in UTC days, today included: the same as the
 # visitors strip and the machine-readers tile on /stats.
@@ -210,8 +205,6 @@ def record_share(request: Request, *, page: str, spec_id: str = "", language: st
     """
     if not settings.is_production or page not in SHARE_PAGES:
         return
-    if request.scope.get(HEAD_SCOPE_KEY):
-        return
     user_agent = request.headers.get("user-agent", "")
     if detect_ai_agent(user_agent) is not None:
         return
@@ -308,7 +301,7 @@ class SharedLinksDetail(SharedLinksResponse):
     entries of their own. `other` is the fetches that are not counted as
     shares, and `other_verified` how many of those Cloudflare verified: a
     verified fetcher under `other` is a preview platform the list does not
-    name yet.
+    name yet, or a crawler that neither list names, such as Rogerbot.
     """
 
     top: list[SharedLinksPlot] = []

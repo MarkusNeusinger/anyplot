@@ -44,7 +44,6 @@ BROWSER = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko
 def _request(user_agent: str, **headers: str) -> MagicMock:
     """A fetch of a preview image through the edge; *headers* by their lowercase names, `_` for `-`."""
     request = MagicMock()
-    request.scope = {}
     request.url.path = "/og/home.png"
     request.headers = {
         "user-agent": user_agent,
@@ -249,19 +248,6 @@ class TestRecordShare:
             await self._settle()
 
         counted.assert_not_called()
-
-    @pytest.mark.parametrize(("method", "shares"), [("GET", 1), ("HEAD", 0)])
-    def test_a_head_takes_no_image_and_is_no_share(self, counted: AsyncMock, method: str, shares: int) -> None:
-        """Through the whole app, because the middleware hands the route a GET for both."""
-        with (
-            patch.object(settings, "environment", "production"),
-            patch("api.routers.og_images._get_static_og_image", return_value=b"png"),
-        ):
-            response = TestClient(app).request(method, "/og/home.png", headers={"User-Agent": SLACK})
-
-        assert response.status_code == 200
-        assert response.headers["content-type"] == "image/png"
-        assert counted.call_count == shares
 
     async def test_the_writes_hold_at_most_two_database_connections(self) -> None:
         """A burst of previews waits its turn: the pool's other connections stay with the API's requests."""

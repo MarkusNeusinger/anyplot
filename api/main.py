@@ -70,7 +70,6 @@ from api.routers.plots import _refresh_filter_all  # noqa: E402
 from api.routers.specs import _refresh_specs_list, _refresh_specs_map  # noqa: E402
 from api.routers.stats import _refresh_stats  # noqa: E402
 from api.security_headers import stamp as stamp_security_headers  # noqa: E402
-from api.shared_links import HEAD_SCOPE_KEY  # noqa: E402
 from api.version import APP_VERSION  # noqa: E402
 from core.config import settings  # noqa: E402
 from core.constants import LANGUAGES_METADATA, LIBRARIES_METADATA  # noqa: E402
@@ -469,8 +468,6 @@ class HeadAsGetMiddleware:
     than adding HEAD to route.methods: the latter would also emit a `head`
     operation per path into openapi.json, doubling the documented surface.
     Content-Length from the GET response is kept — that is what HEAD promises.
-    The scope keeps a mark (`HEAD_SCOPE_KEY`) for code behind the route that
-    has to know that nobody took the body.
     """
 
     def __init__(self, asgi_app):
@@ -478,7 +475,7 @@ class HeadAsGetMiddleware:
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and scope["method"] == "HEAD":
-            scope = {**scope, "method": "GET", HEAD_SCOPE_KEY: True}
+            scope = {**scope, "method": "GET"}
 
             # Body chunks are emptied but their more_body sequencing is kept —
             # forcing an early end while a streaming response keeps sending

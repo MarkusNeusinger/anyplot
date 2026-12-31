@@ -874,15 +874,12 @@ Who fetched decides what the fetch is:
 | One of the preview platforms below | A share on that platform |
 | Anything else: a scanner, a browser that opens the image, an app the list doesn't know | `other`, which the public numbers leave out |
 
-Five rules keep the number honest and the counter harmless:
+Four rules keep the number honest and the counter harmless:
 
 - **Only the production service counts** (`settings.is_production`). A test or
   a local request for an image counts nothing.
 - **Only a served image counts.** A fetch that ends in a 404 is no preview
   anyone saw.
-- **A `HEAD` counts nothing.** It asks whether the image is there and takes
-  none. The API answers it through the `GET` route, so the middleware that turns
-  one into the other marks the request (`HEAD_SCOPE_KEY`).
 - **The write never delays or fails the image.** It runs in the background, and
   a failure is logged with the exception's class and goes no further. That
   covers the table not being there yet: the migration reaches production
@@ -1217,8 +1214,9 @@ event.
   (`app/src/pages/LegalPage.tsx`) and its crawler copy (`api/routers/seo.py`)
   say so in the same change: "still stored by Plausible, no longer shown"
 - [x] After the deploy that sends `actions` with `stayed_10s`: the property
-  `actions` added in Site settings → Custom properties (2026-11-20). It is not the property `action` deleted in phase 5. The `/stats` tile
-  doesn't need it; reading the mix in the dashboard does (see
+  `actions` added in Site settings → Custom properties (2026-11-20). It is
+  not the property `action` deleted in phase 5. The `/stats` tile doesn't
+  need it; reading the mix in the dashboard does (see
   [Early warnings](#early-warnings))
 
 ---
