@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-win-probability: Win Probability Chart
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-01
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -45,8 +45,12 @@ sns.set_theme(
 
 # Constants
 NEUTRAL = 0.5  # even odds: the reference line and the start of every game
-KEY_SWING = 0.15  # a swing at least this large gets an annotation
+LEAD_SCALE = 8  # logistic of lead / (LEAD_SCALE * sqrt(share of game left))
+NOISE = 0.15  # run-to-run noise on the logit scale
+TIME_FLOOR = 1e-4  # smallest share of the game left, keeps the last play finite
 QUARTERS = 4
+HOME_TEAM = "Larkhaven Egrets"
+AWAY_TEAM = "Stonebeck Lapwings"
 
 # Columns: set these to your table's column names
 PLAY = "Play number"  # role: game_time
@@ -58,36 +62,35 @@ AWAY_SCORE = "Away score"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("win_probability.csv")
 # Several Monte Carlo runs of one game, so seaborn's errorbar can show model uncertainty.
-# Scoring plays: play -> (swing in home win probability, home points, away points, kind)
+# Scoring plays: play -> (home points, away points, kind)
 n_plays = 121
 scoring_plays = {
-    8: (0.07, 3, 0, "FG"),
-    22: (-0.15, 0, 7, "TD"),
-    35: (0.18, 7, 0, "TD"),
-    48: (0.10, 3, 0, "FG"),
-    55: (-0.08, 0, 7, "TD"),
-    65: (0.16, 7, 0, "TD"),
-    78: (-0.14, 0, 3, "FG"),
-    85: (0.09, 3, 0, "FG"),
-    95: (-0.20, 0, 7, "TD"),
-    105: (0.22, 7, 0, "TD"),
-    115: (0.08, 0, 0, "Turnover"),
+    8: (3, 0, "FG"),
+    22: (0, 7, "TD"),
+    35: (7, 0, "TD"),
+    48: (3, 0, "FG"),
+    55: (0, 7, "TD"),
+    65: (7, 0, "TD"),
+    78: (0, 3, "FG"),
+    85: (3, 0, "FG"),
+    95: (0, 7, "TD"),
+    105: (7, 0, "TD"),
 }
 plays = np.arange(n_plays)
-home_pts = np.cumsum([scoring_plays.get(i, (0, 0, 0, ""))[1] for i in plays])
-away_pts = np.cumsum([scoring_plays.get(i, (0, 0, 0, ""))[2] for i in plays])
-labels = [None] * n_plays  # event text, only on the key scoring plays
-for i, (swing, _, _, kind) in scoring_plays.items():
-    if abs(swing) >= KEY_SWING:
-        labels[i] = f"{kind} {'Home' if swing > 0 else 'Away'}\n{home_pts[i]}–{away_pts[i]}"
+home_pts = np.cumsum([scoring_plays.get(i, (0, 0, ""))[0] for i in plays])
+away_pts = np.cumsum([scoring_plays.get(i, (0, 0, ""))[1] for i in plays])
+game_left = np.maximum((n_plays - 1 - plays) / (n_plays - 1), TIME_FLOOR)  # share of the game left
+labels = [None] * n_plays  # event text, only on the touchdowns
+for i, (home, _, kind) in scoring_plays.items():
+    if kind == "TD":
+        labels[i] = f"{kind} {'Home' if home > 0 else 'Away'}\n{home_pts[i]}–{away_pts[i]}"
 
 runs = []
 for seed in range(42, 62):  # 20 simulations for a stable band
     rng = np.random.default_rng(seed)
-    wp = np.full(n_plays, NEUTRAL)
-    for i in range(1, n_plays):
-        wp[i] = np.clip(wp[i - 1] + scoring_plays.get(i, (0.0,))[0] + rng.normal(0, 0.015), 0.02, 0.98)
-    wp[-1] = 0.95  # game ends with a home win
+    logit = (home_pts - away_pts) / (LEAD_SCALE * np.sqrt(game_left)) + rng.normal(0, NOISE, n_plays)
+    wp = 1 / (1 + np.exp(-logit))
+    wp[0] = NEUTRAL
     runs.append(
         pd.DataFrame({PLAY: plays, WIN_PROB: wp, EVENT: labels, HOME_SCORE: home_pts, AWAY_SCORE: away_pts, RUN: seed})
     )
@@ -121,6 +124,7 @@ sns.lineplot(
     err_kws={"alpha": 0.07, "linewidth": 0},
     ax=ax,
 )
+ax.lines[0].set_clip_on(False)  # the line ends on the axis edges; keep its full width
 
 # Fills between mean line and the 50% reference
 ax.fill_between(x_mean, y_mean, NEUTRAL, where=(y_mean >= NEUTRAL), color=HOME_COLOR, alpha=0.14, interpolate=True)
@@ -131,6 +135,8 @@ ax.axhline(y=NEUTRAL, color=INK_SOFT, linewidth=0.8, linestyle="--", alpha=0.45)
 for _, ev in events.iterrows():
     color = HOME_COLOR if ev["swing"] > 0 else AWAY_COLOR
     offset = (-34, -30) if ev["swing"] < 0 else (-34, 30)
+    if ev["y"] > 0.85:  # near the top the label stays beside the dot, clear of the title
+        offset = (-52, 6)
     ax.annotate(
         ev[EVENT],
         xy=(ev[PLAY], ev["y"]),
@@ -174,7 +180,7 @@ for q in range(1, QUARTERS + 1):
 ax.text(
     0.985,
     0.12,
-    f"Final: Home {last[HOME_SCORE]} – Away {last[AWAY_SCORE]}",
+    f"Final: {HOME_TEAM} {last[HOME_SCORE]} – {AWAY_TEAM} {last[AWAY_SCORE]}",
     transform=ax.transAxes,
     fontsize=8,
     ha="right",
@@ -193,7 +199,7 @@ ax.set_title("line-win-probability · python · seaborn · anyplot.ai", fontsize
 fig.text(
     0.5,
     0.945,
-    "NFL Game — Home vs Away  |  Shaded band shows win-probability model uncertainty across simulations",
+    f"{HOME_TEAM} vs {AWAY_TEAM}  |  Shaded band shows win-probability model uncertainty across simulations",
     ha="center",
     fontsize=7.5,
     color=INK_MUTED,
@@ -209,8 +215,8 @@ sns.despine(ax=ax)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.6)
 
 # Legend — Home/Away fill patches
-home_patch = mpatches.Patch(facecolor=HOME_COLOR, alpha=0.55, label="Home", edgecolor="none")
-away_patch = mpatches.Patch(facecolor=AWAY_COLOR, alpha=0.55, label="Away", edgecolor="none")
+home_patch = mpatches.Patch(facecolor=HOME_COLOR, alpha=0.55, label=f"{HOME_TEAM} (home)", edgecolor="none")
+away_patch = mpatches.Patch(facecolor=AWAY_COLOR, alpha=0.55, label=f"{AWAY_TEAM} (away)", edgecolor="none")
 ax.legend(
     handles=[home_patch, away_patch],
     fontsize=8,
