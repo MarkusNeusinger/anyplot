@@ -2,17 +2,17 @@ library: bokeh
 language: python
 specification_id: spc-xbar-r
 created: '2026-03-19T21:47:58Z'
-updated: '2026-12-01T22:22:21Z'
+updated: '2027-01-01T03:48:11Z'
 generated_by: claude-sonnet
-workflow_run: 46757671188
+workflow_run: 53083423481
 issue: 4551
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
   - Correct SPC computation with the standard n=5 constants (A2, D3, D4) and limits
@@ -21,8 +21,8 @@ review:
     amber anchor for warning limits'
   - Linked x_range keeps both panels aligned sample by sample, with the top x-axis
     hidden so the pair reads as one chart
-  - HoverTool tooltips give each sample's value, status and the panel's limits in
-    the HTML
+  - HoverTool scoped to the marker layers gives each sample's value, status and the
+    panel's limits in the HTML; legend click hides a status layer
   - Span and Label models place every limit and its value in data coordinates; theme
     tokens flip all chrome cleanly
   weaknesses:
@@ -34,8 +34,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold 50pt title 'spc-xbar-r · python · bokeh · anyplot.ai' top left; y titles 'X̄ (Sample Mean, mm)' and 'R (Sample Range, mm)', x title 'Sample Number' on the bottom panel only (ticks 0–35); dark ink ticks; subtle horizontal grid; legends In Control / Out of Control top left of each panel with keys matching the marks.
-      Data: X-bar panel: #009E73 line and circles for 30 sample means, red #AE3030 ink-outlined diamonds at samples 9, 18, 25; red dashed UCL=25.073 and LCL=24.930, solid ink center X̄̄=25.002, amber dotted ±2σ lines with green inner and amber outer zone fills; bold 34pt limit labels in a right-hand column, ±2σ labels in INK_SOFT. R panel: red diamond at sample 13 (0.35) above UCL=0.263, center R̄=0.124, ±2σ dotted, dashed red LCL=0.000 labeled on the axis floor.
+      Chrome: bold 50pt title 'spc-xbar-r · python · bokeh · anyplot.ai' top left; y titles 'X̄ (Sample Mean, mm)' and 'R (Sample Range, mm)', x title 'Sample Number' on the bottom panel only (ticks 0–35); dark ink ticks; subtle horizontal grid; legends In Control / Out of Control top left of each panel.
+      Data: X-bar panel: #009E73 line and circles for 30 sample means, red #AE3030 ink-outlined diamonds at samples 9, 18, 25; red dashed UCL=25.073 and LCL=24.930, solid ink center X̄̄=25.002, amber dotted ±2σ lines with green inner and amber outer zone fills; bold limit labels in a right-hand column. R panel: red diamond at sample 13 (0.35) above UCL=0.263, center R̄=0.124, ±2σ dotted, dashed red LCL=0.000 on the axis floor.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -54,52 +54,51 @@ review:
         max: 8
         passed: true
         comment: Title 50pt, axis titles 42pt, ticks, legend and limit labels 34pt;
-          ±2σ labels in INK_SOFT; all readable in both themes
+          all readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the right-hand limit labels on
-          the X-bar panel sit close but separate
+        comment: No text collides; the +2σ label sits just under UCL=25.073 but clear
+          of it
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 16px circles, 24px diamonds and 3px lines suit 30 samples; legend
-          keys now match the marks in both themes
+        comment: 16px circles, 24px ink-outlined diamonds and 3px lines suit 30 samples;
+          legend keys match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Out-of-control signal uses red, a diamond shape and a larger size,
-          so it never relies on red-green alone
+        comment: Out-of-control coded by red, diamond shape and larger size, never
+          red-green alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Two stacked panels fill the 3200x1800 canvas; an extended x-range
-          gives the limit labels their own column; nothing clipped
+        comment: Two stacked panels fill the 3200x1800 canvas; extended x-range gives
+          the limit labels their own column; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Axis titles carry quantity and unit: X̄ (Sample Mean, mm), R (Sample
-          Range, mm), Sample Number'
+        comment: 'X̄ (Sample Mean, mm), R (Sample Range, mm), Sample Number: quantity
+          and unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'In-control #009E73, out-of-control matte red #AE3030 (semantic bad),
-          warning limits in the amber anchor #DDCC77; backgrounds #FAF8F1 / #1A1A17;
-          chrome flips correctly'
+        comment: 'In-control #009E73, out-of-control #AE3030, warning amber #DDCC77;
+          backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -107,25 +106,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond the baseline: a semantic green/amber/red system carried across
-          marks, zone fills, limit lines and labels; bold value labels set as a right-hand
+        comment: 'Beyond baseline: one semantic green/amber/red system carried through
+          marks, zone fills, limit lines and bold value labels set as a right-hand
           label column'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Top panel's x-axis hidden so the pair reads as one chart on the shared
-          axis; x-range extended so the limit labels sit in a column clear of the
-          data
+        comment: Top panel's x-axis hidden so the pair reads as one chart; x-range
+          extended so limit labels sit clear of the data
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Out-of-control points enlarged to 24px ink-outlined diamonds beyond
-          the Notes' 'different color or marker', so the four signals are where the
-          eye lands first
+        comment: Out-of-control points enlarged to ink-outlined diamonds beyond the
+          Notes' 'different color or marker', so the four signals draw the eye first
     spec_compliance:
       score: 15
       max: 15
@@ -141,23 +138,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: X-bar on top, R below, shared x; solid center lines; dashed, labeled
-          UCL and LCL in both panels (R LCL=0.000 on the axis floor); dotted warning
-          limits; OOC highlighted
+        comment: X-bar on top, R below on one shared x; solid center lines; dashed
+          labeled UCL/LCL in both panels (R LCL=0.000 on the floor); lighter dotted
+          warning limits; OOC highlighted; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Means and ranges at their sample numbers; all 30 samples and every
-          signal inside the axes
+        comment: Means and ranges at their sample numbers; all samples and signals
+          inside the axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'spc-xbar-r · python · bokeh · anyplot.ai'; legend In Control
-          / Out of Control in both panels
+          / Out of Control
     data_quality:
       score: 15
       max: 15
@@ -167,23 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows in-control runs, three X-bar exceedances above and below, an
-          R-chart spike, center lines, ±3σ and ±2σ limits
+        comment: In-control runs, three X-bar exceedances above and below, an R spike,
+          center lines, ±3σ and ±2σ limits
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'CNC shaft diameter, 25 mm nominal, subgroups of 5: plausible, neutral
-          manufacturing scenario'
+        comment: 'CNC shaft diameter, 25 mm nominal, subgroups of 5: plausible and
+          neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: A2=0.577, D3=0, D4=2.114 are the standard n=5 constants;
-          limits computed from the data (UCL 25.073, LCL 24.930, R UCL 0.263 = 2.114
-          x 0.124); ±2σ at 2/3 of the 3σ distance'
+        comment: 'Checked: A2=0.577, D3=0, D4=2.114 are the n=5 constants; limits
+          computed from data (UCL 25.073, LCL 24.930; R UCL 0.263 = 2.114 x 0.124);
+          ±2σ at 2/3 of the 3σ distance'
     code_quality:
       score: 10
       max: 10
@@ -211,7 +208,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; limits computed directly
+        comment: Limits computed directly; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,32 +225,33 @@ review:
         max: 5
         passed: false
         comment: ColumnDataSource from the tidy df, glyphs naming columns, Span/Label/BoxAnnotation
-          models, column() layout with a shared Range1d
+          models, column() with a shared Range1d, HoverTool scoped with renderers=[...]
+          to the marker layers as the library prompt asks
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
         comment: HoverTool tooltips with per-sample status and the panel's limits,
-          Span and BoxAnnotation for limits and zones, linked x_range across panels
+          interactive legend with click_policy='hide', Span and BoxAnnotation for
+          limits and zones, linked x_range
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-01T22:18:48Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
+  rendered_at: '2027-01-01T03:44:56Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - subplots
   - annotations
+  - subplots
   - layer-composition
   - custom-legend
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - columndatasource
   dataprep: []
   styling:
-  - alpha-blending
   - publication-ready
+  - alpha-blending
