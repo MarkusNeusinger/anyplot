@@ -1,7 +1,7 @@
 """ anyplot.ai
 depth-order-book: Order Book Depth Chart
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -45,14 +45,11 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 BID_COLOR = IMPRINT_PALETTE[0]  # first series; green for bid/buy pressure
 ASK_COLOR = IMPRINT_PALETTE[4]  # semantic anchor for loss/sell pressure
 
-# Constants
-N_NEAR = 12  # levels per side counted as the near-mid liquidity zone, drawn with a higher alpha
-
 # Columns: set these to your table's column names
 PRICE = "Price (USD)"  # role: price
-QUANTITY = "Quantity (BTC)"  # role: quantity
+QUANTITY = "Quantity (SORVEK)"  # role: quantity
 SIDE = "Side"  # role: side
-CUMULATIVE = "Cumulative Volume (BTC)"  # role: extra
+CUMULATIVE = "Cumulative Volume (SORVEK)"  # role: extra
 
 # Data: replace this block with your own order book, for example df = pd.read_csv("order_book.csv")
 np.random.seed(42)
@@ -105,10 +102,14 @@ def to_steps(side_df, label):
 
 bid_steps = to_steps(bids, "Bids")
 ask_steps = to_steps(asks, "Asks")
-bid_near = bid_steps.iloc[: 2 * N_NEAR - 1].iloc[::-1]
-ask_near = ask_steps.iloc[: 2 * N_NEAR - 1]
 # Bid steps run from the best bid downward; plotnine sorts lines by x, so hand them over in ascending price order
 bid_steps = bid_steps.iloc[::-1]
+
+# Text offset from the dashed line scales with the price range shown
+x_lo, x_hi = df[PRICE].min() - 5, df[PRICE].max() + 5
+text_dx = 0.02 * (x_hi - x_lo)
+price_fmt = ",.2f" if mid_price < 1 else ",.0f"
+spread_fmt = ".2f" if spread < 1 else ".0f"
 
 y_max = np.nanmax([bid_steps[CUMULATIVE].max(), ask_steps[CUMULATIVE].max()])
 
@@ -134,12 +135,9 @@ title_size = max(8, round(12 * (67 / len(title) if len(title) > 67 else 1.0)))
 
 plot = (
     ggplot(aes(x=PRICE))
-    # Full depth fills — base alpha
+    # One even fill per side, from the best price to the last level
     + geom_ribbon(aes(ymin=FLOOR, ymax=CUMULATIVE), data=bid_steps, fill=BID_COLOR, alpha=0.25)
     + geom_ribbon(aes(ymin=FLOOR, ymax=CUMULATIVE), data=ask_steps, fill=ASK_COLOR, alpha=0.25)
-    # Near-mid-price zone — elevated alpha for visual hierarchy
-    + geom_ribbon(aes(ymin=FLOOR, ymax=CUMULATIVE), data=bid_near, fill=BID_COLOR, alpha=0.35)
-    + geom_ribbon(aes(ymin=FLOOR, ymax=CUMULATIVE), data=ask_near, fill=ASK_COLOR, alpha=0.35)
     # Outline strokes
     + geom_line(aes(y=CUMULATIVE), data=bid_steps, color=BID_COLOR, size=0.9)
     + geom_line(aes(y=CUMULATIVE), data=ask_steps, color=ASK_COLOR, size=0.9)
@@ -147,9 +145,9 @@ plot = (
     + geom_vline(xintercept=mid_price, color=INK_MUTED, linetype="dashed", size=0.5)
     + annotate(
         "text",
-        x=mid_price + 5,
+        x=mid_price + text_dx,
         y=y_max * 0.97,
-        label=f"${mid_price:,.0f}",
+        label=f"${mid_price:{price_fmt}}",
         color=INK_MUTED,
         size=9,
         ha="left",
@@ -157,9 +155,9 @@ plot = (
     )
     + annotate(
         "text",
-        x=mid_price + 5,
+        x=mid_price + text_dx,
         y=y_max * 0.87,
-        label=f"Spread: ${spread:.0f}",
+        label=f"Spread: ${spread:{spread_fmt}}",
         color=INK_MUTED,
         size=9,
         ha="left",
@@ -169,7 +167,7 @@ plot = (
     + geom_text(aes(y=CUMULATIVE, label=LABEL), data=ask_label, color=ASK_COLOR, size=10, fontweight="bold")
     + scale_x_continuous(labels=lambda breaks: [f"${x:,.0f}" for x in breaks])
     + scale_y_continuous(labels=lambda breaks: [f"{int(x)}" for x in breaks], expand=(0.01, 0, 0.08, 0))
-    + coord_cartesian(xlim=(df[PRICE].min() - 5, df[PRICE].max() + 5), ylim=(0, y_max * 1.06))
+    + coord_cartesian(xlim=(x_lo, x_hi), ylim=(0, y_max * 1.06))
     + labs(x=PRICE, y=CUMULATIVE, title=title)
     + theme_minimal()
     + theme(
