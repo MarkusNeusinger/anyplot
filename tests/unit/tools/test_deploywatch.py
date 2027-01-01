@@ -87,6 +87,8 @@ class GitHub:
         self.failing_write: str | None = None
         # Builds that Cloud Build refuses to start have no id, and their checks all link to the same page.
         self.refuses_builds = False
+        # Between two commits. GitHub's dates have no fraction of a second, so quick merges can share one.
+        self.apart = timedelta(minutes=1)
 
     def number(self, position: int) -> int:
         """Counted from the oldest, so that a commit keeps its number when others land on top of it."""
@@ -101,10 +103,11 @@ class GitHub:
         return f"https://builds.example/{self.number(position)}/{name.split()[0]}"
 
     def _listed(self, position: int) -> dict[str, Any]:
-        date = datetime(2027, 1, 1, tzinfo=UTC) + timedelta(minutes=self.number(position))
+        date = datetime(2027, 1, 1, tzinfo=UTC) + self.number(position) * self.apart
         committer = {"date": date.strftime("%Y-%m-%dT%H:%M:%SZ")}
         message = f"Commit {self.number(position)}\n\nbody"
-        return {"sha": self.sha(position), "commit": {"message": message, "committer": committer}}
+        parents = [{"sha": self.sha(position + 1)}] if position + 1 < len(self.pushes) else []
+        return {"sha": self.sha(position), "commit": {"message": message, "committer": committer}, "parents": parents}
 
     def __call__(self, path: str, *, method: str = "GET", body: dict[str, Any] | None = None) -> Any:
         if self.failing_calls:
@@ -255,6 +258,15 @@ def test_the_newest_commit_decides_whichever_of_the_paths_it_touches() -> None:
     assert states(GitHub(older_by_first_path, newer_by_last_path))[API] is dw.State.FAILED
 
 
+def test_of_two_merges_in_the_same_second_the_later_one_decides(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A commit's id says nothing about its age, so the older one gets the higher id here.
+    monkeypatch.setattr(GitHub, "sha", lambda self, position: f"{position + 1:07x}".ljust(40, "0"))
+    github = GitHub(push({API: FAILURE}), push({API: SUCCESS}))
+    github.apart = timedelta(0)
+    (newest, older) = cli.Main(github, REPO, "main").commits(API)
+    assert (newest.sha, older.sha) == (github.sha(0), github.sha(1))
+
+
 def test_a_path_with_more_than_a_page_of_commits_leaves_no_gap() -> None:
     # A success just past the page of the busy path, and an old failure on a quiet one. Reading on below the page
     # would take the old failure for the newest build.
@@ -361,7 +373,7 @@ def test_the_longest_watch_stays_well_inside_the_tokens_hourly_budget() -> None:
     # of each service hanging on a commit of its own until the end.
     github = GitHub(*(push({name: RUNNING}) for name in dw.SERVICES), all_live())
     assert run(github, "--wait", str(_wait_minutes())) == 1
-    assert len(github.asked) < 300
+    assert len(github.asked) / (_wait_minutes() / 60) < 300
 
 
 # --- the issue ---------------------------------------------------------------
@@ -633,12 +645,12 @@ def test_the_workflow_runs_the_tool_for_main_and_from_main_alone() -> None:
 
 def test_the_job_outlives_the_wait_and_the_wait_outlives_every_build() -> None:
     # Cut off by its own timeout, the run would end red without having said why, and without an issue.
-    # Cut off before the build is, it would call a build failed that is merely late.
+    # Cut off before the build is, it would call a build failed that is merely late, also one that started late.
     after_the_wait = (cli.LAST_LOOKS + cli.ISSUE_TRIES - 1) * cli.POLL_S / 60
     assert _job()["timeout-minutes"] >= _wait_minutes() + after_the_wait + 2
     for name, config in CLOUDBUILD_CONFIGS.items():
         longest = yaml.safe_load((ROOT / config).read_text(encoding="utf-8"))["timeout"]
-        assert _wait_minutes() * 60 >= int(longest.removesuffix("s")), name
+        assert _wait_minutes() * 60 >= cli.START_GRACE_S + int(longest.removesuffix("s")), name
 
 
 def test_the_token_can_read_checks_and_write_issues_and_no_more() -> None:

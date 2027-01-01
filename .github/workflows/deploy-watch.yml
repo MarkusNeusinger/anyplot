@@ -90,7 +90,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # The wait below plus the setup, so the run always gets to say what it saw.
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - name: Check out the repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -102,11 +102,12 @@ jobs:
         with:
           python-version: "3.14"
 
-      # The wait must outlast the `timeout` of every cloudbuild.yaml, the
-      # renderer's hour included, or a build that is merely late reads as a
-      # failed one. Standard library only, so nothing is installed.
+      # The wait must outlast the 45 minutes a build may start late plus the
+      # `timeout` of every cloudbuild.yaml, the renderer's hour included, or a
+      # build that is merely late reads as a failed one. Standard library only,
+      # so nothing is installed.
       - name: Wait for the deploys and keep the alarm issue
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SHA: ${{ inputs.sha || 'main' }}
-        run: python -m tools.deploywatch --sha "$SHA" --wait 65 --issue
+        run: python -m tools.deploywatch --sha "$SHA" --wait 110 --issue

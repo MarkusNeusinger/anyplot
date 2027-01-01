@@ -2,7 +2,7 @@
 
     uv run --no-project python -m tools.deploywatch                       # look once, print, change nothing
     uv run --no-project python -m tools.deploywatch --sha 4cf9ba3         # the same, as of an older commit
-    uv run --no-project python -m tools.deploywatch --wait 65 --issue     # what deploy-watch.yml runs
+    uv run --no-project python -m tools.deploywatch --wait 110 --issue    # what deploy-watch.yml runs
 
 `--wait` gives running builds that many minutes to finish. `--issue` opens the
 alarm issue, comments on it or closes it, so only the workflow passes it. Exit
@@ -23,6 +23,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator, Sequence
+from typing import NamedTuple
 from urllib.parse import quote
 
 from tools.deploywatch import (
@@ -99,6 +100,15 @@ def gh_api(path: str, *, method: str = "GET", body: dict[str, object] | None = N
         raise GitHubError(f"{method} {path}: {exc}") from exc
 
 
+class Listed(NamedTuple):
+    """One entry of GitHub's commit list. The date is ISO 8601 in UTC, so it sorts as text."""
+
+    date: str
+    sha: str
+    title: str
+    parents: tuple[str, ...]
+
+
 class Main:
     """The newest commits of a branch that touch a service, each with its deploy checks, fetched as they are read."""
 
@@ -106,8 +116,8 @@ class Main:
         self._api = api
         self._repo = repo
         self._ref = ref
-        # Path -> (date, sha, title) of the commits that touch it. Services share paths, and each is asked for once.
-        self._listed: dict[str, list[tuple[str, str, str]]] = {}
+        # Path -> the commits that touch it. Services share paths, and each is asked for once.
+        self._listed: dict[str, list[Listed]] = {}
         self._checks: dict[str, dict[str, Check]] = {}
 
     def look_again(self) -> None:
@@ -117,16 +127,23 @@ class Main:
     def commits(self, name: str) -> Iterator[Commit]:
         """The commits that touch the service behind check `name`, newest first."""
         found = {commit for path in SERVICES[name].paths for commit in self._touching(path)}
-        # Cut to one page again: further back, a path with more commits than its page holds has a gap. Dates are
-        # ISO 8601 in UTC, so they sort as text.
-        for _, sha, title in sorted(found, reverse=True)[:WINDOW]:
-            yield Commit(sha, title, self._checks_of(sha))
+        # A date has no fraction of a second. Of two commits of the same second, the parent is the older one.
+        parents = {parent for commit in found for parent in commit.parents}
+        newest_first = sorted(found, key=lambda c: (c.date, c.sha not in parents, c.sha), reverse=True)
+        # Cut to one page again: further back, a path with more commits than its page holds has a gap.
+        for commit in newest_first[:WINDOW]:
+            yield Commit(commit.sha, commit.title, self._checks_of(commit.sha))
 
-    def _touching(self, path: str) -> list[tuple[str, str, str]]:
+    def _touching(self, path: str) -> list[Listed]:
         if path not in self._listed:
             query = f"sha={quote(self._ref, safe='')}&path={quote(path, safe='')}&per_page={WINDOW}"
             self._listed[path] = [
-                (c["commit"]["committer"]["date"], c["sha"], c["commit"]["message"].partition("\n")[0])
+                Listed(
+                    date=c["commit"]["committer"]["date"],
+                    sha=c["sha"],
+                    title=c["commit"]["message"].partition("\n")[0],
+                    parents=tuple(parent["sha"] for parent in c["parents"]),
+                )
                 for c in self._api(f"repos/{self._repo}/commits?{query}")
             ]
         return self._listed[path]

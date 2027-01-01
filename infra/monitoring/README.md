@@ -12,7 +12,7 @@
 | The API is down, or its database is | uptime check on `https://api.anyplot.ai/health/ready` | 10 to 15 minutes |
 | The chat's service is down | uptime check on `https://api.anyplot.ai/agent/status` | 10 to 15 minutes |
 | Pages load, but requests fail with a 5xx | alert on Cloud Run's request count: more than ten errors of one service in ten minutes | a few minutes |
-| A merge didn't reach production | `.github/workflows/deploy-watch.yml`, which opens an issue assigned to the owner | when the last build ends, or after 45 to 65 minutes if one never starts or ends |
+| A merge didn't reach production | `.github/workflows/deploy-watch.yml`, which opens an issue assigned to the owner | when the last build ends, after 45 minutes if one never starts, or after 110 if one never ends |
 | Crawlers get a broken page | `.github/workflows/bot-serving-check.yml`, the same way | once a day |
 | A live picture doesn't match its code | `.github/workflows/render-match-check.yml`, the same way | once a week |
 
