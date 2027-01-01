@@ -1,7 +1,7 @@
 """ anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-03
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import Arrow, ColumnDataSource, Label, VeeHead
+from bokeh.models import Arrow, ColumnDataSource, HoverTool, Label, VeeHead
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -47,63 +47,29 @@ scores = pca.fit_transform(X_scaled)
 loadings = pca.components_.T
 explained_var = pca.explained_variance_ratio_ * 100
 
-# One common factor scales all loading arrows to sit alongside the scores
-loading_scale = np.abs(scores).max() * 0.9 / np.abs(loadings).max()
+# One common factor lengthens all loading arrows so they sit alongside the scores
+loading_scale = 0.72 * np.abs(scores[:, 0]).max() / np.abs(loadings[:, 0]).max()
 loadings_scaled = loadings * loading_scale
 
-# Axis ranges from the scores with a margin
-pad_x = 0.12 * np.ptp(scores[:, 0])
-pad_y = 0.12 * np.ptp(scores[:, 1])
-x_range = (
-    min(scores[:, 0].min(), loadings_scaled[:, 0].min()) - pad_x,
-    max(scores[:, 0].max(), loadings_scaled[:, 0].max()) + pad_x,
-)
+# Equal length per unit on both axes: the y range comes from the scores and the arrow tips
+# with room for the labels, the x range takes the same span scaled by the frame's aspect
+FRAME_W, FRAME_H = 2400 - 180 - 50, 2400 - 110 - 160
 y_range = (
-    min(scores[:, 1].min(), loadings_scaled[:, 1].min()) - pad_y,
-    max(scores[:, 1].max(), loadings_scaled[:, 1].max()) + pad_y,
+    min(scores[:, 1].min(), loadings_scaled[:, 1].min()) - 0.3,
+    max(scores[:, 1].max(), loadings_scaled[:, 1].max()) + 0.8,
 )
-
-# Label heights start at each arrow tip; near-parallel arrows get their labels spread apart
-label_y = loadings_scaled[:, 1].copy()
-min_gap = 0.07 * (y_range[1] - y_range[0])
-order = np.argsort(label_y)
-for lower, upper in zip(order[:-1], order[1:], strict=True):
-    deficit = min_gap - (label_y[upper] - label_y[lower])
-    if deficit > 0:
-        label_y[lower] -= deficit / 2
-        label_y[upper] += deficit / 2
-
-# Labels start at the arrow tip; one that would sit on score points moves right of them.
-# Sizes are estimates in pixels converted to data units through the plot's inner size.
-x_per_px = (x_range[1] - x_range[0]) * 1.1 / 2970
-y_per_px = (y_range[1] - y_range[0]) / 1530
-label_dx = np.zeros(len(FEATURES))
-for k, (name, (x_end, _), text_y) in enumerate(zip(FEATURES, loadings_scaled, label_y, strict=True)):
-    if x_end < 0:
-        continue
-    half_h = 30 * y_per_px
-    width = len(name) * 24 * x_per_px
-    left = x_end + 30 * x_per_px
-    near = scores[np.abs(scores[:, 1] - text_y) < half_h, 0]
-    while ((near > left - 20 * x_per_px) & (near < left + width)).any():
-        left = near[(near > left - 20 * x_per_px) & (near < left + width)].max() + 40 * x_per_px
-    label_dx[k] = left - x_end - 30 * x_per_px
-x_range = (
-    x_range[0],
-    max(
-        x_range[1],
-        (loadings_scaled[:, 0] + label_dx + 30 * x_per_px + np.array([len(n) for n in FEATURES]) * 24 * x_per_px).max(),
-    ),
-)
+x_low = min(scores[:, 0].min(), loadings_scaled[:, 0].min()) - 0.3
+x_range = (x_low, x_low + (y_range[1] - y_range[0]) * FRAME_W / FRAME_H)
 
 p = figure(
-    width=3200,
-    height=1800,
+    width=2400,
+    height=2400,
     title="biplot-pca · python · bokeh · anyplot.ai",
     x_axis_label=f"PC1 ({explained_var[0]:.1f}% of variance)",
     y_axis_label=f"PC2 ({explained_var[1]:.1f}% of variance)",
     x_range=x_range,
     y_range=y_range,
+    match_aspect=True,
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -142,7 +108,7 @@ p.line(x=[0, 0], y=list(y_range), line_width=3, line_color=INK_SOFT, line_alpha=
 plot_df = pd.DataFrame({"pc1": scores[:, 0], "pc2": scores[:, 1], SPECIES: clean[SPECIES].to_numpy()})
 for i, group in enumerate(plot_df[SPECIES].unique()):
     rows = ColumnDataSource(plot_df[plot_df[SPECIES] == group])
-    p.scatter(
+    dots = p.scatter(
         x="pc1",
         y="pc2",
         source=rows,
@@ -150,6 +116,11 @@ for i, group in enumerate(plot_df[SPECIES].unique()):
         alpha=0.7,
         color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
         legend_label=str(group),
+    )
+    p.add_tools(
+        HoverTool(
+            renderers=[dots], tooltips=[(SPECIES, f"@{{{SPECIES}}}"), ("PC1", "@pc1{0.00}"), ("PC2", "@pc2{0.00}")]
+        )
     )
 
 p.legend.title = SPECIES
@@ -162,14 +133,22 @@ p.legend.glyph_width = 40
 p.legend.label_standoff = 16
 p.legend.spacing = 12
 p.legend.padding = 20
-p.legend.location = "top_left"
+p.legend.location = "top_right"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.background_fill_alpha = 0.9
 p.legend.border_line_color = INK_SOFT
 p.legend.border_line_alpha = 0.5
 
-# Loading arrows, each labeled at its tip and pushed outward along its own direction
-for name, (x_end, y_end), text_y, dx in zip(FEATURES, loadings_scaled, label_y, label_dx, strict=True):
+# Loading arrows, each labeled at its tip; tips that sit close together (the petal pair)
+# get their names above and below the tips instead of beyond them
+tip_gap = np.hypot(*(loadings_scaled[:, None, :] - loadings_scaled[None, :, :]).transpose(2, 0, 1))
+near_tip = {
+    FEATURES[i]: FEATURES[j]
+    for i in range(len(FEATURES))
+    for j in range(len(FEATURES))
+    if i != j and tip_gap[i, j] < 0.5
+}
+for name, (x_end, y_end) in zip(FEATURES, loadings_scaled, strict=True):
     p.add_layout(
         Arrow(
             end=VeeHead(size=36, fill_color=INK_SOFT, line_color=INK_SOFT),
@@ -181,20 +160,24 @@ for name, (x_end, y_end), text_y, dx in zip(FEATURES, loadings_scaled, label_y, 
             line_color=INK_SOFT,
         )
     )
-    if dx > 0:
-        p.line(x=[x_end, x_end + dx], y=[y_end, text_y], line_width=3, line_color=INK_SOFT, line_alpha=0.6)
     direction = np.array([x_end, y_end]) / np.hypot(x_end, y_end)
+    x_offset, y_offset = float(direction[0] * 30), float(direction[1] * 30 - 14)
+    align = "left" if direction[0] >= 0 else "right"
+    if name in near_tip:
+        # stands just above the tip (the steeper of the pair) or just below it (the flatter one)
+        above = y_end > loadings_scaled[FEATURES.index(near_tip[name]), 1]
+        x_offset, y_offset, align = (-10.0, 52.0, "left") if above else (-20.0, -75.0, "left")
     p.add_layout(
         Label(
-            x=x_end + dx,
-            y=text_y,
-            x_offset=float(direction[0] * 30),
-            y_offset=float(direction[1] * 30 - 14),
+            x=x_end,
+            y=y_end,
+            x_offset=x_offset,
+            y_offset=y_offset,
             text=name,
             text_font_size="30pt",
             text_font_style="bold",
             text_color=INK,
-            text_align="left" if direction[0] >= 0 else "right",
+            text_align=align,
         )
     )
 
@@ -202,7 +185,7 @@ for name, (x_end, y_end), text_y, dx in zip(FEATURES, loadings_scaled, label_y, 
 output_file(f"plot-{THEME}.html")
 save(p)
 
-W, H = 3200, 1800
+W, H = 2400, 2400
 opts = Options()
 for arg in (
     "--headless=new",

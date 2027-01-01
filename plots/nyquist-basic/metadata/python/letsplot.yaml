@@ -2,55 +2,49 @@ library: letsplot
 language: python
 specification_id: nyquist-basic
 created: '2026-03-20T22:47:00Z'
-updated: '2026-11-26T09:53:42Z'
+updated: '2027-01-01T17:39:32Z'
 generated_by: claude-sonnet
-workflow_run: 45794997914
+workflow_run: 53173356338
 issue: 4412
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/letsplot/plot-dark.html
-quality_score: 82
+quality_score: 87
 review:
   strengths:
-  - Whole 2400x2400 canvas in the theme page color via the gggrid wrapper, so both
-    renders are theme-clean edge to edge
-  - Gain and phase margins computed from the response (phase and gain crossover detection)
-    rather than hard-coded
-  - layer_tooltips() exposes Re, Im and omega on the curve in the HTML output
-  - Theme-adaptive PM label color keeps it readable on the dark label fill
+  - Gain and phase crossovers solved by interpolation between the two samples around
+    each crossing; printed 4.12 rad/s / 16.0 dB and 1.29 rad/s / 80.7° match the analytic
+    values
+  - Ringed crossover markers with bold labels and plain dots for intermediate frequencies
+    form a clear two-level annotation hierarchy, every label beside the point it names
+  - Whole 2400x2400 canvas in the theme page color via the one-panel gggrid wrapper,
+    so both renders are theme-clean edge to edge
+  - layer_tooltips() with .format() gives named, rounded Re/Im/omega hover values
+    in the HTML output
   weaknesses:
-  - 'SC-01 (both): a dotted red gain-margin segment runs from (-1, 0) to the phase
-    crossover, a reference line the basic variant excludes (GM may be read as a label
-    only) → remove the segment and keep the GM label at the crossover. Likely cause:
-    the geom_segment in gm_layers.'
-  - 'SC-02 (both): frequency labels sit at fixed 0/16/40/70 % index positions (w=0.01,
-    0.04, 0.39, 6.27), offset from the curve with no anchor mark, while the gain crossover
-    (w~1.29) and phase crossover (w~4.1) carry no frequency value → label the crossover
-    frequencies at their points. Likely cause: label_at = fractions of n instead of
-    the crossover indices k and crossings[0].'
-  - 'VQ-02 (both): the ''PM = 80.9°'' label box covers about 60 px of the green response
-    curve below the gain crossover → place it clear of the curve. Likely cause: df_pm_label
-    offset (+0.09*span, -0.10*span) lands on the curve.'
-  - 'Suggestion: drop the origin ''+'' marker, which crowds the w=6.27 label and the
-    high-frequency end of the curve.'
+  - 'Suggestion: the hover format ''.3~g'' still prints three decimals for values
+    between 0.1 and 1 (Im -0.266); ''.2f'' for Re and Im would match the picture''s
+    two-decimal labels.'
+  - 'Suggestion: drop the origin ''+'' marker; the grid lines at 0 already mark the
+    axes through the origin.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 2400x2400 canvas.
-      Chrome: title 'nyquist-basic · python · letsplot · anyplot.ai' and subtitle with G(s) and the stability verdict in dark ink; axis titles 'Real' and 'Imaginary'; ticks -1..2 and -1.4..1.4 readable; subtle grid, no panel border.
-      Data: thick #009E73 Nyquist curve from (2,0) spiralling clockwise to the origin, three green arrowheads; faint dashed blue mirror; dashed gray unit circle; large red X at (-1,0) with '(−1, 0)' label; dotted red GM segment to the crossover with 'GM = 15.9 dB'; blue ring at the gain crossover with 'PM = 80.9°' label partly over the curve; four ω labels; gray '+' at origin.
+      Chrome: title 'nyquist-basic · python · letsplot · anyplot.ai' and a subtitle with G(s) and the stability statement in dark ink; axis titles 'Real' and 'Imaginary'; ticks -1..2 and -1.4..1.4 readable; subtle gray grid, no panel border.
+      Data: thick #009E73 curve from (2,0) clockwise into the origin with three green arrowheads; faint dashed blue negative-frequency mirror; dashed gray unit circle; large red X at (-1,0) with '(−1, 0)' label; blue rings at the phase crossover (-0.16,0) labelled 'ω = 4.12 rad/s, GM = 16.0 dB' and at the gain crossover labelled 'ω = 1.29 rad/s, PM = 80.7°'; green dots at ω = 0.1 and 0.4 rad/s with small labels; gray '+' at the origin. All label boxes clear of lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 across the full canvas.
       Chrome: title, subtitle, axis titles and ticks in light ink, all readable; no dark-on-dark.
-      Data: same green, blue and red as the light render; mirror faint but visible; unit circle light gray; PM label text in soft light ink on the dark label fill.
+      Data: same green, blue and red as the light render; mirror dimmer but visible; unit circle light gray; crossover label text in soft light ink on the dark boxes, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,99 +52,103 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text sized explicitly (title 16, axis titles 12, ticks 10, labels
-          3.5-4) and readable in both themes
+        comment: Title 16, subtitle 10, axis titles 12, ticks 10, labels 3.5-4 set
+          explicitly; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: PM label box sits on the response curve (defect line)
+        passed: true
+        comment: All four label boxes stand clear of the curve, the mirror, the unit
+          circle and each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curve size 2, critical X size 10, PM ring and arrows clearly visible;
-          mirror deliberately faint
+        comment: Curve size 2, crossover rings, frequency dots, arrows and critical
+          X clearly visible; mirror deliberately faint but visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Imprint colors; the critical point differs by shape (X) as well as
-          red
+          red; crossovers use ring vs dot shapes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas filled with the page color, nothing cut off
+        comment: Square 2400x2400 canvas painted edge to edge through the gggrid wrapper;
+          the 1:1 panel fills it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis titles descriptive; mandated title
+        comment: Axes 'Real' and 'Imaginary' as the spec asks; frequency labels carry
+          rad/s
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73, mirror #4467A3, critical point #AE3030; page color
-          #FAF8F1 / #1A1A17 across the whole canvas in both renders'
+        comment: 'Curve #009E73, mirror and rings #4467A3, critical point #AE3030;
+          backgrounds #FAF8F1 / #1A1A17 in both renders'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
-          nothing beyond'
+        comment: 'Beyond baseline: a two-level label hierarchy (bold ringed crossover
+          boxes vs small plain dot labels) and a theme-adaptive label ink for the
+          dark box'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Frameless panel and subtle grid meet the spine and grid rules; nothing
-          beyond
+        comment: 'Beyond baseline: every label box right-aligned beside its marker
+          on the open side of the curve; unit circle and mirror subordinated by dash
+          and alpha'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The subtitle names the transfer function and states the stability
-          verdict, a focal message beyond the Notes
+        comment: Crossover rings make the gain and phase crossovers the focal points,
+          with the plain dots as secondary anchors
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Dotted gain-margin reference segment from (-1,0) to the crossover
-          is a reference line the basic variant excludes (defect line)
+        passed: true
+        comment: Nyquist curve with mirror, unit circle, critical point, arrows and
+          frequency labels only; no margin arcs or reference segments
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Frequency labels sit at fixed index fractions, not at the gain/phase
-          crossovers the Notes name (defect line); axes Real/Imaginary, 1:1, unit
-          circle, arrows, critical point present
+        passed: true
+        comment: Critical point X, unit circle, crossover frequencies with GM/PM at
+          their points, interpolated margins, arrows, 1:1 aspect, Real/Imaginary labels
+          all present (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real on x, imaginary on y, 500 log-spaced points 0.01-100 rad/s,
-          all marks at their computed values; window shows the curve passing (-1,
-          0)
+        comment: Real on x, imaginary on y, 500 log-spaced points 0.01-100 rad/s;
+          marks at computed values; window shows the curve passing (-1, 0)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -166,8 +164,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Curve, mirror, unit circle, critical point, arrows, frequency labels,
-          GM/PM read at the crossovers
+        comment: Curve, mirror, unit circle, critical point, arrows, crossover and
+          intermediate frequency labels with GM and PM
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,9 +177,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: phase crossover analytically at w~4.13 rad/s, |G|=0.158
-          -> GM 16.0 dB, shown 15.9 dB (sampling); gain crossover w~1.29 rad/s, PM
-          ~80.5 deg, shown 80.9 deg. Both computed from the response, not placed'
+        comment: 'Checked against the analytic solution: phase crossover 4.123 rad/s,
+          Re=-0.1587 -> GM 15.99 dB, shown 4.12 rad/s / 16.0 dB; gain crossover 1.286
+          rad/s, PM 80.70 deg, shown 1.29 / 80.7 deg; dots at w=0.1 (1.96,-0.34) and
+          0.4 (1.44,-1.11) at their true positions; all computed by interpolation'
     code_quality:
       score: 10
       max: 10
@@ -191,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,7 +208,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; gggrid wrapper paints the canvas edges
+        comment: Appropriate complexity; crossing interpolation is a few lines
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,19 +224,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Layered grammar, coord_fixed(ratio=1), geom_label with label_r/label_padding,
-          ggsave scale
+        comment: Layered grammar with per-layer data, coord_fixed(ratio=1), geom_label
+          with label_r/label_padding/hjust, arrow() on geom_segment
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with chained .line() showing Re/Im/omega in the
-          HTML output
+        comment: layer_tooltips() with .format() and .line() for named, rounded Re/Im/omega
+          hover in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
-  rendered_at: '2026-11-26T09:49:48Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e7a8e5a653
+  rendered_at: '2027-01-01T17:34:52Z'
 impl_tags:
   dependencies:
   - scipy
@@ -248,7 +247,8 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
   - grid-styling
