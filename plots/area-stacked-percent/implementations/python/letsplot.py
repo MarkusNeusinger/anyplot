@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-stacked-percent: 100% Stacked Area Chart
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-21
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 80/100 | Updated: 2027-01-01
 """
 
 import os
@@ -18,6 +18,7 @@ from lets_plot import (
     ggplot,
     ggsize,
     labs,
+    layer_tooltips,
     scale_fill_manual,
     scale_x_continuous,
     scale_y_continuous,
@@ -40,6 +41,9 @@ GRID_COLOR = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.
 # Imprint palette: all eight positions, one per category in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Constants
+HOVER = "Hover text"  # tooltip column derived in the Data block
+
 # Columns: set these to your table's column names
 YEAR = "Year"  # role: time
 COMPANY = "Company"  # role: category
@@ -60,11 +64,14 @@ df = pd.DataFrame(
         REVENUE: [v for values in revenue.values() for v in values],
     }
 )
+# Hover text: each company's share of that year's total, the value the fill stack draws
+share = (df[REVENUE] / df.groupby(YEAR)[REVENUE].transform("sum") * 100).round().astype(int)
+df[HOVER] = df[COMPANY] + ", " + df[YEAR].astype(str) + ": " + share.astype(str) + "%"
 
 # Plot: reads only df and the constants above
 plot = (
     ggplot(df, aes(x=YEAR, y=REVENUE, fill=COMPANY))
-    + geom_area(position="fill", alpha=0.85, color=PAGE_BG, size=0.4)
+    + geom_area(position="fill", alpha=0.85, color=PAGE_BG, size=0.4, tooltips=layer_tooltips().line(f"@{{{HOVER}}}"))
     + scale_fill_manual(values=IMPRINT_PALETTE)
     + scale_x_continuous(breaks=sorted(df[YEAR].dropna().unique()), format="d")
     + scale_y_continuous(format=".0%")
@@ -78,6 +85,7 @@ plot = (
         plot_title=element_text(size=16, color=INK),
         axis_title=element_text(size=12, color=INK),
         axis_text=element_text(size=10, color=INK_SOFT),
+        axis_tooltip=element_blank(),
         axis_line=element_line(color=INK_SOFT),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_text=element_text(size=10, color=INK_SOFT),

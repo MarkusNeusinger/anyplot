@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-geographic: Geographic Heatmap for Spatial Density
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2026-12-24
+// Quality: 87/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME;
@@ -90,31 +90,38 @@ HOTSPOTS.forEach((hotspot) => {
 // how far each ping's influence spreads — tuned to this district's ~2.4 km
 // scale so adjacent hotspots blend smoothly without merging into one blob.
 const BANDWIDTH_KM = 0.085;
-const GRID_COLS = 240;
-const CELL_KM = X_RANGE_KM / GRID_COLS;
-const GRID_ROWS = Math.round(Y_RANGE_KM / CELL_KM);
-const CELL_PX = PX_PER_KM * CELL_KM;
+const GRID_COLS = 240; // cells across the part in view, at the opening view and after every zoom
+const CELL_PX = PLOT_WIDTH / GRID_COLS;
+const GRID_ROWS = Math.round(PLOT_HEIGHT / CELL_PX); // square cells in pixels
 const TWO_BW_SQ = 2 * BANDWIDTH_KM * BANDWIDTH_KM;
 const CUTOFF_KM = 3.2 * BANDWIDTH_KM; // skip pings beyond ~3.2 sigma — negligible contribution
 
-let maxDensity = 0;
-const cells = [];
-for (let row = 0; row < GRID_ROWS; row++) {
-  const cy = Y_MIN + (row + 0.5) * CELL_KM;
-  for (let col = 0; col < GRID_COLS; col++) {
-    const cx = X_MIN + (col + 0.5) * CELL_KM;
-    let density = 0;
-    for (let p = 0; p < pings.length; p++) {
-      const dx = pings[p].x - cx;
-      if (dx > CUTOFF_KM || dx < -CUTOFF_KM) continue;
-      const dy = pings[p].y - cy;
-      if (dy > CUTOFF_KM || dy < -CUTOFF_KM) continue;
-      density += Math.exp(-(dx * dx + dy * dy) / TWO_BW_SQ);
+// KDE density at the cell centres of a GRID_COLS x GRID_ROWS grid over the given km window
+const kdeGrid = (xLo, xHi, yLo, yHi) => {
+  const stepX = (xHi - xLo) / GRID_COLS;
+  const stepY = (yHi - yLo) / GRID_ROWS;
+  const grid = [];
+  for (let row = 0; row < GRID_ROWS; row++) {
+    const cy = yLo + (row + 0.5) * stepY;
+    for (let col = 0; col < GRID_COLS; col++) {
+      const cx = xLo + (col + 0.5) * stepX;
+      let density = 0;
+      for (let p = 0; p < pings.length; p++) {
+        const dx = pings[p].x - cx;
+        if (dx > CUTOFF_KM || dx < -CUTOFF_KM) continue;
+        const dy = pings[p].y - cy;
+        if (dy > CUTOFF_KM || dy < -CUTOFF_KM) continue;
+        density += Math.exp(-(dx * dx + dy * dy) / TWO_BW_SQ);
+      }
+      grid.push({ x: cx, y: cy, density });
     }
-    if (density > maxDensity) maxDensity = density;
-    cells.push({ x: cx, y: cy, density });
   }
-}
+  return grid;
+};
+
+// the opening view fixes the density that maps to the top of the ramp, so zoomed views keep their colors
+const openingGrid = kdeGrid(X_MIN, X_MAX, Y_MIN, Y_MAX);
+const maxDensity = Math.max(...openingGrid.map((cell) => cell.density));
 
 // --- Map density -> Imprint sequential gradient + alpha ----------------------
 // The core Highcharts bundle has no heatmap/colorAxis module (see
@@ -135,23 +142,31 @@ const MAX_ALPHA = 0.92;
 const RENDER_THRESHOLD = 0.01; // skip cells that would be invisible anyway
 const FADE_END = 0.2; // alpha rises from 0 at the threshold to full here, so the edge fades out
 
-const heatCells = [];
-cells.forEach((cell) => {
-  const frac = maxDensity > 0 ? cell.density / maxDensity : 0;
-  if (frac < RENDER_THRESHOLD) return;
-  const boosted = Math.pow(frac, 0.6); // lifts mid-range density into visible contrast
-  const rgb = rampAt(t.seqFields, boosted);
-  const fade = Math.min(1, (frac - RENDER_THRESHOLD) / (FADE_END - RENDER_THRESHOLD));
-  const alpha = MAX_ALPHA * fade;
-  heatCells.push({
-    x: cell.x,
-    y: cell.y,
-    lat: Math.round((LAT0 + cell.y / KM_PER_DEG_LAT) * 10000) / 10000,
-    lon: Math.round((LON0 + cell.x / KM_PER_DEG_LON) * 10000) / 10000,
-    frac: Math.round(frac * 1000) / 1000,
-    color: `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha.toFixed(3)})`,
+// Each fill is the ramp colour already mixed with the land colour by its opacity: a plain opaque
+// rgb value, so neighbouring markers overlap without the overlap doubling any alpha.
+const LAND_RGB = [0, 1, 2].map((k) => parseInt(BLOCK_FILL.slice(1 + 2 * k, 3 + 2 * k), 16));
+const heatPoints = (grid) => {
+  const points = [];
+  grid.forEach((cell) => {
+    const frac = maxDensity > 0 ? Math.min(1, cell.density / maxDensity) : 0;
+    if (frac < RENDER_THRESHOLD) return;
+    const boosted = Math.pow(frac, 0.6); // lifts mid-range density into visible contrast
+    const rgb = rampAt(t.seqFields, boosted);
+    const fade = Math.min(1, (frac - RENDER_THRESHOLD) / (FADE_END - RENDER_THRESHOLD));
+    const alpha = MAX_ALPHA * fade;
+    const mixed = rgb.map((c, k) => Math.round(c * alpha + LAND_RGB[k] * (1 - alpha)));
+    points.push({
+      x: cell.x,
+      y: cell.y,
+      lat: Math.round((LAT0 + cell.y / KM_PER_DEG_LAT) * 10000) / 10000,
+      lon: Math.round((LON0 + cell.x / KM_PER_DEG_LON) * 10000) / 10000,
+      frac: Math.round(frac * 1000) / 1000,
+      color: `rgb(${mixed[0]},${mixed[1]},${mixed[2]})`,
+    });
   });
-});
+  return points;
+};
+const heatCells = heatPoints(openingGrid);
 
 // --- Schematic street grid — basemap context beneath the density surface ----
 // Irregular spacing plus major/minor line weights (avenues vs. side streets)
@@ -165,7 +180,7 @@ const STREET_LINE_BASE = {
   marker: { enabled: false },
   enableMouseTracking: false,
   showInLegend: false,
-  zIndex: 0,
+  zIndex: 2, // above the density cells (zIndex 1), so streets stay visible through the hot spots
 };
 const AVENUE_STYLE = { lineWidth: 1.5, dashStyle: "ShortDash" }; // major streets
 const SIDE_STREET_STYLE = { lineWidth: 1, dashStyle: "Dash" }; // minor streets
@@ -289,7 +304,7 @@ Highcharts.chart(
         zIndex: 1,
         marker: {
           symbol: "square",
-          radius: CELL_PX / 2 + 0.4, // slight overlap closes antialiasing seams between neighbours
+          radius: CELL_PX / 2 + 0.5, // neighbours overlap by half a pixel: no seams, and opaque fills never double
           lineWidth: 0,
           states: { hover: { enabled: false } },
         },
@@ -307,6 +322,8 @@ Highcharts.chart(
   },
   function (chart) {
     const r = chart.renderer;
+    const xAxis = chart.xAxis[0];
+    const yAxis = chart.yAxis[0];
 
     // Color bar below the plot, aligned to its left edge
     const x0 = chart.plotLeft;
@@ -320,20 +337,53 @@ Highcharts.chart(
     r.text("Low", x0, y0 + barHeight + 20).css({ color: t.inkSoft, fontSize: "14px" }).add();
     r.text("High", x0 + barWidth, y0 + barHeight + 20).attr({ align: "right" }).css({ color: t.inkSoft, fontSize: "14px" }).add();
 
-    // Hot spot names in the margin band above the plot area
+    // Hot spot names in the margin band above the plot area, and landmark squares with
+    // labels: each stays at its own km position, so a zoom moves it and hides it once out of view
+    const overlays = [];
     HOTSPOTS.forEach((h) => {
-      r.text(h.name, chart.xAxis[0].toPixels(h.cx, false), chart.plotTop - 10)
+      const label = r
+        .text(h.name, 0, chart.plotTop - 10)
         .attr({ align: "center" })
         .css({ color: t.ink, fontSize: "13px", fontWeight: "700" })
         .add();
+      overlays.push({ x: h.cx, y: null, parts: [{ el: label, dx: 0, dy: null }] });
     });
-
-    // Landmark squares with labels
     LANDMARKS.forEach((lm) => {
-      const px = chart.xAxis[0].toPixels(lm.x, false);
-      const py = chart.yAxis[0].toPixels(lm.y, false);
-      r.rect(px - 5, py - 5, 10, 10).attr({ fill: t.inkSoft, opacity: 0.6, "stroke-width": 0, zIndex: 2 }).add();
-      r.text(lm.name, px + 10, py + 4).css({ color: t.inkSoft, fontSize: "12px", fontWeight: "600" }).add();
+      const square = r.rect(0, 0, 10, 10).attr({ fill: t.inkSoft, opacity: 0.6, "stroke-width": 0, zIndex: 2 }).add();
+      const label = r.text(lm.name, 0, 0).css({ color: t.inkSoft, fontSize: "12px", fontWeight: "600" }).add();
+      overlays.push({
+        x: lm.x,
+        y: lm.y,
+        parts: [
+          { el: square, dx: -5, dy: -5 },
+          { el: label, dx: 10, dy: 4 },
+        ],
+      });
+    });
+    const placeOverlays = () => {
+      overlays.forEach((o) => {
+        const inView =
+          o.x >= xAxis.min && o.x <= xAxis.max && (o.y === null || (o.y >= yAxis.min && o.y <= yAxis.max));
+        const px = xAxis.toPixels(o.x, false);
+        const py = o.y === null ? null : yAxis.toPixels(o.y, false);
+        o.parts.forEach((part) => {
+          part.el.attr({ x: px + part.dx });
+          if (py !== null) part.el.attr({ y: py + part.dy });
+          part.el.attr({ visibility: inView ? "inherit" : "hidden" });
+        });
+      });
+    };
+    placeOverlays();
+
+    // After every zoom and reset: the cells are computed anew for the part in view, 240 across
+    // (a cell is always CELL_PX wide on screen, so the marker radius stays half of it plus 0.5 px)
+    let shownView = [X_MIN, X_MAX, Y_MIN, Y_MAX].join();
+    Highcharts.addEvent(chart, "redraw", () => {
+      placeOverlays();
+      const view = [xAxis.min, xAxis.max, yAxis.min, yAxis.max];
+      if (view.join() === shownView) return;
+      shownView = view.join();
+      chart.series[chart.series.length - 1].setData(heatPoints(kdeGrid(...view)), true);
     });
   },
 );

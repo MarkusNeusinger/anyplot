@@ -1,16 +1,17 @@
 // anyplot.ai
 // heatmap-geographic: Geographic Heatmap for Spatial Density
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 76/100 | Updated: 2026-12-24
+// Quality: 87/100 | Updated: 2027-01-01
 
-//# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
-// Constants: the mapped extent and the KDE bandwidth (degrees) of this map
-const LON_MIN = -122.52, LON_MAX = -122.375;
-const LAT_MIN = 37.745, LAT_MAX = 37.81;
+// Constants: the mapped extent, ticks and the KDE bandwidth (degrees) of this map
+const LON_MIN = -122.54, LON_MAX = -122.36, LON_STEP = 0.02;
+const LAT_MIN = 37.74, LAT_MAX = 37.81, LAT_STEP = 0.01;
 const BANDWIDTH_LON = 0.0025, BANDWIDTH_LAT = 0.0021;
-const NX = 160, NY = 150; // density grid resolution
+const CELLS_ACROSS = 400; // density cells across the width of the map
+const FULL_AT = 30; // % of the peak at which the layer is fully opaque
+const MIN_ALPHA = 0.01; // cells fainter than this are not drawn
 
 // Columns: set these to your data's column names
 const LONGITUDE = "Longitude"; // role: longitude
@@ -54,48 +55,48 @@ neighborhoods.forEach((c) => {
 });
 
 // Plot: reads only data and the constants above
-// --- Kernel density estimation onto a lon/lat grid --------------------------
-const cellLon = (i) => LON_MIN + ((LON_MAX - LON_MIN) * i) / (NX - 1);
-const cellLat = (j) => LAT_MIN + ((LAT_MAX - LAT_MIN) * j) / (NY - 1);
-const lonIndexF = (lon) => ((lon - LON_MIN) / (LON_MAX - LON_MIN)) * (NX - 1);
-const latIndexF = (lat) => ((lat - LAT_MIN) / (LAT_MAX - LAT_MIN)) * (NY - 1);
+// --- Kernel density on a grid whose cells are as long east-west as north-south ---
+const cosLat = Math.cos((((LAT_MIN + LAT_MAX) / 2) * Math.PI) / 180);
+const dLon = (LON_MAX - LON_MIN) / CELLS_ACROSS;
+const cellsDown = Math.round((LAT_MAX - LAT_MIN) / (dLon * cosLat));
+const dLat = (LAT_MAX - LAT_MIN) / cellsDown;
+const REACH = 4.5; // kernel reach in bandwidths
 
-const rawGrid = [];
-let maxDensity = 0;
-for (let i = 0; i < NX; i++) {
-  const lon = cellLon(i);
-  for (let j = 0; j < NY; j++) {
-    const lat = cellLat(j);
-    let density = 0;
-    for (const p of data) {
-      const dLon = (lon - p[LONGITUDE]) / BANDWIDTH_LON;
-      const dLat = (lat - p[LATITUDE]) / BANDWIDTH_LAT;
-      density += p[VISITS] * Math.exp(-0.5 * (dLon * dLon + dLat * dLat));
+const density = new Float64Array(CELLS_ACROSS * cellsDown);
+for (const p of data) {
+  const lon = p[LONGITUDE], lat = p[LATITUDE], w = p[VISITS];
+  if (![lon, lat, w].every(Number.isFinite)) continue;
+  const i0 = Math.max(0, Math.floor((lon - REACH * BANDWIDTH_LON - LON_MIN) / dLon));
+  const i1 = Math.min(CELLS_ACROSS - 1, Math.floor((lon + REACH * BANDWIDTH_LON - LON_MIN) / dLon));
+  const j0 = Math.max(0, Math.floor((lat - REACH * BANDWIDTH_LAT - LAT_MIN) / dLat));
+  const j1 = Math.min(cellsDown - 1, Math.floor((lat + REACH * BANDWIDTH_LAT - LAT_MIN) / dLat));
+  for (let i = i0; i <= i1; i++) {
+    const zx = (LON_MIN + (i + 0.5) * dLon - lon) / BANDWIDTH_LON;
+    for (let j = j0; j <= j1; j++) {
+      const zy = (LAT_MIN + (j + 0.5) * dLat - lat) / BANDWIDTH_LAT;
+      density[i * cellsDown + j] += w * Math.exp(-0.5 * (zx * zx + zy * zy));
     }
-    // Power-law compression (exponent 0.35) keeps the strongest hotspot from
-    // washing out the weaker ones on the color scale.
-    const scaled = Math.pow(density, 0.35);
-    rawGrid.push([i, j, scaled]);
-    if (scaled > maxDensity) maxDensity = scaled;
+  }
+}
+const peak = density.reduce((m, v) => Math.max(m, v), 0);
+
+// One datum per cell: [longitude, latitude, percent of the peak]; the layer's
+// opacity rises from zero with the density, so cells below MIN_ALPHA are left out.
+const alphaAt = (pct) => Math.min(1, pct / FULL_AT);
+const cells = [];
+for (let i = 0; i < CELLS_ACROSS; i++) {
+  for (let j = 0; j < cellsDown; j++) {
+    const pct = (100 * density[i * cellsDown + j]) / peak;
+    if (alphaAt(pct) >= MIN_ALPHA) cells.push([LON_MIN + (i + 0.5) * dLon, LAT_MIN + (j + 0.5) * dLat, pct]);
   }
 }
 
-// Cells below the density floor are left out, so the coastline basemap beneath
-// shows through (per-cell opacity leaves seams between translucent cells).
-const minDensity = 0.1 * maxDensity;
-const grid = rawGrid.filter(([, , scaled]) => scaled >= minDensity);
-
-const markers = neighborhoods.map((c) => ({
-  value: [Math.round(lonIndexF(c.lon)), Math.round(latIndexF(c.lat))],
-  name: c.name,
-}));
-
-const lonLabels = Array.from({ length: NX }, (_, i) => cellLon(i).toFixed(2));
-const latLabels = Array.from({ length: NY }, (_, j) => cellLat(j).toFixed(3));
+const markers = neighborhoods.map((c) => ({ value: [c.lon, c.lat], name: c.name }));
 
 // San Francisco shoreline, hand-picked lon/lat vertices: Ocean Beach, Lands End,
 // the Golden Gate, the Presidio and Marina shore, the Embarcadero and the bay side.
 const coastlinePoints = [
+  [-122.5040, 37.730],
   [-122.5040, 37.745],
   [-122.5095, 37.752],
   [-122.5120, 37.760],
@@ -128,22 +129,55 @@ const coastlinePoints = [
   [-122.3840, 37.7630],
   [-122.3790, 37.7570],
   [-122.3800, 37.7510],
-].map(([lon, lat]) => [lonIndexF(lon), latIndexF(lat)]);
+  [-122.3760, 37.7450],
+  [-122.3740, 37.7350],
+];
 
 // --- Title (fontsize scales down for the descriptive prefix) ---------------
 const title = "San Francisco Retail Visits · heatmap-geographic · javascript · echarts · anyplot.ai";
 const titleFontSize = Math.max(14, Math.round(22 * Math.min(1, 67 / title.length)));
 
-// visualMap takes evenly spaced colors only: sample the Imprint field ramp
+// The Imprint field ramp sampled at 256 even steps, for the color bar and the cells
 const rampAt = (stops, v) => {
   const x = Math.min(1, Math.max(0, v));
   const i = Math.max(1, stops.findIndex(([p]) => p >= x));
   const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
   const f = (x - p0) / (p1 - p0);
   const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
-  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+  return [0, 1, 2].map((k) => ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f);
 };
+const hex = (rgb) => "#" + rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
 const ramp = Array.from({ length: 256 }, (_, k) => rampAt(t.seqFields, k / 255));
+const pageRgb = [1, 3, 5].map((k) => parseInt(t.pageBg.slice(k, k + 2), 16));
+
+// Ramp color mixed with the page color by the opacity: opaque, so overlapping
+// neighbors leave no darker seams
+const cellColor = (pct) => {
+  const a = alphaAt(pct);
+  const rgb = ramp[Math.round(Math.min(100, pct) * 2.55)];
+  return hex(rgb.map((v, k) => v * a + pageRgb[k] * (1 - a)));
+};
+
+// Plot area in CSS px; its height follows the extent so 1 km is as long in both directions
+const CANVAS = window.ANYPLOT_SIZE;
+const GRID = { left: 100, right: 50, top: 70 };
+const gridWidth = CANVAS.width - GRID.left - GRID.right;
+const gridHeight = Math.round((gridWidth * (LAT_MAX - LAT_MIN)) / ((LON_MAX - LON_MIN) * cosLat));
+
+const axis = (name, min, max, step, gap) => ({
+  type: "value",
+  name,
+  min,
+  max,
+  interval: step,
+  nameLocation: "middle",
+  nameGap: gap,
+  nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+  axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => v.toFixed(2) },
+  axisLine: { lineStyle: { color: t.inkSoft } },
+  axisTick: { show: true, lineStyle: { color: t.inkSoft } },
+  splitLine: { show: false },
+});
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -156,78 +190,76 @@ chart.setOption({
     top: 16,
     textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
   },
-  grid: { left: 90, right: 40, top: 80, bottom: 190 },
-  xAxis: {
-    type: "category",
-    data: lonLabels,
-    name: LONGITUDE + " (°)",
-    nameLocation: "middle",
-    nameGap: 60,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 12, interval: 19, rotate: 45 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
-    splitArea: { show: false },
+  tooltip: {
+    trigger: "item",
+    formatter: (p) =>
+      `Visit density ${p.value[2].toFixed(0)} % of peak<br/>` +
+      `${LONGITUDE} ${p.value[0].toFixed(4)}°, ${LATITUDE} ${p.value[1].toFixed(4)}°`,
   },
-  yAxis: {
-    type: "category",
-    data: latLabels,
-    name: LATITUDE + " (°)",
-    nameLocation: "middle",
-    nameGap: 55,
-    nameTextStyle: { color: t.inkSoft, fontSize: 14 },
-    axisLabel: { color: t.inkSoft, fontSize: 12, interval: 19 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
-    axisTick: { show: false },
-    splitArea: { show: false },
-  },
+  grid: { left: GRID.left, right: GRID.right, top: GRID.top, width: gridWidth, height: gridHeight },
+  xAxis: axis(LONGITUDE + " (°)", LON_MIN, LON_MAX, LON_STEP, 40),
+  yAxis: axis(LATITUDE + " (°)", LAT_MIN, LAT_MAX, LAT_STEP, 58),
   visualMap: {
     type: "continuous",
-    min: minDensity,
-    max: maxDensity,
+    seriesIndex: 1,
+    dimension: 2,
+    min: 0,
+    max: 100,
     calculable: false,
+    hoverLink: false,
     orient: "horizontal",
     left: "center",
-    bottom: 30,
+    top: GRID.top + gridHeight + 68,
     itemWidth: 16,
-    itemHeight: 220,
-    text: ["High visit density", "Low"],
-    textStyle: { color: t.inkSoft, fontSize: 12 },
-    inRange: { color: ramp },
+    itemHeight: 260,
+    text: ["High visit density (100 % of peak)", "Low"],
+    textStyle: { color: t.inkSoft, fontSize: 14 },
+    inRange: { color: ramp.map(hex) },
   },
   dataZoom: [
-    { type: "inside", xAxisIndex: 0 },
-    { type: "inside", yAxisIndex: 0 },
+    { type: "inside", xAxisIndex: 0, filterMode: "none" },
+    { type: "inside", yAxisIndex: 0, filterMode: "none" },
   ],
   series: [
     {
-      // Basemap layer, below the heatmap: visible wherever the masked grid has a gap.
+      // Coastline above the density layer, clipped at the frame
       name: "Coastline",
       type: "line",
-      coordinateSystem: "cartesian2d",
       data: coastlinePoints,
       showSymbol: false,
       smooth: false,
-      lineStyle: { color: t.inkSoft, width: 2.5, type: "dashed", opacity: 0.8 },
-      z: 1,
+      clip: true,
+      lineStyle: { color: t.inkSoft, width: 2.5, type: "dashed", opacity: 0.9 },
+      z: 5,
       silent: true,
       tooltip: { show: false },
     },
     {
       name: "Visit density",
-      type: "heatmap",
+      type: "custom",
       coordinateSystem: "cartesian2d",
-      data: grid,
+      data: cells,
+      encode: { x: 0, y: 1 },
       progressive: 0,
-      itemStyle: { borderWidth: 0 },
+      clip: true,
       z: 2,
+      renderItem: (params, api) => {
+        const [x, y] = api.coord([api.value(0), api.value(1)]);
+        const [w, h] = api.size([dLon, dLat]);
+        const cw = Math.abs(w), ch = Math.abs(h);
+        return {
+          type: "rect",
+          shape: { x: x - cw / 2 - 0.3, y: y - ch / 2 - 0.3, width: cw + 0.6, height: ch + 0.6 },
+          style: { fill: cellColor(api.value(2)) },
+        };
+      },
     },
     {
       name: "Neighborhood",
       type: "scatter",
       data: markers,
-      symbolSize: 7,
-      itemStyle: { color: t.ink },
+      symbolSize: 11,
+      itemStyle: { color: t.ink, borderColor: t.pageBg, borderWidth: 2, opacity: 1 },
       label: {
         show: true,
         formatter: "{b}",
@@ -237,8 +269,9 @@ chart.setOption({
         backgroundColor: t.pageBg,
         borderRadius: 4,
         padding: [3, 6],
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: 500,
+        opacity: 1,
       },
       z: 10,
       tooltip: { show: false },
