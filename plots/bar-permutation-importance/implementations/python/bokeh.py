@@ -6,12 +6,12 @@ Quality: 85/100 | Updated: 2027-01-01
 
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, LinearColorMapper, Range1d, Span, TeeHead, Whisker
-from bokeh.palettes import interp_palette
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -79,11 +79,24 @@ table["upper"] = table[IMPORTANCE] + table[STD]
 table["lower"] = table[IMPORTANCE] - table[STD]
 source = ColumnDataSource(table)
 
-# Imprint sequential ramp (single polarity): weakest bars blue, strongest bars green
-SEQ_START, SEQ_END = "#4467A3", "#009E73"
+# Imprint sequential ramp for marks (single polarity), sampled at 256 even steps
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 
-seq256 = interp_palette((SEQ_START, SEQ_END), 256)
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+seq256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 mapper = LinearColorMapper(palette=seq256, low=table[IMPORTANCE].min(), high=table[IMPORTANCE].max())
 
 span = table["upper"].max() - table["lower"].min()
@@ -159,7 +172,6 @@ p.yaxis.major_label_text_color = INK_SOFT
 p.xaxis.axis_line_color = INK_SOFT
 p.yaxis.axis_line_color = INK_SOFT
 p.xaxis.major_tick_line_color = INK_SOFT
-p.yaxis.major_tick_line_color = INK_SOFT
 p.yaxis.major_tick_line_color = None
 p.xgrid.grid_line_color = INK
 p.xgrid.grid_line_alpha = 0.10
