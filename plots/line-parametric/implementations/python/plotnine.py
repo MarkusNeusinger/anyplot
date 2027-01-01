@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-parametric: Parametric Curve Plot
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -130,12 +130,13 @@ plot = (
         legend_box_margin=4,
         strip_text=element_text(size=9, weight="bold", color=INK, margin={"b": 6}),
         strip_background=element_rect(fill=ELEVATED_BG, color="none"),
-        panel_spacing_x=0.1,
+        panel_spacing_x=0.02,
         panel_grid_major=element_line(color=INK, size=0.2, alpha=0.15),
         panel_grid_minor=element_blank(),
         panel_background=element_rect(fill=PAGE_BG, color="none"),
         plot_background=element_rect(fill=PAGE_BG, color="none"),
-        plot_margin=0.01,
+        plot_margin=0.0,
+        plot_margin_left=0.012,
     )
 )
 
