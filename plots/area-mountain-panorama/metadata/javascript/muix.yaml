@@ -2,55 +2,43 @@ library: muix
 language: javascript
 specification_id: area-mountain-panorama
 created: '2026-08-20T10:48:12Z'
-updated: '2026-12-12T15:14:06Z'
+updated: '2027-01-01T00:03:59Z'
 generated_by: claude-sonnet
-workflow_run: 48989533570
+workflow_run: 53058094008
 issue: 5365
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/javascript/muix/plot-dark.html
-quality_score: 78
+quality_score: 88
 review:
   strengths:
-  - 'Two LineChart area series with baseline ''min'' and [data-series] sx selectors:
-    a solid dark silhouette with a bright rim over a translucent back ridge'
-  - Label shelves computed from label widths keep all 16 labels clear, with thin leaders
-    to each apex
-  - Matterhorn stands out through a bolder label, a thicker leader and a larger ringed
-    dot in both themes
-  - Theme tokens thread through all chrome; both renders readable
+  - 'Real ridge lines from swisstopo DHM25 drawn as given: four LineChart area series
+    filled to the lower edge, from the hazy skyline to the dark brand-green foreground'
+  - Label rows computed from label widths keep all 13 labels clear of each other,
+    the plot edges and every leader line
+  - Blüemlisalphorn stands out through a bold 18 px label, a thicker ink leader and
+    a larger ringed dot in both themes
+  - Dark theme keeps the farthest ridge clearly lighter than the sky with a thin lighter
+    outline on every layer
+  - Native SVG title tooltips on the summits and series valueFormatter for the viewing
+    angle in the HTML view
   weaknesses:
-  - 'DQ-01 (both): the skyline is built from invented control points (col, apex, col
-    per summit) roughened by midpoint displacement, a row of invented peaks rather
-    than a real outline from an elevation model (C1) → ridge lines computed from an
-    elevation model such as swisstopo DHM25 for a named viewpoint. Likely cause: the
-    procedural data block (control points, mulberry32, midpoint displacement).'
-  - 'SC-01, SC-02 (both): the vertical axis ''Elevation (m)'' with ticks 2,600–4,600
-    and a grid makes the plot an elevation profile, while the spec puts the viewing
-    angle on the vertical and heights only in the labels (C4) → plot the viewing angle
-    and hide the vertical axis. Likely cause: the ELEVATION column on the y axis with
-    label, tickInterval and grid.'
-  - 'SC-02 (both): no viewpoint is named in the title or subtitle (C1) → name it,
-    e.g. ''View from Gornergrat''. Likely cause: TITLE and SUBTITLE.'
-  - 'SC-02 (both): no source credit inside the picture (C5) → a small ''Heights: ©
-    swisstopo'' in a lower corner. Likely cause: no source text element.'
-  - 'DQ-03 (both): the summits stand at evenly spaced invented angles (−62° to 64°,
-    about 8° apart) rather than their real bearings from the viewpoint → their real
-    bearings. Likely cause: the angle values in the peaks list.'
+  - 'Suggestion: the 112.5° tick at the left edge carries no label; label it or drop
+    it from BEARING_TICKS so every tick reads as a value.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'area-mountain-panorama · javascript · muix · anyplot.ai' in bold dark ink, subtitle '16 named summits · 148° field of view · highest: Monte Rosa, 4,634 m' in soft ink; vertical axis 'Elevation (m)' with ticks 2,600–4,600 every 200 m and a subtle horizontal grid; x axis hidden. All text readable.
-      Data: one solid dark-green silhouette outlined by a 2.5 px brand-green #009E73 ridge line, a translucent grey background ridge behind its saddles; a jagged procedural skyline of evenly spaced sharp peaks; 16 green apex dots with thin grey leaders up to two staggered label shelves (bold name over height in m); Matterhorn with a larger ringed dot, a thicker ink leader and a bolder label. No overlaps, nothing clipped. No viewpoint named and no source credit.
+      Background: warm off-white #FAF8F1 above a sky gradient that turns slightly blue-grey toward the horizon.
+      Chrome: title 'Blüemlisalp and the Bernese Alps from Niederhorn · area-mountain-panorama · javascript · muix · anyplot.ai' in bold dark ink; x axis with compass ticks 135° SE, 157.5° SSE, 180° S, 202.5° SSW and the title 'Bearing (° clockwise from north)'; no vertical axis, no grid. 'Heights: © swisstopo' in small light text on the rock, lower left. All text readable.
+      Data: four filled ridge layers from a pale grey-green skyline through two mid green-greys to a dark brand-green foreground hill with a #009E73 rim; real jagged outline with shoulders and notches; 13 green apex dots on the skyline with thin grey leaders to two staggered label rows (name over 'NNNN m'); Blüemlisalphorn bold with a larger ringed dot and a thicker ink leader. No overlaps, nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis title and tick labels in light ink / soft ink, all readable; no dark-on-dark text; grid subtle but visible.
-      Data: the same dark-green silhouette, #009E73 rim line and apex dots as in light; the background ridge is a mid-grey translucent layer that stands out from the page; the Matterhorn leader flips to light ink.
+      Background: warm near-black #1A1A17 with a faint blue-grey glow toward the horizon.
+      Chrome: title, labels, heights, tick labels and axis title in light ink / soft ink, all readable; no dark-on-dark text.
+      Data: the same layer order; the farthest ridge is a light grey haze clearly lighter than the sky along the whole skyline, each layer with a thin lighter outline; nearer layers darker green; the foreground hill keeps its #009E73 rim; apex dots brand green as in light; the Blüemlisalphorn leader flips to light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,48 +50,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22 px, names 15/17, heights 14/15, ticks 15,
-          axis title 16); readable in both themes
+        comment: Explicit sizes (title 22 px, names 15/18, heights 14/15, ticks 15,
+          axis title 16, source 14); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Two computed label shelves keep all 16 labels apart; leaders pass
-          between labels
+        comment: 'Label rows computed from label widths: no label touches another
+          or the plot edge, no leader line crosses a name'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bright rim line, visible apex dots, larger ringed featured marker
+        comment: Four layers each outlined, nearest ridge with a brand-green rim;
+          apex dots visible, anchor dot larger and ringed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Silhouette and grey back ridge stand apart from each other and from
-          the page in both themes
+        comment: Layers step in lightness from far to near and stand apart from each
+          other and from the sky in both themes; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Panorama spans the width, label shelves directly under the title,
-          nothing clipped
+        comment: Panorama spans the full width, labels use the sky directly under
+          the title (about 50 px band), nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Elevation (m)'' with unit (its presence is scored under SC-01/SC-02)'
+        comment: '''Bearing (° clockwise from north)'' with compass-point ticks; no
+          vertical axis, as the spec asks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green rim and dots, a darkened shade of it for the fill, token
-          grey for the back ridge; correct page colors and chrome in both themes
+        comment: 'Rock tones derived from the brand green, haze from page and ink
+          tokens, #FAF8F1 / #1A1A17 page, chrome flips correctly'
     design_excellence:
       score: 12
       max: 20
@@ -112,78 +102,83 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Raised by one: a dusk silhouette derived from the brand green with
-          a bright rim, bold names over soft heights'
+        passed: false
+        comment: 'Raised by one: an atmospheric-perspective ramp (haze to brand-green
+          rock) with a blue-tinted sky gradient and a bold/soft name-height hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: 'Raised: ticks and grid stop at the highest summit so the label sky
-          stays clear; shelf count computed from label widths'
+        passed: false
+        comment: 'Raised by two: source note set on the rock at the lower corner,
+          compass ticks at the 22.5° points, y range computed so the label rows fit
+          the sky with a fixed clearance'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: 'Raised by one: subtitle names the highest summit beside the Matterhorn
-          emphasis'
+        passed: false
+        comment: 'Raised by one: the nearest ridge gets the bright brand-green rim,
+          pulling the eye to the foreground against the hazy skyline'
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Elevation on a metre axis makes it an elevation profile rather than
-          a view by angle (defect line)
+        passed: true
+        comment: 'Correct chart type: a panorama by bearing and viewing angle with
+          filled layers'
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: C4 missed (metre axis), C1 missed (no viewpoint named), C5 partly
-          missed (no source credit); C3 met (staggered labels, leaders), C2 partly
-          met (two layers)
+        passed: true
+        comment: 'All Notes bullets and C1–C5 met: real DHM25 outline, viewpoint in
+          the title, four filled layers fading to the sky, staggered leaders and labels
+          with heights, no metre axis, source credit, bold Blüemlisalphorn'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Apexes at their data values, linear curve, no overshoot
+        comment: Values drawn as given with a linear curve; baseline at the lower
+          edge; summits at their bearings on the skyline
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend N/A (direct labels)
+        comment: Title 'Blüemlisalp and the Bernese Alps from Niederhorn · area-mountain-panorama
+          · javascript · muix · anyplot.ai'; legend N/A (direct labels)
     data_quality:
-      score: 9
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 2
+        score: 6
         max: 6
-        passed: false
-        comment: Procedural skyline of invented peaks, not a real outline from an
-          elevation model (C1, defect line)
+        passed: true
+        comment: Four ridge lines, 13 named summits, notches, shoulders and unnamed
+          tops; near ridge hides part of the range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Valais 4000-m summits, neutral
+        comment: Real view from Niederhorn over the Bernese Alps, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: heights match the summits'' official values, but their
-          bearings are evenly spaced invented angles (defect line)'
+        passed: true
+        comment: 'Checked: 506 values per ridge from 112.1° step 0.2°, y range −2.20°
+          to above 5.08°; heights (Eiger 3967, Mönch 4106, Jungfrau 4158, Blüemlisalphorn
+          3660) match the listed values; summit apexes sit on the skyline samples
+          at their bearings'
     code_quality:
       score: 10
       max: 10
@@ -193,14 +188,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → data IIFE → plot; PeakLabels is the hook layer component
-          MUI X asks for
+        comment: Constants → data block → plot; PeakLabels is the hook component MUI
+          X composition asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Seeded mulberry32
+        comment: 'Deterministic: data embedded as text lines'
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,13 +207,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No fake UI
+        comment: No fake UI, no hand-rolled replacement for an available call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default export, ANYPLOT_SIZE, skipAnimation, v9 API
+        comment: Default export, ANYPLOT_SIZE, skipAnimation, current v9 API
     library_mastery:
       score: 6
       max: 10
@@ -228,39 +223,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised: area series with baseline ''min'', tickInterval, valueFormatter,
-          axis width band, sx selectors keyed on data-series'
+        comment: 'Raised by one: LineChart area series with a numeric baseline, tickInterval
+          array with valueFormatter, axis height band, hooks (useYScale, useDrawingArea)
+          in a composed child'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: 'Raised by one: per-series [data-series] sx styling of area and line
-          paths'
+        passed: false
+        comment: 'Raised by one: per-series sx selectors on [data-series] area and
+          line paths to set each layer''s fill and outline'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2495c74f5b
-  rendered_at: '2026-12-12T15:10:53Z'
-  last_kept:
-    pr: 25182
-    code: regression
-    note: '#25182 was kept because the review found it worse than the live version
-      here: The farthest layer now nearly merges with the sky gradient in the dark
-      theme where it rises above ridge 3, so the skyline outline there almost vanishes;
-      the predecessor''s layers all stood out from the. Keep these as the live version
-      has them.'
+  rendered_at: '2027-01-01T00:00:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - manual-ticks
+  - hover-tooltips
   - html-export
+  - manual-ticks
+  - minimal-chrome
   patterns:
-  - data-generation
-  dataprep:
-  - interpolation
+  - iteration-over-groups
+  dataprep: []
   styling:
-  - alpha-blending
+  - gradient-fill
   - edge-highlighting
-  - grid-styling
+  - publication-ready
