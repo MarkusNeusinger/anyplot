@@ -160,13 +160,14 @@ Your shell or your `.env` can name the production database. The tests never see
 it: `tests/conftest.py` loads `tests/production_guard.py` before anything else,
 and that module does two things:
 
-- It sets `DATABASE_URL`, `INSTANCE_CONNECTION_NAME`, and the secrets and
-  service addresses of `core/config.py` to an empty text, and turns
+- It sets `DATABASE_URL`, `INSTANCE_CONNECTION_NAME`, `DB_PASS`, and the secrets
+  and service addresses of `core/config.py` to an empty text, and turns
   `load_dotenv` off. Processes that a test starts inherit both.
 - It refuses every connection except to a server that the test process itself
   started, and fails the test that tried, even when the code under test catches
-  the error. The report names the address and the line that asked for it, except
-  where async code caught the error. Patch the client there.
+  the error. The report names the address and the line that asked for it. Patch
+  the client there. For a host name that async code looks up, the report can name
+  only the address, because `asyncio` does the lookup in a helper thread.
 
 The E2E tests are the one exception: each may connect to the server in
 `TEST_DATABASE_URL`, and to no other. Point that variable at a throwaway

@@ -125,7 +125,7 @@ class TestConnections:
             ("127.0.0.1", ["127.0.0.1", "LocalHost", "::ffff:127.0.0.1"], ["127.0.0.2", "::1", "192.0.2.1"]),
             ("0.0.0.0", ["127.0.0.1", "127.0.0.2", "localhost"], ["::1", "192.0.2.1"]),
             ("::1", ["::1"], ["127.0.0.1", "localhost", "2001:db8::1"]),
-            ("::", ["::1", "127.0.0.1", "localhost"], ["192.0.2.1", "2001:db8::1"]),
+            ("::", ["::1"], ["127.0.0.1", "localhost", "192.0.2.1", "2001:db8::1"]),
         ],
     )
     def test_the_port_of_our_server_is_ours_only_where_it_listens(
@@ -138,6 +138,14 @@ class TestConnections:
         reached = [host for host in own + foreign if production_guard._may_connect(family[host], (host, 5432))]
         assert reached == own
         assert not production_guard._may_connect(family[own[0]], (own[0], 5433))
+
+    @pytest.mark.skipif(not socket.has_dualstack_ipv6(), reason="no IPv6 on this machine")
+    @pytest.mark.parametrize("both", [True, False])
+    def test_a_server_on_every_ipv6_address_takes_ipv4_only_when_it_says_so(self, both: bool) -> None:
+        with socket.create_server(("::", 0), family=socket.AF_INET6, dualstack_ipv6=both) as listening:
+            port = listening.getsockname()[1]
+            assert production_guard._may_connect(socket.AF_INET6, ("::1", port, 0, 0))
+            assert production_guard._may_connect(socket.AF_INET, ("127.0.0.1", port)) is both
 
     def test_a_client_of_localhost_gets_to_the_second_address(self, server: tuple[str, int]) -> None:
         """Where `localhost` is `::1` first, a client goes on to `127.0.0.1` only after a network error."""

@@ -10,7 +10,11 @@ leave an empty one alone. Processes that a test starts inherit the empty variabl
 A connection to anything but this process's own servers is refused, and the test that tried it fails, also when the
 code under test catches the refusal. That covers a test that sets a database URL itself, and a proxy to the production
 database on a local port. Two things are out of its sight: the connections of a process that a test starts, and those
-of a C library with sockets of its own (gRPC, uvloop). For both, only the empty variables help.
+of a C library with sockets of its own (gRPC, uvloop). For both, only the empty variables help, and not where a program
+reads `.env` with `dotenv_values`, as the maintenance scripts do: test those in this process.
+
+It guards the database and the HTTP services, which are reached over TCP or PostgreSQL's socket file. Other socket
+files and UDP datagrams are let through.
 """
 
 from __future__ import annotations
@@ -31,8 +35,8 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-DATABASE_VARIABLES = ("DATABASE_URL", "INSTANCE_CONNECTION_NAME")
-"""Each of the two is enough for `core/database/connection.py` to open the production database."""
+DATABASE_VARIABLES = ("DATABASE_URL", "INSTANCE_CONNECTION_NAME", "DB_PASS")
+"""The two ways `core/database/connection.py` finds the production database, and the password of the second."""
 
 SETTINGS_VARIABLES = (
     "ADMIN_TOKEN",
@@ -135,7 +139,10 @@ def _own_servers() -> list[tuple[str, int]]:
                 os.set_blocking(descriptor, blocking)  # with a default timeout set, the line above turned it off
                 listens = server.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN)
                 if listens and server.family in (socket.AF_INET, socket.AF_INET6):
-                    addresses.append(server.getsockname()[:2])
+                    host, port = server.getsockname()[:2]
+                    addresses.append((host, port))
+                    if host == "::" and not server.getsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY):
+                        addresses.append(("0.0.0.0", port))  # it takes the IPv4 connections too
             finally:
                 server.detach()  # the descriptor is only borrowed
     return addresses
@@ -147,10 +154,9 @@ def _is_own_server(host: str, port: int) -> bool:
     target = _address(host)
     if target is None:
         return False
-    # A server on `0.0.0.0` answers on every IPv4 address of this machine, one on `::` on those of both families.
-    everywhere = {"0.0.0.0", "::"} if target.version == 4 else {"::"}
+    everywhere = "0.0.0.0" if target.version == 4 else "::"
     return any(
-        port == own_port and (target == _address(own_host) or (target.is_loopback and own_host in everywhere))
+        port == own_port and (target == _address(own_host) or (target.is_loopback and own_host == everywhere))
         for own_host, own_port in _own_servers()
     )
 
