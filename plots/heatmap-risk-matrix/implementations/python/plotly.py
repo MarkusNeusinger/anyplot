@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -25,18 +25,18 @@ MARKER_SYMBOLS = ["square", "circle", "diamond", "triangle-up", "cross", "star",
 # Constants
 LIKELIHOOD_LEVELS = ["Rare", "Unlikely", "Possible", "Likely", "Almost Certain"]  # rating 1..5
 IMPACT_LEVELS = ["Negligible", "Minor", "Moderate", "Major", "Catastrophic"]  # rating 1..5
-# Risk zones by score = likelihood x impact: (upper score bound, name, score range text, Imprint color, alpha light/dark)
+# Risk zones by score = likelihood x impact: (upper score bound, name, score range text, flat cell color, text on it)
 ZONES = [
-    (4, "Low", "1–4", "#009E73", (0.22, 0.20)),  # Imprint brand green
-    (9, "Medium", "5–9", "#DDCC77", (0.25, 0.22)),  # Imprint amber anchor
-    (16, "High", "10–16", "#BD8233", (0.22, 0.20)),  # Imprint ochre, the closest member to orange
-    (25, "Critical", "20–25", "#AE3030", (0.22, 0.20)),  # Imprint matte red
+    (4, "Low", "1–4", "#009E73", "#1A1A17"),  # Imprint brand green
+    (9, "Medium", "5–9", "#DDCC77", "#1A1A17"),  # Imprint amber anchor
+    (16, "High", "10–16", "#BD8233", "#1A1A17"),  # Imprint ochre, the closest member to orange
+    (25, "Critical", "20–25", "#AE3030", "#FAF8F1"),  # Imprint matte red
 ]
 ZONE_BORDER = [1.0, 1.5, 2.0, 3.0]  # marker outline width per zone: severity encoded redundantly
 # Jitter offsets inside a cell, by number of risks sharing it
 JITTER = {
-    1: [(0, 0)],
-    2: [(-0.20, 0.20), (0.20, -0.02)],
+    1: [(0, 0.15)],
+    2: [(0, 0.29), (0, -0.07)],
     3: [(-0.22, 0.16), (0.22, 0.16), (0, -0.18)],
     4: [(-0.20, 0.16), (0.20, 0.16), (-0.20, -0.16), (0.20, -0.16)],
 }
@@ -68,7 +68,6 @@ df = pd.DataFrame(
 
 # Plot
 n_lik, n_imp = len(LIKELIHOOD_LEVELS), len(IMPACT_LEVELS)
-alpha_idx = 0 if THEME == "light" else 1
 
 
 def zone_of(score):
@@ -93,15 +92,14 @@ fig = go.Figure()
 for i in range(1, n_lik + 1):
     for j in range(1, n_imp + 1):
         score = i * j
-        _, _, _, color, alphas = ZONES[zone_of(score)]
-        red, green, blue = (int(color[k : k + 2], 16) for k in (1, 3, 5))
+        _, _, _, color, ink_on_cell = ZONES[zone_of(score)]
         fig.add_shape(
             type="rect",
             x0=j - 0.5,
             x1=j + 0.5,
             y0=i - 0.5,
             y1=i + 0.5,
-            fillcolor=f"rgba({red},{green},{blue},{alphas[alpha_idx]})",
+            fillcolor=color,
             line={"color": PAGE_BG, "width": 3},
             layer="below",
         )
@@ -110,7 +108,7 @@ for i in range(1, n_lik + 1):
             y=i - 0.49,
             text=f"<b>{score}</b>",
             showarrow=False,
-            font={"size": 10, "color": INK_MUTED, "family": "Arial"},
+            font={"size": 10, "color": ink_on_cell, "family": "Arial"},
             xanchor="right",
             yanchor="bottom",
         )
@@ -127,14 +125,8 @@ for risk, lik, imp, cat, n, idx in zip(
     legend_entry = cat not in seen  # only the first risk of a category enters the legend
     seen.add(cat)
 
-    # Label position: alternate top/bottom by impact parity for lone risks to break row-wide crowding;
-    # relative to the jitter offset in shared cells
-    if n == 1:
-        tpos = "top center" if imp % 2 == 1 else "bottom center"
-    elif jy > 0 and abs(jx) > 0.21:
-        tpos = "top right" if jx < 0 else "top left"
-    else:
-        tpos = "top center" if jy > 0 else "bottom center"
+    # Names sit under their marker, inside the cell and clear of the score number in the corner
+    label = str(risk).replace(" ", "<br>", 1) if len(str(risk)) > 9 else str(risk)  # long names break onto two lines
 
     fig.add_trace(
         go.Scatter(
@@ -142,15 +134,15 @@ for risk, lik, imp, cat, n, idx in zip(
             y=[lik + jy],
             mode="markers+text",
             marker={
-                "size": 22,
+                "size": 18,
                 "color": category_color[cat],
                 "line": {"color": INK, "width": ZONE_BORDER[zone_of(score)]},
                 "symbol": category_symbol[cat],
                 "opacity": 0.88,
             },
-            text=f"<b>{risk}</b>",
-            textposition=tpos,
-            textfont={"size": 10, "color": INK, "family": "Arial"},
+            text=f"<b>{label}</b>",
+            textposition="bottom center",
+            textfont={"size": 10, "color": zone[4], "family": "Arial"},
             name=cat,
             legendgroup=cat,
             showlegend=legend_entry,
@@ -171,8 +163,8 @@ for _, zone_name, zone_range, color, _ in ZONES:
             x=[None],
             y=[None],
             mode="markers",
-            marker={"size": 16, "color": color, "symbol": "square", "opacity": 0.55},
-            name=f"  {zone_name} ({zone_range})",
+            marker={"size": 16, "color": color, "symbol": "square"},
+            name=f"{zone_name} ({zone_range})",
             legendgroup="zones",
             legendgrouptitle={"text": "Risk Zones", "font": {"size": 10, "color": INK_SOFT}},
         )
@@ -206,7 +198,7 @@ fig.update_layout(
         "linecolor": INK_SOFT,
     },
     yaxis={
-        "title": {"text": f"← {LIKELIHOOD}", "font": {"size": 12, "color": INK}, "standoff": 12},
+        "title": {"text": f"{LIKELIHOOD} →", "font": {"size": 12, "color": INK}, "standoff": 12},
         "tickvals": list(range(1, n_lik + 1)),
         "ticktext": LIKELIHOOD_LEVELS,
         "tickfont": {"size": 10, "color": INK_SOFT, "family": "Arial"},
@@ -231,7 +223,7 @@ fig.update_layout(
         "tracegroupgap": 8,
         "itemsizing": "constant",
     },
-    margin={"l": 105, "r": 185, "t": 72, "b": 88},
+    margin={"l": 95, "r": 135, "t": 56, "b": 72},
     hoverlabel={"bgcolor": ELEVATED_BG, "bordercolor": INK_SOFT, "font": {"size": 11, "family": "Arial", "color": INK}},
 )
 
