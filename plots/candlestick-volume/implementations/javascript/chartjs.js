@@ -1,7 +1,7 @@
 // anyplot.ai
 // candlestick-volume: Stock Candlestick Chart with Volume
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const upColor = t.palette[0]; // #009E73 brand green — bullish (close >= open)
@@ -70,6 +70,9 @@ const priceMax = Math.ceil(dataHigh + pricePad);
 // shown — pruning identical tick indices on both x-scales keeps gridlines
 // pixel-aligned across the two panes (spec: "grid lines ... aligned").
 const TICK_STEP = 8;
+// Candle body and volume bar take the same share of a day's slot, so they
+// share one width and one center line and neighbors stay clear at any count.
+const BODY_SHARE = 0.6;
 function pruneTicks(scale) {
   scale.ticks = scale.ticks.filter((_, i) => i % TICK_STEP === 0);
 }
@@ -98,8 +101,37 @@ const volumeCanvas = document.createElement("canvas");
 volumePane.appendChild(volumeCanvas);
 
 // --- Title, sized to the mandated title-length formula ---------------------
-const TITLE = "TechNova Inc. (TCNV) · candlestick-volume · javascript · chartjs · anyplot.ai";
+const TITLE = "Ombrivale Inc. (OMBV) · candlestick-volume · javascript · chartjs · anyplot.ai";
 const titleFontSize = TITLE.length > 67 ? Math.round(22 * (67 / TITLE.length)) : 22;
+
+// --- Tooltip text, identical in both panes ---------------------------------
+const fullDate = (i) => {
+  const day = new Date(data[i][DATE]);
+  return `${MONTHS[day.getUTCMonth()]} ${day.getUTCDate()}, ${day.getUTCFullYear()}`;
+};
+const tooltipLines = (i) => {
+  const d = data[i];
+  return [
+    `Open ${d[OPEN].toFixed(2)}`,
+    `High ${d[HIGH].toFixed(2)}`,
+    `Low ${d[LOW].toFixed(2)}`,
+    `Close ${d[CLOSE].toFixed(2)}`,
+    `Volume ${(d[VOLUME] / 1e6).toFixed(2)}M`,
+  ];
+};
+const tooltipOptions = {
+  // the price pane holds two datasets per day; one box per day is enough
+  filter: (item) => item.datasetIndex === 0,
+  backgroundColor: t.elevatedBg,
+  titleColor: t.ink,
+  bodyColor: t.inkSoft,
+  borderColor: t.grid,
+  borderWidth: 1,
+  callbacks: {
+    title: (items) => fullDate(items[0].dataIndex),
+    label: (item) => tooltipLines(item.dataIndex),
+  },
+};
 
 // --- Synced crosshair: a local plugin, no chartjs-chart-* package ----------
 // Only draws once a real mousemove event fires on either pane — never baked
@@ -112,18 +144,18 @@ const syncCrosshair = {
   id: "syncCrosshair",
   afterEvent(chart, args) {
     const event = args.event;
+    let next = sharedHover.index;
     if (event.type === "mousemove") {
       const points = chart.getElementsAtEventForMode(event, "index", { intersect: false }, true);
-      if (points.length) {
-        sharedHover.index = points[0].index;
-        priceChart.update("none");
-        volumeChart.update("none");
-      }
+      if (points.length) next = points[0].index;
     } else if (event.type === "mouseout") {
-      sharedHover.index = null;
-      priceChart.update("none");
-      volumeChart.update("none");
+      next = null;
     }
+    if (next === sharedHover.index) return;
+    sharedHover.index = next;
+    args.changed = true;
+    const other = chart === priceChart ? volumeChart : priceChart;
+    if (other) other.draw();
   },
   afterDraw(chart) {
     if (sharedHover.index === null) return;
@@ -142,7 +174,6 @@ const syncCrosshair = {
     ctx.restore();
   },
 };
-Chart.register(syncCrosshair);
 
 // --- Price pane: candlestick built from two overlaid floating-bar datasets -
 priceChart = new Chart(priceCanvas, {
@@ -155,13 +186,16 @@ priceChart = new Chart(priceCanvas, {
         data: data.map((d) => [d[LOW], d[HIGH]]),
         backgroundColor: barColors,
         barThickness: 2,
+        grouped: false,
         order: 1,
       },
       {
         label: "Open-Close",
         data: data.map((d) => [Math.min(d[OPEN], d[CLOSE]), Math.max(d[OPEN], d[CLOSE])]),
         backgroundColor: barColors,
-        barThickness: 13,
+        barPercentage: BODY_SHARE,
+        categoryPercentage: 1,
+        grouped: false,
         order: 2,
       },
     ],
@@ -189,26 +223,12 @@ priceChart = new Chart(priceCanvas, {
           ],
         },
       },
-      tooltip: {
-        backgroundColor: t.elevatedBg,
-        titleColor: t.ink,
-        bodyColor: t.inkSoft,
-        borderColor: t.grid,
-        borderWidth: 1,
-        callbacks: {
-          title: (items) => dateLabels[items[0].dataIndex],
-          label: (item) => {
-            const d = data[item.dataIndex];
-            return [`Open ${d[OPEN].toFixed(2)}  High ${d[HIGH].toFixed(2)}`, `Low ${d[LOW].toFixed(2)}  Close ${d[CLOSE].toFixed(2)}`];
-          },
-        },
-      },
+      tooltip: tooltipOptions,
     },
     scales: {
       x: {
-        grouped: false,
         ticks: { display: false },
-        grid: { color: t.grid },
+        grid: { color: t.grid, offset: false },
         afterBuildTicks: pruneTicks,
       },
       y: {
@@ -236,8 +256,9 @@ volumeChart = new Chart(volumeCanvas, {
         label: VOLUME,
         data: data.map((d) => d[VOLUME]),
         backgroundColor: barColors,
-        barPercentage: 0.7,
-        categoryPercentage: 0.85,
+        barPercentage: BODY_SHARE,
+        categoryPercentage: 1,
+        grouped: false,
       },
     ],
   },
@@ -250,22 +271,12 @@ volumeChart = new Chart(volumeCanvas, {
     plugins: {
       title: { display: false },
       legend: { display: false },
-      tooltip: {
-        backgroundColor: t.elevatedBg,
-        titleColor: t.ink,
-        bodyColor: t.inkSoft,
-        borderColor: t.grid,
-        borderWidth: 1,
-        callbacks: {
-          label: (item) => `Volume ${(item.raw / 1e6).toFixed(2)}M`,
-        },
-      },
+      tooltip: tooltipOptions,
     },
     scales: {
       x: {
-        grouped: false,
         ticks: { color: t.inkSoft, font: { size: 13 }, maxRotation: 0 },
-        grid: { color: t.grid },
+        grid: { color: t.grid, offset: false },
         title: { display: true, text: DATE, color: t.ink, font: { size: 16 } },
         afterBuildTicks: pruneTicks,
       },

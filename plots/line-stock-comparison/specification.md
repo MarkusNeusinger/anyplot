@@ -7,7 +7,7 @@ A multi-line chart comparing multiple stock price series normalized to a common 
 ## Applications
 
 - Comparing performance of multiple stocks in an investment portfolio
-- Benchmark comparison (individual stock vs S&P 500 or sector index)
+- Benchmark comparison (individual stock vs a market or sector index)
 - Sector comparison analysis across competing companies
 - Investment strategy backtesting visualization
 
@@ -17,7 +17,7 @@ A multi-line chart comparing multiple stock price series normalized to a common 
 - `symbol` (string) - Name or symbol of each stock or index; sample data uses invented companies (e.g., Quellmar, Tavrino)
 - `price` (numeric) - Adjusted closing price
 - Size: 200-300 points per series (approximately 1 year of daily data), 2-10 series
-- Example: Daily closing prices of three invented companies and one market index over one year
+- Example: Daily closing prices of three invented companies and one invented market index over one year
 
 ## Notes
 

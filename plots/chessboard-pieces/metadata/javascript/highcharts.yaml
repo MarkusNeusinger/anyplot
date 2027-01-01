@@ -2,57 +2,50 @@ library: highcharts
 language: javascript
 specification_id: chessboard-pieces
 created: '2026-09-01T23:23:15Z'
-updated: '2026-12-14T20:49:19Z'
+updated: '2027-01-01T19:11:42Z'
 generated_by: claude-sonnet
-workflow_run: 49388184961
+workflow_run: 53184964328
 issue: 3350
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/highcharts/plot-dark.html
-quality_score: 79
+quality_score: 85
 review:
   strengths:
-  - 'Correct standard orientation in the light render: white at the bottom, a1 dark
-    and h1 light, a at the left and 1 at the bottom'
-  - Side is encoded by glyph shape (hollow vs filled Unicode symbols), so the diagram
-    does not rely on hue
-  - A page-colored textOutline halo keeps every glyph crisp on both square tones
+  - 'The library draws the data: two scatter series with square markers sized to the
+    cell carry the board, and two scatter series carry the pieces as dataLabels'
+  - 'White pieces are the solid glyph in #FFFFFF with a dark contour, black pieces
+    the solid glyph in #1A1A17 with a light contour, so the sides read correctly on
+    both square tones and in both themes'
+  - 'Standard orientation in both themes: white at the bottom, a1 dark and h1 light,
+    a at the left and 1 at the bottom'
+  - Native tooltip names every piece and its square in the HTML view
   - Real, correct Scholar's mate position covering all six piece types for both sides,
     named in a subtitle
   weaknesses:
-  - 'SC-02 (dark): the square tones invert — the elevatedBg ''light'' squares (h1,
-    b1, a8 …) render darker (~#22221F) than the ink-at-16% ''dark'' squares (~#3A3A36),
-    so h1 reads as a dark square and a1 as a light one, against the standard orientation
-    (C1) → the light-square fill lighter than the dark-square fill in both themes.
-    Likely cause: lightSquareFill = t.elevatedBg and darkSquareFill = Highcharts.color(t.ink).setOpacity(0.16),
-    whose order reverses on the dark page.'
-  - 'SC-02 (dark): every glyph is colored t.ink, which flips to near-white, so the
-    filled black-piece glyphs (♜♛♚♝♞♟) appear as solid light pieces and read as white,
-    while the hollow white-piece glyphs show the dark square through them (C3: white
-    told apart from black in both themes) → fixed piece colors independent of theme
-    (white pieces light, black pieces dark, each with a contrasting outline). Likely
-    cause: .css({ color: t.ink }) on the glyph text.'
-  - 'LM-01 (code): the file draws the data — the squares and pieces are chart.renderer.rect
-    / chart.renderer.text calls (lines 73–114) beside an empty series: [] (line 54)
-    → let a core series take the position, e.g. a scatter series with one point per
-    square (square marker symbol sized to the cell) and the piece glyph as its dataLabel.
-    Likely cause: renderer drawing chosen because the heatmap module is not loaded.'
+  - 'CQ-01 (code): line 61 `pieceSeries` is a ~24-line function that holds the whole
+    piece layer (data mapping, marker, dataLabels, glyph style) and is called twice
+    → write the piece series at the top level, e.g. one series whose points carry
+    their own dataLabels color and outline. Likely cause: a series builder function
+    per side.'
+  - 'Suggestion: hairline seams show between some square columns in the dark render
+    (e.g. c|d, e|f); a square marker radius of cell / 2 + 0.5 would close them.'
   - 'Suggestion: tint the f7 square subtly to mark the mating move the subtitle names.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'chessboard-pieces · javascript · highcharts · anyplot.ai' and soft-gray subtitle 'Scholar's mate · final position after 4.Qxf7#' at the top; rank numbers 1-8 in a left gutter (1 at the bottom) and file letters a-h in a bottom gutter, all readable.
-      Data: 8x8 board framed by a thin inkSoft line, light squares near-white and dark squares light gray; a1 dark, h1 light. 32 Unicode pieces in dark ink with a page-colored halo — white pieces hollow on ranks 1-2 plus Bc4, Pe4, Qf7; black pieces filled on ranks 7-8 plus Nc6, Nf6, Pe5. No categorical data color (pieces are ink).
+      Chrome: bold dark title 'chessboard-pieces · javascript · highcharts · anyplot.ai' and soft-gray subtitle 'Scholar's mate · final position after 4.Qxf7#'; rank numbers 1-8 in a left gutter (1 at the bottom) and file letters a-h below the board, all readable.
+      Data: 8x8 board with a thin inkSoft frame, light squares near-white (elevatedBg) and dark squares light gray; a1 dark, h1 light. 31 pieces: white pieces are solid glyphs with a white body and a dark contour (ranks 1-2 plus Bc4, Pe4, Qf7), black pieces solid near-black with a thin white contour (ranks 7-8 plus Nc6, Nf6, Pe5). Each glyph centered in its square with an even inset. No categorical data color (the board and pieces are neutral by design).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title and subtitle in light ink, rank/file labels in light soft ink, all readable; no dark-on-dark text.
-      Data: same layout, but the square tones invert — the elevatedBg squares (h1 etc.) are darker than the ink-tinted squares (a1 etc.), so h1 looks like a dark square. All glyphs flip to light ink, so the filled black pieces render as solid near-white shapes and read as white pieces, while the hollow white pieces show the square through them.
-      Legibility verdict: PASS (text readable); board orientation and piece-side reading fail in this render
+      Chrome: title and subtitle in light ink, rank/file labels in light soft ink, board frame light; all readable, no dark-on-dark text.
+      Data: same layout; light squares #B8B6AC, dark squares #85837A, so a1 stays dark and h1 light. Piece colors are identical to the light render (white bodies with dark contour, black bodies with white contour) and both sides read correctly on both square tones. Faint hairline seams are visible between a few square columns.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -63,8 +56,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title (~22 px bold), subtitle 14 px and rank/file labels 14 px are
-          explicitly sized and fully readable in both themes
+        comment: Title 22 px bold, subtitle 14 px, file/rank labels 16 px, all explicitly
+          sized and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -76,28 +69,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Glyphs at 62% of the cell, prominent for 32 sparse pieces, with a
-          page-colored halo
+        comment: Glyphs at 70% of the cell with a contour, prominent for 31 sparse
+          pieces on both square tones
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Side is told apart by glyph shape (hollow vs filled), not hue; CVD-safe
+        comment: Sides told apart by light vs dark body plus a contrasting contour,
+          not by hue; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, board centered and fills the canvas with gutters for
-          coordinates; nothing cut off
+        comment: Square canvas, board centered and as large as the canvas allows between
+          title and file labels; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for data axes (permitted by the spec); title in the mandated
-          format, coordinates a-h / 1-8 drawn
+        comment: N/A for data axes (permitted by the spec); mandated title plus a-h
+          / 1-8 coordinates
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -114,25 +108,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: a contextual subtitle in inkSoft under the bold
-          title gives a typographic hierarchy, and a thin inkSoft board frame'
+        comment: 'Beyond baseline: an inkSoft subtitle naming the position under the
+          bold title, a thin inkSoft board frame, and a two-tone piece design (body
+          plus opposing contour)'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: a page-colored textOutline halo on every glyph
-          keeps pieces crisp on both square tones; coordinates sit centered in dedicated
-          gutters'
+        comment: 'Beyond baseline: glyph body and contour sized to the cell with an
+          even inset, coordinates centered on their rank and file in dedicated gutters'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
         comment: Chooses a named, meaningful moment (Scholar's mate after 4.Qxf7#)
-          and names it in the subtitle; no visual focal point on the mating square
+          and names it in the subtitle; no focal point on the mating square
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,19 +137,19 @@ review:
         comment: Correct chessboard-with-pieces diagram
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 and C3 missed in the dark render: square tones invert (h1 reads
-          dark) and black pieces render as solid light glyphs that read as white (two
-          defect lines). C2, C4, C5 met'
+        passed: true
+        comment: 'All Notes bullets and C1-C5 met in both renders: a1 dark / h1 light,
+          white pieces light bodies, black pieces solid dark, centered glyphs with
+          an inset, coordinates at the rim'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every piece on its named square, centered; white at the bottom, a
-          at the left, 1 at the bottom
+        comment: Every piece on its named square and centered; a at the left, 1 at
+          the bottom
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -186,19 +180,20 @@ review:
         max: 4
         passed: true
         comment: 'Checked the position against 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 4.Qxf7#:
-          white Qf7, Bc4, Pe4, f-pawn of black captured, all other pieces on home
-          squares — valid'
+          white Qf7, Bc4, Pe4, all other white pieces on home squares (16); black
+          Nc6, Nf6, Pe5, f7 pawn captured, rest on home squares (15); one king a side
+          - valid'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Linear top-to-bottom script; column-role constants and the data block
-          follow the adaptability template; no wrapper functions
+        passed: false
+        comment: pieceSeries (line 61, ~24 lines) holds the whole piece layer inside
+          a function called twice (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -225,37 +220,38 @@ review:
         comment: Mount-node contract respected, animation disabled at chart and series
           level
     library_mastery:
-      score: 0
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
         passed: false
-        comment: '0: the file draws the data — the board and pieces are chart.renderer.rect/text
-          calls beside an empty series (route)'
+        comment: 'Default: scatter series carry the squares (square marker sized to
+          the cell) and the pieces (dataLabels with a formatter) - the library draws
+          the data'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: '0: the file draws the data (route); no series feature of Highcharts
-          is used'
+        comment: 'Raised: per-point names feed the native tooltip (''White king on
+          e1'') via pointFormat in the HTML, and dataLabels textOutline draws the
+          piece contour'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T20:46:03Z'
-  drawn_by_file: no_data
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-664d4020b6
+  rendered_at: '2027-01-01T19:07:15Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
-  - annotations
+  - manual-ticks
+  - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
-  - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - edge-highlighting

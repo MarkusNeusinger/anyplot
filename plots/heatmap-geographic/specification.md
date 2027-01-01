@@ -6,7 +6,7 @@ A geographic heatmap visualizes spatial density or intensity values across a map
 
 ## Applications
 
-- Visualizing crime incident density across a city to identify high-risk areas
+- Visualizing where earthquakes, hailstorms or meteorite finds concentrate
 - Mapping population or activity density in urban planning studies
 - Displaying temperature, pollution, or environmental measurements interpolated across a geographic region
 - Showing customer or event density for retail site selection and marketing analysis
@@ -17,7 +17,7 @@ A geographic heatmap visualizes spatial density or intensity values across a map
 - `longitude` (numeric) - Geographic longitude coordinate (-180 to 180)
 - `value` (numeric, optional) - Weight of each point, such as a count (defaults to 1 for pure density), or a measurement at the point, such as a temperature (averaged locally, see Notes)
 - Size: 100-10,000 points (density estimation works best with sufficient data coverage)
-- Example: GPS coordinates of events, sensor locations with measurement values, or activity locations, with every point in a plausible place (a weather station on land, a ship on water)
+- Example: Published coordinates of events, such as earthquakes, or weather stations with their published values, every point in its true place; invented points belong on an invented map
 
 ## Notes
 

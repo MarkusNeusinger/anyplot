@@ -6,7 +6,7 @@ A scatter plot where each data point can have a text label annotation, useful fo
 
 ## Applications
 
-- Labeling company names on a market cap vs. revenue scatter plot
+- Labeling the products of an invented company on a price vs. rating scatter plot
 - Identifying outlier cities in a population vs. area analysis
 - Annotating key experiments in a scientific study comparing two measurements
 - Highlighting top performers in a sales vs. customer satisfaction comparison
@@ -17,7 +17,7 @@ A scatter plot where each data point can have a text label annotation, useful fo
 - `y` (numeric) - Dependent variable values plotted on the vertical axis
 - `label` (string) - Text annotation to display near each point
 - Size: 10-50 points recommended to avoid label overlap and maintain readability
-- Example: Named data points with random coordinates demonstrating typical annotation patterns
+- Example: Items with invented names and invented values, or real ones with their published values, such as cities with population and area
 
 ## Notes
 

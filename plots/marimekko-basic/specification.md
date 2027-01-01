@@ -17,7 +17,7 @@ A Marimekko chart (also called mekko or mosaic plot) is a stacked bar chart wher
 - `y_category` (categorical) - Categories within each bar for stacking (e.g., products, brands)
 - `value` (numeric) - Values determining segment sizes; bar width proportional to column total, segment height proportional to share within column
 - Size: 3-7 x-categories, 2-5 y-categories typical for readability
-- Example: Market share data with regions as x-categories and product lines as y-categories
+- Example: Sales of an invented company with its sales regions as x-categories and product lines as y-categories
 
 ## Notes
 
