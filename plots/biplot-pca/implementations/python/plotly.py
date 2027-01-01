@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -140,8 +140,6 @@ fig.update_layout(
         "scaleratio": 1,
     },
     legend={
-        "itemclick": False,
-        "itemdoubleclick": False,
         "font": {"size": 12, "color": INK_SOFT},
         "x": 0.98,
         "y": 0.02,
