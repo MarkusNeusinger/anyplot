@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-basic: Basic Box Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-27
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -45,13 +45,29 @@ ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 departments = df[DEPARTMENT].unique().tolist()
 title = "box-basic · python · altair · anyplot.ai"
 
+
+# Tooltip expressions per sub-mark: Vega-Lite names each aggregate field "<part>_<value column>"
+def money(part):
+    return f'format(datum["{part}_{SALARY}"], "$,.0f")'
+
+
+def tip(rows):
+    return {"expr": "{" + ", ".join(f'"{k}": {v}' for k, v in rows.items()) + "}"}
+
+
+dept = f'datum["{DEPARTMENT}"]'
+box_tip = tip({DEPARTMENT: dept, "Median": money("mid_box"), "Q1": money("lower_box"), "Q3": money("upper_box")})
+whisker_tip = tip({DEPARTMENT: dept, "Lower whisker": money("lower_whisker"), "Upper whisker": money("upper_whisker")})
+outlier_tip = tip({DEPARTMENT: dept, SALARY: f'format(datum["{SALARY}"], "$,.0f")'})
+
 chart = (
     alt.Chart(df)
     .mark_boxplot(
         size=100,
-        median={"stroke": "white", "strokeWidth": 3},
-        rule={"color": INK_SOFT, "strokeWidth": 2},
-        outliers={"size": 100, "strokeWidth": 1.5, "opacity": 0.75},
+        box={"tooltip": box_tip},
+        median={"stroke": "white", "strokeWidth": 3, "tooltip": box_tip},
+        rule={"color": INK_SOFT, "strokeWidth": 2, "tooltip": whisker_tip},
+        outliers={"size": 100, "strokeWidth": 1.5, "opacity": 0.75, "tooltip": outlier_tip},
     )
     .encode(
         x=alt.X(
@@ -76,12 +92,6 @@ chart = (
             scale=alt.Scale(range=IMPRINT_PALETTE),
             legend=None,
         ),
-        tooltip=[
-            alt.Tooltip(DEPARTMENT.translate(ESCAPE), type="nominal", title=DEPARTMENT),
-            alt.Tooltip(f"median({SALARY.translate(ESCAPE)}):Q", title="Median", format="$,.0f"),
-            alt.Tooltip(f"q1({SALARY.translate(ESCAPE)}):Q", title="Q1", format="$,.0f"),
-            alt.Tooltip(f"q3({SALARY.translate(ESCAPE)}):Q", title="Q3", format="$,.0f"),
-        ],
     )
     .properties(
         width=800,
