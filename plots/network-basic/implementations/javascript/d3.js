@@ -135,11 +135,17 @@ const sideBoxes = (d, w) => {
   const gap = 6;
   const h = labelSize;
   const r = d.radius + gap;
+  const c = d.radius * 0.75 + gap;
   return [
     { side: "below", anchor: "middle", x: d.x, y: d.y + r + h * 0.8, box: [d.x - w / 2, d.y + r, d.x + w / 2, d.y + r + h] },
     { side: "above", anchor: "middle", x: d.x, y: d.y - r - h * 0.2, box: [d.x - w / 2, d.y - r - h, d.x + w / 2, d.y - r] },
     { side: "right", anchor: "start", x: d.x + r, y: d.y + h * 0.3, box: [d.x + r, d.y - h / 2, d.x + r + w, d.y + h / 2] },
     { side: "left", anchor: "end", x: d.x - r, y: d.y + h * 0.3, box: [d.x - r - w, d.y - h / 2, d.x - r, d.y + h / 2] },
+    // diagonals, for a node whose edges leave on all four sides
+    { side: "lower-right", anchor: "start", x: d.x + c, y: d.y + c + h * 0.8, box: [d.x + c, d.y + c, d.x + c + w, d.y + c + h] },
+    { side: "lower-left", anchor: "end", x: d.x - c, y: d.y + c + h * 0.8, box: [d.x - c - w, d.y + c, d.x - c, d.y + c + h] },
+    { side: "upper-right", anchor: "start", x: d.x + c, y: d.y - c - h * 0.2, box: [d.x + c, d.y - c - h, d.x + c + w, d.y - c] },
+    { side: "upper-left", anchor: "end", x: d.x - c, y: d.y - c - h * 0.2, box: [d.x - c - w, d.y - c - h, d.x - c, d.y - c] },
   ];
 };
 const inBox = (p, b, pad) => p[0] > b[0] - pad && p[0] < b[2] + pad && p[1] > b[1] - pad && p[1] < b[3] + pad;
@@ -152,10 +158,7 @@ for (const d of nodes) {
     for (const l of links) {
       for (let s = 0; s <= 1; s += 0.02) {
         const p = [l.source.x + (l.target.x - l.source.x) * s, l.source.y + (l.target.y - l.source.y) * s];
-        if (inBox(p, o.box, 3)) {
-          cost += 1;
-          break;
-        }
+        if (inBox(p, o.box, 3)) cost += 0.1;
       }
     }
     for (const n of nodes) {
