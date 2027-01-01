@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -177,7 +177,7 @@ p.xgrid.grid_line_alpha = 0.15
 p.ygrid.grid_line_alpha = 0.15
 
 # Axis ranges
-p.y_range.start = 0
+p.y_range.start = df[PERCENTILES[0]].min() * 0.8  # a little under the lowest curve
 p.x_range.end = age[-1] * 1.07  # extra room for right-margin percentile labels
 
 # --- Save HTML (interactive catalog artifact) ---
