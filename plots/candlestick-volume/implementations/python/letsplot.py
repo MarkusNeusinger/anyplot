@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 candlestick-volume: Stock Candlestick Chart with Volume
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -99,14 +99,15 @@ plot_df[STRIP_MID] = (price_low + price_high) / 2
 plot_df[STRIP_HEIGHT] = price_high - price_low
 
 x_limits = [-1, len(df)]
-vol_min, vol_max = df[VOLUME].min(), df[VOLUME].max()
-vol_breaks = [int(vol_min), int((vol_min + vol_max) / 2), int(vol_max)]
-vol_labels = [f"{v / 1_000_000:.1f}M" for v in vol_breaks]
+vol_max = df[VOLUME].max()
+vol_step = 10 ** int(np.floor(np.log10(vol_max))) / 4
+vol_breaks = list(np.arange(0, vol_max + 1, vol_step))
+vol_labels = [f"{v / 1_000_000:g}M" for v in vol_breaks]
 
 # Style
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid_major=element_line(color=INK_SOFT, size=0.15),
     panel_grid_minor=element_blank(),
     axis_title=element_text(color=INK, size=12),
