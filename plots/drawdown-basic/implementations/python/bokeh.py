@@ -1,7 +1,7 @@
 """ anyplot.ai
 drawdown-basic: Drawdown Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-26
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import base64
@@ -95,27 +95,21 @@ p = figure(
     min_border_right=50,
 )
 
-# HoverTool for the HTML artifact
-hover = HoverTool(
-    tooltips=[(DATE, f"@{{{DATE}}}{{%F}}"), (DRAWDOWN, f"@{{{DRAWDOWN}}}{{0.2f}}%")],
-    formatters={f"@{{{DATE}}}": "datetime"},
-)
-p.add_tools(hover)
-
 # Filled drawdown area: stronger alpha on the dark page so the fill still registers
 fill_alpha = 0.35 if THEME == "light" else 0.55
 p.varea(x=DATE, y1="zero", y2=DRAWDOWN, source=source, fill_color=DRAWDOWN_COLOR, fill_alpha=fill_alpha)
 
 # Drawdown line
-p.line(x=DATE, y=DRAWDOWN, source=source, line_color=DRAWDOWN_COLOR, line_width=3, legend_label="Drawdown")
+line = p.line(x=DATE, y=DRAWDOWN, source=source, line_color=DRAWDOWN_COLOR, line_width=3, legend_label="Drawdown")
 
 # Zero baseline
 p.add_layout(Span(location=0, dimension="width", line_color=INK_SOFT, line_width=2))
 
 # Maximum drawdown marker and label
-p.scatter(
-    x=[max_dd_date],
-    y=[max_dd_value],
+trough_marker = p.scatter(
+    x=DATE,
+    y=DRAWDOWN,
+    source=ColumnDataSource(df.loc[[trough]]),
     size=20,
     color=MAX_DD_COLOR,
     marker="circle",
@@ -135,14 +129,31 @@ p.add_layout(
 
 # Recovery (new high) markers on the zero line
 if len(recovery):
-    p.scatter(
-        x=recovery[DATE],
-        y=np.zeros(len(recovery)),
+    new_highs = p.scatter(
+        x=DATE,
+        y="zero",
+        source=ColumnDataSource(recovery.assign(zero=0.0)),
         size=24,
         color=RECOVERY_COLOR,
         marker="triangle",
         legend_label="New High",
     )
+    p.add_tools(
+        HoverTool(
+            renderers=[new_highs],
+            tooltips=[(DATE, f"@{{{DATE}}}{{%F}}"), (DRAWDOWN, f"@{{{DRAWDOWN}}}{{0.2f}}%")],
+            formatters={f"@{{{DATE}}}": "datetime"},
+        )
+    )
+
+# Hover: the line and the trough marker share one tool; the new-high markers have their own above
+p.add_tools(
+    HoverTool(
+        renderers=[line, trough_marker],
+        tooltips=[(DATE, f"@{{{DATE}}}{{%F}}"), (DRAWDOWN, f"@{{{DRAWDOWN}}}{{0.2f}}%")],
+        formatters={f"@{{{DATE}}}": "datetime"},
+    )
+)
 
 # Statistics block in a callout box, placed in screen fractions
 p.add_layout(
