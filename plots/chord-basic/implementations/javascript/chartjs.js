@@ -1,7 +1,7 @@
 // anyplot.ai
 // chord-basic: Basic Chord Diagram
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2026-12-16
+// Quality: 86/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -9,40 +9,40 @@ const t = window.ANYPLOT_TOKENS;
 // Columns: set these to your data's column names
 const SOURCE = "Origin";  // role: source
 const TARGET = "Destination";  // role: target
-const VALUE = "Migration (thousand/year)";  // role: value
+const VALUE = "Bike trips (thousand/year)";  // role: value
 
-// Data: migration flows between 6 continents, one directed flow per row
+// Data: bike trips between 6 city districts, one directed flow per row
 const data = [
-  { [SOURCE]: "Africa", [TARGET]: "Asia", [VALUE]: 35 },
-  { [SOURCE]: "Africa", [TARGET]: "Europe", [VALUE]: 92 },
-  { [SOURCE]: "Africa", [TARGET]: "N. America", [VALUE]: 58 },
-  { [SOURCE]: "Africa", [TARGET]: "S. America", [VALUE]: 11 },
-  { [SOURCE]: "Africa", [TARGET]: "Oceania", [VALUE]: 8 },
-  { [SOURCE]: "Asia", [TARGET]: "Africa", [VALUE]: 21 },
-  { [SOURCE]: "Asia", [TARGET]: "Europe", [VALUE]: 124 },
-  { [SOURCE]: "Asia", [TARGET]: "N. America", [VALUE]: 138 },
-  { [SOURCE]: "Asia", [TARGET]: "S. America", [VALUE]: 16 },
-  { [SOURCE]: "Asia", [TARGET]: "Oceania", [VALUE]: 46 },
-  { [SOURCE]: "Europe", [TARGET]: "Africa", [VALUE]: 27 },
-  { [SOURCE]: "Europe", [TARGET]: "Asia", [VALUE]: 54 },
-  { [SOURCE]: "Europe", [TARGET]: "N. America", [VALUE]: 96 },
-  { [SOURCE]: "Europe", [TARGET]: "S. America", [VALUE]: 31 },
-  { [SOURCE]: "Europe", [TARGET]: "Oceania", [VALUE]: 34 },
-  { [SOURCE]: "N. America", [TARGET]: "Africa", [VALUE]: 13 },
-  { [SOURCE]: "N. America", [TARGET]: "Asia", [VALUE]: 41 },
-  { [SOURCE]: "N. America", [TARGET]: "Europe", [VALUE]: 72 },
-  { [SOURCE]: "N. America", [TARGET]: "S. America", [VALUE]: 52 },
-  { [SOURCE]: "N. America", [TARGET]: "Oceania", [VALUE]: 11 },
-  { [SOURCE]: "S. America", [TARGET]: "Africa", [VALUE]: 9 },
-  { [SOURCE]: "S. America", [TARGET]: "Asia", [VALUE]: 17 },
-  { [SOURCE]: "S. America", [TARGET]: "Europe", [VALUE]: 66 },
-  { [SOURCE]: "S. America", [TARGET]: "N. America", [VALUE]: 84 },
-  { [SOURCE]: "S. America", [TARGET]: "Oceania", [VALUE]: 6 },
-  { [SOURCE]: "Oceania", [TARGET]: "Africa", [VALUE]: 4 },
-  { [SOURCE]: "Oceania", [TARGET]: "Asia", [VALUE]: 29 },
-  { [SOURCE]: "Oceania", [TARGET]: "Europe", [VALUE]: 23 },
-  { [SOURCE]: "Oceania", [TARGET]: "N. America", [VALUE]: 15 },
-  { [SOURCE]: "Oceania", [TARGET]: "S. America", [VALUE]: 5 },
+  { [SOURCE]: "Harbor", [TARGET]: "Old Town", [VALUE]: 35 },
+  { [SOURCE]: "Harbor", [TARGET]: "Campus", [VALUE]: 92 },
+  { [SOURCE]: "Harbor", [TARGET]: "Station", [VALUE]: 58 },
+  { [SOURCE]: "Harbor", [TARGET]: "Market", [VALUE]: 11 },
+  { [SOURCE]: "Harbor", [TARGET]: "Parkside", [VALUE]: 8 },
+  { [SOURCE]: "Old Town", [TARGET]: "Harbor", [VALUE]: 21 },
+  { [SOURCE]: "Old Town", [TARGET]: "Campus", [VALUE]: 124 },
+  { [SOURCE]: "Old Town", [TARGET]: "Station", [VALUE]: 138 },
+  { [SOURCE]: "Old Town", [TARGET]: "Market", [VALUE]: 16 },
+  { [SOURCE]: "Old Town", [TARGET]: "Parkside", [VALUE]: 46 },
+  { [SOURCE]: "Campus", [TARGET]: "Harbor", [VALUE]: 27 },
+  { [SOURCE]: "Campus", [TARGET]: "Old Town", [VALUE]: 54 },
+  { [SOURCE]: "Campus", [TARGET]: "Station", [VALUE]: 96 },
+  { [SOURCE]: "Campus", [TARGET]: "Market", [VALUE]: 31 },
+  { [SOURCE]: "Campus", [TARGET]: "Parkside", [VALUE]: 34 },
+  { [SOURCE]: "Station", [TARGET]: "Harbor", [VALUE]: 13 },
+  { [SOURCE]: "Station", [TARGET]: "Old Town", [VALUE]: 41 },
+  { [SOURCE]: "Station", [TARGET]: "Campus", [VALUE]: 72 },
+  { [SOURCE]: "Station", [TARGET]: "Market", [VALUE]: 52 },
+  { [SOURCE]: "Station", [TARGET]: "Parkside", [VALUE]: 11 },
+  { [SOURCE]: "Market", [TARGET]: "Harbor", [VALUE]: 9 },
+  { [SOURCE]: "Market", [TARGET]: "Old Town", [VALUE]: 17 },
+  { [SOURCE]: "Market", [TARGET]: "Campus", [VALUE]: 66 },
+  { [SOURCE]: "Market", [TARGET]: "Station", [VALUE]: 84 },
+  { [SOURCE]: "Market", [TARGET]: "Parkside", [VALUE]: 6 },
+  { [SOURCE]: "Parkside", [TARGET]: "Harbor", [VALUE]: 4 },
+  { [SOURCE]: "Parkside", [TARGET]: "Old Town", [VALUE]: 29 },
+  { [SOURCE]: "Parkside", [TARGET]: "Campus", [VALUE]: 23 },
+  { [SOURCE]: "Parkside", [TARGET]: "Station", [VALUE]: 15 },
+  { [SOURCE]: "Parkside", [TARGET]: "Market", [VALUE]: 5 },
 ];
 
 // Plot: reads only data and the constants above
@@ -155,6 +155,9 @@ const ribbonDatasets = pairs.map(([i, j]) => {
     borderColor: hexToRgba(entityColors[dominant], 0.9),
     backgroundColor: hexToRgba(entityColors[dominant], 0.6),
     tension: 0,
+    tipLines: (dominant === i ? [[i, j], [j, i]] : [[j, i], [i, j]]).map(
+      ([a, b]) => `${labels[a]} → ${labels[b]}: ${flow[a][b]} k`
+    ),
   };
 });
 
@@ -187,6 +190,27 @@ const PAD_Y_TOP = 90;
 const PAD_Y_BOTTOM = 50;
 const sidePad = Math.max(20, (W - (H - PAD_Y_TOP - PAD_Y_BOTTOM)) / 2);
 
+// The polygons' points have no size, so hover finds the shape under the pointer
+// by its outline. Chart.js draws the first dataset last, so the first hit in
+// dataset order is the shape on top.
+const insidePolygon = (pt, poly) => {
+  let inside = false;
+  for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) {
+    const crosses = poly[a].y > pt.y !== poly[b].y > pt.y;
+    if (crosses && pt.x < ((poly[b].x - poly[a].x) * (pt.y - poly[a].y)) / (poly[b].y - poly[a].y) + poly[a].x) {
+      inside = !inside;
+    }
+  }
+  return inside;
+};
+
+Chart.Interaction.modes.outline = (chart, e) => {
+  const pt = { x: chart.scales.x.getValueForPixel(e.x), y: chart.scales.y.getValueForPixel(e.y) };
+  const hit = chart.data.datasets.findIndex((ds) => insidePolygon(pt, ds.data));
+  return hit < 0 ? [] : [{ element: chart.getDatasetMeta(hit).data[0], datasetIndex: hit, index: 0 }];
+};
+Chart.Tooltip.positioners.pointer = (items, eventPosition) => eventPosition;
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -197,6 +221,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "outline", intersect: false },
     layout: { padding: { left: sidePad, right: sidePad, top: PAD_Y_TOP - 40, bottom: PAD_Y_BOTTOM } },
     scales: {
       x: { display: false, min: -1.12, max: 1.12 },
@@ -212,9 +237,13 @@ new Chart(canvas, {
       },
       legend: { display: false },
       tooltip: {
-        filter: (item) => item.dataset.outgoing !== undefined,
+        position: "pointer",
         callbacks: {
-          label: (item) => `${item.dataset.label}: ${item.dataset.outgoing} k outgoing`,
+          title: () => "",
+          label: (item) =>
+            item.dataset.outgoing !== undefined
+              ? `${item.dataset.label}: ${item.dataset.outgoing} k outgoing`
+              : item.dataset.tipLines,
         },
       },
     },
