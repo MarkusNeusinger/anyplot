@@ -719,8 +719,16 @@ class TestPlotTypeCharacteristics:
         assert "**Real names:** a real name carries real numbers. Name and numbers are either both real" in generator
         review = (WORKFLOW_PROMPTS_DIR / "ai-quality-review.md").read_text()
         assert "Real names beside invented numbers score 1" in review
+        assert "A DQ-02 line for real names beside invented numbers lists the names" in review
         for path in PROMPTS_DIR.rglob("*.md"):
-            assert "terms are welcome with invented numbers" not in path.read_text(), path.name
+            content = path.read_text()
+            for permission in (
+                "terms are welcome with invented numbers",
+                "with invented numbers are no defect",
+                "Real names here are brands, teams and companies",
+                "→ real region names",
+            ):
+                assert permission not in content, f"{path.name}: {permission}"
 
     def test_regen_step_8b_rules(self) -> None:
         """Step 8b: a permission is never an improvement ref, an unasked layer
@@ -1229,11 +1237,13 @@ class TestFirstReviewScoring:
         rules = self._section(content, "### 8a.", "### 8b.")
         assert "every technical item (VQ, SC, DQ, CQ) below its maximum is named by a defect line" in rules
         assert "A suggestion costs no points, and a deducted technical item has a defect line" in rules
-        # The DQ-02 guard: a generic-scenario deduction renames; only an excluded
-        # scenario, or real names with invented numbers, is replaced.
+        # The DQ-02 guard: a generic-scenario deduction renames, real names beside
+        # invented numbers get other names or the true values, and only an
+        # excluded scenario is replaced.
         assert "A DQ-02 line for a plausible but generic scenario names the labels or values" in rules
         assert "and its fix renames them" in rules
-        assert "real names carrying invented numbers, is named as the scenario itself" in rules
+        assert "a scenario the content policy excludes is named as the scenario itself" in rules
+        assert "its fix asks for realistic invented names or for the true values" in rules
         assert "and add up again" in rules
         # The check runs before 8b, so a regeneration's comparison starts from final scores.
         assert "restore the point now, before step 8b and before you write any file" in rules
