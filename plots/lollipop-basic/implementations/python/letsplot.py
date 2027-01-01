@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lollipop-basic: Basic Lollipop Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -96,6 +96,7 @@ plot = (
         axis_text_y=element_text(size=10, color=INK_SOFT),
         plot_title=element_text(size=16, color=INK, hjust=0.5),
         plot_margin=[20, 20, 30, 10],
+        axis_tooltip=element_blank(),
     )
 )
 
