@@ -1,7 +1,7 @@
 // anyplot.ai
 // waterfall-basic: Basic Waterfall Chart
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -20,7 +20,7 @@ const data = [
   { [STEP]: "Operating Expenses", [AMOUNT]: -180 },
   { [STEP]: "Interest Expense", [AMOUNT]: -30 },
   { [STEP]: "Tax Adjustment", [AMOUNT]: -70 },
-  { [STEP]: "Net Profit", [AMOUNT]: null },
+  { [STEP]: "Ending Balance", [AMOUNT]: null },
 ];
 
 // Plot: reads only data and the constants above
@@ -137,7 +137,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Quarterly financial breakdown — revenue to net profit",
+    text: "Quarterly financial breakdown — starting to ending balance",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
