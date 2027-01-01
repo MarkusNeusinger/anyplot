@@ -1,7 +1,7 @@
 """ anyplot.ai
 icicle-basic: Basic Icicle Chart
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 77/100 | Updated: 2026-11-21
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -14,8 +14,12 @@ from plotnine import (
     geom_rect,
     geom_text,
     ggplot,
+    guide_legend,
+    guides,
     labs,
     scale_fill_manual,
+    scale_x_continuous,
+    scale_y_continuous,
     theme,
     theme_void,
 )
@@ -32,8 +36,13 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-LABEL_VALUE_MIN = 0.07  # rectangles wider than this share of the root get name and value
-LABEL_NAME_MIN = 0.05  # rectangles wider than this share get the name only
+FIG_WIDTH_IN = 8.0
+MARGIN = 0.015  # plot margin as a share of the figure, so the rectangles span nearly the full width
+LABEL_PT = 7  # label size, the same as the legend entries
+CHAR_WIDTH_IN = 0.6 * LABEL_PT / 72  # average glyph width of the label font, in inches
+FIT = 0.9  # a label may fill this share of its rectangle's width
+DARK_LABEL = "#1A1A17"  # on the green, lavender and ochre fills
+LIGHT_LABEL = "#FAF8F1"  # on the blue fill
 
 # Columns: set these to your table's column names
 NAME = "Name"  # role: name
@@ -158,10 +167,13 @@ rect_df["width"] = rect_df["xmax"] - rect_df["xmin"]
 rect_df["x_center"] = (rect_df["xmin"] + rect_df["xmax"]) / 2
 rect_df["y_center"] = (rect_df["ymin"] + rect_df["ymax"]) / 2
 
-# Labels: name and value on wide rectangles, name only on medium ones, none on slivers
+# Labels: name and value where both fit the rectangle, the name alone where only it fits, none on slivers
+rect_df["width_in"] = rect_df["width"] * FIG_WIDTH_IN * (1 - 2 * MARGIN)
 rect_df["label"] = [
-    f"{n}\n({v:.0f} MB)" if w > LABEL_VALUE_MIN else (n if w > LABEL_NAME_MIN else "")
-    for n, v, w in zip(rect_df["name"], rect_df["value"], rect_df["width"], strict=True)
+    f"{n}\n{v_text}"
+    if len(v_text := f"({v:.0f} MB)") * CHAR_WIDTH_IN <= w_in * FIT and len(n) * CHAR_WIDTH_IN <= w_in * FIT
+    else (n if len(n) * CHAR_WIDTH_IN <= w_in * FIT else "")
+    for n, v, w_in in zip(rect_df["name"], rect_df["value"], rect_df["width_in"], strict=True)
 ]
 
 # Color by hierarchy level
@@ -174,19 +186,23 @@ light_bg = rect_df[~rect_df["depth"].isin([0, 1, 3])]
 
 plot = (
     ggplot(rect_df)
-    + geom_rect(aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="level"), color="white", size=0.75)
-    + geom_text(aes(x="x_center", y="y_center", label="label"), data=dark_bg, size=5, color=INK)
-    + geom_text(aes(x="x_center", y="y_center", label="label"), data=light_bg, size=5, color=INK)
+    + geom_rect(aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="level"), color=PAGE_BG, size=0.75)
+    + geom_text(aes(x="x_center", y="y_center", label="label"), data=dark_bg, size=LABEL_PT, color=DARK_LABEL)
+    + geom_text(aes(x="x_center", y="y_center", label="label"), data=light_bg, size=LABEL_PT, color=LIGHT_LABEL)
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=levels, name="Hierarchy level")
+    + scale_x_continuous(expand=(0, 0))
+    + scale_y_continuous(expand=(0, 0))
+    + guides(fill=guide_legend(nrow=1))
     + labs(title="icicle-basic · python · plotnine · anyplot.ai")
     + theme_void()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
-        figure_size=(8, 4.5),
-        plot_margin=0.03,
+        figure_size=(FIG_WIDTH_IN, 4.5),
+        plot_margin=MARGIN,
         plot_title=element_text(size=14, ha="center", weight="bold", color=INK),
-        legend_position="right",
+        legend_position="bottom",
+        legend_direction="horizontal",
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_title=element_text(size=8, color=INK),
         legend_text=element_text(size=7, color=INK_SOFT),
