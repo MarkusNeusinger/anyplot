@@ -235,7 +235,7 @@ new Chart(makeCell(), {
         display: true,
         position: "top",
         align: "end",
-        onClick: () => {},
+        onClick: null,
         labels: {
           color: t.inkSoft,
           font: { size: 13 },
@@ -273,7 +273,11 @@ new Chart(makeCell(), {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    plugins: { title: commonTitle("Price vs. Volume"), legend: { display: false } },
+    // Extra space under the title equals the height of Panel 3's legend row, so both plot areas start at the same line
+    plugins: {
+      title: { ...commonTitle("Price vs. Volume"), padding: { bottom: 42 } },
+      legend: { display: false },
+    },
     scales: {
       x: { ticks: axisTicks, grid: { color: t.grid }, title: axisTitle(PRICE) },
       y: {
