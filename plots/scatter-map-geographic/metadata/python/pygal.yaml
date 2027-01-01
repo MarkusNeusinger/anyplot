@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: scatter-map-geographic
 created: '2026-05-18T18:03:31Z'
-updated: '2027-01-01T22:38:24Z'
+updated: '2027-01-01T22:46:57Z'
 generated_by: claude-sonnet
-workflow_run: 53209349911
+workflow_run: 53210718068
 issue: 3617
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,58 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - 'Real basemap in a Robinson projection: coastlines, graticule and epicenters all
-    pass through the same robinson() function, so every one of the 30 events sits
-    at its true latitude and longitude with no displacement'
-  - 'Real data: 30 USGS-catalogued M7.7+ earthquakes of 2010-2017 (Tohoku M9.1, Maule
-    M8.8, Okhotsk M8.3 at 598 km, Nepal M7.8), with a small source line naming USGS'
-  - 'Stacked events stay distinguishable: a thin page-colored edge on every circle
-    and smaller circles drawn above larger ones (sort by magnitude), visible in the
-    Japan and Sumatra clusters'
-  - Size legend titled 'Magnitude' with M6, M7 and M8 circles drawn with the same
-    node_radius() as the data, placed in the empty lower left corner
-  - 'Basemap tones (COAST, GRATICULE) chosen per theme so the map stays quieter than
-    the points on both #FAF8F1 and #1A1A17'
-  - 'Idiomatic pygal: XY series with allow_interruptions pen lifts for the multi-ring
-    coastline, per-point color, node radius and formatter inside a single series,
-    x_value_formatter/value_formatter for hemisphere tick labels'
-  - Interactive HTML with per-event hover text giving the real position, magnitude
-    and depth ('38.3°N, 142.4°E · M9.1 · 29 km deep')
+  - 'Real basemap in a Robinson projection: coastlines (now including Antarctica),
+    graticule and epicenters all pass through the same robinson() function, so every
+    event sits at its true latitude and longitude'
+  - Depth classes colored by three steps of the imprint_seq marks ramp with each theme's
+    stops (ramp_color at t = 0, 0.5, 1), so the deep-focus events stand out in the
+    strong end on both pages
+  - 'Real data: 30 USGS-catalogued M7.7+ earthquakes of 2010-2017 with their real
+    positions, magnitudes and depths, credited in a small source line'
+  - 'Stacked events stay distinguishable: a thin page-colored edge on every opaque
+    circle and smaller circles drawn above larger ones'
+  - Size key titled 'Magnitude' drawn with the same node_radius() as the data, in
+    the empty lower-left corner
+  - 'Idiomatic pygal: XY series with allow_interruptions pen lifts, per-point color,
+    node radius and formatter in one series, hemisphere tick formatters'
+  - Interactive HTML with per-event hover text giving position, magnitude and depth
   weaknesses:
-  - 'VQ-07 (both): the three ordered depth classes use a hand-picked green-to-blue
-    set (#009E73, #4B8294, #4467A3) that is identical in both themes instead of steps
-    of the imprint_seq marks ramp with the render''s theme stops → sample SEQ_MARKS
-    at t = 0, 0.5, 1 with ramp_color (light: #009E73 … #351E45; dark: #6F7E20 … #CDD9FF),
-    deepest class at the strong end. Likely cause: the DEPTH_COLORS tuple.'
-  - 'SC-02 (both): the basemap has no Antarctica ring, so the continent south of the
-    Scotia Sea event at 60°S is missing from the world map (spec Notes and C1: no
-    sizable landmass missing) → add a simplified Antarctica coastline to LAND. Likely
-    cause: LAND dict ends with madagascar and sri_lanka.'
-  - 'Suggestion: longitude labels now stand under the south-pole ends of the meridians,
-    so the 165°E Solomon event sits right of the ''180°E'' label; a second row of
-    labels at the equator crossings would make points near the equator easier to read
-    off.'
+  - 'Suggestion: the magnitude key shows M6, M7 and M8 while the events run from M7.7
+    to M9.1; key circles at M8, M8.5 and M9 would span the plotted sizes.'
   - 'Suggestion: drop ''Graticule'' and ''Coastlines'' from the legend; the Graticule
-    swatch almost vanishes on the dark page and the legend would then explain only
+    swatch nearly vanishes on the dark page and the legend would then explain only
     the data encodings.'
+  - 'Suggestion: hide pygal''s zero axis line, whose stubs stick out above the north
+    pole and below the south pole of the 0° meridian.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title "scatter-map-geographic · python · pygal · anyplot.ai" centered in dark ink; axis titles "Latitude" and "Longitude (Robinson projection)"; latitude ticks 60°S–60°N on the left and longitude ticks 180°W–180°E under the pole ends of the meridians; size key "Magnitude" with M6/M7/M8 gray circles in the lower left; source line "Earthquakes M7.7+, 2010–2017, source: USGS" lower right; bottom legend in three columns (Graticule, Coastlines, Depth under 40 km, Depth 40-80 km, Depth over 80 km). All text dark and readable.
-      Data: Robinson world map with gray coastlines and a faint graticule (no Antarctica); 30 earthquake circles along the Pacific rim, Sumatra, Makran and Nepal, colored by depth class #009E73 / #4B8294 / #4467A3 with a thin page-colored edge; radius by magnitude; Japan and Sumatra clusters stay separable.
+      Chrome: title "scatter-map-geographic · python · pygal · anyplot.ai" centered in dark ink; axis titles "Latitude" and "Longitude (Robinson projection)"; latitude ticks 60°S–60°N on the left, longitude ticks 180°W–180°E under the pole ends of the meridians; size key "Magnitude" with gray M6/M7/M8 circles lower left; source line "Earthquakes M7.7+, 2010–2017, source: USGS" lower right; bottom legend in three columns (Graticule, Coastlines, Depth under 40 km, Depth 40-80 km, Depth over 80 km). All text dark and readable.
+      Data: Robinson world map with gray coastlines including Antarctica and a faint graticule; 30 opaque earthquake circles along the Pacific rim, Sumatra, Makran and Nepal, colored by depth class #009E73 (brand green, shallow) / #015D7E (deep teal-blue) / #351E45 (dark violet, deepest) with a thin page-colored edge; radius by magnitude.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels, size-key labels, source line and legend text in light ink; no dark-on-dark text. Graticule dim but visible, coastlines mid-gray.
-      Data: identical positions and identical depth colors to the light render; brand green clearly visible; only chrome and basemap tones flip.
+      Chrome: title, axis titles, tick labels, key labels, source line and legend text in light ink; no dark-on-dark text. Graticule dim but visible, coastlines mid-gray.
+      Data: identical positions; the depth classes are ordered steps of the imprint_seq marks ramp and take the dark stops (#6F7E20 olive, #4BB4A6 teal, #CDD9FF pale blue), so the deepest events stand out brightest; basemap stays quieter than the points.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,48 +60,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, ticks 40, legend 44, key labels 40 px; readable in both
-          themes
+        comment: 'Title 66 px, ticks 40 px, legend 44 px, key and source labels 40
+          px, all set explicitly; dark ink on #FAF8F1 and light ink on #1A1A17, readable
+          in both renders'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; stacked epicenters separated by page-colored
-          edges, small above large
+        comment: No text collisions; the source line sits clear of the longitude ticks;
+          stacked epicenters in Japan and Sumatra separated by page-colored edges
+          with smaller circles drawn above larger ones
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 circles at 13-19 px radius clearly visible over the quiet basemap;
-          key circles visible in both themes
+        comment: 30 opaque circles at 13-19 px radius read clearly over the thin basemap
+          in both themes; magnitude key circles and depth swatches visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Depth steps differ in hue and lightness; no red-green
+        comment: 'The three depth steps differ in hue and lightness in both themes
+          (light: green, deep teal-blue, dark violet; dark: olive, teal, pale blue);
+          no red-green signal'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the plot width; size key uses the empty lower left corner
+        comment: The Robinson map spans the plot width; the size key uses the empty
+          lower-left corner; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (Robinson projection), Latitude with degree tick labels
+        comment: '''Longitude (Robinson projection)'' and ''Latitude'' with hemisphere
+          degree tick labels'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Ordered depth classes in a hand-picked set identical in both themes,
-          not steps of imprint_seq marks with theme stops (defect line); backgrounds
-          correct
+        comment: 'Ordered depth classes take three steps (t = 0, 0.5, 1) of the imprint_seq
+          marks ramp with the render''s theme stops via ramp_color; shallow at the
+          low end, deep at the strong end; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -122,24 +117,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Per-theme basemap tones below the data, thin page-colored circle
-          edges, a quiet source credit line
+        comment: Per-theme basemap tones (COAST, GRATICULE) kept below the data, thin
+          page-colored circle edges, a quiet USGS source line
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Default pygal guides replaced by a projected 60°/30° graticule; size
-          key placed in unused map corner
+        comment: Pygal's rectangular guides replaced by a projected 60°/30° graticule;
+          size key placed in unused map space; basemap entries still occupy the legend
+          and the zero axis pokes past both poles
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Draw order puts smaller events above the giants so clusters read;
-          real M7.7+ set traces the Ring of Fire
+        comment: Smaller events drawn above the giants so clusters read; the real
+          M7.7+ set traces the Pacific Ring of Fire, with deep-focus events standing
+          out in the strong ramp end
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,23 +147,26 @@ review:
         comment: Geographic scatter on a world basemap
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Projection, basemap, depth legend, size legend with circles, edges
-          present; Antarctica missing from the basemap (defect line)
+        comment: Robinson projection, coastline basemap with all continents including
+          Antarctica, depth color legend, magnitude size legend with circles, page-colored
+          edges, interactive HTML; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points and basemap projected with one function; no displacement
+        comment: Points, coastlines and graticule all go through one robinson() function;
+          no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; depth legend and Magnitude key name their variables
+        comment: Title in the mandated format; depth legend names its variable, size
+          key titled 'Magnitude'
     data_quality:
       score: 15
       max: 15
@@ -176,21 +176,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Size and color encodings, clusters and isolated events
+        comment: Size and color encodings, dense clusters and isolated events
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real USGS catalog events with their real values
+        comment: Real USGS-catalogued earthquakes with their real values
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked Tohoku 38.3N 142.4E M9.1 29 km, Maule 36.1S 72.9W M8.8,
-          Okhotsk M8.3 598 km, Nepal 28.2N 84.7E M7.8, Sumatra 2012 M8.6: match the
-          catalog; no Check values in the spec'
+        comment: Checked Tohoku 38.3N 142.4E M9.1 29 km, Maule 36.1S 72.9W M8.8, Okhotsk
+          M8.3 598 km, Bonin M7.8 664 km, Nepal 28.2N 84.7E M7.8, Illapel M8.3, Chiapas
+          M8.2 47 km against the catalog; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -200,8 +200,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; robinson, to_path, node_radius, hemisphere
-          are short math/formatting helpers
+        comment: Top-to-bottom script; ramp_color (the library prompt's helper), robinson,
+          to_path, node_radius and hemisphere are short math/format helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,14 +219,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Coastline table and projection needed since pygal has no point-map
-          basemap
+        comment: The coastline table and projection are needed since pygal has no
+          basemap for point data
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html
+        comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -236,32 +236,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: XY chart with allow_interruptions pen lifts, value formatters, per-point
-          dict config
+        comment: XY chart with allow_interruptions pen lifts for multi-ring coastlines,
+          x_value_formatter/value_formatter for hemisphere ticks, per-point dict config
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Per-point color, node radius and formatter in one series; print_labels
-          for in-chart key text; inline CSS for circle edges
+        passed: true
+        comment: Per-point color, node radius and tooltip formatter inside one series;
+          print_labels for in-chart key text; inline CSS for circle edges
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
-  rendered_at: '2027-01-01T22:33:16Z'
+  rendered_at: '2027-01-01T22:42:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - hover-tooltips
-  - html-export
   - manual-ticks
   - layer-composition
-  patterns:
-  - explicit-figure
+  - hover-tooltips
+  - html-export
+  patterns: []
   dataprep:
   - binning
   styling:
-  - alpha-blending
   - edge-highlighting
-  - grid-styling

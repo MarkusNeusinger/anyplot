@@ -1,7 +1,7 @@
 // anyplot.ai
 // maze-printable: Printable Maze Puzzle
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -101,7 +101,9 @@ new Chart(canvas, {
         showLine: false,
         pointStyle: "triangle",
         pointRadius: 16,
+        pointHoverRadius: 16,
         pointBorderWidth: 0,
+        pointHoverBorderWidth: 0,
         backgroundColor: t.palette[0],
         borderColor: t.palette[0],
       },
@@ -111,7 +113,9 @@ new Chart(canvas, {
         showLine: false,
         pointStyle: "rectRot",
         pointRadius: 16,
+        pointHoverRadius: 16,
         pointBorderWidth: 0,
+        pointHoverBorderWidth: 0,
         backgroundColor: t.palette[1],
         borderColor: t.palette[1],
       },
@@ -123,6 +127,11 @@ new Chart(canvas, {
     animation: false,
     layout: { padding: 24 },
     plugins: {
+      tooltip: {
+        filter: (item) => item.dataset.label !== "Walls",
+        displayColors: false,
+        callbacks: { title: () => "", label: (item) => item.dataset.label },
+      },
       title: { display: true, text: title, color: t.ink, font: { size: 22 } },
       legend: {
         display: true,
