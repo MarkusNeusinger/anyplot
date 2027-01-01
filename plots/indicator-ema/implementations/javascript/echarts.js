@@ -82,7 +82,10 @@ chart.setOption({
   tooltip: {
     trigger: "axis",
     axisPointer: { type: "cross" },
-    valueFormatter: (value) => `$${Number(value).toFixed(2)}`,
+    valueFormatter: (value) => {
+      const v = Array.isArray(value) ? value[value.length - 1] : value;
+      return typeof v === "number" && Number.isFinite(v) ? `$${v.toFixed(2)}` : "no value yet";
+    },
   },
   legend: {
     data: [
