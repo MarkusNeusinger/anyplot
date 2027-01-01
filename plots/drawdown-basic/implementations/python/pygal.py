@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 drawdown-basic: Drawdown Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-26
@@ -111,7 +111,9 @@ chart = pygal.Line(
 chart.x_labels = [d.strftime("%Y-%m") if i % LABEL_EVERY == 0 else "" for i, d in enumerate(dates)]
 
 # Main drawdown series with fill — per-series fill keeps the area clean
-chart.add(f"Drawdown (Max: {max_dd_value:.1f}% on {max_dd_date})", list(drawdown), fill=True)
+chart.add(
+    f"Drawdown (Max: {max_dd_value:.1f}% on {max_dd_date})", list(drawdown), fill=True, formatter=lambda v: f"{v:.1f}%"
+)
 
 # Max drawdown marker — prominent dot at the trough (no fill, just the dot)
 max_marker = [None] * len(drawdown)
@@ -121,6 +123,7 @@ chart.add(
     max_marker,
     show_dots=True,
     dots_size=18,
+    formatter=lambda v: "",  # the series name already carries the trough statistics
 )
 
 # Recovery point markers — green dots at zero-crossings (no fill since values ≈ 0)
@@ -128,7 +131,9 @@ if recovery_indices:
     recovery_data = [None] * len(drawdown)
     for idx in recovery_indices[:MAX_RECOVERY_MARKS]:
         recovery_data[idx] = 0.0
-    chart.add("Recovery Points", recovery_data, show_dots=True, dots_size=14, stroke=False)
+    chart.add(
+        "Recovery Points", recovery_data, show_dots=True, dots_size=14, stroke=False, formatter=lambda v: f"{v:.1f}%"
+    )
 
 # Save (theme-suffixed — pipeline runs this script twice)
 chart.render_to_file(f"plot-{THEME}.html")
