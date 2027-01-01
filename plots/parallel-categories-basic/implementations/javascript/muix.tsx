@@ -1,8 +1,9 @@
 // anyplot.ai
 // parallel-categories-basic: Basic Parallel Categories Plot
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2027-01-01
 
+import { useState } from "react";
 import { LineChart } from "@mui/x-charts/LineChart";
 
 const t = window.ANYPLOT_TOKENS;
@@ -154,6 +155,12 @@ columnDefs.forEach((def, ci) => {
   }
 });
 
+// Hover text per ribbon and per axis segment, keyed by series id
+const tips: Record<string, { title: string; value: string }> = {};
+series.forEach((s) => {
+  if (s.area) tips[s.id] = { title: s.label, value: s.valueFormatter() };
+});
+
 // The library's mark slot draws each category label at its point
 function LabelMark(props: any) {
   const spec = labels[props.seriesId];
@@ -167,6 +174,8 @@ function LabelMark(props: any) {
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
+  const [hover, setHover] = useState<{ seriesId: string; x: number; y: number } | null>(null);
+  const tip = hover ? tips[hover.seriesId] : null;
 
   return (
     <div
@@ -218,8 +227,18 @@ export default function Chart() {
           margin={{ top: 8, bottom: 8, left: 8, right: 8 }}
           hideLegend
           grid={{ vertical: false, horizontal: false }}
-          slots={{ mark: LabelMark }}
-          slotProps={{ tooltip: { trigger: "item" } }}
+          axisHighlight={{ x: "none", y: "none" }}
+          slots={{ mark: LabelMark, lineHighlight: () => null }}
+          slotProps={{
+            tooltip: { trigger: "none" },
+            area: ({ seriesId }: { seriesId: string }) => ({
+              onMouseMove: (e: React.MouseEvent) => {
+                const box = (e.currentTarget as Element).ownerSVGElement?.getBoundingClientRect();
+                setHover({ seriesId, x: e.clientX - (box?.left ?? 0), y: e.clientY - (box?.top ?? 0) });
+              },
+              onMouseLeave: () => setHover(null),
+            }),
+          }}
           skipAnimation
           sx={{
             "& .MuiLineChart-line": { strokeWidth: 0 },
@@ -227,6 +246,27 @@ export default function Chart() {
             '& .MuiLineChart-area[data-series^="node"]': { fillOpacity: 0.9 },
           }}
         />
+        {hover && tip && (
+          <div
+            style={{
+              position: "absolute",
+              left: hover.x + 14,
+              top: hover.y + 14,
+              padding: "6px 10px",
+              borderRadius: 4,
+              border: `1px solid ${t.inkSoft}`,
+              backgroundColor: t.pageBg,
+              color: t.ink,
+              fontSize: 14,
+              pointerEvents: "none",
+              whiteSpace: "nowrap",
+              zIndex: 10,
+            }}
+          >
+            <div style={{ fontWeight: 600 }}>{tip.title}</div>
+            <div>{tip.value}</div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 // anyplot.ai
 // kagi-basic: Basic Kagi Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const YANG = t.palette[0]; // #009E73 brand green — up/gain (semantic exception)
@@ -128,7 +128,14 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     layout: { padding: { left: 10, right: 10 } },
+    interaction: { mode: "nearest", intersect: false },
     plugins: {
+      tooltip: {
+        callbacks: {
+          title: (items) => `Kagi line ${Math.floor(items[0].parsed.x) + 1}`,
+          label: (item) => `${CLOSE}: ${item.parsed.y.toFixed(2)} · ${kagiPoints[item.dataIndex].thick ? "yang" : "yin"}`,
+        },
+      },
       title: {
         display: true,
         text: "kagi-basic · javascript · chartjs · anyplot.ai",
@@ -144,6 +151,7 @@ new Chart(canvas, {
         padding: { bottom: 16 },
       },
       legend: {
+        onClick: () => {}, // the two entries are a key for line weight, not dataset toggles
         labels: {
           color: t.ink,
           font: { size: 16 },
