@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 88/100 | Updated: 2027-01-01
@@ -85,15 +85,7 @@ pa_at_aql = float(np.interp(AQL, risk_curve[FRACTION_DEFECTIVE], risk_curve[PROB
 pa_at_ltpd = float(np.interp(LTPD, risk_curve[FRACTION_DEFECTIVE], risk_curve[PROBABILITY_ACCEPTANCE]))
 alpha_text = f"α={1 - pa_at_aql:.1%} Producer risk ({risk_plan})"
 beta_text = f"β={pa_at_ltpd:.1%} Consumer risk ({risk_plan})"
-risk = pd.DataFrame(
-    {
-        "x": [AQL, LTPD],
-        "y": [pa_at_aql, pa_at_ltpd],
-        "risk": [alpha_text, beta_text],
-        # the consumer label wraps so it fits between the LTPD rule and the right edge
-        "label": [alpha_text, beta_text.replace(" (", "\n(")],
-    }
-)
+risk = pd.DataFrame({"x": [AQL, LTPD], "y": [pa_at_aql, pa_at_ltpd], "risk": [alpha_text, beta_text]})
 # Consumer label sits in the free band above the tail curves; a thin leader joins it to its point
 beta_label_x = LTPD + 0.03 * x_max
 beta_label_y = 0.055
@@ -160,7 +152,16 @@ oc_lines = (
 select_layer = (
     alt.Chart(df)
     .mark_point(size=300, opacity=0)
-    .encode(x=alt.X(X_FIELD, type="quantitative"), y=alt.Y(Y_FIELD, type="quantitative"))
+    .encode(
+        x=alt.X(X_FIELD, type="quantitative"),
+        y=alt.Y(Y_FIELD, type="quantitative"),
+        color=alt.Color(PLAN_FIELD, type="nominal", scale=color_scale, legend=None),
+        tooltip=[
+            alt.Tooltip(PLAN_FIELD, type="nominal", title="Plan"),
+            alt.Tooltip(X_FIELD, type="quantitative", title="Fraction Defective", format=".3f"),
+            alt.Tooltip(Y_FIELD, type="quantitative", title="P(Accept)", format=".3f"),
+        ],
+    )
     .add_params(nearest)
 )
 hover_rule = (
@@ -222,7 +223,7 @@ risk_points = (
 alpha_label = (
     alt.Chart(risk.iloc[:1])
     .mark_text(fontSize=12, fontWeight="bold", align="left", baseline="middle", dx=12, dy=-10, color=INK)
-    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="label:N")
+    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="risk:N")
 )
 beta_leader = (
     alt.Chart(leader)
@@ -230,9 +231,9 @@ beta_leader = (
     .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), x2="x2:Q", y2="y2:Q")
 )
 beta_label = (
-    alt.Chart(pd.DataFrame({"x": [beta_label_x], "y": [beta_label_y], "label": [risk["label"].iloc[1]]}))
-    .mark_text(fontSize=12, fontWeight="bold", align="left", baseline="bottom", lineHeight=14, color=INK)
-    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="label:N")
+    alt.Chart(pd.DataFrame({"x": [beta_label_x], "y": [beta_label_y], "risk": [beta_text]}))
+    .mark_text(fontSize=12, fontWeight="bold", align="left", baseline="bottom", color=INK)
+    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="risk:N")
 )
 
 # Shaded risk zones (subtle)
