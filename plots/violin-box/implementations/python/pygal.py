@@ -1,7 +1,7 @@
 """ anyplot.ai
 violin-box: Violin Plot with Embedded Box Plot
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-21
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
@@ -54,7 +54,9 @@ pad = (hi - lo) * 0.06
 series_colors = []
 
 
-def add_line(chart, points, color, fill=False, stroke=True, show_dots=False, dots_size=0, width=4, dash="none"):
+def add_line(
+    chart, points, color, fill=False, stroke=True, show_dots=False, dots_size=0, width=4, dash="none", formatter=None
+):
     series_colors.append(color)
     chart.add(
         None,
@@ -64,6 +66,7 @@ def add_line(chart, points, color, fill=False, stroke=True, show_dots=False, dot
         show_dots=show_dots,
         dots_size=dots_size,
         stroke_style={"width": width, "dasharray": dash},
+        formatter=formatter,
     )
 
 
@@ -130,7 +133,16 @@ for i, group in enumerate(groups):
 
     # Outliers as individual points at their values
     if len(outliers) > 0:
-        add_line(chart, [(cx, float(o)) for o in outliers], INK, fill=False, stroke=False, show_dots=True, dots_size=11)
+        add_line(
+            chart,
+            [(cx, float(o)) for o in outliers],
+            INK,
+            fill=False,
+            stroke=False,
+            show_dots=True,
+            dots_size=11,
+            formatter=lambda p, g=group: f"{g} outlier: {p[1]:.1f}",
+        )
 
 chart.config.style = Style(
     background=PAGE_BG,

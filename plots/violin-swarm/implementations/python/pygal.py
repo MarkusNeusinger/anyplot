@@ -1,7 +1,7 @@
 """ anyplot.ai
 violin-swarm: Violin Plot with Overlaid Swarm Points
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-22
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -86,9 +86,11 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=tuple(IMPRINT_PALETTE) * 2 + (INK,) * len(IMPRINT_PALETTE),
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -131,8 +133,16 @@ for slot in range(len(IMPRINT_PALETTE)):
     chart.add(None, violins[slot] if slot < n_groups else [], stroke=True, fill=True, show_dots=False)
 for slot in range(len(IMPRINT_PALETTE)):
     chart.add(None, violins[slot] if slot < n_groups else [], stroke=True, fill=False, show_dots=False)
-for points in swarm:
-    chart.add(None, points, stroke=False, fill=False, show_dots=True, dots_size=11)
+for group, points in zip(groups, swarm, strict=True):
+    chart.add(
+        None,
+        points,
+        stroke=False,
+        fill=False,
+        show_dots=True,
+        dots_size=11,
+        formatter=lambda p, group=group: f"{group}: {p[1]:.1f} µmol/min",
+    )
 
 # Save outputs with theme-suffixed filenames
 chart.render_to_file(f"plot-{THEME}.html")
