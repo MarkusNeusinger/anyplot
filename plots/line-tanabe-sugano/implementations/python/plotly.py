@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-04
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
@@ -70,6 +70,7 @@ for label, energy, spin_allowed, label_nudge in terms:
                 dash="solid" if spin_allowed else "dash",
                 simplify=False,
             ),
+            hovertemplate=("<b>" + label + "</b><br>Δ<sub>o</sub>/B = %{x:.2f}<br>E/B = %{y:.2f}<extra></extra>"),
         )
     )
     # A curve that leaves the E/B range is labelled where it crosses the top edge
