@@ -50,10 +50,10 @@ const smooth = (pts, steps = 8) =>
     .concat([pts[pts.length - 1]]);
 
 // Tune: set these to your melody's name, origin, key and time signature (quarter notes per measure)
-const TUNE = "Hot Cross Buns";
-const CREDIT = "Traditional, England";
-const KEY = "G major";
-const TIME = "2/4";
+const TUNE = "Ode to Joy";
+const CREDIT = "Ludwig van Beethoven, 1824";
+const KEY = "D major";
+const TIME = "4/4";
 
 // Columns: set these to your data's column names
 const MEASURE = "Measure"; // role: measure
@@ -62,22 +62,31 @@ const PITCH = "Pitch"; // role: pitch
 const DURATION = "Duration (quarter notes)"; // role: duration
 
 // Data: replace this block with your own records, one object per note or rest (pitch null for a rest)
-// the street cry sung by bun sellers, in G major; its eight measures are sung twice
-const cry = [
-  [1, 1, "B4", 1], [1, 2, "A4", 1], [2, 1, "G4", 2],
-  [3, 1, "B4", 1], [3, 2, "A4", 1], [4, 1, "G4", 2],
-  [5, 1, "G4", 0.5], [5, 1.5, "G4", 0.5], [5, 2, "G4", 0.5], [5, 2.5, "G4", 0.5],
-  [6, 1, "A4", 0.5], [6, 1.5, "A4", 0.5], [6, 2, "A4", 0.5], [6, 2.5, "A4", 0.5],
-  [7, 1, "B4", 1], [7, 2, "A4", 1], [8, 1, "G4", 2],
+// the theme of the finale of Beethoven's Ninth Symphony, in D major, all sixteen measures
+const theme = [
+  [1, 1, "F#4", 1], [1, 2, "F#4", 1], [1, 3, "G4", 1], [1, 4, "A4", 1],
+  [2, 1, "A4", 1], [2, 2, "G4", 1], [2, 3, "F#4", 1], [2, 4, "E4", 1],
+  [3, 1, "D4", 1], [3, 2, "D4", 1], [3, 3, "E4", 1], [3, 4, "F#4", 1],
+  [4, 1, "F#4", 1.5], [4, 2.5, "E4", 0.5], [4, 3, "E4", 2],
+  [5, 1, "F#4", 1], [5, 2, "F#4", 1], [5, 3, "G4", 1], [5, 4, "A4", 1],
+  [6, 1, "A4", 1], [6, 2, "G4", 1], [6, 3, "F#4", 1], [6, 4, "E4", 1],
+  [7, 1, "D4", 1], [7, 2, "D4", 1], [7, 3, "E4", 1], [7, 4, "F#4", 1],
+  [8, 1, "E4", 1.5], [8, 2.5, "D4", 0.5], [8, 3, "D4", 2],
+  [9, 1, "E4", 1], [9, 2, "E4", 1], [9, 3, "F#4", 1], [9, 4, "D4", 1],
+  [10, 1, "E4", 1], [10, 2, "F#4", 0.5], [10, 2.5, "G4", 0.5], [10, 3, "F#4", 1], [10, 4, "D4", 1],
+  [11, 1, "E4", 1], [11, 2, "F#4", 0.5], [11, 2.5, "G4", 0.5], [11, 3, "F#4", 1], [11, 4, "E4", 1],
+  [12, 1, "D4", 1], [12, 2, "E4", 1], [12, 3, "A3", 2],
+  [13, 1, "F#4", 1], [13, 2, "F#4", 1], [13, 3, "G4", 1], [13, 4, "A4", 1],
+  [14, 1, "A4", 1], [14, 2, "G4", 1], [14, 3, "F#4", 1], [14, 4, "E4", 1],
+  [15, 1, "D4", 1], [15, 2, "D4", 1], [15, 3, "E4", 1], [15, 4, "F#4", 1],
+  [16, 1, "E4", 1.5], [16, 2.5, "D4", 0.5], [16, 3, "D4", 2],
 ];
-const data = [0, 8].flatMap((verse) =>
-  cry.map(([measure, beat, pitch, duration]) => ({
-    [MEASURE]: measure + verse,
-    [BEAT]: beat,
-    [PITCH]: pitch,
-    [DURATION]: duration,
-  })),
-);
+const data = theme.map(([measure, beat, pitch, duration]) => ({
+  [MEASURE]: measure,
+  [BEAT]: beat,
+  [PITCH]: pitch,
+  [DURATION]: duration,
+}));
 
 // Plot: reads only data and the constants above
 const keyCount = KEY_SIGNATURES[KEY] ?? 0;
@@ -289,8 +298,9 @@ const notationText = {
 
 const stroke = (points, width) => ({
   data: points, width, showLine: true, borderColor: t.ink, pointRadius: 0, pointHitRadius: 0, pointHoverRadius: 0,
-  // a tension above zero keeps Chart.js off its fast path, which merges points that share a pixel column
-  borderCapStyle: "butt", borderJoinStyle: "round", spanGaps: false, tension: 1e-6,
+  // a dash longer than any stroke keeps Chart.js off its fast path, which merges points that share a pixel
+  // column, while the points stay joined by straight segments (near-flat curves leave seams in thick strokes)
+  borderCapStyle: "butt", borderJoinStyle: "round", spanGaps: false, tension: 0, borderDash: [1e6],
 });
 const title = `${TUNE} · sheet-music-melody · javascript · chartjs · anyplot.ai`;
 
