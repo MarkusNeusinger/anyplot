@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-tile-background: Map with Tile Background
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 84/100 | Updated: 2027-01-01
+// Quality: pending | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
