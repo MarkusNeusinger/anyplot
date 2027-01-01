@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 surface-basic: Basic 3D Surface Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-11
@@ -48,6 +48,7 @@ fig = go.Figure(
             y=grid.index,
             z=grid.to_numpy(),
             colorscale=imprint_seq,
+            hovertemplate=f"{X}: %{{x:.2f}}<br>{Y}: %{{y:.2f}}<br>{Z}: %{{z:.2f}}<extra></extra>",
             colorbar={
                 "title": {"text": Z, "font": {"size": 12, "color": INK}},
                 "tickfont": {"size": 10, "color": INK_SOFT},
@@ -58,17 +59,14 @@ fig = go.Figure(
 )
 
 
-def axis(label):
-    return {
-        "title": {"text": label, "font": {"size": 12, "color": INK}},
-        "tickfont": {"size": 10, "color": INK_SOFT},
-        "gridcolor": GRID,
-        "showbackground": True,
-        "backgroundcolor": PAGE_BG,
-    }
-
-
 # Style
+axis_style = {
+    "tickfont": {"size": 10, "color": INK_SOFT},
+    "gridcolor": GRID,
+    "showbackground": True,
+    "backgroundcolor": PAGE_BG,
+}
+def_title = {"font": {"size": 12, "color": INK}}
 fig.update_layout(
     autosize=False,
     title={
@@ -77,7 +75,12 @@ fig.update_layout(
         "x": 0.5,
         "xanchor": "center",
     },
-    scene={"xaxis": axis(X), "yaxis": axis(Y), "zaxis": axis(Z), "camera": {"eye": {"x": 1.5, "y": 1.5, "z": 1.2}}},
+    scene={
+        "xaxis": {**axis_style, "title": {**def_title, "text": X}},
+        "yaxis": {**axis_style, "title": {**def_title, "text": Y}},
+        "zaxis": {**axis_style, "title": {**def_title, "text": Z}},
+        "camera": {"eye": {"x": 1.5, "y": 1.5, "z": 1.2}},
+    },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
