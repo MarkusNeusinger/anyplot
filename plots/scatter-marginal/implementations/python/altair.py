@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-marginal: Scatter Plot with Marginal Distributions
-Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-20
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 79/100 | Updated: 2027-01-01
 """
 
 import os
