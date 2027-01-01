@@ -1,7 +1,7 @@
 """ anyplot.ai
 boxen-basic: Basic Boxen Plot (Letter-Value Plot)
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 78/100 | Updated: 2027-01-01
 """
 
 import os
@@ -53,9 +53,11 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 groups = list(df.groupby(ENDPOINT, sort=False))
-red, green, blue = (int(BRAND[i : i + 2], 16) for i in (1, 3, 5))
+brand_rgb = np.array([int(BRAND[i : i + 2], 16) for i in (1, 3, 5)])
+base_rgb = np.array([int(ELEVATED_BG[i : i + 2], 16) for i in (1, 3, 5)])
 alphas = np.linspace(1.0, 0.2, N_LEVELS)
-level_colors = [f"rgba({red}, {green}, {blue}, {a:.2f})" for a in alphas]
+# One opaque shade per level: the brand colour blended toward the legend panel, so boxes and swatches match
+level_colors = ["#" + "".join(f"{round(c):02X}" for c in a * brand_rgb + (1 - a) * base_rgb) for a in alphas]
 level_labels = [f"{(1 - 0.5**k) * 100:.4g}%" for k in range(1, N_LEVELS + 1)]
 level_labels[0] += " (IQR)"
 max_width = 0.7
@@ -81,7 +83,7 @@ for pos, (name, rows) in enumerate(groups):
             y1=upper,
             fillcolor=level_colors[k - 1],
             line={"color": INK_SOFT, "width": 0.75},
-            layer="below",
+            layer="between",
         )
 
     fig.add_shape(

@@ -2,59 +2,60 @@ library: highcharts
 language: javascript
 specification_id: boxen-basic
 created: '2026-09-01T18:52:57Z'
-updated: '2026-12-14T20:26:41Z'
+updated: '2027-01-01T11:09:57Z'
 generated_by: claude-sonnet
-workflow_run: 49383308546
+workflow_run: 53129115416
 issue: 3414
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/boxen-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/boxen-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/boxen-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/boxen-basic/javascript/highcharts/plot-dark.html
-quality_score: 76
+quality_score: 83
 review:
   strengths:
-  - Uses core Highcharts column series (stacked per level with grouping off and per-level
-    pointWidth) so the library draws every box from data, without the unloaded boxplot
-    module.
-  - 'Theme chrome threaded through the tokens: identical green level shades in both
-    renders, only text, grid and median marker flip.'
-  - Legend names every quantile level with its coverage plus Outliers and Median,
-    as the Notes ask.
-  - All observations beyond the deepest letter value are plotted at their values,
-    with a deterministic low-discrepancy spread inside the category.
-  - 'Adaptable structure: column constants with roles, one Data block ending in const
-    data, categories derived from the records.'
+  - 'Core Highcharts column series draw every letter-value box from data: one stacked
+    invisible-base + box pair per level with grouping off and per-level pointWidth,
+    so each box spans its lower to its upper letter value around the median without
+    the unloaded boxplot module.'
+  - Every box edge sits at its quantile (Search quartiles about 108-218 ms, 64ths
+    about 48-477 ms) and the boxes narrow with each deeper level, all centered on
+    the category.
+  - Each level has one opaque shade, the same in all four endpoints, with the wider
+    inner box in front and a thin page-colored edge between touching levels, so no
+    box shines through another and the legend swatches match the boxes in both themes.
+  - Native tooltips via a formatter name the endpoint, the level and its real lower
+    and upper value for each box, and the endpoint and value for medians and outliers
+    (HTML detail view).
+  - Theme chrome threaded through the tokens and palette.colorScheme pinned to t.theme;
+    all text readable in both renders.
+  - 'Adaptable structure: role-tagged column constants, one Data block ending in const
+    data, categories and levels derived from the records.'
   weaknesses:
-  - 'SC-02, SC-03 (both): every letter-value box starts at 0 ms and reaches the level''s
-    range (upper minus lower quantile), e.g. the Search quartile box spans 0-110 ms
-    instead of about 103-217 ms, so the widest box is the shortest, no box surrounds
-    the median diamond, and no box edge sits at its quantile (C1) → each box spans
-    its lower to its upper letter value around the median. Likely cause: yAxis.reversedStacks
-    is on, so the transparent base series is stacked on top of the box instead of
-    under it; set yAxis.reversedStacks: false.'
-  - 'CQ-05 (code): the chart does not pin palette: { colorScheme: t.theme }, so plot-light.html
-    opened on a dark-mode OS draws default parts (tooltip, any unstyled default) in
-    Highcharts'' dark scheme → add palette: { colorScheme: t.theme } at the top level
-    of the options. Likely cause: the option was omitted.'
-  - 'Suggestion: set the outlier jitter width from the box width so the tail bands
-    read as part of their category rather than as a separate strip.'
+  - 'VQ-07 (both): the five quantile levels are an ordered sequence but are shaded
+    as brand green blended toward the page (levelShade with opacities 1.0-0.45), a
+    single-hue fade that is not a step set of the Imprint sequential marks ramp →
+    take the five level shades as ordered steps of t.seqMarks (e.g. rampAt(t.seqMarks,
+    …) from the strong end for the quartiles to the receding end for the 64ths). Likely
+    cause: levelShade() blends t.palette[0] with t.pageBg instead of sampling t.seqMarks.'
+  - 'Suggestion: tie the outlier spread width to the quartile box width so the tail
+    bands read as part of their category.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white around #FAF8F1, not pure white.
-      Chrome: Bold dark title "boxen-basic · javascript · highcharts · anyplot.ai", subtitle "Simulated request latency · n = 8,000 requests", y-axis "Response Time (ms)" 0-1200, x-axis "Endpoint" with Auth/Search/Checkout/Recommend, legend at the bottom (Quartiles (50%), Eighths (75%), Sixteenths (87.5%), 32nds (93.75%), 64ths (96.9%), Outliers, Median). All readable; subtle y gridlines.
-      Data: Per endpoint a stepped stack of #009E73 columns in fading opacity, all rising from 0 ms: the widest (quartiles) is the shortest and the narrowest (64ths) the tallest, so the stack reads as a pyramid from the baseline rather than nested boxes around the median. Dark median diamonds sit above the quartile box. Grey outlier dots in two horizontal jittered bands per endpoint: a low band at ~20-90 ms over the box bases and a high band at ~170-1070 ms.
+      Chrome: Bold dark title "boxen-basic · javascript · highcharts · anyplot.ai", subtitle "Simulated request latency · n = 8,000 requests", y-axis "Response Time (ms)" 0-1200 with subtle horizontal grid, x-axis "Endpoint" with Auth, Search, Checkout, Recommend; bottom legend Quartiles (50%), Eighths (75%), Sixteenths (87.5%), 32nds (93.75%), 64ths (96.9%), Outliers, Median. All text dark and readable.
+      Data: Per endpoint a nested stack of opaque green boxes centered on the category: the widest, full #009E73 quartile box around a black median diamond (Search about 108-218 ms, median 150), then progressively narrower and lighter green boxes out to the 64ths (Search about 48-477 ms), separated by thin page-colored edges. Grey outlier dots in a jittered band below and a scattered band above each stack, up to about 1070 ms for Search. Legend swatches match the box shades.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black around #1A1A17, not pure black.
-      Chrome: Title, subtitle, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text. Gridlines subtle.
-      Data: Same #009E73 base hue; the deeper levels fade toward the dark page (darker greens), as opacity over the theme background does; the categorical hue is identical. Median diamonds flip to white with dark outline; outliers light grey. Same 0-anchored box geometry as the light render.
+      Chrome: Title, subtitle, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text. Grid subtle.
+      Data: Same geometry; the quartile box stays #009E73 and the deeper levels fade toward the dark page (darker greens), each neighbouring level still distinct. Median diamonds flip to white with dark outline; outliers light grey. Legend swatches match the boxes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -62,29 +63,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks and legend 14px; all readable
-          in both themes
+        comment: Title 22px, axis titles 16px, ticks, subtitle and legend 14px; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; outlier dots in the tail bands touch but stay
-          distinguishable
+        comment: No text collisions; outlier dots in the tail bands stay distinguishable
+          (many outliers permitted)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: All five level shades, outliers and median diamonds visible in both
-          themes; legend glyphs match the marks
+          themes; legend swatches match the opaque boxes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue lightness steps plus a diamond-shaped median; no red-green
-          signal
+        comment: Neighbouring levels read as two shades in both themes, helped by
+          page-colored edges; median is a diamond shape
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -99,34 +100,38 @@ review:
         comment: Response Time (ms) and Endpoint, descriptive with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Imprint #009E73 in ordered opacity steps; correct theme backgrounds'
+        passed: false
+        comment: Correct theme backgrounds and chrome, but the ordered quantile levels
+          are a green-to-page fade, not steps of the Imprint sequential marks ramp
+          (defect line)
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: The style-guide baseline, nothing beyond it
+        passed: false
+        comment: The style-guide baseline; subtitle with sample size, nothing beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: Spine and grid rules met (y grid only, no x grid), nothing beyond
+        passed: false
+        comment: Thin page-colored edges separate the touching level boxes into a
+          clean stepped silhouette
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,24 +143,26 @@ review:
           no excluded layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 missed: the boxes are not nested around the median with edges
-          at their quantiles (defect line); C2-C5 present'
+        passed: true
+        comment: 'C1-C5 all present: nested boxes around the median with edges at
+          quantiles, narrowing widths, opaque distinct level shades with legend, outlier
+          points, no extra layers'
       - id: SC-03
         name: Data Mapping
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: Every box spans 0 to its quantile range instead of lower to upper
-          letter value; no box edge sits at its quantile
+        passed: true
+        comment: Box edges at their quantiles; outliers at their values with categorical
+          spread only; y axis from 0 with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names each quantile level, Outliers and Median
+        comment: Mandated title; legend names each level with coverage, Outliers and
+          Median
     data_quality:
       score: 15
       max: 15
@@ -166,7 +173,7 @@ review:
         max: 6
         passed: true
         comment: 2,000 log-normal latencies per endpoint with skewed tails and differing
-          spreads exhibit every aspect
+          spreads show five levels and outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,10 +185,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Medians 80-220 ms, tails to ~1 s; plausible; no Check values in the
-          spec
+        comment: Medians about 80-220 ms, tails to about 1 s; checked Search quartiles
+          about 108-218 ms and 64ths about 48-477 ms off the axis; no Check values
+          in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -189,7 +197,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, Data IIFE, plot top to bottom; one short quantile helper
+        comment: Constants, Data IIFE, plot top to bottom; short quantile and color
+          helpers, tooltip formatter passed to the API
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,52 +210,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; hand-written quantiles allowed by the library
-          prompt
+        comment: Appropriate complexity; hand-written quantiles and sRGB blend are
+          what the library prompt endorses
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: palette.colorScheme not pinned to t.theme (defect line)
+        passed: true
+        comment: 'Renders into #container, animation off, palette.colorScheme pinned
+          to t.theme'
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'Default: column and scatter series with data, stacks and pointWidth'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: true
-        comment: Nothing beyond what the library prompt mandates
+        passed: false
+        comment: Per-point custom data feeding a tooltip formatter that reports each
+          box's real lower and upper value
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T20:22:37Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
+  rendered_at: '2027-01-01T11:05:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - quantile-computation
+  dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting

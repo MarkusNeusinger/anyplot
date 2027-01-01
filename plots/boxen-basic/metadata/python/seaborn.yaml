@@ -2,131 +2,122 @@ library: seaborn
 language: python
 specification_id: boxen-basic
 created: '2026-01-09T08:07:59Z'
-updated: '2026-11-22T04:09:38Z'
+updated: '2027-01-01T11:09:25Z'
 generated_by: claude-sonnet
-workflow_run: 44983347430
+workflow_run: 53128983607
 issue: 3414
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/boxen-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/boxen-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 75
+quality_score: 86
 review:
   strengths:
-  - Uses sns.boxenplot with hue=GENE and IMPRINT_PALETTE[:n_genes], so seaborn's native
-    per-level lightness ramp tells the letter values apart in both themes
-  - linecolor=INK_SOFT threads the theme token into the box outlines, so outlines
-    stay visible on the dark background
-  - 'Clean adaptable structure: column constants, one Data block ending in a tidy
-    df, no typed column names below it'
-  - Title follows the mandated format and the canvas is the canonical 3200x1800 in
-    both renders
+  - sns.boxenplot with k_depth=6 and width_method='linear' gives six letter-value
+    levels per gene that narrow in even steps, every edge at its quantile
+  - One tint per nesting level, identical in every gene and both themes, with a neutral-tone
+    legend naming each level and its quantile range (e.g. 'Eighths (12.5-87.5%)')
+  - Median drawn via line_kws in INK at 2.6 pt, clearly heavier than the INK_SOFT
+    outlines and readable on both backgrounds
+  - Plausible log2 expression data (0-16) with four distinct distribution shapes,
+    generated with default_rng(42) in one Data block behind column constants
   weaknesses:
-  - 'VQ-03, SC-02 (both): TP53, BRCA1 and EGFR are squashed into slivers a few px
-    tall at the bottom of a 0-425 axis, so their nested letter-value boxes (C1) cannot
-    be told apart → each gene''s boxes span a readable share of the axis. Likely cause:
-    MYC drawn from np.random.lognormal(mean=2.0, sigma=1.2) on a linear axis; generate
-    genuine log2 values (e.g. normal or skewed draws within about 0-16).'
-  - 'DQ-03 (both): the y-axis is labelled ''Expression Level (log2)'' but its values
-    reach 425, impossible for log2 expression (typically about 0-16) → values on a
-    log2 scale (about −409 at the max). Likely cause: the lognormal / exponential
-    draws are raw-scale values under a log2 label.'
-  - 'VQ-01 (both): the quantile caption is set at 7 pt, below the 8 pt tick-label
-    reference, and reads small beside the ticks → 8 pt (+1 pt). Likely cause: ax.text(...,
-    fontsize=7).'
-  - 'Suggestion: once the scale is fixed, a little less empty space below the caption
-    would tighten the layout.'
+  - 'Suggestion: the legend rounds 3.125 % to ''3.12'' but 96.875 % to ''96.88'';
+    a fixed format such as 3.125-96.875 % would read consistently.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title 'boxen-basic · python · seaborn · anyplot.ai' in dark ink, axis titles 'Gene' and 'Expression Level (log2)', gene tick labels and 0-400 y ticks in INK_SOFT, subtle y-grid, italic caption below the x-axis title explaining that the widest box spans the quartiles and narrower ones the eighths, sixteenths; all readable
-      Data: four boxen stacks in Imprint order (TP53 #009E73, BRCA1 #C475FD, MYC #4467A3, EGFR #BD8233) with lighter shades for deeper levels and gray outlier circles; MYC's long tail with outliers to ~425 sets the axis, so TP53, BRCA1 and EGFR are compressed into thin slivers near 0
-      Legibility verdict: PASS (text), but three of four distributions are unreadable due to scale
+      Chrome: title 'boxen-basic · python · seaborn · anyplot.ai' in dark ink, axis titles 'Gene' and 'Expression Level (log2)', gene ticks and 0-16 y ticks in INK_SOFT, subtle y-grid, top/right spines removed; legend 'Letter-value levels' on an elevated panel to the right with six neutral-gray swatches (Quartiles 25-75% ... 128ths 0.781-99.22%); all readable
+      Data: four boxen stacks in Imprint order (TP53 #009E73, BRCA1 #C475FD, MYC #4467A3, EGFR #BD8233), six levels each narrowing linearly, deeper levels lighter tints, thick near-black median, gray outlier circles beyond the deepest level
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title and axis titles in light ink, ticks and caption in light gray; grid subtle; no dark-on-dark text
-      Data: identical fill colors to the light render; box outlines flip to light INK_SOFT, which on the thin EGFR and TP53 slivers dominates the fill; same compression of three genes near 0
-      Legibility verdict: PASS (text), same scale problem as light
+      Chrome: title, axis titles and legend text in light ink, ticks in light gray, outlines flip to light INK_SOFT; no dark-on-dark text
+      Data: box fills identical to the light render; median flips to a light INK line, clearly visible; outliers gray and visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt readable in both themes;
-          the 7 pt quantile caption sits below the 8 pt tick reference (defect line)
+        passed: true
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8-9 pt, all set
+          explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; outlier points stay distinguishable
+        comment: No text collisions; legend sits outside the axes, outlier points
+          stay distinguishable
       - id: VQ-03
         name: Element Visibility
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: TP53, BRCA1 and EGFR collapse into slivers a few px tall because
-          MYC's tail sets a 0-425 axis; their nested boxes cannot be read (defect
-          line)
+        passed: true
+        comment: Every box level, the thick median and the outlier circles are visible
+          in both themes; legend swatches match the box tints
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus lightness ramps; no red-green sole signal
+        comment: Imprint hues plus a lightness ramp per level; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed), balanced margins, title ~45% width
+        comment: 3200x1800 (gate passed); plot plus right-hand legend fill the canvas,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Gene / Expression Level (log2) - descriptive with unit
+        comment: '''Gene'' and ''Expression Level (log2)'' - descriptive, with the
+          scale'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint canonical order, #FAF8F1 / #1A1A17
-          backgrounds, theme-correct chrome in both renders'
+        comment: 'TP53 #009E73 first, Imprint canonical order, #FAF8F1 / #1A1A17 backgrounds,
+          theme-correct chrome'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline (theme tokens, explicit sizes, Imprint); nothing
-          beyond it
+        comment: One white-mix tint per nesting level shared by every gene, matched
+          by neutral legend swatches; median drawn heavier in INK so it reads as the
+          focal line
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spines and subtle y-grid per style guide; nothing beyond
+        comment: Linear width steps give an even staircase; legend with quantile ranges
+          placed beside the plot clear of the data
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the scale lets MYC dominate rather than a chosen
-          focal point
+        comment: Data displayed clearly; no hierarchy chosen beyond the spec
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,31 +125,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct letter-value plot via sns.boxenplot, no unasked layers
+        comment: Letter-value plot via sns.boxenplot; only boxes, median, outliers
+          and the level legend - no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: C2, C4 and C5 met; C3 via a caption explaining box width per level;
-          C1 (nested boxes with every edge readable at its quantile) is lost for three
-          of four genes (defect line)
+        passed: true
+        comment: C1 nested boxes at their quantiles, C2 narrowing in linear steps,
+          C3 same tint per level with a neutral legend, C4 outlier points, C5 nothing
+          extra
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Gene on x, expression on y; all data within axes, marks at their
+        comment: Gene on x, expression on y; axis 0-16 fits the data; marks at their
           values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'boxen-basic · python · seaborn · anyplot.ai' correct; hue
-          legend N/A (x already labels genes), caption explains levels
+        comment: Mandated title; legend 'Letter-value levels' names each level with
+          its quantile range
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -166,20 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bimodal, right-skewed, long-tailed and symmetric groups with outliers
+        comment: Bimodal (TP53), right-skewed (BRCA1), bounded wide (MYC) and symmetric
+          (EGFR) groups, 4000 each, with tail outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Gene expression across TP53/BRCA1/MYC/EGFR is plausible and neutral
+        comment: Gene expression for TP53/BRCA1/MYC/EGFR - real domain terms, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: the axis says log2 but reaches 425 (MYC lognormal on a
-          linear scale); log2 expression lives roughly 0-16 (defect line)'
+        passed: true
+        comment: 'Checked: values clipped to 0-16, plausible log2 expression; medians
+          read off the axis (~5.7, ~4.0, ~10.2, ~8.0) match the generating distributions'
     code_quality:
       score: 10
       max: 10
@@ -189,14 +182,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Six-zone structure, column constants, no functions; adaptation check
-          passes
+        comment: Imports, theme, constants, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -208,42 +200,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; the tint loop exists so the legend swatches
+          match the boxes exactly
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current seaborn 0.13 API
+        comment: Saves plot-{THEME}.png, seaborn 0.13 API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Standard boxenplot call with hue/palette and the column constants
-          - default idiomatic level
+        comment: Tidy df with hue/palette/legend=False, line_kws and flier_kws for
+          the median and outliers, the column constants
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond the mandated boxenplot
+        comment: boxenplot's own k_depth=6 and width_method='linear' control the letter-value
+          depth and narrowing
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
-  rendered_at: '2026-11-22T04:06:02Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2027-01-01T11:04:14Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - custom-legend
   patterns:
   - data-generation
+  - explicit-figure
   - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - edge-highlighting
   - grid-styling
