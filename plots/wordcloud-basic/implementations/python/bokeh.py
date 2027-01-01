@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wordcloud-basic: Basic Word Cloud
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -41,12 +41,12 @@ CATEGORY = "Category"  # role: extra
 # Data: replace this block with your own table, for example df = pd.read_csv("terms.csv")
 df = pd.DataFrame(
     [
-        ("Python", 100, "Tools & Libraries"),
+        ("script", 100, "Tools & Libraries"),
         ("data", 95, "Data & Analytics"),
         ("machine", 92, "ML & Algorithms"),
         ("learning", 88, "ML & Algorithms"),
         ("analytics", 85, "Data & Analytics"),
-        ("visualization", 82, "Infra & Pipeline"),
+        ("visualization", 82, "Data & Analytics"),
         ("statistics", 78, "Data & Analytics"),
         ("algorithm", 75, "ML & Algorithms"),
         ("model", 72, "ML & Algorithms"),
@@ -63,22 +63,22 @@ df = pd.DataFrame(
         ("tensor", 46, "ML & Algorithms"),
         ("deploy", 44, "Infra & Pipeline"),
         ("pipeline", 42, "Infra & Pipeline"),
-        ("training", 40, "Infra & Pipeline"),
+        ("training", 40, "ML & Algorithms"),
         ("metrics", 38, "Data & Analytics"),
         ("dataset", 36, "Data & Analytics"),
         ("vector", 34, "ML & Algorithms"),
-        ("graph", 32, "Infra & Pipeline"),
+        ("graph", 32, "Data & Analytics"),
         ("batch", 30, "Infra & Pipeline"),
-        ("query", 28, "Tools & Libraries"),
-        ("cache", 26, "Tools & Libraries"),
-        ("index", 24, "Tools & Libraries"),
-        ("schema", 22, "Tools & Libraries"),
-        ("token", 20, "Tools & Libraries"),
-        ("epoch", 18, "Infra & Pipeline"),
-        ("layer", 16, "Infra & Pipeline"),
+        ("query", 28, "Data & Analytics"),
+        ("cache", 26, "Infra & Pipeline"),
+        ("index", 24, "Data & Analytics"),
+        ("schema", 22, "Data & Analytics"),
+        ("token", 20, "ML & Algorithms"),
+        ("epoch", 18, "ML & Algorithms"),
+        ("layer", 16, "ML & Algorithms"),
         ("cluster", 14, "Infra & Pipeline"),
         ("stream", 12, "Infra & Pipeline"),
-        ("config", 10, "Tools & Libraries"),
+        ("config", 10, "Infra & Pipeline"),
     ],
     columns=[WORD, FREQUENCY, CATEGORY],
 )
