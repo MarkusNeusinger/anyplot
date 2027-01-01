@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 84/100 | Updated: 2027-01-01
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -50,8 +50,9 @@ else:
 BANDWIDTH = 0.08  # KDE bandwidth factor: wide enough to merge a port cluster, narrow enough to keep hubs apart
 CELL_DEG = 0.5  # grid cell size in degrees; the density is smooth at this resolution
 MAX_ALPHA = 0.9  # opacity at the densest cell; the opacity rises from zero with the density
-LON_RANGE = (-180, 180)
-LAT_RANGE = (-60, 80)
+LON_RANGE = (-125, 150)  # window around the hubs, so the map fills the canvas
+LAT_RANGE = (-45, 70)
+ASPECT = 1.35  # a degree of latitude drawn 1.35x as tall as a degree of longitude, as at mid-latitudes (about 42°)
 # Land outlines: Natural Earth 1:50m land polygons (public domain), exterior rings simplified with
 # Douglas-Peucker at 0.4 degrees, Antarctica and islands under 8 square degrees left out; "lon,lat" pairs per ring
 LAND_TEXT = [
@@ -121,7 +122,7 @@ for lon, lat, spread_lon, spread_lat, count in hubs:
     candidates = rng.normal([lon, lat], [spread_lon, spread_lat], size=(count * 8, 2))
     parts.append(candidates[~on_land(candidates)][:count])  # a vessel floats on water
 # Open-ocean transit between hubs
-transit = np.column_stack([rng.uniform(-170, 170, 1200), rng.uniform(-50, 60, 1200)])
+transit = np.column_stack([rng.uniform(-120, 145, 1200), rng.uniform(-35, 60, 1200)])
 parts.append(transit[~on_land(transit)][:150])
 positions = np.vstack(parts)
 df = pd.DataFrame({LONGITUDE: positions[:, 0], LATITUDE: positions[:, 1]})
@@ -144,14 +145,12 @@ df_land = pd.DataFrame(
 
 plot = (
     ggplot()
-    + geom_polygon(
-        aes(x=LONGITUDE, y=LATITUDE, group="ring"), data=df_land, fill=LAND_BG, color=COAST_COLOR, size=0.3
-    )
+    + geom_polygon(aes(x=LONGITUDE, y=LATITUDE, group="ring"), data=df_land, fill=LAND_BG, color=COAST_COLOR, size=0.3)
     + geom_raster(aes(x=LONGITUDE, y=LATITUDE, fill=DENSITY, alpha=DENSITY), data=df_heatmap)
     + scale_fill_gradientn(colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS], name=DENSITY)
     + scale_alpha_continuous(range=(0, MAX_ALPHA), trans="sqrt")
     + guides(alpha="none")
-    + coord_fixed(ratio=1.0, xlim=LON_RANGE, ylim=LAT_RANGE, expand=False)
+    + coord_fixed(ratio=ASPECT, xlim=LON_RANGE, ylim=LAT_RANGE, expand=False)
     + labs(title="Global Shipping Traffic · heatmap-geographic · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
