@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
@@ -60,7 +60,7 @@ fig.add_trace(
         nbinsx=35,
         marker={"color": BRAND, "opacity": 0.5, "line": {"width": 0}},
         name="Histogram",
-        hovertemplate="Return: %{x:.2f}%<br>Density: %{y:.3f}<extra></extra>",
+        hovertemplate="Bin centre: %{x:.2f} %<br>Density: %{y:.3g} per %<extra></extra>",
     )
 )
 
@@ -74,7 +74,7 @@ fig.add_trace(
         fill="tozeroy",
         fillcolor=KDE_FILL,
         name="KDE",
-        hovertemplate="Return: %{x:.2f}%<br>Density: %{y:.3f}<extra></extra>",
+        hovertemplate="Return: %{x:.2f} %<br>KDE density: %{y:.3g} per %<extra></extra>",
     )
 )
 
@@ -95,6 +95,7 @@ fig.update_layout(
         "zerolinecolor": GRID,
         "zerolinewidth": 1,
         "linecolor": INK_SOFT,
+        "hoverformat": ".2f",
         "showspikes": True,
         "spikecolor": INK_SOFT,
         "spikethickness": 1,
