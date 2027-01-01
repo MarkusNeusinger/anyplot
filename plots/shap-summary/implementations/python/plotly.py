@@ -1,7 +1,7 @@
 """ anyplot.ai
 shap-summary: SHAP Summary Plot
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -53,11 +53,15 @@ feature_names = [
 means = [14, 19, 92, 655, 0.096, 0.104, 0.089, 0.049, 0.181, 0.063, 0.41, 1.22, 2.87, 40, 0.007]
 sds = [3.5, 4, 24, 350, 0.014, 0.053, 0.08, 0.039, 0.027, 0.007, 0.28, 0.55, 2.02, 45, 0.003]
 importances = [0.32, 0.06, 0.14, 0.20, 0.02, 0.04, 0.08, 0.06, 0.01, 0.01, 0.02, 0.01, 0.01, 0.01, 0.01]
+# Possible range of each feature for a cell nucleus; the drawn values are rescaled linearly onto it
+lows = [7, 9.7, 44, 140, 0.053, 0.019, 0, 0, 0.106, 0.05, 0.11, 0.36, 0.76, 7, 0.0017]
+highs = [28, 39.3, 188, 2500, 0.163, 0.345, 0.43, 0.2, 0.304, 0.097, 2.87, 4.89, 22, 540, 0.031]
 
 rows = []
-for name, mu, sd, imp in zip(feature_names, means, sds, importances, strict=True):
+for name, mu, sd, imp, lo, hi in zip(feature_names, means, sds, importances, lows, highs, strict=True):
     values = rng.normal(mu, sd, n_samples)
     scaled = (values - values.min()) / (values.max() - values.min())
+    values = lo + scaled * (hi - lo)
     # SHAP values follow the feature value, scaled by importance, plus noise
     shap = (scaled - 0.5) * imp * 2 + rng.normal(0, imp * 0.3, n_samples)
     rows.append(pd.DataFrame({FEATURE: name, SHAP: shap, FEATURE_VALUE: values}))
@@ -100,7 +104,7 @@ fig = go.Figure(
             },
         },
         customdata=np.column_stack([df[FEATURE], df[FEATURE_VALUE]]),
-        hovertemplate="<b>%{customdata[0]}</b><br>SHAP: %{x:.3f}<br>Value: %{customdata[1]:.3g}<extra></extra>",
+        hovertemplate="<b>%{customdata[0]}</b><br>SHAP: %{x:.3f}<br>Value: %{customdata[1]:.4~r}<extra></extra>",
         showlegend=False,
     )
 )
