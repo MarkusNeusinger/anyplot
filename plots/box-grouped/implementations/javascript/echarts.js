@@ -127,7 +127,10 @@ chart.setOption({
     subtextStyle: { color: t.inkSoft, fontSize: 14 },
   },
   legend: {
-    data: levels,
+    data: levels.map((level, j) => ({
+      name: level,
+      itemStyle: { color: t.elevatedBg, borderColor: t.palette[j], borderWidth: 2 },
+    })),
     selectedMode: false,
     top: 92,
     itemWidth: 18,
@@ -188,6 +191,7 @@ chart.setOption({
       xAxisIndex: 1,
       data: outlierItems,
       symbolSize: 12,
+      itemStyle: { opacity: 1 },
       z: 3,
     },
   ],

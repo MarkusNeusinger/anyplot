@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-grouped: Grouped Box Plot
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 82/100 | Updated: 2027-01-01
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -34,8 +34,8 @@ WHISKER_IQR = 1.5  # whiskers reach to the most extreme value within 1.5 x IQR
 def calc_boxplot_stats(values):
     q1, q2, q3 = np.nanpercentile(values, [25, 50, 75])
     iqr = q3 - q1
-    upper = min(np.nanmax(values), q3 + WHISKER_IQR * iqr)
-    lower = max(np.nanmin(values), q1 - WHISKER_IQR * iqr)
+    upper = values[values <= q3 + WHISKER_IQR * iqr].max()
+    lower = values[values >= q1 - WHISKER_IQR * iqr].min()
     outliers = values[(values < lower) | (values > upper)]
     return {"q1": q1, "q2": q2, "q3": q3, "lower": lower, "upper": upper, "outliers": outliers}
 
