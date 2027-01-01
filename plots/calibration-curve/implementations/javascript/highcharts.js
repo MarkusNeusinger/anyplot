@@ -154,7 +154,10 @@ Highcharts.chart("container", {
     backgroundColor: t.elevatedBg,
     borderColor: t.inkSoft,
     style: { color: t.ink, fontSize: "13px" },
-    valueDecimals: 3,
+    useHTML: false,
+    formatter() {
+      return `<b>${this.series.name}</b><br/>Mean predicted probability: ${this.x.toFixed(2)}<br/>Observed frequency: ${this.y.toFixed(2)}`;
+    },
   },
   plotOptions: {
     series: { animation: false },
