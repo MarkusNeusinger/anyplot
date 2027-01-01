@@ -1,7 +1,7 @@
 """ anyplot.ai
 roc-curve: ROC Curve with AUC
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 80/100 | Updated: 2027-01-01
 """
 
 import os
@@ -75,9 +75,11 @@ p.line(
     legend_label="Random classifier (AUC = 0.50)",
 )
 
+model_lines = []
 for i, model in enumerate(models):
-    source = ColumnDataSource(df[df[MODEL] == model])
-    p.line(
+    # Threshold order: FPR rises along the curve whatever the row order of the table
+    source = ColumnDataSource(df[df[MODEL] == model].sort_values([FPR, TPR], kind="stable"))
+    line = p.line(
         x=FPR,
         y=TPR,
         source=source,
@@ -85,9 +87,14 @@ for i, model in enumerate(models):
         line_color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
         legend_label=f"{model} (AUC = {auc[model]:.2f})",
     )
+    model_lines.append(line)
 
+# Only the model curves answer the pointer; the random-classifier diagonal stays silent
 p.add_tools(
-    HoverTool(tooltips=[(MODEL, f"@{{{MODEL}}}"), ("FPR", f"@{{{FPR}}}{{0.00}}"), ("TPR", f"@{{{TPR}}}{{0.00}}")])
+    HoverTool(
+        renderers=model_lines,
+        tooltips=[(MODEL, f"@{{{MODEL}}}"), ("FPR", f"@{{{FPR}}}{{0.00}}"), ("TPR", f"@{{{TPR}}}{{0.00}}")],
+    )
 )
 
 # Style
