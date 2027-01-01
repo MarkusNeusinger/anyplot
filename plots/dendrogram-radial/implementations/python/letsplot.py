@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-radial: Radial Dendrogram
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 89/100 | Updated: 2026-12-21
@@ -37,7 +37,7 @@ FEATURES = ["CD3E", "CD19", "CD14", "NKG7", "IL7R", "MS4A1"]  # role: feature_
 # Data: replace this block with your own table, for example
 # df = pd.read_csv("expression.csv"); the standardised features, the linkage and
 # the cluster assignment are derived from it below the block.
-# Synthetic marker-gene expression profiles for 32 samples that form 4 latent cell types
+# Synthetic marker-gene expression profiles for 32 samples that form 4 latent groups
 expression, _ = make_blobs(n_samples=32, centers=4, n_features=len(FEATURES), cluster_std=1.6, random_state=42)
 df = pd.DataFrame(expression, columns=FEATURES)
 df.insert(0, SAMPLE, [f"S{i + 1:02d}" for i in range(len(df))])
@@ -50,18 +50,8 @@ z_scores = (features - features.mean()) / features.std(ddof=0).replace(0, 1)
 linkage_matrix = linkage(z_scores.to_numpy(), method="average")
 cluster_ids = fcluster(linkage_matrix, t=N_CLUSTERS, criterion="maxclust")
 
-CELL_TYPES = [
-    "T cells",
-    "B cells",
-    "Monocytes",
-    "NK cells",
-    "Dendritic cells",
-    "Platelets",
-    "Neutrophils",
-    "Stem cells",
-]
-cell_type_names = {cid: CELL_TYPES[cid - 1] for cid in range(1, N_CLUSTERS + 1)}
-color_values = {name: IMPRINT_PALETTE[cid - 1] for cid, name in cell_type_names.items()}
+cluster_names = {cid: f"Cluster {cid}" for cid in range(1, N_CLUSTERS + 1)}
+color_values = {name: IMPRINT_PALETTE[cid - 1] for cid, name in cluster_names.items()}
 color_values[STRUCTURAL] = INK_MUTED  # merges joining two clusters
 
 # Propagate cluster identity bottom-up through the linkage tree; a merge keeps
@@ -74,7 +64,7 @@ for i, (left, right, *_rest) in enumerate(linkage_matrix):
     node_cluster[n_leaves + i] = left_cluster if left_cluster == right_cluster else None
 
 link_labels = {
-    n_leaves + i: cell_type_names[node_cluster[n_leaves + i]] if node_cluster[n_leaves + i] is not None else STRUCTURAL
+    n_leaves + i: cluster_names[node_cluster[n_leaves + i]] if node_cluster[n_leaves + i] is not None else STRUCTURAL
     for i in range(len(linkage_matrix))
 }
 
@@ -126,7 +116,7 @@ right_half = angle_deg < 180
 leaves_df = pd.DataFrame(
     {
         SAMPLE: [sample_labels[i] for i in leaf_order],
-        CLUSTER: [cell_type_names[cluster_ids[i]] for i in leaf_order],
+        CLUSTER: [cluster_names[cluster_ids[i]] for i in leaf_order],
         X_IN: R_OUTER * np.sin(leaf_angles),
         Y_IN: R_OUTER * np.cos(leaf_angles),
         X_OUT: (R_OUTER + 0.035) * np.sin(leaf_angles),
@@ -194,7 +184,7 @@ plot = (
         vjust=0.5,
         show_legend=False,
     )
-    + scale_color_manual(values=color_values, breaks=[*cell_type_names.values(), STRUCTURAL], name="")
+    + scale_color_manual(values=color_values, breaks=[*cluster_names.values(), STRUCTURAL], name="")
     + coord_fixed(ratio=1, xlim=[-VIEW, VIEW], ylim=[-VIEW, VIEW])
     + labs(title=title)
     + theme(
