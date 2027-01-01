@@ -33,7 +33,15 @@ const CHROM_LENGTHS_MB = [
   248, 242, 198, 190, 181, 170, 159, 145, 138, 133, 135, 133, 114, 107, 101, 90, 83, 80, 58, 64, 46, 50, 155,
 ];
 const CHROM_LABELS = [...Array(22).keys()].map((i) => String(i + 1)).concat("X");
-const PEAK_CHROMS = ["2", "6", "11", "17"];
+// Lead variant of each association peak (chromosome, -log10 p)
+const PEAKS = [
+  { chrom: "2", lead: 14.6 },
+  { chrom: "6", lead: 12.8 },
+  { chrom: "11", lead: 11.4 },
+  { chrom: "17", lead: 16.5 },
+];
+const NEIGHBORS = 90; // variants in linkage disequilibrium with each lead
+const WINDOW_MB = 1.5; // neighbors sit within this distance of the lead
 const sample = [];
 CHROM_LABELS.forEach((label, i) => {
   for (let j = 0; j < 200; j++) {
@@ -42,13 +50,15 @@ CHROM_LABELS.forEach((label, i) => {
     sample.push({ [CHROMOSOME]: label, [POSITION]: position, [P_VALUE]: p });
   }
 });
-PEAK_CHROMS.forEach((label) => {
-  const length = CHROM_LENGTHS_MB[CHROM_LABELS.indexOf(label)];
-  const center = rand() * length;
-  for (let k = 0; k < 14; k++) {
-    const position = Math.min(Math.max(center + randNormal() * 1.4, 0), length);
-    const negLog10p = -Math.log10(GENOME_WIDE_P) + Math.abs(randNormal()) * 3 + (k === 0 ? 2.5 : 0);
-    sample.push({ [CHROMOSOME]: label, [POSITION]: position, [P_VALUE]: Math.pow(10, -negLog10p) });
+PEAKS.forEach(({ chrom, lead }) => {
+  const length = CHROM_LENGTHS_MB[CHROM_LABELS.indexOf(chrom)];
+  const center = WINDOW_MB + rand() * (length - 2 * WINDOW_MB);
+  sample.push({ [CHROMOSOME]: chrom, [POSITION]: center, [P_VALUE]: Math.pow(10, -lead) });
+  for (let k = 0; k < NEIGHBORS; k++) {
+    const offset = Math.max(-WINDOW_MB, Math.min(WINDOW_MB, randNormal() * 0.55));
+    // significance falls off with distance from the lead, from about 2 up to just below the lead
+    const negLog10p = 2 + (lead - 2) * Math.exp(-Math.abs(offset) / 0.45) * (0.2 + 0.7 * rand());
+    sample.push({ [CHROMOSOME]: chrom, [POSITION]: center + offset, [P_VALUE]: Math.pow(10, -negLog10p) });
   }
 });
 const data = sample;
@@ -70,7 +80,13 @@ chromLabels.forEach((label) => {
 
 const points = rows.map((d) => {
   const chromIndex = chromLabels.indexOf(d[CHROMOSOME]);
-  return { x: chromRanges[chromIndex].start + d[POSITION], y: -Math.log10(d[P_VALUE]), chromIndex };
+  return {
+    x: chromRanges[chromIndex].start + d[POSITION],
+    y: -Math.log10(d[P_VALUE]),
+    chromIndex,
+    chrom: d[CHROMOSOME],
+    position: d[POSITION],
+  };
 });
 
 // Split by chromosome parity (alternating colors) and significance
@@ -168,7 +184,7 @@ new Chart(canvas, {
         ? [
             {
               label: `Top hit (Chr ${topHitLabel})`,
-              data: [{ x: topHit.x, y: topHit.y }],
+              data: [topHit],
               backgroundColor: t.amber,
               borderColor: t.ink,
               borderWidth: 1.5,
@@ -192,10 +208,18 @@ new Chart(canvas, {
         font: { size: 22 },
         padding: { bottom: 20 },
       },
+      tooltip: {
+        filter: (item) => item.raw.chrom !== undefined,
+        callbacks: {
+          title: () => "",
+          label: (item) =>
+            `Chromosome ${item.raw.chrom}, ${item.raw.position.toFixed(1)} Mb, -log10(p) ${item.raw.y.toFixed(2)}`,
+        },
+      },
       legend: {
         display: true,
         position: "bottom",
-        labels: { color: t.inkSoft, font: { size: 13 }, boxWidth: 16, padding: 16 },
+        labels: { color: t.inkSoft, font: { size: 16 }, boxWidth: 18, padding: 16 },
       },
     },
     scales: {
@@ -208,7 +232,7 @@ new Chart(canvas, {
         },
         ticks: {
           color: t.inkSoft,
-          font: { size: 13 },
+          font: { size: 14 },
           callback: (value) => {
             const range = chromRanges.find((r) => r.mid === value);
             return range ? range.label : "";
