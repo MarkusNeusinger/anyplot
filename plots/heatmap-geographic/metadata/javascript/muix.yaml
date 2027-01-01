@@ -248,6 +248,14 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2495c74f5b
   rendered_at: '2027-01-01T02:52:33Z'
   drawn_by_file: file
+  last_kept:
+    pr: 25287
+    code: regression
+    note: '#25287 was kept because the review found it worse than the live version
+      here: The hot spots lost their seamless gradient: overlapping translucent cell
+      markers leave a regular dot lattice, so C1''s gradual transitions read partly
+      as separate dots (all hot spots, most clearly Amst. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
