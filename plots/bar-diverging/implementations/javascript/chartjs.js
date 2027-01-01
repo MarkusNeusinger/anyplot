@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-diverging: Diverging Bar Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -29,7 +29,9 @@ const negativeColor = t.palette[4]; // #AE3030 matte red — sentiment: disagree
 // Sorted descending by net score so strongest agreement sits on top
 const rows = data.filter((d) => d[SCORE] != null).sort((a, b) => b[SCORE] - a[SCORE]);
 const scores = rows.map((d) => d[SCORE]);
-const bound = Math.ceil(Math.max(...scores.map(Math.abs)) / 10) * 10;
+// Next multiple of 10 strictly above the largest magnitude, so the end label of the longest bar has room
+const bound = (Math.floor(Math.max(...scores.map(Math.abs)) / 10) + 1) * 10;
+const isDark = window.ANYPLOT_THEME === "dark";
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -46,11 +48,12 @@ const valueLabelsPlugin = {
     const { ctx } = chart;
     const meta = chart.getDatasetMeta(0);
     ctx.save();
-    ctx.font = "600 13px sans-serif";
+    ctx.font = "700 20px sans-serif";
     ctx.textBaseline = "middle";
     meta.data.forEach((bar, i) => {
       const value = scores[i];
-      ctx.fillStyle = value >= 0 ? positiveColor : negativeColor;
+      // Dark theme: light ink for contrast; light theme: the bar's own color
+      ctx.fillStyle = isDark ? t.ink : value >= 0 ? positiveColor : negativeColor;
       ctx.textAlign = value >= 0 ? "left" : "right";
       ctx.fillText(`${value > 0 ? "+" : ""}${value}`, bar.x + (value >= 0 ? 8 : -8), bar.y);
     });

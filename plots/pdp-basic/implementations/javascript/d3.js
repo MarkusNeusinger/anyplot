@@ -1,7 +1,7 @@
 // anyplot.ai
 // pdp-basic: Partial Dependence Plot
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2026-12-18
+// Quality: 85/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -28,7 +28,8 @@ const data = (() => {
   const centerX = (xMin + xMax) / 2;
   const halfRange = (xMax - xMin) / 2;
   return grid.map((x, i) => {
-    // Band widens toward the sparser edges of the feature range.
+    // Lower and upper bound are the ends of the 95% confidence interval of the average prediction;
+    // the band widens toward the sparser edges of the feature range.
     const halfWidth = 3 + 22 * Math.pow(Math.abs(x - centerX) / halfRange, 1.8);
     const pd = raw[i] - baseline;
     return { [FEATURE]: x, [PDP]: pd, [CI_LOWER]: pd - halfWidth, [CI_UPPER]: pd + halfWidth };
@@ -83,6 +84,22 @@ g.append("path")
   .attr("stroke", t.palette[0])
   .attr("stroke-width", 4);
 
+// Hover targets: transparent circles at each grid value carry the tooltip text
+g.selectAll("circle.hover")
+  .data(rows.filter((d) => d[PDP] != null))
+  .join("circle")
+  .attr("class", "hover")
+  .attr("cx", (d) => x(d[FEATURE]))
+  .attr("cy", (d) => y(d[PDP]))
+  .attr("r", 14)
+  .attr("fill", "transparent")
+  .append("title")
+  .text((d) => {
+    const fmt = d3.format("+,.1f");
+    const interval = d[CI_LOWER] != null && d[CI_UPPER] != null ? `\n95% CI: ${fmt(d[CI_LOWER])} to ${fmt(d[CI_UPPER])}` : "";
+    return `${FEATURE}: ${d3.format(",.0f")(d[FEATURE])}\n${PDP}: ${fmt(d[PDP])}${interval}`;
+  });
+
 // Direct label for the shaded band (single series, so no legend)
 if (hasBand) {
   const last = band[band.length - 1];
@@ -92,7 +109,7 @@ if (hasBand) {
     .attr("text-anchor", "end")
     .attr("fill", t.inkSoft)
     .style("font-size", "14px")
-    .text("prediction interval");
+    .text("95% confidence interval");
 }
 
 // Axes
