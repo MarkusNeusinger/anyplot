@@ -2,61 +2,49 @@ library: plotly
 language: python
 specification_id: phase-diagram
 created: '2025-12-31T11:06:07Z'
-updated: '2026-11-21T17:02:22Z'
+updated: '2027-01-01T00:32:49Z'
 generated_by: claude-sonnet
-workflow_run: 44927138191
+workflow_run: 53061877829
 issue: 3004
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/python/plotly/plot-dark.html
-quality_score: 80
+quality_score: 84
 review:
   strengths:
-  - Correct analytic damped-oscillator solution (x and dx/dt derived from the same
-    closed form), both spirals end at the marked equilibrium (0, 0)
-  - 'Direction arrows run with time: rightward above the dx/dt = 0 axis and leftward
-    below it, on both trajectories'
-  - Data-coordinate arrow annotations (axref/ayref='x'/'y') and per-trace hovertemplates
-    use plotly's native annotation and hover machinery for the HTML view
+  - Correct analytic damped-oscillator solution (x and dx/dt from the same closed
+    form); both spirals end at the marked equilibrium (0, 0)
+  - Direction arrows sit on the curve with a short stem over the first one and a half
+    turns, rightward above the dx/dt = 0 axis and leftward below it
+  - Horizontal legend in its own band between title and plot area keeps both start
+    markers and whole curves clear
+  - Data-coordinate arrow annotations (axref/ayref) and per-trace hovertemplates use
+    plotly's native annotation and hover machinery for the HTML view
   - Emphasized zero lines in INK_SOFT make the dx/dt = 0 axis, where the fixed point
     lives, the plot's reference line
   - 'Theme tokens threaded through every chrome element: both renders theme-correct
     with identical Imprint data colors'
-  - Data generation loops over initial conditions into one tidy df; the plot block
-    reads only df and the column constants
   weaknesses:
-  - 'VQ-02, SC-02 (both): the legend box at the top left covers the start of the purple
-    trajectory at (−1.5, 3.0), its initial-condition marker and its first ~0.6 units
-    of curve, so that trajectory cannot be traced from its starting point (C4) → place
-    the legend in an area without data, e.g. the empty lower-left corner or outside
-    the plot area. Likely cause: legend x=0.02, y=0.98.'
-  - 'SC-02 (both): the direction arrows'' shafts are straight chords across 30 samples
-    that visibly leave the curve (green near x≈−1.2 from dx/dt 0.4 to 1.4; purple
-    along dx/dt≈−2.1 from x 0.8 to 0.2) → an arrow span of a few samples so the shaft
-    lies on the trajectory. Likely cause: ARROW_SPACING = 30.'
-  - 'VQ-06 (both): axis titles ''Position x'' and ''Velocity dx/dt'' carry no units
-    for a pendulum → e.g. ''Angle θ (rad)'' and ''Angular velocity dθ/dt (rad/s)''.
-    Likely cause: the POSITION and VELOCITY constants.'
   - 'Suggestion: a time color gradient with a color bar (the Notes offer it) would
     show the decay rate more directly than three arrows per trajectory.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: title "phase-diagram · python · plotly · anyplot.ai" centered at the top (~38 % of the width), axis titles "Position x" and "Velocity dx/dt", tick labels −1.5…2 and −3…4 in dark grey; subtle grid, emphasized dark zero lines at x=0 and dx/dt=0; legend box (elevated off-white, thin border) at the top left. All text readable.
-      Data: two inward spirals of a damped oscillator — green #009E73 from (2, 0), purple #C475FD from (−1.5, 3) — drawn as lines with small dense markers, three arrows each running with time (rightward above, leftward below the dx/dt=0 axis), a black X fixed point at (0, 0) where both converge, grey start dots. The purple start point and the first part of its curve lie under the legend box.
+      Chrome: title "phase-diagram · python · plotly · anyplot.ai" centered at the top; one-row legend box (elevated off-white, thin border) between title and plot with four entries; axis titles "Position x (m)" and "Velocity dx/dt (m/s)"; ticks -1.5…2 and -3…4 in dark grey; subtle grid, emphasized dark zero lines. All text readable.
+      Data: two inward spirals of a damped oscillator, green #009E73 from (2, 0) and purple #C475FD from (-1.5, 3), lines with small dense markers; three arrows per curve on the curve over the first 1.5 turns, rightward above and leftward below dx/dt = 0; black X fixed point at (0, 0) where both converge; grey start dots fully visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, grid subtle, zero lines light grey, legend box on #242420 with light text and border. No dark-on-dark text.
-      Data: green and purple identical to the light render; fixed-point X and start dots switch to light ink and stay visible at the converged center. Same legend-over-start issue.
+      Chrome: title, legend text, axis titles and ticks in light ink; legend box on #242420 with a light border; grid subtle, zero lines light grey. No dark-on-dark text.
+      Data: green and purple identical to the light render; fixed-point X and start dots switch to light ink and stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,22 +52,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks and legend 10 px at scale 4 — the
-          plotly references; readable in both themes
+        comment: Title 16, axis titles 12, ticks and legend 10 at scale 4, the library
+          prompt's sizes; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Legend box covers the purple trajectory's start and its initial-condition
-          marker (defect line)
+        passed: true
+        comment: Legend in its own band between title and plot area; no text touches
+          data or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines 2 px with 3.5 px markers at 0.8 opacity suit 1500 points per
-          trajectory; legend glyphs match the marks in both themes
+        comment: 2 px lines with 3.5 px markers at 0.8 opacity for 1500 points per
+          curve; arrows, start dots and fixed-point X visible; legend glyphs match
+          the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -91,20 +80,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, no gate file; balanced margins, nothing cut off
+        comment: 3200x1800, no canvas-gate file; plot fills the canvas, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis titles without units (defect line)
+        passed: true
+        comment: Axis titles 'Position x (m)' and 'Velocity dx/dt (m/s)' with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'First series #009E73, second #C475FD; #FAF8F1 / #1A1A17 backgrounds;
-          chrome theme-correct'
+          chrome theme-correct in both renders'
     design_excellence:
       score: 9
       max: 20
@@ -120,8 +110,9 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Emphasized zero lines chosen for this chart mark the dx/dt=0 axis
-          of the fixed point
+        comment: Emphasized INK_SOFT zero lines chosen for this chart mark the dx/dt
+          = 0 axis where the fixed point lives; legend given its own band clear of
+          the data
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -130,7 +121,7 @@ review:
         comment: Data displayed with the elements the Notes suggest; no hierarchy
           chosen beyond them
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,11 +132,12 @@ review:
         comment: x vs dx/dt phase portrait
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C4 broken: purple start hidden under the legend; arrow shafts leave
-          the curve (defect lines). C1, C2, C3 directions, C5 met'
+        passed: true
+        comment: C1 smooth curves in time order, C2 inward spirals ending at (0,0),
+          C3 arrows rightward above / leftward below dx/dt = 0, C4 two distinct starts
+          marked and traceable, C5 fixed point visible at convergence
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -158,7 +150,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries readable
+        comment: Title in the mandated format; legend entries readable and matching
+          the marks
     data_quality:
       score: 15
       max: 15
@@ -175,15 +168,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Damped pendulum, neutral physics
+        comment: Damped oscillator, neutral physics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: x(0)=x0 and v(0)=v0 from the closed form (lines 44-55),
-          velocity is the exact derivative, envelope e^(−0.3·15)≈0.011 so both end
-          at (0,0)'
+        comment: 'Checked: x(0)=x0 and v(0)=v0 follow from the closed form (lines
+          44-55), velocity is its exact derivative; envelope e^(-0.3*15)≈0.011 so
+          both curves end at (0,0)'
     code_quality:
       score: 10
       max: 10
@@ -219,37 +212,35 @@ review:
         passed: true
         comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: go.Scatter per group plus data-coordinate annotations (axref/ayref)
-          for arrows, the plotly idiom for vector arrows
+        comment: go.Scatter per group with data; the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-trace hovertemplates for the HTML view
+        comment: Data-coordinate arrow annotations (axref/ayref='x'/'y') as on-curve
+          time arrows and per-trace hovertemplates for the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
-  rendered_at: '2026-11-21T16:58:45Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
+  rendered_at: '2027-01-01T00:29:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
   - alpha-blending

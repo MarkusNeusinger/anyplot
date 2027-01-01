@@ -1,7 +1,7 @@
 # anyplot.ai
 # phase-diagram: Phase Diagram (State Space Plot)
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 86/100 | Updated: 2026-12-08
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 85/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -32,7 +32,7 @@ gravity = 9.81
 arm_length = 1.0
 damping = 0.4
 dt = 0.01
-n_steps = 1200
+n_steps = 2000
 
 theta = zeros(n_steps + 1)
 omega = zeros(n_steps + 1)
@@ -109,6 +109,7 @@ time_range = (minimum(time_values), maximum(time_values))
 lines!(
     ax, coalesce.(df[!, THETA], NaN), coalesce.(df[!, OMEGA], NaN);
     color = coalesce.(df[!, TIME], NaN), colormap = ANYPLOT_SEQ_MARKS, colorrange = time_range, linewidth = 3.5,
+    linecap = :round, joinstyle = :round,
 )
 
 scatter!(
@@ -121,7 +122,8 @@ Colorbar(
     fig[1, 2];
     colormap       = ANYPLOT_SEQ_MARKS,
     limits         = time_range,
-    label          = TIME,
+    ticks          = 0:5:20,
+    label         = TIME,
     labelcolor     = INK,
     labelsize      = 14,
     ticklabelsize  = 12,
