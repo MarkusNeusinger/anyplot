@@ -54,23 +54,23 @@ const volumes = data.map((d) => d[VOLUME]);
 const returns = data.map((d) => d[RETURN]);
 
 // Binned distribution of daily returns
-const numBins = 8;
-const minReturn = Math.min(...returns);
-const maxReturn = Math.max(...returns);
-const binWidth = (maxReturn - minReturn) / numBins;
+const validReturns = returns.filter((r) => Number.isFinite(r));
+const minReturn = validReturns.length ? Math.min(...validReturns) : 0;
+const maxReturn = validReturns.length ? Math.max(...validReturns) : 0;
+// Bin width: about eight bins across the data range, rounded up to a 0.2 step
+const binWidth = Math.max(0.2, Math.ceil((maxReturn - minReturn) / 8 / 0.2 - 1e-9) * 0.2);
+// Edges are multiples of the width, so one edge always lies exactly at 0 %
+const firstBin = Math.floor(minReturn / binWidth + 1e-9);
+const numBins = Math.max(1, Math.ceil(maxReturn / binWidth - 1e-9) - firstBin);
+const binEdge = (i) => ((firstBin + i) * binWidth).toFixed(1);
 const binCounts = new Array(numBins).fill(0);
-const binLabels = Array.from({ length: numBins }, (_, i) =>
-  `${(minReturn + i * binWidth).toFixed(1)} to ${(minReturn + (i + 1) * binWidth).toFixed(1)}`
-);
-returns.forEach((r) => {
-  const idx = Math.min(numBins - 1, Math.max(0, Math.floor((r - minReturn) / binWidth)));
+const binLabels = Array.from({ length: numBins }, (_, i) => `${binEdge(i)} to ${binEdge(i + 1)}`);
+validReturns.forEach((r) => {
+  const idx = Math.min(numBins - 1, Math.max(0, Math.floor(r / binWidth + 1e-9) - firstBin));
   binCounts[idx]++;
 });
-// profit/loss semantic exception: bins centred above 0% read as gains
-const binColors = binCounts.map((_, i) => {
-  const binCenter = minReturn + (i + 0.5) * binWidth;
-  return binCenter >= 0 ? t.palette[0] : t.palette[4];
-});
+// profit/loss semantic exception: each bin lies wholly on one side of 0 %
+const binColors = binCounts.map((_, i) => ((firstBin + i) >= 0 ? t.palette[0] : t.palette[4]));
 
 const priceVolumePoints = data.map((d) => ({ x: d[PRICE], y: d[VOLUME] }));
 
