@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-annotated: Annotated Scatter Plot with Text Labels
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-21
@@ -7,8 +7,11 @@ Quality: 82/100 | Updated: 2026-11-21
 import os
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.text import Text
+from matplotlib.transforms import Bbox
 
 
 # Theme tokens
@@ -103,64 +106,92 @@ sns.scatterplot(
 ax.set_xscale("log")
 ax.margins(x=0.12, y=0.16)
 
-# Each label tries eight positions around its marker and keeps the one that overlaps the
-# fewest markers, earlier labels and axes edges; only text moves, markers stay at their values
+# Each label tries 8 directions at 3 distances around its marker and keeps the one with the lowest
+# cost: overlap with markers, earlier labels, leader lines of other labels and the axes edge.
+# Only text moves, markers stay at their values. Labels are placed most-crowded point first.
 LABEL_SIZE = 8
 GAP = 7  # distance between marker center and label anchor, in points
-CANDIDATES = [  # (dx, dy, ha, va) in points, in order of preference
-    (GAP, 0, "left", "center"),
-    (-GAP, 0, "right", "center"),
-    (0, GAP, "center", "bottom"),
-    (0, -GAP, "center", "top"),
-    (GAP, GAP, "left", "bottom"),
-    (-GAP, GAP, "right", "bottom"),
-    (GAP, -GAP, "left", "top"),
-    (-GAP, -GAP, "right", "top"),
-    (2 * GAP, 2 * GAP, "left", "bottom"),
-    (-2 * GAP, 2 * GAP, "right", "bottom"),
-    (2 * GAP, -2 * GAP, "left", "top"),
-    (-2 * GAP, -2 * GAP, "right", "top"),
+DIRECTIONS = [  # (unit dx, unit dy, ha, va), in order of preference
+    (1, 0, "left", "center"),
+    (-1, 0, "right", "center"),
+    (0, -1, "center", "top"),
+    (0, 1, "center", "bottom"),
+    (1, 1, "left", "bottom"),
+    (-1, 1, "right", "bottom"),
+    (1, -1, "left", "top"),
+    (-1, -1, "right", "top"),
 ]
+DISTANCES = [1, 2, 3]
 fig.canvas.draw()
 renderer = fig.canvas.get_renderer()
-marker_px = 6 * fig.dpi / 72  # marker radius plus a little air, in pixels
+pt = fig.dpi / 72  # pixels per point
+marker_r = 7 * pt  # marker radius plus air, in pixels
 centers = ax.transData.transform(df[[GDP, LIFE_EXPECTANCY]].to_numpy())
 axes_box = ax.get_window_extent()
+crowding = ((np.linalg.norm(centers[:, None] - centers[None], axis=2) < 60 * pt).sum(axis=1)).tolist()
 
 
 def overlap(a, b):
-    w = min(a.x1, b.x1) - max(a.x0, b.x0)
-    h = min(a.y1, b.y1) - max(a.y0, b.y0)
-    return w * h if w > 0 and h > 0 else 0.0
+    box = Bbox.intersection(a, b)
+    return box.width * box.height if box else 0.0
 
 
-boxes = []
-for idx in df[LIFE_EXPECTANCY].sort_values(ascending=False).index:
+def seg_dist(p, a, b):
+    t = np.clip(np.dot(p - a, b - a) / max(np.dot(b - a, b - a), 1e-9), 0, 1)
+    return np.linalg.norm(p - (a + t * (b - a)))
+
+
+placed = []  # (text box, leader start, leader end, index)
+choice = {}
+for i in sorted(range(len(df)), key=lambda k: -crowding[k]):
     best = None
-    for rank, (dx, dy, ha, va) in enumerate(CANDIDATES):
-        label = ax.annotate(
-            df.loc[idx, COUNTRY],
-            xy=(df.loc[idx, GDP], df.loc[idx, LIFE_EXPECTANCY]),
-            xytext=(dx, dy),
-            textcoords="offset points",
-            fontsize=LABEL_SIZE,
-            color=INK_SOFT,
-            ha=ha,
-            va=va,
-            arrowprops={"arrowstyle": "-", "color": INK_SOFT, "alpha": 0.5, "lw": 0.6, "shrinkA": 1, "shrinkB": 4},
-        )
-        box = label.get_window_extent(renderer)
-        cost = rank * 0.01 + sum(overlap(box, other) for other in boxes) * 10
-        for cx, cy in centers:
-            cost += overlap(box, type(box)([[cx - marker_px, cy - marker_px], [cx + marker_px, cy + marker_px]])) * 10
-        cost += (box.width * box.height - overlap(box, axes_box)) * 50
-        if best is None or cost < best[0]:
-            if best is not None:
-                best[1].remove()
-            best = (cost, label, box)
-        else:
-            label.remove()
-    boxes.append(best[2])
+    for dist_rank, dist in enumerate(DISTANCES):
+        for dir_rank, (ux, uy, ha, va) in enumerate(DIRECTIONS):
+            dx, dy = ux * GAP * dist, uy * GAP * dist
+            probe = ax.text(0, 0, df.loc[i, COUNTRY], fontsize=LABEL_SIZE, ha=ha, va=va)
+            w, h = Text.get_window_extent(probe, renderer).size
+            probe.remove()
+            ax_px, ay_px = centers[i] + np.array([dx, dy]) * pt
+            x0 = ax_px - {"left": 0, "center": w / 2, "right": w}[ha]
+            y0 = ay_px - {"bottom": 0, "center": h / 2, "top": h}[va]
+            box = Bbox.from_bounds(x0, y0, w, h)
+            pad = Bbox.from_bounds(x0 - 2 * pt, y0 - 2 * pt, w + 4 * pt, h + 4 * pt)
+            cost = dist_rank * 1.0 + dir_rank * 0.05
+            cost += sum(overlap(pad, o[0]) for o in placed) * 1e-2
+            cost += (
+                sum(
+                    overlap(pad, Bbox.from_bounds(cx - marker_r, cy - marker_r, 2 * marker_r, 2 * marker_r))
+                    for cx, cy in centers
+                )
+                * 1e-2
+            )
+            cost += (w * h - overlap(box, axes_box)) * 1e-1
+            start, end = centers[i], np.array([ax_px, ay_px])
+            for j, (cx, cy) in enumerate(centers):
+                if j != i and seg_dist(np.array([cx, cy]), start, end) < marker_r:
+                    cost += 50
+            for o in placed:  # a leader line running through an earlier label
+                if any(
+                    overlap(o[0], Bbox.from_bounds(*(start + (end - start) * f - 2), 4, 4)) for f in (0.3, 0.6, 0.9)
+                ):
+                    cost += 50
+            if best is None or cost < best[0]:
+                best = (cost, (dx, dy, ha, va), box, start, end)
+    choice[i] = best[1]
+    placed.append((best[2], best[3], best[4], i))
+
+for i, (dx, dy, ha, va) in choice.items():
+    ax.annotate(
+        df.loc[i, COUNTRY],
+        xy=(df.loc[i, GDP], df.loc[i, LIFE_EXPECTANCY]),
+        xytext=(dx, dy),
+        textcoords="offset points",
+        fontsize=LABEL_SIZE,
+        color=INK_SOFT,
+        ha=ha,
+        va=va,
+        arrowprops={"arrowstyle": "-", "color": INK_SOFT, "alpha": 0.6, "lw": 0.6, "shrinkA": 1, "shrinkB": 5},
+    )
 
 # Style
 title = "scatter-annotated · python · seaborn · anyplot.ai"
