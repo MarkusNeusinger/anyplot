@@ -106,7 +106,11 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: { valueSuffix: "%" },
+  tooltip: {
+    headerFormat: `<span style="font-size: 12px">${TRAIN_SIZES}: {point.key} samples</span><br/>`,
+    pointFormat:
+      '<span style="color:{point.color}">●</span> {series.name} (mean over folds): <b>{point.y:.2f}%</b><br/>',
+  },
   plotOptions: {
     series: { animation: false, marker: { enabled: false } },
   },
