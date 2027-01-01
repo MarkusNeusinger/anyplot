@@ -2274,8 +2274,6 @@ async def test_map_spec_is_not_eligible(client: httpx.AsyncClient) -> None:
         },
     )
     assert (response.status_code, response.json()) == (422, {"detail": "not_eligible"})
-    eligibility = await client.get("/v1/eligibility?spec=choropleth-basic&library=matplotlib", headers=HEADERS)
-    assert eligibility.json()["eligible"] is False
 
 
 async def test_a_paste_near_one_megabyte_is_stored_and_judged_once(client: httpx.AsyncClient, judge) -> None:
@@ -3660,7 +3658,8 @@ async def test_bindings_route_validates(client: httpx.AsyncClient) -> None:
 async def test_status_and_user_header(client: httpx.AsyncClient) -> None:
     status = await client.get("/v1/status", headers=HEADERS)
     assert status.json()["model"] == "claude-haiku-5-5" and status.json()["location"] == "eu"
-    missing = await client.get("/v1/eligibility?spec=scatter-basic&library=matplotlib")
+    asked = {"spec_id": "scatter-basic", "snapshots": {"matplotlib": snapshot_body()}}
+    missing = await client.post("/v1/eligibility", json=asked)
     assert (missing.status_code, missing.json()) == (400, {"detail": "user_required"})
     assert (await client.get("/docs")).status_code == 404
 

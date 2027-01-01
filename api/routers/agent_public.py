@@ -341,15 +341,17 @@ async def status(ctx: Ctx, client: Client) -> dict[str, Any]:
 async def eligibility(
     ctx: Ctx,
     client: Client,
+    db: Db,
     response: Response,
     spec: Annotated[str, Query(pattern=SPEC_ID_PATTERN)],
-    library: Annotated[LibraryId, Query()],
+    library: Annotated[LibraryId | None, Query()] = None,
 ) -> Any:
-    """Whether the page may offer the chat for this pair; the agents service decides.
+    """Whether the page may offer the chat for this pair, or without `library` for which of the spec's libraries;
+    the agents service decides.
 
     The plot page asks on every visit, crawlers that render it too, and the answer is the same for every
-    caller, so browsers may keep it for five minutes (`_ELIGIBILITY_MAX_AGE_S`)."""
-    answer = await agent.agent_eligibility(ctx, client, spec, library)
+    caller, so browsers and the edge may keep it for five minutes (`_ELIGIBILITY_MAX_AGE_S`)."""
+    answer = await agent.agent_eligibility(ctx, client, spec, library, db)
     response.headers["Cache-Control"] = f"public, max-age={_ELIGIBILITY_MAX_AGE_S}"
     return answer
 

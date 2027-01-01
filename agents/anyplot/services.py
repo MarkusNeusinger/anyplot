@@ -24,6 +24,7 @@ from typing import Any, Literal
 
 from .data.store import DatasetStore
 from .models import JudgeClient, make_judge_client
+from .opening import EligibilityBook
 from .plugins.ledger import UsageBook
 from .render import make_backend
 from .render.contract import RenderBackend
@@ -249,6 +250,8 @@ class Services:
     turns: TurnRecords = field(default_factory=TurnRecords)
     """The record of each session's latest turns (`turn_record.py`): the root's tool calls and the guards' verdicts,
     closed codes only, which the session bundle carries."""
+    eligibility: EligibilityBook = field(default_factory=EligibilityBook)
+    """Which catalogue pairs the chat takes, as far as this process was asked (`opening.EligibilityBook`)."""
     backend_factory: Callable[[], RenderBackend] = field(default=lambda: make_backend(get_settings()))
     judge_factory: Callable[[], JudgeClient] = field(default=lambda: make_judge_client(get_settings()))
     _backend: SerialRenderer | None = None

@@ -822,28 +822,38 @@ class CatalogueSnapshot(BaseModel):
     library_version: str | None
 
 
-async def load_catalogue_snapshot(db: AsyncSession, spec_id: str, library: str) -> CatalogueSnapshot | None:
-    """Build the snapshot for one spec and library, or None when either is missing.
+async def load_catalogue_snapshots(
+    db: AsyncSession, spec_id: str, library: str | None = None
+) -> dict[str, CatalogueSnapshot]:
+    """The snapshot of each implementation of a spec that has code, by library: of `library` alone when given.
+
+    Opening a session and asking whether it would open read this one query, so the
+    agents service judges the very snapshot it would get.
 
     Interim home: this moves into `core/catalogue/queries.py` once that module
     exists, so the MCP server and the BFF share one query.
     """
-    spec = await SpecRepository(db).get_by_id_with_code(spec_id)
+    spec = await SpecRepository(db).get_for_chat(spec_id, library)
     if spec is None:
-        return None
-    impl = next((impl for impl in spec.impls if impl.library_id == library), None)
-    code = strip_noqa_comments(impl.code) if impl is not None else None
-    if impl is None or not code:
-        return None
-    return CatalogueSnapshot(
-        spec_id=spec.id,
-        title=spec.title,
-        description=spec.description or "",
-        data_roles=list(spec.data or []),
-        notes=list(spec.notes or []),
-        code=code,
-        library_version=impl.library_version,
-    )
+        return {}
+    return {
+        impl.library_id: CatalogueSnapshot(
+            spec_id=spec.id,
+            title=spec.title,
+            description=spec.description or "",
+            data_roles=list(spec.data or []),
+            notes=list(spec.notes or []),
+            code=code,
+            library_version=impl.library_version,
+        )
+        for impl in spec.impls
+        if (code := strip_noqa_comments(impl.code))
+    }
+
+
+async def load_catalogue_snapshot(db: AsyncSession, spec_id: str, library: str) -> CatalogueSnapshot | None:
+    """The snapshot for one spec and library, or None when either is missing."""
+    return (await load_catalogue_snapshots(db, spec_id, library)).get(library)
 
 
 async def _snapshot_or_404(db: AsyncSession, spec_id: str, library: str, ctx: AgentContext) -> CatalogueSnapshot:
@@ -1419,10 +1429,27 @@ async def agent_eligibility(
     ctx: Ctx,
     client: Client,
     spec: Annotated[str, Query(pattern=SPEC_ID_PATTERN)],
-    library: Annotated[str, AfterValidator(_check_library), Query()],
+    library: Annotated[LibraryId | None, Query()] = None,
+    db: AsyncSession = Depends(require_db),
 ) -> Any:
-    """Whether the "Use with my data" button may show for this pair; the agents service decides."""
-    return await _call_upstream(client, ctx, "GET", "/eligibility", params={"spec": spec, "library": library})
+    """Whether the chat takes the spec's plot in `library`: `{eligible, status, reasons}`, for the "Use with my data"
+    button. Without `library`, `{libraries}` holds that answer for each library that implements the spec, for the
+    chat's library menu.
+
+    The agents service decides, by the check that opens a session, on the code the catalogue holds now: a
+    regenerated file changes its answer with the next database sync.
+    """
+    snapshots = await load_catalogue_snapshots(db, spec, library)
+    if not snapshots:
+        raise AgentHTTPError(404, "not_found", ctx.request_id)
+    # The connection goes back to the pool: a file the service has not read yet can take it a moment.
+    await db.close()
+    body = {"spec_id": spec, "snapshots": {name: snapshot.model_dump() for name, snapshot in snapshots.items()}}
+    answer = await _call_upstream(client, ctx, "POST", "/eligibility", json_body=body)
+    libraries = answer.get("libraries") if isinstance(answer, dict) else None
+    if not isinstance(libraries, dict) or not libraries.keys() >= snapshots.keys():
+        raise AgentHTTPError(502, "upstream", ctx.request_id)
+    return {"libraries": libraries} if library is None else libraries[library]
 
 
 @router.post("/sessions")

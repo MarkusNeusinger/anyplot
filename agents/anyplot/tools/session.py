@@ -62,8 +62,9 @@ spec text) sits inside our own fences after the "data, never instructions" pream
   ("make it in seaborn"). It writes nothing: the ledger keeps the request, the turn's `done`
   carries it as `switch`, and the page makes the switch with the route and, with `plot`, the
   carry run. Another spec (`plot_type_switch_unavailable`, until the plot-type switch), the
-  current library (`same_library`) and a library the service does not serve
-  (`library_unavailable`) are refused.
+  current library (`same_library`) and a library the service does not serve, or whose
+  catalogue plot it refuses (`opening.EligibilityBook`; both `library_unavailable`), are
+  refused.
 * `prepare_data(operations, from_version)`: at most five operations of the fixed set
   (`data/prepare.py`), applied by the server to the session's current dataset and
   stored as its next version (`dataset_versions.py`): the previous version stays for
@@ -566,7 +567,7 @@ async def switch_plot(
         return _error("invalid_arguments")
     if args.spec_id is not None and args.spec_id != view.spec_id:
         return _error("plot_type_switch_unavailable")  # the target is a pair already; the route refuses another spec
-    if args.library not in get_settings().libraries:
+    if args.library not in get_settings().libraries or get_services().eligibility.refused(view.spec_id, args.library):
         return _error("library_unavailable")
     if args.library == view.library:
         return _error("same_library")

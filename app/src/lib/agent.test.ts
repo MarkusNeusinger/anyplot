@@ -1362,6 +1362,46 @@ describe('agentApi.datasetCsv', () => {
   });
 });
 
+describe('agentApi.acceptedLibraries', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const answer = (body: unknown) => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+
+  it('asks once for the spec and keeps the libraries the chat takes', async () => {
+    const fetchMock = answer({
+      libraries: {
+        matplotlib: { eligible: true, status: 'coupled', reasons: ['synthetic-data: 1 line'] },
+        seaborn: { eligible: false, status: 'blocked', reasons: ['security: subprocess'] },
+        d3: { eligible: 'yes' },
+        bokeh: null,
+      },
+    });
+
+    await expect(agentApi.acceptedLibraries('', 'scatter-basic')).resolves.toEqual(['matplotlib']);
+
+    expect(fetchMock.mock.calls).toHaveLength(1);
+    const [url] = fetchMock.mock.calls[0] as unknown as [string];
+    expect(url).toMatch(/\/debug\/agent\/eligibility\?spec=scatter-basic$/);
+  });
+
+  it.each([{ eligible: true }, { libraries: null }, []])(
+    'rejects an answer without the list (%j), which is not "none of them"',
+    async body => {
+      answer(body);
+      await expect(agentApi.acceptedLibraries('', 'scatter-basic')).rejects.toMatchObject({
+        status: 502,
+        code: 'upstream',
+      });
+    }
+  );
+});
+
 describe('agentApi library switch and plot memory', () => {
   afterEach(() => {
     vi.unstubAllGlobals();

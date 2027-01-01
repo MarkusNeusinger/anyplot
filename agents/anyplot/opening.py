@@ -3,6 +3,9 @@
 * `assess(snapshot, library, settings)` normalises the catalogue code and runs the
   readiness scan (which includes the SECURITY validator): the eligibility answer
   (`blocked`, `coupled` or `clean` with its reasons) and the normalised working base.
+* `EligibilityBook` remembers those answers for this process, each for the very code it
+  was given for: what the eligibility route answers the plot page's button and the
+  chat's library menu with, and what the chat itself knows of the spec's other libraries.
 * `opening_state(...)` is the state delta that opens a session or switches its library.
 * `ingest_dataset(...)` parses pasted text, stores it in the session's dataset store
   (replacing an older dataset of the session and the versions kept for undo), and
@@ -27,6 +30,7 @@ exactly what the routes would have built. No ADK import.
 
 import copy
 import csv
+import hashlib
 import io
 import json
 import re
@@ -97,6 +101,45 @@ def assess(snapshot: CatalogueSnapshot, library: str, settings: AgentSettings) -
         hints=list(readiness.hints),
     )
     return eligibility, normalised
+
+
+class EligibilityBook:
+    """The eligibility of every catalogue pair this process was asked about, each for the code it was read from.
+
+    The same `assess` answers the plot page's button and opens the session, so the two cannot disagree. A pair's entry
+    holds the hash of its code: regenerated code is read again at the next question, and a deploy that changes the
+    rules starts an empty book. It holds at most one entry per catalogue pair.
+    """
+
+    def __init__(self) -> None:
+        self._answers: dict[tuple[str, str], tuple[str, Eligibility]] = {}
+
+    def assess(self, snapshot: CatalogueSnapshot, library: str, settings: AgentSettings) -> tuple[Eligibility, str]:
+        """`assess`, remembered: what opening or switching a session needs, with the normalised code."""
+        eligibility, normalised = assess(snapshot, library, settings)
+        self._answers[(snapshot.spec_id, library)] = (_code_hash(snapshot.code), eligibility)
+        return eligibility, normalised
+
+    def answer(self, snapshot: CatalogueSnapshot, library: str, settings: AgentSettings) -> Eligibility:
+        """The eligibility alone: remembered for the same code, else read now (about 20 ms, at most 0.3 s a file)."""
+        known = self._answers.get((snapshot.spec_id, library))
+        if known is not None and known[0] == _code_hash(snapshot.code):
+            return known[1]
+        return self.assess(snapshot, library, settings)[0]
+
+    def known(self, spec_id: str, library: str) -> Eligibility | None:
+        """The pair's latest answer; None when nobody has asked about it yet."""
+        answer = self._answers.get((spec_id, library))
+        return answer[1] if answer is not None else None
+
+    def refused(self, spec_id: str, library: str) -> bool:
+        """Whether the chat is known to refuse the pair."""
+        known = self.known(spec_id, library)
+        return known is not None and not known.eligible
+
+
+def _code_hash(code: str) -> str:
+    return hashlib.sha256(code.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def opening_state(

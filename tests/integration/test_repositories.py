@@ -110,7 +110,7 @@ class TestSpecRepository:
     async def test_the_loaders_by_id_load_the_deferred_sources(self, test_db_with_data):
         """`Spec.sources` is deferred; both loaders by id undefer it, so reading it never lazy-loads (MissingGreenlet).
 
-        The MCP tool and the chat read it through get_by_id_with_code, whose own tests mock the repository.
+        The MCP tool reads it through get_by_id_with_code, whose own tests mock the repository.
         """
         repo = SpecRepository(test_db_with_data)
         for loader in (repo.get_by_id, repo.get_by_id_with_code):
@@ -129,6 +129,36 @@ class TestSpecRepository:
         spec = await repo.get_by_id_with_code("nonexistent")
 
         assert spec is None
+
+    @pytest.mark.parametrize("library", [None, "matplotlib", "d3"])
+    async def test_get_for_chat_loads_what_the_snapshot_reads(self, test_db_with_data, library):
+        """The chat's route tests mock the repository, so this is where a field that is not loaded would show."""
+        repo = SpecRepository(test_db_with_data)
+        whole = await repo.get_by_id_with_code("scatter-basic")
+        expected = {
+            impl.library_id: (impl.code, impl.library_version)
+            for impl in whole.impls
+            if library in (None, impl.library_id)
+        }
+        test_db_with_data.expunge_all()
+
+        spec = await repo.get_for_chat("scatter-basic", library)
+
+        assert spec is not None and spec.id == "scatter-basic"
+        assert all((spec.title, spec.description, spec.data, spec.notes))
+        assert {impl.library_id: (impl.code, impl.library_version) for impl in spec.impls} == expected
+        assert len(expected) == {None: 2, "matplotlib": 1, "d3": 0}[library]
+
+    async def test_get_for_chat_reads_no_other_column(self, test_db_with_data):
+        """Every plot page view runs this query; reviews and generation records are many times the code's size."""
+        test_db_with_data.expunge_all()
+        spec = await SpecRepository(test_db_with_data).get_for_chat("scatter-basic")
+
+        assert {"title", "description", "data", "notes"} <= spec.__dict__.keys()
+        assert "tags" not in spec.__dict__ and "impl_tags" not in spec.impls[0].__dict__
+
+    async def test_get_for_chat_not_found(self, test_db_with_data):
+        assert await SpecRepository(test_db_with_data).get_for_chat("nonexistent", "matplotlib") is None
 
     async def test_count_with_impls(self, test_db_with_data):
         """Aggregate count of specs that have at least one impl — used by /stats."""

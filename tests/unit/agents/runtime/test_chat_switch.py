@@ -19,7 +19,7 @@ from agents.main import Runtime, app, get_runtime
 
 from .test_dataset_copy import USER as COPY_USER
 from .test_dataset_copy import copy, open_session, paste
-from .test_service_flow import HEADERS, USER, _session_state, parse_sse, permissive_queue
+from .test_service_flow import HEADERS, USER, _session_state, parse_sse, permissive_queue, snapshot_body
 from .test_service_flow import open_session as open_confirmed
 
 
@@ -92,6 +92,24 @@ async def test_a_switch_the_page_could_not_make_is_refused_and_never_sent(
 
     context = SimpleNamespace(state=session.state, invocation_id="inv-switch", session=SimpleNamespace(id=sid))
     assert await switch_plot(tool_context=context, **args) == {"status": "error", "code": code}
+
+
+async def test_a_library_the_chat_refuses_is_neither_named_nor_taken(
+    client: httpx.AsyncClient, swap_models, services: Services
+) -> None:
+    """The page's library menu asked for every library as the chat opened, so the service knows which plot it refuses."""
+    fake = swap_models("gemini", root_script({"call": "switch_plot", "args": {"library": "seaborn"}}))
+    sid = await open_confirmed(client)
+    refused = {**snapshot_body(library="seaborn"), "code": "import os\nos.system('id')\n"}
+    asked = {"spec_id": "scatter-basic", "snapshots": {"seaborn": refused}}
+    answer = await client.post("/v1/eligibility", headers=HEADERS, json=asked)
+    assert answer.json()["libraries"]["seaborn"]["eligible"] is False
+
+    events = await say(client, sid, "make it in seaborn")
+
+    assert "switch" not in events[-1][1]
+    assert "- Libraries to switch to (switch_plot):" not in str(fake.requests[0].config.system_instruction)
+    assert "library_unavailable" in str(fake.requests[1].contents)
 
 
 @pytest.mark.parametrize(

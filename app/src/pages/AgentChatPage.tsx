@@ -579,18 +579,25 @@ function AgentChat({
   // and whether that answer is in.
   const [implemented, setImplemented] = useState<string[] | null>(null);
   const [specSettled, setSpecSettled] = useState(false);
+  // The libraries whose plot of this spec the chat takes, by the server's own check (null before
+  // its answer, or after it failed: then every library is offered, and the server refuses one it
+  // does not take), and whether that answer is in.
+  const [accepted, setAccepted] = useState<string[] | null>(null);
+  const [acceptedSettled, setAcceptedSettled] = useState(false);
   // The lane's `/status`, its one reader (`useAgentStatus`): the enabled libraries and the run cap
   // of its first answer, and the load the frame's tab shows as its mood, read again while the tab
   // is visible and after each run.
   const agentStatus = useAgentStatus({ token, lane, takeAdminStatus, running: !!state.run });
   const libraries = useMemo(() => {
     const base = agentStatus.libraries ?? [...DEFAULT_AGENT_LIBRARIES];
-    return implemented ? base.filter(lib => implemented.includes(lib)) : base;
-  }, [agentStatus.libraries, implemented]);
+    return base.filter(
+      lib => (implemented?.includes(lib) ?? true) && (accepted?.includes(lib) ?? true)
+    );
+  }, [agentStatus.libraries, implemented, accepted]);
   // `.plot_all()`: the caller's own run cap (`user_max_runs`, 5 for an admin).
   const maxRuns = agentStatus.userMaxRuns ?? DEFAULT_USER_MAX_RUNS;
-  // Both answers are in (or failed): before that, the libraries and the limit are fallbacks.
-  const listsSettled = specSettled && agentStatus.settled;
+  // The answers are in (or failed): before that, the libraries and the limit are fallbacks.
+  const listsSettled = specSettled && acceptedSettled && agentStatus.settled;
   // The admin meters' share of the day budget (`/budget`), read as the admin menu opens.
   const [budgetPercent, setBudgetPercent] = useState<number | null>(null);
   // The session whose confirmed data the open fan-out copies.
@@ -693,6 +700,22 @@ function AgentChat({
     return () => controller.abort();
   }, [specId]);
 
+  // Which libraries the menu and the fan-out may offer, asked once as the page opens: the wait for
+  // the session covers the moment the server needs for files it has not checked yet.
+  useEffect(() => {
+    const controller = new AbortController();
+    agentApi
+      .acceptedLibraries(token, specId, controller.signal)
+      .then(libs => {
+        if (!controller.signal.aborted) setAccepted(libs);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!controller.signal.aborted) setAcceptedSettled(true);
+      });
+    return () => controller.abort();
+  }, [token, specId]);
+
   // A `service_paused` refusal says the day budget is spent: the tab rests at once, until the
   // reset the refusal names, without waiting for the next read. A data call's `429` does not:
   // its own line says the same with the time, and the next read brings the mood.
@@ -761,6 +784,8 @@ function AgentChat({
   );
   // The session could not open for this pair: other libraries are links instead.
   const reopen = state.phase === 'ineligible' || state.phase === 'error';
+  // Every library of the spec is refused (a map): the menu has nothing to link to.
+  const noneAccepted = accepted?.length === 0;
   // Step 2: the data and its bindings are confirmed, and no table read from text waits.
   const step2 = inStep2(state);
   // A plot button may start on stored data once every required role is bound and nothing is in
@@ -1391,9 +1416,14 @@ function AgentChat({
           hrefFor={
             reopen ? lib => paths.agentChat(specId, lib, LIB_TO_LANG[lib] ?? 'python') : undefined
           }
-          // Not during a run (the server refuses a switch then) or while the fan-out's panel
-          // is open: its sessions run on this one's data.
-          disabled={!reopen && (busy || !!fanOut || state.phase !== 'ready')}
+          // Not before the page knows which libraries the chat takes, nor during a run (the server
+          // refuses a switch then) or while the fan-out's panel is open: its sessions run on this
+          // one's data.
+          disabled={
+            !acceptedSettled ||
+            noneAccepted ||
+            (!reopen && (busy || !!fanOut || state.phase !== 'ready'))
+          }
           onPick={handlePick}
           buttonRef={libraryRef}
         />
@@ -1438,7 +1468,9 @@ function AgentChat({
         </Box>
         <Box sx={{ ...bodyTextSx, color: 'var(--ink-soft)' }}>
           {state.phase === 'ineligible'
-            ? 'this plot cannot be adapted in this library yet; pick another library above.'
+            ? noneAccepted
+              ? 'this plot cannot be adapted in any library yet.'
+              : 'this plot cannot be adapted in this library yet; pick another library above.'
             : (ERROR_TEXT[state.failure?.code ?? ''] ?? 'the session could not be opened.')}
           {state.phase === 'error' && <ReloadHint code={state.failure?.code} opening />}
         </Box>

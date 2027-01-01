@@ -195,7 +195,9 @@
  * MOCK_DONE_MS (0, how long a turn's `done` waits after its last event, so the
  * marks that come with it, a question's `?` and its answer label, arrive visibly
  * after the reply), MOCK_MEMORY_FIELD (`0`: a shipped plot names no
- * `memory`, as an older server's, so its card shows no kept label).
+ * `memory`, as an older server's, so its card shows no kept label), MOCK_REFUSED (none:
+ * `spec/library` pairs, comma-separated, which the chat refuses, so the plot page shows no entry
+ * for them and the library menu leaves them out).
  * The load mood and the admin meters (slice 8+9): MOCK_MAX_ATTEMPTS (unset: no field; else the
  * run's round cap, `max_attempts` on every pipeline step, as the service's `AGENT_MAX_ATTEMPTS`
  * sends it), MOCK_WAITING (0, other turns that wait in the run queue besides the mock's own, which
@@ -402,6 +404,18 @@ const AGENT_LIBRARIES = process.env.AGENT_LIBRARIES?.split(',').filter(Boolean) 
   'matplotlib',
   'seaborn',
 ];
+/** The catalogue plots the chat refuses (`MOCK_REFUSED`, `spec/library` pairs, comma-separated). */
+const REFUSED = new Set(process.env.MOCK_REFUSED?.split(',').filter(Boolean) ?? []);
+/** `opening.assess` in miniature: what the eligibility route, an open and a switch all answer by. */
+const eligibilityOf = (specId, library) => {
+  const reasons = !AGENT_LIBRARIES.includes(library)
+    ? ['library-disabled']
+    : REFUSED.has(`${specId}/${library}`)
+      ? ['security: refused by MOCK_REFUSED']
+      : [];
+  const eligible = reasons.length === 0;
+  return { eligible, status: eligible ? 'coupled' : 'blocked', reasons };
+};
 /**
  * The JavaScript libraries the agents service serves (`runtimes.JAVASCRIPT_LIBRARIES`). A session of one,
  * enabled through `AGENT_LIBRARIES`, gets JavaScript versions: `plot.js` instead of `plot.py`, and the
@@ -2770,23 +2784,24 @@ async function route(req, res) {
     );
   }
   if (method === 'GET' && sub === '/eligibility') {
+    const spec = url.searchParams.get('spec');
     const library = url.searchParams.get('library');
-    const eligible = !!SPECS[url.searchParams.get('spec')] && AGENT_LIBRARIES.includes(library);
-    return json(
-      res,
-      200,
-      {
-        eligible,
-        status: eligible ? 'coupled' : 'blocked',
-        reasons: eligible ? [] : ['library-disabled'],
-      },
-      ref
-    );
+    if (!SPECS[spec]) return fail(res, 404, 'not_found', ref);
+    // Without a library: the answer for each library that implements the spec.
+    const answer = library
+      ? eligibilityOf(spec, library)
+      : {
+          libraries: Object.fromEntries(
+            AGENT_LIBRARIES.map(lib => [lib, eligibilityOf(spec, lib)])
+          ),
+        };
+    return json(res, 200, answer, ref);
   }
   if (method === 'POST' && sub === '/sessions') {
     if (OPEN_MS > 0) await sleep(OPEN_MS);
     if (!SPECS[body?.spec_id]) return fail(res, 404, 'not_found', ref);
-    if (!AGENT_LIBRARIES.includes(body.library)) return fail(res, 422, 'not_eligible', ref);
+    if (!eligibilityOf(body.spec_id, body.library).eligible)
+      return fail(res, 422, 'not_eligible', ref);
     const sid = randomBytes(18).toString('base64url');
     sessions.set(sid, {
       specId: body.spec_id,
@@ -2856,7 +2871,8 @@ async function route(req, res) {
     if (session.active) return fail(res, 409, 'run_active', ref);
     if (body?.source !== undefined && !['menu', 'chat'].includes(body.source))
       return fail(res, 422, 'invalid', ref);
-    if (!AGENT_LIBRARIES.includes(body?.library)) return fail(res, 422, 'not_eligible', ref);
+    if (!eligibilityOf(session.specId, body?.library).eligible)
+      return fail(res, 422, 'not_eligible', ref);
     // Another spec waits for the plot-type switch.
     if (body.spec_id && body.spec_id !== session.specId) return fail(res, 422, 'invalid', ref);
     // The service's `switch.carry_for` and `switch.summary` in miniature: the source's latest plot

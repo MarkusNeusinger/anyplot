@@ -361,13 +361,28 @@ class TestRoutes:
         assert public - {("GET", "/agent/lane")} == mapped
 
     def test_eligibility_is_the_same_for_everyone_so_browsers_keep_it(self, client, upstream) -> None:
-        upstream.handler = lambda request: httpx.Response(200, json={"eligible": True, "status": "clean"})
+        answers = {"matplotlib": {"eligible": True, "status": "clean", "reasons": []}}
+        upstream.handler = lambda request: httpx.Response(200, json={"libraries": answers})
 
-        response = client.get("/agent/eligibility?spec=scatter-basic&library=matplotlib", headers=HEADERS)
+        with patch("api.routers.agent.load_catalogue_snapshots", AsyncMock(return_value={"matplotlib": _snapshot()})):
+            single = client.get("/agent/eligibility?spec=scatter-basic&library=matplotlib", headers=HEADERS)
+            every = client.get("/agent/eligibility?spec=scatter-basic", headers=HEADERS)
 
-        assert response.status_code == 200 and response.json()["eligible"] is True
-        assert response.headers["Cache-Control"] == "public, max-age=300"
-        assert upstream.requests[0].url.path == "/v1/eligibility"
+        assert single.status_code == 200 and single.json() == answers["matplotlib"]
+        assert every.status_code == 200 and every.json() == {"libraries": answers}
+        for response, request in zip((single, every), upstream.requests, strict=True):
+            assert response.headers["Cache-Control"] == "public, max-age=300"
+            assert (request.method, request.url.path) == ("POST", "/v1/eligibility")
+
+    def test_an_eligibility_nobody_could_answer_is_not_kept(self, client, upstream) -> None:
+        """A cached failure would hide the button for five minutes after the agents service is back."""
+        upstream.handler = lambda request: httpx.Response(503, json={"detail": "paused"})
+
+        with patch("api.routers.agent.load_catalogue_snapshots", AsyncMock(return_value={"matplotlib": _snapshot()})):
+            response = client.get("/agent/eligibility?spec=scatter-basic&library=matplotlib", headers=HEADERS)
+
+        assert response.status_code == 503
+        assert "max-age=300" not in response.headers.get("Cache-Control", "")
 
     def test_status_passes_only_the_named_fields(self, client, upstream) -> None:
         upstream.handler = lambda request: httpx.Response(

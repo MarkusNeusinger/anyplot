@@ -21,7 +21,7 @@ from agents.anyplot.dev_fixture import snapshot_from_repo
 from agents.anyplot.pipeline import _check
 from agents.anyplot.render.backends.fake import FakeBackend
 from agents.anyplot.render.runtimes import runtime_for
-from agents.main import Runtime
+from agents.anyplot.services import Services
 
 from . import test_service_flow
 from .fakes import SCATTER_PLAN, default_script
@@ -73,15 +73,15 @@ def test_check_refuses_the_unedited_original_with_a_built_in_dataset() -> None:
 
 @pytest.mark.usefixtures("dataset_original")
 async def test_a_plan_that_keeps_the_loader_never_reaches_the_renderer(
-    client: httpx.AsyncClient, swap_models, backend: FakeBackend, runtime: Runtime, caplog: pytest.LogCaptureFixture
+    client: httpx.AsyncClient, swap_models, backend: FakeBackend, services: Services, caplog: pytest.LogCaptureFixture
 ) -> None:
     """The session opens (the original is eligible, with the hint), and two plans that leave the generator in place are
     refused by the check before any render: the renderer gets no job at all."""
     caplog.set_level(logging.INFO, logger="anyplot.agents.attribution")
     fake = swap_models("gemini", default_script(plans=[SCATTER_PLAN, SCATTER_PLAN]))
     sid = await open_session(client)
-    eligibility = runtime.eligibility_cache[("scatter-basic", "matplotlib")]
-    assert eligibility.eligible and eligibility.status == "coupled"
+    eligibility = services.eligibility.known("scatter-basic", "matplotlib")
+    assert eligibility is not None and eligibility.eligible and eligibility.status == "coupled"
     assert "built-in-dataset: 2 lines" in eligibility.reasons
 
     plot = next(data for name, data in await create_plot(client, sid) if name == "plot")

@@ -1522,6 +1522,22 @@ export const agentApi = {
       token,
       { signal }
     ),
+  /** The libraries whose plot of the spec the chat takes: the same answer, for each of them at once. */
+  acceptedLibraries: async (
+    token: string,
+    spec: string,
+    signal?: AbortSignal
+  ): Promise<string[]> => {
+    const answer = await agentJson<unknown>(
+      `/eligibility?spec=${encodeURIComponent(spec)}`,
+      token,
+      { signal }
+    );
+    if (!isRecord(answer) || !isRecord(answer.libraries)) throw new AgentApiError(502, 'upstream');
+    return Object.entries(answer.libraries)
+      .filter(([, entry]) => isRecord(entry) && entry.eligible === true)
+      .map(([library]) => library);
+  },
   /**
    * `fanout` marks a session the admin's `.plot_all()` opens: the server files
    * its usage telemetry under the source `fanout` instead of `live`. Sent only
