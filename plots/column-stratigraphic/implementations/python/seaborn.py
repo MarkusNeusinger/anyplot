@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -95,11 +95,12 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-THICKNESS = "Thickness (m)"
 thickness = df[BOTTOM] - df[TOP]
 mid_depth = (df[TOP] + df[BOTTOM]) / 2
 total_depth = df[BOTTOM].max()
-col_width = 0.5
+col_width = 0.36
+NAME_X = col_width + 0.025  # formation names start right of the column
+UNCONF_X = 0.72  # unconformity labels stand right of the formation names
 
 # Lithology styling: the first n Imprint colors (matte red stays reserved for unconformities)
 lith_order = list(df[LITHOLOGY].unique())
@@ -121,11 +122,9 @@ unconformities = [
     if period.iloc[i] != period.iloc[i - 1]
 ]
 
-# Three panels: geological age | stratigraphic column | layer thickness
-fig, (ax_age, ax, ax_thick) = plt.subplots(
-    1, 3, figsize=(8, 4.5), dpi=400, width_ratios=[0.16, 0.50, 0.34], facecolor=PAGE_BG
-)
-for a in (ax_age, ax, ax_thick):
+# Two panels: geological age with depth axis | stratigraphic column with labels
+fig, (ax_age, ax) = plt.subplots(1, 2, figsize=(8, 4.5), dpi=400, width_ratios=[0.2, 0.8], facecolor=PAGE_BG)
+for a in (ax_age, ax):
     a.set_facecolor(PAGE_BG)
 
 # Stratigraphic column: one seaborn histogram bin per layer, so every block spans its true top to bottom depth
@@ -155,39 +154,39 @@ for patch in ax.patches:
     patch.set_zorder(3)
 
 ax.set_ylim(total_depth, df[TOP].min())  # depth increases downward (borehole convention)
-ax.set_xlim(0, col_width * 3.2)
+ax.set_xlim(0, 1)
 
-# Formation names to the right of each layer
+# Formation names with their thickness to the right of each layer
 for i in range(len(df)):
     ax.text(
-        col_width + 0.07,
+        NAME_X,
         mid_depth.iloc[i],
-        df[FORMATION].iloc[i],
-        fontsize=8,
+        f"{df[FORMATION].iloc[i]} · {thickness.iloc[i]:g} m",
+        fontsize=9,
         fontweight="medium",
         va="center",
         ha="left",
         color=INK,
     )
 
-# Unconformities: wavy red boundary lines with labels
+# Unconformities: wavy red boundary lines, a leader to a two-line label right of the names
 wave_amp = total_depth * 0.006
 for depth, label in unconformities:
     x_wave = np.linspace(0, col_width, 120)
     y_wave = depth + wave_amp * np.sin(x_wave * 45)
     ax.plot(x_wave, y_wave, color=UNCONF_RED, linewidth=1.6, zorder=5, solid_capstyle="round")
+    ax.plot([col_width, UNCONF_X - 0.015], [depth, depth], color=UNCONF_RED, linewidth=0.9, linestyle=":", zorder=4)
     ax.text(
-        col_width / 2,
-        depth - total_depth * 0.009,
-        label,
-        fontsize=8,
+        UNCONF_X,
+        depth,
+        f"Unconformity\n{label}",
+        fontsize=9,
         fontweight="bold",
         fontstyle="italic",
-        va="bottom",
-        ha="center",
+        va="center",
+        ha="left",
         color=INK,
-        zorder=6,
-        bbox={"facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.9, "pad": 1.5},
+        linespacing=1.15,
     )
 
 ax.set_xticks([])
@@ -214,7 +213,7 @@ for age in age_order:
         0.36,
         mid_y,
         age.replace(" ", "\n"),
-        fontsize=8,
+        fontsize=9,
         fontweight="medium",
         fontstyle="italic",
         va="center",
@@ -224,41 +223,10 @@ for age in age_order:
 
 ax_age.set_ylabel("Depth (m)", fontsize=10, color=INK, labelpad=4)
 ax_age.set_yticks(np.arange(0, total_depth + 1, 20))
-ax_age.tick_params(axis="y", labelsize=8, colors=INK_SOFT)
+ax_age.tick_params(axis="y", labelsize=9, colors=INK_SOFT)
 ax_age.set_xticks([])
 sns.despine(ax=ax_age, top=True, right=True, bottom=True)
 ax_age.spines["left"].set_color(INK_SOFT)
-
-# Thickness panel: seaborn strip plot of layer thickness by lithology
-strip_df = pd.DataFrame({LITHOLOGY: df[LITHOLOGY], THICKNESS: thickness})
-sns.stripplot(
-    data=strip_df,
-    x=THICKNESS,
-    y=LITHOLOGY,
-    ax=ax_thick,
-    hue=LITHOLOGY,
-    palette=lith_color,
-    order=lith_order,
-    hue_order=lith_order,
-    size=10,
-    marker="D",
-    edgecolor=INK,
-    linewidth=0.8,
-    jitter=False,
-    legend=False,
-)
-ax_thick.set_xlim(right=thickness.max() * 1.06)
-ax_thick.set_xlabel(THICKNESS, fontsize=9, color=INK, labelpad=2)
-ax_thick.set_ylabel("")
-ax_thick.set_yticks(range(len(lith_order)))
-ax_thick.set_yticklabels([lith_label[name] for name in lith_order])
-ax_thick.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
-ax_thick.set_title("Layer Thickness", fontsize=9, fontweight="medium", color=INK, pad=6)
-ax_thick.set_axisbelow(True)
-ax_thick.xaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
-sns.despine(ax=ax_thick, top=True, right=True)
-ax_thick.spines["left"].set_color(INK_SOFT)
-ax_thick.spines["bottom"].set_color(INK_SOFT)
 
 # Lithology legend (decodes column hatching): figure-level strip at the bottom
 legend_handles = [
@@ -270,9 +238,9 @@ legend = fig.legend(
     loc="lower center",
     bbox_to_anchor=(0.53, 0.0),
     ncol=len(lith_order),
-    fontsize=8,
+    fontsize=9,
     title=LITHOLOGY,
-    title_fontsize=9,
+    title_fontsize=10,
     frameon=True,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
@@ -289,7 +257,7 @@ fig.suptitle(
     "column-stratigraphic · python · seaborn · anyplot.ai", fontsize=14, fontweight="medium", color=INK, y=0.955
 )
 
-fig.subplots_adjust(left=0.07, right=0.99, top=0.86, bottom=0.22, wspace=0.07)
+fig.subplots_adjust(left=0.07, right=0.99, top=0.86, bottom=0.18, wspace=0.05)
 
 # Save
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
