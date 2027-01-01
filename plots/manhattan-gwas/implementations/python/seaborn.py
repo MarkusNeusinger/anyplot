@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 manhattan-gwas: Manhattan Plot for GWAS
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-21
@@ -42,6 +42,8 @@ sns.set_theme(
 # Constants
 GENOME_WIDE = 7.3  # -log10(5e-8), the conventional genome-wide significance line
 SUGGESTIVE = 5.0  # -log10(1e-5)
+LOCI = {"2": (105_000_000, 8.6), "6": (30_000_000, 12.0), "11": (65_000_000, 9.0)}  # lead position, -log10(p)
+SIGNIFICANT_COLOR = IMPRINT_PALETTE[2]  # Imprint blue, off the alternating green/purple pair
 
 # Columns: set these to your table's column names
 CHROMOSOME = "Chromosome"  # role: chromosome
@@ -59,16 +61,15 @@ for chrom, size in zip(chromosomes, chrom_sizes, strict=True):
     positions = np.sort(np.random.randint(0, size * 1_000_000, n_snps))
     p_values = np.random.beta(1, 1, n_snps)
 
-    # Association peaks on three chromosomes
-    if chrom == "6":
-        peak = (positions > 25_000_000) & (positions < 35_000_000)
-        p_values[peak] = 10 ** (-np.random.uniform(7, 12, peak.sum()))
-    elif chrom == "11":
-        peak = (positions > 60_000_000) & (positions < 70_000_000)
-        p_values[peak] = 10 ** (-np.random.uniform(6, 9, peak.sum()))
-    elif chrom == "2":
-        peak = (positions > 100_000_000) & (positions < 110_000_000)
-        p_values[peak] = 10 ** (-np.random.uniform(5.5, 8, peak.sum()))
+    # Association loci: a lead variant plus ~150 neighbors within 1.5 Mb whose signal
+    # decays with distance from the lead, on top of the untouched background band
+    if chrom in LOCI:
+        lead_pos, lead_height = LOCI[chrom]
+        distance = np.random.uniform(0, 1_500_000, 150)
+        neighbor_pos = lead_pos + np.random.choice([-1, 1], 150) * distance
+        height = lead_height * np.exp(-distance / 350_000) * np.random.uniform(0.9, 1.0, 150)
+        positions = np.concatenate([positions, [lead_pos], neighbor_pos.astype(int)])
+        p_values = np.concatenate([p_values, [10 ** (-lead_height)], 10 ** (-height)])
 
     frames.append(pd.DataFrame({CHROMOSOME: chrom, POSITION: positions, P_VALUE: p_values}))
 df = pd.concat(frames, ignore_index=True)
@@ -105,7 +106,7 @@ sns.scatterplot(
 ax.scatter(
     significant["cumulative"],
     significant["neg_log_p"],
-    color=IMPRINT_PALETTE[0],
+    color=SIGNIFICANT_COLOR,
     s=16,
     alpha=0.9,
     edgecolor=INK,
