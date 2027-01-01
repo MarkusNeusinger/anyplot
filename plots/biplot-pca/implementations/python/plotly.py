@@ -140,8 +140,6 @@ fig.update_layout(
         "scaleratio": 1,
     },
     legend={
-        "itemclick": False,
-        "itemdoubleclick": False,
         "font": {"size": 12, "color": INK_SOFT},
         "x": 0.98,
         "y": 0.02,
