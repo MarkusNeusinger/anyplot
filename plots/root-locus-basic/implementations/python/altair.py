@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 89/100 | Updated: 2027-01-01
@@ -135,10 +135,15 @@ rays = pd.DataFrame(
         for o, r in enumerate((0.0, ray_length))
     ]
 )
+# Labels sit beside their ray: shifted along the ray's normal by enough px to clear the text box
+ray_normal = np.array([[np.sqrt(1 - z**2), z] for z in DAMPING_RATIOS])
+ray_gap_px = 10 + 24 * ray_normal[:, 0] + 7 * ray_normal[:, 1]
 ray_labels = pd.DataFrame(
     {
-        REAL: [0.88 * max(NATURAL_FREQUENCIES) * -z for z in DAMPING_RATIOS],
-        IMAG: [0.88 * max(NATURAL_FREQUENCIES) * np.sqrt(1 - z**2) for z in DAMPING_RATIOS],
+        REAL: [0.88 * max(NATURAL_FREQUENCIES) * -z for z in DAMPING_RATIOS]
+        + ray_normal[:, 0] * ray_gap_px * units_per_px,
+        IMAG: [0.88 * max(NATURAL_FREQUENCIES) * np.sqrt(1 - z**2) for z in DAMPING_RATIOS]
+        + ray_normal[:, 1] * ray_gap_px * units_per_px,
         "label": [f"ζ={z}" for z in DAMPING_RATIOS],
     }
 )
