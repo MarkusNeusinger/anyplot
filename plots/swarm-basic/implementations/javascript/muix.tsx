@@ -1,7 +1,7 @@
 // anyplot.ai
 // swarm-basic: Basic Swarm Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 86/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 import Box from "@mui/material/Box";
@@ -132,7 +132,7 @@ export default function Chart() {
         hideLegend
         grid={{ horizontal: true }}
         margin={MARGIN}
-        series={[{ id: "scores", label: SCORE, data: swarm, color: t.palette[0], markerSize: MARKER_R }]}
+        series={[{ id: "scores", label: SCORE, data: swarm, color: t.palette[0], markerSize: MARKER_R, valueFormatter: (p: { x: number; y: number } | null) => (p ? `${categories[Math.round(p.x)]}: ${p.y.toFixed(1)}` : "") }]}
         xAxis={[
           {
             min: -SLOT_PAD,
