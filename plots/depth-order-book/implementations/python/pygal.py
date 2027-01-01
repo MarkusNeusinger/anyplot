@@ -1,7 +1,7 @@
 """ anyplot.ai
 depth-order-book: Order Book Depth Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 85/100 | Updated: 2027-01-01
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -119,6 +119,8 @@ custom_style = Style(
     major_label_font_size=48,
     legend_font_size=44,
     value_font_size=36,
+    value_label_font_size=40,
+    value_colors=(INK, INK, INK, INK, INK),
     stroke_width=3.0,
     dots_size=40,
 )
@@ -129,11 +131,12 @@ chart = pygal.XY(
     height=1800,
     fill=True,
     show_dots=False,
+    print_labels=True,
     show_x_guides=False,
     show_y_guides=True,
     x_label_rotation=30,
     legend_at_bottom=True,
-    legend_at_bottom_columns=5,
+    legend_at_bottom_columns=2,
     legend_box_size=40,
     style=custom_style,
     title=title,
@@ -143,23 +146,27 @@ chart = pygal.XY(
 
 chart.add("Bids", bid_step)
 chart.add("Asks", ask_step)
-# Dashed vertical line at the mid price, centered in the bid-ask spread gap
+# Mid price line, dashed, labelled directly at its top (a legend box would not match a line)
 chart.add(
-    f"Mid ${mid_price:,.0f} (Δ${spread:,.0f})",
-    [(float(mid_price), 0.0), (float(mid_price), float(max_vol) * 1.05)],
+    None,
+    [
+        (float(mid_price), 0.0),
+        {"value": (float(mid_price), float(max_vol) * 1.05), "label": f"Mid ${mid_price:,.0f} (Δ${spread:,.0f})"},
+    ],
     fill=False,
-    show_dots=False,
+    show_dots=True,
+    dots_size=1,
     stroke_style={"width": 3, "dasharray": "12,6", "linecap": "round"},
 )
 
 
-# Dot callouts at the largest resting order on each side
+# Dot callouts at the largest resting order on each side, labelled directly
 def wall_tip(p):
     return f"{p[1]:,.0f} BTC cumulative at ${p[0]:,.0f}"
 
 
-chart.add("Bid wall", [bid_wall_dot], fill=False, show_dots=True, stroke=False, dots_size=30, formatter=wall_tip)
-chart.add("Ask wall", [ask_wall_dot], fill=False, show_dots=True, stroke=False, dots_size=30, formatter=wall_tip)
+chart.add(None, [bid_wall_dot], fill=False, show_dots=True, stroke=False, dots_size=30, formatter=wall_tip)
+chart.add(None, [ask_wall_dot], fill=False, show_dots=True, stroke=False, dots_size=30, formatter=wall_tip)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")

@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: depth-order-book
 created: '2026-06-15T02:46:27Z'
-updated: '2027-01-01T07:15:11Z'
+updated: '2027-01-01T07:24:48Z'
 generated_by: claude-sonnet
-workflow_run: 53104918364
+workflow_run: 53105790255
 issue: 8657
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,47 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/depth-ord
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 89
 review:
   strengths:
   - Both staircases put every step at its own price level and every plateau at the
-    cumulative quantity through that level, on the bid side as on the ask side
+    cumulative quantity through that level, accumulated per side from the best price
+    outward with pandas cumsum, on the bid side as on the ask side
   - 'Semantic Imprint colors as the spec asks: bids #009E73 and asks #AE3030 as 0.5-opacity
     fills with solid outlines of the same hue, distinguishable in both themes'
-  - Visible bid-ask spread gap with a dashed INK_MUTED mid line via pygal's per-series
-    stroke_style dasharray; the legend names the mid price and the spread
-  - Wall markers come from the data (argmax of each side's resting quantity) and sit
-    at the top of their wall step
-  - Clean tidy-data structure (column constants, df, pandas cumsum per side), fixed
-    seed, theme tokens through one pygal Style
-  - The wall dots' hover box reads as rounded text with unit ("46 BTC cumulative at
-    $59,905") through a per-series XY formatter, beside the resting-order label
+  - The dashed mid line (per-series stroke_style dasharray) sits in the visible spread
+    gap and carries its mid price and spread as a direct label at its top, clear of
+    both areas
+  - The legend keys only the two areas; the mid line and the wall dots are labelled
+    directly through pygal per-value dict labels with print_labels, so every key glyph
+    matches its mark
+  - Wall markers come from the data (argmax of each side's resting quantity), sit
+    at the top of their wall step and print the resting size in the PNG, with a formatted
+    hover text ("46 BTC cumulative at $59,905") in the HTML
+  - Clean tidy-data structure (column constants, df, per-side cumsum), fixed seed,
+    theme tokens through one pygal Style
   weaknesses:
-  - 'VQ-03 (both): the dashed mid line and the two solid wall dots are keyed by the
-    same filled 0.5-opacity squares as the areas, so their legend glyphs do not match
-    the marks they explain (shape and alpha) → a glyph that matches each mark, or
-    direct labels on the mid line and the dots instead of legend entries. Likely cause:
-    pygal draws every legend entry as a filled box; the mid line and the wall dots
-    are added as legend series.'
   - 'Suggestion: format the price ticks with thousands separators (x_value_formatter)
-    and drop the 30° rotation.'
-  - 'Suggestion: print the wall quantities next to the wall dots in the static PNG,
-    where they appear only in the HTML tooltip.'
+    and drop the 30° rotation, which the five-digit labels do not need.'
+  - 'Suggestion: let the wall labels say what they mark ("wall 20 BTC"), since the
+    bare quantity sits next to a dot whose y value reads about 45 BTC on the axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "BTC/USD Order Book · depth-order-book · python · pygal · anyplot.ai" in dark ink at about 84% of the width; y title "Cumulative Volume (BTC)", x title "Price (USD)", y ticks 0-160 and x ticks 59600-60400 (rotated 30°) dark and readable; dotted muted y grid; one bottom legend row (Bids, Asks, Mid $60,000 (Δ$10), Bid wall, Ask wall) with filled square swatches.
-      Data: green #009E73 bid staircase (0.5-opacity fill, solid outline) from about 163 BTC at 59505 down to 1.5 BTC at 59995; red #AE3030 ask staircase from about 9 BTC at 60005 up to about 158 BTC at 60495; empty spread gap with a dashed grey mid line at 60,000; solid green dot at the 59905 bid wall (about 46 BTC), solid red dot at the 60415 ask wall (about 142 BTC).
+      Chrome: title "BTC/USD Order Book · depth-order-book · python · pygal · anyplot.ai" in dark ink at about 84% of the width; y title "Cumulative Volume (BTC)", x title "Price (USD)", y ticks 0-160 and x ticks 59600-60400 rotated 30°, all dark and readable; dotted muted y grid, no x grid; bottom legend in two columns with only "Bids" and "Asks" and their filled swatches.
+      Data: green #009E73 bid staircase (0.5-opacity fill, solid outline) from about 163 BTC at 59505 down to about 1.5 BTC at 59995; red #AE3030 ask staircase from about 9 BTC at 60005 up to about 158 BTC at 60495; empty spread gap with a dashed grey mid line at 60,000 carrying the direct label "Mid $60,000 (Δ$10)" at its top, above the areas; solid green dot at the top of the 59905 bid wall (about 46 BTC) labelled "20 BTC", solid red dot at the top of the 60415 ask wall (about 142 BTC) labelled "14 BTC".
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels and legend text in light ink #F0EFE8, all readable; no dark-on-dark text; dotted muted grid; legend swatches visible.
-      Data: same #009E73 / #AE3030 assignments as the light render; fills read deeper through 0.5 opacity on the dark page while outlines, mid line and wall dots stay bright.
+      Chrome: title, axis titles, tick labels, legend text and the mid and wall labels in light ink #F0EFE8, all readable; no dark-on-dark text; dotted muted grid; legend swatches visible.
+      Data: same #009E73 / #AE3030 assignments as the light render; the 0.5-opacity fills read deeper on the dark page while outlines, the dashed mid line and the wall dots stay bright and distinct.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,22 +58,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, ticks 48, legend 44, value 36 set explicitly; all text
-          readable in both themes
+        comment: Title 66, ticks 48, legend 44, value labels 40 set explicitly; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend in its own row below the x title
+        comment: No collisions; mid label sits above the areas, wall labels beside
+          their dots
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Areas, outlines, dashed mid line and wall dots visible; the mid line
-          and the two solid wall dots are keyed by filled translucent squares that
-          do not match their marks (defect line)
+        comment: Areas, outlines, dashed mid line and wall dots visible in both themes;
+          the legend keys only the areas, whose square swatches match them
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -103,7 +101,7 @@ review:
         comment: 'Bids #009E73, asks #AE3030 (semantic buy/sell as the spec asks),
           mid line INK_MUTED; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -111,21 +109,24 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, nothing beyond'
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, nothing decided
+          beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: x guides switched off for the stepped areas and the legend moved
-          into one bottom row to free the plot area
+        comment: x guides switched off for the stepped areas; the mid line and wall
+          dots are labelled directly instead of crowding the legend, which shrinks
+          to the two areas
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: 'Chose its own focal points: the largest resting order per side,
-          found by argmax and marked at the top of its wall step'
+          found by argmax, marked at the top of its wall step and labelled with its
+          size in the PNG'
     spec_compliance:
       score: 15
       max: 15
@@ -142,8 +143,8 @@ review:
         max: 4
         passed: true
         comment: 'C1-C5 met: cumulated from the best price outward, step curves, green/red
-          semi-transparent fills with solid outlines, spread gap with dashed mid line,
-          y from 0 and x centered on 60,000'
+          semi-transparent fills with solid outlines, spread gap with dashed mid line
+          and mid/spread annotation at the gap, y from 0 and x centered on 60,000'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -156,8 +157,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + mandated format; legend entries readable text,
-          mid entry names price and spread
+        comment: Descriptive prefix + mandated format; legend Bids/Asks; mid line
+          and wall dots directly labelled
     data_quality:
       score: 15
       max: 15
@@ -218,7 +219,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -227,23 +228,25 @@ review:
         max: 5
         passed: true
         comment: pygal.XY with fill, per-series fill/stroke/show_dots/dots_size overrides,
-          dict values with labels, and a per-series XY formatter for the hover text
-          as the library prompt names
+          None titles to keep series out of the legend, dict values with labels, and
+          a per-series XY formatter as the library prompt names
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: stroke_style dasharray for the mid line; per-value labels plus formatted
-          values in pygal's HTML tooltips
+        passed: true
+        comment: stroke_style dasharray for the mid line; per-value dict labels printed
+          in the PNG with print_labels and value_colors, plus formatted values in
+          pygal's HTML tooltips
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
-  rendered_at: '2027-01-01T07:11:38Z'
+  rendered_at: '2027-01-01T07:21:15Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -252,3 +255,4 @@ impl_tags:
   - cumulative-sum
   styling:
   - alpha-blending
+  - grid-styling
