@@ -1,7 +1,7 @@
 """ anyplot.ai
 roc-curve: ROC Curve with AUC
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 83/100 | Updated: 2027-01-01
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -33,7 +33,8 @@ FPR = "False Positive Rate"  # role: fpr
 TPR = "True Positive Rate"  # role: tpr
 AUC = "AUC"  # role: auc
 
-# Data: replace this block with your own table, for example df = pd.read_csv("roc_points.csv")
+# Data: a customer churn screen (will a customer cancel?) with ten account-behaviour features, scored by two models
+# on held-out customers; replace this block with your own table, for example df = pd.read_csv("roc_points.csv")
 np.random.seed(42)
 X, y = make_classification(n_samples=500, n_features=10, n_informative=8, random_state=42, class_sep=1.5)
 classifiers = {
@@ -80,7 +81,7 @@ fig.update_layout(
     width=600,
     height=600,
     title={
-        "text": "roc-curve · python · plotly · anyplot.ai",
+        "text": "Churn Screening · roc-curve · python · plotly · anyplot.ai",
         "font": {"size": 17, "color": INK},
         "x": 0.5,
         "xanchor": "center",
