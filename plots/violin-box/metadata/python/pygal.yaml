@@ -2,17 +2,17 @@ library: pygal
 language: python
 specification_id: violin-box
 created: '2025-12-30T11:28:49Z'
-updated: '2026-11-21T07:12:35Z'
+updated: '2027-01-01T08:31:07Z'
 generated_by: claude-sonnet
-workflow_run: 44878424291
+workflow_run: 53112789872
 issue: 2646
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-box/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-box/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 82
 review:
   strengths:
   - Box drawn in ink with the median in the page color, so the statistics layer stands
@@ -23,37 +23,38 @@ review:
     the light and dark renders
   - Outliers computed from the 1.5×IQR rule and drawn as individual points at their
     values
-  - Native pygal HTML output keeps hover tooltips for the interactive detail view
+  - 'Native pygal HTML hover on the outlier dots, with a per-series formatter that
+    names the department and rounds the value (''Engineering outlier: 100.0'')'
   weaknesses:
   - 'VQ-05 (both): y tick labels alternate between two sizes — ''100'' and ''50''
     render at about 44 px while 90/80/70/60/40/30 render at about 56 px — and the
-    x tick labels (Engineering … Operations) are at 44 px beside 56 px y ticks → one
-    tick size on both axes (about 44-48 px, ±0 between ticks). Likely cause: pygal
-    draws major y labels with major_label_font_size=44 and minor ones with label_font_size=56;
+    x tick labels (Engineering … Operations) are at 44 px beside the 56 px y ticks
+    → one tick size on both axes (about 44-48 px, ±0 between ticks). Likely cause:
+    major y labels take major_label_font_size=44 and minor ones label_font_size=56;
     set both to the same value.'
-  - 'CQ-01 (code): two helper functions add_line() and add_shape() wrap chart.add
-    and a side list series_colors → inline the chart.add calls in the loop and pass
-    the color per series. Likely cause: the color-by-index workaround built as helpers.'
-  - 'CQ-04 (code): lines 92-96 write out a Gaussian KDE with a Silverman bandwidth
-    by hand → scipy.stats.gaussian_kde(values, bw_method=''silverman'')(grid). Likely
-    cause: hand-rolled density instead of the available call.'
-  - 'Suggestion: a light mean marker or a highlighted top-median group could give
+  - 'VQ-07 (dark): the horizontal y guides keep pygal''s default black dashes and
+    almost vanish on the #1A1A17 page → a muted tone visible in both themes. Likely
+    cause: guide_stroke_color and major_guide_stroke_color not set in the Style; set
+    both to INK_MUTED.'
+  - 'Suggestion: scipy.stats.gaussian_kde(values, bw_method=bandwidth / values.std(ddof=1))
+    would replace the written-out density sum while keeping the robust bandwidth.'
+  - 'Suggestion: a light mean marker or an emphasized top-median group could give
     the chart a focal point.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'violin-box · python · pygal · anyplot.ai' centered top in dark ink; y title 'Performance score (0-100)', x title 'Department'; y ticks 30-100 (100 and 50 in a smaller size than the others), x ticks Engineering, Marketing, Sales, Operations under their violins; subtle dashed horizontal guides. All text dark on light and readable.
-      Data: four translucent violins with solid outlines — #009E73 Engineering, #C475FD Marketing, #4467A3 Sales, #BD8233 Operations; narrow dark-ink boxes with a light (page-color) median line, ink whiskers with caps, black outlier dots (Engineering 100, Marketing ~97, Sales ~26). Tails end at the data range.
+      Chrome: title 'violin-box · python · pygal · anyplot.ai' centered at the top in dark ink; y title 'Performance score (0-100)', x title 'Department'; y ticks 30-100 every 10 ('100' and '50' in a smaller size than the others), x ticks Engineering, Marketing, Sales, Operations under their violins; subtle dashed grey horizontal guides. All text dark on light and readable.
+      Data: four translucent violins with solid same-hue outlines — #009E73 Engineering, #C475FD Marketing, #4467A3 Sales, #BD8233 Operations; narrow dark-ink boxes with a page-colored median line, ink whiskers with caps, dark outlier dots (Engineering 100, Marketing ~97, Sales ~26.5). Tails end at each group's data range. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, 3200x1800.
-      Chrome: same title, axis titles and ticks in light ink, all readable; guides subtle; no dark-on-dark text.
-      Data: same four Imprint hues as light (translucent over the dark page, so they look deeper); boxes now light ink with a dark (page-color) median, light whiskers and caps, white outlier dots. Data colors identical; only chrome and the ink-derived box layer flip.
+      Chrome: same title, axis titles and ticks in light ink, all readable; no dark-on-dark text. The dashed y guides are drawn in near-black and are barely visible on the dark page.
+      Data: the same four Imprint hues as the light render (translucent over the dark page, so they look deeper); boxes in light ink with a dark page-colored median, light whiskers and caps, light outlier dots. Categorical colors identical to light; only chrome and the ink-derived box layer flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -61,14 +62,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 66, labels 56, ticks 44/56); every
-          text element reads clearly in both themes
+        comment: Font sizes set explicitly (title 66, y-ticks 56/44, x-ticks 44, axis
+          titles via label size); every text element reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; outlier dots sit cleanly beyond the whisker caps
+        comment: No text collisions; outlier dots sit clear of the whisker caps
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -81,15 +82,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated Imprint hues on translucent fill; box statistics
-          carried by ink, not hue
+        comment: Four well-separated Imprint hues; box statistics carried by ink,
+          not hue
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
         comment: Good proportions and margins, but y tick labels alternate between
-          two sizes (100/50 smaller than 90/80/…) and the x tick labels are smaller
+          two sizes (100/50 smaller than 90/80/...) and the x tick labels are smaller
           than most y ticks (defect line)
       - id: VQ-06
         name: Axis Labels & Title
@@ -100,11 +101,12 @@ review:
           and carry the scale'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Groups take Imprint positions 1-4 in order starting with #009E73;
-          backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
+        passed: false
+        comment: 'Groups take Imprint positions 1-4 in order from #009E73; backgrounds
+          #FAF8F1 / #1A1A17; but the y guides keep pygal''s default black and almost
+          vanish on the dark page (defect line)'
     design_excellence:
       score: 10
       max: 20
@@ -114,16 +116,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: box drawn in ink with the median in the page color,
-          so the statistic layer inverts cleanly per theme; translucent fill with
-          a solid same-hue outline'
+        comment: 'Beyond the baseline: box drawn in ink with the median in the page
+          color, so the statistics layer inverts cleanly per theme; translucent fill
+          under a solid same-hue outline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Vertical guides switched off for a categorical axis and the value
-          range padded 6 % from the data rather than forced to round numbers
+        comment: Vertical guides switched off for the categorical axis; value range
+          padded 6 % from the data instead of forced to round limits
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -146,24 +148,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Box centered on the violin axis (C1), narrow box with the violin
-          visible on both sides and box/whiskers standing out (C2), Q1-Q3 box, median
-          mark, whiskers and outlier points (C3), shared non-zero axis with tails
-          ending at the data range (C4)
+        comment: Box centered on the violin axis (C1), narrow box with violin visible
+          on both sides and box/whiskers standing out (C2), Q1-Q3 box, median mark,
+          whiskers and outlier points (C3), shared non-zero axis with tails ending
+          at the data range (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Departments on x at integer positions directly under their labels;
-          scores on y; all data inside the range
+        comment: Departments at integer x positions under their labels; scores on
+          y with ticks every 10; all data inside the padded range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'violin-box · python · pygal · anyplot.ai' is correct; no legend
-          needed (x labels name the groups)
+        comment: Title 'violin-box · python · pygal · anyplot.ai' correct; N/A legend
+          (x labels name the groups, colors only repeat them)
     data_quality:
       score: 15
       max: 15
@@ -173,8 +175,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Groups differ in center, spread and length; outliers shown on both
-          tails
+        comment: Groups differ in center, spread and length; outliers on both tails
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,19 +187,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores on a 0-100 scale with plausible means 55-75 and SDs 8-14;
-          Q1/median/Q3 computed with np.percentile
+        comment: 'Scores on a 0-100 scale (clipped), means 55-75, SDs 8-14; checked:
+          Q1/median/Q3 from np.percentile match the drawn boxes (e.g. Engineering
+          median ~74.5); no Check values in the spec'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Two helper functions add_line/add_shape break the linear Imports
-          → Data → Plot → Save structure (defect line)
+        passed: true
+        comment: Top to bottom; add_line/add_shape are short helpers above their first
+          use, one small step repeated for many series
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,14 +212,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, sys, numpy, pandas, pygal, Style — all used
+        comment: os, sys, numpy, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-written Gaussian KDE (lines 92-96) where scipy.stats.gaussian_kde
-          computes it (defect line)
+        passed: true
+        comment: Appropriate complexity; the three-line Gaussian KDE uses a robust
+          Silverman bandwidth that gaussian_kde's 'silverman' does not reproduce,
+          so no leanness deduction
       - id: CQ-05
         name: Output & API
         score: 1
@@ -234,31 +237,30 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: pygal.XY with Style tokens, dict x_labels at numeric positions; per-series
-          colors routed through a side list rather than the palette-by-index idiom
-          — default
+        comment: pygal.XY with Style tokens, dict x_labels at numeric positions, a
+          per-series formatter for the outlier hover text; colors routed through a
+          side list — default
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Per-series stroke_style dasharray to suppress the fill's closing
-          edge is a workaround, not a distinctive feature — default
+        comment: Nothing distinctive beyond the mandated Style and save — default
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-21T07:09:05Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
+  rendered_at: '2027-01-01T08:27:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
-  - statistical-summary
   styling:
   - alpha-blending
-  - theme-adaptive
+  - edge-highlighting
