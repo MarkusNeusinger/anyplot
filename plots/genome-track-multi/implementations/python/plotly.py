@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -54,11 +54,11 @@ LABEL = "Label"  # role: label
 # Data: replace this block with your own table, for example df = pd.read_csv("features.csv")
 np.random.seed(42)
 
-# Genomic region: chr7, EGFR locus
+# Genomic region: chr7, invented ZKTR4 locus
 region_start = 55_086_000
 region_end = 55_280_000
 
-# Gene track — EGFR structure (28 exons)
+# Gene track — ZKTR4 structure (28 exons)
 exons = [
     (55_086_714, 55_087_058),
     (55_152_580, 55_152_770),
@@ -98,7 +98,7 @@ genes = pd.DataFrame(
         FEATURE: "exon",
         VALUE: np.nan,
         STRAND: "+",
-        LABEL: "EGFR",
+        LABEL: "ZKTR4",
     }
 )
 
@@ -122,17 +122,14 @@ coverage_rows = pd.DataFrame(
     }
 )
 
-# Variant track — SNPs and indels with Phred-scale quality scores
+# Variant track — ten SNPs, named left to right, with Phred-scale quality scores
 variant_positions = [
     55_092_000,
     55_155_900,
     55_160_250,
     55_174_800,
-    55_191_800,
     55_199_100,
-    55_210_200,
     55_220_400,
-    55_228_200,
     55_240_700,
     55_249_200,
     55_259_600,
@@ -144,24 +141,10 @@ variant_rows = pd.DataFrame(
         START: variant_positions,
         END: variant_positions,
         TRACK: "variants",
-        FEATURE: ["SNP", "SNP", "Indel", "SNP", "SNP", "SNP", "Indel", "SNP", "SNP", "SNP", "SNP", "Indel", "SNP"],
+        FEATURE: "SNP",
         VALUE: np.random.uniform(20, 99, len(variant_positions)),
         STRAND: np.nan,
-        LABEL: [
-            "rs121434568",
-            "rs28929495",
-            "ins_3bp",
-            "rs121913229",
-            "rs1050171",
-            "rs2227983",
-            "del_2bp",
-            "rs121434569",
-            "rs56289927",
-            "rs17290699",
-            "rs10241451",
-            "ins_5bp",
-            "rs11543848",
-        ],
+        LABEL: [f"snp_{i:02d}" for i in range(1, len(variant_positions) + 1)],
     }
 )
 
@@ -174,7 +157,7 @@ reg_elements = [
     (55_170_000, 55_172_500, "Enhancer"),
     (55_205_000, 55_208_000, "CTCF"),
     (55_245_000, 55_248_000, "Enhancer"),
-    (55_272_000, 55_275_000, "Promoter"),
+    (55_272_000, 55_275_000, "Enhancer"),
 ]
 regulatory_rows = pd.DataFrame(
     {
@@ -206,7 +189,7 @@ gene_strand = gene_rows[STRAND].iloc[0] if len(gene_rows) else ""
 view_pad = 0.02 * (view_end - view_start)
 
 fig = make_subplots(
-    rows=len(tracks), cols=1, shared_xaxes=True, vertical_spacing=0.06, row_heights=[0.2, 0.35, 0.2, 0.2]
+    rows=len(tracks), cols=1, shared_xaxes=True, vertical_spacing=0.06, row_heights=[0.18, 0.3, 0.3, 0.18]
 )
 
 # Track 1: Gene annotations — intron line, exon rectangles, strand arrows
@@ -347,7 +330,7 @@ for row, label in [(1, "Genes"), (2, "Coverage"), (4, "Regulatory")]:
 fig.update_yaxes(title={"text": "<b>Variants</b><br>Quality", "font": {"size": 12, "color": INK}}, row=3, col=1)
 
 # Title fontsize scaled to title character length
-title_text = f"EGFR Locus ({chrom}) · genome-track-multi · python · plotly · anyplot.ai"
+title_text = f"{gene_name} Locus ({chrom}) · genome-track-multi · python · plotly · anyplot.ai"
 subtitle_text = f"Multi-track genome browser — {chrom}:{view_start:,.0f}–{view_end:,.0f}"
 n = len(title_text)
 title_fontsize = max(11, round(16 * 67 / n)) if n > 67 else 16
@@ -396,14 +379,15 @@ for row in range(1, last):
 
 # Y-axes per track (zero lines off: the track dividers draw the baselines)
 fig.update_yaxes(zeroline=False)
-quality_top = var_rows[VALUE].max() if var_rows[VALUE].notna().any() else 1
 fig.update_yaxes(range=[-0.2, 1.4], showticklabels=False, showgrid=False, linecolor=INK_SOFT, row=1, col=1)
 fig.update_yaxes(
     tickfont={"size": 10, "color": INK_SOFT}, gridcolor=GRID, gridwidth=1, linecolor=INK_SOFT, row=2, col=1
 )
+# Phred quality on its full 0-100 scale; headroom keeps every marker head whole inside the track
 fig.update_yaxes(
     tickfont={"size": 10, "color": INK_SOFT},
-    range=[-0.05 * quality_top, quality_top * 1.1],
+    range=[-16, 120],
+    tickvals=[0, 50, 100],
     gridcolor=GRID,
     linecolor=INK_SOFT,
     row=3,
@@ -458,9 +442,7 @@ for row in range(1, last + 1):
         line={"color": INK_SOFT, "width": 0.8},
     )
 
-# Save static PNG (no rangeslider — cleaner layout)
-fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
-
-# Save HTML with rangeslider for interactive navigation
-fig.update_xaxes(rangeslider={"visible": True, "thickness": 0.06}, row=last, col=1)
-fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
+# Save static PNG and the interactive page from the same figure (800 x 450, no rangeslider)
+fig.update_layout(width=800, height=450)
+fig.write_image(f"plot-{THEME}.png", scale=4)
+fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn", config={"responsive": False})
