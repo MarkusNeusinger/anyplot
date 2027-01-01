@@ -99,6 +99,20 @@ new Chart(canvas, {
         padding: { top: 12, bottom: 18 },
       },
       legend: { display: false },
+      tooltip: {
+        mode: "index",
+        intersect: false,
+        // One entry per group: the mean marker and the stem range; the caps stay silent
+        filter: (item) => item.datasetIndex === 0 || item.datasetIndex === 3,
+        callbacks: {
+          label(item) {
+            const d = data[item.dataIndex];
+            const r = (v) => Number(v.toFixed(2));
+            if (item.datasetIndex === 3) return `${LENGTH}: ${r(d[LENGTH])}`;
+            return `${ERROR}: ${r(d[ERROR])} (range ${r(lower[item.dataIndex])} to ${r(upper[item.dataIndex])} cm)`;
+          },
+        },
+      },
     },
     scales: {
       x: {
