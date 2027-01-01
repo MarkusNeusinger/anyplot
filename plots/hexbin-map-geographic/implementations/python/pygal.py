@@ -1,7 +1,7 @@
 """ anyplot.ai
 hexbin-map-geographic: Hexagonal Binning Map
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 78/100 | Updated: 2027-01-01
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import math
@@ -20,9 +20,6 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-
-# Imprint palette (categorical, canonical order)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # imprint_seq, fields (hexagon cells fill the map): stops low -> high density
 SEQ_FIELDS = (
@@ -202,8 +199,10 @@ for render_pass in range(2):
         legend_at_bottom=True,
         legend_at_bottom_columns=N_BINS,
         legend_box_size=30,
-        stroke=False,
-        dots_size=10,
+        stroke=True,
+        fill=True,
+        allow_interruptions=True,
+        show_dots=False,
         show_x_guides=False,
         show_y_guides=False,
         explicit_size=True,
@@ -211,47 +210,39 @@ for render_pass in range(2):
         xrange=x_range,
         range=y_range,
     )
-    chart.add(None, CALIFORNIA_OUTLINE, stroke=True, show_dots=False, fill=False, stroke_width=5)
+    # the outline's vertices are dots in the measuring pass, to read the pixel mapping off the SVG
+    chart.add(None, CALIFORNIA_OUTLINE, fill=False, stroke_width=5, show_dots=render_pass == 0, dots_size=10)
     for b in bin_ids:
         part = cells[cells["bin"] == b]
         lo, hi = int(part["count"].min()), int(part["count"].max())
         label = f"count {lo}" if lo == hi else f"count {lo}–{hi}"
-        points = [
-            {
-                "value": (float(c.lon), float(c.lat)),
-                "label": f"Detections: {c.count} | FRP sum {c.total:.0f} MW, mean {c.mean:.1f} MW"
-                f" | ({c.lat:.2f}°N, {abs(c.lon):.2f}°W)",
-            }
-            for c in part.itertuples()
-        ]
-        # the point's label already carries the rounded values, so the raw coordinate line stays empty
-        chart.add(label, points, formatter=lambda _: "")
+        # each cell is one closed run of six corners in data space, separated by None
+        points = [None]
+        for c in part.itertuples():
+            tip = (
+                f"Detections: {c.count} | FRP sum {c.total:.0f} MW, mean {c.mean:.1f} MW"
+                f" | ({c.lat:.2f}°N, {abs(c.lon):.2f}°W)"
+            )
+            ring = [(c.lon + dx / x_scale, c.lat + dy) for dx, dy in corners]
+            points += [{"value": pt, "label": tip, "node": {"r": 9, "opacity": 0}} for pt in ring + ring[:1]] + [None]
+        chart.add(label, points, stroke_width=3, show_dots=True, formatter=lambda _: "")
     svg = chart.render().decode("utf-8")
 
-    # Fit pixel = offset + scale * data for both axes from the dot markers, in series order
-    dots = list(re.finditer(r"<circle\b[^>]*/>", svg))
-    assert len(dots) == len(cells), f"{len(dots)} dots for {len(cells)} cells"
-    px = np.array([[float(v) for v in re.findall(r'\b(?:cx|cy)="([^"]+)"', m.group(0))[:2]] for m in dots])
-    sx, ox = np.polyfit(cells["lon"].to_numpy(), px[:, 0], 1)
-    sy, oy = np.polyfit(cells["lat"].to_numpy(), px[:, 1], 1)
     if render_pass == 0:
+        # Fit pixel = offset + scale * data for both axes from the outline's dot markers
+        dots = list(re.finditer(r"<circle\b[^>]*/>", svg))
+        px = np.array([[float(v) for v in re.findall(r'\b(?:cx|cy)="([^"]+)"', m.group(0))[:2]] for m in dots])
+        outline = np.array(CALIFORNIA_OUTLINE)
+        assert len(px) >= len(outline), f"{len(px)} dots for {len(outline)} outline points"
+        px = px[: len(outline)]
+        sx, ox = np.polyfit(outline[:, 0], px[:, 0], 1)
+        sy, oy = np.polyfit(outline[:, 1], px[:, 1], 1)
         width_px, height_px = abs(sx) * (lon_hi - lon_lo), abs(sy) * (lat_hi - lat_lo)
         px_per_map_unit = min(width_px / ((lon_hi - lon_lo) * x_scale), height_px / (lat_hi - lat_lo))
         lon_span, lat_span = width_px / (px_per_map_unit * x_scale), height_px / px_per_map_unit
         lon_c, lat_c = (lon_lo + lon_hi) / 2, (lat_lo + lat_hi) / 2
         x_range = (lon_c - lon_span / 2, lon_c + lon_span / 2)
         y_range = (lat_c - lat_span / 2, lat_c + lat_span / 2)
-
-# Replace each dot marker with the cell's true hexagon, drawn in data space and mapped to pixels
-pieces, last = [], 0
-for m, c in zip(dots, cells.itertuples(), strict=True):
-    pts = " ".join(f"{ox + sx * (c.lon + dx / x_scale):.2f},{oy + sy * (c.lat + dy):.2f}" for dx, dy in corners)
-    tag = re.sub(r'\s(cx|cy|r)="[^"]*"', "", m.group(0)).replace(
-        "<circle", f'<polygon points="{pts}" stroke="{PAGE_BG}" stroke-width="3" style="fill-opacity:0.8"', 1
-    )
-    pieces += [svg[last : m.start()], tag]
-    last = m.end()
-svg = "".join(pieces) + svg[last:]
 
 cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
