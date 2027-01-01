@@ -1,7 +1,7 @@
 """ anyplot.ai
 lift-curve: Model Lift Chart
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-20
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -35,6 +35,7 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+GRID = "#E3E1D8" if THEME == "light" else "#34342F"  # ink at about 12 % over the page
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -59,17 +60,21 @@ shuffle_idx = np.random.permutation(n_samples)
 df = pd.DataFrame({Y_TRUE: y_true[shuffle_idx].astype(int), Y_SCORE: y_score[shuffle_idx]})
 
 # Plot: reads only df and the constants above
-ranked = df.sort_values(Y_SCORE, ascending=False)
+ranked = df.sort_values(Y_SCORE, ascending=False, na_position="last")
 n_rows = len(ranked)
-n_targeted = np.arange(1, n_rows + 1)
-cum_responders = ranked[Y_TRUE].to_numpy().cumsum()
+scores = ranked[Y_SCORE]
+# Cases with equal scores (missing scores count as equal) are targeted together: keep the last row of each group
+group_end = ~(scores.eq(scores.shift(-1)) | (scores.isna() & scores.shift(-1).isna())).to_numpy()
+group_end[-1] = True
+n_targeted = np.arange(1, n_rows + 1)[group_end]
+cum_responders = ranked[Y_TRUE].to_numpy().cumsum()[group_end]
 base_rate = df[Y_TRUE].mean()
 
 POP = "Population targeted (%)"
 LIFT = "Cumulative lift"
 curve = pd.DataFrame({POP: n_targeted / n_rows * 100, LIFT: cum_responders / n_targeted / base_rate})
-step_rows = np.round(np.arange(DECILE_STEP, 100 + DECILE_STEP, DECILE_STEP) / 100 * n_rows).astype(int) - 1
-deciles = curve.iloc[step_rows]
+step_counts = np.round(np.arange(DECILE_STEP, 100 + DECILE_STEP, DECILE_STEP) / 100 * n_rows)
+deciles = curve.iloc[np.unique(np.searchsorted(n_targeted, step_counts))]
 
 top = curve[LIFT].max()
 reference = pd.DataFrame({POP: [0, 100], LIFT: [BASELINE_LIFT, BASELINE_LIFT]})
@@ -88,9 +93,11 @@ plot = (
     + labs(title=title)
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
-        panel_grid_major=element_line(color=INK_SOFT, size=0.2),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
+        panel_grid_major_x=element_blank(),
+        panel_grid_major_y=element_line(color=GRID, size=0.3),
         panel_grid_minor=element_blank(),
+        panel_border=element_blank(),
         axis_title=element_text(size=12, color=INK),
         axis_text=element_text(size=10, color=INK_SOFT),
         axis_line=element_line(color=INK_SOFT, size=0.5),
