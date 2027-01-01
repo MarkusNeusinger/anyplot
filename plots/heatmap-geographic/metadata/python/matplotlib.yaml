@@ -2,65 +2,50 @@ library: matplotlib
 language: python
 specification_id: heatmap-geographic
 created: '2026-01-10T08:15:03Z'
-updated: '2026-11-22T14:48:38Z'
+updated: '2027-01-01T12:55:03Z'
 generated_by: claude-sonnet
-workflow_run: 45034196409
+workflow_run: 53140590275
 issue: 3638
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 85
 review:
   strengths:
-  - Hot spots sit exactly on the three sensor clusters (Bay Area/Sacramento, Central
-    Coast, Los Angeles) with distinct intensities
-  - imprint_seq built exactly as the style guide prescribes, identical in both themes,
-    with fully theme-adaptive chrome
-  - Coastline and state border drawn above the layer at zorder 3, distinguished by
-    solid vs dashed line styles, so the basemap stays readable through the hot spots
-  - Clean data block with named column constants and a reproducible default_rng(42)
-    generator
+  - Colour is the Gaussian-weighted local average of the AQI, not a sum, so dense
+    sensor clusters do not fake high values
+  - Opacity rises from zero with sensor density via a smoothstep, so the layer fades
+    out softly and the basemap stays readable around the hot spots
+  - imprint_seq built from the theme's SEQ_FIELDS stops; colorbar titled 'Air Quality
+    Index, local average' with round ticks every 10
+  - Equal-km aspect (1/cos of the mid-latitude) and a grid in km-equal cells keep
+    California's proportions
+  - Path.contains_points keeps every generated sensor on the land side of the drawn
+    coastline
   weaknesses:
-  - 'SC-02 (both): the density layer stops at a hard, stair-stepped edge where the
-    6 % mask cuts in, with saturated green at the full 0.8 alpha right up to the cut,
-    so each cluster reads as a bounded green patch with pixel steps instead of a gradual
-    transition (spec ''A good version shows'' C1) → let the low end fade into transparency
-    (alpha rising with density, or a cmap whose low end is transparent) so the edges
-    dissolve. Likely cause: np.ma.masked_where(smooth < MIN_DENSITY_SHARE * smooth.max())
-    on the 150-cell grid combined with constant alpha=0.8.'
-  - 'VQ-06 (both): the axis titles ''Longitude'' and ''Latitude'' state no unit →
-    ''Longitude (°)'' / ''Latitude (°)''. Likely cause: ax.set_xlabel(LONGITUDE) /
-    ax.set_ylabel(LATITUDE) with the bare column names.'
-  - 'DQ-03 (both): the colorbar runs 2-37 and is labelled ''Air Quality Index (weighted
-    density)'', so it reads as AQI levels, but the values are kernel-smoothed sums
-    of AQI per grid cell in arbitrary units → normalise the layer (for example to
-    a 0-1 relative density) or label it as relative AQI-weighted station density.
-    Likely cause: np.histogram2d(..., weights=df[AQI]) without normalisation and the
-    cbar label.'
-  - 'CQ-04 (code): lines 85-89 write out a separable Gaussian kernel and two np.apply_along_axis
-    convolutions → scipy.ndimage.gaussian_filter(heatmap, SIGMA) (or scipy.stats.gaussian_kde
-    on the points). Likely cause: hand-rolled smoothing instead of the available SciPy
-    call.'
-  - 'Suggestion: an aspect ratio of 1/cos(37°) (ax.set_aspect) would keep California''s
-    proportions closer to a real map projection.'
+  - 'Suggestion: a finer coastline (for example Natural Earth via cartopy, or more
+    vertices around Monterey Bay and the SF Bay) would locate the hot spots more precisely
+    than the 16-point outline.'
+  - 'Suggestion: a subtle land fill inside the outline would separate land from ocean
+    at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1, correct.
-      Chrome: Title 'heatmap-geographic · python · matplotlib · anyplot.ai' (~56 % width), 'Longitude' / 'Latitude' axis titles, ticks, framed legend lower left (Coastline, State border, Sensor) and colorbar 'Air Quality Index (weighted density)' 5-35, all dark ink and readable. Top/right spines removed, subtle grid.
-      Data: imprint_seq layer (#009E73 at the low end rising to #4467A3) at alpha 0.8 over three clusters: Bay Area/Sacramento (bluest peak near -122.4, 38.6), Central Coast (-121.5, 36.5) and Los Angeles (-118, 34). Small dark sensor dots sit on the hot spots. Solid coastline and dashed state border in INK_SOFT drawn above the layer. Each cluster ends in a hard stair-stepped edge where the mask cuts in.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'heatmap-geographic · python · matplotlib · anyplot.ai' (~75 % width), 'Longitude (°)' / 'Latitude (°)', ticks, framed legend lower left in the ocean (Coastline, State border, Sensor), colorbar 'Air Quality Index, local average' 30-110 with ticks every 10; all dark ink and readable.
+      Data: imprint_seq field stops — mint/green central-coast hot spot (~50), teal north of San Francisco (~75), deep navy-violet inland of Los Angeles (~105); each fades smoothly to transparency; faint dark sensor dots on land; solid coastline and dashed border over the layer; equal-km aspect on the square canvas.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17, correct.
-      Chrome: Title, axis titles, ticks, legend text and colorbar ticks in light ink, all readable; no dark-on-dark text. Legend frame on the elevated dark surface.
-      Data: Identical imprint_seq layer colors as the light render; sensor dots flip to light ink; coastline and border light grey and visible over the layer. Brand green clearly visible. Same stair-stepped cluster edges.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles, ticks, legend text and colorbar text in light ink, all readable; no dark-on-dark text; legend on the elevated dark surface.
+      Data: the dark field stops — dim olive-green central coast, bright teal north of SF, pale blue-white Los Angeles, same soft fade; sensor dots and coastline/border in light grey; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,74 +53,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks/legend 8 pt per the library
-          prompt; all readable in both themes
+        comment: Title 12 pt, axis and colorbar titles 10 pt, ticks and legend 8 pt;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend in the empty lower-left ocean area, colorbar
+        comment: No text collisions; legend sits in the empty Pacific area, colorbar
           outside the axes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Coastline, dashed state border, 5 px sensor dots and the density
-          layer all visible in both themes
+        comment: Coastline, dashed border, faint 5 px sensor dots and the fading layer
+          all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue imprint_seq ramp plus ink outlines; no red-green signal
+        comment: Lightness-ordered imprint_seq plus ink outlines; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced margins, title ~56% of width, nothing
-          overflows
+        comment: 2400x2400 square canvas; the equal-km map of California fills the
+          axes, colorbar beside it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis titles 'Longitude' / 'Latitude' carry no degree unit (defect
-          line)
+        passed: true
+        comment: '''Longitude (°)'', ''Latitude (°)'', colorbar ''Air Quality Index,
+          local average'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 -> #4467A3) built exactly as the style guide
-          prescribes; #FAF8F1 / #1A1A17 backgrounds; chrome flips correctly'
+        comment: 'imprint_seq built from the theme''s SEQ_FIELDS stops (light mint→violet,
+          dark olive→pale blue); #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline typography and palette, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: 'Top/right spines removed and subtle grid: the baseline, nothing
-          beyond'
+        comment: Colorbar ticks on round tens fitted to the layer's core range, legend
+          placed in the empty ocean, grid at 0.12 alpha below the layer
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        comment: Data displayed; hierarchy follows the data and the Notes, no focal
+          choice beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,31 +129,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct geographic density heatmap over a coastline/border basemap
+        comment: Geographic intensity heatmap over a coastline/border basemap
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: KDE-style layer, sequential map with alpha, colorbar and basemap
-          present; but the layer ends in a hard stair-stepped edge so clusters read
-          as bounded patches (C1, defect line)
+        passed: true
+        comment: Gaussian local average (not a sum) for the AQI measurement, sequential
+          ramp with opacity rising from zero with sensor density (C1, C2), colorbar
+          naming the measure (C3), coastline and border (C4), 28 km bandwidth keeps
+          three separate hot spots (C5), equal-km aspect per the Notes
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Longitude on x, latitude on y; hot spots sit on the three sensor
-          clusters
+        comment: Longitude on x, latitude on y, hot spots on the sensor clusters;
+          colorbar ticks every 10 AQI
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries Coastline / State border
-          / Sensor read for a reader
+        comment: Mandated title; legend entries Coastline / State border / Sensor
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -175,24 +161,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three separate hot spots of different intensity, weighted by AQI,
-          over 500 stations
+        comment: Three separate hot spots with distinct levels (about 50, 75, 105),
+          soft fade-out where coverage ends
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: California air-quality sensor network, plausible and neutral
+        comment: California air-quality sensor network, all 501 sensors inside the
+          drawn land outline; neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Coordinates and AQI range 5-150 sensible; but the colorbar scale
-          2-37 labelled as AQI is an AQI-weighted station sum in arbitrary units (defect
-          line)
+        passed: true
+        comment: 'AQI 5-150 per sensor; colorbar 30-110 reads the layer: LA ~105,
+          north of SF ~75, central coast ~50, computed as Gaussian-weighted mean (lines
+          101-104)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -200,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: 'Flat script: imports → constants → data → plot → save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,11 +202,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 85-89 hand-write a separable Gaussian convolution that scipy.ndimage.gaussian_filter
-          computes (defect line)
+        passed: true
+        comment: scipy.ndimage.gaussian_filter for smoothing, Path.contains_points
+          for the land test; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,37 +214,42 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: 'fig/ax pattern, imshow with extent, fig.colorbar: standard usage'
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
+        score: 4
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: imshow of a per-pixel RGBA array with extent, fig.colorbar from a
+          ScalarMappable with the shared Normalize, set_aspect for the equal-km projection
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: matplotlib.path.Path.contains_points keeps the generated sensors
+          on land; per-pixel alpha channel in an imshow RGBA image
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
-  rendered_at: '2026-11-22T14:44:17Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2027-01-01T12:50:38Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scipy
   techniques:
   - colorbar
   - layer-composition
   patterns:
   - data-generation
+  - iteration-over-groups
   - matrix-construction
+  - explicit-figure
   dataprep:
   - kde
   - binning
   styling:
   - custom-colormap
   - alpha-blending
-  - minimal-chrome
+  - grid-styling
