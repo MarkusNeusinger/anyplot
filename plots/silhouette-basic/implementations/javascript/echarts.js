@@ -5,15 +5,16 @@
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const SAMPLE = "Sample"; // role: samples
+const DAYTIME = "Daytime use (kWh per day)"; // role: samples
+const NIGHTTIME = "Night-time use (kWh per day)"; // the second feature of the samples role
 const CLUSTER = "Cluster"; // role: cluster_labels
 const SILHOUETTE = "Silhouette coefficient"; // role: silhouette_values
 
 // Data: replace this block with your own records, one object per row
-// Simulated silhouette coefficients for a 3-cluster k-means result on a
-// flower-measurement dataset (analogous to clustering the iris species).
+// 154 invented homes, grouped by k-means (k = 4); the silhouette score of each
+// home is computed from the points and their labels: s = (b - a) / max(a, b).
 // Tiny fixed-seed LCG: the browser has no seeded RNG.
-let seed = 42;
+let seed = 31;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
   return seed / 0x7fffffff;
@@ -23,27 +24,66 @@ function gaussian(mean, std) {
   const u2 = rand();
   return mean + std * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-const clusterSpecs = [
-  { name: "Cluster 0 (setosa-like)", n: 50, mean: 0.78, std: 0.08 },
-  { name: "Cluster 1 (versicolor-like)", n: 62, mean: 0.42, std: 0.22 },
-  { name: "Cluster 2 (virginica-like)", n: 58, mean: 0.5, std: 0.25 },
+const homeGroups = [
+  { n: 40, day: 5, night: 2, dayStd: 0.9, nightStd: 0.6 },
+  { n: 38, day: 9, night: 6.5, dayStd: 1.3, nightStd: 1.4 },
+  { n: 40, day: 13.5, night: 3.5, dayStd: 1.5, nightStd: 1.2 },
+  { n: 36, day: 11.5, night: 9, dayStd: 2.6, nightStd: 2.2 },
 ];
-const data = clusterSpecs.flatMap((spec) =>
-  Array.from({ length: spec.n }, () => ({
-    [SAMPLE]: null,
-    [CLUSTER]: spec.name,
-    [SILHOUETTE]: Math.max(-0.35, Math.min(0.98, gaussian(spec.mean, spec.std))),
-  })),
+const points = homeGroups.flatMap((g) =>
+  Array.from({ length: g.n }, () => [
+    Math.max(3, Math.min(17, gaussian(g.day, g.dayStd))),
+    Math.max(0.3, Math.min(12, gaussian(g.night, g.nightStd))),
+  ]),
 );
-data.forEach((d, i) => (d[SAMPLE] = i));
+const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+
+// k-means (Lloyd) from farthest-point starting centres, so the result is fixed
+const k = homeGroups.length;
+const centres = [points[0]];
+while (centres.length < k) {
+  const far = points.reduce((best, p) => {
+    const dMin = Math.min(...centres.map((c) => dist(p, c)));
+    return dMin > best.d ? { d: dMin, p } : best;
+  }, { d: -1, p: null });
+  centres.push(far.p);
+}
+let labels = points.map(() => 0);
+for (let iter = 0; iter < 50; iter++) {
+  labels = points.map((p) => centres.map((c) => dist(p, c)).reduce((bi, d, i, arr) => (d < arr[bi] ? i : bi), 0));
+  centres.forEach((c, ci) => {
+    const members = points.filter((_, i) => labels[i] === ci);
+    if (members.length) {
+      c[0] = members.reduce((s, p) => s + p[0], 0) / members.length;
+      c[1] = members.reduce((s, p) => s + p[1], 0) / members.length;
+    }
+  });
+}
+// number the clusters by their mean daytime use, so the numbering is stable
+const order = centres.map((c, i) => i).sort((a, b) => centres[a][0] - centres[b][0]);
+const labelOf = (i) => order.indexOf(labels[i]);
+
+const meanDist = (i, members) => members.reduce((s, j) => s + dist(points[i], points[j]), 0) / members.length;
+const data = points.map((p, i) => {
+  const own = points.map((_, j) => j).filter((j) => j !== i && labelOf(j) === labelOf(i));
+  let silhouette = 0; // a cluster of one scores 0
+  if (own.length) {
+    const a = meanDist(i, own);
+    const b = Math.min(
+      ...order.map((_, c) => c).filter((c) => c !== labelOf(i)).map((c) => meanDist(i, points.map((_, j) => j).filter((j) => labelOf(j) === c))),
+    );
+    silhouette = (b - a) / Math.max(a, b);
+  }
+  return { [DAYTIME]: p[0], [NIGHTTIME]: p[1], [CLUSTER]: labelOf(i), [SILHOUETTE]: silhouette };
+});
 
 // Plot: reads only data and the constants above
-const clusterNames = [...new Set(data.map((d) => d[CLUSTER]))];
-const clusters = clusterNames.map((name) => ({
-  name,
+const clusterIds = [...new Set(data.map((d) => d[CLUSTER]))].sort((a, b) => a - b);
+const clusters = clusterIds.map((id) => ({
+  name: `Cluster ${id}`,
   // longest bar first, so each block tapers to its shortest bar next to the gap
   values: data
-    .filter((d) => d[CLUSTER] === name)
+    .filter((d) => d[CLUSTER] === id)
     .map((d) => d[SILHOUETTE])
     .sort((a, b) => b - a),
 }));
@@ -56,6 +96,7 @@ const avgSilhouette = allValues.reduce((a, b) => a + b, 0) / allValues.length;
 const categories = [];
 const barValues = [];
 const barColors = [];
+const barClusters = [];
 const clusterAverages = [];
 const gap = 3;
 let cursor = 0;
@@ -66,6 +107,7 @@ clusters.forEach((cluster, ci) => {
     categories.push("");
     barValues.push(v);
     barColors.push(t.palette[ci % t.palette.length]);
+    barClusters.push(ci);
     cursor++;
   });
   const clusterEnd = cursor;
@@ -75,6 +117,7 @@ clusters.forEach((cluster, ci) => {
     categories.push("");
     barValues.push(0);
     barColors.push("transparent");
+    barClusters.push(-1);
     cursor++;
   }
 });
@@ -86,8 +129,9 @@ const size = window.ANYPLOT_SIZE;
 const margin = { left: 190, right: 60, top: 90, bottom: 70 };
 const plotWidth = size.width - margin.left - margin.right;
 const plotHeight = size.height - margin.top - margin.bottom;
-const xMin = Math.min(0, Math.floor(Math.min(...allValues) * 10) / 10);
-const xMax = Math.max(0, Math.ceil(Math.max(...allValues) * 10) / 10);
+// even 0.2 steps from -0.2 (or lower, when a score needs it) up to 1
+const xMin = Math.min(-0.2, Math.floor(Math.min(...allValues) * 5) / 5);
+const xMax = 1;
 const xToPixel = (x) => margin.left + ((x - xMin) / (xMax - xMin)) * plotWidth;
 
 const chart = echarts.init(document.getElementById("container"));
@@ -97,11 +141,15 @@ chart.setOption({
   color: t.palette,
   backgroundColor: "transparent",
   title: {
-    text: "silhouette-basic · javascript · echarts · anyplot.ai",
+    text: "Home Energy · silhouette-basic · javascript · echarts · anyplot.ai",
     left: "center",
     textStyle: { color: t.ink, fontSize: 22 },
   },
   grid: { left: margin.left, right: margin.right, top: margin.top, bottom: margin.bottom },
+  tooltip: {
+    trigger: "item",
+    formatter: (p) => `${clusters[barClusters[p.dataIndex]]?.name ?? ""}<br/>${SILHOUETTE}: ${Number(p.value).toFixed(2)}`,
+  },
   xAxis: {
     type: "value",
     name: SILHOUETTE,
@@ -110,7 +158,8 @@ chart.setOption({
     nameTextStyle: { color: t.ink, fontSize: 16 },
     min: xMin,
     max: xMax,
-    axisLabel: { color: t.inkSoft, fontSize: 14 },
+    interval: 0.2,
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => v.toFixed(1) },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { lineStyle: { color: t.grid } },
   },
