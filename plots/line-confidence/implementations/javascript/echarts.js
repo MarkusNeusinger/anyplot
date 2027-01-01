@@ -79,7 +79,14 @@ chart.setOption({
     trigger: "axis",
     formatter: (params) => {
       const shown = params.filter((p) => p.seriesName !== LOWER);
-      const lines = shown.map((p) => `${p.marker} ${p.seriesName}: ${p.value.toLocaleString()}`);
+      const lines = shown.map((p) => {
+        if (p.seriesName === BAND) {
+          const row = data[p.dataIndex];
+          const bounds = `${row[LOWER].toLocaleString("en-US")} – ${row[UPPER].toLocaleString("en-US")}`;
+          return `${p.marker} ${p.seriesName}: ${bounds}`;
+        }
+        return `${p.marker} ${p.seriesName}: ${p.value.toLocaleString("en-US")}`;
+      });
       return `${params[0].axisValueLabel}<br/>${lines.join("<br/>")}`;
     },
   },
