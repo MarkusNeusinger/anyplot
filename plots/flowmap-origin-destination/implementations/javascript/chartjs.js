@@ -121,8 +121,30 @@ const flows = data.map((d) => ({
 const flowValues = flows.map((f) => f.volume);
 const minFlow = Math.min(...flowValues);
 const maxFlow = Math.max(...flowValues);
-const widthFor = (v) => 1.5 + ((v - minFlow) / (maxFlow - minFlow || 1)) * 7.5;
+const widthFor = (v) => 1.5 + Math.min(1, Math.max(0, (v - minFlow) / (maxFlow - minFlow || 1))) * 7.5;
 const heaviestFlow = flows.reduce((max, f) => (f.volume > max.volume ? f : max), flows[0]);
+const flowUnit = FLOW.match(/\(([^)]*)\)/)?.[1] ?? FLOW;
+// Round reference volumes for the width key: 1, 3 and 5 times the power of ten of the largest flow.
+const keyStep = 10 ** Math.floor(Math.log10(maxFlow));
+const keyValues = [1, 3, 5].map((k) => k * keyStep).filter((v) => v <= maxFlow * 1.05);
+
+// Each flow is a quadratic Bezier, sampled in lon/lat so Chart.js draws it as a line series.
+const arcPoints = (f, steps = 40) => {
+  const dLon = f.destLon - f.originLon;
+  const dLat = f.destLat - f.originLat;
+  const dist = Math.hypot(dLon, dLat) || 1;
+  const bow = dist * 0.16;
+  const cLon = (f.originLon + f.destLon) / 2 + (dLat / dist) * bow;
+  const cLat = (f.originLat + f.destLat) / 2 - (dLon / dist) * bow;
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const s = i / steps;
+    const u = 1 - s;
+    return {
+      x: u * u * f.originLon + 2 * u * s * cLon + s * s * f.destLon,
+      y: u * u * f.originLat + 2 * u * s * cLat + s * s * f.destLat,
+    };
+  });
+};
 
 function withAlpha(hex, alpha) {
   const r = parseInt(hex.slice(1, 3), 16);
@@ -176,59 +198,37 @@ const basemapPlugin = {
   },
 };
 
-// --- Custom plugin: draw curved flow arcs beneath the city markers ---------
-// Uses only the chart's own scales + canvas context (core Chart.js plugin
-// hooks), not a community geo/flow chart-type plugin.
-const flowArcsPlugin = {
-  id: "flowArcs",
-  beforeDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    const { x, y } = scales;
-    ctx.save();
-    flows.forEach((f) => {
-      const x0 = x.getPixelForValue(f.originLon);
-      const y0 = y.getPixelForValue(f.originLat);
-      const x1 = x.getPixelForValue(f.destLon);
-      const y1 = y.getPixelForValue(f.destLat);
-      const dx = x1 - x0;
-      const dy = y1 - y0;
-      const dist = Math.hypot(dx, dy) || 1;
-      const bow = dist * 0.16;
-      const cx = (x0 + x1) / 2 - (dy / dist) * bow;
-      const cy = (y0 + y1) / 2 + (dx / dist) * bow;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.quadraticCurveTo(cx, cy, x1, y1);
-      ctx.lineWidth = widthFor(f.volume);
-      ctx.lineCap = "round";
-      ctx.strokeStyle = withAlpha(f.color, 0.5);
-      ctx.stroke();
-      // Cache the arc's midpoint (t=0.5 on the quadratic Bezier) so the
-      // callout plugin can label the heaviest corridor without recomputing.
-      f.midX = 0.25 * x0 + 0.5 * cx + 0.25 * x1;
-      f.midY = 0.25 * y0 + 0.5 * cy + 0.25 * y1;
-    });
-    ctx.restore();
-  },
-};
-
-// --- Custom plugin: callout label on the single heaviest corridor ----------
+// --- Custom plugin: note on the single heaviest corridor --------------------
+// It sits in the free sea below the arc and is tied to the arc's midpoint by a short line.
+const heaviestArc = arcPoints(heaviestFlow);
+const heaviestMid = heaviestArc[Math.floor(heaviestArc.length / 2)];
 const calloutPlugin = {
   id: "flowCallout",
   afterDatasetsDraw(chart) {
-    const { ctx } = chart;
-    const label = `Heaviest: ${heaviestFlow.originName} → ${heaviestFlow.destName} (${heaviestFlow.volume}/wk)`;
+    const { ctx, scales, chartArea } = chart;
+    const lines = [
+      `Heaviest: ${heaviestFlow.volume} ${flowUnit},`,
+      `${heaviestFlow.originName} → ${heaviestFlow.destName}`,
+    ];
     ctx.save();
-    ctx.font = "bold 13px sans-serif";
+    ctx.font = "bold 15px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const metrics = ctx.measureText(label);
-    const padX = 8;
-    const padY = 5;
-    const boxW = metrics.width + padX * 2;
-    const boxH = 13 + padY * 2;
-    const bx = heaviestFlow.midX - boxW / 2;
-    const by = heaviestFlow.midY - boxH / 2;
+    const padX = 10;
+    const padY = 7;
+    const lineH = 20;
+    const boxW = Math.max(...lines.map((l) => ctx.measureText(l).width)) + padX * 2;
+    const boxH = lineH * lines.length + padY * 2;
+    const bx = chartArea.right - boxW - 12;
+    const by = scales.y.getPixelForValue(heaviestFlow.destLat - 4.5);
+    const mx = scales.x.getPixelForValue(heaviestMid.x);
+    const my = scales.y.getPixelForValue(heaviestMid.y);
+    ctx.strokeStyle = t.inkSoft;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(mx, my);
+    ctx.lineTo(Math.min(Math.max(mx, bx + 12), bx + boxW - 12), by);
+    ctx.stroke();
     ctx.fillStyle = t.elevatedBg;
     ctx.strokeStyle = t.grid;
     ctx.lineWidth = 1;
@@ -237,7 +237,7 @@ const calloutPlugin = {
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = t.ink;
-    ctx.fillText(label, heaviestFlow.midX, heaviestFlow.midY);
+    lines.forEach((l, i) => ctx.fillText(l, bx + boxW / 2, by + padY + lineH * (i + 0.5)));
     ctx.restore();
   },
 };
@@ -246,64 +246,115 @@ const calloutPlugin = {
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Datasets: one per hub — the hub itself (diamond) plus its destination
-// cities (circles), sharing the hub's color so arcs and markers read as one group.
-const datasets = hubs.map((hub) => ({
+// --- Datasets ------------------------------------------------------------------
+// Markers: one per hub — the hub itself (diamond) plus its destination cities
+// (circles), in the hub's color. They draw on top (order 0) and carry the legend.
+const markerSets = hubs.map((hub) => ({
   label: hub.name,
   data: [{ x: hub.lon, y: hub.lat }, ...hub.cities.map((d) => ({ x: d[DEST_LON], y: d[DEST_LAT] }))],
   pointMeta: [
-    { name: hub.name, detail: `${hub.totalFlow} crates/week outbound` },
-    ...hub.cities.map((d) => ({ name: d[DEST], detail: `${d[FLOW]} crates/week from ${hub.name}` })),
+    { name: hub.name, detail: `${hub.totalFlow} ${flowUnit} outbound` },
+    ...hub.cities.map((d) => ({ name: d[DEST], detail: `${d[FLOW]} ${flowUnit} from ${hub.name}` })),
   ],
+  inLegend: true,
+  order: 0,
   backgroundColor: hub.color,
   borderColor: t.pageBg,
   borderWidth: 1.5,
   pointStyle: ["rectRot", ...hub.cities.map(() => "circle")],
   pointRadius: [15, ...hub.cities.map(() => 7)],
-  pointHoverRadius: [17, ...hub.cities.map(() => 9)],
+  pointHoverRadius: [15, ...hub.cities.map(() => 7)],
   showLine: false,
 }));
 
-// Axis limits: the flows and the basemap outline, with one degree of margin.
+// Width key: empty series whose legend line shows the stroke width of a round volume.
+const keySets = keyValues.map((v) => ({
+  label: `${v} ${flowUnit}`,
+  data: [],
+  inLegend: true,
+  order: 1,
+  borderColor: t.inkSoft,
+  borderWidth: widthFor(v),
+  pointStyle: "line",
+}));
+
+// Arcs: one line series per flow, width from the volume, translucent in its hub's color.
+const arcSets = flows.map((f) => ({
+  label: `${f.originName} → ${f.destName}`,
+  data: arcPoints(f),
+  volume: f.volume,
+  inLegend: false,
+  order: 2,
+  showLine: true,
+  borderColor: withAlpha(f.color, 0.5),
+  borderWidth: widthFor(f.volume),
+  borderJoinStyle: "round",
+  borderCapStyle: "round",
+  tension: 0,
+  pointRadius: 0,
+  pointHoverRadius: 0,
+  pointHitRadius: 7,
+  fill: false,
+}));
+
+// Axis limits: the flows and the basemap outline, widened to round tick steps.
 const lons = [...flows.flatMap((f) => [f.originLon, f.destLon]), ...usOutline.map((p) => p[0])];
 const lats = [...flows.flatMap((f) => [f.originLat, f.destLat]), ...usOutline.map((p) => p[1])];
-const lonMin = Math.floor(Math.min(...lons)) - 1;
-const lonMax = Math.ceil(Math.max(...lons)) + 1;
-const latMin = Math.floor(Math.min(...lats)) - 1;
-const latMax = Math.ceil(Math.max(...lats)) + 1;
+const lonMin = Math.floor((Math.min(...lons) - 1) / 10) * 10;
+const lonMax = Math.ceil((Math.max(...lons) + 1) / 10) * 10;
+const latMin = Math.floor((Math.min(...lats) - 1) / 5) * 5;
+const latMax = Math.ceil((Math.max(...lats) + 1) / 5) * 5;
 
 // --- Chart -------------------------------------------------------------------
 new Chart(canvas, {
   type: "scatter",
-  data: { datasets },
-  plugins: [basemapPlugin, flowArcsPlugin, calloutPlugin],
+  data: { datasets: [...markerSets, ...keySets, ...arcSets] },
+  plugins: [basemapPlugin, calloutPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
     layout: { padding: 24 },
+    interaction: { mode: "nearest", intersect: true },
     plugins: {
       title: {
         display: true,
         text: "flowmap-origin-destination · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 22 },
-        padding: { bottom: 20 },
+        padding: { bottom: 6 },
+      },
+      subtitle: {
+        display: true,
+        text: "Arc color: shipping hub · arc width: crates per week · illustrative figures",
+        color: t.inkSoft,
+        font: { size: 16 },
+        padding: { bottom: 14 },
       },
       legend: {
         position: "top",
         align: "end",
-        labels: { color: t.ink, font: { size: 16 }, usePointStyle: true },
+        onClick: null,
+        labels: {
+          color: t.ink,
+          font: { size: 16 },
+          usePointStyle: true,
+          filter: (item, chartData) => chartData.datasets[item.datasetIndex].inLegend,
+        },
       },
       tooltip: {
+        filter: (item) => item.dataset.inLegend === false || item.dataset.pointMeta !== undefined,
         backgroundColor: t.elevatedBg,
         titleColor: t.ink,
         bodyColor: t.inkSoft,
         borderColor: t.grid,
         borderWidth: 1,
         callbacks: {
-          title: (items) => items[0].dataset.pointMeta[items[0].dataIndex].name,
-          label: (item) => item.dataset.pointMeta[item.dataIndex].detail,
+          title: (items) => (items[0].dataset.pointMeta ? items[0].dataset.pointMeta[items[0].dataIndex].name : []),
+          label: (item) =>
+            item.dataset.pointMeta
+              ? item.dataset.pointMeta[item.dataIndex].detail
+              : `${item.dataset.label}: ${item.dataset.volume} ${flowUnit}`,
         },
       },
     },
