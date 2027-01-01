@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-parametric: Parametric Curve Plot
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-05
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import math
@@ -105,7 +105,17 @@ for curve, part in df.groupby(CURVE, sort=False):
     closed = np.isclose(start[X].iloc[0], end[X].iloc[0]) and np.isclose(start[Y].iloc[0], end[Y].iloc[0])
     panel = (
         ggplot(part, aes(x=X, y=Y, color=T))
-        + geom_path(size=1.5, tooltips=layer_tooltips().line("t = ^color"))
+        + geom_path(
+            size=1.5,
+            tooltips=layer_tooltips()
+            .title(str(curve).split("  ·")[0])
+            .format("^color", ".2f")
+            .format("^x", ".2f")
+            .format("^y", ".2f")
+            .line(f"{T}|^color")
+            .line(f"{X}|^x")
+            .line(f"{Y}|^y"),
+        )
         + geom_point(data=start, mapping=aes(x=X, y=Y), color=RAMP[0], size=5, shape=16)
     )
     if not closed:
