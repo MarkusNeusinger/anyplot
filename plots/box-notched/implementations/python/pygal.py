@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 box-notched: Notched Box Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -140,7 +140,8 @@ outliers = [
     for y in stats.loc[group, "outliers"]
 ]
 if outliers:
-    chart.add("Outliers", outliers, stroke=False, show_dots=True, dots_size=12)
+    # the point's own label already names the group and value, so the hover box adds no raw coordinates
+    chart.add("Outliers", outliers, stroke=False, show_dots=True, dots_size=12, formatter=lambda p: "")
 
 chart.render_to_file(f"plot-{THEME}.html")
 chart.render_to_png(f"plot-{THEME}.png")
