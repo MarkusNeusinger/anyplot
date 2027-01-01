@@ -4,7 +4,10 @@
 // Quality: 80/100 | Updated: 2027-01-01
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
-import { useXScale, useDrawingArea } from "@mui/x-charts/hooks";
+import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
+import { AreaPlot, LinePlot } from "@mui/x-charts/LineChart";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
+import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
@@ -13,11 +16,15 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 const REGION_OFFSET = 140700000; // chr7 coordinate of the window's first base
 const TARGET_LABELS = 6;
-const READ_DEPTH_AXIS = { title: "Read depth (×)", step: 40 };
-const QUALITY_AXIS = { title: "Quality (Phred)", step: 30 };
+const READ_DEPTH_AXIS = { id: "depth", title: "Read depth (×)", step: 40 };
+const QUALITY_AXIS = { id: "quality", title: "Quality (Phred)", step: 30 };
 const AXIS_FONT = 14;
 const TITLE_HEIGHT = 40;
 const LEGEND_HEIGHT = 30;
+const X_AXIS_HEIGHT = 64;
+const MARGIN = { left: 110, right: 100, top: 16, bottom: 16 };
+const BAND_GAP = 12;
+const BASELINE_PAD = 6; // space between a band's bottom edge and its zero line
 const FORWARD_STRAND = "+";
 
 // Columns: set these to your data's column names
@@ -174,72 +181,116 @@ const gridOffsets = Array.from(
   (_, i) => firstGrid + i * GRID_STEP,
 );
 
+// Layout: the four tracks share one drawing area, so each quantitative
+// y axis is given the domain that puts its zero line and its top tick inside
+// its own band
+const CHART_WIDTH = window.ANYPLOT_SIZE.width - 32;
+const CHART_HEIGHT = window.ANYPLOT_SIZE.height - TITLE_HEIGHT - LEGEND_HEIGHT;
+const DRAW_HEIGHT =
+  CHART_HEIGHT - MARGIN.top - MARGIN.bottom - X_AXIS_HEIGHT;
+const BAND_HEIGHT =
+  (DRAW_HEIGHT - BAND_GAP * (tracks.length - 1)) / tracks.length;
+
+const axisTop = (max, step) => Math.ceil(max / step) * step;
+const bandDomain = (trackIndex, span, top) => {
+  const zeroPx =
+    trackIndex * (BAND_HEIGHT + BAND_GAP) + BAND_HEIGHT - BASELINE_PAD;
+  return {
+    min: ((zeroPx - DRAW_HEIGHT) * top) / span,
+    max: (zeroPx * top) / span,
+  };
+};
+
+// Read-depth samples (no feature type) and variants (a single position)
+const depthSamples = data
+  .filter(
+    (d) =>
+      d[FEATURE_TYPE] == null &&
+      Number.isFinite(d[VALUE]) &&
+      Number.isFinite(d[START]),
+  )
+  .sort((a, b) => a[START] - b[START]);
+const variantRows = data.filter(
+  (d) =>
+    d[FEATURE_TYPE] != null &&
+    d[START] === d[END] &&
+    Number.isFinite(d[VALUE]),
+);
+const depthTop = axisTop(
+  Math.max(...depthSamples.map((d) => d[VALUE])),
+  READ_DEPTH_AXIS.step,
+);
+const qualityTop = axisTop(
+  Math.max(...variantRows.map((d) => d[VALUE])),
+  QUALITY_AXIS.step,
+);
+const depthSpan = BAND_HEIGHT - 14;
+const qualitySpan = BAND_HEIGHT - 20;
+const depthTrack = tracks.indexOf(depthSamples[0]?.[TRACK]);
+const qualityTrack = tracks.indexOf(variantRows[0]?.[TRACK]);
+const variantTypes = [...new Set(variantRows.map((d) => d[FEATURE_TYPE]))];
+
 const TITLE = "genome-track-multi · javascript · muix · anyplot.ai";
 
-function GenomeTracks() {
-  const xScale = useXScale();
-  const drawing = useDrawingArea();
-  const gap = 12;
-  const bandHeight =
-    (drawing.height - gap * (trackBands.length - 1)) / trackBands.length;
-  const bandTop = (index) => drawing.top + index * (bandHeight + gap);
-  const rightEdge = drawing.left + drawing.width;
-
-  // Value axis at the right edge of a quantitative band, ending at a round
-  // value at or above the largest one
-  const valueAxis = (key, axis, top, height, baseline, maxValue) => {
-    const axisMax = Math.ceil(maxValue / axis.step) * axis.step;
-    const ticks = Array.from(
-      { length: axisMax / axis.step + 1 },
-      (_, i) => i * axis.step,
-    );
-    const yOf = (v) => baseline - (v / axisMax) * height;
-    return {
-      yOf,
-      node: (
-        <g key={key}>
+// Right-edge value axis of a quantitative band: ticks, labels and a title
+function ValueAxis({ axis, top, rightEdge }) {
+  const yScale = useYScale(axis.id);
+  const ticks = Array.from(
+    { length: top / axis.step + 1 },
+    (_, i) => i * axis.step,
+  );
+  return (
+    <g>
+      <line
+        x1={rightEdge}
+        x2={rightEdge}
+        y1={yScale(0)}
+        y2={yScale(top)}
+        stroke={t.inkSoft}
+        strokeWidth={1}
+      />
+      {ticks.map((v) => (
+        <g key={`${axis.id}-tick-${v}`}>
           <line
             x1={rightEdge}
-            x2={rightEdge}
-            y1={yOf(0)}
-            y2={yOf(axisMax)}
+            x2={rightEdge + 5}
+            y1={yScale(v)}
+            y2={yScale(v)}
             stroke={t.inkSoft}
             strokeWidth={1}
           />
-          {ticks.map((v) => (
-            <g key={`${key}-tick-${v}`}>
-              <line
-                x1={rightEdge}
-                x2={rightEdge + 5}
-                y1={yOf(v)}
-                y2={yOf(v)}
-                stroke={t.inkSoft}
-                strokeWidth={1}
-              />
-              <text
-                x={rightEdge + 9}
-                y={yOf(v)}
-                dominantBaseline="middle"
-                fontSize={AXIS_FONT}
-                fill={t.inkSoft}
-              >
-                {v}
-              </text>
-            </g>
-          ))}
           <text
-            transform={`translate(${rightEdge + 62} ${(yOf(0) + yOf(axisMax)) / 2}) rotate(90)`}
-            textAnchor="middle"
+            x={rightEdge + 9}
+            y={yScale(v)}
             dominantBaseline="middle"
             fontSize={AXIS_FONT}
             fill={t.inkSoft}
           >
-            {axis.title}
+            {v}
           </text>
         </g>
-      ),
-    };
-  };
+      ))}
+      <text
+        transform={`translate(${rightEdge + 62} ${(yScale(0) + yScale(top)) / 2}) rotate(90)`}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        fontSize={AXIS_FONT}
+        fill={t.inkSoft}
+      >
+        {axis.title}
+      </text>
+    </g>
+  );
+}
+
+// Bands, grid, track labels, gene and regulatory glyphs, variant stems and
+// value axes; the coverage area and variant points are MUI X series
+function GenomeTracks() {
+  const xScale = useXScale();
+  const drawing = useDrawingArea();
+  const bandTop = (index) => drawing.top + index * (BAND_HEIGHT + BAND_GAP);
+  const rightEdge = drawing.left + drawing.width;
+  const yQuality = useYScale(QUALITY_AXIS.id);
 
   return (
     <g>
@@ -261,7 +312,7 @@ function GenomeTracks() {
             x={drawing.left}
             y={bandTop(index)}
             width={drawing.width}
-            height={bandHeight}
+            height={BAND_HEIGHT}
             fill={t.elevatedBg}
           />
         ) : null,
@@ -270,7 +321,7 @@ function GenomeTracks() {
         <text
           key={`label-${index}`}
           x={drawing.left - 14}
-          y={bandTop(index) + bandHeight / 2}
+          y={bandTop(index) + BAND_HEIGHT / 2}
           textAnchor="end"
           dominantBaseline="middle"
           fontSize={15}
@@ -282,12 +333,11 @@ function GenomeTracks() {
       ))}
       {trackBands.map(({ rows }, index) => {
         const top = bandTop(index);
-        const baseline = top + bandHeight - 6;
 
         // Gene rows carry a strand: exons joined by an intron line with chevrons
         if (rows.some((d) => d[STRAND])) {
-          const centerY = top + bandHeight / 2;
-          const exonHeight = Math.min(28, bandHeight * 0.4);
+          const centerY = top + BAND_HEIGHT / 2;
+          const exonHeight = Math.min(28, BAND_HEIGHT * 0.4);
           const exonTop = centerY - exonHeight / 2;
           const symbols = [...new Set(rows.map((d) => d[LABEL]))];
           return (
@@ -351,88 +401,51 @@ function GenomeTracks() {
           );
         }
 
-        // Rows without a feature type are read-depth samples: a filled area
-        if (rows.every((d) => !d[FEATURE_TYPE])) {
-          const samples = rows
-            .filter((d) => Number.isFinite(d[VALUE]) && Number.isFinite(d[START]))
-            .sort((a, b) => a[START] - b[START]);
-          if (samples.length === 0) return null;
-          const maxDepth = Math.max(...samples.map((d) => d[VALUE]));
-          const depthHeight = bandHeight - 14;
-          const depthAxis = valueAxis(
-            `axis-${index}`,
-            READ_DEPTH_AXIS,
-            top,
-            depthHeight,
-            baseline,
-            maxDepth,
-          );
-          const points = samples.map(
-            (s) => `${xScale(s[START])},${depthAxis.yOf(s[VALUE])}`,
-          );
-          const firstX = xScale(samples[0][START]);
-          const lastX = xScale(samples[samples.length - 1][START]);
+        // Read-depth samples: the area itself is a series; only the axis here
+        if (index === depthTrack) {
           return (
-            <g key={`track-${index}`}>
-              <path
-                d={`M ${firstX},${baseline} L ${points.join(" L ")} L ${lastX},${baseline} Z`}
-                fill={t.palette[0]}
-                fillOpacity={0.35}
-                stroke={t.palette[0]}
-                strokeWidth={1.5}
-              />
-              {depthAxis.node}
-            </g>
+            <ValueAxis
+              key={`track-${index}`}
+              axis={READ_DEPTH_AXIS}
+              top={depthTop}
+              rightEdge={rightEdge}
+            />
           );
         }
 
-        // Single-position rows are variants: lollipops from the baseline
-        if (rows.every((d) => d[START] === d[END])) {
-          const maxQuality = Math.max(...rows.map((d) => d[VALUE]));
-          const qualityAxis = valueAxis(
-            `axis-${index}`,
-            QUALITY_AXIS,
-            top,
-            bandHeight - 20,
-            baseline,
-            maxQuality,
-          );
+        // Variants: the heads are a scatter series; the stems run to the baseline
+        if (index === qualityTrack) {
           return (
             <g key={`track-${index}`}>
-              {qualityAxis.node}
-              {rows.map((variant, i) => {
-                const x = xScale(variant[START]);
-                const stemTop = qualityAxis.yOf(variant[VALUE]);
-                const color = featureColor[variant[FEATURE_TYPE]];
-                return (
-                  <g key={`variant-${i}`}>
-                    <line
-                      x1={x}
-                      x2={x}
-                      y1={baseline}
-                      y2={stemTop}
-                      stroke={color}
-                      strokeWidth={1.5}
-                    />
-                    <circle cx={x} cy={stemTop} r={5} fill={color}>
-                      <title>{`${variant[FEATURE_TYPE]} at ${variant[START].toLocaleString("en-US")} bp, quality ${variant[VALUE]} (Phred)`}</title>
-                    </circle>
-                  </g>
-                );
-              })}
+              <ValueAxis
+                axis={QUALITY_AXIS}
+                top={qualityTop}
+                rightEdge={rightEdge}
+              />
+              {rows.map((variant, i) => (
+                <line
+                  key={`stem-${i}`}
+                  x1={xScale(variant[START])}
+                  x2={xScale(variant[START])}
+                  y1={yQuality(0)}
+                  y2={yQuality(variant[VALUE])}
+                  stroke={featureColor[variant[FEATURE_TYPE]]}
+                  strokeWidth={1.5}
+                />
+              ))}
             </g>
           );
         }
 
         // Anything else is an interval: regulatory rectangles
-        const rectHeight = bandHeight * 0.55;
+        const rectHeight = BAND_HEIGHT * 0.55;
         return (
           <g key={`track-${index}`}>
             {rows.map((element) => (
               <rect
                 key={`${element[FEATURE_TYPE]}-${element[START]}`}
                 x={xScale(element[START])}
-                y={top + (bandHeight - rectHeight) / 2}
+                y={top + (BAND_HEIGHT - rectHeight) / 2}
                 width={Math.max(
                   2,
                   xScale(element[END]) - xScale(element[START]),
@@ -454,7 +467,6 @@ function GenomeTracks() {
 export default function Chart() {
   const width = window.ANYPLOT_SIZE.width;
   const height = window.ANYPLOT_SIZE.height;
-  const chartHeight = height - TITLE_HEIGHT - LEGEND_HEIGHT;
 
   return (
     <Box
@@ -505,18 +517,49 @@ export default function Chart() {
         ))}
       </Box>
       <ChartsContainer
-        width={width - 32}
-        height={chartHeight}
-        series={[]}
+        width={CHART_WIDTH}
+        height={CHART_HEIGHT}
         skipAnimation
-        margin={{ left: 110, right: 100, top: 16, bottom: 16 }}
+        margin={MARGIN}
+        series={[
+          {
+            type: "line",
+            id: "coverage",
+            label: READ_DEPTH_AXIS.title,
+            data: depthSamples.map((d) => d[VALUE]),
+            xAxisId: "genomicPosition",
+            yAxisId: READ_DEPTH_AXIS.id,
+            area: true,
+            curve: "linear",
+            showMark: false,
+            color: t.palette[0],
+            valueFormatter: (v) => (v == null ? "" : `${v.toFixed(0)}×`),
+          },
+          ...variantTypes.map((type) => ({
+            type: "scatter",
+            id: `variant-${type}`,
+            label: type,
+            xAxisId: "genomicPosition",
+            yAxisId: QUALITY_AXIS.id,
+            markerSize: 6,
+            color: featureColor[type],
+            data: variantRows
+              .filter((d) => d[FEATURE_TYPE] === type)
+              .map((d, i) => ({ id: i, x: d[START], y: d[VALUE] })),
+            valueFormatter: (p) =>
+              p
+                ? `${p.x.toLocaleString("en-US")} bp, quality ${p.y} (Phred)`
+                : "",
+          })),
+        ]}
         xAxis={[
           {
             id: "genomicPosition",
             scaleType: "linear",
+            data: depthSamples.map((d) => d[START]),
             min: regionStart,
             max: regionEnd,
-            height: 64,
+            height: X_AXIS_HEIGHT,
             tickInterval: gridOffsets,
             valueFormatter: (value) => value.toLocaleString("en-US"),
             tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
@@ -524,10 +567,27 @@ export default function Chart() {
             labelStyle: { fontSize: 16, fill: t.inkSoft },
           },
         ]}
-        yAxis={[{ position: "none" }]}
+        yAxis={[
+          {
+            id: READ_DEPTH_AXIS.id,
+            position: "none",
+            domainLimit: "strict",
+            ...bandDomain(depthTrack, depthSpan, depthTop),
+          },
+          {
+            id: QUALITY_AXIS.id,
+            position: "none",
+            domainLimit: "strict",
+            ...bandDomain(qualityTrack, qualitySpan, qualityTop),
+          },
+        ]}
       >
-        <ChartsXAxis axisId="genomicPosition" />
         <GenomeTracks />
+        <AreaPlot />
+        <LinePlot />
+        <ScatterPlot />
+        <ChartsXAxis axisId="genomicPosition" />
+        <ChartsTooltip trigger="item" />
       </ChartsContainer>
     </Box>
   );
