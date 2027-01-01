@@ -1,0 +1,258 @@
+library: letsplot
+language: python
+specification_id: sheet-music-melody
+created: '2027-01-01T00:20:23Z'
+updated: '2027-01-01T00:31:12Z'
+generated_by: claude-opus
+workflow_run: 53060004514
+issue: 25062
+language_version: 3.14.11
+library_version: 4.11.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/letsplot/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/letsplot/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/letsplot/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/letsplot/plot-dark.html
+quality_score: 84
+review:
+  strengths:
+  - 'Frère Jacques in F major is written note for note as it is known (F G A F ×2,
+    A B♭ C ×2, C D C B♭ A F ×2, F C F ×2). Every pitch height comes from the letter
+    and octave (pos = octave*7 + step − 30): F4 sits in the first space, B♭4 on the
+    middle line, D5 in the fourth space, and C4 on one ledger line'
+  - 'Stems follow the rule in both renders: up on the right below the middle line,
+    down on the left from B♭4 upward. Each eighth pair that starts on a beat is joined
+    by one straight beam in the direction of the note farther from the middle line
+    (down for C5–D5 and C5–B♭4)'
+  - The treble clef is one smooth scipy spline whose curl circles the G line and reaches
+    above and below the staff. The B♭ key signature sits on the middle line of every
+    staff, and 4/4 appears stacked on the first staff only
+  - Accidentals are computed from the key signature with measure-scoped state, so
+    the B♭ notes correctly print no sign. Thin bar lines, a thin bar line at the end
+    of the first staff, and the thin-plus-thick final bar are all present
+  - Repeated measures are colored in the brand green with a short key, so color marks
+    something in the data. All other notation stays in the theme's ink, and both themes
+    are correct
+  - Serif typography for the note names and the italic 'Traditional, France' credit,
+    plus small measure numbers in INK_SOFT, give printed-music hierarchy beyond the
+    baseline
+  - The library draws every glyph as data via geom_polygon/geom_path/geom_segment
+    with group mapping. layer_tooltips gives each note's name, length, measure and
+    beat in the HTML
+  weaknesses:
+  - 'Suggestion: the lower number of the time signature is printed from BEATS_PER_MEASURE
+    like the upper one, so a 3/4 tune would show 3 over 3. Print a fixed 4 (quarter
+    notes) as the denominator.'
+  - 'Suggestion: the legend title ''Measure'' could read more like a key for a reader,
+    e.g. ''Repeated measure''.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas, no white strips.
+      Chrome: The title "Frère Jacques · sheet-music-melody · python · letsplot · anyplot.ai" is in dark ink at the top left, with the italic serif "Traditional, France" small at the right above the first staff. The two five-line staves each start with a drawn treble clef and a B♭ key signature on the middle line. 4/4 is stacked on the first staff only. Small measure numbers 1 and 5 sit above the staves, serif note names (with ♭) run in gray below each staff, and the bottom legend reads "Measure: first time / repeat of the measure before". There are no axes or grid, and all text is readable.
+      Data: 8 measures, 4 per staff. Notes in measures 1, 3, 5 and 7 are in ink; the repeats in measures 2, 4, 6 and 8 are in #009E73. Quarter notes are filled, half notes hollow, eighth pairs are beamed with stems down, and low C4 has one ledger line. Thin bar lines separate the measures, and a thin-plus-thick double bar ends the piece.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: The title, staff lines, clefs, key and time signatures, and bar lines are in light ink #F0EFE8. Note names, measure numbers and the origin credit are in the light gray INK_SOFT, and the legend text is light. There is no dark-on-dark text anywhere.
+      Data: The green repeated measures are identical #009E73 to the light render, and only the ink flips to light. Hollow half-note centers take the dark page color correctly.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: All text explicitly sized and readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text or glyph collisions; heads, signs and bar lines keep clear
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Heads, stems, beams, ledger line and legend swatches clearly visible
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Ink vs green is high contrast; color is redundant with the measure
+          structure
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Two equal-width staves fill the landscape canvas; nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: No axes by spec; title names the tune, origin credit present
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Notation in theme ink, highlight in #009E73, correct backgrounds
+          in both themes'
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: Serif note names and italic origin credit give a printed-music typographic
+          voice beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Balanced whitespace: equal-width staves, length-weighted spacing
+          stretched per staff, measure numbers and names in a softer tone'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Repeated-phrase coloring is the spec's own example; no further hierarchy
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Correct five-line staff notation
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Clef, key signature on every staff, stacked 4/4 on the first, stems,
+          beams, ledger line, bar lines, final double bar, origin, hover tooltips
+          all present
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Heights from letter+octave; notes in beat order
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with tune prefix; short key explains the color
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Quarter, half and eighth lengths, beamed pairs, a ledger-line note;
+          no rest or dot needed (permitted)
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Frère Jacques, traditional French, rights-free, correctly transcribed
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: F4 in first space (pos 1), G4 on line 2 (pos 2), B♭4 middle
+          line (pos 4), D5 fourth space (pos 6), C4 on first ledger line (pos −2),
+          all computed from letter+octave; every measure sums to 4 (e.g. m5 0.5×4+1+1)'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom; one small ellipse helper above its first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Complexity matches the notation rules; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-{THEME}.png and .html via ggsave
+    library_mastery:
+      score: 4
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: Grammar layers with group-mapped polygons and manual scales; gggrid
+          wrapper as the library prompt mandates
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: layer_tooltips is required by the spec; nothing beyond
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
+  rendered_at: '2027-01-01T00:28:00Z'
+impl_tags:
+  dependencies:
+  - scipy
+  techniques:
+  - custom-glyphs
+  - html-export
+  - hover-tooltips
+  - custom-legend
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - spline-interpolation
+  styling:
+  - minimal-chrome
+  - publication-ready
