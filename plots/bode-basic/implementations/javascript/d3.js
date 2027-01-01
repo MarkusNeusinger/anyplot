@@ -1,7 +1,7 @@
 // anyplot.ai
 // bode-basic: Bode Plot for Frequency Response
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
@@ -55,16 +55,23 @@ const xTickVals = d3
   .range(Math.ceil(Math.log10(fMin) - 1e-9), Math.floor(Math.log10(fMax) + 1e-9) + 1)
   .map((k) => Math.pow(10, k));
 
+// Value of `field` where `key` reaches `ref` between samples a and b (linear in log frequency)
+const lerpAt = (a, b, key, ref, field) => {
+  const s = (ref - a[key]) / (b[key] - a[key]);
+  const v = a[field] + s * (b[field] - a[field]);
+  return field === FREQUENCY ? Math.pow(10, Math.log10(a[FREQUENCY]) + s * (Math.log10(b[FREQUENCY]) - Math.log10(a[FREQUENCY]))) : v;
+};
+
 // Gain crossover: magnitude descends through the reference line
 const gcIdx = pts.findIndex((d, i) => i > 0 && pts[i - 1][MAGNITUDE] >= REF_MAGNITUDE && d[MAGNITUDE] < REF_MAGNITUDE);
-const fGC = gcIdx > 0 ? pts[gcIdx][FREQUENCY] : null;
-const phaseAtGC = gcIdx > 0 ? pts[gcIdx][PHASE] : null;
+const fGC = gcIdx > 0 ? lerpAt(pts[gcIdx - 1], pts[gcIdx], MAGNITUDE, REF_MAGNITUDE, FREQUENCY) : null;
+const phaseAtGC = gcIdx > 0 ? lerpAt(pts[gcIdx - 1], pts[gcIdx], MAGNITUDE, REF_MAGNITUDE, PHASE) : null;
 const phaseMargin = phaseAtGC !== null ? phaseAtGC - REF_PHASE : null;
 
 // Phase crossover: phase descends through the reference line
 const pcIdx = pts.findIndex((d, i) => i > 0 && pts[i - 1][PHASE] > REF_PHASE && d[PHASE] <= REF_PHASE);
-const fPC = pcIdx > 0 ? pts[pcIdx][FREQUENCY] : null;
-const magAtPC = pcIdx > 0 ? pts[pcIdx][MAGNITUDE] : null;
+const fPC = pcIdx > 0 ? lerpAt(pts[pcIdx - 1], pts[pcIdx], PHASE, REF_PHASE, FREQUENCY) : null;
+const magAtPC = pcIdx > 0 ? lerpAt(pts[pcIdx - 1], pts[pcIdx], PHASE, REF_PHASE, MAGNITUDE) : null;
 const gainMargin = magAtPC !== null ? REF_MAGNITUDE - magAtPC : null;
 
 // Layout
@@ -146,6 +153,17 @@ gMag.append("path")
   .attr("stroke-width", 2.5)
   .attr("d", d3.line().x(d => xScale(d[FREQUENCY])).y(d => yMag(d[MAGNITUDE])));
 
+// Hover targets: transparent circles on the curve carrying the sample's values
+const hoverText = (d) =>
+  `${d3.format(".3~s")(d[FREQUENCY])} Hz: ${d[MAGNITUDE].toFixed(1)} dB, ${d[PHASE].toFixed(1)}°`;
+gMag.selectAll("circle.hover")
+  .data(pts.filter((_, i) => i % 3 === 0))
+  .join("circle")
+  .attr("class", "hover")
+  .attr("cx", (d) => xScale(d[FREQUENCY])).attr("cy", (d) => yMag(d[MAGNITUDE]))
+  .attr("r", 9).attr("fill", "transparent")
+  .append("title").text(hoverText);
+
 // Gain-crossover vertical (phase margin marker)
 if (fGC !== null) {
   const xGC = xScale(fGC);
@@ -158,11 +176,6 @@ if (fGC !== null) {
   gMag.append("circle")
     .attr("cx", xGC).attr("cy", yMag(REF_MAGNITUDE))
     .attr("r", 5).attr("fill", t.palette[2]);
-  gMag.append("text")
-    .attr("x", xGC - 9).attr("y", yMag(REF_MAGNITUDE) + 22)
-    .attr("text-anchor", "end")
-    .attr("fill", t.palette[2]).style("font-size", "13px").style("font-weight", "600")
-    .text(`PM = ${phaseMargin.toFixed(1)}°`);
 }
 
 // Phase-crossover vertical (gain margin marker)
@@ -193,7 +206,7 @@ if (fPC !== null) {
   }
   gMag.append("text")
     .attr("x", bx + 8).attr("y", (yTop + yBot) / 2 + 5)
-    .attr("fill", t.palette[3]).style("font-size", "13px").style("font-weight", "600")
+    .attr("fill", t.ink).style("font-size", "16px").style("font-weight", "700")
     .text(`GM = ${gainMargin.toFixed(1)} dB`);
 }
 
@@ -265,6 +278,14 @@ gPhase.append("path")
   .attr("stroke-width", 2.5)
   .attr("d", d3.line().x(d => xScale(d[FREQUENCY])).y(d => yPhase(d[PHASE])));
 
+gPhase.selectAll("circle.hover")
+  .data(pts.filter((_, i) => i % 3 === 0))
+  .join("circle")
+  .attr("class", "hover")
+  .attr("cx", (d) => xScale(d[FREQUENCY])).attr("cy", (d) => yPhase(d[PHASE]))
+  .attr("r", 9).attr("fill", "transparent")
+  .append("title").text(hoverText);
+
 // Gain-crossover on phase panel — shows phase margin graphically
 if (fGC !== null) {
   const xGC = xScale(fGC);
@@ -294,8 +315,8 @@ if (fGC !== null) {
   gPhase.append("text")
     .attr("x", bx - 9).attr("y", (y1 + y2) / 2 + 5)
     .attr("text-anchor", "end")
-    .attr("fill", t.palette[2]).style("font-size", "13px").style("font-weight", "600")
-    .text("PM");
+    .attr("fill", t.ink).style("font-size", "16px").style("font-weight", "700")
+    .text(`PM = ${phaseMargin.toFixed(1)}°`);
 }
 
 // Phase-crossover on phase panel
