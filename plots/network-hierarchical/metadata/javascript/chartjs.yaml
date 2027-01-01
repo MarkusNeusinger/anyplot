@@ -2,44 +2,47 @@ library: chartjs
 language: javascript
 specification_id: network-hierarchical
 created: '2026-09-02T06:58:19Z'
-updated: '2026-12-15T10:01:16Z'
+updated: '2027-01-01T10:28:34Z'
 generated_by: claude-sonnet
-workflow_run: 49512843578
+workflow_run: 53125069061
 issue: 3343
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'Chart.js mixed chart: each edge is a two-point line dataset under `order: 2`,
     each level a scatter dataset under `order: 1`, so edges always sit beneath the
     nodes'
   - Post-order layout centers every parent over its children and gives leaves sequential
-    slots, so siblings group and no level crowds despite 1-3 reports per manager
+    slots, so siblings group and no level crowds
+  - Labels of nodes with reports stand right of the node at center height and leaf
+    labels below, so no edge runs through a name in either theme
   - Node radius shrinks with depth (24 to 12 px) and page-colored rings separate the
-    nodes from the low-alpha edges, giving a clear rank hierarchy in both themes
+    nodes from the low-alpha edges, giving a clear rank hierarchy
   - Imprint palette in canonical order by level, identical in light and dark; only
-    the chrome and the inkSoft edge color flip
-  - Legend `labels.filter` hides the 22 edge datasets so only the four level entries
-    appear
+    chrome and the inkSoft edge color flip
+  - 'HTML view: `tooltip.filter` and callbacks show one opaque line per node (title,
+    level) and ignore edges; `legend.labels.filter` keeps the 22 edge datasets out
+    of the legend'
   weaknesses:
-  - 'Suggestion: an elbow (orthogonal) edge routing would make each parent''s span
-    of reports easier to scan on the wide lowest level.'
+  - 'Suggestion: elbow connectors with one shared trunk per parent would make each
+    manager''s span of reports easier to scan on the wide lowest level.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: Title "network-hierarchical · javascript · chartjs · anyplot.ai" bold dark ink, centered top; legend at the bottom (Executive, VP, Manager, Individual Contributor) in dark text with circular swatches; bold dark role labels under all 23 nodes. No axes or grid.
-      Data: 4-level top-down org tree: green #009E73 CEO, three lavender VPs, seven blue managers, twelve ochre ICs; node size shrinks by level; thin grey low-alpha straight edges without arrowheads, parents centered over their children. The tree sits close under the title; the space above the root and below the leaves is about balanced.
+      Chrome: Title "network-hierarchical · javascript · chartjs · anyplot.ai" bold dark ink, centered top; legend at the bottom (Executive, VP, Manager, Individual Contributor) in dark text with circular swatches; bold dark role labels: right of the 11 nodes with reports at center height, below the 12 leaves. No axes or grid.
+      Data: 4-level top-down org tree: green #009E73 CEO, three lavender VPs, seven blue managers, twelve ochre ICs; node size shrinks by level; thin grey low-alpha straight edges without arrowheads, parents centered over their children; no edge crosses any label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: Title, role labels and legend text flip to light ink and are fully readable; no dark-on-dark text.
-      Data: Same layout and the same node colors as the light render (green, lavender, blue, ochre); edges drawn in the dark inkSoft at low alpha remain visible; brand green clearly visible.
+      Data: Same layout and the same node colors as the light render (green, lavender, blue, ochre); edges in the dark inkSoft at low alpha remain visible; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,15 +54,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (title 22, legend 16, node labels 600 15 px); readable
-          in both themes
+        comment: All sizes set (title 22, legend 16, node labels 600 15 px); every
+          label reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No label collides with another label or a node; leaf labels well
-          spaced
+        comment: 'No overlap: labels of nodes with reports stand right of their node,
+          level with its center, clear of every edge; leaf labels sit below their
+          nodes, well spaced'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -79,8 +83,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Tree fills the width; the band between title and root is close to
-          the margin below the leaves, legend sits just under the tree
+        comment: The tree spans the canvas width; title, tree and bottom legend balanced,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,7 +100,7 @@ review:
         comment: 'Root #009E73, then #C475FD, #4467A3, #BD8233 in canonical order,
           identical in both themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -105,16 +109,16 @@ review:
         max: 8
         passed: true
         comment: 'Beyond the baseline: node radius scales by rank (24/20/16/12 px)
-          and weight-600 role labels give a typographic and size hierarchy the spec
-          does not prescribe'
+          and weight-600 role labels give a size and type hierarchy the spec does
+          not prescribe'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Page-colored 2.5 px rings around every node cut the edges cleanly
-          where they meet the marks; labels sit a consistent radius+6 px below each
-          node
+        comment: 'Placement decided per node: parents carry their name to the right
+          at center height, leaves below, so text never meets a line; page-colored
+          2.5 px rings cut the edges cleanly at each node'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -139,8 +143,8 @@ review:
         max: 4
         passed: true
         comment: 'C1 levels on rows, C2 layout-computed positions with siblings grouped,
-          C3 thin light edges without arrowheads, C4 spaced nodes with labels under
-          their own node: all met'
+          C3 thin light straight edges without arrowheads, C4 spaced nodes with each
+          label beside its own node: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -164,8 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four levels, varying fan-out (3/2/2 managers per VP, 1-3 reports
-          per manager); unequal depth is a permission, not an aspect to exhibit
+        comment: Four levels, fan-out varies (3/2/2 managers per VP, 1-3 reports per
+          manager); unequal depth is a permission, not an aspect to exhibit
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -188,9 +192,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level code; the recursive layout helper is a short helper above
-          its first use, the label plugin is a Chart.js plugin object CQ-01 does not
-          score
+        comment: Top-level code; the recursive post-order layout and hexToRgba are
+          short helpers above first use; the label plugin is a Chart.js plugin object
+          CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,7 +213,7 @@ review:
         max: 2
         passed: true
         comment: Appropriate complexity; Chart.js has no tree layout, so the short
-          post-order layout is not a hand-rolled available call
+          post-order layout is no hand-rolled available call
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,30 +229,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Mixed-type datasets layered with `order`, and `legend.labels.filter`
-          reading a custom dataset flag to hide the edge datasets from the legend
+        comment: Mixed-type datasets layered with `order`, `legend.labels.filter`
+          and `tooltip.filter` reading custom dataset flags to keep edges out of legend
+          and hover, `interaction` mode nearest/intersect
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: 'Chart.js mixed chart: line datasets inside a scatter chart, one
-          dataset per edge, with per-dataset draw order; the label plugin is a small
-          extra and earns nothing'
+        passed: true
+        comment: Chart.js mixed chart (line datasets in a scatter chart, one per edge);
+          tooltip callbacks give a one-line title-and-level hover box in the HTML
+          view
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T09:57:48Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-38eccfd85c
+  rendered_at: '2027-01-01T10:25:33Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
-  - html-export
+  - hover-tooltips
+  - layer-composition
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
   - edge-highlighting
