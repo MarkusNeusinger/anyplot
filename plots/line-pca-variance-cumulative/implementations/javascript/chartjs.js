@@ -189,7 +189,7 @@ new Chart(canvas, {
       },
       legend: {
         position: "bottom",
-        labels: { color: t.ink, font: { size: 14 }, boxWidth: 22, padding: 18 },
+        labels: { color: t.ink, font: { size: 16 }, boxWidth: 22, padding: 18 },
       },
       tooltip: {
         callbacks: {
@@ -200,7 +200,7 @@ new Chart(canvas, {
     scales: {
       x: {
         title: { display: true, text: "Number of Principal Components", color: t.ink, font: { size: 16 } },
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
       },
       y: {
@@ -210,7 +210,7 @@ new Chart(canvas, {
         title: { display: true, text: "Explained Variance (%)", color: t.ink, font: { size: 16 } },
         ticks: {
           color: t.inkSoft,
-          font: { size: 13 },
+          font: { size: 14 },
           stepSize: 20,
           callback: (v) => (v <= 100 ? v : ""),
         },
