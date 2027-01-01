@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-spine: Spine Plot for Two-Variable Proportions
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -92,6 +92,8 @@ chart = pygal.Histogram(
     print_values_position="center",
     truncate_label=-1,
     range=(0, 1),
+    # Default stylesheets plus one rule so axis labels stay silent on hover and only the data answers
+    css=["file://style.css", "file://graph.css", "inline:.axis { pointer-events: none; }"],
 )
 
 # Spine plot from overlapping full-width Histogram bars: the first outcome is a
