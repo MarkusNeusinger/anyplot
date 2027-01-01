@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chessboard-pieces: Chess Board with Pieces for Position Diagrams
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-26
@@ -57,48 +57,39 @@ PIECE_SYMBOLS = {
 }
 LIGHT_SQUARE = "#F0D9B5"  # chess-standard board colors, identical in both themes
 DARK_SQUARE = "#B58863"
+WHITE_BODY = "#FFF4D6"  # cream body of the white pieces, outlined by the hollow glyph drawn beneath it
+BLACK_BODY = "#1A1A17"  # solid near-black pieces and the outline of the white ones
+PIECE_SIZE = 22
+BISHOP = "b"
+BISHOP_BODY = 0.95  # the bishop glyph has a heavy head: a slightly smaller cream body keeps its outline thin
 
 # Columns: set these to your table's column names
 SQUARE = "square"  # role: square
 PIECE = "piece"  # role: piece
 
 # Data: replace this block with your own position, one row per piece
-# Scholar's Mate: a famous four-move checkmate
+# Opera Game (Morphy vs. Duke of Brunswick and Count Isouard, Paris 1858): final position after 17.Rd8 mate
 pieces = {
-    "a1": "R",
-    "b1": "N",
-    "c1": "B",
-    "d1": "Q",
-    "e1": "K",
-    "f1": "B",
-    "g1": "N",
-    "h1": "R",
+    "c1": "K",
+    "d8": "R",
+    "g5": "B",
     "a2": "P",
     "b2": "P",
     "c2": "P",
-    "d2": "P",
+    "e4": "P",
     "f2": "P",
     "g2": "P",
     "h2": "P",
-    "e4": "P",
-    "c4": "B",
-    "f7": "Q",
+    "e8": "k",
+    "e6": "q",
+    "h8": "r",
+    "f8": "b",
+    "b8": "n",
     "a7": "p",
-    "b7": "p",
-    "c7": "p",
-    "d7": "p",
+    "e5": "p",
+    "f7": "p",
     "g7": "p",
     "h7": "p",
-    "a8": "r",
-    "b8": "n",
-    "c8": "b",
-    "d8": "q",
-    "e8": "k",
-    "f8": "b",
-    "g8": "n",
-    "h8": "r",
-    "e5": "p",
-    "f6": "n",
 }
 df = pd.DataFrame({SQUARE: list(pieces.keys()), PIECE: list(pieces.values())})
 
@@ -114,25 +105,37 @@ placed = pd.DataFrame(
     {
         "file": [FILES.index(sq[0]) + 0.5 for sq in df[SQUARE]],
         "rank": [RANKS.index(sq[1]) + 0.5 for sq in df[SQUARE]],
-        "symbol": [PIECE_SYMBOLS[p] for p in df[PIECE]],
+        "outline": [PIECE_SYMBOLS[p] for p in df[PIECE]],
+        "solid": [PIECE_SYMBOLS[p.lower()] for p in df[PIECE]],
+        "bishop": [p.lower() == BISHOP for p in df[PIECE]],
+        "white": [p.isupper() for p in df[PIECE]],
     }
 )
+whites = placed[placed["white"]]
+whites_bishop = whites[whites["bishop"]]
+whites_other = whites[~whites["bishop"]]
+blacks = placed[~placed["white"]]
 ticks = [i + 0.5 for i in range(len(FILES))]
 
 plot = (
     ggplot()
     + geom_tile(aes(x="file", y="rank", fill="shade"), data=squares, width=1, height=1, color="#8B7355", size=0.25)
     + scale_fill_manual(values={"light": LIGHT_SQUARE, "dark": DARK_SQUARE}, guide="none")
-    + geom_text(aes(x="file", y="rank", label="symbol"), data=placed, size=14)
+    + geom_text(aes(x="file", y="rank", label="solid"), data=whites_other, size=PIECE_SIZE, color=WHITE_BODY)
+    + geom_text(aes(x="file", y="rank", label="outline"), data=whites, size=PIECE_SIZE, color=BLACK_BODY)
+    + geom_text(
+        aes(x="file", y="rank", label="solid"), data=whites_bishop, size=PIECE_SIZE * BISHOP_BODY, color=WHITE_BODY
+    )
+    + geom_text(aes(x="file", y="rank", label="solid"), data=blacks, size=PIECE_SIZE, color=BLACK_BODY)
     + scale_x_continuous(breaks=ticks, labels=list(FILES), expand=[0, 0])
     + scale_y_continuous(breaks=ticks, labels=list(RANKS), expand=[0, 0])
     + coord_fixed(ratio=1)
-    + labs(title="chessboard-pieces · python · letsplot · anyplot.ai")
+    + labs(title="Opera Game, Paris 1858 · chessboard-pieces · python · letsplot · anyplot.ai")
     + theme_void()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
-        plot_title=element_text(size=12, hjust=0.5, face="bold", color=INK),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
+        plot_title=element_text(size=11, hjust=0.5, face="bold", color=INK),
         axis_text=element_text(size=9, face="bold", color=INK_SOFT),
         axis_line=element_blank(),
         panel_border=element_blank(),
