@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -145,6 +145,7 @@ p.segment(
 
 # Nodes: one renderer per level for the legend
 legend_items = []
+node_renderers = []
 for lvl in range(n_levels):
     rows = nodes[nodes["level"] == lvl]
     renderer = p.scatter(
@@ -157,7 +158,8 @@ for lvl in range(n_levels):
         line_width=2,
         alpha=0.95,
     )
-    name = f"Level {lvl}: {rows['label'].iloc[0]}" if len(rows) == 1 else f"Level {lvl}"
+    node_renderers.append(renderer)
+    name = f"Level {lvl}:{rows['label'].iloc[0]}" if len(rows) == 1 else f"Level {lvl}"
     legend_items.append(LegendItem(label=name, renderers=[renderer]))
 
 legend = Legend(
@@ -191,7 +193,15 @@ p.add_layout(
         background_fill_alpha=1.0,
     )
 )
-p.add_tools(HoverTool(tooltips=[("Role", "@label"), ("Level", "@level")]))
+# Hover only on the nodes (the edge segments carry no role or level), with explicit dark-on-light text
+TIP_STYLE = "font-size:28pt;color:#1A1A17;background:#FFFDF6;padding:6px 10px;white-space:nowrap"
+p.add_tools(
+    HoverTool(
+        renderers=node_renderers,
+        tooltips=f'<div style="{TIP_STYLE}">Role: @label<br>Level: @level</div>',
+        point_policy="snap_to_data",
+    )
+)
 
 p.title.text_font_size = "44pt"
 p.title.text_color = INK
