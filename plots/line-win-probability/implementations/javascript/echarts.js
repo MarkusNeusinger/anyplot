@@ -11,29 +11,34 @@ const WIN_PROB = "Home Win Probability"; // role: win_probability
 const EVENT = "Event"; // role: event
 
 // Data: fictional comeback — Harbor Gulls (home) vs Summit Wolves (away).
-// Home-team win probability by game minute, interpolated between key turning points
-const keyPoints = [
-  [0, 50], [8, 65], [18, 50], [23, 40],
-  [30, 32], [37, 18], [43, 38], [49, 55], [54, 72], [60, 85],
+// One row per half minute; home win probability is a logistic curve of the lead
+// divided by the square root of the time left, plus at most 3 points of noise.
+const TOTAL_MINUTES = 60;
+// [minute, label, home score, away score]
+const scores = [
+  [8, "TD 7–0", 7, 0],
+  [23, "TD 7–7", 7, 7],
+  [37, "TD 7–14", 7, 14],
+  [49, "TD 14–14", 14, 14],
+  [54, "FG 17–14", 17, 14],
 ];
-// Each labeled event adds 7 (TD) or 3 (FG) to the running score
-const scoringEvents = { 8: "TD 7–0", 23: "TD 7–7", 37: "TD 7–14", 49: "TD 14–14", 54: "FG 17–14" };
-const data = [];
-for (let i = 0; i < keyPoints.length - 1; i++) {
-  const [x0, y0] = keyPoints[i];
-  const [x1, y1] = keyPoints[i + 1];
-  const steps = Math.max(4, Math.round((x1 - x0) * 2));
-  for (let s = 0; s < steps; s++) {
-    const f = s / steps;
-    const minute = +(x0 + (x1 - x0) * f).toFixed(2);
-    data.push({
-      [GAME_TIME]: minute,
-      [WIN_PROB]: +(y0 + (y1 - y0) * f).toFixed(1),
-      [EVENT]: scoringEvents[minute] ?? null,
-    });
-  }
-}
-data.push({ [GAME_TIME]: 60, [WIN_PROB]: 85, [EVENT]: null });
+const makeLcg = (seed) => {
+  let s = seed;
+  return () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+};
+const rand = makeLcg(7);
+const data = Array.from({ length: TOTAL_MINUTES * 2 + 1 }, (_, i) => {
+  const minute = i / 2;
+  const last = scores.filter((s) => s[0] <= minute).pop();
+  const lead = last ? last[2] - last[3] : 0;
+  const timeLeft = TOTAL_MINUTES - minute;
+  const noise = (rand() * 2 - 1) * 3;
+  const isScore = scores.some((s) => s[0] === minute);
+  let prob = 100 / (1 + Math.exp(-lead / Math.sqrt(timeLeft || 1)));
+  if (timeLeft === 0) prob = 100;
+  else if (!isScore && minute > 0) prob = Math.min(100, Math.max(0, prob + noise));
+  return { [GAME_TIME]: minute, [WIN_PROB]: +prob.toFixed(1), [EVENT]: isScore ? last[1] : null };
+});
 
 // Plot: reads only data and the constants above
 const BASELINE = 50;
@@ -42,14 +47,22 @@ const homeAreaData = data.map((d) => [d[GAME_TIME], Math.max(d[WIN_PROB], BASELI
 const awayAreaData = data.map((d) => [d[GAME_TIME], Math.min(d[WIN_PROB], BASELINE)]);
 const xMax = Math.max(...data.map((d) => d[GAME_TIME]));
 const eventMarks = data
-  .filter((d) => d[EVENT] != null)
-  .map((d) => {
-    const home = d[WIN_PROB] > BASELINE;
-    const color = home ? t.palette[0] : t.palette[4];
+  .map((d, i) => ({ d, home: i > 0 && d[WIN_PROB] > data[i - 1][WIN_PROB] }))
+  .filter(({ d }) => d[EVENT] != null)
+  .map(({ d, home }) => {
     return {
       coord: [d[GAME_TIME], d[WIN_PROB]],
-      itemStyle: { color },
-      label: { show: true, formatter: d[EVENT], color, fontSize: 13, fontWeight: "700", position: home ? "top" : "bottom" },
+      itemStyle: { color: home ? t.palette[0] : t.palette[4] },
+      label: {
+        show: true,
+        formatter: d[EVENT],
+        color: t.ink,
+        fontSize: 14,
+        fontWeight: "700",
+        position: home ? "top" : "bottom",
+        align: "right",
+        offset: [-8, home ? -6 : 6],
+      },
     };
   });
 
@@ -61,6 +74,13 @@ const chart = echarts.init(document.getElementById("container"));
 
 chart.setOption({
   animation: false,
+  tooltip: {
+    trigger: "axis",
+    formatter: (p) => {
+      const d = p.find((x) => x.seriesIndex === 2) ?? p[0];
+      return `Minute ${d.value[0]}: home win probability ${d.value[1]}%`;
+    },
+  },
   backgroundColor: "transparent",
   color: t.palette,
 
@@ -97,7 +117,7 @@ chart.setOption({
     interval: 15,
     axisLabel: {
       color: t.inkSoft,
-      fontSize: 13,
+      fontSize: 14,
       formatter: (v) => ({ 0: "Kickoff", 15: "Q2", 30: "Half", 45: "Q4", 60: "Final" }[v] ?? ""),
     },
     axisLine: { lineStyle: { color: t.inkSoft } },
@@ -114,18 +134,19 @@ chart.setOption({
     min: 0,
     max: 100,
     interval: 25,
-    axisLabel: { color: t.inkSoft, fontSize: 13, formatter: "{value}%" },
+    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{value}%" },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { show: false },
   },
 
   series: [
-    // Away team fill — below 50% (Ravens)
+    // Away team fill — below 50% (Wolves)
     {
       name: "Wolves (Away)",
       type: "line",
       data: awayAreaData,
+      tooltip: { show: false },
       symbol: "none",
       lineStyle: { width: 0 },
       itemStyle: { color: t.palette[4] },
@@ -133,11 +154,12 @@ chart.setOption({
       z: 1,
       silent: true,
     },
-    // Home team fill — above 50% (Falcons)
+    // Home team fill — above 50% (Gulls)
     {
       name: "Gulls (Home)",
       type: "line",
       data: homeAreaData,
+      tooltip: { show: false },
       symbol: "none",
       lineStyle: { width: 0 },
       itemStyle: { color: t.palette[0] },
@@ -165,7 +187,7 @@ chart.setOption({
               position: "insideEndBottom",
               formatter: "Even",
               color: t.inkSoft,
-              fontSize: 13,
+              fontSize: 14,
             },
           },
           // Quarter dividers
@@ -176,7 +198,8 @@ chart.setOption({
       },
       markPoint: {
         silent: true,
-        symbolSize: 10,
+        symbol: "circle",
+        symbolSize: 14,
         data: eventMarks,
       },
     },
