@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 88/100 | Updated: 2027-01-01
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -109,10 +109,10 @@ plot = (
         xintercept=mean_return, color=INK, linetype="dashed", size=0.8, tooltips="none"
     )
     + geom_text(  # noqa: F405
-        x=mean_return + 0.4, y=label_y, label=f"mean {mean_return:+.1f}%", color=INK, size=3.8, hjust=0
+        x=mean_return + 0.4, y=label_y, label=f"mean {mean_return:+.1f}%", color=INK, size=5.5, hjust=0
     )
     + geom_text(  # noqa: F405
-        x=TAIL_CUTOFF - 0.3, y=label_y, label="stress tail", color=INK_SOFT, size=3.8, hjust=1
+        x=TAIL_CUTOFF - 0.3, y=label_y, label="stress tail", color=INK_SOFT, size=5.5, hjust=1
     )
     + labs(  # noqa: F405
         x=VALUE, y="Density", title="histogram-kde · python · letsplot · anyplot.ai"
