@@ -123,6 +123,15 @@ Highcharts.chart("container", {
         itemStyle: { color: t.inkSoft, fontSize: "14px" },
         itemHoverStyle: { color: t.ink }
     },
+    tooltip: {
+        formatter: function () {
+            return (
+                "<b>" + this.series.name + "</b><br/>" +
+                PRICE + ": " + usd(Math.round(this.x * 100) / 100) + "<br/>" +
+                "Cumulative quantity: " + (Math.round(this.y * 100) / 100).toLocaleString("en-US") + " BTC"
+            );
+        }
+    },
     plotOptions: {
         series: { animation: false },
         area: {
