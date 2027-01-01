@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-confidence: Line Plot with Confidence Interval
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -33,7 +33,7 @@ const data = Array.from({ length: 41 }, (_, i) => {
 });
 
 // Plot: reads only data and the constants above
-const bandFill = Highcharts.color(t.palette[0]).setOpacity(0.22).get();
+const bandFill = Highcharts.color(t.palette[0]).setOpacity(0.25).get();
 const yMin = Math.min(...data.map((d) => d[LOWER]));
 
 Highcharts.chart("container", {
@@ -63,25 +63,6 @@ Highcharts.chart("container", {
     gridLineColor: t.grid,
     tickInterval: 25,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
-    // Diminishing-returns marker: the fit's slope flattens sharply past this
-    // rate, so a light guide line + label reinforces the story the band and
-    // curve already tell.
-    plotLines: [
-      {
-        value: 150,
-        color: t.inkSoft,
-        dashStyle: "Dash",
-        width: 1,
-        zIndex: 4,
-        label: {
-          text: "Diminishing returns",
-          align: "left",
-          x: 6,
-          y: 14,
-          style: { color: t.inkSoft, fontSize: "12px" },
-        },
-      },
-    ],
   },
   yAxis: {
     title: {
@@ -105,9 +86,25 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: { shared: true, valueSuffix: " t/ha" },
+  tooltip: {
+    shared: true,
+    formatter() {
+      // Read the row of the hovered rate so the box names that rate's own bounds
+      const row = data.find((d) => d[RATE] === this.x);
+      return (
+        `<b>${RATE.split(" (")[0]}: ${this.x} kg/ha</b><br/>` +
+        `Predicted yield: ${row[YIELD].toFixed(2)} t/ha<br/>` +
+        `95% confidence interval: ${row[LOWER].toFixed(2)} \u2013 ${row[UPPER].toFixed(2)} t/ha`
+      );
+    },
+  },
   plotOptions: {
-    series: { animation: false, marker: { enabled: false } },
+    series: {
+      animation: false,
+      marker: { enabled: false },
+      // Hovering must not fade the band: it keeps its resting opacity
+      states: { inactive: { opacity: 1 } },
+    },
   },
   series: [
     // Stacking order matters: Highcharts stacks the FIRST series in this array
@@ -120,6 +117,7 @@ Highcharts.chart("container", {
       data: data.map((d) => [d[RATE], Math.round((d[UPPER] - d[LOWER]) * 100) / 100]),
       stacking: "normal",
       color: bandFill,
+      fillOpacity: 1,
       lineWidth: 0,
       enableMouseTracking: false,
       showInLegend: true,
@@ -141,6 +139,7 @@ Highcharts.chart("container", {
       data: data.map((d) => [d[RATE], d[YIELD]]),
       color: t.palette[0],
       lineWidth: 3.5,
+      zIndex: 5,
       marker: {
         enabled: true,
         radius: 3.5,
