@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waterfall-basic: Basic Waterfall Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -69,42 +69,22 @@ for i in range(1, n_bars - 1):
     tooltips.append(f"{names[i]}: {line_upper[i]}, running total ${running_totals[i]}K")
 tooltips.append(f"{names[-1]}: ${running_totals[-1]}K")
 
-HALF_BAR = 0.34  # half the bar width, in category units
-polygons = [[], [], []]  # one closed outline per bar, collected per kind (interrupted by None)
+# Stacked bar: a transparent offset lifts each bar to its start, then one series per bar kind
+offset_points = [{"value": bar_bottoms[i], "color": "transparent", "formatter": lambda _: ""} for i in range(n_bars)]
+kind_points = [[{"value": 0, "formatter": lambda _: ""} for _ in range(n_bars)] for _ in range(3)]
 for i in range(n_bars):
-    x0, x1 = i + 1 - HALF_BAR, i + 1 + HALF_BAR
-    y0, y1 = bar_bottoms[i], bar_tops[i]
-    polygons[bar_kinds[i]] += [(x0, y0), (x0, y1), (x1, y1), (x1, y0), (x0, y0), None]
-
-# Dashed connectors from the end of each bar to the start of the next one, at the running total
-connectors = []
-for i in range(n_bars - 1):
-    connectors += [(i + 1 + HALF_BAR, running_totals[i]), (i + 2 - HALF_BAR, running_totals[i]), None]
-
-# Invisible dots along each bar's center line carry the hover text, so only the bars answer a hover
-hover_offsets = [-0.27, -0.18, -0.09, 0, 0.09, 0.18, 0.27]
-hover_points = [
-    {
-        "value": (i + 1 + dx, (bar_bottoms[i] + bar_tops[i]) / 2),
+    kind_points[bar_kinds[i]][i] = {
+        "value": bar_tops[i] - bar_bottoms[i],
         "formatter": lambda _, text=tooltips[i]: text,
-        "node": {"r": 20, "opacity": 0},
     }
-    for i in range(n_bars)
-    for dx in hover_offsets
-]
-
-# Label anchors sit on each bar's top; the text is printed above them in the page's text color
-label_points = [
-    {
-        "value": (i + 1, bar_tops[i]),
-        "label": line_upper[i],
-        "formatter": lambda _, text=line_lower[i]: text,
-        "node": {"r": 0},
-    }
+# A transparent cap above each bar carries the two printed label lines, centered in it
+LABEL_SPACE = max(bar_tops) * 0.14
+cap_points = [
+    {"value": LABEL_SPACE, "color": "transparent", "label": line_upper[i], "formatter": lambda _, t=line_lower[i]: t}
     for i in range(n_bars)
 ]
 
-# Theme-adaptive Style — series order fixes the colors: the three bar kinds, then the helper series
+# Theme-adaptive Style — series order fixes the colors: the transparent offset, then the three bar kinds
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -113,8 +93,8 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=(NEUTRAL, BRAND_GREEN, SEMANTIC_RED, INK_MUTED, INK, INK),
-    value_colors=(INK, INK, INK, INK, INK, INK),
+    colors=(PAGE_BG, NEUTRAL, BRAND_GREEN, SEMANTIC_RED, PAGE_BG),
+    value_colors=(INK, INK, INK, INK, INK),
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
@@ -126,7 +106,7 @@ custom_style = Style(
     opacity_hover="1",
 )
 
-chart = pygal.XY(
+chart = pygal.StackedBar(
     width=3200,
     height=1800,
     style=custom_style,
@@ -141,10 +121,7 @@ chart = pygal.XY(
     show_x_guides=False,
     print_values=True,
     print_labels=True,
-    allow_interruptions=True,
-    x_labels=list(range(1, n_bars + 1)),
-    x_value_formatter=lambda x: names[int(round(x)) - 1] if 1 <= round(x) <= n_bars else "",
-    xrange=(0.4, n_bars + 0.6),
+    print_values_position="center",
     range=(0, max(bar_tops) * 1.2),
     truncate_legend=-1,
     truncate_label=-1,
@@ -155,21 +132,48 @@ chart = pygal.XY(
     css=[
         "file://style.css",
         "file://graph.css",
-        # labels: centered on the bar and lifted above its top; axis labels moved off the axis lines
-        "inline:.text-overlay text { text-anchor: middle; transform: translate(-40px, -108px); }",
-        # the hover series (color-4) and the polygon / connector series print no text
-        "inline:.text-overlay .color-0 text, .text-overlay .color-1 text, .text-overlay .color-2 text, "
-        ".text-overlay .color-3 text, .text-overlay .color-4 text { display: none; }",
+        # the printed labels are centered on their bar; the transparent offset answers no hover
+        "inline:.text-overlay text { text-anchor: middle; }",
+        "inline:.series.serie-0 .rect, .series.serie-4 .rect { pointer-events: none; }",
+        # only the cap series prints text; the bars answer the hover
+        "inline:.text-overlay .serie-0 text, .text-overlay .serie-1 text, .text-overlay .serie-2 text, "
+        ".text-overlay .serie-3 text { display: none; }",
     ],
 )
-chart._fill = lambda values: values  # close the bar outlines instead of dropping them to the axis
+chart.x_labels = names
+chart._series_margin = 0.2  # narrower bars leave room between them for the connectors
 
-chart.add("Balance", polygons[0], fill=True, show_dots=False, stroke_style={"width": 0})
-chart.add("Increase", polygons[1], fill=True, show_dots=False, stroke_style={"width": 0})
-chart.add("Decrease", polygons[2], fill=True, show_dots=False, stroke_style={"width": 0})
-chart.add(None, connectors, show_dots=False, stroke_style={"width": 3, "dasharray": "14,10"})
-chart.add(None, hover_points, stroke=False)
-chart.add(None, label_points, stroke=False)
+chart.add(None, offset_points)
+chart.add("Balance", kind_points[0])
+chart.add("Increase", kind_points[1])
+chart.add("Decrease", kind_points[2])
+chart.add(None, cap_points)
+
+
+def draw_connectors(root):
+    """Dashed connector from the end of each bar to the start of the next, at the running total."""
+    plot = next(g for g in root.iter("g") if g.get("class") == "plot")
+    bars = [
+        [b.find(".//rect") for b in s.iter("g") if b.get("class") == "bar"]
+        for s in plot
+        if "serie-" in s.get("class", "")
+    ]
+    # one visible rect per category: the series-1..3 rect with height; the opening balance fixes the value scale
+    rects = [next(r for r in col if float(r.get("height")) > 0) for col in zip(*bars[1:4], strict=True)]
+    bottom = float(rects[0].get("y")) + float(rects[0].get("height"))
+    per_unit = float(rects[0].get("height")) / running_totals[0]
+    for i in range(n_bars - 1):
+        x1 = float(rects[i].get("x")) + float(rects[i].get("width"))
+        x2 = float(rects[i + 1].get("x"))
+        line = plot.makeelement("line", {})
+        level = bottom - running_totals[i] * per_unit
+        line.attrib.update({"x1": str(x1), "x2": str(x2), "y1": str(level), "y2": str(level)})
+        line.set("style", f"stroke:{INK_MUTED};stroke-width:3;stroke-dasharray:14,10;pointer-events:none")
+        plot.append(line)
+    return root
+
+
+chart.add_xml_filter(draw_connectors)
 
 # Save outputs
 chart.render_to_png(f"plot-{THEME}.png")
