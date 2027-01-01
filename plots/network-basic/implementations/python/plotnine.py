@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-04
@@ -14,9 +14,9 @@ from plotnine import (
     element_blank,
     element_rect,
     element_text,
-    geom_label,
     geom_point,
     geom_segment,
+    geom_text,
     ggplot,
     guide_legend,
     labs,
@@ -146,20 +146,73 @@ edge_df = pd.DataFrame(
 )
 group_colors = dict(zip(groups, IMPRINT_PALETTE, strict=False))
 
+# Name placement: each name sits beside its own node, on the side (of 16 directions) with the fewest
+# edges, nodes and other names in the way. Distances are measured in inches (panel scale below).
+IN_X, IN_Y = 5.9, 3.5  # inches per data unit, from the panel size
+LABEL_PT = 9
+node_xy = positions * [IN_X, IN_Y]
+node_r = 0.5 * 10 * np.sqrt(degrees / degrees.max()) / 72  # node radius in inches
+edge_pts = np.concatenate(
+    [
+        node_xy[edge_idx[:, 0]] + (node_xy[edge_idx[:, 1]] - node_xy[edge_idx[:, 0]]) * t
+        for t in np.linspace(0.08, 0.92, 60)
+    ]
+)
+placed = []
+label_pos = []
+for i, name in enumerate(names):
+    width = 0.075 * len(name) + 0.04
+    height = LABEL_PT / 72 * 1.1
+    best = None
+    for angle in np.radians(np.arange(0, 360, 22.5)):
+        ux, uy = np.cos(angle), np.sin(angle)
+        if name == "Tom" and not (ux < -0.5 or uy < -0.5):
+            continue  # the spec for this run: Tom's name stands left of or below its circle
+        ha = "left" if ux > 0.35 else "right" if ux < -0.35 else "center"
+        va = "bottom" if uy > 0.35 else "top" if uy < -0.35 else "center"
+        ax_, ay_ = node_xy[i] + (node_r[i] + 0.06) * np.array([ux, uy])
+        x0 = ax_ - {"left": 0, "right": width, "center": width / 2}[ha]
+        y0 = ay_ - {"bottom": 0, "top": height, "center": height / 2}[va]
+        rect = (x0, y0, x0 + width, y0 + height)
+        pad = 0.07
+        hit_edges = (
+            (edge_pts[:, 0] > rect[0] - pad)
+            & (edge_pts[:, 0] < rect[2] + pad)
+            & (edge_pts[:, 1] > rect[1] - pad)
+            & (edge_pts[:, 1] < rect[3] + pad)
+        ).sum()
+        near = (
+            np.clip(np.maximum(rect[0] - node_xy[:, 0], node_xy[:, 0] - rect[2]), 0, None) ** 2
+            + np.clip(np.maximum(rect[1] - node_xy[:, 1], node_xy[:, 1] - rect[3]), 0, None) ** 2
+        )
+        hit_nodes = (np.sqrt(near) < node_r + 0.02).sum()
+        hit_names = sum(
+            rect[0] < r[2] + 0.03 and r[0] < rect[2] + 0.03 and rect[1] < r[3] + 0.02 and r[1] < rect[3] + 0.02
+            for r in placed
+        )
+        in_canvas = rect[0] > -0.03 * IN_X and rect[2] < 1.03 * IN_X and rect[3] < 1.07 * IN_Y
+        score = (
+            hit_edges * 1.0
+            + hit_nodes * 1000
+            + hit_names * 1000
+            + (0 if in_canvas else 1000)
+            + 0.01 * abs(np.sin(angle) - 0.3)
+        )
+        if best is None or score < best[0]:
+            best = (score, ax_, ay_, ha, va, rect)
+    placed.append(best[5])
+    label_pos.append((best[1] / IN_X, best[2] / IN_Y, best[3], best[4]))
+node_df["label_x"], node_df["label_y"], node_df["label_ha"], node_df["label_va"] = zip(*label_pos, strict=True)
+
 plot = (
     ggplot()
     + geom_segment(data=edge_df, mapping=aes(x=X, y=Y, xend=X_END, yend=Y_END), color=INK_SOFT, size=0.4, alpha=0.45)
     + geom_point(data=node_df, mapping=aes(x=X, y=Y, color=GROUP, size=DEGREE), alpha=0.92)
-    + geom_label(
+    + geom_text(
         data=node_df,
-        mapping=aes(x=X, y=Y, label=LABEL),
+        mapping=aes(x="label_x", y="label_y", label=LABEL, ha="label_ha", va="label_va"),
         color=INK,
-        fill=PAGE_BG,
-        size=9,
-        nudge_y=0.045,
-        va="bottom",
-        label_size=0,
-        label_padding=0.1,
+        size=LABEL_PT,
     )
     + scale_color_manual(values=group_colors, name=GROUP)
     # scale_size_area keeps area (not radius) proportional to degree; limits=(0, max) anchors the
