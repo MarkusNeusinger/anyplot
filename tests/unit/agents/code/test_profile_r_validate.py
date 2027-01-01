@@ -438,6 +438,16 @@ def test_unreadable_code_is_a_finding(code: str, rule: str) -> None:
     assert [finding.rule for finding in validate_security(code)] == [rule]
 
 
+def test_a_carriage_return_ends_a_line_only_before_a_line_feed() -> None:
+    """tree-sitter ends a comment at a carriage return and R does not, so the walk would read another program."""
+    assert validate_security(program("x <- 1 # a note\r\ny <- 2\r\n")) == []
+    [finding] = validate_security(program("x <- 1 # a note\ry <- 2"))
+    assert (finding.rule, finding.line) == ("syntax", 3)
+    assert "carriage return" in finding.message
+    [finding] = validate_security(program('x <- "a ~ b # a note\\rc"'))
+    assert finding.rule == "syntax" and "carriage return" in finding.message
+
+
 @pytest.mark.parametrize(
     ("name", "is_denied"),
     [

@@ -12,10 +12,12 @@ import json
 import struct
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import pytest
 
+from agents.anyplot.code import validate
 from agents.anyplot.render import harness
 from agents.anyplot.render.runtimes.python import HARNESS_SOURCE
 from tests.catalogue_pin import PINNED_PLOTS
@@ -527,6 +529,43 @@ class TestPlotGuard:
         probe = json.loads((tmp_path / "probe-light.json").read_text(encoding="utf-8"))
         assert probe.get("canvas") == [400, 300] and probe.get("points") == 3, probe
 
+    @pytest.mark.parametrize(
+        ("plot", "renders"),
+        [
+            pytest.param("ggplot(df, aes('x', 'y + 1')) + geom_point()", True, id="written in the call"),
+            pytest.param("ggplot(df, aes('x', HEIGHT)) + geom_point()", True, id="held by a constant"),
+            pytest.param("ggplot(df, aes('x', after_stat('count * 2'))) + geom_bar()", True, id="a statistic"),
+            pytest.param("ggplot(df, aes('x', 'y')) + geom_point() + facet_wrap('~ y > 1')", True, id="a facet"),
+            pytest.param("ggplot(df, aes('x', 'y')) + geom_line(group='all of them')", True, id="a layer's group"),
+            pytest.param("ggplot(df, changed) + geom_point()", False, id="stored in a mapping afterwards"),
+        ],
+    )
+    def test_plotnine_evaluates_only_what_the_plot_file_writes_in_a_call(
+        self, tmp_path: Path, plot: str, renders: bool
+    ) -> None:
+        import_library("plotnine")
+        code = (
+            "import os\n\nimport pandas as pd\n"
+            "from plotnine import aes, after_stat, facet_wrap, geom_bar, geom_line, geom_point, ggplot\n\n"
+            "THEME = os.environ['ANYPLOT_THEME']\n"
+            "HEIGHT = 'y + 2'\n"
+            "df = pd.DataFrame({'x': [1.0, 2.0, 3.0], 'y': [2.0, 1.0, 3.0]})\n"
+            "changed = aes('x', 'y')\n"
+            "changed['y'] = 'y + 3'\n"
+            f"plot = {plot}\n"
+            "plot.save(f'plot-{THEME}.png', dpi=100, width=4, height=3, units='in', verbose=False)\n"
+        )
+        exit_code, stderr = render_file(tmp_path, code)
+        assert (exit_code == 0) is renders, stderr[-3000:]
+        assert ("PermissionError" in stderr) is not renders, stderr[-3000:]
+        assert (tmp_path / "plot-light.png").exists() is renders
+
+    def test_a_declared_encoding_does_not_change_what_the_plot_file_says(self, tmp_path: Path) -> None:
+        """The validator reads the file's text, so the harness compiles that text and not the bytes."""
+        code = "# coding: latin-1\n" + HEADER + "assert len('é') == 1\n" + SAVE
+        exit_code, stderr = render_file(tmp_path, code)
+        assert exit_code == 0, stderr[-2000:]
+
     def test_altair_renders_its_png_and_html(self, tmp_path: Path) -> None:
         """altair draws through vl-convert, not a matplotlib figure: the probe holds the texts of the scenegraph
         vl-convert lays the spec out as (`install_text_probes`)."""
@@ -732,6 +771,50 @@ def test_catalogue_files_render_under_the_guard(tmp_path: Path, spec_id: str, li
 class TestPlotGuardUnit:
     def guard(self, tmp_path: Path) -> harness.PlotGuard:
         return harness.PlotGuard((str(tmp_path / "plot-light.png"), str(tmp_path / "probe-light.json")))
+
+    def test_the_expression_calls_are_the_validators(self) -> None:
+        for name in ("EXPRESSION_CALLS", "FACET_CALLS", "FACET_KEYWORDS"):
+            assert getattr(harness, name) == getattr(validate, name), name
+
+    @pytest.mark.parametrize("formula", ["a", "~ a", "a ~ b", "a + b ~ .", "a+b ~ c + d", "factor(a) ~ b > 1", ""])
+    def test_a_facet_formula_has_the_terms_the_validator_walks(self, formula: str) -> None:
+        assert set(harness.expression_terms(formula)) == set(validate._formula_terms(formula))
+
+    def test_the_written_expressions_are_the_literals_of_the_expression_calls(self) -> None:
+        code = (
+            "FIRST, SECOND = 'a + 1', 'a + 2'\nOTHER = 'a + 3'\n"
+            "m = p9.aes(FIRST, y=' a + 4 ', **{'fill': 'a + 5'})\n"
+            "n = aes(y=after_stat('count + 1'))\n"
+            "f = facet_wrap('~ b + c', labeller='a + 6')\ng = facet_grid(rows='d > 1')\n"
+            "m['y'] = 'a + 7'\nt = labs(title='a + 8')\n"
+        )
+        # Strings more than the calls hold do no harm here: the second name of a pair is one the validator reads too.
+        assert harness.written_expressions(code) == {
+            *("a + 1", "a + 2", "a + 4", "a + 5", "fill", "count + 1"),
+            *("~ b + c", "", "b + c", "b", "c", "d > 1"),
+        }
+
+    def test_only_plotnines_compile_of_an_unwritten_expression_is_refused(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        guard = self.guard(tmp_path)
+        guard.expressions = frozenset({"a + 1"})
+        where = {"file": "/site/plotnine/mapping/_env.py", "function": "_compile_eval"}
+
+        def caller(self: harness.PlotGuard) -> types.SimpleNamespace:
+            return types.SimpleNamespace(
+                f_code=types.SimpleNamespace(co_filename=where["file"], co_name=where["function"])
+            )
+
+        monkeypatch.setattr(harness.PlotGuard, "caller", caller)
+        for written in (b"a + 1", b" a + 1", b"a", "größe".encode(), b'"all of them"'):
+            assert not guard.refuses("compile", (written, "<string-expression>")), written
+        for unwritten in (b"a + 2", b"1a", b'"a" + "b"', b'"a\\"', None):
+            assert guard.refuses("compile", (unwritten, "<string-expression>")), unwritten
+        where["function"] = "other"
+        assert not guard.refuses("compile", (b"a + 2", "<string-expression>"))
+        where.update(file="/site/matplotlib/colors.py", function="_compile_eval")
+        assert not guard.refuses("compile", (b"a + 2", "<string-expression>"))
 
     def test_writes_only_the_outputs(self, tmp_path: Path) -> None:
         guard = self.guard(tmp_path)

@@ -9,6 +9,7 @@ import ast
 import builtins
 import functools
 import importlib
+import inspect
 import pkgutil
 import re
 import symtable
@@ -3118,6 +3119,89 @@ EXPRESSION_BINDINGS = (
 )
 
 
+PLOT_PART_IMPORTS = "from plotnine import facet_grid, facet_wrap, geom_line\n"
+MAPPINGS_IN_PLACE = [
+    pytest.param('p = ggplot(df, aes(x="a")) + geom_line(mapping=aes(y="a"))\n', id="an argument"),
+    pytest.param('m = aes(x="a")\np = ggplot(df, m) + geom_line(data=df, mapping=m)\n', id="a name read twice"),
+    pytest.param('m: dict = aes(x="a")\np = ggplot(df, m)\n', id="an annotated name"),
+    pytest.param('p = ggplot(df, aes(x="a") if THEME else aes(y="a"))\n', id="either branch of a conditional"),
+    pytest.param('if THEME:\n    m = aes(x="a")\nelse:\n    m = aes(y="a")\np = ggplot(df, m)\n', id="bound twice"),
+    pytest.param('p = ggplot(df) + aes(x="a") + facet_wrap("a")\n', id="a term of a sum"),
+    pytest.param('f = facet_grid("a", "a")\np = ggplot(df)\np += f\np += facet_wrap("a")\n', id="an added facet"),
+    pytest.param('layers = [geom_line(aes(x="a")) for _ in range(2)]\n', id="a layer in a list"),
+    pytest.param(
+        'import plotnine as p9\ngeom_bar = p9.geom_bar\ndel p9\nlayer = geom_bar(aes(x="a"))\n',
+        id="a layer under its own alias, its module deleted",
+    ),
+]
+"""What `aes` and the facet calls return, where a plot takes it."""
+MAPPINGS_ELSEWHERE = [
+    pytest.param('m = aes(x="a")\nm["y"] = "a + 1"\n', id="an item stored"),
+    pytest.param('m = aes(x="a")\nm.update(y="a + 1")\n', id="a method of it"),
+    pytest.param('m = aes(x="a").copy()\nm["y"] = "a + 1"\n', id="a copy of it"),
+    pytest.param('m = aes(x="a")\nm |= {"y": "a + 1"}\n', id="changed in place"),
+    pytest.param('m = aes(x="a") | {"y": "a + 1"}\n', id="joined with a dict"),
+    pytest.param('m = aes(x="a")\nn = m\nn["y"] = "a + 1"\n', id="another name"),
+    pytest.param('m, n = aes(x="a"), 1\nm["y"] = "a + 1"\n', id="two names at once"),
+    pytest.param('parts = [aes(x="a")]\nparts[0]["y"] = "a + 1"\n', id="a list"),
+    pytest.param('for m in [aes(x="a")]:\n    m["y"] = "a + 1"\n', id="a loop"),
+    pytest.param('def f(m):\n    m["y"] = "a + 1"\n\n\nf(aes(x="a"))\n', id="a function of the file"),
+    pytest.param('def f(m=aes(x="a")):\n    m["y"] = "a + 1"\n', id="a default"),
+    pytest.param('def f():\n    return aes(x="a")\n\n\nf()["y"] = "a + 1"\n', id="returned"),
+    pytest.param('if (m := aes(x="a")):\n    m["y"] = "a + 1"\n', id="an assignment expression"),
+    pytest.param('m = aes(x="a")\nfor m["y"] in ["a + 1"]:\n    pass\n', id="a loop over its item"),
+    pytest.param(
+        'def geom_new(m):\n    m["y"] = "a + 1"\n\n\ngeom_new(aes(x="a"))\n', id="a function named as a layer"
+    ),
+    pytest.param('f = facet_wrap("a")\nf.vars = ["a + 1"]\n', id="an attribute of a facet"),
+    pytest.param('f = facet_grid("a", "a")\nf.rows.append("a + 1")\n', id="a list a facet holds"),
+]
+"""The same where something could change it after the walk."""
+PARAMS_USES = [
+    ("slope = model.params['x']", set()),
+    ("slope = model.params.iloc[0]", set()),
+    ("slope, offset = model.params", set()),
+    ("values = list(model.params)", set()),
+    ("fit = df.a.to_numpy() @ model.params", set()),
+    ("coefficients = model.params\nslope = coefficients['x']\ntitle = f'{coefficients}'", set()),
+    ("model.params['x'] = 'a + 1'", {"banned-attribute"}),
+    ("model.params |= {'x': 'a + 1'}", {"banned-attribute"}),
+    ("model.params = {'x': 'a + 1'}", {"banned-attribute"}),
+    ("model.params.update(x='a + 1')", {"banned-attribute"}),
+    ("held = [model.params]", {"banned-attribute"}),
+    ("held = np.array(model.params)", {"banned-attribute"}),
+    ("coefficients = model.params\ncoefficients['x'] = 'a + 1'", {"banned-attribute"}),
+    ("coefficients = model.params\ncoefficients |= {'x': 'a + 1'}", {"banned-attribute"}),
+]
+LAYER_GROUPS = [
+    ("aes(group='a')", set()),
+    ("group=1", set()),
+    ("group=-1", set()),
+    ("group='all of them'", set()),
+    ("**style", set()),
+    ("**{'size': 1, 'group': 'all'}", set()),
+    ("group=column", {"banned-keyword"}),
+    ("group='a' + 'b'", {"banned-keyword"}),
+    ("group='a \"b\"'", {"banned-keyword"}),
+    ("group='a\\\\b'", {"banned-keyword"}),
+    ("**{'group': column}", {"banned-keyword"}),
+    ("**{**style, 'group': 'a \"b\"'}", {"banned-keyword"}),
+    ("**dict(size=1)", {"banned-keyword"}),
+]
+SPELLED_LAYER_ROUTES = [
+    pytest.param("from plotnine import geom_line as line\n", id="imported as"),
+    pytest.param("from plotnine import geom_line\nline = geom_line\n", id="assigned"),
+    pytest.param("from plotnine import geom_line\nlayer = [geom_line][0]()\n", id="in a list"),
+    pytest.param("from functools import partial\nline = partial(geom_point)\n", id="partial"),
+    pytest.param("import plotnine as p9\nline = p9.geom_line\n", id="held from its module"),
+    pytest.param("import plotnine as p9\nlayer = [[p9.geoms][0].geom_line][0]()\n", id="from a module in a list"),
+    pytest.param("from plotnine import geom_line\nx = geom_line.mapped\n", id="an attribute of it"),
+    pytest.param(
+        "import plotnine as p9\ngeom_line = p9.geom_line\nx = [geom_line]\ngeom_line = 1\n", id="its alias rebound"
+    ),
+]
+
+
 class TestPlotnineProfile:
     """plotnine: the matplotlib stack plus plotnine and mizani, three save calls and the expression strings."""
 
@@ -3367,6 +3451,128 @@ class TestPlotnineProfile:
     )
     def test_mizani(self, body: str, expected: set[str]) -> None:
         assert rules_of(plotnine_plot(body), "plotnine") == expected
+
+    @pytest.mark.parametrize("body", MAPPINGS_IN_PLACE)
+    def test_a_mapping_that_goes_into_the_plot_passes(self, body: str) -> None:
+        assert validate_security(plotnine_plot(PLOT_PART_IMPORTS + body), library="plotnine") == []
+
+    @pytest.mark.parametrize("body", MAPPINGS_ELSEWHERE)
+    def test_a_mapping_that_goes_anywhere_else_is_refused(self, body: str) -> None:
+        """plotnine evaluates the strings a mapping holds when it draws, so they stay the ones the walk read."""
+        findings = validate_security(plotnine_plot(PLOT_PART_IMPORTS + body), library="plotnine")
+        assert {f.rule for f in findings} == {"banned-call"}
+        assert any("goes straight into ggplot()" in f.message for f in findings)
+
+    def test_plotnines_mapping_module_may_be_spelled_out(self) -> None:
+        body = 'import plotnine as p9\nm = p9.mapping.aes(x="a")\nlayer = geom_point(m)\n'
+        assert rules_of(plotnine_plot(body), "plotnine") == set()
+
+    def test_a_column_named_like_a_part_of_a_plot_is_subscripted(self) -> None:
+        findings = validate_security(plotnine_plot("top = df.facet.max()\n"), library="plotnine")
+        assert [f.rule for f in findings] == ["banned-attribute"]
+        assert "a column of that name must be subscripted" in findings[0].message
+        assert rules_of(plotnine_plot('top = df["facet"].max()\n'), "plotnine") == set()
+
+    def test_a_private_attribute_is_refused_and_a_private_column_passes(self) -> None:
+        assert rules_of(plotnine_plot("x = geom_point()._kwargs\n"), "plotnine") == {"banned-attribute"}
+        assert rules_of(plotnine_plot("df = df.assign(_order=df.a)\n"), "plotnine") == set()
+
+    @pytest.mark.parametrize(("statement", "expected"), PARAMS_USES)
+    def test_params_are_read_and_never_written(self, statement: str, expected: set[str]) -> None:
+        body = f"import numpy as np\nimport statsmodels.api as sm\nmodel = sm.OLS(df.a, df.a).fit()\n{statement}\n"
+        assert rules_of(plotnine_plot(body), "plotnine") == expected
+
+    @pytest.mark.parametrize(("arguments", "expected"), LAYER_GROUPS)
+    def test_a_layers_group_is_a_number_or_a_plain_text(self, arguments: str, expected: set[str]) -> None:
+        body = PLOT_PART_IMPORTS + f"column = df.a\nstyle = {{'size': 1}}\nlayer = geom_line({arguments})\n"
+        assert rules_of(plotnine_plot(body), "plotnine") == expected
+
+    def test_a_function_of_the_file_may_be_named_like_a_layer(self) -> None:
+        body = "def stat_mean(table, group):\n    return table.groupby(group)\n\n\nmeans = stat_mean(df, group=df.a)\n"
+        assert rules_of(plotnine_plot(body), "plotnine") == set()
+
+    @pytest.mark.parametrize("route", SPELLED_LAYER_ROUTES)
+    def test_a_layer_call_keeps_its_name(self, route: str) -> None:
+        assert rules_of(plotnine_plot(route), "plotnine") == {"banned-call"}
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            pytest.param("import plotnine as p9\ngeom_line = p9.geom_line\nlayer = geom_line()\n", id="its own alias"),
+            pytest.param("import plotnine as p9\nlayer = p9.geoms.geom_line.geom_line()\n", id="in its module"),
+            pytest.param("same = type(df) is ggplot\nprint(ggplot)\n", id="compared and printed"),
+            pytest.param("def draw(plot: ggplot) -> ggplot:\n    return plot\n", id="an annotation"),
+            pytest.param("high = df[df.stat_value > 2].stat_value.mean()\n", id="a column with such a name"),
+            pytest.param("stat_value = df['a'].mean()\nlabel = str(stat_value)\n", id="a variable with such a name"),
+        ],
+    )
+    def test_a_layer_call_under_its_own_name_passes(self, body: str) -> None:
+        assert rules_of(plotnine_plot(body), "plotnine") == set()
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            pytest.param("ggplot(df, a)", id="a plot"),
+            pytest.param("geom_point(a)", id="a layer"),
+            pytest.param("aes(a)", id="a mapping"),
+            pytest.param("facet_wrap(a)", id="a facet"),
+            pytest.param("p9.geom_line(a)", id="a layer from its module"),
+            pytest.param("[geom_point, a][1]", id="a layer as a value"),
+            pytest.param("len(shared)", id="a name that holds a mapping"),
+            pytest.param("len(fitted)", id="a name that holds parameters"),
+        ],
+    )
+    def test_an_expression_string_builds_no_part_of_a_plot(self, text: str) -> None:
+        """A part built there would hold strings of its own, which the walk over the string does not read as code."""
+        body = (
+            "import plotnine as p9\nfrom plotnine import facet_wrap, stat_smooth\n"
+            'shared = aes(x="a")\nlayer = geom_point(shared)\nfitted = stat_smooth().params\n'
+        )
+        findings = validate_security(plotnine_plot(body + f'layer = geom_point(aes(x="{text}"))\n'), library="plotnine")
+        assert {f.rule for f in findings} == {"banned-call"}
+        assert all(f.message.startswith("in the aes expression: ") for f in findings)
+
+    @pytest.mark.parametrize("text", ["stat_value * 2", "factor(geom_point)", "geom_point + 1", "a.stat_value.abs()"])
+    def test_an_expression_string_reads_a_column_named_like_a_layer(self, text: str) -> None:
+        assert rules_of(plotnine_plot(f'layer = geom_point(aes(x="{text}"))\n'), "plotnine") == set()
+
+    @pytest.mark.parametrize(
+        "statement",
+        [
+            "from plotnine.stats.stat_smooth import stat_smooth",
+            "import plotnine.stats.stat_smooth",
+            "import plotnine.stats.stat_smooth as smooth",
+            "from plotnine.stats.smoothers import predictdf",
+        ],
+    )
+    def test_the_modules_inside_plotnines_packages_are_no_import(self, statement: str) -> None:
+        findings = validate_security(plotnine_plot(statement + "\n"), library="plotnine")
+        assert [f.rule for f in findings] == ["banned-import"]
+        assert "import the name from plotnine itself" in findings[0].message
+
+    @pytest.mark.parametrize(
+        ("package", "name"),
+        [
+            ("plotnine", "coord_cartesian"),
+            ("plotnine.coords", "coord_cartesian"),
+            ("plotnine.composition", "Beside"),
+            ("plotnine.themes.elements", "margin"),
+        ],
+    )
+    def test_plotnines_packages_are_an_import(self, package: str, name: str) -> None:
+        assert rules_of(plotnine_plot(f"from {package} import {name}\n"), "plotnine") == set()
+
+    def test_every_call_that_takes_a_mapping_or_a_group_is_a_layer_call(self) -> None:
+        """The rules find a layer by the spelling of its call, so a plotnine release may not add another spelling."""
+        plotnine = import_library("plotnine")
+        calls = {name: getattr(plotnine, name) for name in plotnine.__all__}
+        parameters = {
+            name: set(inspect.signature(call).parameters) for name, call in calls.items() if inspect.isclass(call)
+        }
+        layers = {name for name, names in parameters.items() if "mapping" in names}
+        layers |= {name for name in parameters if hasattr(calls[name], "to_layer") or hasattr(calls[name], "to_layers")}
+        assert len(layers) > 50
+        assert not [name for name in layers if not validate._LAYER_CALL.fullmatch(name)]
 
 
 ALTAIR_ROUTES = [
@@ -4192,7 +4398,7 @@ def test_a_call_found_by_its_spelling_keeps_its_name(library: str, module: str, 
         ),
         pytest.param(
             "plotnine",
-            "import plotnine.facets.facet_wrap\nf = plotnine.facets.facet_wrap.facet_wrap('a')\n",
+            "import plotnine\nf = plotnine.facets.facet_wrap.facet_wrap('a')\n",
             id="a call in the module named after it",
         ),
         pytest.param("matplotlib", "with plt.rc_context({'font.size': 8}):\n    pass\n", id="rc_context called"),
@@ -4318,6 +4524,7 @@ def test_a_save_name_in_a_plotnine_expression_is_refused() -> None:
 
 LIBRARY_ROOTS = {
     "altair": "altair",
+    "plotnine": "plotnine",
     "pygal": "pygal",
     "letsplot": "lets_plot",
     "seaborn": "seaborn.objects",

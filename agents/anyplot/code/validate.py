@@ -253,6 +253,10 @@ Decisions this module takes where the design leaves room:
   import, a `def`, a parameter, a type alias or parameter, a `del`, and a `global` or
   `nonlocal` declaration (also a `banned-statement`). plotnine's expression strings need
   no such rule: their assignments land in plotnine's own lookup dict, never in the module.
+* **The code is read as UTF-8.** A comment in the first two lines that declares another
+  encoding is a `syntax` finding (`syntax.parse_python`): Python ignores it in a text and
+  follows it in a file, so the program that runs would be another one than the walk read. The
+  harness compiles the decoded text for the same reason (`harness.run_plot`).
 * **Expression strings (plotnine).** plotnine compiles and evaluates a string that is not
   a column name wherever it takes an aesthetic or a facet (`aes`, `after_stat`,
   `after_scale`, `stage`, `facet_wrap`, `facet_grid`, `qplot`), with real builtins and the
@@ -279,8 +283,23 @@ Decisions this module takes where the design leaves room:
   next to `data=` and labels, is banned by name. A `formula=` keyword (`stat_smooth`,
   `stat_quantile`) is a `banned-keyword` everywhere, and `from_formula` a banned name:
   statsmodels hands the string to patsy, which `exec`s Python while it parses, and the
-  render guard refuses that. The guard lets plotnine's `Environment.eval` run the walked
-  strings (`harness.CODE_BUILDERS`); what they reach stays under the guard.
+  render guard refuses that.
+  A walked string stays the one plotnine evaluates, because nothing else takes or changes what
+  holds it until the plot is drawn. The result of `aes` or a facet call goes into the plot where
+  it is written (an argument of `ggplot`, `geom_*`, `stat_*`, a term of a `+`), or under a name
+  that is only read there; a store into it, a method of it, and a list, a function or another
+  name that takes it are `banned-call` findings (`_check_mapping_places`). The attributes where
+  a plot and a layer keep it (`.mapping`, `.facet`, `.aes_params`, the classes' `DEFAULT_AES`
+  and `DEFAULT_PARAMS`, and private ones) are `banned-attribute` findings, so a column of such
+  a name is subscripted, and a statistic's `.params`, where a formula stands, may be read but not
+  written or handed on. A layer's `group=`, the one parameter plotnine evaluates, is a number
+  or a plain text, and a layer takes `**` only from a literal dict. The layer calls keep their
+  names like the expression calls (`_check_layer_names`), nothing is imported from the modules
+  inside plotnine's packages but the themes', and an expression string calls no layer, mapping or
+  facet, whose own strings the walk would not read. The render guard is the second wall: it lets
+  plotnine compile only the strings the plot file holds as literals of an expression call
+  (`harness.EXPRESSION_COMPILERS`), and what they reach stays under the guard
+  (`harness.CODE_BUILDERS`).
 * **pygal's config.** A `css` or `js` entry that starts with `file://` is read from any
   path and inlined into the SVG, any other entry but `inline:...` becomes a stylesheet or
   script the HTML fetches, `defs` is raw SVG markup, and a `googlefont:` font makes the
@@ -1833,6 +1852,10 @@ LIBRARY_BANS: dict[str, frozenset[str]] = {
             "off_icon",
         }
     ),
+    # plotnine evaluates the strings of these attributes when it draws, and they hold what a plot, a layer or a
+    # statistic was given, so a write to one would bring in a string the walk never read (module docstring,
+    # "Expression strings"). `smoothers` fits a formula it is handed in a dict.
+    "plotnine": frozenset({"mapping", "facet", "aes_params", "DEFAULT_AES", "DEFAULT_PARAMS", "smoothers"}),
 }
 """Names banned as attributes and `from` imports in one library's profile only, like `UNSAFE_HELPERS` there."""
 LIBRARY_KEYWORD_BANS: dict[str, frozenset[str]] = {
@@ -1850,6 +1873,9 @@ PRIVATE_NAME_LIBRARIES = frozenset({"plotly", "bokeh"})
 """The profiles that ban a private name (one leading underscore) as an attribute on every receiver and as a keyword,
 as the DATA profile bans the attribute (owner decision of 2026-10-31): plotly's `_validate=False`, `fig._layout[...]`
 and `fig._validate = False` write past its validators, and neither library's catalogue uses one."""
+PRIVATE_ATTRIBUTE_LIBRARIES = PRIVATE_NAME_LIBRARIES | {"plotnine"}
+"""The profiles that ban a private attribute on every receiver. A plotnine layer keeps the mapping it was given in one;
+a private keyword there is a column of `df.assign(_order=...)`."""
 URL_CONTEXTS: dict[str, frozenset[str]] = {
     "plotly": frozenset({"geojson", "include_plotlyjs", "include_mathjax"}),
     "bokeh": frozenset({"url", "urls"}),
@@ -1927,9 +1953,15 @@ _TABLE_METHODS = _STRING_DISPATCH_METHODS | {"pivot_table"}
 _FUNCTION_KEYWORDS = frozenset({"aggfunc", "estimator"})
 """Keywords that take such a function on any call (`sns.barplot(estimator="median")`), and the attributes an object
 keeps it in, which no plot writes."""
-_BAN_HINTS = dict.fromkeys(
-    ("Agg", "Est"), " → aggregate the table before the plot: df.groupby('a', as_index=False).agg(b=('b', 'mean'))"
-)
+_BAN_HINTS = {
+    **dict.fromkeys(
+        ("Agg", "Est"), " → aggregate the table before the plot: df.groupby('a', as_index=False).agg(b=('b', 'mean'))"
+    ),
+    **dict.fromkeys(
+        ("mapping", "facet"),
+        " → write the aesthetics in aes() and the facets in the facet call; a column of that name must be subscripted",
+    ),
+}
 """What to write instead of a banned attribute, where the model would not know it."""
 FUNCTION_MODULES = frozenset(
     {
@@ -1959,6 +1991,16 @@ FACET_KEYWORDS = frozenset({"facets", "rows", "cols"})
 """The facet calls' formula arguments; their other keywords (`ncol`, `scales`, `labeller`) are no expressions."""
 EXPRESSION_LIBRARIES = frozenset({"plotnine"})
 """The profiles that check `EXPRESSION_CALLS`."""
+MAPPING_CALLS = frozenset({"aes"}) | FACET_CALLS
+"""The expression calls whose result holds the strings until the plot is drawn. `after_stat` and its kin stand inside an
+`aes` call, and nothing else takes one."""
+_LAYER_CALL = re.compile(r"ggplot|annotate|(?:annotation|geom|stat)_\w+")
+"""plotnine's calls that take a mapping or the parameters of a layer; a test walks the package for more."""
+_PLAIN_GROUP = re.compile(r'[^"\\\r\n]*')
+"""A layer's `group=` text that stays a text: plotnine writes it between double quotes and evaluates the result."""
+_VALUE_READERS = frozenset({"dict", "enumerate", "len", "list", "max", "min", "print", "sorted", "sum", "tuple", "zip"})
+"""Builtins that read a table or a dict and keep no reference to it."""
+_DICT_WRITERS = frozenset({"clear", "pop", "popitem", "setdefault", "update"})
 COLUMN_FUNCTIONS = frozenset({"factor", "reorder"})
 """The functions plotnine itself puts into an expression string's namespace; each makes a categorical of a column."""
 _OLD_STATISTIC = re.compile(r"\bstat\(|\.\.\w+\.\.")
@@ -2696,6 +2738,8 @@ class _Scan:
         """In such a scan, the `COLUMN_FUNCTIONS` the plot binds no function of its own to."""
         self.spelled_names: set[str] = set()
         """The names of `SPELLED_CALLS` the file binds to the call itself (`_check_spelled_calls`)."""
+        self.layer_names: set[str] = set()
+        """The names of `_LAYER_CALL` the file binds to plotnine's layer itself (`_check_layer_names`)."""
         self.judged: set[ast.expr] = set()
         """The function arguments and method names `_check_function_argument` has read."""
         self.judged_constants: set[tuple[str, bool]] = set()
@@ -2944,6 +2988,10 @@ class _Scan:
         self._check_save_names()
         self._check_theme_bindings()
         if library in EXPRESSION_LIBRARIES:
+            self._check_layer_names()
+            self._check_mapping_places()
+            self._check_layer_groups()
+            self._check_params_reads()
             self._check_expression_strings()
         for node, path in self.builtin_datasets.items():
             kind = "downloads its example data" if path == SEABORN_LOADER else "loads scikit-learn's built-in data"
@@ -3136,6 +3184,12 @@ class _Scan:
             if position and part.startswith("_"):
                 self.ban_import(path, f"reaches the private module '{part}'", node)
                 return True
+        inside = _module_allowed(path, {"plotnine"}) and path.count(".") > 1
+        if inside and self.library in EXPRESSION_LIBRARIES and not _module_allowed(path, {"plotnine.themes"}):
+            # The modules inside its packages also hold the functions that evaluate what a layer was given. Those of
+            # the themes do not, and `margin` has no other home.
+            self.add("banned-import", f"import of '{path}' → import the name from plotnine itself", node, module=path)
+            return True
         return False
 
     def _check_function_name(self, name: str, node: ast.AST, rule: SaveRule | None, module: str = "") -> None:
@@ -3280,7 +3334,7 @@ class _Scan:
             elif (
                 attribute.attr in BANNED_ATTRIBUTES
                 or attribute.attr in _ANY_RECEIVER_ESCAPES
-                or attribute.attr in self.library_bans
+                or (attribute.attr in self.library_bans and not self._is_mapping_module(attribute))
                 or _is_unsafe_helper(attribute.attr)
             ):
                 hint = _BAN_HINTS.get(attribute.attr, "")
@@ -3299,7 +3353,7 @@ class _Scan:
                 self.add("banned-call", f"'{_snippet(attribute)}' is not allowed{hint}", attribute)
             elif self._is_module_escape(attribute):
                 self.add("banned-attribute", f"attribute '{_snippet(attribute)}' is not allowed", attribute)
-            elif attribute.attr.startswith("_") and (self.data_profile or self.library in PRIVATE_NAME_LIBRARIES):
+            elif attribute.attr.startswith("_") and (self.data_profile or self.library in PRIVATE_ATTRIBUTE_LIBRARIES):
                 # `random._inst`, `rng._bit_generator`, `x._mgr`: a data snippet needs no private name on anything, and
                 # neither does a plotly or bokeh plot (`fig._layout[...]`, `fig._validate = False` write past plotly's
                 # validators into the exported HTML).
@@ -4078,6 +4132,207 @@ class _Scan:
             if node is not allowed:
                 self.add("savefig-target", THEME_BINDING_MESSAGE, node)
 
+    def _check_layer_names(self) -> None:
+        """plotnine's layer calls (`_LAYER_CALL`) keep their names and are only ever called, so the rules that find a
+        layer by its spelling find every one (`[geom_line][0](...)` would hide it). As in `_check_spelled_calls`, a name
+        counts by its origin and an attribute by its spelling, except where a column is read (`df.stat_value.mean()`).
+        A class may be compared, printed or annotate a function."""
+        for from_node in self.of(ast.ImportFrom):
+            for alias in from_node.names:
+                if not _LAYER_CALL.fullmatch(alias.name) or not _module_allowed(from_node.module or "", {"plotnine"}):
+                    continue
+                self.layer_names.add(alias.name)
+                if alias.asname not in (None, alias.name):
+                    self.add("banned-call", f"'{alias.name}' may only be imported under its own name", alias)
+        attributes = [attribute for attribute in self.of(ast.Attribute) if _LAYER_CALL.fullmatch(attribute.attr)]
+        own = {a for a in attributes if self.resolve(a) is not None and self._is_own_alias(a, a.attr)}
+        self.layer_names.update(attribute.attr for attribute in own)  # `geom_line = p9.geom_line`
+        names = [name for name in self.of(ast.Name) if name.id in self.layer_names]
+        nodes: list[ast.Name | ast.Attribute] = [*names, *attributes]
+        for node in nodes:
+            if not isinstance(node.ctx, ast.Load) or self._is_callee(node) or node in own:
+                continue
+            parent = self.parents.get(node)
+            if isinstance(parent, ast.Attribute) and _LAYER_CALL.fullmatch(parent.attr):
+                continue  # the module a layer is named after (`p9.geoms.geom_line.geom_line`)
+            column = isinstance(node, ast.Attribute) and self.resolve(node) is None
+            if self._is_class_read(node) or self._is_annotation(node) or (column and self._is_column_read(node)):
+                continue
+            spelled = node.id if isinstance(node, ast.Name) else node.attr
+            hint = "; a column of that name must be subscripted" if column else ""
+            self.add("banned-call", f"'{spelled}' may only be called directly, under its own name{hint}", node)
+
+    def _check_expression_names(self) -> None:
+        """An expression string computes a column and builds no part of a plot, whose own strings the walk would not
+        read: it calls no layer, mapping or facet of plotnine, and reads such a name only where a column is read."""
+        nodes: list[ast.Name | ast.Attribute] = [*self.of(ast.Name), *self.of(ast.Attribute)]
+        for node in nodes:
+            if isinstance(node, ast.Name):
+                spelled = node.id
+                ruled = spelled in self.layer_names or (spelled in MAPPING_CALLS and spelled in self.spelled_names)
+            else:
+                spelled = node.attr
+                ruled = spelled in MAPPING_CALLS or _LAYER_CALL.fullmatch(spelled) is not None
+            if not ruled or self._is_column_read(node) or (isinstance(node, ast.Name) and self._is_factor(node)):
+                continue
+            if self._is_callee(node) or spelled not in MAPPING_CALLS:  # the others `_check_spelled_calls` reports
+                message = f"'{spelled}' builds a part of a plot → compute a column, or give a column another name"
+                self.add("banned-call", message, node)
+
+    def _is_annotation(self, node: ast.expr) -> bool:
+        """`def draw(df) -> ggplot:`, a parameter's `plot: ggplot` and `plot: ggplot = ...`."""
+        parent = self.parents.get(node)
+        if isinstance(parent, ast.FunctionDef):
+            return parent.returns is node
+        return isinstance(parent, ast.arg | ast.AnnAssign) and parent.annotation is node
+
+    def _is_mapping_module(self, attribute: ast.Attribute) -> bool:
+        """`p9.mapping` in `p9.mapping.aes(...)`, the module and not the mapping of a plot, which has no `aes`."""
+        parent = self.parents.get(attribute)
+        return attribute.attr == "mapping" and isinstance(parent, ast.Attribute) and parent.attr in EXPRESSION_CALLS
+
+    def _check_mapping_places(self) -> None:
+        """What `MAPPING_CALLS` return holds its strings until the plot is drawn, so nothing may change it after the
+        walk read them: it goes into the plot where it is written, or under a name that is only read there."""
+        for call, name in self.mapping_calls.items():
+            if not self._is_placed(call) and not self._is_kept_for(call, self._is_placed):
+                message = (
+                    f"{name}(...) goes straight into ggplot(), a layer or a sum of them, or under a name that is only "
+                    "read there; nothing else may take or change it"
+                )
+                self.add("banned-call", message, call)
+
+    @cached_property
+    def mapping_calls(self) -> dict[ast.Call, str]:
+        """The file's calls of `MAPPING_CALLS` → their name."""
+        names = {call: getattr(call.func, "attr", getattr(call.func, "id", "")) for call in self.of(ast.Call)}
+        return {call: name for call, name in names.items() if name in MAPPING_CALLS}
+
+    def _kept_name(self, value: ast.expr) -> str | None:
+        """The `name` of a `name = value` statement."""
+        parent = self.parents.get(value)
+        target = None if parent is None else _single_name_target(parent)
+        return None if target is None else target.id
+
+    def _is_kept_for(self, value: ast.expr, read: Callable[[ast.Name], bool]) -> bool:
+        """`name = value`, when every use of the name is a `read` and no `name |= ...` changes the value in place."""
+        name = self._kept_name(value)
+        if name is None or not all(read(load) for load in self.loads.get(name, [])):
+            return False
+        return not any(isinstance(self.parents.get(place), ast.AugAssign) for place in self._binding_nodes(name))
+
+    def _is_placed(self, node: ast.expr) -> bool:
+        """Whether a mapping or a facet at `node` goes into a plot and nowhere else: an argument of plotnine's own
+        `_LAYER_CALL`, what `+` or `+=` adds, either branch of a conditional there, or a statement that drops it."""
+        parent = self.parents.get(node)
+        while isinstance(parent, ast.IfExp) and parent.test is not node:
+            node, parent = parent, self.parents.get(parent)
+        if isinstance(parent, ast.keyword) and parent.arg is not None:
+            parent = self.parents.get(parent)
+        if isinstance(parent, ast.Call):
+            return parent.func is not node and self._is_layer_call(parent)
+        if isinstance(parent, ast.AugAssign):
+            return parent.value is node and isinstance(parent.op, ast.Add)
+        return isinstance(parent, ast.Expr) or (isinstance(parent, ast.BinOp) and isinstance(parent.op, ast.Add))
+
+    def _is_layer_call(self, call: ast.Call) -> bool:
+        """A call of plotnine's own `ggplot`, `geom_*`, `stat_*`, `annotation_*` or `annotate`, also after a
+        `geom_line = p9.geom_line`: nothing but an import of plotnine binds the name it starts at, and nothing writes an
+        attribute of that path. A `del` binds nothing."""
+        root: ast.expr = call.func
+        if not _LAYER_CALL.fullmatch(getattr(root, "attr", getattr(root, "id", ""))):
+            return False
+        if isinstance(root, ast.Name) and self._bindings(root.id) == 1:
+            root = self.module_assignments.get(root.id) or root
+        while isinstance(root, ast.Attribute) and root.attr not in self.stored_attributes:
+            root = root.value
+        if not isinstance(root, ast.Name):
+            return False
+        places = self._binding_nodes(root.id)
+        bound = [place for place in places if not isinstance(getattr(place, "ctx", None), ast.Del)]
+        imported = bool(bound) and all(isinstance(place, ast.alias) for place in bound)
+        return imported and all(_module_allowed(path, {"plotnine"}) for path in self.import_paths.get(root.id, ()))
+
+    def _check_layer_groups(self) -> None:
+        """A layer's `group=` parameter, unlike its other ones, is evaluated: plotnine puts a text between quotes and
+        reads it as code. So it takes a number or a text that stays one, and the layer takes `**` only from a dict whose
+        keys the walk can read."""
+        for call in self.of(ast.Call):
+            name = getattr(call.func, "attr", getattr(call.func, "id", ""))
+            places = self._binding_nodes(name) if isinstance(call.func, ast.Name) else []
+            if not _LAYER_CALL.fullmatch(name) or (places and all(isinstance(n, ast.FunctionDef) for n in places)):
+                continue  # the last is a function of the file, whose own layers are checked where it builds them
+            groups: list[ast.expr] = []
+            for keyword in call.keywords:
+                if keyword.arg == "group":
+                    groups.append(keyword.value)
+                elif keyword.arg is None and self._is_literal_options(keyword.value):
+                    groups.extend(self._literal_options("group", keyword.value))
+                elif keyword.arg is None:
+                    message = f"{name} takes ** only from a dict literal, or a name bound once to one and only unpacked"
+                    self.add("banned-keyword", message, keyword)
+            for group in groups:
+                text = group.value if isinstance(group, ast.Constant) else None
+                if not _is_numeric(group) and not (isinstance(text, str) and _PLAIN_GROUP.fullmatch(text)):
+                    message = f"{name} takes group= as a number or a plain text → map a column: aes(group=...)"
+                    self.add("banned-keyword", message, group)
+
+    def _literal_options(self, key: str, options: ast.expr) -> list[ast.expr]:
+        """The values `key` has in a dict that `_is_literal_options` admits, and in the dicts that one unpacks."""
+        found: list[ast.expr] = []
+        pending: list[ast.expr | None] = [options]
+        read: set[str] = set()
+        while pending:
+            item = pending.pop()
+            if isinstance(item, ast.Name) and item.id not in read:
+                read.add(item.id)
+                pending.append(self.module_assignments.get(item.id))
+            elif isinstance(item, ast.Dict):
+                for name, value in zip(item.keys, item.values, strict=True):
+                    if name is None:
+                        pending.append(value)
+                    elif isinstance(name, ast.Constant) and name.value == key:
+                        found.append(value)
+        return found
+
+    def _check_params_reads(self) -> None:
+        """A statistic reads its `.params` again when the plot is drawn, a formula among them, so the dict is only read
+        (`model.params["x"]`), never written, and kept under a name only when every use of the name is such a read."""
+        for attribute in self.of(ast.Attribute):
+            if attribute.attr != "params" or self._is_value_read(attribute):
+                continue
+            if not self._is_kept_for(attribute, self._is_value_read):
+                message = "'.params' may only be read, one value at a time, as in model.params['x']"
+                self.add("banned-attribute", message, attribute)
+
+    def _is_value_read(self, node: ast.Name | ast.Attribute) -> bool:
+        """Whether a dict at `node` is read where it stands, and neither written nor handed on."""
+        parent = self.parents.get(node)
+        if not isinstance(node.ctx, ast.Load):
+            return False
+        if isinstance(parent, ast.Attribute):
+            return parent.attr not in _DICT_WRITERS and isinstance(parent.ctx, ast.Load)
+        if isinstance(parent, ast.Subscript):
+            return isinstance(parent.ctx, ast.Load)
+        if isinstance(parent, ast.Call):
+            reader = parent.func
+            return isinstance(reader, ast.Name) and reader.id in _VALUE_READERS and self._is_builtin(reader.id)
+        if isinstance(parent, ast.For | ast.comprehension):
+            return parent.iter is node
+        if isinstance(parent, ast.Assign):  # `intercept, slope = fit.params`
+            return all(isinstance(target, ast.Tuple | ast.List) for target in parent.targets)
+        if isinstance(parent, ast.Expr):
+            return not self.in_expression
+        computed = ast.BinOp | ast.UnaryOp | ast.AugAssign | ast.Compare | ast.FormattedValue | ast.Starred
+        return isinstance(parent, computed)
+
+    @cached_property
+    def held_parts(self) -> frozenset[str]:
+        """The names that hold a mapping, a facet or a statistic's `.params`. They pass because of the places that read
+        them in the code, so an expression string may not read one."""
+        params = [attribute for attribute in self.of(ast.Attribute) if attribute.attr == "params"]
+        return frozenset(filter(None, map(self._kept_name, [*self.mapping_calls, *params])))
+
     def _check_expression_strings(self) -> None:
         """plotnine's expression arguments: literals the walk can read, each string walked as code (module docstring,
         "Expression strings")."""
@@ -4256,6 +4511,7 @@ class _Scan:
             inner.in_expression = True
             inner.column_functions = frozenset(name for name in COLUMN_FUNCTIONS if not self._binding_nodes(name))
             inner.spelled_names = self.spelled_names
+            inner.layer_names = self.layer_names
             inner.aliases = self.aliases
             inner.import_paths = self.import_paths
             inner.import_bindings = self.import_bindings
@@ -4274,8 +4530,12 @@ class _Scan:
             inner._check_strings()
             inner._check_save(None)
             inner._check_save_names()  # `aes(x="(lambda g: g(p, 'x.pdf'))(ggsave)")` reaches the plot's namespace
+            inner._check_expression_names()
+            inner._check_params_reads()
             found.update(dict.fromkeys((finding.rule, finding.message) for finding in inner.findings))
             held.update(self.held_transforms & inner.loads.keys())
+            for name in sorted(self.held_parts & inner.loads.keys()):
+                found["banned-call", f"'{name}' is a part of the plot → give a column another name"] = None
         for name in sorted(held):
             found["banned-call", f"'{name}' is a function of the code → give a column another name"] = None
         for rule, message in found:

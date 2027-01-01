@@ -4,7 +4,8 @@ The R counterpart of `code/validate.py`, with the same `Finding` and, where a ru
 Python twin, the same rule id. `validate_security` runs on the normalised catalogue
 original (eligibility) and on every adapted working form; `validate_adaptation` on adapted
 code only. Both return an empty list for valid code and never raise: oversize code, text
-that is not UTF-8, code tree-sitter cannot read and a string R would refuse are findings.
+that is not UTF-8, code tree-sitter cannot read, a string R would refuse and a line end that
+tree-sitter and R read differently (`_LONE_RETURN`) are findings.
 
 **Threat model.** The rules are hygiene, not the boundary (second opinion of 2026-10-24,
 `agentic/specs/261024-agent-all-libraries.md`): the sandbox (gVisor, no egress, a
@@ -749,6 +750,10 @@ It reads string literals only, so a comment is never matched."""
 _GLUE_FIELD = re.compile(r"\{([^{}]*)\}")
 _HEX = re.compile(r"#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?")
 _WHITESPACE = re.compile(r"\s+")
+_LONE_RETURN = re.compile(r"\r(?!\n)")
+"""A carriage return without a line feed. tree-sitter ends a comment there and R does not, so the two would read
+different programs in the same text."""
+_LONE_RETURN_MESSAGE = "a carriage return without a line feed, which R does not read as the end of a line"
 
 
 def denied(name: str) -> bool:
@@ -788,6 +793,10 @@ def _parse(code: str) -> tuple[Source | None, list[Finding]]:
         code.encode("utf-8")
     except UnicodeEncodeError:
         return None, [Finding("encoding", "code is not valid UTF-8 text", None)]
+    lone_return = _LONE_RETURN.search(code)
+    if lone_return is not None:
+        line = code.count("\n", 0, lone_return.start()) + 1
+        return None, [Finding("syntax", f"syntax error: {_LONE_RETURN_MESSAGE}", line)]
     source = Source(code, "r")
     problems = syntax_problems(source.tree, limit=1)
     if problems:
@@ -1033,6 +1042,9 @@ class _Scan:
         """Parse a string R would read as code and walk it with these rules, as a data mask (a facet's or formula's
         names are columns); text that does not parse stays text."""
         if len(value) > MAX_CODE_CHARS:
+            return
+        if _LONE_RETURN.search(value):
+            self.add("syntax", _LONE_RETURN_MESSAGE, node)
             return
         inner = Source(value, "r")
         if syntax_problems(inner.tree, limit=1):
