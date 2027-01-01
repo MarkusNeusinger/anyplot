@@ -1,7 +1,7 @@
 """ anyplot.ai
 surface-basic: Basic 3D Surface Plot
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 78/100 | Updated: 2027-01-01
+Quality: 80/100 | Updated: 2027-01-01
 """
 
 import os
@@ -18,14 +18,17 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette and its sequential colormap (single polarity)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-imprint_seq = [[0.0, IMPRINT_PALETTE[0]], [1.0, IMPRINT_PALETTE[2]]]
+# Imprint sequential ramp (fields: the surface fills the scene), stops per theme
+imprint_seq = (
+    [[0.0, "#66E2B2"], [0.369, "#009E73"], [0.803, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 # Columns: set these to your table's column names
-X = "X Axis"  # role: x
-Y = "Y Axis"  # role: y
-Z = "Z Value"  # role: z
+X = "x value"  # role: x
+Y = "y value"  # role: y
+Z = "z = f(x, y)"  # role: z
 
 # Data: replace this block with your own long table, for example df = pd.read_csv("surface.csv")
 grid_x, grid_y = np.meshgrid(np.linspace(-5, 5, 40), np.linspace(-5, 5, 40))
@@ -53,6 +56,7 @@ fig = go.Figure(
                 "title": {"text": Z, "font": {"size": 12, "color": INK}},
                 "tickfont": {"size": 10, "color": INK_SOFT},
                 "len": 0.7,
+                "x": 0.86,
             },
         )
     ]
@@ -65,6 +69,7 @@ axis_style = {
     "gridcolor": GRID,
     "showbackground": True,
     "backgroundcolor": PAGE_BG,
+    "zerolinecolor": INK_SOFT,
 }
 def_title = {"font": {"size": 12, "color": INK}}
 fig.update_layout(
@@ -79,7 +84,8 @@ fig.update_layout(
         "xaxis": {**axis_style, "title": {**def_title, "text": X}},
         "yaxis": {**axis_style, "title": {**def_title, "text": Y}},
         "zaxis": {**axis_style, "title": {**def_title, "text": Z}},
-        "camera": {"eye": {"x": 1.5, "y": 1.5, "z": 1.2}},
+        "domain": {"x": [0.0, 0.85], "y": [0.0, 1.0]},
+        "camera": {"eye": {"x": 1.5, "y": 1.5, "z": 1.1}},
     },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
