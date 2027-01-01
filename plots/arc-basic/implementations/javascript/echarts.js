@@ -40,6 +40,7 @@ const nodes = [...new Set(data.flatMap((d) => [d[SOURCE], d[TARGET]]))];
 const edges = data.map((d) => [nodes.indexOf(d[SOURCE]), nodes.indexOf(d[TARGET]), d[WEIGHT]]);
 const maxDistance = Math.max(...edges.map(([s, tg]) => Math.abs(tg - s)));
 const maxWeight = Math.max(...edges.map(([, , w]) => w));
+const minWeight = Math.min(...edges.map(([, , w]) => w));
 const baseline = 0;
 
 const chart = echarts.init(document.getElementById("container"));
@@ -52,8 +53,11 @@ chart.setOption({
     left: "center",
     top: 24,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
+    subtext: `Arc thickness and opacity = ${WEIGHT} (${minWeight} to ${maxWeight})`,
+    subtextStyle: { color: t.inkSoft, fontSize: 15 },
+    itemGap: 8,
   },
-  grid: { left: 90, right: 90, top: 90, bottom: 80 },
+  grid: { left: 90, right: 90, top: 120, bottom: 80 },
   xAxis: {
     type: "category",
     data: nodes,
@@ -71,11 +75,17 @@ chart.setOption({
     max: baseline + (maxDistance / 2) * 1.04,
     show: false,
   },
+  tooltip: {
+    trigger: "item",
+    formatter: (p) =>
+      p.seriesType === "custom"
+        ? `${nodes[p.value[0]]} → ${nodes[p.value[1]]}<br/>${WEIGHT}: ${p.value[2]}`
+        : nodes[p.value[0]],
+  },
   series: [
     {
       type: "custom",
       coordinateSystem: "cartesian2d",
-      silent: true,
       z: 2,
       data: edges,
       renderItem: (params, api) => {
@@ -84,10 +94,9 @@ chart.setOption({
         const weight = api.value(2);
         const start = api.coord([sourceIdx, baseline]);
         const end = api.coord([targetIdx, baseline]);
-        const control = api.coord([
-          (sourceIdx + targetIdx) / 2,
-          baseline + Math.abs(targetIdx - sourceIdx),
-        ]);
+        // Control point x is the pixel mean of both ends, so the apex sits exactly halfway
+        const controlY = api.coord([0, baseline + Math.abs(targetIdx - sourceIdx)])[1];
+        const control = [(start[0] + end[0]) / 2, controlY];
         return {
           type: "bezierCurve",
           shape: {
