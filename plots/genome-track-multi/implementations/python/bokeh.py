@@ -1,7 +1,7 @@
 """ anyplot.ai
 genome-track-multi: Genome Track Viewer
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-05
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 90/100 | Updated: 2027-01-01
 """
 
 import os
@@ -65,6 +65,8 @@ FEATURE_COLOR = {
 MARKER = {"SNP": ("circle", 22), "Indel": ("diamond", 24)}
 EXON, UTR, GENE_BODY = "exon", "UTR", "gene"  # feature types the gene track draws
 CANVAS_W, CANVAS_H = 3200, 1800
+HOVER_OPEN = "<div style='font-size: 34pt; line-height: 1.3'>"  # hover text as large as the tick labels
+HOVER_CLOSE = "</div>"
 
 # Columns: set these to your table's column names
 CHROMOSOME = "chromosome"  # role: chromosome
@@ -299,11 +301,18 @@ for k, track in enumerate(tracks):
                 }
             )
             p.varea(x="x", y1=0, y2="y", source=src, fill_color=IMPRINT_PALETTE[0], fill_alpha=0.30)
-            p.line(x="x", y="y", source=src, line_color=IMPRINT_PALETTE[0], line_width=2.5, alpha=0.9)
-            p.add_tools(HoverTool(tooltips=[("Position", "@pos_fmt"), ("Depth", "@depth_fmt×")], mode="vline"))
+            depth_line = p.line(x="x", y="y", source=src, line_color=IMPRINT_PALETTE[0], line_width=2.5, alpha=0.9)
+            p.add_tools(
+                HoverTool(
+                    renderers=[depth_line],
+                    tooltips=f"{HOVER_OPEN}<b>Position:</b> @pos_fmt<br><b>Depth:</b> @depth_fmt×{HOVER_CLOSE}",
+                    mode="vline",
+                )
+            )
 
         elif kind == LOLLIPOP_KIND:
             p.segment(x0=rows[START], y0=0, x1=rows[START], y1=rows[VALUE], line_color=INK_MUTED, line_width=2)
+            hover_glyphs = []
             for i, (ftype, group) in enumerate(rows.groupby(FEATURE_TYPE, sort=False)):
                 marker, size = MARKER.get(ftype, ("circle", 22))
                 src = ColumnDataSource(
@@ -315,21 +324,29 @@ for k, track in enumerate(tracks):
                         "qual_fmt": [f"{v:.1f}" for v in group[VALUE]],
                     }
                 )
-                p.scatter(
-                    x="x",
-                    y="y",
-                    source=src,
-                    size=size,
-                    marker=marker,
-                    color=FEATURE_COLOR.get(ftype, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]),
-                    alpha=0.9,
-                    line_color=PAGE_BG,
-                    line_width=2,
-                    legend_label=str(ftype),
+                hover_glyphs.append(
+                    p.scatter(
+                        x="x",
+                        y="y",
+                        source=src,
+                        size=size,
+                        marker=marker,
+                        color=FEATURE_COLOR.get(ftype, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]),
+                        alpha=0.9,
+                        line_color=PAGE_BG,
+                        line_width=2,
+                        legend_label=str(ftype),
+                    )
                 )
-            p.add_tools(HoverTool(tooltips=[("Type", "@type"), ("Position", "@pos_fmt"), ("Quality", "@qual_fmt")]))
+            p.add_tools(
+                HoverTool(
+                    renderers=hover_glyphs,
+                    tooltips=f"{HOVER_OPEN}<b>Type:</b> @type<br><b>Position:</b> @pos_fmt<br><b>Quality:</b> @qual_fmt{HOVER_CLOSE}",
+                )
+            )
 
         else:
+            hover_glyphs = []
             for i, (ftype, group) in enumerate(rows.groupby(FEATURE_TYPE, sort=False)):
                 src = ColumnDataSource(
                     {
@@ -340,19 +357,26 @@ for k, track in enumerate(tracks):
                         "end_fmt": [f"{v:,.0f}" for v in group[END]],
                     }
                 )
-                p.quad(
-                    left="left",
-                    right="right",
-                    top=0.55,
-                    bottom=-0.55,
-                    source=src,
-                    fill_color=FEATURE_COLOR.get(ftype, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]),
-                    line_color=PAGE_BG,
-                    line_width=2,
-                    alpha=0.9,
-                    legend_label=str(ftype),
+                hover_glyphs.append(
+                    p.quad(
+                        left="left",
+                        right="right",
+                        top=0.55,
+                        bottom=-0.55,
+                        source=src,
+                        fill_color=FEATURE_COLOR.get(ftype, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]),
+                        line_color=PAGE_BG,
+                        line_width=2,
+                        alpha=0.9,
+                        legend_label=str(ftype),
+                    )
                 )
-            p.add_tools(HoverTool(tooltips=[("Type", "@type"), ("Start", "@start_fmt"), ("End", "@end_fmt")]))
+            p.add_tools(
+                HoverTool(
+                    renderers=hover_glyphs,
+                    tooltips=f"{HOVER_OPEN}<b>Type:</b> @type<br><b>Start:</b> @start_fmt<br><b>End:</b> @end_fmt{HOVER_CLOSE}",
+                )
+            )
 
         if p.legend:
             p.legend.label_text_font_size = "34pt"
