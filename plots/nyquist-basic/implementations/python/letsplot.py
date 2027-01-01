@@ -1,7 +1,7 @@
 """ anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 # ruff: noqa: F405
 
@@ -62,60 +62,44 @@ df_critical = pd.DataFrame({REAL: [crit_x], IMAGINARY: [crit_y]})
 df_origin = pd.DataFrame({REAL: [0.0], IMAGINARY: [0.0]})
 df_critical_label = pd.DataFrame({REAL: [crit_x + 0.1 * span], IMAGINARY: [crit_y - 0.12 * span]})
 
-# Gain margin: phase crossover, where the curve crosses the negative real axis
-crossings = np.where((im[1:] * im[:-1] < 0) & (re[:-1] < 0))[0]
-gm_layers = []
+# Margins: solved between the two samples around each crossing, not taken from the nearest sample
+marker_rows = []  # one row per ringed crossover: position and label
+crossings = np.where((im[1:] * im[:-1] < 0) & (re[:-1] < 0))[0]  # phase crossover: curve meets the negative real axis
 if len(crossings) > 0:
-    x_cross = re[crossings[0]]
+    k = crossings[0]
+    t = -im[k] / (im[k + 1] - im[k])
+    x_cross = re[k] + t * (re[k + 1] - re[k])
+    w_cross = freq[k] * (freq[k + 1] / freq[k]) ** t
     gain_margin_db = 20 * np.log10(1.0 / abs(x_cross))
-    df_gm = pd.DataFrame({"x": [crit_x], "y": [crit_y], "xend": [x_cross], "yend": [crit_y]})
-    df_gm_label = pd.DataFrame(
-        {REAL: [(crit_x + x_cross) / 2], IMAGINARY: [crit_y + 0.13 * span], "label": [f"GM = {gain_margin_db:.1f} dB"]}
-    )
-    gm_layers = [
-        geom_segment(
-            aes(x="x", y="y", xend="xend", yend="yend"), data=df_gm, color=COLOR_CRITICAL, size=0.7, linetype="dotted"
-        ),
-        geom_label(
-            aes(x=REAL, y=IMAGINARY, label="label"),
-            data=df_gm_label,
-            size=4,
-            color=COLOR_CRITICAL,
-            fill=ELEVATED_BG,
-            alpha=0.93,
-            label_padding=0.3,
-            label_r=0.15,
-            label_size=0.5,
-            fontface="bold",
-        ),
-    ]
+    marker_rows.append((x_cross, 0.0, f"ω = {w_cross:.2f} rad/s,\nGM = {gain_margin_db:.1f} dB", -0.16, 0.02))
 
-# Phase margin: gain crossover, where |G(jw)| = 1
 magnitude = np.hypot(re, im)
-gain_crossings = np.where((magnitude[1:] - 1) * (magnitude[:-1] - 1) < 0)[0]
-pm_layers = []
+gain_crossings = np.where((magnitude[1:] - 1) * (magnitude[:-1] - 1) < 0)[0]  # gain crossover: |G(jw)| = 1
 if len(gain_crossings) > 0:
     k = gain_crossings[0]
-    phase_margin = 180 + np.degrees(np.arctan2(im[k], re[k]))
-    df_pm_point = pd.DataFrame({REAL: [re[k]], IMAGINARY: [im[k]]})
-    df_pm_label = pd.DataFrame(
-        {REAL: [re[k] + 0.09 * span], IMAGINARY: [im[k] - 0.10 * span], "label": [f"PM = {phase_margin:.1f}°"]}
-    )
-    pm_layers = [
-        geom_point(aes(x=REAL, y=IMAGINARY), data=df_pm_point, color=COLOR_MIRROR, size=7, shape=1, stroke=2.0),
-        geom_label(
-            aes(x=REAL, y=IMAGINARY, label="label"),
-            data=df_pm_label,
-            size=3.8,
-            color=PM_LABEL_TEXT,
-            fill=ELEVATED_BG,
-            alpha=0.93,
-            label_padding=0.3,
-            label_r=0.15,
-            label_size=0.4,
-            fontface="bold",
-        ),
-    ]
+    t = (1 - magnitude[k]) / (magnitude[k + 1] - magnitude[k])
+    x_gain = re[k] + t * (re[k + 1] - re[k])
+    y_gain = im[k] + t * (im[k + 1] - im[k])
+    w_gain = freq[k] * (freq[k + 1] / freq[k]) ** t
+    phase_margin = 180 + np.degrees(np.arctan2(y_gain, x_gain))
+    marker_rows.append((x_gain, y_gain, f"ω = {w_gain:.2f} rad/s,\nPM = {phase_margin:.1f}°", -0.16, -0.2))
+
+# Label offsets (dx, dy) in data units place each box beside its marker, right edge at the label position
+df_rings = pd.DataFrame(marker_rows, columns=[REAL, IMAGINARY, "label", "dx", "dy"])
+df_rings["x_label"] = df_rings[REAL] + df_rings["dx"]
+df_rings["y_label"] = df_rings[IMAGINARY] + df_rings["dy"]
+
+# Two plain frequency dots, interpolated on the curve
+dot_freq = np.array([0.1, 0.4])
+df_dots = pd.DataFrame(
+    {
+        REAL: np.interp(np.log10(dot_freq), np.log10(freq), re),
+        IMAGINARY: np.interp(np.log10(dot_freq), np.log10(freq), im),
+        "label": [f"ω = {w:g} rad/s" for w in dot_freq],
+    }
+)
+df_dots["x_label"] = df_dots[REAL] - 0.12
+df_dots["y_label"] = df_dots[IMAGINARY] + 0.1
 
 # Direction arrows toward increasing frequency
 step = max(n // 100, 1)
@@ -123,19 +107,20 @@ arrow_from = (np.array([0.1, 0.3, 0.6]) * (n - 1)).astype(int)
 arrow_to = np.minimum(arrow_from + step, n - 1)
 df_arrows = pd.DataFrame({"x": re[arrow_from], "y": im[arrow_from], "xend": re[arrow_to], "yend": im[arrow_to]})
 
-# Frequency labels at key points along the curve
-label_at = (np.array([0.0, 0.16, 0.4, 0.7]) * (n - 1)).astype(int)
-label_text = [f"ω={freq[i]:.2f}" if freq[i] < 10 else f"ω={freq[i]:.0f}" for i in label_at]
-label_dx = np.array([0.04, -0.05, -0.05, 0.04]) * span
-label_dy = np.array([0.05, -0.04, 0.05, 0.05]) * span
-df_freq_labels = pd.DataFrame({REAL: re[label_at] + label_dx, IMAGINARY: im[label_at] + label_dy, "label": label_text})
-
 plot = (
     ggplot()
     # Unit circle reference
-    + geom_path(aes(x=REAL, y=IMAGINARY), data=df_circle, color=INK_MUTED, size=0.5, linetype="dashed")
+    + geom_path(aes(x=REAL, y=IMAGINARY), data=df_circle, color=INK_MUTED, size=0.5, linetype="dashed", tooltips="none")
     # Mirror curve (negative frequencies), dashed and fainter
-    + geom_path(aes(x=REAL, y=IMAGINARY), data=df_mirror, color=COLOR_MIRROR, size=0.8, alpha=0.38, linetype="dashed")
+    + geom_path(
+        aes(x=REAL, y=IMAGINARY),
+        data=df_mirror,
+        color=COLOR_MIRROR,
+        size=0.8,
+        alpha=0.38,
+        linetype="dashed",
+        tooltips="none",
+    )
     # Main Nyquist curve with interactive tooltips
     + geom_path(
         aes(x=REAL, y=IMAGINARY),
@@ -143,9 +128,12 @@ plot = (
         color=COLOR_MAIN,
         size=2.0,
         tooltips=layer_tooltips()
-        .line(f"Re: @{{{REAL}}}")
-        .line(f"Im: @{{{IMAGINARY}}}")
-        .line(f"ω: @{{{FREQUENCY}}} rad/s"),
+        .format("^x", ".3~g")
+        .format("^y", ".3~g")
+        .format("@{Frequency (rad/s)}", ".3~g")
+        .line("Re|^x")
+        .line("Im|^y")
+        .line(f"ω (rad/s)|@{{{FREQUENCY}}}"),
     )
     + geom_segment(
         aes(x="x", y="y", xend="xend", yend="yend"),
@@ -154,9 +142,30 @@ plot = (
         size=1.4,
         arrow=arrow(length=12, type="closed"),
     )
+    # Crossover rings with their labels beside them
+    + geom_point(
+        aes(x=REAL, y=IMAGINARY), data=df_rings, color=COLOR_MIRROR, size=7, shape=1, stroke=2.0, tooltips="none"
+    )
     + geom_label(
-        aes(x=REAL, y=IMAGINARY, label="label"),
-        data=df_freq_labels,
+        aes(x="x_label", y="y_label", label="label"),
+        data=df_rings,
+        hjust=1,
+        size=3.8,
+        color=PM_LABEL_TEXT,
+        fill=ELEVATED_BG,
+        alpha=0.93,
+        label_padding=0.3,
+        label_r=0.15,
+        label_size=0.4,
+        fontface="bold",
+        tooltips="none",
+    )
+    # Two plain frequency dots
+    + geom_point(aes(x=REAL, y=IMAGINARY), data=df_dots, color=COLOR_MAIN, size=4, tooltips="none")
+    + geom_label(
+        aes(x="x_label", y="y_label", label="label"),
+        data=df_dots,
+        hjust=1,
         size=3.5,
         color=INK_SOFT,
         fill=ELEVATED_BG,
@@ -164,6 +173,7 @@ plot = (
         label_padding=0.3,
         label_r=0.2,
         label_size=0.2,
+        tooltips="none",
     )
     # Critical point, marked and labelled
     + geom_point(aes(x=REAL, y=IMAGINARY), data=df_critical, color=COLOR_CRITICAL, size=10, shape=4, stroke=3.0)
@@ -196,9 +206,6 @@ plot = (
         plot_margin=[10, 20, 15, 15],
     )
 )
-
-for layer in gm_layers + pm_layers:
-    plot = plot + layer
 
 # The fixed aspect leaves the canvas edges transparent: a one-panel grid paints the page color
 plot = gggrid([plot]) + ggsize(600, 600) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))

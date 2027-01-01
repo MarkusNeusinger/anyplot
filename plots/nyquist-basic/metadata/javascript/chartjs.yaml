@@ -2,11 +2,11 @@ library: chartjs
 language: javascript
 specification_id: nyquist-basic
 created: '2026-06-17T22:36:43Z'
-updated: '2026-12-15T10:16:22Z'
+updated: '2027-01-01T17:41:30Z'
 generated_by: claude-sonnet
-workflow_run: 49515437898
+workflow_run: 53173874271
 issue: 4412
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/chartjs/plot-dark.png
@@ -16,32 +16,35 @@ quality_score: 86
 review:
   strengths:
   - Plant G(s) = 6/((s+1)(s+2)(s+3)) evaluated with short complex-arithmetic helpers;
-    the curve starts at (1, 0) and crosses the negative real axis at −0.1 at ω ≈ 3.32
-    rad/s, a gain margin of 10
-  - Equal-aspect afterLayout plugin pads the wider side of the plot area so the ±1.5
-    window is square in pixels and the unit circle reads circular
-  - Line-weight hierarchy keeps the unit circle (1.5 px ink dashes) subordinate to
-    the 2.5 px solid response and the 2 px dashed mirror
-  - Critical point drawn with Chart.js's built-in 'crossRot' point style in semantic
-    matte red, matched in the legend through usePointStyle
-  - Theme tokens drive every chrome element; both renders are readable
+    the curve starts at (1, 0) and crosses the negative real axis at −0.1 near ω ≈
+    3.3 rad/s
+  - 'Legend generateLabels extends Chart.js''s default generator: line samples keep
+    each series'' dash pattern, so the solid ω ≥ 0 branch, dashed mirror and fine-dashed
+    unit circle are keyed apart, and the critical point keeps an unstretched red cross'
+  - Equal aspect set once after construction by padding the wider side of the plot
+    area, so the ±1.5 window is square and the unit circle reads circular, with legend
+    click boxes intact
+  - Line-weight hierarchy keeps the unit circle subordinate to the 2.5 px solid response
+  - Tooltip callback prints each point as a complex number in the HTML view; theme
+    tokens drive every chrome element
   weaknesses:
   - 'Suggestion: the arrowheads at indices 35 and 100 sit almost on top of each other
     near (1, −0.05); spacing the arrows evenly along the arc length would read more
     cleanly.'
-  - 'Suggestion: the arrowhead at index 370 touches the ochre phase-crossover dot;
-    shifting that arrow a few samples earlier would separate them.'
+  - 'Suggestion: the red cross legend sample sits far left of its ''Critical point
+    (−1, 0)'' text because it keeps the 64 px line-sample box; a narrower box for
+    that entry would tighten the legend.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400×2400 square.
-      Chrome: bold title 'nyquist-basic · javascript · chartjs · anyplot.ai' in dark ink, legend row below (Unit circle, G(jω) ω < 0, G(jω) ω ≥ 0, Critical point (−1, 0)), axis titles 'Real' and 'Imaginary', ticks −1.5…1.5 on both axes, subtle grid; the plot area is square, so the dashed unit circle is a true circle. All text readable.
-      Data: brand green #009E73 solid positive-frequency curve from (1, 0) through the lower half-plane spiralling into the origin, dashed green conjugate mirror above, dark-grey dashed unit circle, matte red × at (−1, 0), ochre dots with bold labels ω = 0.5, ω = 1, ω = 2 and ω ≈ 3.3 (φ×) at the crossover on the negative real axis (label clear of the mirror); five green arrowheads along the curve, two of them close together near (1, −0.05).
+      Chrome: bold title 'nyquist-basic · javascript · chartjs · anyplot.ai' in dark ink; legend row with line samples (fine-dashed grey 'Unit circle', dashed green 'G(jω), ω < 0', solid green 'G(jω), ω ≥ 0') and a red cross for 'Critical point (−1, 0)'; axis titles 'Real' and 'Imaginary', ticks −1.5…1.5, subtle grid; square plot area, circular unit circle. All text readable.
+      Data: #009E73 solid positive-frequency curve from (1, 0) through the lower half-plane spiralling into the origin, dashed green conjugate mirror above, dark-grey dashed unit circle, red × at (−1, 0), ochre dots with bold labels ω = 0.5, ω = 1, ω = 2 and ω ≈ 3.3 (φ×) at the phase crossover; five green arrowheads, two close together near (1, −0.05).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend and axis titles in light ink, ticks in soft light ink, grid subtle; no dark-on-dark text.
-      Data: green curves, ochre dots and red × identical to the light render; the unit circle flips to light dashes and the annotation labels to light soft ink, all readable.
+      Chrome: title, legend and axis titles in light ink, ticks in soft light ink, grid subtle; unit-circle legend sample flips to light dashes; no dark-on-dark text.
+      Data: green curves, ochre dots and red × identical to the light render; unit circle flips to light dashes and labels to light soft ink, all readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,34 +57,35 @@ review:
         max: 8
         passed: true
         comment: Title 22 px, axis titles 16, legend 14, ticks 13, bold 15 px frequency
-          labels (CSS px at dpr 2); all readable in both themes
+          labels; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: All four frequency labels sit clear of the curve, the mirror and
-          the unit circle; the crossover label now ends well left of the dashed mirror
+        comment: Frequency labels clear of the curve, mirror and unit circle; no text
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 600-point curve drawn as a 2.5 px line, 2 px dashed mirror, ochre
-          dots and arrowheads clearly visible in both themes; legend glyphs match
+        comment: 600-point curve as a 2.5 px line, 2 px dashed mirror, ochre dots,
+          arrowheads visible in both themes; legend line samples carry each series'
+          dash pattern and the red cross matches the critical point
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green curve, ochre dots and red × also differ by shape and line style;
-          CVD-safe
+        comment: Green curve, ochre dots and red cross also differ by shape and line
+          style; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas; the plane fills the area under the title and legend;
+        comment: Square canvas; the ±1.5 plane fills the area under title and legend;
           partial fill of the plane is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
@@ -94,9 +98,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Curve palette[0] #009E73, dots palette[3] ochre, semantic matte
-          red #AE3030 for the critical point; #FAF8F1 / #1A1A17 backgrounds; chrome
-          flips correctly'
+        comment: 'Curve #009E73 (palette[0]), dots Imprint ochre, semantic matte red
+          #AE3030 for the critical point; #FAF8F1 / #1A1A17 backgrounds, chrome flips
+          correctly'
     design_excellence:
       score: 10
       max: 20
@@ -107,8 +111,8 @@ review:
         max: 8
         passed: false
         comment: 'Line-weight hierarchy chosen beyond the baseline: 2.5 px solid response,
-          2 px dashed mirror, 1.5 px fine-dashed ink circle; bold annotation labels
-          with ochre point dots'
+          2 px dashed mirror, 1.5 px fine-dashed ink circle; bold labels with ochre
+          point dots'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -139,23 +143,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Critical point, unit circle, arrows, frequency labels at ω = 0.5,
-          1, 2 and the phase crossover, Real/Imaginary axes; the plot area is square
-          (about 2130×2130 px for ±1.5), so the unit circle is circular
+        comment: Critical point, unit circle, direction arrows, frequency labels at
+          ω = 0.5, 1, 2 and the phase crossover, Real/Imaginary axes, square plot
+          area (circle reads circular)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Real on x, imaginary on y, marks at their computed values; symmetric
-          window from the data
+          window
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names the circle, both branches and the critical
-          point
+        comment: Mandated title; legend keys both branches by their dash pattern,
+          the circle and the critical point
     data_quality:
       score: 15
       max: 15
@@ -166,7 +170,8 @@ review:
         max: 6
         passed: true
         comment: Full sweep 0.01–100 rad/s from (1, 0), spiral into the origin, phase
-          crossover on the negative real axis, conjugate mirror
+          crossover on the negative real axis, conjugate mirror; no gain crossover
+          since |G| ≤ 1 (conditional, no deduction)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,8 +184,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: DC gain 1 (curve starts at (1, 0)); phase crossover at
-          sqrt(11) ≈ 3.32 rad/s crossing at −0.1 (gain margin 10), read off the axes
-          and computed from G'
+          sqrt(11) ≈ 3.317 rad/s crossing at −0.1; the first sample past the crossing
+          is 3.34 rad/s, printed as 3.3, which the true value also rounds to'
     code_quality:
       score: 10
       max: 10
@@ -209,8 +214,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for arrows, labels and the equal-aspect layout
-          padding
+        comment: Appropriate complexity for arrows, labels and equal-aspect padding
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,24 +231,26 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: scatter datasets with showLine carry the curve, mirror and circle;
-          built-in pointStyle 'crossRot' for the critical point; legend usePointStyle
+        comment: scatter datasets with showLine, built-in crossRot point style, legend
+          generateLabels extending Chart.defaults' generator, tooltip label callback
+          formatting a ± jb
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Inline plugin lifecycle (beforeDraw/afterDraw/afterLayout) with scale.getPixelForValue
-          places arrows and labels in data space
+        comment: Inline plugin lifecycle (beforeDraw/afterDraw) with scale.getPixelForValue
+          for arrows and labels; legend items with lineDash and an Image point style
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T10:12:32Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-38eccfd85c
+  rendered_at: '2027-01-01T17:38:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
