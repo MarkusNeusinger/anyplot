@@ -96,6 +96,14 @@ Highcharts.chart("container", {
   legend: { itemStyle: { color: t.inkSoft, fontSize: "14px" },
             itemHoverStyle: { color: t.ink } },
   plotOptions: { series: { animation: false } },
+  tooltip: {
+    headerFormat: "",
+    pointFormatter() {
+      return `<b>${this.series.name}</b><br/>` +
+        `Theoretical quantile (z-score): ${Highcharts.numberFormat(this.x, 2)}<br/>` +
+        `Sample quantile (z-score): ${Highcharts.numberFormat(this.y, 2)}`;
+    },
+  },
   series: [
     {
       name: "Reference (y = x)",
