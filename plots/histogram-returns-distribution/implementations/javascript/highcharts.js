@@ -185,13 +185,7 @@ Highcharts.chart("container", {
       name: "Beyond ±2σ (tail)",
       type: "column",
       data: tailData,
-      color: {
-        linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
-        stops: [
-          [0, t.amber],
-          [1, Highcharts.color(t.amber).setOpacity(0.55).get("rgba")],
-        ],
-      },
+      color: t.amber,
     },
     {
       name: "Normal Distribution",
