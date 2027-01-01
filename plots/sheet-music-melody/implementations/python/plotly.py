@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 87/100 | Created: 2027-01-01
@@ -112,7 +112,7 @@ for measure, pitch in zip(events[MEASURE], events[PITCH], strict=True):
 events["step"], events["sign"], events["name"] = steps, signs, names
 
 # Canvas: one system per staff, sized to the fixed 800 × 450 layout with equal x and y units
-MARGIN = dict(l=24, r=24, t=58, b=10)
+MARGIN = {"l": 24, "r": 24, "t": 58, "b": 10}
 plot_w, plot_h = 800 - MARGIN["l"] - MARGIN["r"], 450 - MARGIN["t"] - MARGIN["b"]
 SYSTEM = 9.5  # staff spaces from one staff's bottom line to the next one's
 unit = min(plot_h / (n_staves * SYSTEM), 13.0)  # css px per staff space
@@ -280,16 +280,16 @@ dot_x += list(dotted["x"] + 1.15)
 dot_y += list(dotted["base"] + (dotted["step"].fillna(5).astype(float) // 2 * 2 + 1) / 2)
 
 fig = go.Figure()
-fig.add_trace(go.Scatter(x=fill_x, y=fill_y, fill="toself", fillcolor=INK, line=dict(width=0), mode="lines"))
-fig.add_trace(go.Scatter(x=hole_x, y=hole_y, fill="toself", fillcolor=PAGE_BG, line=dict(width=0), mode="lines"))
-fig.add_trace(go.Scatter(x=line_x, y=line_y, mode="lines", line=dict(color=INK, width=0.9)))
-fig.add_trace(go.Scatter(x=stem_x, y=stem_y, mode="lines", line=dict(color=INK, width=1.3)))
-fig.add_trace(go.Scatter(x=thick_x, y=thick_y, mode="lines", line=dict(color=INK, width=4)))
-fig.add_trace(go.Scatter(x=flag_x, y=flag_y, mode="lines", line=dict(color=INK, width=2.2, shape="spline")))
+fig.add_trace(go.Scatter(x=fill_x, y=fill_y, fill="toself", fillcolor=INK, line={"width": 0}, mode="lines"))
+fig.add_trace(go.Scatter(x=hole_x, y=hole_y, fill="toself", fillcolor=PAGE_BG, line={"width": 0}, mode="lines"))
+fig.add_trace(go.Scatter(x=line_x, y=line_y, mode="lines", line={"color": INK, "width": 0.9}))
+fig.add_trace(go.Scatter(x=stem_x, y=stem_y, mode="lines", line={"color": INK, "width": 1.3}))
+fig.add_trace(go.Scatter(x=thick_x, y=thick_y, mode="lines", line={"color": INK, "width": 4}))
+fig.add_trace(go.Scatter(x=flag_x, y=flag_y, mode="lines", line={"color": INK, "width": 2.2, "shape": "spline"}))
 fig.add_trace(
-    go.Scatter(x=clef_x, y=clef_y, mode="lines", line=dict(color=INK, width=2.4, shape="spline", smoothing=1.1))
+    go.Scatter(x=clef_x, y=clef_y, mode="lines", line={"color": INK, "width": 2.4, "shape": "spline", "smoothing": 1.1})
 )
-fig.add_trace(go.Scatter(x=dot_x, y=dot_y, mode="markers", marker=dict(color=INK, size=unit * 0.42)))
+fig.add_trace(go.Scatter(x=dot_x, y=dot_y, mode="markers", marker={"color": INK, "size": unit * 0.42}))
 
 # Key signature on every staff, time signature on the first
 key_x, key_y = [], []
@@ -305,7 +305,7 @@ fig.add_trace(
         y=key_y + list(signed["y"] + signed["sign"].map(SIGN_LIFT).fillna(0.0)),
         text=[key_glyph] * len(key_x) + list(signed["sign"]),
         mode="text",
-        textfont=dict(family="DejaVu Sans", size=unit * 2.3, color=INK),
+        textfont={"family": "DejaVu Sans", "size": unit * 2.3, "color": INK},
     )
 )
 time_x = staff_left + header_w + 0.9
@@ -315,7 +315,7 @@ fig.add_trace(
         y=[staff_base[0] + 3, staff_base[0] + 1],
         text=[str(TIME_SIGNATURE[0]), str(TIME_SIGNATURE[1])],
         mode="text",
-        textfont=dict(family="DejaVu Serif", size=unit * 2.45, color=INK, weight="bold"),
+        textfont={"family": "DejaVu Serif", "size": unit * 2.45, "color": INK, "weight": "bold"},
     )
 )
 
@@ -329,18 +329,19 @@ fig.add_trace(
         y=names["staff"].map(name_rows),
         text=names["name"].str.replace(r"-?\d+$", "", regex=True),
         mode="text",
-        textfont=dict(size=10, color=INK_SOFT),
+        textfont={"size": 10, "color": INK_SOFT},
     )
 )
 first_measures = [measures[s * MEASURES_PER_STAFF] for s in range(n_staves)]
 fig.add_trace(
     go.Scatter(
         x=[staff_left + 0.2] * n_staves,
-        y=[base + 5.9 for base in staff_base],
+        y=[base + 6.45 for base in staff_base],  # above the clef's top loop (base + 5.75)
         text=[str(m) for m in first_measures],
         mode="text",
         textposition="middle right",
-        textfont=dict(size=10, color=INK_MUTED),
+        textfont={"size": 10, "color": INK_MUTED},
+        cliponaxis=False,
     )
 )
 
@@ -351,7 +352,7 @@ fig.add_trace(
         x=events["x"],
         y=events["y"].fillna(events["base"] + 2),
         mode="markers",
-        marker=dict(size=unit * 1.5, color="rgba(0,0,0,0)"),
+        marker={"size": unit * 1.5, "color": "rgba(0,0,0,0)"},
         customdata=np.stack([events["name"], length_text, events[MEASURE].astype(str), events[BEAT]], axis=-1),
         hovertemplate="<b>%{customdata[0]}</b><br>Length: %{customdata[1]}<br>"
         "Measure %{customdata[2]}, beat %{customdata[3]}<extra></extra>",
@@ -368,23 +369,23 @@ fig.update_layout(
     margin=MARGIN,
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    font=dict(color=INK, family="DejaVu Sans"),
-    title=dict(text=title, font=dict(size=round(16 * min(1.0, 67 / len(title))), color=INK), x=0.5, y=0.965),
+    font={"color": INK, "family": "DejaVu Sans"},
+    title={"text": title, "font": {"size": round(16 * min(1.0, 67 / len(title))), "color": INK}, "x": 0.5, "y": 0.965},
     showlegend=False,
-    hoverlabel=dict(bgcolor=PAGE_BG, bordercolor=INK_SOFT, font=dict(color=INK, size=12)),
-    xaxis=dict(range=[0, x_span], visible=False, fixedrange=True),
-    yaxis=dict(range=[0, y_span], visible=False, fixedrange=True, scaleanchor="x", scaleratio=1),
+    hoverlabel={"bgcolor": PAGE_BG, "bordercolor": INK_SOFT, "font": {"color": INK, "size": 12}},
+    xaxis={"range": [0, x_span], "visible": False, "fixedrange": True},
+    yaxis={"range": [0, y_span], "visible": False, "fixedrange": True, "scaleanchor": "x", "scaleratio": 1},
     annotations=[
-        dict(
-            text=ORIGIN,
-            x=staff_right,
-            y=staff_base[0] + 5.9,
-            xref="x",
-            yref="y",
-            xanchor="right",
-            showarrow=False,
-            font=dict(size=11, color=INK_SOFT),
-        )
+        {
+            "text": ORIGIN,
+            "x": staff_right,
+            "y": staff_base[0] + 5.9,
+            "xref": "x",
+            "yref": "y",
+            "xanchor": "right",
+            "showarrow": False,
+            "font": {"size": 11, "color": INK_SOFT},
+        }
     ],
 )
 
