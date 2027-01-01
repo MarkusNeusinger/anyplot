@@ -1,7 +1,7 @@
 // anyplot.ai
 // maze-circular: Circular Maze Puzzle
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -151,7 +151,32 @@ for (let s = 0; s < sectorsPerRing[RINGS - 1]; s++) {
 
 const entryAngle = angleAt((entrySector + 0.5) / sectorsPerRing[RINGS - 1]);
 const entryPoints = [polar(RINGS * 1.16, entryAngle), polar(RINGS * 0.97, entryAngle)];
-const solutionPoints = solutionPath.map(([r, s]) => polar(r + 0.5, angleAt((s + 0.5) / sectorsPerRing[r])));
+// Solution path drawn through the corridors only: inside a cell it follows the
+// ring's centre line (an arc), and it changes ring on a radial line through the
+// opening, at the centre angle of whichever of the two cells is narrower.
+const cellFrac = ([r, s]) => (s + 0.5) / sectorsPerRing[r];
+const cellRadius = ([r]) => (r === 0 ? 0 : r + 0.5);
+const centreArc = (radius, f0, f1) => {
+  let d = f1 - f0;
+  if (d > 0.5) d -= 1;
+  if (d < -0.5) d += 1;
+  const steps = Math.max(1, Math.ceil(Math.abs(d) * 96));
+  return Array.from({ length: steps + 1 }, (_, k) => polar(radius, angleAt(f0 + (d * k) / steps)));
+};
+const solutionPoints = [polar(RINGS, angleAt(cellFrac(solutionPath[0])))];
+solutionPath.slice(1).forEach((cell, i) => {
+  const prev = solutionPath[i];
+  const crossFrac = sectorsPerRing[cell[0]] >= sectorsPerRing[prev[0]] ? cellFrac(cell) : cellFrac(prev);
+  if (cell[0] === prev[0]) {
+    solutionPoints.push(...centreArc(cellRadius(cell), cellFrac(prev), cellFrac(cell)));
+  } else {
+    solutionPoints.push(
+      ...centreArc(cellRadius(prev), cellFrac(prev), crossFrac),
+      ...centreArc(cellRadius(cell), crossFrac, cellFrac(cell))
+    );
+  }
+});
+solutionPoints.push({ x: 0, y: 0 });
 
 // Hover reveal of the solution path (Chart.js's own afterEvent lifecycle); the
 // static PNG never carries a hover state.
@@ -185,6 +210,12 @@ const mazeFurniture = {
     scales.x.configure();
     scales.y.configure();
     pxPerUnit = side / (2 * LIMIT);
+  },
+  // The Solution dataset (index 0) is drawn only while the pointer is over the
+  // picture; a redraw keeps the layout untouched, so nothing else moves.
+  beforeDatasetDraw(chart, args) {
+    if (args.index === 0 && !pathHovered) return false;
+    return true;
   },
   beforeDatasetsDraw(chart) {
     const { ctx, scales } = chart;
@@ -236,14 +267,14 @@ const titleFontSize = Math.round(22 * Math.min(1, 67 / title.length));
 
 const line = { showLine: true, fill: false, pointRadius: 0, pointHitRadius: 0, tension: 0, clip: false };
 
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: [
-      { ...line, label: "Solution", data: solutionPoints, borderColor: () => (pathHovered ? t.palette[0] + "8C" : "transparent"), borderWidth: wallWidth * 2.2, borderCapStyle: "round", borderJoinStyle: "round" },
+      { ...line, label: "Solution", data: solutionPoints, borderColor: t.palette[0] + "8C", borderWidth: wallWidth * 2.2, borderCapStyle: "round", borderJoinStyle: "round" },
       { ...line, label: "Walls", data: walls, spanGaps: false, borderColor: t.ink, borderWidth: wallWidth, borderCapStyle: "round", borderJoinStyle: "round" },
       { ...line, label: "Entry", data: entryPoints, borderColor: t.palette[0], borderWidth: wallWidth * 1.4, borderCapStyle: "round" },
-      { label: "Goal", data: [{ x: 0, y: 0 }], showLine: false, clip: false, backgroundColor: t.palette[2], borderColor: t.pageBg, borderWidth: 2, pointRadius: () => pxPerUnit * 0.8, pointHoverRadius: () => pxPerUnit * 0.8 },
+      { label: "Goal", data: [{ x: 0, y: 0 }], showLine: false, clip: false, backgroundColor: t.palette[2], hoverBackgroundColor: t.palette[2], borderColor: t.pageBg, hoverBorderColor: t.pageBg, borderWidth: 2, pointRadius: () => pxPerUnit * 0.8, pointHoverRadius: () => pxPerUnit * 0.8 },
     ],
   },
   plugins: [mazeFurniture],
