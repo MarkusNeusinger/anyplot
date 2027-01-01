@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-basic: Basic Line Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-07
@@ -42,11 +42,13 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
     title_font_size=66,
-    label_font_size=48,
-    major_label_font_size=40,
-    legend_font_size=40,
+    label_font_size=44,
+    major_label_font_size=44,
+    legend_font_size=44,
     value_font_size=36,
     stroke_width=4,
 )
