@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-01
@@ -55,13 +55,14 @@ PERCENTILE = "Percentile"  # role: extra
 # Data: replace this block with your own table, for example df = pd.read_csv("growth.csv")
 # WHO-style weight-for-age reference for boys, 0–36 months (synthetic, close to the published boys' standard):
 # one smooth median formula (fast early gain that flattens steadily) and one log-scale spread formula
-# whose skew term makes the curves wider above the median than below
+# whose skew term makes the curves wider above the median than below; the lower tail starts wider
 ages = np.arange(0, 36.5, 0.5)
 median = 3.30 + 1.70 * np.log1p(ages / 0.708) + 0.1186 * ages
 z_scores = [-1.8808, -1.2816, -0.6745, 0.0, 0.6745, 1.2816, 1.8808]
 df = pd.DataFrame({AGE: ages})
 for label, z in zip(PERCENTILES, z_scores, strict=True):
-    df[label] = median * np.exp(0.115 * z + 0.004 * z**2)
+    spread = 0.115 + (0.04 * np.exp(-ages / 2.5) if z < 0 else 0.0)  # lower tail is wider in the first months
+    df[label] = median * np.exp(spread * z + 0.004 * z**2)
 # Individual patient — boy drifting from the median toward P10 (growth faltering narrative)
 visits = {0: 3.5, 1: 4.4, 2: 5.4, 4: 6.8, 6: 7.6, 9: 8.8, 12: 9.1, 15: 9.7, 18: 10.2, 24: 11.2, 30: 12.0, 36: 12.5}
 df[PATIENT_WEIGHT] = df[AGE].map(visits)
