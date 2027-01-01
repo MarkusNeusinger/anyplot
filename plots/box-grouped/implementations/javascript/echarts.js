@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-grouped: Grouped Box Plot
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: pending | Updated: 2027-01-01
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
