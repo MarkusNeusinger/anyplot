@@ -2,11 +2,11 @@ library: altair
 language: python
 specification_id: shap-summary
 created: '2025-12-31T05:53:37Z'
-updated: '2026-12-04T09:47:22Z'
+updated: '2027-01-01T15:48:16Z'
 generated_by: claude-sonnet
-workflow_run: 47308873799
+workflow_run: 53160288264
 issue: 2923
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/altair/plot-dark.png
@@ -15,14 +15,20 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summ
 quality_score: 84
 review:
   strengths:
-  - Rows sorted by mean |SHAP| computed from the data, most important feature at the
-    top, each label centred on its dot cluster
+  - Rows sorted by mean |SHAP| computed from the data, most important feature (Account
+    Age) at the top, each label centred on its dot cluster
   - Seeded jitter fed to Altair's native yOffset channel keeps every dot inside its
     own row and identical across both themes
-  - Imprint diverging marks ramp (blue low, grey midpoint, red high) with domainMid
-    0.5 and interpolate='rgb'; mid-scale dots stay visible on both pages
+  - Per-feature color position computed from each feature's own min and max, so rows
+    in different units share one Imprint diverging marks ramp (blue low, grey midpoint,
+    red high) with mid-scale dots visible on both pages
+  - Color bar labelled Low/High via values=[0, 1] and a labelExpr, matching the per-feature
+    scaling instead of showing rescaled numbers
+  - Feature values in their own units and ranges (Credit Score 300-850, Debt Ratio
+    0.05-0.95, counts whole)
+  - Native tooltips name the feature, the SHAP value to 3 decimals and the feature
+    value as it stands in the data
   - Dashed INK_SOFT zero rule layered under the dots, visible in both themes
-  - Native tooltips with feature, SHAP value and feature value in the HTML output
   - autosize fit at 800x450 lands exactly on 3200x1800 and uses the canvas fully
   weaknesses:
   - 'Suggestion: a slightly tighter band padding would give the top features'' spread
@@ -30,14 +36,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800, chart fills the canvas (autosize fit).
-      Chrome: title 'shap-summary · python · altair · anyplot.ai' in dark ink; x title 'SHAP Value (Impact on Model Output)'; ten feature names on the left (Account Age (months) top ... Support Tickets bottom), centred on their rows; ticks -0.8..0.8; subtle vertical grid; framed 'Feature Value' color bar 0.0/0.5/1.0 on the right. All text readable.
-      Data: 300 jittered dots per row, blue #4467A3 (low) through mid grey #6B6A63 to red #AE3030 (high), thin INK_SOFT outline, opacity 0.75; dashed zero rule. Rows narrow from about ±0.8 at the top to a tight clump at the bottom. Mid-scale dots are grey and clearly visible against the page.
+      Chrome: title 'shap-summary · python · altair · anyplot.ai' in dark ink; x title 'SHAP Value (Impact on Model Output)'; ten feature names on the left (Account Age (months) top ... Support Tickets bottom); ticks -0.8..0.8; subtle vertical grid; framed 'Feature Value' color bar on the right labelled High (top) and Low (bottom). All text readable.
+      Data: 300 jittered dots per row, blue #4467A3 (low) through grey #6B6A63 to red #AE3030 (high), thin INK_SOFT outline, opacity 0.75; dashed zero rule. Rows narrow from about ±0.8 at the top to a tight clump at the bottom; blue left and red right in every row. Mid-scale grey dots clearly visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis title in light ink, ticks and feature names light grey, legend on elevated #242420 with light text; no dark-on-dark text.
-      Data: same blue and red poles and identical dot layout to the light render; the midpoint is the dark marks grey #686762, so mid-scale dots read as grey dots, not as dark holes; light dashed zero rule.
+      Chrome: title and axis title in light ink, ticks and feature names light grey, legend on elevated #242420 with light High/Low labels; no dark-on-dark text.
+      Data: same blue and red poles and identical dot layout to the light render; midpoint is the dark marks grey #686762, so mid-scale dots read as grey, not as holes; light dashed zero rule.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,8 +69,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 300 dots per row at size 14, opacity 0.75 with a thin INK_SOFT outline
-          suit the density; color bar visible in both themes
+        comment: 300 dots per row at size 14, opacity 0.75, thin outline; color bar
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -76,23 +82,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: autosize fit at 800x450 fills 3200x1800; labels centred on their
-          clusters; nothing clipped
+        comment: autosize fit fills 3200x1800; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive x title 'SHAP Value (Impact on Model Output)'; readable
-          feature names with units
+        comment: Descriptive x title; feature names with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint diverging marks ramp: blue #4467A3 (low), grey midpoint
-          #6B6A63 light / #686762 dark, red #AE3030 (high); backgrounds and chrome
-          theme-correct'
+        comment: 'Imprint diverging marks ramp with theme midpoints #6B6A63/#686762;
+          backgrounds and chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -101,7 +104,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: theme tokens, explicit sizes, framed legend;
           nothing beyond'
       - id: DE-02
@@ -133,23 +136,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 sorted rows, C2 one dot per sample with in-row jitter, C3 blue-to-red
-          with color bar 0.0-1.0 and grey mid dots visible in both themes, C4 dashed
-          zero rule; all Notes met
+        comment: C1 sorted rows, C2 one dot per sample with in-row jitter, C3 per-feature
+          blue-to-red with Low/High color bar, C4 dashed zero rule; hover names feature,
+          SHAP and unit value as the Notes ask
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: SHAP on x, features on y, color by feature value; vertical jitter
-          is layout only (Notes); axis -0.8..0.8 covers all data
+        comment: SHAP on x, features on y; jitter is layout only (Notes); axis -0.8..0.8
+          covers all data; color bar ends are the per-feature low/high
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'shap-summary · python · altair · anyplot.ai'; color bar titled
-          'Feature Value'
+        comment: Mandated title; color bar titled 'Feature Value' with High/Low ends
     data_quality:
       score: 15
       max: 15
@@ -159,20 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 features from wide spreads to tight clumps, effects in both directions
+        comment: 10 features from wide spreads to tight clumps, steady effects in
+          both directions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral account/credit risk model features with units
+        comment: Neutral account/credit risk features with units
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible SHAP magnitudes (about ±0.8), normalised feature values
-          0-1; the spec has no Check values
+        comment: Feature values in their own units and ranges (Credit Score 300-850,
+          Account Balance 0-25000, Debt Ratio 0.05-0.95); plausible SHAP magnitudes
+          about ±0.8; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -182,14 +186,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script top to bottom, no functions; six adaptable zones
+        comment: Linear script, no functions; lambdas passed to pandas only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) drives data and jitter; both renders share the
-          dot layout
+        comment: np.random.seed(42) drives data and jitter
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -201,14 +204,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no dead code
+        comment: Growth 142->178 lines is the per-feature scaling, unit rescale and
+          hover formatting the render and HTML use; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (padded to 3200x1800) and plot-{THEME}.html;
-          current Altair 6 API
+        comment: Saves plot-{THEME}.png and .html; current Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -217,20 +220,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Raised: native yOffset channel with a [0,1] quantitative scale spreads
-          dots inside each band; layered rule + circle; escaped fields with type=/title='
+        passed: false
+        comment: 'Raised: native yOffset channel with [0,1] quantitative scale; layered
+          rule + circle; escaped fields'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Raised: native tooltips (feature, SHAP value, feature value) in
-          the HTML output'
+        comment: 'Raised: native formatted tooltips and a legend labelExpr for the
+          Low/High ends'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-04T09:44:20Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T15:45:10Z'
 impl_tags:
   dependencies:
   - pillow
@@ -239,14 +242,12 @@ impl_tags:
   - layer-composition
   - hover-tooltips
   - html-export
-  - custom-colormap
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
+  - normalization
   - groupby-aggregation
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling
-  - minimal-chrome
