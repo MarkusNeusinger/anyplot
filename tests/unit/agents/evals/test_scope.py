@@ -34,7 +34,7 @@ from core.constants import SUPPORTED_LIBRARIES
 
 
 def test_the_evals_message_cap_is_the_routes() -> None:
-    """The evals write the cap out (importing agents.anyplot first would build the agents); this keeps them equal."""
+    """The evals write the cap out, since they load nothing of the agents before `configure`; this keeps them equal."""
     assert scope.MAX_MESSAGE_CHARS == prep.MAX_MESSAGE_CHARS == MAX_MESSAGE_CHARS
 
 

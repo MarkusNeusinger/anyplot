@@ -69,8 +69,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from agents.renderer.commands import EXEC_FLAG, command_for
-from agents.renderer.executor import SANDBOX_PATH
+from agents.renderer.commands import EXEC_FLAG, SANDBOX_PATH, command_for
 
 from ...code.edits import AppliedPlan, apply_plan, new_literals, restore_protected
 from ...code.export import SCRIPT_RUN, export_code

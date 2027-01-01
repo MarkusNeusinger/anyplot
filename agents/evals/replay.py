@@ -32,7 +32,7 @@ same way.
 from (after the flags, the environment and the defaults): the root, the adapter and the reviewer
 (`models.model_for`) and the scope and dataset judge, each with an endpoint override from the
 environment that the Claude client would take ahead of the region (`ENDPOINT_OVERRIDES`).
-`checked_routes` also compares them with the agents as `agents.anyplot` built them at import,
+`checked_routes` also compares them with the agents as `agents.anyplot.agent` built them at import,
 and refuses a run whose agents were built for another configuration. The pin is the constant
 route the site named, never the route a case's own chat recorded. `check` compares the routes
 with the pin and raises `ReplayRefused`, whose message names each pinned case, the pinned route
@@ -414,7 +414,7 @@ class RoutesDiffer(ValueError):
 
 
 def built_routes(environ: Mapping[str, str] | None = None) -> tuple[Route, ...]:
-    """The routes of the agents as `agents.anyplot` built them at import: the root, each adapter and the reviewer.
+    """The routes of the agents as `agents.anyplot.agent` built them at import: root, each adapter and reviewer.
 
     The judge is not among them: `services.judge_factory` builds it from the settings when it is first used.
     """
@@ -446,8 +446,8 @@ def built_routes(environ: Mapping[str, str] | None = None) -> tuple[Route, ...]:
 def checked_routes(settings: AgentSettings, environ: Mapping[str, str] | None = None) -> tuple[Route, ...]:
     """`routes_of(settings)`, once the agents as built match it role by role; `RoutesDiffer` otherwise.
 
-    The agents are built when `agents.anyplot` is first imported, from the settings of that moment; a process that
-    imported them under one configuration and checks another would check models the run does not call.
+    The agents are built when `agents.anyplot.agent` is first imported, from the settings of that moment; a process
+    that imported them under one configuration and checks another would check models the run does not call.
     """
     routes = routes_of(settings, environ)
     by_role = {route.role: route for route in routes}

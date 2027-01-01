@@ -3,9 +3,8 @@
 The agents service (`agents/main.py`) and a developer's `adk web` both reach this
 service through the `remote` render backend (`agents/anyplot/render/backends/remote.py`),
 so a local run and the deployed service render in the same sandboxes. Nothing in
-`agents/renderer/` imports ADK or `agents.anyplot` (whose package import loads ADK),
-so the renderer image installs neither; `wire.py` is the JSON contract both sides
-read. The directory has no `__init__.py` on purpose: `adk web agents` lists every
+`agents/renderer/` imports ADK or `agents.anyplot`, so the renderer image installs
+neither; `wire.py` is the JSON contract both sides read. The directory has no `__init__.py` on purpose: `adk web agents` lists every
 subdirectory of `agents/` that has one as an agent, so this is a namespace package,
 like `agents/evals/`.
 

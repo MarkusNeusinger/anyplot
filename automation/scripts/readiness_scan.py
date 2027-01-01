@@ -48,10 +48,10 @@ that the generate and repair jobs do not carry.
 own ref, next to ``readiness_record.py`` (the hash) and a
 bare copy of the validator (``agents/anyplot/code``, the
 two schema modules it imports, and ``core/``). The step puts empty
-``__init__.py`` files into ``agents/`` and ``agents/anyplot/`` there: the real
-ones import the agent runtime, and without any the two would be namespace
-packages, which lose the import to a regular ``agents`` package anywhere else
-on the path. The scan refuses to go on when a validator module comes from
+``__init__.py`` files into ``agents/`` and ``agents/anyplot/`` there: empty ones
+keep the copy free of whatever the real ones import, and without any the two
+would be namespace packages, which lose the import to a regular ``agents``
+package anywhere else on the path. The scan refuses to go on when a validator module comes from
 outside its own tree, and the implementation is never executed::
 
     readiness_scan.py scan --new NEW --spec-id S --library B [--prev PREV] [--out RECORD.json]

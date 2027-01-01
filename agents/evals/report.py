@@ -1,8 +1,7 @@
 """Reports of the matrix harness: the summary, the diff against a baseline, Markdown, and the review galleries.
 
-No import of `agents.anyplot` (importing that package builds the agents from the
-settings, which the harness configures first), so the report code also works on a
-saved report alone.
+No import of `agents.anyplot` (the harness configures the settings before it loads
+anything that reads them), so the report code also works on a saved report alone.
 
 A report is the JSON `matrix.py` writes: `{"schema", "stamp", "summary", "runs",
 "stopped"}`; a baseline is a report kept under `agents/evals/baselines/`. Each run

@@ -2081,10 +2081,10 @@ jobs:
       # and records the refusals only the new file has
       # (automation/scripts/readiness_scan.py). The validator comes from this
       # workflow's ref as a bare tree: agents/anyplot/code, the two schema
-      # modules it imports, and core/. The real agents/__init__.py files import
-      # the agent runtime, so the step writes empty ones instead; `-I` keeps
-      # the workspace, which the generator wrote, off the import path; and the
-      # implementation is read, never run. The record
+      # modules it imports, and core/. The step writes empty agents/__init__.py
+      # files, so the tree needs nothing that the real ones may import; `-I`
+      # keeps the workspace, which the generator wrote, off the import path; and
+      # the implementation is read, never run. The record
       # lands beside the smoke run in $RUNNER_TEMP/adapt, which "Upload to GCS
       # Staging" stages under adapt/. It names the hash of both scanned files
       # (readiness_record.py), which is how impl-review knows it is of the code

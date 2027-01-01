@@ -76,6 +76,9 @@ from typing import Literal, get_args
 Language = Literal["python", "javascript", "r", "julia"]
 LANGUAGES: tuple[Language, ...] = get_args(Language)
 
+SANDBOX_PATH = "/app/.venv/bin:/usr/local/bin:/usr/bin:/bin"
+"""The `PATH` of every sandboxed run: a sandbox has none of its own."""
+
 EXEC_FLAG = "--exec"
 """The harness's exec-mode flag (`harness.EXEC_FLAG`): what follows `--` is the language's command."""
 FIGURE_FLAG = "--figure"

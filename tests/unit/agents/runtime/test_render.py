@@ -29,7 +29,7 @@ from agents.anyplot.code.loader import to_run_form
 from agents.anyplot.code.normalise import normalise
 from agents.anyplot.data.parse import parse_dataset
 from agents.anyplot.dev_fixture import snapshot_from_repo
-from agents.anyplot.render import harness, make_backend
+from agents.anyplot.render import harness
 from agents.anyplot.render.backends.fake import FIXTURE_CSV, FakeBackend, FakeOutcome, fixture_png
 from agents.anyplot.render.backends.local import LocalDockerBackend, read_tail
 from agents.anyplot.render.backends.remote import IdTokenSource, RemoteBackend
@@ -45,6 +45,7 @@ from agents.anyplot.render.contract import (
     Theme,
     ThemeOutput,
 )
+from agents.anyplot.render.factory import make_backend
 from agents.anyplot.render.gates import MAX_PLOTTED_POINTS, data_rows, error_summary, evaluate
 from agents.anyplot.render.png import PngRejected, harden, pad_to, read_output, size_of
 from agents.anyplot.render.runtimes.python import HARNESS_SOURCE, PythonRuntime

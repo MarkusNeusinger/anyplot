@@ -139,7 +139,7 @@ class TestPage:
 
     def test_the_policy_is_the_harness_policy(self) -> None:
         """One owner: the harness's `CONTENT_SECURITY_POLICY`, which the agents' wrapper pins against `render.mjs`; the
-        wrapper is loaded by its path (standard library only), since the agents package's `__init__` imports ADK."""
+        wrapper is loaded by its path (standard library only), so this test needs nothing else of the agents."""
         spec = importlib.util.spec_from_file_location("wrapper", ROOT / "agents" / "anyplot" / "render" / "page.py")
         assert spec is not None and spec.loader is not None
         wrapper = importlib.util.module_from_spec(spec)

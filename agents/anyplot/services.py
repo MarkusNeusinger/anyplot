@@ -22,11 +22,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from .code.check import Checker, InlineChecker
 from .data.store import DatasetStore
 from .models import JudgeClient, make_judge_client
 from .plugins.ledger import UsageBook
-from .render import make_backend
 from .render.contract import RenderBackend
+from .render.factory import make_backend
 from .render.serial import SerialRenderer
 from .render.store import RenderStore
 from .schemas import (
@@ -249,6 +250,8 @@ class Services:
     turns: TurnRecords = field(default_factory=TurnRecords)
     """The record of each session's latest turns (`turn_record.py`): the root's tool calls and the guards' verdicts,
     closed codes only, which the session bundle carries."""
+    checker: Checker = field(default_factory=InlineChecker)
+    """The checks of model-written code: an adapter plan's (`check_plan`) and a data snippet's (`check_data_code`)."""
     backend_factory: Callable[[], RenderBackend] = field(default=lambda: make_backend(get_settings()))
     judge_factory: Callable[[], JudgeClient] = field(default=lambda: make_judge_client(get_settings()))
     _backend: SerialRenderer | None = None

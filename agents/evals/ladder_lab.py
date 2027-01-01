@@ -573,7 +573,7 @@ def renderer_url() -> None:
 
 
 def backend() -> Any:
-    from agents.anyplot.render import make_backend
+    from agents.anyplot.render.factory import make_backend
     from agents.anyplot.settings import get_settings
 
     renderer_url()

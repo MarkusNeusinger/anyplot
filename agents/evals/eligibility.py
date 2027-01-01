@@ -170,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--plots", type=Path, default=REPO_ROOT / "plots", help="the catalogue directory (plots/)")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output directory (agents/evals/reports)")
     args = parser.parse_args(argv)
-    os.environ["PYTHON_DOTENV_DISABLED"] = "1"  # importing agents.anyplot reads settings; never from a .env file
+    os.environ["PYTHON_DOTENV_DISABLED"] = "1"  # the agent settings never come from a .env file here
     os.environ["ADK_DISABLE_LOAD_DOTENV"] = "1"
     if not args.plots.is_dir():
         print(f"error: {args.plots} is not a directory", file=sys.stderr)

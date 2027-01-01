@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 
 class TestContract:
     def test_limits_shared_with_the_agents_side_are_equal(self) -> None:
-        """The renderer cannot import agents.anyplot (it loads ADK), so the pins live here."""
+        """The renderer cannot import agents.anyplot (its image does not hold the package), so the pins live here."""
         assert wire.MAX_PNG_BYTES == png.MAX_PNG_BYTES
         assert wire.MAX_PROBE_BYTES == png.MAX_PROBE_BYTES
         assert wire.MAX_STDERR_CHARS == contract.MAX_STDERR_CHARS

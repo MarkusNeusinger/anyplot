@@ -31,8 +31,8 @@ agentic/specs/261024-agent-all-libraries.md):
 
 Pure and deterministic, no I/O: the artifact route builds the page on demand and wraps it here.
 A unit test pins `PAGE_POLICY` and `BACKGROUNDS` to the harness's own constants, which own them.
-The module imports only the standard library, so the renderer image's CI step loads it by its
-path to wrap the probe's page (the package's `__init__` imports ADK).
+The module imports only the standard library, so the renderer image's CI step can load it by its
+path, with a bare Python, to wrap the probe's page.
 """
 
 import html

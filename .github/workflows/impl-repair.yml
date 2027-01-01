@@ -810,9 +810,9 @@ jobs:
       # A repair can add one as easily as a generation. The predecessor is the
       # live implementation, when main holds one (a forced regeneration reaches
       # repair; a first generation has none). The validator is a bare tree from
-      # this workflow's ref with empty agents/__init__.py files (the real ones
-      # import the agent runtime), and `-I` keeps the PR branch off the import
-      # path. The record names the hash of both scanned files
+      # this workflow's ref with empty agents/__init__.py files (so it needs
+      # nothing that the real ones may import), and `-I` keeps the PR branch
+      # off the import path. The record names the hash of both scanned files
       # (readiness_record.py), which is how impl-review knows it is of the
       # code under review.
       # Record-only: no exit code gates.

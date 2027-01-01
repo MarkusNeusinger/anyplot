@@ -209,7 +209,7 @@ from agents.evals.pricing import LOCATION_SURCHARGE, UnknownPrice, call_cost, ju
 from agents.evals.scope import Pacer
 
 
-if TYPE_CHECKING:  # importing agents.anyplot builds the agents, so the runtime imports wait for `configure`
+if TYPE_CHECKING:  # importing the agents builds them from the settings, so the runtime imports wait for `configure`
     from agents.anyplot.data.parse import ParsedDataset
     from agents.anyplot.data.store import StoredDataset
     from agents.anyplot.render.contract import RenderBackend
@@ -2229,7 +2229,7 @@ def configure(args: argparse.Namespace, environ: MutableMapping[str, str]) -> No
 
 def eval_backend(settings: AgentSettings) -> RenderBackend:
     """The renderer the settings name; for `fake`, the fake whose data runs execute the snippet (`HostDataBackend`)."""
-    from agents.anyplot.render import make_backend
+    from agents.anyplot.render.factory import make_backend
     from agents.evals.host_data import HostDataBackend
 
     if settings.renderer != "fake":

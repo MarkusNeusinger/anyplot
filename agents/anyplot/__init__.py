@@ -2,13 +2,9 @@
 
 ADK's loader imports this package as the top-level module `anyplot` (`adk web agents`),
 and the service imports it as `agents.anyplot`; both work only because every import
-inside the package is relative. `adk web` looks for `app` (else `root_agent`) in this
-package or in `anyplot.agent`; importing `agent` here makes the package itself carry
-both, so either lookup finds the same objects.
+inside the package is relative.
+
+Importing the package loads nothing: a consumer of one part, such as the code checks in
+`code/`, does not pay for ADK, the models and the tools. `adk web` looks for `app` in this
+package first and then in `anyplot.agent`, where it finds it.
 """
-
-from . import agent
-from .agent import app, root_agent
-
-
-__all__ = ["agent", "app", "root_agent"]

@@ -102,7 +102,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-from .commands import EXEC_DENY_ENV, EXEC_FLAG, FIGURE_FLAG, LANGUAGES, RuntimeCommand, command_for, toolchains
+from .commands import (
+    EXEC_DENY_ENV,
+    EXEC_FLAG,
+    FIGURE_FLAG,
+    LANGUAGES,
+    SANDBOX_PATH,
+    RuntimeCommand,
+    command_for,
+    toolchains,
+)
 from .settings import RendererSettings
 from .wire import (
     CONVERT_INPUT_FILE,
@@ -140,7 +149,6 @@ from .wire import (
 
 logger = logging.getLogger(__name__)
 
-SANDBOX_PATH = "/app/.venv/bin:/usr/local/bin:/usr/bin:/bin"
 FORBIDDEN_FLAGS = ("--allow-egress", "--write")
 WORKDIR = "/work"
 CODE_FILE = "plot.py"
