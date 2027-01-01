@@ -111,7 +111,7 @@ chart.setOption({
       const isRug = p.seriesName === "Individual trials (rug)";
       const x = Array.isArray(p.value) ? p.value[0] : p.value;
       const lines = [`<b>${p.seriesName}</b>`, `${REACTION_TIME}: ${x.toFixed(2)} ms`];
-      if (!isRug) lines.push(`Density: ${Number(p.value[1].toPrecision(3))}`);
+      if (!isRug) lines.push(`Density: ${p.value[1].toFixed(5)}`);
       return lines.join("<br/>");
     },
   },
@@ -157,7 +157,11 @@ chart.setOption({
       type: "line",
       data: densityPoints,
       smooth: true,
-      symbol: "none",
+      // Invisible symbols give the curve hover targets; they show only on hover
+      symbol: "circle",
+      symbolSize: 10,
+      itemStyle: { color: t.palette[0], opacity: 0 },
+      emphasis: { itemStyle: { color: t.palette[0], opacity: 1 } },
       lineStyle: { color: t.palette[0], width: 3.5 },
       areaStyle: { color: t.palette[0], opacity: 0.25 },
       z: 2,
