@@ -1,7 +1,7 @@
 """ anyplot.ai
 parallel-categories-basic: Basic Parallel Categories Plot
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-09
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
@@ -106,7 +106,8 @@ chart_width = WIDTH - margin_left - margin_right
 chart_height = HEIGHT - margin_top - margin_bottom
 n_dims = len(DIMENSIONS)
 x_positions = [margin_left + i * chart_width / (n_dims - 1) for i in range(n_dims)]
-bar_width = 80
+# Outer axes keep slim bars (labels outside); the inner axes are wide enough to hold their names
+bar_widths = [80 if i in (0, n_dims - 1) else 380 for i in range(n_dims)]
 gap_ratio = 0.05
 label_size, label_pad = 44, 20
 ribbon_opacity = 0.45 if THEME == "light" else 0.62
@@ -114,8 +115,6 @@ font = 'font-family="DejaVu Sans, sans-serif"'
 
 # Category order is the data's first-appearance order; totals per category per dimension
 levels = [df[dim].dropna().unique().tolist() for dim in DIMENSIONS]
-# Labels right of axes 2..n get a clear lane: outgoing ribbons start past the longest label
-label_lanes = [max(len(str(cat)) for cat in cats) * 0.6 * label_size + 2 * label_pad for cats in levels]
 dim_totals = [df.groupby(dim, sort=False)[ORDERS].sum() for dim in DIMENSIONS]
 # Past the eighth category the hues run out: the rest share the muted "other" anchor
 first_colors = {cat: IMPRINT_PALETTE[i] if i < len(IMPRINT_PALETTE) else INK_MUTED for i, cat in enumerate(levels[0])}
@@ -152,8 +151,8 @@ for dim_idx in range(n_dims - 1):
     ]
     flows = flows.sort_values("_order")
 
-    band_x0 = x_positions[dim_idx] + bar_width / 2 + (label_lanes[dim_idx] if dim_idx > 0 else 0)
-    band_x1 = x_positions[dim_idx + 1] - bar_width / 2
+    band_x0 = x_positions[dim_idx] + bar_widths[dim_idx] / 2
+    band_x1 = x_positions[dim_idx + 1] - bar_widths[dim_idx + 1] / 2
     cx0 = band_x0 + 0.4 * (band_x1 - band_x0)
     cx1 = band_x0 + 0.6 * (band_x1 - band_x0)
 
@@ -176,13 +175,19 @@ for dim_idx in range(n_dims - 1):
             f"L {band_x1:.1f},{y1_bottom:.1f} "
             f"C {cx1:.1f},{y1_bottom:.1f} {cx0:.1f},{y0_bottom:.1f} {band_x0:.1f},{y0_bottom:.1f} Z"
         )
-        parallel_svg += f'\n<path d="{path_d}" fill="{first_colors[row[DIMENSIONS[0]]]}" fill-opacity="{ribbon_opacity}" stroke="none"/>'
+        tip = f"{source_cat} → {target_cat} ({row[DIMENSIONS[0]]}): {flow_value:,.0f} orders".replace("&", "&amp;")
+        parallel_svg += (
+            f'\n<path d="{path_d}" fill="{first_colors[row[DIMENSIONS[0]]]}" fill-opacity="{ribbon_opacity}" '
+            f'stroke="none"><title>{tip}</title></path>'
+        )
         source_offsets[(dim_idx, source_cat)] = y0_bottom
         target_offsets[(dim_idx + 1, target_cat)] = y1_bottom
 
 # Axes: one segment per category, first dimension in its Imprint hue, the rest in muted ink
 for dim_idx, dim_name in enumerate(DIMENSIONS):
     x = x_positions[dim_idx]
+    bar_width = bar_widths[dim_idx]
+    inner = 0 < dim_idx < n_dims - 1
     parallel_svg += (
         f'\n<text x="{x:.0f}" y="{margin_top - 50:.0f}" text-anchor="middle" font-size="56" '
         f'font-weight="bold" {font} fill="{INK}">{str(dim_name).replace("&", "&amp;")}</text>'
@@ -192,8 +197,19 @@ for dim_idx, dim_name in enumerate(DIMENSIONS):
         fill = first_colors[cat] if dim_idx == 0 else INK_MUTED
         parallel_svg += (
             f'\n<rect x="{x - bar_width / 2:.1f}" y="{y_top:.1f}" width="{bar_width}" '
-            f'height="{y_bottom - y_top:.1f}" fill="{fill}" stroke="{PAGE_BG}" stroke-width="2"/>'
+            f'height="{y_bottom - y_top:.1f}" fill="{fill}">'
+            f"<title>{str(cat).replace('&', '&amp;')}: {dim_totals[dim_idx][cat]:,.0f} orders</title></rect>"
         )
+        if inner:
+            # Name inside its own segment, shrunk to fit a short segment or a long name
+            name = str(cat)
+            size = min(label_size, 0.7 * (y_bottom - y_top), (bar_width - 2 * label_pad) / (0.62 * len(name)))
+            parallel_svg += (
+                f'\n<text x="{x:.0f}" y="{(y_top + y_bottom) / 2:.0f}" text-anchor="middle" '
+                f'dominant-baseline="central" font-size="{size:.0f}" font-weight="bold" {font} fill="{PAGE_BG}">'
+                f"{name.replace('&', '&amp;')}</text>"
+            )
+            continue
         if dim_idx == 0:
             label_x, anchor = x - bar_width / 2 - label_pad, "end"
         else:
@@ -228,22 +244,23 @@ svg_with_parallel = base_svg.replace("</svg>", f"{parallel_svg}\n</svg>")
 with open(f"plot-{THEME}.svg", "w") as f:
     f.write(svg_with_parallel)
 cairosvg.svg2png(bytestring=svg_with_parallel.encode("utf-8"), write_to=f"plot-{THEME}.png")
+inline_svg = svg_with_parallel[svg_with_parallel.index("<svg") :]
 with open(f"plot-{THEME}.html", "w") as f:
     f.write(f"""<!DOCTYPE html>
 <html>
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{title}</title>
     <style>
-        body {{ margin: 0; padding: 20px; background: {PAGE_BG}; font-family: sans-serif; }}
-        .container {{ max-width: 100%; margin: 0 auto; }}
-        object {{ width: 100%; height: auto; }}
+        html, body {{ margin: 0; padding: 0; background: {PAGE_BG}; }}
+        .container {{ width: 100%; }}
+        .container svg {{ display: block; width: 100%; height: auto; }}
     </style>
 </head>
 <body>
     <div class="container">
-        <object type="image/svg+xml" data="plot-{THEME}.svg">
-            Parallel categories diagram not supported
-        </object>
+{inline_svg}
     </div>
 </body>
 </html>""")

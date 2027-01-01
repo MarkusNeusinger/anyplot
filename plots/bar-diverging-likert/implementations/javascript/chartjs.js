@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-diverging-likert: Likert Scale Diverging Bar Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -172,6 +172,8 @@ new Chart(canvas, {
       },
       legend: {
         position: "bottom",
+        // the legend is a key only: its entries map to no single dataset (neutral spans two)
+        onClick: () => {},
         labels: {
           color: t.ink,
           font: { size: 15 },
@@ -193,6 +195,7 @@ new Chart(canvas, {
         borderColor: t.grid,
         borderWidth: 1,
         callbacks: {
+          title: (items) => rows[items[0].dataIndex][QUESTION],
           label: (ctx) => `${ctx.dataset.label}: ${ctx.dataset.labelValues[ctx.dataIndex]}%`,
         },
       },

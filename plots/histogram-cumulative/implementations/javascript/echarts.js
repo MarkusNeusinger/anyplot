@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-cumulative: Cumulative Histogram
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -92,8 +92,15 @@ chart.setOption({
   grid: { left: 110, right: 60, top: 100, bottom: 110 },
   tooltip: {
     trigger: "item",
-    formatter: (p) =>
-      `${p.value[0].toFixed(1)}–${p.value[1].toFixed(1)} min<br/>Cumulative: ${p.value[2]}%`,
+    formatter: (p) => {
+      if (p.componentType === "markLine") return `50th percentile<br/>Cumulative: ${p.value}%`;
+      if (p.componentType === "markPoint") {
+        return `Median<br/>${medianTime.toFixed(1)} min<br/>Cumulative: ${cumulativePct[medianBinIndex]}%`;
+      }
+      const v = p.value;
+      if (!Array.isArray(v)) return "";
+      return `${v[0].toFixed(1)}–${v[1].toFixed(1)} min<br/>Cumulative: ${v[2]}%`;
+    },
   },
   xAxis: {
     type: "value",
