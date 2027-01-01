@@ -6,7 +6,7 @@ A tile grid map represents geographic regions (states, countries, provinces) as 
 
 ## Applications
 
-- Comparing US state-level election results without geographic area bias distorting the visual impression
+- Comparing US states by one measure, such as median age or commute time, without geographic area bias distorting the visual impression
 - Showing per-country statistics across Europe with each nation given equal visual weight regardless of land area
 - Displaying regional health metrics (vaccination rates, disease incidence) without geographic size distortion
 - Visualizing technology adoption rates or policy compliance across administrative regions
@@ -18,7 +18,7 @@ A tile grid map represents geographic regions (states, countries, provinces) as 
 - `row` (integer) — Grid row position for the tile (0-indexed from top)
 - `col` (integer) — Grid column position for the tile (0-indexed from left)
 - Size: 10–60 regions
-- Example: US states with per-capita income, EU countries with renewable energy percentage
+- Example: US states with per-capita income, EU countries with renewable energy percentage; real regions carry published values of one stated year, not invented ones
 
 ## Notes
 

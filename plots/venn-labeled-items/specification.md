@@ -33,7 +33,7 @@ An editorial, WIRED "Chartgeist"-style three-circle Venn diagram where pop-cultu
 
 ## What a good version looks like
 
-- A good version shows: three equally sized circles in the standard symmetric layout, as the Notes ask, with the pairwise and triple overlaps large enough to hold their items, on a background without axes, ticks or grid.
+- A good version shows: three equally sized circles in the standard symmetric layout, as the Notes ask, their centers equally far from each other, with the pairwise and triple overlaps large enough to hold their items, on a background without axes, ticks or grid.
 - A good version shows: semi-transparent circle fills, as the Notes ask, so the overlapping regions remain visible through each other and every zone can be told apart in both themes.
 - A good version shows: every item label inside its assigned zone, as text only or with a small point marker, as the Notes ask; the zone is the data, and the position within it is a layout choice that spreads labels out so they stay clear of their neighbors.
 - A good version shows: each category name outside its circle, on the circle's outer side and away from the diagram's center, as the Notes ask, so it cannot be taken for an item.

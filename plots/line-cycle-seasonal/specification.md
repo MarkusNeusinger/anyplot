@@ -33,5 +33,5 @@ A cycle plot, also known as a seasonal subseries plot (introduced by William Cle
 - A good version shows: a horizontal reference line at every group's mean, spanning the width of that group, as the Notes ask, and prominent enough in both themes that the means compare across groups at a glance.
 - A good version shows: one y axis shared by all groups, preferably in a single panel rather than separate facets, so subseries heights and mean levels compare across the whole figure.
 - A good version shows: the groups set apart by subtle gaps or light vertical dividers, with no line joining the last point of one group to the first point of the next.
-- A good version shows: the group-mean lines, if given one consistent style and color as the Notes allow, clearly different from the subseries lines.
+- A good version shows: the group-mean lines, if given one consistent style and color as the Notes allow, clearly different from the subseries lines and explained in a legend, a label or a caption.
 - Expected, not a defect: subseries whose slopes and shapes differ from group to group, mean levels far apart, short and noisy subseries, and an x axis that names the seasons rather than every individual cycle.
