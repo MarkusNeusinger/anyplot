@@ -34,5 +34,5 @@ A density contour plot (also known as a 2D KDE contour plot) displays the concen
 - A good version shows: several density levels, as the Notes ask, with a color bar, legend or labels that say which way density rises whenever color or fill encodes it.
 - A good version shows: smoothing that fits the data: contours that do not break into islands around single points, yet do not blur separate clusters into one blob.
 - A good version shows: the scatter overlay, if drawn as the Notes allow, as small faint points at their exact values, so the contours stay the main signal and can be checked against the points.
-- A good version shows: filled contours, if used as the Notes allow, in a sequential colormap whose strongest color marks the highest density, with the bands distinguishable in both themes.
+- A good version shows: filled contours, if used as the Notes allow, in a sequential colormap whose strongest color marks the highest density, with the bands distinguishable in both themes and contour lines, if drawn with them, on the edges between two bands.
 - Expected, not a defect: several separate peaks, irregular contours that are far from elliptical, outer contours cut off at the plot edge, and sparse tail points lying outside every contour.

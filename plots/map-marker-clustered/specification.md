@@ -35,5 +35,5 @@ A geographic map that dynamically clusters nearby markers based on the current z
 - A good version shows: each cluster marker at the center of the points it stands for, and points with no close neighbors drawn as individual markers at their own latitude and longitude.
 - A good version shows: cluster markers whose size or color strength, if it varies, grows with the count, so the largest groups stand out.
 - A good version shows: distinct colors for the categories, when the optional category is used, with each cluster marker reflecting its dominant or mixed category, as the Notes ask, and a legend naming the categories.
-- A good version shows: a basemap with boundaries, streets or terrain, as the Notes ask, quieter than the markers.
+- A good version shows: a basemap with boundaries, streets or terrain, as the Notes ask, quieter than the markers and with the region in its familiar proportions, not visibly stretched.
 - Expected, not a defect: cluster markers standing in for nearby points, which are then not drawn at their own coordinates, by design; a marker sitting where no single point lies; a static image showing one zoom level only; and very unequal counts.

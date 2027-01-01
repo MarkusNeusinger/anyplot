@@ -2,7 +2,7 @@
 
 ## Description
 
-A theoretical comparison plot showing Gini impurity and entropy (information gain) as splitting criteria for decision trees across the probability range [0, 1]. Both curves are displayed on the same axes to illustrate their similar behavior and slight differences. This educational visualization helps understand the mathematical foundation of tree-based algorithms and why both criteria lead to similar tree structures in practice.
+A theoretical comparison plot showing Gini impurity and entropy (the basis of information gain) as splitting criteria for decision trees across the probability range [0, 1]. Both curves are displayed on the same axes to illustrate their similar behavior and slight differences. This educational visualization helps understand the mathematical foundation of tree-based algorithms and why both criteria lead to similar tree structures in practice.
 
 ## Applications
 
@@ -13,10 +13,10 @@ A theoretical comparison plot showing Gini impurity and entropy (information gai
 
 ## Data
 
-- `p` (numeric array) - probability values from 0 to 1 (100 points recommended)
+- `p` (numeric array) - probability values from 0 to 1 (101 points recommended)
 - Gini impurity calculated as: 2 * p * (1 - p)
 - Entropy calculated as: -p * log2(p) - (1-p) * log2(1-p), normalized to [0, 1]
-- Size: 100 points for smooth curves
+- Size: 101 points for smooth curves, or another odd number, so that p = 0.5 is one of them
 
 ## Notes
 
