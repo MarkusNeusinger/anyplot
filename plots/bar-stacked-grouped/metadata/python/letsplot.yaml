@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: bar-stacked-grouped
 created: '2026-12-23T08:26:56Z'
-updated: '2026-12-23T08:30:17Z'
-generated_by: claude-opus
-workflow_run: 51285656061
+updated: '2027-01-01T01:37:25Z'
+generated_by: claude-sonnet
+workflow_run: 53069370461
 issue: 22894
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,33 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-stack
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-stacked-grouped/python/letsplot/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - Stacks rise from one zero baseline with totals computed from the segments (Kitchen
     Budget 34.0, Actual 41.1), and the zero Permits value in Bedroom leaves no segment
   - 'Clear two-tier labelling: group name under every stack, bold room name centered
-    under each cluster, with a visibly wider gap between clusters'
+    under each cluster, with a visibly wider gap between clusters than between stacks'
   - Consistent component order and Imprint colors in every stack, legend order matching
     the stacking order
-  - Theme tokens threaded through every text, seam and baseline element; both renders
-    read cleanly
-  - layer_tooltips() gives a readable hover read-out per segment in the HTML output
+  - Theme tokens threaded through every text, seam, baseline and legend element; both
+    renders read cleanly
+  - 'layer_tooltips() gives a readable ''Room · Stage'' title and ''Cost type: value''
+    line per segment in the HTML output'
   weaknesses:
   - 'Suggestion: facet_grid with bottom strips (x = stage, one panel per room) would
     give the category tier natively instead of placing text below zero in data space.'
-  - 'Suggestion: the 1-2-5 break computation could be dropped if the label tiers lived
-    outside the value axis (for example in facet strips).'
+  - 'Suggestion: with the label tiers in facet strips, the hand-computed 1-2-5 value-axis
+    breaks could be left to the scale.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title, y-axis title "Spending (thousand USD)", x title "Room and cost stage", tick labels, totals, group labels (Budget/Quote/Actual) and bold room labels all dark and readable; subtle horizontal grid; solid baseline at 0
-      Data: 4 clusters x 3 stacks, segments Permits & design (#BD8233), Fixtures (#4467A3), Labour (#C475FD), Materials (#009E73) bottom to top with page-colored seams; Bedroom has no Permits segment (zero)
+      Chrome: title 'Home Renovation Spending · bar-stacked-grouped · python · letsplot · anyplot.ai', y title 'Spending (thousand USD)', x title 'Room and cost stage', y ticks 0-40, totals above stacks, group labels Budget/Quote/Actual and bold room labels Kitchen/Bathroom/Living room/Bedroom all dark and readable; subtle horizontal grid; solid baseline at 0; legend 'Cost type' on an elevated card at right
+      Data: 4 clusters x 3 stacks; segments Permits & design (#BD8233), Fixtures (#4467A3), Labour (#C475FD), Materials (#009E73) bottom to top with page-colored seams; Bedroom has no Permits segment (zero); first series Materials is #009E73
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: all text light (INK / INK_SOFT) and readable, no dark-on-dark; grid subtle; baseline light
+      Chrome: all text light (INK / INK_SOFT) and readable, no dark-on-dark; grid subtle; baseline light; legend card on #242420
       Data: segment colors identical to the light render; seams flip to the dark page color
       Legibility verdict: PASS
   criteria_checklist:
@@ -51,45 +52,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; group labels
-          ~10 px match ticks
+        comment: All text explicitly sized (title 16, axis titles 12, ticks/legend
+          10, group labels 5, room labels 6.2 bold) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between totals, group labels, room labels or legend
+        comment: No collisions between totals, group labels, room labels, legend or
+          title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Segments clearly visible with page-colored seams; legend swatches
-          match
+        comment: Segments clearly visible with page-colored seams; thin Permits segments
+          still visible; legend swatches match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, purple, blue, ochre distinct, no red-green sole signal
+        comment: Green, purple, blue and ochre are distinct; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, drawing fills the canvas, nothing clipped
+        comment: 3200x1800, drawing fills the canvas, legend at right, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Spending (thousand USD) with unit; Room and cost stage
+        comment: Spending (thousand USD) with unit; x title Room and cost stage
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order from #009E73; correct backgrounds in both themes'
+        comment: 'Imprint positions 1-4 from #009E73; #FAF8F1 / #1A1A17 backgrounds;
+          identical fills in both themes'
     design_excellence:
       score: 12
       max: 20
@@ -99,22 +102,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold cluster labels over soft group labels give a two-tier hierarchy;
-          page-colored segment seams; elevated legend card
+        comment: Bold cluster labels over soft group labels give a deliberate two-tier
+          hierarchy; elevated legend card on ELEVATED_BG
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Wide cluster gap with near-touching stacks, no vertical grid, solid
-          baseline, ticks only from 0 up
+        comment: Page-colored segment seams, near-touching stacks with a wide cluster
+          gap, solid ink baseline, ticks only from 0 up
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Budget-Quote-Actual ordering makes the overrun read left to right
-          in every cluster
+        comment: Computed totals above each stack make the Budget-Quote-Actual overrun
+          read left to right in each cluster
     spec_compliance:
       score: 15
       max: 15
@@ -124,26 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Grouped stacked bars, three categorical roles
+        comment: Grouped stacked bars with three categorical roles
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Shared baseline, wider cluster gap, same order/colors, group label
-          per stack, centered category label, computed totals, zero leaves no segment
+        comment: Shared baseline, wider cluster gap, same component order/colors,
+          group label under each stack, centered category label, computed totals,
+          zero value leaves no segment
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Zero baseline, untruncated axis, segments stacked contiguously
+        comment: Zero baseline, untruncated value axis, segments contiguous; marks
+          at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with descriptive prefix; legend Cost type names components
+        comment: Mandated title with descriptive prefix; legend 'Cost type' names
+          the four components in stacking order
     data_quality:
       score: 15
       max: 15
@@ -154,20 +160,20 @@ review:
         max: 6
         passed: true
         comment: Unequal heights, thin segments and a zero component (Bedroom permits)
-          shown
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Home renovation budget vs quote vs actual, neutral
+        comment: Home renovation budget vs quote vs actual per room, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked totals: Kitchen 34.0/37.0/41.1, Bedroom 6.5/6.7/6.7 equal
-          segment sums'
+        comment: 'Checked totals: Kitchen 34.0/37.0/41.1, Bathroom 19.0/21.0/22.6,
+          Bedroom 6.5/6.7/6.7 equal the segment sums, computed by groupby'
     code_quality:
       score: 10
       max: 10
@@ -177,13 +183,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-down Imports, Data, Plot, Save
+        comment: Top-down Imports, Theme, Data, Plot, Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -195,15 +201,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity for manual cluster positions
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html via ggsave
+        comment: plot-{THEME}.png and .html via ggsave, current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -211,32 +217,30 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Grammar-of-graphics geom_bar stack + geom_text layers; manual x positions
-          instead of facets keep it at default
+        comment: geom_bar stack + geom_text layers in grammar of graphics; cluster
+          positions computed by hand instead of facets keeps it at the default
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips() with a room/stage title and component|value line
-          for the HTML
+        passed: false
+        comment: 'layer_tooltips() with a room/stage title and a ''Cost type: value''
+          line gives a working per-segment hover read-out in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e104a1cb1d
-  rendered_at: '2026-12-23T08:27:40Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
+  rendered_at: '2027-01-01T01:34:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
   - html-export
-  - layer-composition
-  - manual-ticks
+  - custom-legend
   patterns:
   - data-generation
   dataprep:
   - groupby-aggregation
   styling:
   - publication-ready
-  - grid-styling
   - minimal-chrome
