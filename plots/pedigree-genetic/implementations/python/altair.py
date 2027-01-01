@@ -1,7 +1,7 @@
 """ anyplot.ai
 pedigree-genetic: Pedigree Chart for Genetic Inheritance
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 87/100 | Updated: 2027-01-01
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -27,7 +27,7 @@ DECEASED_MARK = "Deceased"
 PROBAND_MARK = "Proband"
 # Vega symbol paths in the unit square from -1 to 1: a slash longer than the symbol, an arrow pointing up-right
 MARK_PATHS = {DECEASED_MARK: "M-1.55,1.55L1.55,-1.55", PROBAND_MARK: "M-1,1L0.85,-0.85M1,-1L0.15,-0.8M1,-1L0.8,-0.15"}
-ARROW_OFFSET = 27  # px from the symbol centre, down and to the left, where the proband arrow sits
+ARROW_OFFSET = 36  # px from the symbol centre, down and to the left, where the proband arrow sits
 SYMBOL_SIZE = 1000  # area in px², one common size for every symbol
 UNIT_GAP = 1.6  # space between neighbouring families of a row, in symbol spacings
 
