@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: chord-basic
 created: '2026-06-17T01:58:14Z'
-updated: '2026-12-16T11:50:15Z'
+updated: '2027-01-01T23:43:14Z'
 generated_by: claude-sonnet
-workflow_run: 49788569826
+workflow_run: 53217225406
 issue: 858
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chord-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'The ring sectors and the chord ribbons are Chart.js scatter datasets drawn and
@@ -22,24 +22,27 @@ review:
     circle, so no colour-matching legend is needed.
   - Bidirectional flows appear as one ribbon whose two ends have each direction's
     width, coloured by the dominant direction, thin ribbons drawn on top.
-  - 'Imprint palette in canonical order with Africa #009E73 first; data colours identical
+  - 'Imprint palette in canonical order with Harbor #009E73 first; data colours identical
     across light and dark; theme tokens drive all chrome.'
-  - Ring tooltips report each entity's outgoing total in the HTML view, with a tooltip
-    filter keeping hover on the ring.
+  - In the HTML, pointing inside any ribbon shows both directions' exact flows and
+    pointing at an arc shows its outgoing total, through a custom Chart.js interaction
+    mode and tooltip positioner.
+  - Invented city districts with bike trips give a neutral, comprehensible scenario
+    that matches the spec's suggested example.
   weaknesses:
-  - 'Suggestion: ribbons could carry a hover tooltip with each direction''s exact
-    flow; today the tooltip filter limits hover to the ring sectors.'
+  - 'Suggestion: the arc tooltip could show the incoming total beside the outgoing
+    one.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'chord-basic · javascript · chartjs · anyplot.ai' in dark ink at the top; bold entity labels (Europe, Asia, Africa, Oceania, S. America, N. America) outside the ring at each arc's midpoint; no legend, no axes. All readable.
-      Data: ring of six annular sectors in Imprint canonical order (Africa #009E73 first, Asia purple, Europe blue, N. America ochre, S. America red, Oceania cyan), separated by 3 px page-coloured gaps, Africa at the bottom right and Asia filling the right side; translucent ribbons (alpha 0.6, stroked) bow through the centre, one per pair, coloured by the dominant direction, each end as wide as that direction's flow.
+      Chrome: title 'chord-basic · javascript · chartjs · anyplot.ai' in dark ink at the top; bold entity labels (Campus, Old Town, Harbor, Parkside, Market, Station) outside the ring at each arc's midpoint; no legend, no axes. All readable.
+      Data: ring of six annular sectors in Imprint canonical order (Harbor #009E73 first, Old Town purple, Campus blue, Station ochre, Market red, Parkside cyan), separated by page-coloured gaps; translucent ribbons (alpha 0.6, stroked) bow through the centre, one per pair, coloured by the dominant direction, each end as wide as that direction's flow; thin Parkside ribbons visible on top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and entity labels in light ink, clearly readable; no dark-on-dark text; ring separators flip to the dark page colour.
-      Data: arc and ribbon colours identical to the light render; translucent ribbons read darker over the near-black page but stay distinguishable, thin Oceania ribbons included.
+      Data: arc and ribbon colours identical to the light render; translucent ribbons read darker over the near-black page but stay distinguishable, hair-thin ribbons included.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,22 +54,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px and entity labels 600 20 px (x2 device scale) set explicitly;
-          ink-token text readable in both themes.
+        comment: Title 22 px and entity labels 600 20 px (2x device scale) set explicitly;
+          ink-token text readable on both backgrounds.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; ribbon crossings are permitted by the spec (C6)
-          and handled with alpha 0.6 plus a stroke.
+        comment: No text collisions; ribbon crossings are permitted by the spec and
+          handled with alpha 0.6 plus a stroke.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Ribbons at alpha 0.6 with a 1.5 px stroke at alpha 0.9 stay visible
-          down to the hair-thin Oceania flows in both themes.
+          down to the hair-thin smallest flows in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -93,8 +96,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint canonical order with Africa #009E73 first; arc and ribbon
-          colours identical in both renders; backgrounds #FAF8F1 / #1A1A17.'
+        comment: 'Imprint canonical order with the first entity in #009E73; arc and
+          ribbon colours identical in both renders; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
       score: 10
       max: 20
@@ -112,8 +115,7 @@ review:
         max: 6
         passed: true
         comment: 'Raised by one: page-coloured 3 px separators between ring segments
-          and ribbons ending flush on the ring''s inner edge with a matching stroke
-          give a clean join.'
+          and ribbons ending flush on the ring''s inner edge give a clean join.'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -139,14 +141,14 @@ review:
         max: 4
         passed: true
         comment: 'C1-C5 met: arcs labelled at their midpoints, width proportional
-          to flow, distinct colour per entity, bidirectional ribbon ends, arc tooltips
-          in the HTML.'
+          to flow, distinct colour per entity, bidirectional ribbon ends, hover tooltips
+          on ribbons (both flows) and arcs (outgoing total) in the HTML.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each ribbon end sits in its source entity's slot with width proportional
+        comment: Each ribbon end sits in its entity's slot with a width proportional
           to that direction's flow; arc length proportional to total outgoing flow.
       - id: SC-04
         name: Title & Legend
@@ -171,14 +173,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Continental migration flows in thousand/year: plausible and neutral.'
+        comment: 'Invented city districts (Harbor, Old Town, Campus, Station, Market,
+          Parkside) with bike trips: the fictional city-zone scenario the spec names,
+          neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Flows 4-138 thousand/year are sensible magnitudes; no Check values
-          in the Notes.
+        comment: 4-138 thousand trips/year between districts are sensible magnitudes
+          for a mid-sized city; no Check values in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -189,8 +193,7 @@ review:
         max: 3
         passed: true
         comment: Columns -> records -> flow matrix -> geometry -> datasets -> chart,
-          top to bottom; arcPoints, bowPoints, hexToRgba are short helpers; the label
-          plugin is what the library asks for.
+          top to bottom; short helpers and the label plugin are allowed.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,8 +211,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; Chart.js has no curve helper, so the written-out
-          Bezier is fine; no dead code, no fake UI.
+        comment: Appropriate complexity; Chart.js has no curve or polygon hit-test
+          helper, so the written-out Bezier and the short ray-cast test are fine;
+          no dead code, no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,7 +222,7 @@ review:
         comment: 'Mount-node contract kept: canvas in #container, responsive, maintainAspectRatio
           false, animation false; Chart.js 4 API.'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,30 +234,29 @@ review:
           draws and fills; only the entity labels come from a small plugin.'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: 'Raised by one: the filler plugin''s fill: ''shape'' mode turns each
-          polygon dataset into a closed area, and the dataset order is used for z-order;
-          tooltip filter restricts hover to the ring.'
+        comment: 'Raised by two: fill: ''shape'' turns each polygon dataset into a
+          closed area, dataset order drives z-order, and a custom interaction mode
+          (Chart.Interaction.modes) plus a custom tooltip positioner (Chart.Tooltip.positioners)
+          use Chart.js''s extension registries for shape hover.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-16T11:46:50Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b1e3579983
+  rendered_at: '2027-01-01T23:39:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
-  - patches
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - matrix-construction
   - iteration-over-groups
-  - groupby-aggregation
-  dataprep:
-  - normalization
-  - cumulative-sum
+  dataprep: []
   styling:
+  - minimal-chrome
   - alpha-blending
   - edge-highlighting
