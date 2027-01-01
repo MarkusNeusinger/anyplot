@@ -12,31 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 75
+quality_score: 68
 review:
   strengths:
-  - 'Depth is colored with imprint_seq (scale_color_gradient #009E73 -> #4467A3),
-    identical in both themes'
-  - Size legend glyphs are made visible on both backgrounds with guide_legend(override.aes
-    = list(colour = INK_SOFT))
   - Theme tokens threaded through every chrome element; all text readable in light
-    and dark renders
-  - Every point sits at its true longitude/latitude with alpha 0.75 handling the co-located
-    epicenters
+    and dark
+  - Size-key circles made visible on both backgrounds with guide_legend(override.aes
+    = list(colour = INK_SOFT))
+  - Every point sits at its true longitude/latitude
   weaknesses:
   - 'SC-02 (both): no basemap — points float on a plain longitude/latitude grid with
-    no country boundaries or coastlines, and the equirectangular coord_fixed(1.3)
-    is no map projection → draw a world basemap (e.g. geom_polygon(data = map_data("world"),
-    aes(long, lat, group = group)) in a quiet fill/outline below the points) in a
-    projection such as coord_sf(crs = "+proj=robin") or coord_quickmap(). Likely cause:
-    the implementation omits any basemap layer and uses coord_fixed.'
-  - 'VQ-05 (both): coord_fixed(ratio = 1.3) squeezes the panel into a horizontal band,
-    leaving about a quarter of the canvas empty above the title and below the x-axis
-    → let the map fill the 3200x1800 canvas (a world map at ~2:1 fits once a projection
-    replaces the fixed ratio). Likely cause: coord_fixed(ratio = 1.3) with an 8x4.5
-    in canvas.'
-  - 'CQ-03 (code): library(dplyr) is loaded but never used — tibble::tibble is called
-    by namespace → remove library(dplyr). Likely cause: template import list.'
+    no coastlines or boundaries, and coord_fixed(1.3) is no map projection → draw
+    world land outlines (geom_polygon of Natural Earth rings) in a quiet fill below
+    the points with an equal-degree or Robinson-like projection. Likely cause: no
+    basemap layer, coord_fixed(ratio = 1.3).'
+  - 'VQ-05 (both): coord_fixed(ratio = 1.3) squeezes the panel into a band, leaving
+    about a quarter of the 3200x1800 canvas empty above the title and below the x-axis
+    → let a ~2:1 world map fill the canvas. Likely cause: coord_fixed(ratio = 1.3)
+    on an 8x4.5 in canvas.'
+  - 'VQ-07 (both): depth uses the retired two-stop ramp #009E73 -> #4467A3, identical
+    in both themes → the imprint_seq marks stops of each theme (SEQ_MARKS with scale_color_gradientn(values
+    = ...)). Likely cause: scale_color_gradient(low = "#009E73", high = "#4467A3").'
+  - 'DQ-02 (both): typed magnitudes and depths sit at real places (San Francisco Bay,
+    Los Angeles, Hawaii, Tokyo, Wellington), several duplicated, with no source →
+    use real catalogued earthquakes (e.g. USGS) with their true magnitudes and depths.
+    Likely cause: hand-typed illustrative data block.'
+  - 'VQ-04 (both): points colored by the depth ramp are drawn at alpha 0.75, so their
+    colors mix with the page and no longer match the color bar → opaque points (alpha
+    = 1) with a thin page-colored edge where they stack. Likely cause: geom_point(alpha
+    = 0.75).'
+  - 'CQ-03 (code): library(dplyr) is loaded but never used → remove it. Likely cause:
+    template import list.'
   - 'CQ-04 (code): the IMPRINT vector (lines 19-20) is defined and never used → delete
     it. Likely cause: template palette block left in.'
   - 'Suggestion: degree units on the axis titles (Longitude (°), Latitude (°)) would
@@ -44,18 +50,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'scatter-map-geographic · r · ggplot2 · anyplot.ai' top-left in dark ink, axis titles Longitude/Latitude, ticks -100/0/100 and -25/0/25 in INK_SOFT, very faint grid; all readable. No basemap - points sit on a blank lon/lat grid. Panel occupies a horizontal band with large empty top and bottom margins.
-      Data: 20 earthquake points, size by magnitude (3.2-4.4 legend), color by depth on a green (#009E73, shallow) to blue (#4467A3, deep) ramp, alpha 0.75. Colorbar 'Depth (km)' 10-40 and size legend 'Magnitude' with grey INK_SOFT circles on the right.
+      Chrome: title 'scatter-map-geographic · r · ggplot2 · anyplot.ai' in dark ink, axis titles Longitude/Latitude, ticks -100/0/100 and -25/0/25 in soft grey, faint grid; all readable. No basemap: points float on a blank lon/lat grid. coord_fixed(1.3) leaves the panel in a horizontal band with about a quarter of the canvas empty above the title and below the x-axis.
+      Data: 20 earthquake points sized by magnitude (3.2-4.4) and colored by depth on a two-stop green #009E73 to blue #4467A3 ramp, alpha 0.75; colorbar 'Depth (km)' 10-40 and size key 'Magnitude' with grey circles on the right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, ticks and legend text in light grey; grid subtle; no dark-on-dark text.
-      Data: point colors identical to the light render (same green-to-blue ramp); size-legend circles in light grey stay visible; brand green clearly visible.
+      Chrome: title and axis titles in light ink, ticks and legend text light grey, subtle grid; no dark-on-dark text.
+      Data: the same green-to-blue ramp as the light render (the ramp does not take dark stops); size-key circles light grey and visible; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 25
       max: 30
       items:
       - id: VQ-01
@@ -64,50 +70,47 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis titles 10 pt, ticks and legend text 8 pt, set explicitly;
-          all readable in both themes
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or points; co-located points separated
-          by alpha 0.75
+        comment: No text collisions; co-located points stay distinguishable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Points sized 1.5-7 for 20 points read clearly; size-legend circles
-          drawn in INK_SOFT via override.aes, visible on both backgrounds
+        comment: Markers 1.5-7 suit 20 points; size-key circles visible in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Green-to-blue sequential ramp keeps contrast on both surfaces; no
-          red-green signal
+        passed: false
+        comment: Depth-ramp points at alpha 0.75 mix with the page and part from the
+          color bar (defect line)
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 1
         max: 4
         passed: false
-        comment: Correct 3200x1800 canvas, but coord_fixed(ratio = 1.3) leaves the
-          panel in a band with about a quarter of the canvas empty above the title
-          and below the x-axis (defect line)
+        comment: coord_fixed(1.3) leaves about a quarter of the canvas empty above
+          and below (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude / Latitude are descriptive; legend titles name variables
-          with units
+        comment: Longitude / Latitude; legend titles with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Depth uses imprint_seq (#009E73 -> #4467A3); backgrounds #FAF8F1
-          / #1A1A17; data colors identical across themes'
+        passed: false
+        comment: 'Retired two-stop imprint_seq (#009E73 -> #4467A3), same in both
+          themes, instead of the marks stops of each theme (defect line); backgrounds
+          correct'
     design_excellence:
       score: 8
       max: 20
@@ -123,13 +126,13 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Grid subtle and spines removed per the style guide; nothing beyond
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy or focal point chosen beyond the encodings
+        comment: Data displayed, no hierarchy chosen
     spec_compliance:
       score: 12
       max: 15
@@ -145,25 +148,22 @@ review:
         score: 1
         max: 4
         passed: false
-        comment: 'No basemap (country boundaries/coastlines) and no map projection:
-          points float on a plain lon/lat grid (defect line); both legends present
-          and named'
+        comment: No basemap of boundaries or coastlines and no map projection (defect
+          line); both legends present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Longitude on x, latitude on y, every point at its coordinates, no
-          displacement
+        comment: Longitude on x, latitude on y, every point at its coordinates
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legends 'Depth (km)' and 'Magnitude' read
-          well
+        comment: Mandated title; Depth (km) and Magnitude keys
     data_quality:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: DQ-01
@@ -171,22 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows clustered and spread points, varied magnitude and depth
+        comment: Clustered and spread points with varied magnitude and depth
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 1
         max: 5
-        passed: true
-        comment: Earthquake epicenters along the Pacific Ring of Fire and other active
-          zones; neutral and plausible
+        passed: false
+        comment: 'Typed magnitudes and depths at real places (San Francisco Bay, Los
+          Angeles, Hawaii, Tokyo, Wellington) with no source: real places beside invented
+          numbers (defect line)'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: lat -41.3..40.8, lon -155.6..174.9, magnitude 3.2-4.7,
-          depth 5-40 km - plausible for shallow crustal quakes at the named zones;
-          no check values in spec'
+        comment: No check values; magnitude 3.2-4.7 and depth 5-40 km are plausible
+          for shallow crustal quakes
     code_quality:
       score: 8
       max: 10
@@ -202,14 +202,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data, set.seed(42)
+        comment: Hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 1
         max: 2
         passed: false
-        comment: library(dplyr) loaded but never used (tibble::tibble is called with
-          its namespace) (defect line)
+        comment: library(dplyr) loaded and never used (defect line)
       - id: CQ-04
         name: Code Elegance
         score: 1
@@ -230,20 +229,26 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: 'Standard ggplot2 grammar: aes mappings, scale_*_continuous/gradient,
-          guides()'
+        passed: true
+        comment: 'Standard ggplot2 grammar: aes mappings, scales, guides()'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
         comment: guides(order, override.aes) as the library prompt suggests; nothing
-          distinctive beyond it
+          beyond
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-195cdba0ef
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-f78179d69b
   rendered_at: '2026-11-22T14:00:03Z'
+  last_kept:
+    pr: 26170
+    code: regression
+    note: '#26170 was kept because the review found it worse than the live version
+      here: Markers at lon -177.8 and 179.5 are cut by the panel edge (coord_fixed
+      expand = FALSE); the predecessor showed every marker whole (left and right map
+      edges near 20-38 deg S, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
