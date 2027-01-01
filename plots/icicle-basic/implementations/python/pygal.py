@@ -1,7 +1,7 @@
 """ anyplot.ai
 icicle-basic: Basic Icicle Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-05
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -94,7 +94,8 @@ total = sum(size[root] for root in roots) or 1.0
 n_levels = max(depth.values()) + 1
 levels = [df[LEVEL].iloc[names.index(next(n for n in order if depth[n] == d))] for d in range(n_levels)]
 px_per_unit = 2765 / total  # drawn width of the plot area per unit of value
-char_px = 0.6 * 30  # monospace character width at the 30 px node label size
+NODE_LABEL_PX = 30  # node label size
+char_px = 0.6 * NODE_LABEL_PX  # monospace character width at the node label size
 
 style = Style(
     background=PAGE_BG,
@@ -109,8 +110,9 @@ style = Style(
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
-    value_font_size=30,
-    value_label_font_size=30,
+    value_font_size=NODE_LABEL_PX,
+    value_label_font_size=NODE_LABEL_PX,
+    tooltip_font_size=44,
     opacity="1",
     opacity_hover="1",
     transition="0s",
@@ -122,18 +124,22 @@ chart = pygal.HorizontalStackedBar(
     style=style,
     title="icicle-basic · python · pygal · anyplot.ai",
     show_legend=False,
+    tooltip_fancy_mode=False,
     show_x_guides=False,
     show_y_guides=False,
     show_x_labels=False,
-    print_values=True,
+    print_labels=True,
     print_values_position="center",
     margin=30,
     spacing=0,
-    value_formatter=lambda v: "",
     css=[
         "file://style.css",
         "file://graph.css",
         f"inline:.bar .rect {{stroke: {PAGE_BG}; stroke-width: 3; stroke-opacity: 1}}",
+        # Hover box: one line, the size of the level names, in the page's ink; the printed name stays out of it
+        "inline:.tooltip .label {display: none}",
+        "inline:.text-overlay text.label {text-anchor: middle; pointer-events: none}",
+        f"inline:.tooltip .value {{font-size: 1em !important; fill: {INK} !important}}",
     ],
     range=(0, total),
     x_labels=[str(level) for level in levels[::-1]],
@@ -143,7 +149,8 @@ chart = pygal.HorizontalStackedBar(
 for node in order:
     text = node if len(node) * char_px + 12 <= size[node] * px_per_unit else ""
     cells = [None] * n_levels
-    cells[n_levels - 1 - depth[node]] = {"value": size[node], "label": node, "formatter": lambda _, t=text: t}
+    hover = f"{node} · {VALUE}: {size[node]:g}"  # the only line of the hover box, for every rectangle
+    cells[n_levels - 1 - depth[node]] = {"value": size[node], "label": text, "formatter": lambda _, t=hover: t}
     chart.add(node, cells)
 
 chart.render_to_png(f"plot-{THEME}.png")
