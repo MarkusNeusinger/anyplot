@@ -12,39 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-grow
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - 'Stacked line series with areaStyle at graduated #4467A3 opacities (0.45/0.28/0.13)
-    draw the percentile bands darker at the extremes and lighter at the median, in
-    the boys-blue convention, with steps distinguishable in both themes'
-  - ECharts endLabel places P3–P97 at the right end of each curve in the theme's inkSoft
-    token, with the P50 label bold in the ink token, so every label reads as belonging
-    to its curve and is readable on both backgrounds
+  - 'Stacked line series with areaStyle at graduated #4467A3 opacities draw the bands
+    darker at the extremes and lighter at the median, distinguishable in both themes'
+  - ECharts endLabel places P3-P97 at each curve's end, P50 bold in ink, readable
+    on both backgrounds
+  - Smooth percentile curves that never cross
   - 'Patient trajectory in Imprint #009E73 with page-colored marker borders and connectNulls
-    across missed visits stands out against the blue reference field in both themes'
-  - The data block follows the record contract (role constants, one data array) and
-    the y-axis maximum is derived from the highest percentile curve instead of a typed
-    limit
-  - Theme tokens drive all chrome; both renders are theme-correct with identical data
-    colors
+    across missed visits'
   weaknesses:
+  - 'SC-02 (both): the subtitle ''WHO Weight-for-Age Reference'' presents invented,
+    approximate curves as WHO''s own data, which C1 and the Notes rule out → name
+    them WHO-style or synthetic. Likely cause: the title subtext string.'
+  - 'DQ-03 (both): the 12-month P3/P50/P97 are 8.2/10.2/12.3 kg against the Notes''
+    7.8/9.6/11.8 (+0.4/+0.6/+0.5 kg) and the 3-month P3/P50 4.9/6.2 against 5.1/6.4
+    (-0.2 kg) → match the Notes'' values within about 0.1 kg. Likely cause: the hand-typed
+    refRows table.'
   - 'Suggestion: generate the six band series and seven percentile line series from
-    PERCENTILE with a small style table instead of thirteen hand-written objects,
-    so the plot follows the column constants.'
-  - 'Suggestion: start the weight axis near 2 kg instead of 0 so the empty strip below
-    the P3 curve gives its space to the curves.'
+    PERCENTILE with a small style table instead of thirteen hand-written objects.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'line-growth-percentile · javascript · echarts · anyplot.ai' with subtitle 'WHO Weight-for-Age Reference · Boys 0–36 Months'; y-axis 'Weight (kg)' 0–20 in 2 kg steps, x-axis 'Age (months)' 0–36 every 3 months; subtle horizontal grid only; legend at the bottom ('Patient (Boy, 2024)', '50th Percentile (Median)') clear below the axis title. All readable.
-      Data: six stacked blue (#4467A3) bands, darker outer bands and a light P25–P75 core; seven percentile lines, P3/P97 dashed, P50 thick; end labels P3–P97 at the right end of each curve in dark-grey inkSoft, P50 bold in ink. Patient line and markers in #009E73 (first series) with page-colored borders, tracking between P50 and P90.
+      Chrome: bold dark title 'line-growth-percentile · javascript · echarts · anyplot.ai', subtitle 'WHO Weight-for-Age Reference · Boys 0–36 Months'; y-axis 'Weight (kg)' 0–20 in 2 kg steps, x-axis 'Age (months)' 0–36 every 3 months; subtle horizontal grid only; bottom legend 'Patient (Boy, 2024)' and '50th Percentile (Median)'. All readable.
+      Data: six stacked #4467A3 bands, darker outer bands and a light P25–P75 core; seven smooth percentile lines, P3/P97 dashed, P50 thick; end labels P3–P97 at each curve's end, P50 bold. Patient line and markers #009E73 with page-colored borders, tracking between P50 and P90.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis names, ticks and legend in light ink, all readable; grid subtle. No dark-on-dark text.
-      Data: identical data colors to light — #009E73 patient, #4467A3 bands and lines; the band steps stay distinguishable. The P3–P97 end labels are now light-grey inkSoft and read as clearly as the tick labels; P50 bold in light ink.
+      Chrome: title, subtitle, axis names, ticks, legend and end labels in light ink/inkSoft, all readable; grid subtle. No dark-on-dark text.
+      Data: identical data colors to light — #009E73 patient, #4467A3 bands and lines; band steps distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,53 +54,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 22, axis names 16, ticks 14, legend
-          15, end labels 14). All text readable in both themes; the end labels use
-          inkSoft/ink tokens and read as clearly as the tick labels on the dark page.
+        comment: All sizes set explicitly; all text readable in both themes via ink/inkSoft
+          tokens.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collisions: the legend sits clear below the ''Age (months)''
-          axis title; end labels are spaced apart by the fanned-out curves.'
+        comment: No text collisions; end labels spaced apart by the fanned-out curves.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Patient markers at symbolSize 12 with a page-colored border are prominent
-          for 9 sparse visits; band fills, percentile lines and the 3 px median read
-          clearly in both themes; legend glyphs match the marks.
+        comment: Patient markers prominent for 9 visits; bands, lines and the 3 px
+          median read in both themes; legend glyphs match.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Brand green patient line against blue bands separates by hue and
-          lightness; no red-green signal; CVD-safe.
+        comment: Green against blue separates by hue and lightness; CVD-safe.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). The plot area fills the canvas with
-          room on the right for the end labels; nothing cut off.
+        comment: 3200x1800; plot area fills the canvas with room for the end labels;
+          nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Weight (kg)'' and ''Age (months)'', both with units; title in
-          the mandated format with a descriptive subtitle.'
+        comment: '''Weight (kg)'' and ''Age (months)'' with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Patient series is Imprint position 1 #009E73; the boys-blue bands
-          use Imprint #4467A3 as the spec''s gender convention asks; backgrounds #FAF8F1
-          / #1A1A17; chrome from theme tokens in both renders.'
+        comment: 'Patient #009E73; boys-blue #4467A3 bands; correct backgrounds; chrome
+          from theme tokens.'
     design_excellence:
       score: 12
       max: 20
@@ -112,26 +104,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default: a title/subtitle hierarchy carrying the reference
-          context, a bold P50 end label, dashed outer P3/P97 boundaries that frame
-          the reference range.'
+        comment: Title/subtitle hierarchy, bold P50 end label, dashed outer boundaries.
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: 'Above default: x split lines off, y grid only, page-colored marker
-          borders, dashed outer boundaries, a right margin sized to the end labels.'
+        comment: y grid only, page-colored marker borders, dashed outer boundaries,
+          right margin sized to the labels.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Above default: the green patient trajectory is the focal mark over
-          a muted single-hue reference field, with the subtitle naming the reference;
-          the P50 emphasis itself is spec-required.'
+        comment: Green patient trajectory as focal mark over a muted single-hue reference
+          field.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,34 +128,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct WHO/CDC-style growth chart: stacked percentile bands with
-          lines and an overlaid patient trajectory.'
+        comment: Correct growth chart with bands, lines and patient trajectory.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All Notes and A-good-version bullets met: 7 smooth non-crossing
-          curves (C1), graduated blue bands darker at the extremes (C2), P50 thicker
-          with a bold label (C3), P3–P97 labels at each curve''s right end (C4), green
-          connected patient markers on a months axis (C5).'
+        passed: false
+        comment: 'C2-C5 met and the curves are smooth, but C1 partly missed: the subtitle
+          presents invented curves as ''WHO Weight-for-Age Reference'', i.e. as WHO''s
+          own data (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Age on x (0–36 months), weight on y; patient marks at their visit
-          ages and values; smoothed reference curves show no visible overshoot; 2
-          kg ticks are easy to read.
+        comment: Age on x, weight on y; patient at its visit values; no visible overshoot.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-growth-percentile · javascript · echarts · anyplot.ai';
-          legend names the patient and the median; the other curves are labelled directly.
+        comment: Mandated title; legend names patient and median; curves labelled
+          directly.
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -174,24 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: 7 percentile curves, 6 bands, fan-out with age,
-          and a patient with irregular visits tracking above the median.'
+        comment: 7 curves, 6 bands, fan-out with age, patient with irregular visits.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'WHO weight-for-age for boys 0–36 months with a well-child-visit
-          patient: neutral, clinically standard.'
+        comment: Boys' weight-for-age with a well-child-visit patient; neutral.
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'No Check values in the Notes. Checked against WHO boys weight-for-age:
-          P50 3.3 kg at birth, 7.9 kg at 6 m, 12.5 kg at 24 m, 14.4 kg at 36 m match
-          within about 0.3 kg; the 12 m median of 10.2 kg runs about 0.6 kg above
-          WHO''s 9.6, a plausible approximation as the spec allows.'
+        passed: false
+        comment: 'Checked the Notes'' WHO values: birth, 6 m and 36 m match within
+          0.1 kg, but 12 m P3/P50/P97 = 8.2/10.2/12.3 vs 7.8/9.6/11.8 (+0.4/+0.6/+0.5)
+          and 3 m P3/P50 = 4.9/6.2 vs 5.1/6.4 (-0.2) (defect line).'
     code_quality:
       score: 10
       max: 10
@@ -201,34 +183,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> Data records -> Plot -> init/setOption, top to bottom;
-          col() and diff() are short helpers above first use.
+        comment: Top to bottom; col() and diff() short helpers.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hard-coded; deterministic.
+        comment: Hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the harness globals only.
+        comment: No imports.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; stacked difference series is the standard
-          ECharts band idiom; no fake UI.
+        comment: Standard stacked-difference band idiom; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract kept: echarts.init on #container without size
-          or DPR, animation:false; the harness writes plot-{theme}.png/html.'
+        comment: Mount-node contract kept; animation:false.
     library_mastery:
       score: 7
       max: 10
@@ -238,20 +217,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default: stack + areaStyle for percentile bands, smooth reference
-          lines, connectNulls for missed visits, silent/legendHoverLink:false on background
-          series.'
+        comment: stack + areaStyle bands, smooth lines, connectNulls, silent background
+          series.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: 'Above default: endLabel labels each percentile curve at its terminus,
-          an ECharts-specific series feature.'
+        comment: endLabel labels each percentile curve at its terminus.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
   rendered_at: '2026-12-13T19:58:43Z'
+  last_kept:
+    pr: 25842
+    code: regression
+    note: '#25842 was kept because the review found it worse than the live version
+      here: The percentile curves lost their smoothness in the steep early stretch:
+      they now bend at visible angular corners with straight segments between them
+      (C1 asks for smooth lines) (all seven curves and ba. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
