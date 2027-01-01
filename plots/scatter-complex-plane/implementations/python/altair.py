@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-28
@@ -33,7 +33,9 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 ROTATION_ROWS = 2  # a rotation is drawn when the last category holds a point and its image
 ARC_STEPS = 40  # segments of the rotation arc
 VIEW_PX = 600  # logical width and height of the plot view
-BACK_PX = 17  # arrowhead centre to point centre: marker radius (9.4) + head half-size (7)
+MARKER_PX = 9.5  # marker radius including its outline: the arrow tip stops here
+HEAD_LEN_PX = 17  # arrowhead length along the vector
+HEAD_HALF_PX = 7  # arrowhead half width
 LABEL_HALF_HEIGHT = 0.06  # half the height of a 10 px label, in data units
 
 # Columns: set these to your table's column names
@@ -86,16 +88,21 @@ arrow_df = pd.concat(
 
 # Arrowheads: pulled back by the marker radius plus the head's own half-size (in screen pixels, converted
 # to data units), so the whole triangle shows and its tip touches the edge of the point marker
-magnitude = np.hypot(df[REAL], df[IMAGINARY])
-back = BACK_PX * 2 * axis_limit / VIEW_PX / magnitude
-arrowhead_df = pd.DataFrame(
-    {
-        "x": df[REAL] * (1 - back),
-        "y": df[IMAGINARY] * (1 - back),
-        "angle": 90 - np.degrees(np.arctan2(df[IMAGINARY], df[REAL])),
-        "category": df[CATEGORY],
-    }
-)
+px = 2 * axis_limit / VIEW_PX  # data units per screen pixel (equal scales on both axes)
+direction = np.arctan2(df[IMAGINARY], df[REAL])
+ux, uy = np.cos(direction), np.sin(direction)
+head_pts = []
+for i in range(len(df)):
+    tip = np.array(
+        [df[REAL].iloc[i] - ux.iloc[i] * MARKER_PX * px, df[IMAGINARY].iloc[i] - uy.iloc[i] * MARKER_PX * px]
+    )
+    base = tip - np.array([ux.iloc[i], uy.iloc[i]]) * HEAD_LEN_PX * px
+    side = np.array([-uy.iloc[i], ux.iloc[i]]) * HEAD_HALF_PX * px
+    for order, xy in enumerate([tip, base + side, base - side]):
+        head_pts.append(
+            {"x": xy[0], "y": xy[1], "head": df[LABEL].iloc[i], "order": order, "category": df[CATEGORY].iloc[i]}
+        )
+arrowhead_df = pd.DataFrame(head_pts)
 
 # Rotation arc: from the next-to-last point to the last one when they share a category, at 55% of its length
 last_group = df[df[CATEGORY] == df[CATEGORY].iloc[-1]]
@@ -145,10 +152,12 @@ TICK_HALF = 0.05
 real_ticks = pd.DataFrame({"x": tick_values, "y0": -TICK_HALF, "y1": TICK_HALF})
 imag_ticks = pd.DataFrame({"y": tick_values, "x0": -TICK_HALF, "x1": TICK_HALF})
 whole = tick_values[np.abs(tick_values / tick_step % 2) < 1e-9]
+# the labels of 1 and -1 move just outside the unit circle
+whole_out = np.where(np.abs(np.abs(whole) - 1) < 1e-9, whole * 1.14, whole)
 tick_labels = pd.DataFrame(
     {
-        "x": np.concatenate([whole, np.full(len(whole), -0.17)]),
-        "y": np.concatenate([np.full(len(whole), -0.17), whole]),
+        "x": np.concatenate([whole_out, np.full(len(whole), -0.2)]),
+        "y": np.concatenate([np.full(len(whole), -0.2), whole_out]),
         "text": [f"{v:g}" for v in np.concatenate([whole, whole])],
     }
 )
@@ -162,10 +171,12 @@ lines_xy = np.vstack(
     [(sample_t * p).reshape(-1, 2) for p in points_xy]
     + [circle_df[["x", "y"]].to_numpy(), arc_xy]
     + [np.column_stack([axis_run, axis_run * 0]), np.column_stack([axis_run * 0, axis_run])]
+    + [np.column_stack([tick_values, np.full(len(tick_values), s)]) for s in (-TICK_HALF, 0, TICK_HALF)]
+    + [np.column_stack([np.full(len(tick_values), s), tick_values]) for s in (-TICK_HALF, 0, TICK_HALF)]
     + [
         np.column_stack([tick_labels["x"], tick_labels["y"]]) + [dx, dy]
-        for dx in (-0.04, 0, 0.04)
-        for dy in (-0.06, 0, 0.06)
+        for dx in (-0.08, -0.04, 0, 0.04, 0.08)
+        for dy in (-0.08, -0.04, 0, 0.04, 0.08)
     ]
 )
 placed = []
@@ -174,17 +185,27 @@ for point, hw in zip(points_xy, half_width, strict=True):
     hh = LABEL_HALF_HEIGHT
     radial = np.arctan2(point[1], point[0])
     best_cost, best_xy = np.inf, point
-    for ring in (0.13, 0.26):
-        for angle in np.radians(np.arange(0, 360, 45)):
-            cx = point[0] + np.cos(angle) * (hw + ring)
-            cy = point[1] + np.sin(angle) * (hh + ring)
-            near = (np.abs(lines_xy[:, 0] - cx) < hw + 0.05) & (np.abs(lines_xy[:, 1] - cy) < hh + 0.05)
+    for ring in (0.14, 0.2, 0.28, 0.4):
+        for angle in radial + np.radians(np.arange(-180, 181, 30)):
+            # distance from the box centre to its edge along the direction, plus marker radius and a gap
+            reach = min(hw / max(abs(np.cos(angle)), 1e-6), hh / max(abs(np.sin(angle)), 1e-6))
+            cx = point[0] + np.cos(angle) * (reach + ring)
+            cy = point[1] + np.sin(angle) * (reach + ring)
+            near = (np.abs(lines_xy[:, 0] - cx) < hw + 0.03) & (np.abs(lines_xy[:, 1] - cy) < hh + 0.03)
             on_mark = (np.abs(points_xy[:, 0] - cx) < hw + 0.1) & (np.abs(points_xy[:, 1] - cy) < hh + 0.1)
+            own = (abs(point[0] - cx) < hw + 0.12) & (abs(point[1] - cy) < hh + 0.12)
+            on_mark = on_mark & ~np.all(points_xy == point, axis=1)
             on_arc_label = (np.abs(arc_label_xy[:, 0] - cx) < hw + 0.12) & (np.abs(arc_label_xy[:, 1] - cy) < hh + 0.1)
             on_label = sum(abs(cx - qx) < hw + qw + 0.02 and abs(cy - qy) < 2 * hh + 0.02 for qx, qy, qw in placed)
             outside = abs(cx) + hw > axis_limit - 0.05 or abs(cy) + hh > axis_limit - 0.05
             away = abs(np.angle(np.exp(1j * (angle - radial)))) / np.pi
-            cost = near.sum() + 60 * (on_mark.sum() + on_arc_label.sum() + on_label) + 1000 * outside + away + ring
+            cost = (
+                150 * (near.sum() > 0)
+                + 60 * (on_mark.sum() + own + on_arc_label.sum() + on_label)
+                + 1000 * outside
+                + 15 * away
+                + ring
+            )
             if cost < best_cost:
                 best_cost, best_xy = cost, np.array([cx, cy])
     placed.append((best_xy[0], best_xy[1], hw))
@@ -242,8 +263,8 @@ vectors = (
 
 arrowheads = (
     alt.Chart(arrowhead_df)
-    .mark_point(shape="triangle-up", filled=True, size=200)
-    .encode(x="x:Q", y="y:Q", angle=alt.Angle("angle:Q"), color=color_enc, opacity=opacity_cond)
+    .mark_line(interpolate="linear-closed", filled=True, strokeWidth=1.5, strokeJoin="miter")
+    .encode(x="x:Q", y="y:Q", detail="head:N", order="order:O", color=color_enc, fill=color_enc, opacity=opacity_cond)
     .add_params(highlight)
 )
 
