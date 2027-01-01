@@ -2,11 +2,11 @@ library: chartjs
 language: javascript
 specification_id: bar-pareto
 created: '2026-06-20T17:03:51Z'
-updated: '2026-12-15T05:06:52Z'
+updated: '2027-01-01T18:58:47Z'
 generated_by: claude-sonnet
-workflow_run: 49467602180
+workflow_run: 53183418312
 issue: 4550
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/javascript/chartjs/plot-dark.png
@@ -16,26 +16,24 @@ quality_score: 85
 review:
   strengths:
   - Mixed bar/line chart in one Chart instance with yAxisID dual axes and dataset
-    order layering - idiomatic Chart.js combo chart
+    order layering, the idiomatic Chart.js combo chart
   - 'All Pareto requirements met: bars sorted descending in code, cumulative line
-    on a 0-100% right axis, dashed 80% amber reference line, markers at bar centers'
+    on a 0-100% right axis with markers centered over their bars, dashed amber 80%
+    line drawn in front of the bars across the whole plot width'
+  - 'clip: false on the cumulative line keeps the 100% marker a whole circle while
+    the right axis still ends at 100%'
   - Theme tokens threaded through every text element; both renders pass legibility
     and Imprint colors are identical across themes
   - Cumulative markers carry a page-colored halo ring that separates them from the
     green bars
-  - Realistic manufacturing defect data whose cumulative line crosses 80% after the
-    fourth category
   weaknesses:
-  - 'Suggestion: draw the 80% threshold dataset in front of the bars (order below
-    the bars) so the dashed line also reads across the Scratches bar instead of starting
-    at its right edge.'
   - 'Suggestion: axis titles at 16px would give them a clearer step above the 14px
     tick labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'Manufacturing Defects · bar-pareto · javascript · chartjs · anyplot.ai' centered (~42% of width); legend row Cumulative % / Defect Count / 80% Threshold below it; left axis 'Defect Count' 0-350, right axis 'Cumulative Percentage' 0%-100%, x axis 'Defect Category' with 9 horizontal category labels at 14px; subtle horizontal grid. All readable.
-      Data: nine #009E73 bars descending Scratches 320 to Other 18; lavender #C475FD cumulative line with haloed markers rising from ~34% to 100%; amber dashed 80% line from the first bar center to the last, crossing the cumulative line between Misalignment and Discoloration.
+      Chrome: bold dark title 'Manufacturing Defects · bar-pareto · javascript · chartjs · anyplot.ai' centered (~42% of width); legend row 80% Threshold / Cumulative % / Defect Count below it; left axis 'Defect Count' 0-350, right axis 'Cumulative Percentage' 0%-100%, x axis 'Defect Category' with 9 horizontal category labels; subtle horizontal grid. All readable.
+      Data: nine #009E73 bars descending Scratches 320 to Other 18; lavender #C475FD cumulative line with haloed markers rising from ~34% to 100%, the last marker a whole circle on the top grid line; amber dashed 80% line, 6px, from the left edge of the plot area across the Scratches bar to the right axis, crossed by the cumulative line between Misalignment and Discoloration.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -53,22 +51,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized (title 21px, ticks 14px on all axes, axis
-          titles 14px, legend 14px) and readable in both themes
+        comment: Title 21px bold, ticks, axis titles and legend 14px, all explicitly
+          sized and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the cumulative markers sit above or on the bars
-          without hiding labels
+        comment: No text collisions; legend sits above the plot area clear of the
+          100% marker
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, 6 px markers with page-colored halo and the dashed 80% line
-          are clearly visible; legend glyphs match their marks in both themes
+        comment: Bars, 6px haloed markers (the 100% marker a whole circle) and the
+          6px dashed 80% line clearly visible; legend glyphs match their marks in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -81,7 +80,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, chart fills the canvas with balanced margins; nothing
+        comment: 3200x1800, chart fills the canvas with balanced margins, nothing
           cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -95,7 +94,7 @@ review:
         max: 2
         passed: true
         comment: 'Bars #009E73, line #C475FD (Imprint 2), threshold amber; backgrounds
-          #FAF8F1 / #1A1A17; chrome flips correctly'
+          #FAF8F1 / #1A1A17; chrome flips, data colors identical'
     design_excellence:
       score: 9
       max: 20
@@ -104,17 +103,17 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: theme tokens, explicit sizes, bold title;
           nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: 'Beyond the spine/grid rules: cumulative markers carry a page-colored
-          halo ring so they separate from the bars, and the right axis suppresses
-          its own grid so only one grid shows'
+          halo ring separating them from the bars, and the right axis draws no second
+          grid'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,8 +137,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Sorted bars, 0-100% secondary axis, 80% reference line, markers at
-          bar centers, both axes labeled (C1-C4 all met)
+        comment: Sorted bars (C1), cumulative line with centered markers to 100% (C2),
+          80% line in front of the bars edge to edge (C3), both axes labeled (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -153,7 +152,7 @@ review:
         max: 3
         passed: true
         comment: '''Manufacturing Defects · bar-pareto · javascript · chartjs · anyplot.ai'';
-          legend entries Cumulative %, Defect Count, 80% Threshold'
+          legend Cumulative %, Defect Count, 80% Threshold'
     data_quality:
       score: 15
       max: 15
@@ -164,7 +163,7 @@ review:
         max: 6
         passed: true
         comment: 9 categories with a clear vital-few/long-tail split; the line crosses
-          80% between Misalignment (77.7%) and Discoloration (85.6%)
+          80% between Misalignment and Discoloration
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,8 +175,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Counts 18-320 (total 943); checked first cumulative point 320/943
-          = 33.9% and last = 100% against the right axis. No Check values in the Notes
+        comment: Counts 18-320, total 943; checked 320/943 = 33.9% at the first marker,
+          735/943 = 77.9% at Misalignment, 810/943 = 85.9% at Discoloration and 100%
+          at the last against the right axis. No Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -187,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat: constants, data, derived arrays, one new Chart call; the bg
-          plugin is a Chart.js plugin the library asks for'
+        comment: 'Flat: constants, data, derived arrays, one new Chart call; inline
+          plugins are what Chart.js asks for'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,32 +221,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Mixed chart with per-dataset type, yAxisID dual axes and dataset
-          order for layering - Chart.js's own idioms for a combo chart
+        passed: false
+        comment: 'Mixed chart with per-dataset type, yAxisID dual axes and dataset
+          order for layering: Chart.js''s own combo-chart idioms'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Tick callback formatting % on the secondary axis and point-style
-          options (pointBorderColor halo) beyond what the prompt mandates
+          halo options (pointBorderColor/pointBorderWidth) beyond the prompt's mandate
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T05:04:03Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-b1e3579983
+  rendered_at: '2027-01-01T18:54:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - dual-axis
-  - reference-line
-  - mixed-chart-types
+  - twin-axes
+  - layer-composition
+  - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep:
   - cumulative-sum
-  - sorting
   styling:
-  - theme-adaptive
-  - publication-ready
+  - edge-highlighting
+  - grid-styling
