@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
-Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-01
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 # Remove the script's own directory from sys.path so the installed altair
