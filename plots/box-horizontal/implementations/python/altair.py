@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-horizontal: Horizontal Box Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-21
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -65,7 +65,7 @@ chart = (
         y=alt.Y(SERVICE.translate(ESCAPE), type="nominal", title=SERVICE, sort=order),
         tooltip=[
             alt.Tooltip(SERVICE.translate(ESCAPE), title=SERVICE),
-            alt.Tooltip(RESPONSE.translate(ESCAPE), title=RESPONSE),
+            alt.Tooltip(RESPONSE.translate(ESCAPE), title=RESPONSE, format=".2~f"),
         ],
     )
     .properties(
@@ -74,6 +74,7 @@ chart = (
         background=PAGE_BG,
         title=alt.Title("box-horizontal · python · altair · anyplot.ai", fontSize=16, anchor="middle"),
     )
+    .configure(tooltipFormat={"numberFormat": ".2~f"})
     .configure_axis(
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
