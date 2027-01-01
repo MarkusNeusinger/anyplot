@@ -1,7 +1,7 @@
 # anyplot.ai
 # box-grouped: Grouped Box Plot
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 87/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 87/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -119,7 +119,9 @@ boxplot!(
     strokewidth  = 1,
     mediancolor  = INK,
     whiskercolor = INK_SOFT,
-    markersize   = 6,
+    markersize   = 14,
+    outlierstrokecolor = PAGE_BG,
+    outlierstrokewidth = 0.75,
 )
 
 bracket!(

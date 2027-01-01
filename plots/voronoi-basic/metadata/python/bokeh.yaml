@@ -2,61 +2,53 @@ library: bokeh
 language: python
 specification_id: voronoi-basic
 created: '2026-01-09T08:22:57Z'
-updated: '2026-11-22T06:45:50Z'
+updated: '2027-01-01T22:25:37Z'
 generated_by: claude-sonnet
-workflow_run: 44994545085
+workflow_run: 53207826292
 issue: 3415
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/voronoi-basic/python/bokeh/plot-dark.html
-quality_score: 78
+quality_score: 80
 review:
   strengths:
-  - 'Mirrors the seeds across the bounding box before scipy.spatial.Voronoi, so every
-    cell is finite and ends exactly at the box: correct clipped tiling with straight
-    convex edges (C1, C2).'
-  - Bounding box derived from the data (padded, snapped outward) rather than typed
-    numbers, and the plot block reads only df and the column constants.
+  - Square 2400x2400 canvas with a square 2130px frame and both axes 0-10, so one
+    unit is equally long on both axes and every edge stands at right angles to the
+    seed pair it separates (C2).
+  - 'Seeds mirrored across the four box edges before scipy.spatial.Voronoi, so every
+    cell is finite and ends exactly at the box: a gap-free clipped tiling (C1).'
+  - Seeds as ink dots with a page-colored ring stand out from every fill in both themes
+    (C3).
+  - HoverTool on the seed renderer shows formatted coordinates in the HTML view.
   - Theme tokens threaded through every chrome element; both renders fully legible,
-    data colors identical across themes.
-  - Exact 3200x1800 canvas via toolbar_location=None, min_border_* and the CDP viewport
-    override.
+    fills identical across themes.
   weaknesses:
-  - 'VQ-03 (both): the #009E73 seeds inside the cells filled with Imprint position
-    1 green (four cells, e.g. lower left and upper right) blend into the fill, most
-    in dark where the dark green cell meets a dark ring, so they do not stand out
-    from every fill (C3) → seeds in a color no cell uses (INK fill with a PAGE_BG
-    ring) or cells drawn from palette positions 2-8. Likely cause: seed color=BRAND
-    while cell_color cycles from IMPRINT_PALETTE[0].'
-  - 'DQ-02 (both): the seeds are anonymous random points on an abstract 0-10 plane
-    labelled ''X Coordinate'' / ''Y Coordinate'', so the diagram names no real-world
-    context → give the seeds a domain from the spec''s Applications (for example store
-    or cell-tower sites with ''Easting (km)'' / ''Northing (km)''). Likely cause:
-    the generic column constants and the uniform random data block.'
-  - 'CQ-04 (code): lines 90-145 write out a 56-line Sutherland-Hodgman clip that changes
-    no vertex, because the seeds mirrored across the four box edges already bound
-    every original cell exactly at the box → delete the clip loop and draw vor.vertices[region]
-    directly (np.clip(..., x_min, x_max) if float noise matters). Likely cause: clipping
-    kept from an approach without the mirrored seeds.'
-  - 'Suggestion: assign cell colors by a greedy neighbour coloring so cells that share
-    an edge (the two tan cells near x 6, y 7.4; the two teal cells on the right edge)
-    never share a fill.'
-  - 'Suggestion: a HoverTool on the seeds showing their coordinates would add value
-    to the HTML view.'
+  - 'VQ-06 (both): axis titles ''X Coordinate'' / ''Y Coordinate'' carry no unit →
+    descriptive titles with units from a real domain, e.g. ''Easting (km)'' / ''Northing
+    (km)''. Likely cause: the X and Y column constants.'
+  - 'DQ-02 (both): the seeds are anonymous uniform-random points on an abstract 0-10
+    plane, so the diagram names no real-world context → seeds from one of the spec''s
+    Applications, e.g. invented store or cell-tower sites in km. Likely cause: the
+    generic column constants and the rng.uniform data block.'
+  - 'Suggestion: color cells by a greedy neighbour coloring so cells sharing an edge
+    never share a fill (the two tan cells near x 6, y 7.3; the two purple cells near
+    x 3, y 4.2; the two plum cells near x 5.8, y 4.9).'
+  - 'Suggestion: draw all cells with one p.patches() call from a ColumnDataSource
+    of xs/ys lists instead of a patch() per cell.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around and inside the plot frame.
-      Chrome: bold title 'voronoi-basic · python · bokeh · anyplot.ai' top left in dark ink; italic axis titles 'X Coordinate' / 'Y Coordinate'; ticks 0-10 every 2 in INK_SOFT; faint grid. All readable.
-      Data: 20 convex Voronoi cells tiling the 0-10 box, half-alpha fills cycling the eight Imprint hues (green, purple, blue, ochre, red, cyan, plum, olive) with dark grey 2.5 px edges; 20 #009E73 seeds with an off-white ring. Seeds in the green cells blend somewhat into the fill. Two tan cells and two teal cells share edges.
+      Background: warm off-white #FAF8F1 around and inside the square plot frame.
+      Chrome: bold title 'voronoi-basic · python · bokeh · anyplot.ai' top left in dark ink; italic axis titles 'X Coordinate' / 'Y Coordinate'; ticks 0-10 every 2 in INK_SOFT; faint 10% grid. All readable.
+      Data: 20 convex Voronoi cells tiling the square 0-10 box, half-alpha fills cycling the eight Imprint hues starting with #009E73, dark grey 2.5px edges; 20 near-black seeds with an off-white ring, clearly visible on every fill. Several same-color neighbours (two tan, two purple, two plum) are separated by the drawn edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and ticks in light ink, clearly readable; no dark-on-dark text.
-      Data: identical cell geometry and hues (half-alpha over the dark surface, so they read deeper), light grey edges, green seeds with a dark ring; seeds in the dark green cells have low contrast but remain visible.
+      Data: identical geometry and hues (half-alpha over the dark surface, so deeper), light grey edges, light #F0EFE8 seeds with a dark ring standing out from every fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -68,8 +60,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis labels 42pt, ticks 34pt as the bokeh prompt sets
-          them; every text element readable in both themes.
+        comment: Title 50pt, axis titles 42pt, ticks 34pt set explicitly; every text
+          element readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -78,41 +70,39 @@ review:
         comment: No text collides with text or data; seeds sit clear of the cell edges.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Cells and edges clearly visible; seeds at size 26 are prominent,
-          but the brand-green seeds in the cells filled with Imprint position 1 green
-          have little hue contrast (defect line).
+        passed: true
+        comment: Cells, 2.5px edges and size-26 ink seeds with a page-colored ring
+          stand out from every fill in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; seeds carry no red-green-only signal;
-          cell edges add a luminance boundary.
+        comment: Imprint palette is CVD-safe; drawn edges add a luminance boundary
+          between cells.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, plot fills it with balanced margins; title about
-          42% of the width; nothing overflows.
+        comment: 2400x2400 square canvas, square 2130px frame fills it; nothing overflows
+          or is clipped.
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Axis titles 'X Coordinate' / 'Y Coordinate' from the column constants;
-          unit-less, which fits an abstract plane.
+        passed: false
+        comment: '''X Coordinate'' / ''Y Coordinate'' are descriptive but carry no
+          unit (defect line).'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Cells cycle the eight Imprint positions in canonical order, seeds
-          in #009E73; backgrounds #FAF8F1 / #1A1A17; data colors identical across
-          themes.'
+        comment: 'Cells cycle the eight Imprint positions in canonical order; backgrounds
+          #FAF8F1 / #1A1A17; fills identical across themes.'
     design_excellence:
       score: 8
       max: 20
@@ -129,15 +119,15 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Subtle 10% grid and page-colored seed rings meet the baseline; no
-          refinement beyond it.
+        comment: Subtle 10% grid and outline meet the spine and grid rules; nothing
+          beyond.
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The partition is displayed; no hierarchy chosen beyond the Notes
-          (as a -basic spec expects).
+        comment: The partition is displayed; no hierarchy chosen beyond the Notes,
+          as a -basic spec expects.
     spec_compliance:
       score: 15
       max: 15
@@ -147,22 +137,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct single-partition Voronoi diagram; no overlay, triangulation
-          or second encoding (C6 met).
+        comment: Single-partition Voronoi diagram; no overlay, triangulation or second
+          encoding (C6 met).
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes met: cells clipped to the box (C1), straight convex edges
-          (C2), seeds marked (C3), cells told apart by fills and drawn edges (C4).'
+        comment: Cells clipped to the box (C1), straight convex edges with equal unit
+          lengths on a square 0-10 frame (C2), seeds at their coordinates in ink with
+          a ring (C3), cells told apart by fills and drawn edges (C4).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Seeds at their exact coordinates; axes show the whole bounding box
-          0-10 on both axes.
+        comment: Seeds at exact coordinates; both axes 0-10 with round ticks every
+          2.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -179,24 +170,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '20 seeds produce small interior cells, large clipped border cells
-          and near-clustered pairs (top right): all aspects of the type.'
+        comment: 20 seeds give small interior cells, large clipped border cells and
+          a close pair (top right).
       - id: DQ-02
         name: Realistic Context
         score: 3
         max: 5
         passed: false
-        comment: 'Neutral but generic: an abstract 0-10 plane with ''X Coordinate''
-          / ''Y Coordinate'' and no domain (defect line).'
+        comment: 'Neutral but generic: anonymous random points on an abstract 0-10
+          plane (defect line).'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Seed range 1-9 inside a box snapped outward to 0-10; sensible for
-          the scale. No Check values in the spec.
+        comment: Seeds 1-9 inside a square box rounded to 0-10; no Check values in
+          the spec.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -219,21 +210,20 @@ review:
         comment: All imports used.
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 90-145 write out a Sutherland-Hodgman clip that has no effect,
-          because the reflected seeds already bound every cell at the box (defect
-          line).
+        passed: true
+        comment: Mirrored seeds bound every cell at the box, np.clip guards float
+          noise; no hand-written clip.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the documented Selenium
-          + CDP pattern; current Bokeh 3 API.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the Selenium + CDP
+          pattern; current Bokeh 3 API.
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -241,29 +231,30 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'figure(), ColumnDataSource(df) with column-name glyph arguments,
-          patch(), scatter(): the standard patterns, nothing beyond.'
+        comment: 'figure() with frame_width/frame_height, ColumnDataSource(df) with
+          column-name glyph args, patch(), scatter(): standard patterns.'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: No Bokeh-specific feature beyond what the library prompt mandates
-          (no HoverTool, no patches with a source).
+        comment: HoverTool on the seed renderer with formatted coordinates for the
+          HTML view.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-22T06:41:35Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-bf8d1ee6e6
+  rendered_at: '2027-01-01T22:21:38Z'
 impl_tags:
   dependencies:
   - scipy
   - selenium
   techniques:
-  - patches
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - voronoi
+  - iteration-over-groups
+  dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
