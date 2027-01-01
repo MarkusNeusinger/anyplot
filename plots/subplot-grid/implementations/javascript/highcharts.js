@@ -1,7 +1,7 @@
 // anyplot.ai
 // subplot-grid: Subplot Grid Layout
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-16
+// Quality: pending | Updated: 2026-12-16
 
 const t = window.ANYPLOT_TOKENS;
 
