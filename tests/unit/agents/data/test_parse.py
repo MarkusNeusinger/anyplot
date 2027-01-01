@@ -762,6 +762,43 @@ class TestTableAmongOtherLines:
         assert parsed.profile.rows == 3
         assert parsed.profile.warnings == []
 
+    @pytest.mark.parametrize(
+        ("text", "columns", "rows"),
+        [
+            (
+                "Month,Seen,Expected,Low,High\n2026-01,41,,,\n2026-02,43,,,\n2026-03,40,,,\n"
+                "2026-04,,45,41,49\n2026-05,,46,41,51\n2026-06,,47,41,53\n",
+                ["Month", "Seen", "Expected", "Low", "High"],
+                6,
+            ),
+            ("name,parent,value\nfarm,,\nfield,farm,45\nbarn,farm,39\n", ["name", "parent", "value"], 3),
+            ("Month,Foxes\nJan,\nFeb,11\nMar,12\nApr,13\n", ["Month", "Foxes"], 4),
+            (",Seen,Expected\nJan,,\nFeb,4,5\nMar,6,7\n", ["column_1", "Seen", "Expected"], 3),
+        ],
+        ids=["actuals-above-a-forecast", "root-of-a-hierarchy", "one-empty-first-value", "unnamed-index"],
+    )
+    def test_first_rows_that_lack_most_values_stay_rows(self, text: str, columns: list[str], rows: int) -> None:
+        """The last of them became the header; the real header and the rows above it turned into notes."""
+        parsed = parse_dataset(text)
+
+        assert list(parsed.column_dtypes) == columns
+        assert parsed.profile.rows == rows
+        assert parsed.context_lines == []
+
+    def test_a_title_above_a_header_and_a_sparse_first_row_stays_a_note(self) -> None:
+        parsed = parse_dataset("Fox counts 2026,,\nMonth,Foxes,Hares\nJan,,\nFeb,11,4\nMar,12,5\n")
+
+        assert list(parsed.column_dtypes) == ["Month", "Foxes", "Hares"]
+        assert parsed.profile.rows == 3
+        assert parsed.context_lines == ["Fox counts 2026"]
+
+    def test_a_blank_line_ends_the_climb_to_the_header(self) -> None:
+        """A line of names over a blank line belongs to the text above the table, not to its first row."""
+        parsed = parse_dataset("Export,Shop,Version\n\nLand,,\nWien,1,2\nGraz,3,4\nLinz,5,6\n")
+
+        assert list(parsed.column_dtypes)[0] == "Land"
+        assert parsed.profile.rows == 3
+
     def test_a_plain_table_and_a_text_table_are_unchanged(self) -> None:
         plain = parse_dataset("x,y\n1,2\n3,4\n5,6\n")
         text_only = parse_dataset("Name,Stadt\nAnna,Wien\nBen,Graz\nCem,Linz\n")
@@ -4385,14 +4422,15 @@ class TestMarkdownTables:
 
     def test_a_sparse_first_row_of_dashes_under_the_header_is_never_dropped(self) -> None:
         """No rule in every column, so no alignment row: its `---` is a missing value. A row without values right
-        under the header is `table_block`'s to read, as it always was (here as the header, the line above said as
-        left out); the rule only must not drop it silently."""
+        under the header is `table_block`'s to read, which keeps it as a row of the table; the rule only must not
+        drop it silently."""
         parsed = parse_dataset(
             "| Land | Wert | Note |\n| --- | | |\n| A | 1.5 | x |\n| B | 2.5 | y |\n| C | 3.5 | z |\n"
         )
 
-        assert "---" in parsed.column_dtypes
-        assert parsed.context_lines == ["Land | Wert | Note"]
+        assert list(parsed.column_dtypes) == ["Land", "Wert", "Note"]
+        assert parsed.profile.rows == 4
+        assert parsed.context_lines == []
 
     def test_an_unnamed_first_column_keeps_its_alignment_row_out(self) -> None:
         parsed = parse_dataset(

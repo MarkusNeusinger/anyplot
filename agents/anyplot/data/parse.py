@@ -1901,6 +1901,11 @@ def table_block(
       also holds the data (a ragged table's full rows, whose header is wider than its short
       ones); everything above it is left out. When the first record already is a data row,
       it is the header, as before (`headerless`).
+    * First rows that lack most of their values belong to the table too (actuals above a
+      forecast, `2026-01,41,,,`; the root of a hierarchy, `farm,,`): the header is then the
+      record above them, if it names the value columns and no blank line stands between.
+      Without this rule the last of these rows became the header, and the real header and
+      the rows above it were left out as notes.
     * A first data row that is a header of periods is the header itself (`_period_header`:
       a name first, then years or months of a year running one way, `TIME,2019,,2020`), when
       the next data row is none and the record above names fewer cells than it does (an
@@ -1961,6 +1966,11 @@ def table_block(
             _missing(record[j], extra_missing) or _value_like(record[j]) for j in values
         )
 
+    def names_the_values(record: Sequence[str]) -> bool:
+        # The header above sparse first rows: names over more than half of the value columns, and no value anywhere.
+        names = sum(not _missing(record[j], extra_missing) for j in values) if len(record) == width else 0
+        return 2 * names > len(values) and not any(map(_value_like, record))
+
     def filled_values(record: Sequence[str]) -> list[str]:
         return [record[j] for j in values if j < len(record) and not _missing(record[j], extra_missing)]
 
@@ -1993,6 +2003,12 @@ def table_block(
         start = first
         rows = rows[1:]
         first = rows[0]
+    else:
+        top = start
+        while top > 0 and sparse_row(records[top]) and top not in breaks:
+            top -= 1
+        if top < start and names_the_values(records[top]):
+            start = top
     end = last + 1
     while end < len(records) and (
         (sparse_row(records[end]) and end not in breaks) or wide_data_row(records[end]) or short_row(records[end])
