@@ -1,7 +1,7 @@
 // anyplot.ai
 // density-rug: Density Plot with Rug Marks
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -107,6 +107,13 @@ chart.setOption({
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     textStyle: { color: t.ink },
+    formatter: (p) => {
+      const isRug = p.seriesName === "Individual trials (rug)";
+      const x = Array.isArray(p.value) ? p.value[0] : p.value;
+      const lines = [`<b>${p.seriesName}</b>`, `${REACTION_TIME}: ${x.toFixed(2)} ms`];
+      if (!isRug) lines.push(`Density: ${Number(p.value[1].toPrecision(3))}`);
+      return lines.join("<br/>");
+    },
   },
   xAxis: {
     type: "value",
