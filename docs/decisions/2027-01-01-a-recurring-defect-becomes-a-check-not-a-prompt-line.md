@@ -7,4 +7,4 @@
 - Decided: build these four as checks in one pull request, and delete the prompt text they make redundant. The rule
   behind it is his from the day before: real defects should improve the rules without skills and prompts growing
   further, so a check comes first, and every new line of a rule or a skill needs a deletion somewhere else.
-- Where: `automation/scripts/contract_check.py`
+- Where: #25763, `automation/scripts/contract_check.py`

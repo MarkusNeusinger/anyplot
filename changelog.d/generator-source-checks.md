@@ -10,7 +10,7 @@
   those versions, the rules find 18 of 20 small texts, 5 of 8 cases of dead
   code and 10 of 14 drawings held in functions. An unused name and a retired
   token must be fixed. The other two are advisory, because the rubric judges a
-  size by how it reads and sets no limit on length.
+  size by how it reads and sets no limit on length. (#25763)
 
 ### Changed
 
@@ -19,3 +19,4 @@
   guides and in the style guide, which keeps it. The style guide's explanation
   of why each library needs another number for the same text size is gone; the
   table with the numbers and the bokeh and pygal guides' own unit notes stay.
+  (#25763)
