@@ -2,53 +2,51 @@ library: letsplot
 language: python
 specification_id: shap-summary
 created: '2025-12-31T05:55:04Z'
-updated: '2026-11-21T16:29:55Z'
+updated: '2027-01-01T15:43:50Z'
 generated_by: claude-sonnet
-workflow_run: 44924269077
+workflow_run: 53159685024
 issue: 2923
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/letsplot/plot-dark.html
-quality_score: 79
+quality_score: 83
 review:
   strengths:
-  - 'Imprint diverging blue #4467A3 to red #AE3030 with a Low/High color bar answers
-    the spec''s blue-to-red request in both themes'
-  - Outlined shape=21 dots keep mid-scale samples visible on both backgrounds
+  - 'imprint_div marks ramp with the grey #6B6A63/#686762 midpoint keeps mid-scale
+    dots visible in both themes, turned to the spec''s low=blue/high=red with a Low/High
+    color bar'
+  - Opaque ramp-colored dots with a thin page-colored edge stay distinguishable in
+    dense rows without mixing their color with the page
   - Dashed zero line drawn beneath the dots separates positive and negative impact
     without covering samples
   - 'Idiomatic lets-plot grammar: discrete y ordered by scale_y_discrete(limits=),
-    seeded position_jitter, groupby-based importance ranking'
-  - Interactive HTML export with lets-plot's built-in hover tooltips on each sample
+    seeded position_jitter, groupby-based importance ranking and per-feature scaling'
+  - lets-plot layer_tooltips titled with the feature, SHAP value formatted on ^x and
+    the raw feature value, with axis and zero-line tooltips silenced
+  - 'Feature values kept in their own units: stress on 0-100, exercise in whole days
+    0-7'
   weaknesses:
-  - 'DE-02 (both): the panel is framed by all four spines (a full box) where the plot
-    type needs none → remove the border (+2 pt on DE-02 to reach the baseline). Likely
-    cause: panel_background=element_rect(fill=PAGE_BG) keeps its default outline;
-    set size=0 or use panel_border=element_blank().'
-  - 'VQ-07 (both): the dots are marks but the diverging scale uses the page-colored
-    fields midpoint (#FAF8F1 light / #1A1A17 dark), so mid-scale dots render near-white
-    on light and near-black on dark → the imprint_div marks midpoint DIV_MID_MARKS
-    (#6B6A63 light / #686762 dark). Likely cause: MID set to the page color in scale_fill_gradient2(mid=MID).'
-  - 'Suggestion: a light emphasis on the top feature or a mean |SHAP| marker beside
-    each row label would add a reading order beyond the Notes.'
+  - 'Suggestion: the x grid in opaque INK_MUTED is heavier than the style guide''s
+    15 % grid tone; the GRID rgba token from the library prompt would let the dots
+    lead further.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; the panel is framed by a full four-sided dark border
-      Chrome: title 'shap-summary · python · letsplot · anyplot.ai' in dark ink, feature names and ticks in INK_SOFT, x-axis title 'SHAP value (impact on model output)', thin vertical grid lines, color bar 'Feature value' Low/High on an elevated legend box; all readable
-      Data: 10 feature rows (Glucose Level at top to Triglycerides), 250 jittered dots each, filled blue #4467A3 (low) through a near-page-colored midpoint to red #AE3030 (high) with a thin dark outline; dashed zero line under the dots
+      Background: warm off-white #FAF8F1, no panel box
+      Chrome: title 'shap-summary · python · letsplot · anyplot.ai' in dark ink at top left; feature names and x ticks (-2 to 3) in INK_SOFT; x-axis title 'SHAP value (impact on model output)'; thin vertical grid lines only; color bar 'Feature value' Low/High on an elevated #FFFDF6 box at the right; all readable
+      Data: 10 feature rows (Glucose Level at top to Triglycerides), 250 jittered opaque dots each, filled #4467A3 (low) through grey #6B6A63 to #AE3030 (high) with a thin page-colored edge; dashed zero line under the dots; Exercise Days red left/blue right, Heart Rate both colors right of zero (U-shape)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; the panel is framed by a full four-sided grey border
-      Chrome: title, labels and ticks in light ink; grid lines lighter grey; legend on #242420 box; no dark-on-dark text
-      Data: same blue and red end colors as light; the midpoint flips to the dark page color, so mid-scale dots are near-black and stay visible only through their light outline; dashed zero line visible
+      Background: warm near-black #1A1A17, no panel box
+      Chrome: title, axis title and legend title in light ink, tick and feature labels in light INK_SOFT; grid lighter grey; color bar on a #242420 box; no dark-on-dark text
+      Data: same blue and red poles as light, the grey midpoint switched to the dark marks stop #686762 so mid-scale dots stay visible; dashed zero line visible in light grey
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,34 +55,35 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 16, axis titles 13, ticks 11, legend 11-12);
-          all text readable in both themes
+          all text readable in both themes, title at about 45 % of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; dot overlap in dense rows is permitted by C5
-          and handled with alpha 0.8 and a thin outline
+          and every dot keeps a thin page-colored edge
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 250 dots per row at size 2.2, alpha 0.8, INK_SOFT outline; mid-scale
-          dots stay visible through their outline in both themes; color bar visible
+        comment: 2500 opaque ramp-colored dots at size 2.2 with a thin page-colored
+          edge, as the style guide's Opacity rule asks; color bar visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-to-red diverging scale is CVD-safe; no red-green signal
+        comment: Blue-grey-red diverging ramp is CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape canvas, balanced margins, color bar fits on the
-          right, nothing cut off
+        comment: 3200x1800 landscape; rows span the canvas, color bar beside the panel,
+          balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,14 +93,14 @@ review:
           need no axis title
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds #FAF8F1/#1A1A17 and chrome theme-correct; but the dots,
-          which are marks, use the page-colored fields midpoint instead of the imprint_div
-          marks midpoint (#6B6A63 light / #686762 dark) (defect line)'
+        passed: true
+        comment: 'imprint_div marks ramp #4467A3 low - #6B6A63/#686762 grey midpoint
+          - #AE3030 high, turned to the spec''s low=blue/high=red; backgrounds #FAF8F1/#1A1A17;
+          chrome theme-correct'
     design_excellence:
-      score: 6
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -109,15 +108,16 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: The style-guide baseline (Imprint scale, theme tokens, explicit font
+        comment: The style-guide baseline (Imprint ramp, theme tokens, explicit font
           sizes) and nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 2
         max: 6
         passed: false
-        comment: All four panel spines drawn as a full box where nothing requires
-          them, short of the style guide's spine rule (defect line)
+        comment: No panel box, y grid and tick marks removed; the baseline, with an
+          x grid in opaque INK_MUTED rather than the 15 % grid tone, so nothing beyond
+          it
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,17 +140,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1 top-10 rows sorted by mean |SHAP| (Glucose Level at top), C2
-          one dot per sample with row-bounded jitter, C3 blue-to-red with Low/High
-          color bar and visible mid-scale dots, C4 dashed zero line under the dots:
-          all met'
+        comment: C1 top-10 rows sorted by mean |SHAP| (Glucose Level at top), C2 one
+          dot per sample with row-bounded jitter, C3 per-feature scaled blue-to-red
+          with Low/High color bar and grey mid-scale dots visible in both themes,
+          C4 dashed zero line beneath the dots; hover names feature, SHAP value (.2f)
+          and the raw feature value
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dots at their SHAP values on x; vertical jitter (height 0.25) is
-          the layout the Notes suggest; x axis fitted to the data
+        comment: Dots at their SHAP values; vertical jitter (height 0.25) is the layout
+          the Notes suggest; x axis fitted to the data with round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,8 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Positive (Glucose, BP), protective negative (Exercise Days, HDL)
-          and U-shaped (Heart Rate, both colors right of zero) effects shown
+        comment: Steady positive (Glucose, BP), protective negative (Exercise Days)
+          and U-shaped (Heart Rate, both colors right of zero) effects
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,8 +181,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: SHAP values about -2.3 to 3.3, plausible for a log-odds model; feature
-          values in clinical ranges; no Check values in the Notes
+        comment: 'Checked in code: stress clipped to 0-100, exercise whole days 0-7,
+          values rounded to one decimal; SHAP -2.3 to 3.3 plausible for log-odds;
+          no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -209,8 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Importance via groupby/agg, per-feature scaling via groupby transform;
-          appropriate complexity
+        comment: groupby/agg importance and groupby transform scaling; appropriate
+          complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,48 +221,42 @@ review:
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with current ggsave
           API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: 'Idiomatic grammar: scale_y_discrete(limits=) ordering, seeded position_jitter,
-          shape=21 fill/outline, scale_fill_gradient2 with named breaks; the expected
-          lets-plot usage, nothing beyond'
+        comment: scale_y_discrete(limits=) ordering, seeded position_jitter, shape=21
+          fill/edge, scale_fill_gradient2 with named breaks, plus layer_tooltips with
+          an aesthetic-level .format('^x', '.2f') and axis_tooltip=element_blank()/tooltips='none'
+          to keep hover to the dots
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates (HTML export with
-          default tooltips, ggsize, ggsave scale)
+        comment: The hover box is what the Notes ask for, drawn with the call the
+          library prompt names; nothing distinctive beyond it
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-11-21T16:26:08Z'
-  last_kept:
-    pr: 17770
-    code: no_defect_improvement
-    note: '#17770 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e7a8e5a653
+  rendered_at: '2027-01-01T15:39:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - layer-composition
-  - html-export
   - hover-tooltips
+  - html-export
+  - layer-composition
   patterns:
   - data-generation
   - groupby-aggregation
-  - wide-to-long
   dataprep:
   - normalization
   styling:
-  - custom-colormap
   - edge-highlighting
-  - alpha-blending
-  - grid-styling
+  - minimal-chrome
+  - custom-colormap
