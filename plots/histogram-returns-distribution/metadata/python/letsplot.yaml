@@ -2,33 +2,31 @@ library: letsplot
 language: python
 specification_id: histogram-returns-distribution
 created: '2026-01-16T22:22:04Z'
-updated: '2026-12-04T16:11:35Z'
+updated: '2027-01-01T15:18:38Z'
 generated_by: claude-sonnet
-workflow_run: 47371658709
+workflow_run: 53156837073
 issue: 3751
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - One density over all 252 returns (np.histogram(..., density=True)) drawn with
     geom_bar(stat='identity', width=1), so single-return tail bins sit at their true
-    height and bars and fitted normal curve compare on one scale
+    height and bars and the fitted normal curve compare on one scale
   - Tail coloring follows bin centres, so the green-to-purple boundary falls on the
     bin edges nearest the ±2σ values (-2.82 % and +2.89 %)
   - Statistics box (Mean 0.038 %, Std Dev 1.426 %, Skewness -0.04, Kurtosis 4.32)
     on the elevated fill in empty space right of the peak, clear of bars and curve
   - Theme tokens reach every chrome element; the dashed curve flips from INK to light
     ink while Imprint green and purple stay identical across themes
-  - Native lets-plot layer_tooltips() on the bars give per-bin region and density
-    in the HTML output
+  - Native lets-plot layer_tooltips() on bars and curve with .format() give rounded
+    return and density read-outs in the HTML output
   weaknesses:
-  - 'Suggestion: round the hover read-outs with layer_tooltips().format() so the HTML
-    shows returns and densities at a readable precision instead of unrounded numbers.'
   - 'Suggestion: left-align the four statistics so their values line up in a column.'
   image_description: |-
     Light render (plot-light.png):
@@ -59,15 +57,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Legend in the empty upper-left, statistics box right of the peak;
-          no text touches bars or curve
+        comment: Legend in the empty upper-left, statistics box right of the peak
+          at x 3.6-5.7 / y 0.21-0.25; no text touches bars or curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dense central bars, single-return tail bars (~0.008), dashed curve
-          and both legend swatches visible in both themes
+        comment: Central bars, single-return tail bars (~0.008), dashed curve and
+          both legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -112,8 +110,8 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Page-colored bin separators keep the contiguous bars legible; vertical
-          grid dropped while the y grid stays for reading density
+        comment: Page-colored bin separators keep the contiguous bars legible in both
+          themes
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -175,7 +173,8 @@ review:
         max: 4
         passed: true
         comment: Mean 0.038 %/day, std 1.43 %/day, extremes about -7.3 to +6.1 %;
-          statistics computed from the data; no Check values in the Notes
+          statistics computed from the data with scipy.stats; no Check values in the
+          Notes
     code_quality:
       score: 10
       max: 10
@@ -213,7 +212,7 @@ review:
         comment: ggsave plot-{THEME}.png at scale=4 and plot-{THEME}.html; current
           API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -221,25 +220,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Grammar layering: geom_bar(stat=''identity''), geom_line, scale_fill_manual,
-          theme layering, ggsize/ggsave'
+        comment: 'Grammar layering: geom_bar(stat=''identity''), geom_line, geom_vline,
+          scale_fill_manual, geom_label, theme layering, ggsize/ggsave'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: layer_tooltips() with column-referenced lines on the bars for per-bin
-          region and density in the HTML; values unformatted, curve left on the default
-          tooltip
+        passed: true
+        comment: layer_tooltips() on both data layers with .format('^x','{.2f} %')
+          / .format('^y','{.4f} per %') so the HTML hover shows region or 'Normal
+          curve' with rounded return and density
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
-  rendered_at: '2026-12-04T16:07:30Z'
-  last_kept:
-    pr: 25441
-    code: readiness_regression
-    note: '#25441 was kept because the agent chat''s validator refused its source
-      for security:banned-attribute, which it does not refuse the live version for.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e7a8e5a653
+  rendered_at: '2027-01-01T15:15:25Z'
 impl_tags:
   dependencies:
   - scipy
@@ -256,4 +250,3 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling
