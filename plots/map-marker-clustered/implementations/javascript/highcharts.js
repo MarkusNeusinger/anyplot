@@ -366,6 +366,7 @@ Highcharts.chart("container", {
       type: "line",
       name: "Regions of Italy",
       data: boundaryPath,
+      cropThreshold: Infinity,
       color: BOUNDARY_COLOR,
       lineWidth: 1.2,
       marker: { enabled: false },
