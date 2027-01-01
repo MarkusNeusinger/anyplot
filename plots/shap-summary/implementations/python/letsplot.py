@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 shap-summary: SHAP Summary Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-21
@@ -70,6 +70,11 @@ feature_values = np.column_stack(
     ]
 )
 
+# Measured values: one decimal, stress on its 0-100 scale, exercise in whole days from 0 to 7
+feature_values = np.round(feature_values, 1)
+feature_values[:, 7] = np.clip(feature_values[:, 7], 0, 100)
+feature_values[:, 6] = np.clip(np.round(feature_values[:, 6]), 0, 7)
+
 # Generate SHAP values with realistic medical relationships
 shap_values = np.zeros((n_samples, n_features))
 
@@ -135,12 +140,12 @@ plot_df["scaled"] = (plot_df[FEATURE_VALUE] - by_feature.transform("min")) / (
     by_feature.transform("max") - by_feature.transform("min")
 )
 
-# Imprint diverging scale: blue (low) - page-colored midpoint - red (high)
-MID = "#FAF8F1" if THEME == "light" else "#1A1A17"
+# Imprint diverging scale for marks: blue (low) - neutral gray midpoint - red (high)
+DIV_MID_MARKS = "#6B6A63" if THEME == "light" else "#686762"
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid_major_x=element_line(color=INK_MUTED, size=0.3),
     panel_grid_major_y=element_blank(),
     panel_grid_minor=element_blank(),
@@ -152,21 +157,38 @@ anyplot_theme = theme(
     legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     legend_title=element_text(color=INK, size=12),
     legend_text=element_text(color=INK_SOFT, size=11),
+    axis_tooltip=element_blank(),
+)
+
+# Hover box: feature as title, rounded SHAP value and the feature value as it stands in the data
+dot_tooltips = (
+    layer_tooltips()
+    .title(f"@{{{FEATURE}}}")
+    .format("^x", ".2f")
+    .line("SHAP value ^x")
+    .line(f"Feature value @{{{FEATURE_VALUE}}}")
 )
 
 plot = (
     ggplot(plot_df, aes(x=SHAP_VALUE, y=FEATURE, fill="scaled"))
-    + geom_vline(xintercept=0, color=INK_SOFT, size=0.5, linetype="dashed")
+    + geom_vline(xintercept=0, color=INK_SOFT, size=0.5, linetype="dashed", tooltips="none")
     + geom_point(
         shape=21,
         size=2.2,
         stroke=0.25,
-        color=INK_SOFT,
-        alpha=0.8,
+        color=PAGE_BG,
+        alpha=1,
+        tooltips=dot_tooltips,
         position=position_jitter(width=0, height=0.25, seed=42),
     )
     + scale_fill_gradient2(
-        low="#4467A3", mid=MID, high="#AE3030", midpoint=0.5, name=FEATURE_VALUE, breaks=[0, 1], labels=["Low", "High"]
+        low="#4467A3",
+        mid=DIV_MID_MARKS,
+        high="#AE3030",
+        midpoint=0.5,
+        name=FEATURE_VALUE,
+        breaks=[0, 1],
+        labels=["Low", "High"],
     )
     + scale_y_discrete(limits=list(top[::-1]))
     + labs(y="", title="shap-summary · python · letsplot · anyplot.ai")
