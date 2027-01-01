@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wordcloud-basic: Basic Word Cloud
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -196,8 +196,7 @@ while True:
     shrink *= 0.95
 
 # Keep the placed words with their layout
-df = df.assign(size=sizes, angle=angles, x=positions_x, y=positions_y).dropna(subset=["x", "y"])
-df = df.reset_index(drop=True)
+df = df.assign(size=sizes, angle=angles, x=positions_x, y=positions_y)
 
 # Assign Imprint colors to words
 df["color"] = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(df))]
