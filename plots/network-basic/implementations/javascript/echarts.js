@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-basic: Basic Network Graph
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -107,7 +107,7 @@ function lcg(seed) {
     return state / 2147483648;
   };
 }
-const rand = lcg(42);
+const rand = lcg(34);
 
 const LAYOUT_W = 1200;
 const LAYOUT_H = 750;
@@ -203,7 +203,7 @@ function sizeForDegree(d) {
 // in real screen pixels derived the same way.
 const GRID_LEFT = 70;
 const GRID_RIGHT = 110;
-const GRID_TOP = 150;
+const GRID_TOP = 165;
 const GRID_BOTTOM = 60;
 const DATA_W = LAYOUT_W - 2 * EDGE_PAD;
 const DATA_H = LAYOUT_H - 2 * EDGE_PAD;
@@ -221,7 +221,17 @@ const LABEL_CHAR_W = 7.6;
 const LABEL_PAD_X = 12;
 const LABEL_H = 24;
 const LABEL_GAP = 6;
-const SIDES = ["right", "left", "top", "bottom"];
+// Candidates: the four sides, the diagonals (a side shifted up or down) and
+// the same a little farther out; the cheapest free one wins.
+const CANDIDATES = [];
+[0, 16, 34].forEach((extra) => {
+  ["right", "left"].forEach((side) => CANDIDATES.push({ side, extra, dyK: 0 }));
+  ["top", "bottom"].forEach((side) => CANDIDATES.push({ side, extra, dyK: 0 }));
+  ["right", "left"].forEach((side) => {
+    CANDIDATES.push({ side, extra, dyK: -1 });
+    CANDIDATES.push({ side, extra, dyK: 1 });
+  });
+});
 const screen = {};
 NODES.forEach((n) => {
   screen[n.name] = {
@@ -230,14 +240,20 @@ NODES.forEach((n) => {
     r: sizeForDegree(degree[n.name]) / 2,
   };
 });
-function labelRect(name, side) {
+function labelRect(name, cand) {
   const { x, y, r } = screen[name];
   const w = name.length * LABEL_CHAR_W + LABEL_PAD_X;
-  const reach = r + LABEL_DISTANCE;
-  if (side === "right") return { x0: x + reach, y0: y - LABEL_H / 2, w };
-  if (side === "left") return { x0: x - reach - w, y0: y - LABEL_H / 2, w };
-  if (side === "top") return { x0: x - w / 2, y0: y - reach - LABEL_H, w };
-  return { x0: x - w / 2, y0: y + reach, w };
+  const reach = r + LABEL_DISTANCE + cand.extra;
+  const dy = cand.dyK * (r * 0.7 + LABEL_H / 2);
+  let rect;
+  if (cand.side === "right")
+    rect = { x0: x + reach, y0: y - LABEL_H / 2 + dy, w };
+  else if (cand.side === "left")
+    rect = { x0: x - reach - w, y0: y - LABEL_H / 2 + dy, w };
+  else if (cand.side === "top")
+    rect = { x0: x - w / 2, y0: y - reach - LABEL_H, w };
+  else rect = { x0: x - w / 2, y0: y + reach, w };
+  return rect;
 }
 function rectsOverlap(a, b) {
   return (
@@ -272,13 +288,10 @@ const placed = [];
 [...NODES]
   .sort((a, b) => degree[b.name] - degree[a.name])
   .forEach((n) => {
-    const own = EDGES.filter(([a, b]) => a === n.name || b === n.name).map(
-      ([a, b]) => screen[a === n.name ? b : a],
-    );
     let best = null;
-    SIDES.forEach((side, order) => {
-      const rect = labelRect(n.name, side);
-      let cost = order;
+    CANDIDATES.forEach((cand, order) => {
+      const rect = labelRect(n.name, cand);
+      let cost = order * 0.1 + cand.extra * 2;
       if (
         rect.x0 < 8 ||
         rect.x0 + rect.w > window.ANYPLOT_SIZE.width - 8 ||
@@ -286,8 +299,8 @@ const placed = [];
         rect.y0 + LABEL_H > window.ANYPLOT_SIZE.height - 8
       )
         cost += 10000;
-      own.forEach((q) => {
-        if (segmentHitsRect(screen[n.name], q, rect)) cost += 1000;
+      EDGES.forEach(([a, b]) => {
+        if (segmentHitsRect(screen[a], screen[b], rect)) cost += 1000;
       });
       placed.forEach((p) => {
         if (rectsOverlap(rect, p)) cost += 1000;
@@ -296,9 +309,9 @@ const placed = [];
         if (m.name !== n.name && circleHitsRect(screen[m.name], rect))
           cost += 500;
       });
-      if (best === null || cost < best.cost) best = { side, rect, cost };
+      if (best === null || cost < best.cost) best = { cand, rect, cost };
     });
-    labelSide[n.name] = best.side;
+    labelSide[n.name] = best.cand;
     placed.push(best.rect);
   });
 
@@ -310,7 +323,13 @@ const graphNodes = NODES.map((n) => ({
   symbolSize: sizeForDegree(degree[n.name]),
   value: degree[n.name],
   label: {
-    position: labelSide[n.name],
+    position: labelSide[n.name].side,
+    distance: LABEL_DISTANCE + labelSide[n.name].extra,
+    offset: [
+      0,
+      labelSide[n.name].dyK *
+        (sizeForDegree(degree[n.name]) * 0.35 + LABEL_H / 2),
+    ],
   },
 }));
 
@@ -333,17 +352,25 @@ chart.setOption({
   animation: false,
   color: t.palette,
   backgroundColor: "transparent",
-  title: {
-    text: title,
-    left: "center",
-    top: 24,
-    textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
-  },
+  title: [
+    {
+      text: title,
+      left: "center",
+      top: 24,
+      textStyle: { color: t.ink, fontSize: titleFontSize, fontWeight: 500 },
+    },
+    {
+      text: "Node size = number of connections",
+      left: "center",
+      top: 66,
+      textStyle: { color: t.inkSoft, fontSize: 16, fontWeight: 400 },
+    },
+  ],
   legend: {
     data: GROUP_NAMES,
     orient: "horizontal",
     left: "center",
-    top: 66,
+    top: 104,
     icon: "circle",
     itemWidth: 12,
     itemHeight: 12,
@@ -373,11 +400,8 @@ chart.setOption({
         distance: LABEL_DISTANCE,
         color: t.inkSoft,
         fontSize: 14,
-        // Solid page-bg chip keeps labels legible where an edge crosses
-        // directly behind the text (e.g. two adjacent connected nodes).
-        backgroundColor: t.pageBg,
+        // No chip: labels are placed where no edge runs behind the text.
         padding: [2, 5],
-        borderRadius: 3,
       },
       edgeSymbol: ["none", "none"],
       lineStyle: {
