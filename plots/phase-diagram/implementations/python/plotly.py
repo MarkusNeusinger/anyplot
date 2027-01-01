@@ -1,7 +1,7 @@
 """ anyplot.ai
 phase-diagram: Phase Diagram (State Space Plot)
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -24,8 +24,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 EQUILIBRIUM = (0.0, 0.0)  # a damped oscillator comes to rest at zero position and zero velocity
-ARROW_SPACING = 30  # samples between an arrow's tail and its head
-ARROW_POSITIONS = (0.13, 0.33, 0.6)  # arrow heads, as fractions of each trajectory's length
+ARROW_SPACING = 4  # samples between an arrow's tail and its head, so the stem lies on the curve
+ARROW_POSITIONS = (0.04, 0.16, 0.24)  # arrow heads, as fractions of each trajectory's length (its first 1.5 turns)
 
 # Columns: set these to your table's column names
 TRAJECTORY = "Trajectory"  # role: extra
@@ -103,7 +103,7 @@ fig.add_trace(
 # Direction arrows, pointing along time
 for i, (_, rows) in enumerate(groups):
     for frac in ARROW_POSITIONS:
-        head = int(frac * len(rows))
+        head = max(int(frac * len(rows)), ARROW_SPACING)
         fig.add_annotation(
             x=rows[POSITION].iloc[head],
             y=rows[VELOCITY].iloc[head],
@@ -124,7 +124,12 @@ for i, (_, rows) in enumerate(groups):
 fig.update_layout(
     autosize=False,
     title=dict(
-        text="phase-diagram · python · plotly · anyplot.ai", font=dict(size=16, color=INK), x=0.5, xanchor="center"
+        text="phase-diagram · python · plotly · anyplot.ai",
+        font=dict(size=16, color=INK),
+        x=0.5,
+        xanchor="center",
+        y=0.96,
+        yanchor="top",
     ),
     xaxis=dict(
         title=dict(text=POSITION, font=dict(size=12, color=INK)),
@@ -147,12 +152,20 @@ fig.update_layout(
         linecolor=INK_SOFT,
     ),
     legend=dict(
-        font=dict(size=10, color=INK_SOFT), x=0.02, y=0.98, bgcolor=ELEVATED_BG, bordercolor=INK_SOFT, borderwidth=1
+        orientation="h",
+        font=dict(size=10, color=INK_SOFT),
+        x=0.5,
+        xanchor="center",
+        y=1.0,
+        yanchor="bottom",
+        bgcolor=ELEVATED_BG,
+        bordercolor=INK_SOFT,
+        borderwidth=1,
     ),
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font=dict(color=INK),
-    margin=dict(l=70, r=30, t=60, b=60),
+    margin=dict(l=70, r=30, t=90, b=60),
 )
 
 # Save outputs
