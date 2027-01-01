@@ -23,27 +23,18 @@ const PATIENT_VALUE = "Patient weight (kg)";  // role: patient_value
 // WHO weight-for-age reference for boys (approximate) with a patient's well-child visits;
 // the patient columns are null at ages without a visit.
 const data = (() => {
-  const ages = [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36];
-  const ref = [
-    [2.5, 2.9, 3.2, 3.5, 3.8, 4.1, 4.5],
-    [4.4, 5.0, 5.5, 6.0, 6.5, 6.9, 7.4],
-    [6.1, 6.8, 7.4, 8.0, 8.6, 9.1, 9.7],
-    [7.1, 7.8, 8.5, 9.2, 9.9, 10.5, 11.2],
-    [7.8, 8.6, 9.3, 10.0, 10.8, 11.5, 12.2],
-    [8.2, 9.1, 9.9, 10.6, 11.5, 12.2, 13.0],
-    [8.6, 9.5, 10.3, 11.1, 12.0, 12.8, 13.6],
-    [9.0, 9.9, 10.8, 11.6, 12.5, 13.3, 14.2],
-    [9.4, 10.3, 11.2, 12.1, 13.1, 14.0, 14.9],
-    [9.7, 10.7, 11.6, 12.6, 13.6, 14.5, 15.5],
-    [10.1, 11.1, 12.0, 13.1, 14.1, 15.0, 16.1],
-    [10.4, 11.5, 12.4, 13.5, 14.6, 15.5, 16.6],
-    [10.8, 11.9, 12.9, 14.0, 15.1, 16.1, 17.2],
-  ];
-  // A boy tracking about the 65th percentile, with a slight dip at 18 months
+  const ages = d3.range(0, 37);
+  // Standard-normal z of each percentile, in the order of PERCENTILES
+  const z = [-1.881, -1.282, -0.674, 0, 0.674, 1.282, 1.881];
+  // Median: fast early gain that levels off, then steady growth (kg)
+  const median = (m) => 3.3 + 4.0 * (1 - Math.exp(-m / 3)) + 0.195 * m;
+  // Relative spread: widest at birth, narrowing in infancy, widening slowly after
+  const spread = (m) => 0.108 + 0.036 * Math.exp(-m / 2.5) + 0.0004 * m;
+  // A boy tracking a little above the median, with a slight dip at 18 months
   const visits = { 0: 3.6, 6: 8.2, 12: 10.3, 18: 11.4, 24: 12.4, 30: 13.3, 36: 14.2 };
-  return ages.map((age, i) => ({
+  return ages.map((age) => ({
     [AGE]: age,
-    ...Object.fromEntries(PERCENTILES.map((p, j) => [p, ref[i][j]])),
+    ...Object.fromEntries(PERCENTILES.map((p, j) => [p, +(median(age) * Math.exp(z[j] * spread(age))).toFixed(2)])),
     [PATIENT_AGE]: age in visits ? age : null,
     [PATIENT_VALUE]: age in visits ? visits[age] : null,
   }));
@@ -54,9 +45,7 @@ const rows = data.filter((d) => Number.isFinite(d[AGE]));
 const patient = rows.filter((d) => Number.isFinite(d[PATIENT_AGE]) && Number.isFinite(d[PATIENT_VALUE]));
 const ages = rows.map((d) => d[AGE]);
 const x = d3.scaleLinear().domain(d3.extent(ages)).range([0, iw]);
-const yTop = d3.max(rows, (d) => d3.max(PERCENTILES, (p) => d[p])) * 1.163;
-const yBottom = d3.min(rows, (d) => d[PERCENTILES[0]]) * 0.8;
-const y = d3.scaleLinear().domain([yBottom, yTop]).range([ih, 0]);
+const y = d3.scaleLinear().domain([2, 20]).range([ih, 0]);
 // Blue on the dark page needs more opacity for the bands and curves to separate
 const boost = window.ANYPLOT_THEME === "dark" ? 0.12 : 0;
 
@@ -142,7 +131,7 @@ g.selectAll(".pdot").data(patient).join("circle")
 // Axes
 const xAxisG = g.append("g")
   .attr("transform", `translate(0,${ih})`)
-  .call(d3.axisBottom(x).tickValues(ages).tickFormat(d3.format("d")));
+  .call(d3.axisBottom(x).tickValues(ages.filter((a) => a % 3 === 0)).tickFormat(d3.format("d")));
 const yAxisG = g.append("g")
   .call(d3.axisLeft(y).ticks(10));
 for (const ax of [xAxisG, yAxisG]) {
@@ -168,8 +157,9 @@ g.append("text")
   .text(MEASUREMENT);
 
 // Legend
-const lx = iw - 244;
-const ly = 12;
+// Sits between the 18 kg and 20 kg gridlines, clear of both
+const lx = iw - 270;
+const ly = y(19.6);
 
 g.append("line")
   .attr("x1", lx).attr("y1", ly + 7)
@@ -193,7 +183,7 @@ g.append("line")
 g.append("text")
   .attr("x", lx + 34).attr("y", ly + 38)
   .attr("fill", t.ink).style("font-size", "13px")
-  .text("WHO reference bands");
+  .text("WHO-style reference bands");
 
 // Title (scaled for length)
 const titleStr = "Boys Weight-for-Age · line-growth-percentile · javascript · d3 · anyplot.ai";
@@ -212,4 +202,22 @@ svg.append("text")
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
   .style("font-size", "13px")
-  .text("WHO Growth Standards · Boys 0–36 months");
+  .text("WHO-style growth curves (synthetic) · Boys 0–36 months");
+
+// Tooltip: hovering the plot area reads the nearest month's reference curves and any visit
+const tip = d3.select("#container").style("position", "relative").append("div")
+  .style("position", "absolute").style("pointer-events", "none").style("display", "none")
+  .style("background", t.pageBg).style("color", t.ink).style("border", `1px solid ${t.grid}`)
+  .style("padding", "6px 8px").style("font-size", "13px").style("line-height", "1.4");
+svg.append("rect")
+  .attr("x", margin.left).attr("y", margin.top).attr("width", iw).attr("height", ih)
+  .attr("fill", "none").attr("pointer-events", "all")
+  .on("pointermove", (event) => {
+    const [px] = d3.pointer(event, g.node());
+    const row = rows[d3.bisector((d) => d[AGE]).center(rows, x.invert(px))];
+    const visit = Number.isFinite(row[PATIENT_VALUE]) ? `<br>Patient: ${row[PATIENT_VALUE].toFixed(1)} kg` : "";
+    const [cx, cy] = d3.pointer(event, svg.node());
+    tip.style("display", "block").style("left", `${cx + 14}px`).style("top", `${cy + 14}px`)
+      .html(`<b>${row[AGE]} months</b><br>${PERCENTILES.map((p) => `${p}: ${row[p].toFixed(1)} kg`).join("<br>")}${visit}`);
+  })
+  .on("pointerleave", () => tip.style("display", "none"));
