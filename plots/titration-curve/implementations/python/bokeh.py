@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 titration-curve: Acid-Base Titration Curve
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-02
@@ -31,13 +31,12 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 ANYPLOT_AMBER = "#DDCC77"  # warning / caution anchor
 
 CURVE_COLOR = IMPRINT_PALETTE[0]  # pH titration curve (first series)
-DERIV_COLOR = IMPRINT_PALETTE[2]  # dpH/dV derivative, blue, shared with its axis
+DERIV_COLOR = IMPRINT_PALETTE[1]  # dpH/dV derivative, violet, shared with its axis
 ACID_FILL = ANYPLOT_AMBER  # excess acid region (caution semantic)
 BASE_FILL = IMPRINT_PALETTE[2]  # excess base region (cool, alkaline semantic)
 
 # Constants
 PH_MAX = 14.0  # the pH scale runs from 0 to 14
-REGION_SHARE = 0.3  # each excess region shades this share of the volume range
 
 # Columns: set these to your table's column names
 VOLUME = "Volume of NaOH added (mL)"  # role: volume_ml
@@ -82,7 +81,6 @@ eq_vol = float(df[VOLUME].iloc[eq_row])
 eq_ph = float(df[PH].iloc[eq_row])
 
 vol_min, vol_max = float(df[VOLUME].min()), float(df[VOLUME].max())
-region = REGION_SHARE * (vol_max - vol_min)
 
 # Canvas: landscape 3200×1800 (hard rule, no deviation)
 W, H = 3200, 1800
@@ -103,14 +101,14 @@ p = figure(
 
 # Excess-acid and excess-base regions (strong acid / strong base has no buffer region)
 p.add_layout(
-    BoxAnnotation(left=vol_min, right=vol_min + region, fill_color=ACID_FILL, fill_alpha=0.14, line_color=None)
+    BoxAnnotation(left=vol_min, right=eq_vol, fill_color=ACID_FILL, fill_alpha=0.14, line_color=None, level="underlay")
 )
 p.add_layout(
-    BoxAnnotation(left=vol_max - region, right=vol_max, fill_color=BASE_FILL, fill_alpha=0.12, line_color=None)
+    BoxAnnotation(left=eq_vol, right=vol_max, fill_color=BASE_FILL, fill_alpha=0.12, line_color=None, level="underlay")
 )
 for x_mid, y_mid, text in (
-    (vol_min + region / 2, 0.27 * PH_MAX, "Excess HCl Region"),
-    (vol_max - region / 2, 0.73 * PH_MAX, "Excess NaOH Region"),
+    ((vol_min + eq_vol) / 2, 0.27 * PH_MAX, "Excess HCl Region"),
+    ((eq_vol + vol_max) / 2, 0.73 * PH_MAX, "Excess NaOH Region"),
 ):
     p.add_layout(
         Label(
@@ -142,19 +140,9 @@ p.add_layout(
     "right",
 )
 
-# Derivative curve (dashed, secondary axis), then the main titration curve (solid, prominent)
-p.line(
-    x=VOLUME,
-    y=DERIV,
-    source=source,
-    line_width=3,
-    color=DERIV_COLOR,
-    line_alpha=0.95,
-    line_dash="dashed",
-    y_range_name="deriv",
-    legend_label="dpH/dV",
-)
-p.line(x=VOLUME, y=PH, source=source, line_width=5, color=CURVE_COLOR, legend_label=PH)
+# Derivative curve (solid, secondary axis), then the main titration curve in front of it
+p.line(x=VOLUME, y=DERIV, source=source, line_width=5, color=DERIV_COLOR, y_range_name="deriv", legend_label="dpH/dV")
+ph_line = p.line(x=VOLUME, y=PH, source=source, line_width=8, color=CURVE_COLOR, legend_label=PH)
 
 # Equivalence point: dashed vertical line, diamond marker and annotation
 p.add_layout(
@@ -170,7 +158,7 @@ p.add_layout(
         text=f"Equivalence Point\n{eq_vol:.0f} mL, pH {eq_ph:.1f}",
         text_font_size="26pt",
         text_font_style="bold",
-        text_color=CURVE_COLOR,
+        text_color=INK,
         x_offset=35,
         y_offset=-30,
     )
@@ -186,7 +174,8 @@ p.add_layout(
 # Hover tooltip (HTML artifact)
 p.add_tools(
     HoverTool(
-        tooltips=[("Volume", f"@{{{VOLUME}}}{{0.1}} mL"), (PH, f"@{{{PH}}}{{0.2}}")],
+        tooltips=[("Volume", f"@{{{VOLUME}}}{{0.0}} mL"), (PH, f"@{{{PH}}}{{0.0}}")],
+        renderers=[ph_line],
         mode="vline",
         line_policy="nearest",
     )
@@ -207,11 +196,11 @@ p.yaxis.axis_label_standoff = 18
 
 # Style: theme-adaptive chrome
 p.xaxis.axis_label_text_color = INK
-p.yaxis.axis_label_text_color = INK
+p.yaxis[0].axis_label_text_color = INK  # the right axis keeps the derivative color
 p.xaxis.major_label_text_color = INK_SOFT
-p.yaxis.major_label_text_color = INK_SOFT
+p.yaxis[0].major_label_text_color = INK_SOFT
 p.xaxis.axis_line_color = INK_SOFT
-p.yaxis.axis_line_color = INK_SOFT
+p.yaxis[0].axis_line_color = INK_SOFT
 p.xaxis.axis_line_width = 1.5
 p.yaxis.axis_line_width = 1.5
 p.xaxis.major_tick_line_color = None
