@@ -1,7 +1,7 @@
 """ anyplot.ai
 logistic-regression: Logistic Regression Curve Plot
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 85/100 | Updated: 2027-01-01
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -9,6 +9,7 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
 from PIL import Image
 
 
@@ -24,7 +25,6 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 THRESHOLD = 0.5  # default decision threshold of a binary classifier
-Z_95 = 1.96  # normal quantile for a 95 % confidence interval
 
 # Columns: set these to your table's column names
 STUDY_HOURS = "Study hours (hrs)"  # role: x
@@ -54,29 +54,17 @@ hours = data[STUDY_HOURS].to_numpy(dtype=float)
 raw = data[PASSED].to_numpy(dtype=float)
 passed = (raw > (raw.min() + raw.max()) / 2).astype(float)  # two classes: upper and lower half of the range
 
-# Fit the logistic regression by Newton-Raphson (IRLS) on the standardized predictor;
-# a small ridge keeps the step finite when the classes separate perfectly
-centre, spread = hours.mean(), hours.std() or 1.0
-design = np.column_stack([np.ones(len(hours)), (hours - centre) / spread])
-beta = np.zeros(2)
-for _ in range(25):
-    p_hat = 1 / (1 + np.exp(-design @ beta))
-    information = design.T @ (design * (p_hat * (1 - p_hat))[:, None]) + 1e-6 * np.eye(2)
-    beta += np.linalg.solve(information, design.T @ (passed - p_hat))
-covariance = np.linalg.inv(information)
-
-# Fitted curve with a 95 % band from the delta method on the logit scale
+# Fitted curve with a 95 % band (delta method on the logit scale, back-transformed)
+model = sm.GLM(passed, sm.add_constant(hours), family=sm.families.Binomial()).fit()
 pad = 0.05 * (hours.max() - hours.min())
 x_curve = np.linspace(hours.min() - pad, hours.max() + pad, 200)
-curve_design = np.column_stack([np.ones(len(x_curve)), (x_curve - centre) / spread])
-logit = curve_design @ beta
-logit_se = np.sqrt(np.einsum("ij,jk,ik->i", curve_design, covariance, curve_design))
+prediction = model.get_prediction(sm.add_constant(x_curve)).summary_frame(alpha=0.05)
 curve_df = pd.DataFrame(
     {
         STUDY_HOURS: x_curve,
-        PROBABILITY: 1 / (1 + np.exp(-logit)),
-        LOWER: 1 / (1 + np.exp(-(logit - Z_95 * logit_se))),
-        UPPER: 1 / (1 + np.exp(-(logit + Z_95 * logit_se))),
+        PROBABILITY: prediction["mean"].to_numpy(),
+        LOWER: prediction["mean_ci_lower"].to_numpy(),
+        UPPER: prediction["mean_ci_upper"].to_numpy(),
     }
 )
 
@@ -152,8 +140,10 @@ points = (
 chart = (
     alt.layer(ci_band, curve, threshold, threshold_label, points)
     .properties(
-        width=570,
-        height=370,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title("logistic-regression · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
     )
