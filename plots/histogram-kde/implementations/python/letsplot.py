@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-kde: Histogram with KDE Overlay
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-02
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -76,6 +76,7 @@ plot = (
         color="rgba(221,204,119,0)",
         alpha=0.12,
         inherit_aes=False,
+        tooltips="none",
     )
     + geom_histogram(  # noqa: F405
         aes(y="..density.."),  # noqa: F405
@@ -86,22 +87,32 @@ plot = (
         size=0.5,
         tooltips=layer_tooltips()  # noqa: F405
         .format("^x", ".1f")
-        .format("..density..", ".3f")
-        .line("Return|^x%")
-        .line("Density|@..density..")
-        .line("Count|@..count.."),
+        .format("..density..", ".2e")
+        .format("..count..", "d")
+        .line("Return (%)|^x")
+        .line("Density (per %)|@..density..")
+        .line("Count (days)|@..count.."),
     )
     + geom_area(  # noqa: F405
-        stat="density", color=INK_SOFT, fill=INK_SOFT, alpha=0.12, size=1.5
+        stat="density",
+        color=INK_SOFT,
+        fill=INK_SOFT,
+        alpha=0.12,
+        size=1.5,
+        tooltips=layer_tooltips()  # noqa: F405
+        .format("^x", ".1f")
+        .format("..density..", ".2e")
+        .line("Return (%)|^x")
+        .line("KDE density (per %)|@..density.."),
     )
     + geom_vline(  # noqa: F405
-        xintercept=mean_return, color=INK, linetype="dashed", size=0.8
+        xintercept=mean_return, color=INK, linetype="dashed", size=0.8, tooltips="none"
     )
     + geom_text(  # noqa: F405
-        x=mean_return + 0.4, y=label_y, label=f"mean {mean_return:+.1f}%", color=INK, size=3.8, hjust=0
+        x=mean_return + 0.4, y=label_y, label=f"mean {mean_return:+.1f}%", color=INK, size=5.5, hjust=0
     )
     + geom_text(  # noqa: F405
-        x=TAIL_CUTOFF - 0.3, y=label_y, label="stress tail", color=INK_SOFT, size=3.8, hjust=1
+        x=TAIL_CUTOFF - 0.3, y=label_y, label="stress tail", color=INK_SOFT, size=5.5, hjust=1
     )
     + labs(  # noqa: F405
         x=VALUE, y="Density", title="histogram-kde · python · letsplot · anyplot.ai"

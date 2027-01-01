@@ -1,7 +1,7 @@
 """ anyplot.ai
 mohr-circle: Mohr's Circle for Stress Analysis
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-28
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -38,7 +38,7 @@ sigma_2 = center - radius
 tau_max = radius
 
 # Circle points
-theta = np.linspace(0, 2 * np.pi, 360)
+theta = np.linspace(0, 2 * np.pi, 1441)
 sigma_circle = center + radius * np.cos(theta)
 tau_circle = radius * np.sin(theta)
 
@@ -80,10 +80,11 @@ fig.add_trace(
         x=sigma_circle,
         y=tau_circle,
         mode="lines",
-        line={"color": CIRCLE_COLOR, "width": 3.5},
+        line={"color": CIRCLE_COLOR, "width": 3.5, "simplify": False},
         showlegend=False,
         fill="toself",
         fillcolor=circle_fill,
+        hoverinfo="skip",
     )
 )
 
@@ -118,7 +119,7 @@ fig.add_trace(
         mode="markers",
         marker={"size": 14, "color": POINT_COLOR, "line": {"color": PAGE_BG, "width": 2}},
         showlegend=False,
-        hovertext=f"B (σy={sigma_y}, τxy={-tau_xy})",
+        hovertext=f"B (σy={sigma_y}, −τxy={-tau_xy})",
         hoverinfo="text",
     )
 )
@@ -197,7 +198,7 @@ fig.add_annotation(
     arrowcolor=POINT_COLOR,
     ax=40,
     ay=-35 * flip,
-    font={"size": 12, "color": POINT_COLOR},
+    font={"size": 12, "color": INK},
 )
 fig.add_annotation(
     x=point_b[0],
@@ -208,27 +209,31 @@ fig.add_annotation(
     arrowcolor=POINT_COLOR,
     ax=-40,
     ay=35 * flip,
-    font={"size": 12, "color": POINT_COLOR},
+    font={"size": 12, "color": INK},
 )
+# Principal stress labels: a label whose text would cross the σ = 0 axis line
+# starts just right of that line instead, with a small gap
+sigma_1_crosses = -0.25 * radius < sigma_1 < 0
+sigma_2_crosses = sigma_2 > 0
 fig.add_annotation(
-    x=sigma_1,
+    x=0 if sigma_1_crosses else sigma_1,
     y=0,
     text=f"σ₁ = {sigma_1:.1f}",
     showarrow=False,
     xanchor="left",
-    xshift=22,
+    xshift=8 if sigma_1_crosses else 22,
     yshift=20,
-    font={"size": 12, "color": SIGMA_COLOR},
+    font={"size": 12, "color": INK},
 )
 fig.add_annotation(
-    x=sigma_2,
+    x=0 if sigma_2_crosses else sigma_2,
     y=0,
     text=f"σ₂ = {sigma_2:.1f}",
     showarrow=False,
-    xanchor="right",
-    xshift=-22,
+    xanchor="left" if sigma_2_crosses else "right",
+    xshift=8 if sigma_2_crosses else -22,
     yshift=20,
-    font={"size": 12, "color": SIGMA_COLOR},
+    font={"size": 12, "color": INK},
 )
 fig.add_annotation(
     x=center, y=tau_max, text=f"τmax = {tau_max:.1f}", showarrow=False, yshift=18, font={"size": 12, "color": TAU_COLOR}
@@ -269,6 +274,8 @@ title_fontsize = round(16 * 67 / n) if n > 67 else 16
 
 fig.update_layout(
     autosize=False,
+    width=600,
+    height=600,
     title={"text": title_text, "font": {"size": title_fontsize, "color": INK}, "x": 0.5},
     xaxis={
         "title": {"text": "Normal Stress σ (MPa)", "font": {"size": 12, "color": INK}},
@@ -302,5 +309,5 @@ fig.update_layout(
 )
 
 # Save
-fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)
+fig.write_image(f"plot-{THEME}.png", scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")

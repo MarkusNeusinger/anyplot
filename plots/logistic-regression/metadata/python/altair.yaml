@@ -2,52 +2,49 @@ library: altair
 language: python
 specification_id: logistic-regression
 created: '2026-01-09T21:55:53Z'
-updated: '2026-11-22T12:15:54Z'
+updated: '2027-01-01T05:34:52Z'
 generated_by: claude-sonnet
-workflow_run: 45020767216
+workflow_run: 53094520904
 issue: 3550
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/python/altair/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Real maximum-likelihood logistic fit with a 95 % band from the delta method on
-    the logit scale, back-transformed so the band encloses the curve and stays inside
-    0–1
-  - Model layers (curve, band, threshold) in neutral ink tokens and the observations
-    in Imprint green/purple, which keeps the fitted model apart from the two classes
-    in both themes
-  - Legend, axis and threshold-label chrome threaded through INK/INK_SOFT/ELEVATED_BG,
-    so every text element reads in both themes
-  - 'Idiomatic Altair layering: one shared x encoding across five layers, mark_area
-    with y2 for the band, escaped field names with explicit type= and title='
-  - Tooltip encoding on the points adds study hours and class to the HTML view
+  - Real maximum-likelihood fit through statsmodels GLM (Binomial) with the 95 % band
+    from get_prediction().summary_frame(alpha=0.05), so the band encloses the curve
+    and stays inside 0-1
+  - Model layers (curve, band, threshold) in neutral INK/INK_SOFT tokens and the observations
+    in Imprint green/purple, keeping the fitted model and the two classes apart in
+    both themes
+  - 'Idiomatic Altair layering: one shared alt.X encoding reused across five layers,
+    mark_area with Y2 for the band, escaped field names with explicit type= and title='
+  - Canvas contract met natively with autosize type='fit' contains='padding', so the
+    800x450 chart saves at exactly 3200x1800 and fills the canvas
+  - Typed tooltip on the points (study hours formatted .2f, outcome class) in the
+    HTML view
   weaknesses:
-  - 'CQ-04 (code): lines 57–73 hand-roll a Newton-Raphson/IRLS logistic fit and a
-    delta-method band where statsmodels computes both → `sm.GLM(passed, sm.add_constant(hours),
-    family=sm.families.Binomial()).fit()` and `.get_prediction(...).summary_frame(alpha=0.05)`
-    (mean, mean_ci_lower, mean_ci_upper). Likely cause: the fit and band written out
-    with numpy.'
   - 'Suggestion: the gridlines at every 0.5 h and every 0.1 probability are denser
-    than this chart needs; fewer x gridlines would quiet the background behind the
-    band.'
-  - 'Suggestion: a small annotation of the fitted midpoint (hours at p = 0.5) would
-    anchor the threshold crossing, as the Notes allow coefficient annotations.'
+    than this chart needs; fewer x gridlines (e.g. every 1 h) would quiet the background
+    behind the band.'
+  - 'Suggestion: a short note of the fitted decision boundary (about 4.65 h), which
+    the Notes allow as a model annotation, would tie the threshold line to the predictor
+    axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
-      Chrome: centered bold title "logistic-regression · python · altair · anyplot.ai" in dark ink; axis titles "Study hours (hrs)" and "Probability" bold dark; tick labels (0.5–10.0 h, 0.0–1.0) in INK_SOFT; subtle gridlines; legend at top right on an elevated #FFFDF6 box with a soft frame, title "Passed exam (0 = no, 1 = yes)", entries No/Yes. Threshold label "Threshold p = 0.5" right-aligned above the dashed line.
-      Data: 60 "No" points in #009E73 near 0 and 90 "Yes" points in #C475FD near 1, jittered on y only, alpha 0.6 with a thin page-colored outline; a solid near-black S-curve crossing 0.5 at ~4.65 h; a grey semi-transparent band that widens through the transition; a dashed INK_SOFT line at 0.5 across the whole x range.
+      Chrome: centered bold title "logistic-regression · python · altair · anyplot.ai" in dark ink near the top; bold axis titles "Study hours (hrs)" and "Probability"; tick labels 0.5-10.0 and 0.0-1.0 in INK_SOFT; subtle gridlines; legend at top right on an elevated #FFFDF6 box with a soft frame, title "Passed exam (0 = no, 1 = yes)", entries No/Yes; "Threshold p = 0.5" right-aligned above the dashed line. All text readable.
+      Data: 60 "No" points in #009E73 near 0 and 90 "Yes" points in #C475FD near 1, jittered on y only, alpha 0.6 with a thin page-colored outline; a solid near-black S-curve crossing 0.5 at about 4.65 h; a grey semi-transparent band enclosing it, widest through the transition; a dashed INK_SOFT line at 0.5 across the whole x range.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light #F0EFE8; ticks and threshold label in #B8B7B0; legend box #242420 with light frame and light title/labels; no dark-on-dark text anywhere.
-      Data: point colors identical to the light render (green / purple); curve flips to light ink, band to a light-grey translucent fill, threshold dash to INK_SOFT; all visible.
+      Chrome: title and axis titles in light #F0EFE8; ticks and threshold label in #B8B7B0; legend box #242420 with a light frame and light title/labels; no dark-on-dark text anywhere.
+      Data: point colors identical to the light render (green / purple); curve flips to light ink, band to a light translucent fill, threshold dash to INK_SOFT; points and gridlines visible through the band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,46 +56,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks/legend 10 at scale 4 (library reference);
-          readable in both themes
+        comment: Title 16, axis titles 12, ticks, legend and threshold label 10 at
+          scale 4 (library reference); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; threshold label clear of the curve and points
+        comment: No text collisions; threshold label clear of curve and points; class
+          points distinguishable with alpha and outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 points at size 45, alpha 0.6 with outline; curve 2.5 px prominent;
-          legend glyphs visible in both themes
+        comment: 150 points at size 45, alpha 0.6, thin page-colored outline; 2.5
+          px curve prominent; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple is CVD-safe; neutral-ink curve contrasts in both
-          themes
+        comment: Green vs purple classes CVD-safe; neutral-ink curve contrasts in
+          both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced axis labels, nothing cut off
+        comment: Drawing fills the 3200x1800 canvas, legend beside the plot, balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Study hours (hrs)'' and ''Probability'''
+        comment: '''Study hours (hrs)'' with unit and ''Probability'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First class #009E73, second #C475FD; backgrounds #FAF8F1/#1A1A17;
+        comment: 'First class #009E73, second #C475FD; backgrounds #FAF8F1 / #1A1A17;
           chrome theme-correct'
     design_excellence:
       score: 10
@@ -109,15 +108,17 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Evidence: model layers held in neutral ink tokens so the colored
-          classes and the fitted model read as two separate systems'
+        comment: 'Evidence: model layers (curve, band, threshold) held in neutral
+          ink tokens so the colored classes and the fitted model read as two separate
+          systems'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Evidence: x domain trimmed to the curve range (nice=False) and y
-          domain sized to the jitter; elevated legend panel'
+        comment: 'Evidence: x domain trimmed to the curve range (nice=False), y domain
+          sized to the jitter, threshold label tucked right-aligned above its line;
+          grid density left at default'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,21 +142,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets and C1–C5 met: y-only jitter, two class colors,
-          solid curve, translucent 95 % band enclosing the curve, dashed 0.5 line
-          across the x range, alpha 0.6'
+        comment: 'All Notes bullets and the five ''A good version shows'' bullets
+          met: y-only jitter, two class colors, solid curve, translucent 95 % band
+          enclosing the curve, dashed 0.5 line across the x range, alpha 0.6'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their x values; jitter only on y as the spec asks
+        comment: Points at exact x values, jitter on y only as the spec asks; axes
+          fit the data; readable round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend title and No/Yes entries read for a reader
+        comment: Mandated title; legend title and No/Yes entries read for a reader;
+          threshold directly labelled
     data_quality:
       score: 15
       max: 15
@@ -165,23 +168,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overlap in the middle, sparse tails, widening band all shown
+        comment: Overlap in the middle, single points on the other class's side, band
+          widening through the transition
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Study hours vs passing an exam: plausible and neutral'
+        comment: 'Study hours vs passing an exam: real and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: fit is the converged MLE (midpoint ~4.65 h between class
-          centres 3 and 7, shifted by the 60/90 imbalance) and the band is a real
-          delta-method 95 % CI'
+        comment: 'Checked: curve crosses 0.5 at about 4.65 h, between the class centres
+          3 and 7 h and shifted by the 60/90 imbalance; band is a back-transformed
+          95 % CI inside 0-1. No Check values in the Notes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -189,7 +193,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes
+        comment: Reads top to bottom; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,11 +208,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-rolled IRLS fit and delta-method band (lines 57–73) where statsmodels
-          GLM get_prediction computes both (defect line)
+        passed: true
+        comment: Fit and band from statsmodels GLM get_prediction().summary_frame;
+          nothing written out that a call computes
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,20 +229,23 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Evidence: one shared alt.X encoding reused across all layers and
-          mark_area with Y2 for the band'
+        comment: 'Evidence: one shared alt.X encoding reused across all five layers
+          and mark_area with Y2 for the band; escaped fields with explicit type= and
+          title='
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Evidence: tooltip encoding for the HTML view'
+        comment: 'Evidence: a tooltip written for the values shown, typed fields with
+          a .2f format for study hours, in the HTML view'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-22T12:11:58Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T05:31:51Z'
 impl_tags:
   dependencies:
+  - statsmodels
   - pillow
   techniques:
   - layer-composition

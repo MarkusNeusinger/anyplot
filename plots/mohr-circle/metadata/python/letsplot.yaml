@@ -2,113 +2,87 @@ library: letsplot
 language: python
 specification_id: mohr-circle
 created: '2026-02-27T22:07:39Z'
-updated: '2026-11-26T09:46:59Z'
+updated: '2027-01-01T05:34:54Z'
 generated_by: claude-sonnet
-workflow_run: 45794049015
+workflow_run: 53094582149
 issue: 4432
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/python/letsplot/plot-dark.html
-quality_score: 79
+quality_score: 87
 review:
   strengths:
-  - 'All Notes elements present and correctly computed: σ1 = 99.3, σ2 = −49.3, τmax
-    = 74.3, 2θp = 42.3° with the arc ending exactly on the A–B diameter'
-  - coord_fixed keeps a true circle, and the one-panel gggrid wrap paints the whole
-    square canvas in the page color in both themes
-  - Mapped color + shape through scale_color_manual/scale_shape_manual produce one
-    merged legend with redundant shape encoding
-  - layer_tooltips() gives label and detail lines on hover in the HTML output
+  - 'All Notes elements computed from the three stress values: σ1 = 99.3, σ2 = −49.3,
+    τmax = ±74.3, 2θp = 42.3° with the arc ending exactly on the A–B diameter'
+  - coord_fixed keeps a true circle, and with the legend below and the one-panel gggrid
+    wrap the circle fills the square canvas in both themes
+  - Mapped color + shape + size through scale_*_manual with shared breaks give one
+    merged legend led by the green principal-stress results
+  - layer_tooltips().title().line() gives short hover cards for A, B, C, the principal
+    and the shear points in the HTML output
   - Theme tokens threaded through every chrome element; all text readable in both
     renders
   weaknesses:
-  - 'SC-03 (both): the axes run to about ±118 MPa while the circle spans ±74 MPa,
-    leaving roughly a third of the panel height empty above and below the circle →
-    limits a little outside ±τmax (about −35 MPa per side). Likely cause: pad = radius
-    * 0.45 on the reference lines (line 128) sets the axis range.'
-  - 'VQ-05 (both): empty bands of about 280 px above the title and below the x-axis
-    title, and a legend frame about twice as wide as its entries that reaches within
-    ~30 px of the right canvas edge → let the drawing use the height and size the
-    legend frame to its content. Likely cause: the reference-line padding plus the
-    legend at the right narrowing the coord_fixed panel.'
-  - 'VQ-07 (both): the first legend series ''Input Point'' is #AE3030 although nothing
-    in the label implies red → #009E73 on the first unordered series (or order the
-    legend so Principal Stress comes first). Likely cause: scale_color_manual mapping
-    and the data order of df_legend_points (line 115).'
-  - 'VQ-03 (both): the principal-stress diamonds render at about half the size of
-    the input circles and shear triangles, so the key results are the smallest marks,
-    also in the legend → match their visual size (about +3 size units). Likely cause:
-    shape 18 at the shared size=7.'
-  - 'VQ-01 (both): legend text has no explicit size and inherits the library default,
-    larger than the 10 px tick labels → legend_text=element_text(size=10). Likely
-    cause: legend_text=element_text(color=INK_SOFT) without size (line 286).'
-  - 'DQ-03 (both): the bottom label reads ''−τmax = 74.3'', which states τmax = −74.3
-    → ''−τmax = −74.3'' or ''τmin = −74.3''. Likely cause: the label f-string on line
-    109 prints tau_max unsigned.'
-  - 'DE-02 (both): the panel is framed on all four sides by a dark border → left and
-    bottom axis lines only, per the style guide''s spine rule. Likely cause: axis_line
-    on theme_minimal plus the panel border; set panel_border=element_blank().'
-  - 'Suggestion: the seven near-identical geom_text layers (lines 178–260) could share
-    one layer with precomputed label positions in a DataFrame.'
+  - 'Suggestion: the seven near-identical geom_text layers could share one layer with
+    precomputed label positions in a DataFrame.'
+  - 'Suggestion: the legend key cells take a tint slightly different from the legend
+    box; matching them would make the key row read as one strip.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the entire 2400x2400 canvas, no white strips.
-      Chrome: bold title 'mohr-circle · python · letsplot · anyplot.ai' and italic subtitle with σx, σy, τxy and σ1, σ2, τmax in dark ink; axis titles 'Normal Stress σ (MPa)' and 'Shear Stress τ (MPa)'; ticks -50..100 and -100..100; subtle 15 % grid; panel framed on all four sides; legend at right on an elevated box with a slightly different key column. All readable.
-      Data: blue #4467A3 circle with faint fill, red #AE3030 points A(80,50) and B(-30,-50) on a dashed diameter, green #009E73 diamonds at σ1 = 99.3 and σ2 = -49.3, ochre #BD8233 triangles at ±74.3 and an ochre 2θp = 42.3° arc at center C(25,0) marked with an x; dashed reference lines through C. Labels beside each mark, no collisions. Empty bands above the title and below the x title.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
+      Chrome: bold title 'mohr-circle · python · letsplot · anyplot.ai', italic subtitle with σx, σy, τxy and σ1, σ2, τmax; axis titles 'Normal Stress σ (MPa)' / 'Shear Stress τ (MPa)'; ticks -60..120 and -100..100; subtle grid; left and bottom axis lines; legend below on an elevated box (Principal Stress, Max Shear, Input Point). All readable.
+      Data: blue #4467A3 circle with faint tint; green #009E73 diamonds at σ1 = 99.3 and σ2 = -49.3; ochre triangles at τmax = 74.3 and −τmax = -74.3; lavender #C475FD points A(80, 50) and B(-30, -50) on a dashed diameter through C(25, 0) marked with an x; ochre 2θp = 42.3° arc with its label to its right; dashed reference lines through C. First legend series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 across the whole canvas.
-      Chrome: title, subtitle, axis titles and ticks in light ink, grid subtle, legend on #242420 with a darker key column; no dark-on-dark text.
-      Data: same categorical colors as light (blue circle, red A/B, green diamonds, ochre triangles and arc); circle fill slightly stronger. Brand green clearly visible.
+      Chrome: title, subtitle, axis titles and ticks in light ink, grid subtle, legend on #242420; no dark-on-dark text.
+      Data: categorical colors identical to the light render (green, ochre, lavender, blue); circle tint slightly stronger; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 16, axis titles 12, ticks 10, subtitle 10, annotations size
-          5 set explicitly and readable in both themes; legend text size is never
-          set and inherits the library default, larger than the tick labels (defect
-          line)
+        passed: true
+        comment: Title 16, subtitle 10, axis titles 12, ticks 10, legend 10, annotations
+          geom_text size 5, all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, lines or markers; B label sits clear
-          of the axis, sigma labels beside their markers
+        comment: No text collides with other text, the circle line, the arc or markers;
+          2θp label sits right of its arc
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Circle, points and arc well sized; the principal-stress diamonds
-          (shape 18) render about half the size of the circles and triangles, the
-          smallest marks for the key result (defect line)
+        passed: true
+        comment: Circle 2.0, arc 1.5, diamonds size 10, circles and triangles size
+          7 are prominent for 7 sparse points; legend glyphs visible and matching
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape redundancy (circle/diamond/triangle) keeps the red/green roles
-          CVD-safe
+        comment: Three roles separated by both color and shape (diamond / triangle
+          / circle); no red-green pair as sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas fully painted, but empty bands above the title and below the
-          x title and a legend frame much wider than its content reaching near the
-          right edge (defect line)
+        passed: true
+        comment: Square canvas, legend below, fixed-aspect panel fills the width;
+          margins around the circle come from the equal aspect, which the spec permits
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -118,39 +92,40 @@ review:
           ask'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Imprint colors and correct backgrounds, but the first legend series
-          ''Input Point'' is #AE3030, not #009E73, with no real-world color cue (defect
-          line)'
+        passed: true
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; Principal Stress leads in #009E73;
+          the four roles use Imprint slots 1–4 (green, lavender, blue circle, ochre);
+          no red without a bad/loss meaning'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Above baseline: role-based color assignment (inputs/results/shear),
-          computed-results subtitle in italic, theme-adaptive circle tint'
+        passed: true
+        comment: 'Above baseline: role-based color and shape pairing (results green
+          diamonds, shear ochre triangles, inputs purple circles), italic computed-results
+          subtitle, theme-adaptive circle tint'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 3
         max: 6
-        passed: false
-        comment: Subtle 15 % grid, but the panel is boxed on all four sides, short
-          of the spine baseline (defect line)
+        passed: true
+        comment: No panel box, legend below to free width for the fixed-aspect panel,
+          labels placed per quadrant with sign-aware offsets clear of the circle line
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Subtitle states the derived results so the reader gets σ1, σ2, τmax
-          at a glance; colors separate inputs from results
+        passed: true
+        comment: 'Subtitle states σ1, σ2, τmax at a glance and the green principal
+          results lead the legend: a hierarchy beyond the Notes'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -164,26 +139,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Circle, σ1/σ2 on the axis, ±τmax top and bottom, A and B on a diameter,
-          2θp arc at the center spanning 42.3°, equal aspect, light grid, center reference
-          lines — all present
+        comment: 'Circle, σ1/σ2 on the axis, ±τmax at top and bottom, A and B on a
+          diameter, 2θp arc at the center, equal aspect, light grid, center reference
+          lines: all Notes and all ''A good version shows'' bullets present'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Marks at their values (only labels nudged); the axes run to about
-          ±118 MPa while the circle spans ±74 MPa, because the reference lines are
-          padded by 0.45 r (defect line)
+        passed: true
+        comment: Marks at their values (only text labels nudged); axes about ±100
+          around a ±74 circle from the reference-line pad and the equal aspect
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend entries Input Point / Principal Stress
-          / Max Shear readable; center marked by direct label
+        comment: Title format correct; legend Principal Stress / Max Shear / Input
+          Point readable; center directly labeled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -191,23 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Mixed tension/compression state: circle reaches negative stress,
-          non-trivial 2θp'
+        comment: 'Mixed tension/compression state: circle reaches negative normal
+          stress, non-trivial 2θp'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Textbook stress state in MPa for a steel member — neutral engineering
-          context
+        comment: 'Steel column under combined axial, bending and torsion load in MPa:
+          neutral, plausible'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: C = 25, R = 74.3, σ1 = 99.3, σ2 = −49.3, 2θp = atan2(100,110)
-          = 42.3°, arc ends on the A–B diameter — all computed. The bottom label ''−τmax
-          = 74.3'' misstates the value (defect line)'
+        passed: true
+        comment: 'Checked: C = 25, R = √(55²+50²) = 74.3, σ1 = 99.3, σ2 = −49.3, 2θp
+          = atan2(100, 110) = 42.3°, arc ends on the A–B diameter; all computed from
+          the three inputs'
     code_quality:
       score: 10
       max: 10
@@ -217,7 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script, Data block then # Plot marker'
+        comment: 'Flat script: imports, data, derived geometry, one plot expression,
+          save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -235,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; label layers verbose but per-layer nudges
-          need them
+        comment: Appropriate complexity; per-label geom_text layers are verbose but
+          carry individual offsets
       - id: CQ-05
         name: Output & API
         score: 1
@@ -244,36 +219,38 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html, gggrid canvas wrap per library prompt
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Mapped color+shape with scale_*_manual driving one merged legend,
-          coord_fixed, layered geoms
+        passed: true
+        comment: Mapped color+shape+size with scale_*_manual and shared breaks drive
+          one merged, ordered legend; coord_fixed; layered geoms
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: false
-        comment: layer_tooltips() with label and detail lines for hover inspection
-          in the HTML output
+        passed: true
+        comment: layer_tooltips().title().line() hover cards for every point in the
+          HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
-  rendered_at: '2026-11-26T09:42:36Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
+  rendered_at: '2027-01-01T05:31:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - hover-tooltips
+  - layer-composition
   - html-export
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling
