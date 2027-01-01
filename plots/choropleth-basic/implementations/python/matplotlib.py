@@ -1,7 +1,7 @@
 """ anyplot.ai
 choropleth-basic: Choropleth Map with Regional Coloring
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-31
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import json
@@ -20,6 +20,7 @@ import pandas as pd  # noqa: E402
 from matplotlib.collections import PolyCollection  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
+from matplotlib.path import Path  # noqa: E402
 
 
 # Theme tokens
@@ -45,6 +46,7 @@ GEOMETRY_URL = (
 )
 GEOMETRY_KEY = "ADM0_A3"  # ISO alpha-3 code property in the Natural Earth file
 GEOMETRY_ALIAS = {"SDS": "SSD", "KOS": "XKX"}  # Natural Earth codes that differ from the ISO / World Bank ones
+CRIMEA_POINT = (34.3, 45.3)  # lon, lat inside Crimea, which the map draws as part of Ukraine
 LAT_RANGE = (-58, 84)  # Antarctica is left out of the world view
 # Robinson projection table: latitude (deg), parallel length, distance from equator
 ROBINSON_LAT = np.arange(0, 95, 5)
@@ -62,6 +64,7 @@ COUNTRY = "Country (ISO alpha-3)"  # role: region_id
 LIFE_EXPECTANCY = "Life expectancy at birth, 2023 (years)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("life_expectancy.csv")
+# Source: World Bank, World Development Indicators, SP.DYN.LE00.IN (life expectancy at birth, 2023), CC BY 4.0
 life_expectancy = {
     "AFG": 66.0, "AGO": 65.0, "ALB": 80.0, "ARE": 83.0, "ARG": 77.0, "ARM": 77.0, "AUS": 83.0, "AUT": 82.0,
     "AZE": 74.0, "BDI": 64.0, "BEL": 82.0, "BEN": 61.0, "BFA": 61.0, "BGD": 75.0, "BGR": 76.0, "BHS": 75.0,
@@ -96,22 +99,39 @@ with urllib.request.urlopen(request, timeout=30) as response:
 values = df.set_index(COUNTRY)[LIFE_EXPECTANCY].astype(float)
 values = values[~values.index.duplicated()]
 
-# Project every ring to Robinson; regions missing from df keep NaN and render as no-data
-rings, ring_values = [], []
+# Outer ring of every polygon, keyed by country code
+shapes = []
 for feature in countries:
     geometry = feature["geometry"]
     polygons = geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
     code = feature["properties"][GEOMETRY_KEY]
-    value = values.get(GEOMETRY_ALIAS.get(code, code), np.nan)
-    for polygon in polygons:
-        lon, lat = np.asarray(polygon[0], dtype=float).T
-        if lat.max() < LAT_RANGE[0]:
-            continue
-        lat = np.clip(lat, -90, 90)
-        x = 0.8487 * np.interp(np.abs(lat), ROBINSON_LAT, ROBINSON_PLEN) * np.radians(lon)
-        y = 1.3523 * np.sign(lat) * np.interp(np.abs(lat), ROBINSON_LAT, ROBINSON_PDFE)
-        rings.append(np.column_stack([x, y]))
-        ring_values.append(value)
+    shapes.extend([code, np.asarray(polygon[0], dtype=float)] for polygon in polygons)
+
+# Crimea is drawn as part of Ukraine (UN General Assembly view): the Russian polygon that contains
+# CRIMEA_POINT joins Ukraine's ring along their shared border vertices, so no border runs between them
+crimea = next(s for s in shapes if s[0] == "RUS" and Path(s[1]).contains_point(CRIMEA_POINT))
+peninsula = crimea[1][:-1]
+ukraine = next(s for s in shapes if s[0] == "UKR" and (s[1][:, None] == peninsula[None]).all(-1).any())
+outline = ukraine[1]
+shared = np.flatnonzero((outline[:, None] == peninsula[None]).all(-1).any(1))  # Ukraine ring, along the border
+coast_idx = np.flatnonzero(~(peninsula[:, None] == outline[None]).all(-1).any(1))  # Crimea ring, off the border
+coast = peninsula[coast_idx]
+if not np.array_equal(peninsula[coast_idx[0] - 1], outline[shared[0]]):
+    coast = coast[::-1]  # walk the coast from Ukraine's first border vertex to its last
+ukraine[1] = np.vstack([outline[: shared[0] + 1], coast, outline[shared[-1] :]])
+shapes = [s for s in shapes if s is not crimea]
+
+# Project every ring to Robinson; regions missing from df keep NaN and render as no-data
+rings, ring_values = [], []
+for code, ring in shapes:
+    lon, lat = ring.T
+    if lat.max() < LAT_RANGE[0]:
+        continue
+    lat = np.clip(lat, -90, 90)
+    x = 0.8487 * np.interp(np.abs(lat), ROBINSON_LAT, ROBINSON_PLEN) * np.radians(lon)
+    y = 1.3523 * np.sign(lat) * np.interp(np.abs(lat), ROBINSON_LAT, ROBINSON_PDFE)
+    rings.append(np.column_stack([x, y]))
+    ring_values.append(values.get(GEOMETRY_ALIAS.get(code, code), np.nan))
 
 # Map outline: the Robinson frame from the west edge to the east edge
 frame_lat = np.linspace(LAT_RANGE[0], LAT_RANGE[1], 120)
