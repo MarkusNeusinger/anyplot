@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hexbin-basic: Basic Hexbin Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-27
@@ -58,7 +58,8 @@ def ramp_color(stops, t):
 
 
 # Constants
-HEX_BINS = 35  # hexagons across each axis
+HEX_BINS = 35  # hexagons across the east-west range
+HEX_RATIO = 0.87  # hexagon width / height for a regular pointy-top hexagon (sqrt(3)/2)
 
 # Columns: set these to your table's column names
 EAST_KM = "East–West (km from center)"  # role: x
@@ -93,11 +94,14 @@ df = pd.DataFrame(
 )
 
 # Plot - Hexagonal binning to reveal density hotspots
+# Regular hexagons: 35 across the east-west range, width = HEX_RATIO * height (1 km equal on both axes via coord_fixed)
+BIN_W = (df[EAST_KM].max() - df[EAST_KM].min()) / HEX_BINS
+BIN_H = BIN_W / HEX_RATIO
 plot = (
     ggplot(df, aes(x=EAST_KM, y=NORTH_KM))
     + geom_hex(
         aes(fill="..count.."),
-        bins=[HEX_BINS, HEX_BINS],
+        binwidth=[BIN_W, BIN_H],
         color=PAGE_BG,
         size=0.3,
         tooltips=layer_tooltips()
