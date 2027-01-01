@@ -29,6 +29,9 @@ SEQ_FIELDS <- if (THEME == "light") {
 # Constants
 PLACEHOLDER_GROUP <- 3                    # group where La* / Ac* stand in the table
 F_BLOCK_ROWS <- c(Ln = -8.5, An = -9.5)  # display rows of the detached f-block
+TABLE_GROUPS  <- 1:18                     # the table always has 18 groups ...
+TABLE_PERIODS <- 1:7                      # ... and 7 periods, whatever elements are present
+TILE_SIZE     <- 0.89                     # square tiles, in axis units (same gap both ways)
 
 # Columns: set these to your table's column names
 SYMBOL        <- "Symbol"                          # role: symbol
@@ -147,41 +150,42 @@ tiles$txt_col <- ifelse(is.na(tiles$en), INK_MUTED,
 
 title_str <- "heatmap-periodic-table · r · ggplot2 · anyplot.ai"
 
+# Key for the grey tiles, shown only when the table has elements without a value
+has_gap <- any(is.na(tiles$en) & !is.na(tiles$an))
+key_x <- 13.3                                # empty cells of period 1, right of the colour bar
+key_y <- -1
+
 p <- ggplot(tiles, aes(x = dx, y = dy)) +
 
-  # Element family blocks (s / d / p / f): subtle tinted backgrounds
-  annotate("rect", xmin = 0.5, xmax = 2.5, ymin = -7.5, ymax = -0.5,
-           fill = IMPRINT_PALETTE[4], alpha = 0.10, color = NA) +
-  annotate("rect", xmin = 2.5, xmax = 12.5, ymin = -7.5, ymax = -3.5,
-           fill = IMPRINT_PALETTE[6], alpha = 0.08, color = NA) +
-  annotate("rect", xmin = 12.5, xmax = 18.5, ymin = -7.5, ymax = -0.5,
-           fill = IMPRINT_PALETTE[2], alpha = 0.08, color = NA) +
-  annotate("rect", xmin = 2.5, xmax = 17.5, ymin = -9.0, ymax = -8.0,
-           fill = IMPRINT_PALETTE[2], alpha = 0.10, color = NA) +
-  annotate("rect", xmin = 2.5, xmax = 17.5, ymin = -10.0, ymax = -9.0,
-           fill = IMPRINT_PALETTE[2], alpha = 0.10, color = NA) +
-
-  # Base tiles (missing values get TILE_EMPTY via na.value)
-  geom_tile(aes(fill = en), width = 0.90, height = 0.90,
-            color = PAGE_BG, linewidth = 0.4) +
+  # Element tiles: equal squares (coord_fixed below); missing values get
+  # TILE_EMPTY via na.value; the dagger placeholders stand on the page color
+  geom_tile(data = subset(tiles, !is.na(an)), aes(fill = en),
+            width = TILE_SIZE, height = TILE_SIZE, color = NA) +
 
   # Element symbols, centered
   geom_text(aes(label = sym, color = txt_col),
-            size = 2.7, fontface = "bold", vjust = 0.35) +
+            size = 3.3, fontface = "bold", vjust = 0.35) +
 
   # Atomic numbers, top-left corner (placeholders have none)
   geom_text(
     data = subset(tiles, !is.na(an)),
-    aes(x = dx - 0.40, y = dy + 0.36, label = an, color = txt_col),
-    size = 1.6, hjust = 0, vjust = 1
+    aes(x = dx - 0.40, y = dy + 0.41, label = an, color = txt_col),
+    size = 2.0, hjust = 0, vjust = 1
   ) +
 
   # Property value, bottom of the tile, only where known
   geom_text(
     data = subset(tiles, !is.na(en)),
-    aes(x = dx, y = dy - 0.34, label = sprintf("%.2f", en), color = txt_col),
-    size = 1.6, vjust = 0
+    aes(x = dx, y = dy - 0.41, label = sprintf("%.2f", en), color = txt_col),
+    size = 2.0, vjust = 0
   ) +
+
+  # Key for the grey tiles
+  (if (has_gap) annotate("tile", x = key_x, y = key_y, width = TILE_SIZE,
+                         height = TILE_SIZE, fill = TILE_EMPTY)) +
+  (if (has_gap) annotate("text", x = key_x + 0.7, y = key_y,
+                         label = "no Pauling value", hjust = 0,
+                         size = 3.0, color = INK_SOFT)) +
 
   scale_fill_gradientn(
     colours  = SEQ_FIELDS$colours,
@@ -190,22 +194,21 @@ p <- ggplot(tiles, aes(x = dx, y = dy)) +
     limits   = en_lim,
     name     = VALUE,
     guide    = guide_colorbar(
-      title.position = "top",
-      barwidth       = unit(10, "cm"),
-      barheight      = unit(0.4, "cm")
+      theme = theme(legend.title.position = "top",
+                    legend.key.width  = unit(3.0, "in"),
+                    legend.key.height = unit(0.16, "in"))
     )
   ) +
 
   scale_color_identity() +
 
-  scale_x_continuous(
-    breaks = sort(unique(df[[GROUP]])),
-    expand = c(0.015, 0.015)
-  ) +
+  # All 18 groups and 7 periods, whatever elements the table holds
+  coord_fixed(ratio = 1, xlim = range(TABLE_GROUPS) + c(-0.5, 0.5),
+              ylim = c(-10, -0.5), expand = FALSE) +
+  scale_x_continuous(breaks = TABLE_GROUPS) +
   scale_y_continuous(
-    breaks = c(-sort(unique(df[[PERIOD]])), unname(F_BLOCK_ROWS)),
-    labels = c(as.character(sort(unique(df[[PERIOD]]))), names(F_BLOCK_ROWS)),
-    expand = c(0.04, 0.04)
+    breaks = c(-TABLE_PERIODS, unname(F_BLOCK_ROWS)),
+    labels = c(as.character(TABLE_PERIODS), names(F_BLOCK_ROWS))
   ) +
 
   labs(title = title_str, x = GROUP, y = PERIOD) +
@@ -224,11 +227,13 @@ p <- ggplot(tiles, aes(x = dx, y = dy)) +
                                      margin = margin(b = 8)),
     plot.margin       = margin(t = 10, r = 10, b = 10, l = 10),
     legend.background = element_rect(fill = ELEVATED_BG, color = NA),
-    legend.text       = element_text(color = INK_SOFT, size = 8),
+    legend.text       = element_text(color = INK_SOFT, size = 9),
     legend.title      = element_text(color = INK, size = 10),
-    legend.position   = "bottom",
+    legend.position   = "inside",
+    legend.position.inside      = c(7.5 - 0.5, 0.86) / c(18, 1),
+    legend.justification.inside = c(0.5, 0.5),
     legend.direction  = "horizontal",
-    legend.margin     = margin(t = 4)
+    legend.margin     = margin(t = 8, r = 14, b = 8, l = 14)
   )
 
 # --- Save -------------------------------------------------------------------
