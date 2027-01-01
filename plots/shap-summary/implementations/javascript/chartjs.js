@@ -1,7 +1,7 @@
 // anyplot.ai
 // shap-summary: SHAP Summary Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -29,19 +29,20 @@ const FEATURE_VALUE = "Feature value"; // role: feature_values
 // a HIGH raw value pushes risk up (1) or down (-1), `nonlinear` adds a mild kink, `scale` sets the
 // typical |SHAP value|.
 const rng = makeLcg(20260909);
+// `lo`..`hi` is the raw range of the feature value and `digits` its decimals.
 const featureDefs = [
-    { name: "Credit score", scale: 0.42, direction: -1, nonlinear: false, noise: 0.35 },
-    { name: "Debt-to-income ratio", scale: 0.35, direction: 1, nonlinear: false, noise: 0.4 },
-    { name: "Credit utilization", scale: 0.31, direction: 1, nonlinear: true, noise: 0.35 },
-    { name: "Late payments (12mo)", scale: 0.27, direction: 1, nonlinear: true, noise: 0.55 },
-    { name: "Loan amount", scale: 0.22, direction: 1, nonlinear: false, noise: 0.45 },
-    { name: "Annual income", scale: 0.19, direction: -1, nonlinear: false, noise: 0.4 },
-    { name: "Employment length", scale: 0.16, direction: -1, nonlinear: false, noise: 0.5 },
-    { name: "Open credit accounts", scale: 0.13, direction: 1, nonlinear: false, noise: 0.55 },
-    { name: "Recent credit inquiries", scale: 0.11, direction: 1, nonlinear: true, noise: 0.5 },
-    { name: "Applicant age", scale: 0.08, direction: -1, nonlinear: false, noise: 0.65 },
-    { name: "Loan term (months)", scale: 0.06, direction: 1, nonlinear: false, noise: 0.7 },
-    { name: "Home ownership score", scale: 0.05, direction: -1, nonlinear: false, noise: 0.7 },
+    { name: "Credit score", scale: 0.42, direction: -1, nonlinear: false, noise: 0.35, lo: 300, hi: 850, digits: 0 },
+    { name: "Debt-to-income ratio", scale: 0.35, direction: 1, nonlinear: false, noise: 0.4, lo: 0.05, hi: 0.6, digits: 2 },
+    { name: "Credit utilization", scale: 0.31, direction: 1, nonlinear: true, noise: 0.35, lo: 0, hi: 1, digits: 2 },
+    { name: "Late payments", scale: 0.27, direction: 1, nonlinear: true, noise: 0.55, lo: 0, hi: 6, digits: 0 },
+    { name: "Loan amount", scale: 0.22, direction: 1, nonlinear: false, noise: 0.45, lo: 2000, hi: 50000, digits: 0 },
+    { name: "Annual income", scale: 0.19, direction: -1, nonlinear: false, noise: 0.4, lo: 18000, hi: 180000, digits: 0 },
+    { name: "Employment length", scale: 0.16, direction: -1, nonlinear: false, noise: 0.5, lo: 0, hi: 35, digits: 1 },
+    { name: "Open credit accounts", scale: 0.13, direction: 1, nonlinear: false, noise: 0.55, lo: 1, hi: 20, digits: 0 },
+    { name: "Recent credit inquiries", scale: 0.11, direction: 1, nonlinear: true, noise: 0.5, lo: 0, hi: 8, digits: 0 },
+    { name: "Applicant age", scale: 0.08, direction: -1, nonlinear: false, noise: 0.65, lo: 18, hi: 80, digits: 0 },
+    { name: "Loan term", scale: 0.06, direction: 1, nonlinear: false, noise: 0.7, lo: 12, hi: 84, digits: 0 },
+    { name: "Home ownership score", scale: 0.05, direction: -1, nonlinear: false, noise: 0.7, lo: 0, hi: 1, digits: 2 },
 ];
 const data = featureDefs.flatMap((f) =>
   Array.from({ length: 220 }, () => {
@@ -53,7 +54,8 @@ const data = featureDefs.flatMap((f) =>
       effect += f.direction * Math.sign(centered) * Math.pow(Math.abs(centered), 2) * f.scale * 0.5;
     }
     const noise = (rng() - 0.5) * f.scale * f.noise;
-    return { [FEATURE]: f.name, [SHAP]: effect + noise, [FEATURE_VALUE]: fv };
+    const raw = Number((f.lo + fv * (f.hi - f.lo)).toFixed(f.digits));
+    return { [FEATURE]: f.name, [SHAP]: effect + noise, [FEATURE_VALUE]: raw };
   }),
 );
 
@@ -82,7 +84,7 @@ topFeatures.forEach((feature, rank) => {
   const hi = Math.max(...vals);
   feature.rows.forEach((d) => {
     const v = d[FEATURE_VALUE] == null ? NaN : hi > lo ? (d[FEATURE_VALUE] - lo) / (hi - lo) : 0.5;
-    points.push({ x: d[SHAP], y: baseY + (jitter() - 0.5) * ROW_SPREAD, v });
+    points.push({ x: d[SHAP], y: baseY + (jitter() - 0.5) * ROW_SPREAD, v, feature: feature.name, raw: d[FEATURE_VALUE] });
   });
 });
 
@@ -106,7 +108,7 @@ document.getElementById("container").appendChild(canvas);
 // --- Plugins: zero-impact reference line + feature-value color legend -------
 const zeroLinePlugin = {
   id: "zeroLine",
-  afterDatasetsDraw(chart) {
+  beforeDatasetsDraw(chart) {
     const { ctx, chartArea, scales } = chart;
     const xPix = scales.x.getPixelForValue(0);
     ctx.save();
@@ -177,7 +179,11 @@ new Chart(canvas, {
       legend: { display: false },
       tooltip: {
         callbacks: {
-          label: (ctx) => `SHAP ${ctx.parsed.x.toFixed(3)} · feature value ${(ctx.raw.v * 100).toFixed(0)}%`,
+          title: (items) => items[0].raw.feature,
+          label: (ctx) => [
+            `SHAP value: ${ctx.parsed.x.toFixed(3)}`,
+            `${FEATURE_VALUE}: ${ctx.raw.raw.toLocaleString("en-US")}`,
+          ],
         },
       },
     },

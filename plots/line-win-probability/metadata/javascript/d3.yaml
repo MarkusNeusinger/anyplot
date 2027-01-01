@@ -2,67 +2,55 @@ library: d3
 language: javascript
 specification_id: line-win-probability
 created: '2026-06-21T03:45:58Z'
-updated: '2026-12-13T11:41:15Z'
+updated: '2027-01-01T15:53:53Z'
 generated_by: claude-sonnet
-workflow_run: 49104494239
+workflow_run: 53160864612
 issue: 4418
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/javascript/d3/plot-dark.html
-quality_score: 79
+quality_score: 86
 review:
   strengths:
-  - 'All spec elements present: 0–100% fixed y-axis, dashed 50% reference line, split
-    home/away fills, four annotated events with team-colored markers, Q1–Q4 labels
-    with quarter boundary lines, final score in the top-right corner'
+  - 'All spec elements present: 0–100% fixed y axis, dashed 50% reference line, home/away
+    fills meeting the line exactly at each crossing through interpolated crossing
+    rows, four annotated events at their swings, Q1–Q4 labels with quarter lines,
+    final score in the top-right corner'
+  - 'The data follow the game: a logistic of the lead over the square root of the
+    time left, event labels with running scores that match the line side, and a line
+    ending at 100% for the 104–99 home win'
   - Direct team labels in their team colors replace a legend and sit beside the fills
     they explain
   - Theme tokens (ink, inkSoft, grid) thread through every text and line; both renders
-    are fully readable
-  - 'Data block follows the adaptable-code zones: role constants, records keyed by
-    them, quarter edges and event markers derived from the data'
-  - 'Idiomatic D3: d3.area/d3.line with curveMonotoneX bound via datum, axisBottom/axisLeft
-    with tickValues at quarter boundaries'
+    fully readable
+  - 'Idiomatic D3: d3.area/d3.line bound via datum, axisBottom/axisLeft with tickValues
+    at quarter boundaries, and transparent hover circles with SVG titles for per-minute
+    inspection in the HTML'
   weaknesses:
-  - 'VQ-02 (both): the win probability line rises straight through the ''Lillard 3-PT''
-    label at 44 min, cutting the ''3'' → keep the label clear of the line (e.g. anchor
-    it left/up of the marker where the line climbs to the right). Likely cause: every
-    above-line label placed at cy - 13 with text-anchor middle, regardless of the
-    line''s slope.'
-  - 'SC-02 (both): C2 — the fill does not change exactly where the line crosses 50%:
-    near 42–44 min (and slightly near 16–17 min) a visible wedge of bare background
-    sits between the line and the green/red fills → fills that meet the line at the
-    crossing. Likely cause: the areas apply curveMonotoneX to values clamped at 50%
-    (Math.min/Math.max on y), so their curve differs from the line''s curve; interpolate
-    the crossing point into the data or clip both areas with the line''s own path.'
-  - 'DQ-03 (both): the line ends at 85% at minute 48 while the corner shows a final
-    score, but a finished game is decided → the final value is 100% (+15 pp). Likely
-    cause: the last data row''s WIN_PROB 0.850.'
-  - 'DQ-03 (code): 43 data rows, below the spec''s 50–300 points per game → at least
-    50 (+7). Likely cause: the hard-coded data block.'
-  - 'DQ-02 (both): the ''Lillard 3-PT'' label attaches a real player''s name to an
-    invented play → a generic play description (e.g. ''Portland 3-PT''). Likely cause:
-    the EVENT text in the 44-min row.'
-  - 'Suggestion: a slightly heavier 50% reference line (or ink color) would make the
-    even-odds baseline more prominent against the grid.'
+  - 'Suggestion: leadAt (lines 33–38) writes out piecewise linear interpolation that
+    d3.scaleLinear().domain(leadMinutes).range(leadValues) computes in one line.'
+  - 'Suggestion: the color comments on lines 63–64 still name ''Portland'' and ''Houston'';
+    update them to Norvale and Eastmere.'
+  - 'Suggestion: the ''50%'' tag at the reference line''s right end repeats the y
+    tick and could be dropped.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold dark title 'line-win-probability · javascript · d3 · anyplot.ai' centered (~30% width); bold 'Final: Portland 112 – Houston 108' right-aligned above the plot; Q1–Q4 labels in grey at the top of each period; tick labels 0–100% and 0m–48m, axis titles 'Game Time (minutes)' and 'Win Probability (Home Team)' in inkSoft; grid at 25/75% and dashed quarter lines subtle. All readable.
-      Data: dark ink line from 50% to 85%; green #009E73 fill (22%) above the dashed 50% line, red #AE3030 fill below; four event markers (green Portland 9-4 run, red Houston 10-2 run, red Houston 3PT+foul, green Lillard 3-PT) with grey labels; 'Portland' (green) and 'Houston' (red) direct labels in the right margin. The line crosses the 'Lillard 3-PT' label; near 42–44 min a small bare wedge sits between the line and the fills.
+      Chrome: bold dark title 'line-win-probability · javascript · d3 · anyplot.ai' centered (~30% width); bold 'Final: Norvale 104 – Eastmere 99' right-aligned above the plot; Q1–Q4 labels in grey in the top band; ticks 0–100% and 0m–48m, axis titles 'Game Time (minutes)' and 'Win Probability (Home Team)' in inkSoft; grid at 25/75% and dashed quarter lines subtle. All readable.
+      Data: dark ink line from 50% through 71% (Q1), down to 23% (Q2), a green bump to ~60% in Q3, down to 19% at 41 min, then up to 100% at 48 min; green #009E73 fill (22%) above the dashed 50% line and red #AE3030 below, both meeting the line exactly at every crossing; four event dots (green Norvale 9-2 run, red Eastmere 10-2 run, red Eastmere 3PT+foul, green Norvale 3-PT) with dark labels ending left of their dots, clear of the line; 'Norvale' (green) and 'Eastmere' (red) in the right margin.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title, final score, Q labels, ticks and axis titles in light tokens; no dark-on-dark text; grid subtle but visible.
-      Data: line flips to near-white; the green and red fills and markers use the same #009E73 / #AE3030 as the light render (fills read darker only through 22% opacity on the dark page); team labels visible. Same label crossing and fill wedge as light.
+      Data: line flips to near-white; fills and dots use the same #009E73 / #AE3030 as the light render (fills read darker only through 22% opacity on the dark page); event labels light and clear of the line; team labels visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,35 +59,34 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 22px, ticks and axis titles 14px,
-          annotations 12–13px); every text readable in both themes.
+          quarter and event labels 13px); every text readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The win probability line runs through the 'Lillard 3-PT' label (defect
-          line); all other text is clear.
+        passed: true
+        comment: Event labels end left of their dots on the free side of the line;
+          no text touches the line, fills or other text.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '2.5px line, r=6 event markers with ink outline, 22% fills: all visible
-          in both themes for 43 points.'
+        comment: '2.5px ink line over 97 points, r=6 event dots with ink outline,
+          22% fills: all visible in both themes.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and red split by position above/below 50% plus direct team
-          labels; color is not the sole signal.
+        comment: Green/red split is also carried by position above/below 50% and by
+          the direct team labels; color is not the sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot uses the landscape canvas well; nothing clipped; canvas gate
-          passed.
+        comment: Plot fills the landscape canvas; nothing clipped; canvas gate passed.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -112,10 +99,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Home = #009E73 (position 1), away = #AE3030 semantic loss anchor;
-          #FAF8F1 / #1A1A17 backgrounds; chrome flips via tokens, data colors identical.'
+        comment: 'Home #009E73 (position 1), away #AE3030 semantic loss color; #FAF8F1
+          / #1A1A17 backgrounds; chrome flips via tokens, data colors identical.'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -124,25 +111,26 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: team names as bold direct labels in their team
-          colors in the right margin, a bold final-score line right-aligned to the
-          plot edge, a clear title/score/quarter hierarchy.'
+          colors, a bold right-aligned final-score line, a clear title/score/quarter
+          hierarchy.'
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: false
+        comment: 'Beyond baseline: quarter labels inside the top band of each period,
+          x ticks only at quarter boundaries, event labels anchored on the free side
+          of the line.'
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: quarter labels set inside the top band of each
-          period, x ticks only at quarter boundaries, a small ''50%'' tag at the reference
-          line''s end.'
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: 'Default: the annotated events and fills are what the Notes require;
-          no further focal hierarchy chosen.'
+        comment: Each event label carries the running score (18–12, 37–44, 88–92,
+          97–95), so the swings read as a story of the score; beyond what the Notes
+          ask.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,22 +138,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Win probability line with split area fills — correct type.
+        comment: 'Win probability line with split area fills: correct type.'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: '0–100% axis, 50% reference line, events, quarter markers and final
-          score all present; C2 missed: the fill does not change exactly where the
-          line crosses 50% (defect line).'
+        passed: true
+        comment: 'C1–C5 all met: 0–100% axis, dashed 50% line, fills meeting the line
+          exactly at every crossing (interpolated crossing rows), events at their
+          swings, Q1–Q4 markers, final score in the corner with the line ending at
+          100% for the home win.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X 0–48 min, y fixed 0–100%; monotone curve does not overshoot; marks
-          at their values.
+        comment: X 0–48 min, y fixed 0–100%; linear line through the values, no overshoot;
+          marks at their data values.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -173,7 +162,7 @@ review:
         passed: true
         comment: Title in the mandated format; teams keyed by colored direct labels.
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -181,23 +170,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Swings both ways, several 50% crossings, a late comeback, annotated
-          events.
+        comment: Swings both ways, four 50% crossings, a late comeback, annotated
+          runs and single plays.
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Plausible NBA game, but names a real player (Lillard) on an invented
-          play (defect line).
+        passed: true
+        comment: Plausible basketball game between invented teams Norvale and Eastmere;
+          no real names.
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: 48-minute game, 112–108 plausible; but the line ends at
-          85% although the game is final, and 43 points sit below the spec''s 50–300
-          (defect lines).'
+        passed: true
+        comment: 'Checked: every label''s score sign matches the line side (18–12
+          at 71%, 37–44 at 23%, 88–92 at 19%, 97–95 at 72%); final 104–99 home win
+          ends at 100%; 97 rows inside 50–300; a 4-point lead late weighs more than
+          early (logistic over sqrt of time left).'
     code_quality:
       score: 10
       max: 10
@@ -208,13 +198,13 @@ review:
         max: 3
         passed: true
         comment: 'Flat top-to-bottom: constants → data → scales → marks → axes → labels
-          → title.'
+          → title; leadAt is a short data helper.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data; deterministic.
+        comment: Fixed-seed LCG (products stay below 2^53); deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -226,7 +216,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI.
+        comment: Appropriate complexity, no fake UI; hover titles are real SVG titles.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -243,27 +233,29 @@ review:
         max: 5
         passed: false
         comment: 'Default: d3.line/d3.area with datum, scaleLinear, axisBottom/axisLeft
-          with tickValues — standard idioms.'
+          with tickValues, data join for hover circles — standard idioms.'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: 'Default: nothing beyond what the library prompt shows.'
+        comment: 'Default: nothing beyond what the library prompt shows (SVG titles
+          are mandated).'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T11:37:58Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-034cba5aa3
+  rendered_at: '2027-01-01T15:49:58Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - area-fill
-  - reference-line
-  - direct-labels
+  - manual-ticks
+  - layer-composition
+  - hover-tooltips
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
-  - minimal-chrome
+  - publication-ready
