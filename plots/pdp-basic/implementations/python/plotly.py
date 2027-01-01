@@ -1,7 +1,7 @@
 """ anyplot.ai
 pdp-basic: Partial Dependence Plot
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 82/100 | Updated: 2026-12-18
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
@@ -68,7 +68,14 @@ fig.add_trace(
 
 # Partial dependence line
 fig.add_trace(
-    go.Scatter(x=x, y=df[PARTIAL_DEPENDENCE], mode="lines", line=dict(color=BRAND, width=3), name="Partial Dependence")
+    go.Scatter(
+        x=x,
+        y=df[PARTIAL_DEPENDENCE],
+        mode="lines",
+        line=dict(color=BRAND, width=3),
+        name="Partial Dependence",
+        hovertemplate=f"{FEATURE}: %{{x:.3g}}<br>{PARTIAL_DEPENDENCE}: %{{y:.2f}}<extra></extra>",
+    )
 )
 
 # Style
