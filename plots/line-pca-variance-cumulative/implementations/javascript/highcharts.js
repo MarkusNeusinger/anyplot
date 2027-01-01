@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -58,43 +58,37 @@ Highcharts.chart("container", {
     tickColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: "14px" } },
   },
-  yAxis: [
-    {
-      title: { text: "Individual Variance Ratio", style: { color: t.inkSoft, fontSize: "16px" } },
-      labels: {
-        style: { color: t.inkSoft, fontSize: "14px" },
-        formatter() {
-          return Math.round(this.value * 100) + "%";
-        },
+  yAxis: {
+    title: { text: "Explained Variance", style: { color: t.inkSoft, fontSize: "16px" } },
+    labels: {
+      style: { color: t.inkSoft, fontSize: "14px" },
+      formatter() {
+        return Math.round(this.value * 100) + "%";
       },
-      gridLineColor: t.grid,
-      max: Math.max(...individualRatio) * 1.6,
     },
-    {
-      title: { text: "Cumulative Explained Variance", style: { color: t.inkSoft, fontSize: "16px" } },
-      labels: {
-        style: { color: t.inkSoft, fontSize: "14px" },
-        formatter() {
-          return Math.round(this.value * 100) + "%";
-        },
-      },
-      gridLineWidth: 0,
-      min: 0,
-      max: 1,
-      endOnTick: false,
-      opposite: true,
-      plotLines: THRESHOLDS.map((value) => ({
-        value,
-        color: t.amber,
-        dashStyle: "Dash",
-        width: 1.5,
-        label: { text: Math.round(value * 100) + "%", style: { color: t.inkSoft, fontSize: "13px" }, align: "left", x: 4 },
-      })),
-    },
-  ],
+    gridLineColor: t.grid,
+    min: 0,
+    max: 1,
+    tickInterval: 0.1,
+    endOnTick: false,
+    plotLines: THRESHOLDS.map((value) => ({
+      value,
+      color: t.amber,
+      dashStyle: "Dash",
+      width: 1.5,
+      zIndex: 3,
+      label: { text: Math.round(value * 100) + "%", style: { color: t.inkSoft, fontSize: "13px" }, align: "left", x: 4 },
+    })),
+  },
   legend: {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
+  },
+  tooltip: {
+    useHTML: false,
+    pointFormatter() {
+      return `<span style="color:${this.color}">\u25CF</span> ${this.series.name}: <b>${(this.y * 100).toFixed(1)}%</b><br/>`;
+    },
   },
   plotOptions: {
     series: { animation: false },
@@ -105,7 +99,6 @@ Highcharts.chart("container", {
       type: "column",
       name: "Individual variance",
       data: individualRatio,
-      yAxis: 0,
       color: t.palette[0],
     },
     {
@@ -116,7 +109,6 @@ Highcharts.chart("container", {
           ? { y: v, marker: { radius: 8, symbol: "diamond", fillColor: t.palette[1], lineColor: t.ink, lineWidth: 1.5 } }
           : v
       ),
-      yAxis: 1,
       color: t.palette[1],
       lineWidth: 2.5,
       marker: { radius: 5, fillColor: t.palette[1], lineColor: t.pageBg, lineWidth: 1 },
