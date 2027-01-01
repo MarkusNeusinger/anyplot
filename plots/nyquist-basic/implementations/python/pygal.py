@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-01
@@ -35,6 +35,7 @@ CHART_COLORS = (
     "#AE3030",  # critical point
     INK_MUTED,  # unit circle
     IMPRINT_PALETTE[3],  # frequency markers
+    INK,  # anchor of the phase-crossover label (no dot)
     *[INK] * len(ARROW_FREQUENCIES),  # direction arrows, one series each, in the ink color
 )
 
@@ -79,7 +80,7 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=36,
     value_label_font_size=40,
-    value_colors=(INK,) * (5 + len(ARROW_FREQUENCIES)),
+    value_colors=(INK,) * (6 + len(ARROW_FREQUENCIES)),
     stroke_width=10,
     opacity=0.9,
     opacity_hover=0.95,
@@ -137,11 +138,14 @@ for ft in KEY_FREQUENCIES:
     freq_annotations.append(
         {
             "value": (float(real_part[idx]), float(imag_part[idx])),
-            "label": f"ω = {ft:g}",
+            "label": "" if ft == KEY_FREQUENCIES[-1] else f"ω = {ft:g}",
             "formatter": lambda pt, ft=ft: f"ω = {ft:g} rad/s: {pt[0]:.2f} {pt[1]:+.2f}j",
         }
     )
 chart.add("Frequency ω (rad/s)", freq_annotations, stroke=False, dots_size=10)
+# The phase-crossover label sits at x = -1/3, so pygal's start-anchored text would cross the vertical zero axis:
+# an invisible anchor right of the axis carries it
+chart.add(None, [{"value": (0.03, -0.16), "label": f"ω = {KEY_FREQUENCIES[-1]:g}"}], stroke=False, dots_size=0)
 
 # Direction arrows: one connected chevron series per arrow (wing, tip, wing); only the first names the legend entry
 arrow_scale = 0.13  # back-leg length (data units)
