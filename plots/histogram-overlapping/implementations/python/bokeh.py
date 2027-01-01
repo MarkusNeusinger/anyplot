@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-overlapping: Overlapping Histograms
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-03
@@ -65,7 +65,7 @@ p = figure(
     title="histogram-overlapping · python · bokeh · anyplot.ai",
     x_axis_label=LATENCY,
     y_axis_label="Frequency",
-    tools="pan,wheel_zoom,box_zoom,reset,hover",
+    tools="pan,wheel_zoom,box_zoom,reset",
     toolbar_location=None,  # default toolbar adds ~30-50px above the plot,
     # shrinking the saved PNG below the canonical height
     min_border_bottom=160,
@@ -76,8 +76,9 @@ p = figure(
 )
 
 # Overlapping histograms, one semi-transparent quad layer per group
+bars = []
 for i, g in enumerate(groups):
-    p.quad(
+    bar = p.quad(
         top=g,
         bottom=0,
         left="bin_left",
@@ -92,6 +93,7 @@ for i, g in enumerate(groups):
         name=str(g),
         muted_alpha=0.05,
     )
+    bars.append(bar)
 
 # Dashed mean markers - a subtle focal point per region, distinguishing the
 # central tendency of each distribution beyond the raw overlapping bars
@@ -107,8 +109,12 @@ for i, g in enumerate(groups):
     )
 
 # Configure hover tool
-hover = p.select_one(HoverTool)
-hover.tooltips = [("Group", "$name"), ("Range", "@bin_left ms - @bin_right ms"), ("Count", "@$name")]
+# Only the bar layers answer: the dashed mean lines carry no bin fields, so they open no box
+p.add_tools(
+    HoverTool(
+        renderers=bars, tooltips=[("Group", "$name"), ("Range", "@bin_left ms - @bin_right ms"), ("Count", "@$name")]
+    )
+)
 
 # Configure text sizes for the 3200x1800 canvas
 p.title.text_font_size = "50pt"
