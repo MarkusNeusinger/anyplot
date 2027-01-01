@@ -119,7 +119,9 @@ boxplot!(
     strokewidth  = 1,
     mediancolor  = INK,
     whiskercolor = INK_SOFT,
-    markersize   = 6,
+    markersize   = 14,
+    outlierstrokecolor = PAGE_BG,
+    outlierstrokewidth = 0.75,
 )
 
 bracket!(
