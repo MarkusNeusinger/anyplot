@@ -12,13 +12,13 @@ const CHANGE = "Amount ($ thousands)"; // role: value
 // Data: replace this block with your own records, one object per row.
 // First row = start total, last row = end total, rows between = changes.
 const data = [
-  { [STEP]: "Starting Revenue", [CHANGE]: 850 },
+  { [STEP]: "Opening Balance", [CHANGE]: 850 },
   { [STEP]: "Product Sales", [CHANGE]: 320 },
   { [STEP]: "Service Revenue", [CHANGE]: 180 },
   { [STEP]: "Returns & Discounts", [CHANGE]: -95 },
   { [STEP]: "Operating Costs", [CHANGE]: -410 },
   { [STEP]: "Taxes", [CHANGE]: -145 },
-  { [STEP]: "Net Profit", [CHANGE]: 700 },
+  { [STEP]: "Closing Balance", [CHANGE]: 700 },
 ];
 
 // Plot: reads only data and the constants above
@@ -97,6 +97,15 @@ chart.setOption({
     text: "waterfall-basic · javascript · echarts · anyplot.ai",
     left: "center",
     textStyle: { color: t.ink, fontSize: 26, fontWeight: 500 },
+  },
+  tooltip: {
+    trigger: "axis",
+    axisPointer: { type: "shadow" },
+    formatter: (params) => {
+      const idx = params[0].dataIndex;
+      const sub = runningText[idx];
+      return `${data[idx][STEP]}<br/>${mainText[idx]}${sub ? `<br/>${sub}` : ""}`;
+    },
   },
   legend: {
     data: ["Total", "Increase", "Decrease"],
