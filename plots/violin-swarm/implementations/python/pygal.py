@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 violin-swarm: Violin Plot with Overlaid Swarm Points
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pygal
 from pygal.style import Style
+from scipy.stats import gaussian_kde
 
 
 # Theme tokens
@@ -52,14 +53,12 @@ point_gap_y = value_span / 45  # points closer than this in value must sit side 
 violins = []
 swarm = []
 for i, group in enumerate(groups):
-    values = df.loc[df[TEMPERATURE] == group, ACTIVITY].to_numpy()
+    values = df.loc[df[TEMPERATURE] == group, ACTIVITY].dropna().to_numpy()
     centre = i + 1
 
     # Gaussian KDE with Silverman's bandwidth, evaluated only across the data range
-    iqr = np.subtract(*np.percentile(values, [75, 25]))
-    bandwidth = 0.9 * min(values.std(), iqr / 1.34) * len(values) ** -0.2
     grid = np.linspace(values.min(), values.max(), 80)
-    density = np.exp(-0.5 * ((grid[:, None] - values[None, :]) / bandwidth) ** 2).sum(axis=1)
+    density = gaussian_kde(values, bw_method="silverman")(grid)
     density = density / density.max() * half_width
 
     outline = [(centre - d, y) for y, d in zip(grid, density, strict=True)]
