@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: bar-pareto
 created: '2026-06-20T17:01:29Z'
-updated: '2026-12-06T17:09:36Z'
+updated: '2027-01-01T18:59:23Z'
 generated_by: claude-sonnet
-workflow_run: 47676624822
+workflow_run: 53183538730
 issue: 4550
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,40 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-paret
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Native sec_axis(~ . / total_count * 100) gives the cumulative percentage its own
-    0-100% axis tied exactly to the count axis, so every marker reads against both
-    scales without a second data series
-  - guide_legend(override.aes = list(linetype, shape, linewidth)) gives the threshold
-    a dashed key and the cumulative line a solid key from one color scale, with the
-    bars on a separate fill key
+    axis tied exactly to the count axis, with limits extended to 108% so the last
+    marker is drawn whole
+  - guide_legend(override.aes = list(linetype, shape, linewidth)) with widened legend.key.width
+    gives the cumulative line a solid key with its round marker and the threshold
+    a dashed key from one colour scale
   - Right-axis title tinted in the cumulative line's blue ties the secondary axis
     to the line it measures
-  - The 'Top 2 → 80% of defects' label is computed from the data (n_vital from cumsum),
-    sits below the threshold clear of the cumulative line and reads in INK_SOFT in
-    both themes
+  - The 'Top 2 → 80% of defects' callout is computed from the data (n_vital and its
+    cumulative value) and sits between gridlines in open space, readable in INK_SOFT
+    in both themes
   - Bars sorted descending from a zero baseline on an untruncated count axis, one
     marker per bar centred over it, rising to 100% at the last bar
   weaknesses:
-  - 'Suggestion: the legend order differs between the renders (light: threshold and
-    cumulative keys first, dark: the bar key first); fixing the order with guides(fill
-    = guide_legend(order = 1), colour = guide_legend(order = 2)) would make both renders
-    read the same.'
-  - 'Suggestion: the ''Top 2 → 80% of defects'' label sits on the 750 gridline; placing
-    it between gridlines would let it read without a line through its baseline.'
+  - 'Suggestion: the right-axis title in Imprint blue sits near 3:1 on the dark page;
+    a slightly heavier weight would help it match the left axis title''s presence.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold dark title "Manufacturing Defects · bar-pareto · r · ggplot2 · anyplot.ai" (~70% width); axis titles "Defect category", "Defect count" in dark ink; right axis title "Cumulative percentage (%)" and its 0-100% ticks in blue #4467A3; x tick labels rotated ~32°, all readable; subtle horizontal grid; L-frame axis lines; legend at bottom on #FFFDF6 boxes (80% threshold, Cumulative %, Defect count).
-      Data: 8 bars in #009E73 descending 500 → 7 from zero; blue #4467A3 cumulative line with a marker centred over each bar, 50% → 100%; amber #DDCC77 dashed 80% line; INK_SOFT label "Top 2 → 80% of defects" below the threshold, clear of the line.
+      Chrome: bold dark title "Manufacturing Defects · bar-pareto · r · ggplot2 · anyplot.ai" (~79% width); axis titles "Defect category" and "Defect count" in dark ink; right-axis title "Cumulative percentage (%)" and its 0-100% ticks in blue #4467A3; x tick labels rotated ~32°, all readable; subtle horizontal grid at 0/200/.../1,000; L-frame axis lines; the count axis runs to ~1,080 leaving headroom above 100%. Legend at the bottom on #FFFDF6 boxes: "Cumulative %" (solid blue line with round marker), "80% threshold" (wide dashed amber), "Defect count" (green swatch).
+      Data: 8 bars in #009E73 descending 500 → 7 from zero; blue cumulative line with a marker centred over each bar from 50% to 100%, all markers drawn whole; amber #DDCC77 dashed 80% line over the bars across the full width, meeting the line at Misalignment; INK_SOFT callout "Top 2 → 80% of defects" at ~500 between the 400 and 600 gridlines, no line through it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title and axis titles in light #F0EFE8, ticks in #B8B7B0 (right-axis ticks switch to INK_SOFT, title stays blue and readable); grid subtle; legend on #242420 boxes, bar key first here. No dark-on-dark text.
-      Data: bars #009E73, line #4467A3 and amber threshold identical to the light render; annotation in light INK_SOFT, readable.
+      Chrome: title and axis titles in light #F0EFE8, ticks in #B8B7B0 (right-axis ticks switch to INK_SOFT; right-axis title stays blue, readable); grid subtle; legend on #242420 boxes in the same order as the light render. No dark-on-dark text.
+      Data: bars #009E73, line #4467A3 and amber threshold identical to the light render; callout in light INK_SOFT, readable; all markers whole.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,35 +53,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set (title 12, axis titles 10, ticks 7.5-8, legend
-          8, annotation 3.1 mm); readable in both themes
+        comment: All sizes set (title 12 bold, axis titles 10, ticks 7.5-8, legend
+          8, annotation 3.1 mm); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rotated x labels clear each other
+        comment: No text collisions; rotated x labels clear each other; the callout
+          sits in empty space between the 400 and 600 gridlines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, 1.3 lw line, size-3.5 markers and dashed threshold all clearly
-          visible; legend keys match the marks
+        comment: Bars, 1.3 lw line, size-3.5 markers and dashed threshold clearly
+          visible; all eight markers drawn whole; legend keys match their marks (solid
+          blue with round marker, dashed amber, green swatch)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green bars, blue line, amber dashed threshold: hue plus mark type
-          and line style separate them'
+        comment: 'Green bars, blue line, amber dashed line: hue plus mark type and
+          dash pattern separate them'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
-          margins
+        comment: Canvas gate passed (3200x1800); the plot fills the canvas with balanced
+          margins and headroom above 100%
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,10 +95,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bars #009E73 (position 1), line Imprint blue, threshold the amber
-          anchor; backgrounds correct in both themes'
+        comment: 'Bars #009E73 (position 1), line Imprint blue #4467A3, threshold
+          the amber anchor; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,20 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Right-axis title tinted in the line's blue to tie axis and series;
-          bold title hierarchy
+        comment: Right-axis title tinted in the line's blue ties the secondary axis
+          to its series; bold title over quieter INK_SOFT ticks
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: Style-guide spine and grid baseline; nothing beyond
+        comment: Headroom above 100% via limits and pretty() breaks, widened legend
+          keys, callout placed between gridlines off any line
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Data-derived 'Top 2 → 80% of defects' callout names the vital few
+        comment: Data-derived 'Top 2 → 80% of defects' callout names the vital few,
+          its percentage read from the cumulative line
     spec_compliance:
       score: 15
       max: 15
@@ -139,21 +139,22 @@ review:
         max: 4
         passed: true
         comment: 'All Notes and A-good-version bullets met: descending sort, 0-100%
-          secondary axis, 80% line, markers at bar centres, both axes labeled'
+          secondary axis with headroom, 80% line over the bars across the full width,
+          markers centred over bars, both axes labeled'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Count axis from zero to the total, untruncated; markers at their
-          cumulative values
+        comment: Count axis from zero past the total, untruncated, readable breaks;
+          markers at their cumulative values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title format with descriptive prefix; legend keys for bars, line
-          and threshold
+          and threshold, same order in both renders
     data_quality:
       score: 15
       max: 15
@@ -175,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: cumulative 500/1000 = 50% at bar 1, 800/1000 = 80% at bar
-          2, 100% at the last bar, matching the render'
+        comment: 'Checked: 500/1000 = 50% at bar 1, 800/1000 = 80% at bar 2, 100%
+          at the last bar, matching the render; callout percentage computed from cum_count[n_vital]'
     code_quality:
       score: 10
       max: 10
@@ -220,34 +221,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar of graphics with .data pronoun, separate fill and colour
-          scales, expansion(), sec_axis(), := column roles
+        comment: Grammar of graphics with .data pronoun, := column roles, separate
+          fill and colour scales, expansion(), sec_axis()
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: guide_legend(override.aes) builds mixed line/point keys from one
-          colour scale
+        comment: guide_legend(override.aes) builds mixed line/point and dashed keys
+          from one colour scale
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T17:06:16Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-f78179d69b
+  rendered_at: '2027-01-01T18:55:52Z'
 impl_tags:
-  dependencies:
-  - dplyr
-  - scales
-  - ragg
+  dependencies: []
   techniques:
   - twin-axes
   - annotations
-  - reference-lines
-  - custom-legend
+  - layer-composition
+  - manual-ticks
   patterns:
-  - hardcoded-data
+  - data-generation
   dataprep:
   - cumulative-sum
-  - sorting
   styling:
   - publication-ready
-  - theme-adaptive
+  - grid-styling
