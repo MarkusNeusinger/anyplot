@@ -161,6 +161,7 @@ new Chart(canvas, {
         // a rect point has half-side 0.7071 * radius; fill the cell minus a 2 px gap
         pointRadius: (c) => (Math.min(c.chart.scales.x.width, c.chart.scales.y.height) / nodeCount - 2) / 2 / Math.SQRT1_2,
         pointHoverRadius: 0,
+        pointHitRadius: (c) => Math.min(c.chart.scales.x.width, c.chart.scales.y.height) / nodeCount / 2,
         backgroundColor: edges.map((d) => rampAt(t.seqFields, (d[WEIGHT] - lo) / (hi - lo))),
         borderWidth: 0,
       },
@@ -188,7 +189,15 @@ new Chart(canvas, {
         padding: { bottom: 16 },
       },
       legend: { display: false },
-      tooltip: { enabled: false },
+      tooltip: {
+        callbacks: {
+          title: () => "",
+          label: (c) => {
+            const d = edges[c.dataIndex];
+            return `${d[SOURCE]} → ${d[TARGET]}: ${WEIGHT} ${d[WEIGHT].toFixed(2)}`;
+          },
+        },
+      },
     },
     scales: {
       x: {
@@ -198,7 +207,8 @@ new Chart(canvas, {
         offset: true,
         grid: { display: false },
         border: { display: false },
-        ticks: { color: t.inkSoft, font: { size: 14 }, autoSkip: false, maxRotation: 90, minRotation: 90 },
+        // rotated labels are anchored at the top of their text line; shift by half a line so each is centered on its column
+        ticks: { color: t.inkSoft, font: { size: 14 }, autoSkip: false, maxRotation: 90, minRotation: 90, labelOffset: 14 * 1.2 },
         title: { display: true, text: TARGET, color: t.ink, font: { size: 14 } },
       },
       y: {
