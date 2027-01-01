@@ -9,6 +9,12 @@ const t = window.ANYPLOT_TOKENS;
 const SIG_P = 5e-8; // genome-wide significance
 const SUGGESTIVE_P = 1e-5; // suggestive association
 const BP_PER_MB = 1e6;
+// GRCh38 chromosome lengths in Mb: each region is drawn as wide as its real chromosome.
+const LENGTHS_MB = {
+  1: 248.96, 2: 242.19, 3: 198.3, 4: 190.21, 5: 181.54, 6: 170.81, 7: 159.35, 8: 145.14, 9: 138.39, 10: 133.8,
+  11: 135.09, 12: 133.28, 13: 114.36, 14: 107.04, 15: 101.99, 16: 90.34, 17: 83.26, 18: 80.37, 19: 58.62, 20: 64.44,
+  21: 46.71, 22: 50.82, X: 156.04, Y: 57.23,
+};
 
 // Columns: set these to your data's column names
 const CHROMOSOME = "Chromosome"; // role: chromosome
@@ -26,12 +32,8 @@ const data = (() => {
     state = (1664525 * state + 1013904223) >>> 0;
     return state / 4294967296;
   };
-  // Approximate human chromosome lengths in Mb (1-22, X, Y, MT). MT's true
-  // length (16.5 kb) would collapse to a sliver, so it gets a nominal width.
-  const lengthsMb = [
-    249, 243, 198, 191, 181, 171, 159, 146, 141, 136, 135, 133, 115, 107, 102, 90, 83, 80, 59, 64, 47, 51, 156, 57, 15,
-  ];
-  const names = [...Array.from({ length: 22 }, (_, i) => String(i + 1)), "X", "Y", "MT"];
+  const names = Object.keys(LENGTHS_MB);
+  const lengthsMb = Object.values(LENGTHS_MB);
   const peakChroms = new Set([1, 5, 10, 14, 18]);
   const snpsPerMb = 40;
   const rows = [];
@@ -55,9 +57,10 @@ const data = (() => {
 })();
 
 // Plot: reads only data and the constants above
-// Chromosomes in order of appearance, each as wide as its last variant.
+// Chromosomes in order of appearance, each as wide as its real length
+// (the last variant's position when the length is unknown).
 const chromNames = [...new Set(data.map((d) => d[CHROMOSOME]))];
-const chromLengths = chromNames.map(() => 0);
+const chromLengths = chromNames.map((name) => LENGTHS_MB[name] ?? 0);
 for (const d of data) {
   const c = chromNames.indexOf(d[CHROMOSOME]);
   chromLengths[c] = Math.max(chromLengths[c], d[POSITION] / BP_PER_MB);
@@ -147,9 +150,9 @@ Highcharts.chart("container", {
       },
       {
         value: suggestiveThreshold,
-        color: t.amber,
+        color: t.inkSoft,
         dashStyle: "Dot",
-        width: 1.5,
+        width: 2,
         zIndex: 4,
         label: {
           text: "Suggestive (1×10⁻⁵)",
@@ -169,8 +172,12 @@ Highcharts.chart("container", {
     symbolRadius: 6,
   },
   tooltip: {
-    headerFormat: "",
-    pointFormat: "Position {point.x:.1f} Mb<br/>−log₁₀(p): <b>{point.y:.2f}</b>",
+    formatter() {
+      // Hover text names the chromosome and the position within it, not the cumulative x.
+      let c = offsets.length - 1;
+      while (offsets[c] > this.x) c--;
+      return `Chromosome ${chromNames[c]}, ${(this.x - offsets[c]).toFixed(1)} Mb<br/>−log₁₀(p): <b>${this.y.toFixed(2)}</b>`;
+    },
   },
   plotOptions: {
     series: { animation: false, turboThreshold: 0 },
