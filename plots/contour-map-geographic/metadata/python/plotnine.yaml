@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: contour-map-geographic
 created: '2026-05-20T22:58:22Z'
-updated: '2027-01-01T17:00:54Z'
+updated: '2027-01-01T17:07:51Z'
 generated_by: claude-sonnet
-workflow_run: 53168811473
+workflow_run: 53170072613
 issue: 3772
 language_version: 3.14.11
 library_version: 0.15.9
@@ -12,39 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - Real Natural Earth 1:50m coastline with the Balearics, Corsica, Sardinia, Sicily,
-    Crete, the Peloponnese and the Dalmatian and Aegean islands, and the salinity
-    field and its isohalines end exactly at it
+    Crete, the Peloponnese and the Dalmatian and Aegean islands; field and isohalines
+    end exactly at it
   - Imprint sequential field ramp with the per-theme stops through scale_fill_gradientn(values=...)
   - Isohalines cased (page-colored halo under an ink line) and readable over every
     part of the ramp in both themes
   - Labels every 0.5 psu placed along their lines at spots searched clear of land
+  - 'Map not stretched: a degree of longitude drawn at about 0.82 of a degree of latitude'
   - Flat, deterministic script; contourpy and matplotlib Path do the computation
   weaknesses:
-  - 'DQ-03 (both): the Black Sea sliver (28°E, 42-43°N) and the Sea of Marmara at
-    the right edge are drawn as sea with about 38.5 psu, where the real surface salinity
-    is about 17-18 psu (Black Sea) and about 22-25 psu (Marmara) → mask the cells
-    north-east of the Dardanelles (east of about 26.2°E and north of about 40.2°N)
-    like land, so the field stops at the Aegean. Likely cause: the on_land mask covers
-    land polygons only, and the analytic field extends the Levantine ramp into basins
-    the new real coastline opens.'
+  - 'Suggestion: the masked Black Sea and Sea of Marmara are filled with the land
+    tone; a neutral no-data sea tone would keep them reading as water.'
   - 'Suggestion: add a 5°W tick so the western 6° of the map carry a longitude reference.'
-  - 'Suggestion: the 38.5 label box still comes close to the western tip of Crete;
-    a slightly wider land-avoidance box would clear it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; land in a quiet beige fill (#E6E1D0) with INK_SOFT coastlines, panel framed by left and bottom axis lines, no grid.
-      Chrome: title "contour-map-geographic · python · plotnine · anyplot.ai" in dark ink, "Longitude (°E)" / "Latitude (°N)" axis titles, degree ticks 0° ... 25°E and 30°N ... 45°N, colorbar "Salinity (psu)" 36.5-38.5 on an elevated panel - all readable.
-      Data: Mediterranean sea-surface salinity raster on the Imprint sequential field ramp (pale mint in the Alboran / Gulf of Lion -> brand green around Sardinia and the Tyrrhenian -> deep blue in the Ionian -> dark violet in the Levantine core), under a detailed real coastline: Balearics, Corsica, Sardinia, Sicily, Italy with Gargano and heel, Dalmatian islands, Peloponnese, Aegean islands, Crete, plus a Bay of Biscay corner top-left and Black Sea / Marmara slivers at the right edge. Isohalines every 0.25 psu as ink lines with a page-colored casing, ending at the coast; closed loops in the Gulf of Lion, Adriatic, north Aegean and Levantine core. Boxed labels 36.5, 37.0, 37.5, 38.0, 38.5 on open water. No categorical series.
+      Chrome: title "contour-map-geographic · python · plotnine · anyplot.ai" in dark ink, "Longitude (°E)" / "Latitude (°N)" axis titles, ticks 0° ... 25°E and 30°N ... 45°N, colorbar "Salinity (psu)" 36.5-38.5 on an elevated panel - all readable.
+      Data: Mediterranean sea-surface salinity raster on the Imprint sequential field ramp (pale mint in the Alboran / Gulf of Lion -> brand green in the Tyrrhenian -> deep blue in the Ionian -> dark violet in the Levantine core) under a real coastline with the major islands; a Bay of Biscay corner top-left; the Black Sea and Sea of Marmara at the right edge are masked out of the field and filled with the land tone. Isohalines every 0.25 psu as ink lines with a page-colored casing, ending at the coast; closed loops in the Gulf of Lion, Adriatic, north Aegean and Levantine core. Boxed labels 36.5, 37.0, 37.5, 38.0, 38.5 on open water. No categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page; land in dark warm grey (#2D2C27) with light grey coastlines.
       Chrome: title, axis titles, ticks and colorbar text in light ink - all readable, no dark-on-dark text.
-      Data: same field on the dark-theme field stops (dark olive -> brand green -> pale blue), as a continuous ramp should flip; light isohalines with a dark casing read over both ends; labels on dark boxes with light text. No categorical colors to compare.
+      Data: same field on the dark Fields stops (dark olive -> brand green -> pale blue), as a continuous ramp should flip; isohalines and casing read over both ends; labels on dark boxes with light text. No categorical colors to compare.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,14 +50,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, boxed 8 pt contour labels;
-          every text readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks and colorbar text 8 pt, boxed
+          8 pt contour labels; every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the 38.5 label box comes close to the western
+        comment: No text collisions; the 38.5 label box sits just above the western
           tip of Crete with all text intact
       - id: VQ-03
         name: Element Visibility
@@ -71,7 +65,7 @@ review:
         max: 6
         passed: true
         comment: Isohalines cased (page-colored halo under a 0.45 ink line) and visible
-          over the whole ramp in both themes; coastlines and islands crisp
+          over the whole ramp in both themes; coastlines and small islands crisp
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,24 +79,23 @@ review:
         max: 4
         passed: true
         comment: Map fills the panel edge to edge, compact colorbar at right, nothing
-          cut off; 3200x1800; a degree of longitude drawn slightly shorter than a
-          degree of latitude
+          cut off; 3200x1800; a degree of longitude drawn at about 0.82 of a degree
+          of latitude (cos 38° ≈ 0.79), not stretched
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°E) / Latitude (°N) with degree tick labels; colorbar
-          Salinity (psu)
+        comment: Longitude (°E) / Latitude (°N) with degree-formatted ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq field stops per theme via scale_fill_gradientn(values=...);
-          backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Continuous field on imprint_seq with the Fields stops of each theme
+          via scale_fill_gradientn(values=...); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -110,22 +103,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Cartographic casing on the isohalines and a quiet theme-token land
-          fill painted over the field give a clear land/sea hierarchy beyond the baseline
+        comment: 'Beyond the baseline: a quiet per-theme land tone, ink coastlines
+          over the fill, boxed contour labels on the page color'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Isohalines stop at the real coastline via a land mask, label positions
-          searched along each line for a spot clear of land, grid dropped for the
-          map, detailed Natural Earth shoreline with islands
+        comment: Cased isolines readable across the ramp, labels placed by a search
+          for spots clear of land, no grid chosen for the map
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: The field is displayed; no focal hierarchy chosen beyond the Notes
+        comment: Labelling every 0.5 psu gives a clear west-to-east reading of the
+          Atlantic-to-Levantine gradient; the fresh plumes read as closed loops
     spec_compliance:
       score: 15
       max: 15
@@ -135,33 +128,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Contour lines over a geographic coastline basemap with the optional
-          filled field
+        comment: Contour lines on a real geographic basemap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 real Natural Earth coastlines (Balearics, Corsica, Sardinia, Sicily,
-          Crete, Peloponnese, Dalmatian and Aegean islands) legible with the lines;
-          C2 0.25 psu interval; C3 labels every 0.5 psu along their lines; C4 field
-          colors match the colorbar, coastline drawn over the fill; C5 sequential
-          ramp + colorbar naming variable and unit
+        comment: Real Natural Earth coastline, field and isolines stop at the coast,
+          unstretched map, labels, sequential map, colorbar, meaningful 0.25 psu interval;
+          C1-C5 met (continuous field under the lines, colorbar matches)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lon on x, lat on y, whole grid shown, labels at points on their own
-          lines; colorbar ticks every 0.5 psu
+        comment: Lon/lat at their coordinates, axes fitted to the grid window, colorbar
+          ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; colorbar titled with variable and unit
+        comment: Mandated title; colorbar titled Salinity (psu)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -169,24 +159,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Gradient lines, closed loops around fresh plumes (Gulf of Lion, Adriatic,
-          north Aegean) and a salty Levantine core; labelled and unlabelled levels
+        comment: Isolines ending at the coast, closed loops around fresh plumes (Gulf
+          of Lion, Adriatic, north Aegean) and the salty Levantine core; labelled
+          and unlabelled levels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mediterranean sea-surface salinity with Atlantic inflow, Rhône/Po/Black
+        comment: Mediterranean sea-surface salinity with Atlantic inflow and Rhône/Po/Black
           Sea freshening; neutral science context
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Colorbar about 36.4-38.8 psu matches the real west-east range and
-          0.25 psu is a sensible interval, but the Black Sea and Sea of Marmara slivers
-          now shown as sea at the right edge carry about 38.5 psu (defect line); no
-          Check values in the spec
+        passed: true
+        comment: Colorbar about 36.4-38.8 psu matches the real west-east range, 0.25
+          psu a sensible interval; the Black Sea and Sea of Marmara are left out of
+          the field; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -215,7 +205,7 @@ review:
         max: 2
         passed: true
         comment: contourpy computes the isolines and matplotlib Path the land mask;
-          coordinate block is the requested Natural Earth outline; no fake UI
+          the coordinate block is the requested real outline; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,7 +221,7 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Layered grammar (geom_raster, geom_path x2, geom_polygon, geom_label),
+        comment: Layered grammar (geom_raster, geom_path twice, geom_polygon, geom_label),
           scale_fill_gradientn with stop values, theme(); the mandated baseline
       - id: LM-02
         name: Distinctive Features
@@ -242,21 +232,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2027-01-01T16:56:52Z'
+  rendered_at: '2027-01-01T17:04:26Z'
 impl_tags:
   dependencies:
+  - contourpy
   - scipy
   techniques:
   - colorbar
   - annotations
   - layer-composition
-  - manual-ticks
   patterns:
   - data-generation
-  - matrix-construction
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
-  - custom-colormap
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready
