@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-adjacency: Network Adjacency Matrix Heatmap
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-16
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
@@ -20,8 +20,12 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint sequential colormap (single polarity): brand green to blue
-IMPRINT_SEQ = [[0.0, "#009E73"], [1.0, "#4467A3"]]
+# Imprint sequential ramp for fields (colored cells fill the plot), low to high
+IMPRINT_SEQ = (
+    [[0.0, "#66E2B2"], [0.369, "#009E73"], [0.803, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 # Constants
 ABSENT_BELOW = 0.05  # co-occurrence below this strength counts as "no edge" and stays background-colored
@@ -68,15 +72,18 @@ fig = go.Figure(
         x=terms,
         y=terms,
         colorscale=IMPRINT_SEQ,
-        zmin=0,
+        zmin=ABSENT_BELOW,
         zmax=np.nanmax(z),
         xgap=1,
         ygap=1,
         colorbar={
             "title": {"text": WEIGHT.replace(" ", "<br>", 1), "font": {"size": 12, "color": INK}, "side": "right"},
             "tickfont": {"size": 10, "color": INK_SOFT},
+            "tickvals": [0.2, 0.4, 0.6, 0.8],
             "thickness": 14,
-            "len": 0.75,
+            "y": 1,
+            "yanchor": "top",
+            "len": 0.7,
             "outlinewidth": 0,
         },
         hoverongaps=False,
@@ -103,7 +110,9 @@ fig.update_layout(
     xaxis={
         "title": {"text": TARGET, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "tickangle": -45,
+        "tickangle": -90,
+        "tickmode": "linear",
+        "dtick": 1,
         "showgrid": False,
         "zeroline": False,
         "showline": False,
@@ -119,7 +128,21 @@ fig.update_layout(
         "scaleanchor": "x",
         "constrain": "domain",
     },
-    margin={"l": 100, "r": 40, "t": 60, "b": 105},
+    margin={"l": 85, "r": 100, "t": 50, "b": 110},
+    annotations=[
+        {
+            "text": f"Blank cell:<br>below {ABSENT_BELOW}",
+            "xref": "paper",
+            "yref": "paper",
+            "x": 1.02,
+            "y": 0.27,
+            "xanchor": "left",
+            "yanchor": "top",
+            "align": "left",
+            "showarrow": False,
+            "font": {"size": 10, "color": INK_SOFT},
+        }
+    ],
 )
 
 # Save
