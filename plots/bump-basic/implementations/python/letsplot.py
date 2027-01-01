@@ -1,7 +1,7 @@
 """ anyplot.ai
 bump-basic: Basic Bump Chart
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-27
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -50,12 +50,12 @@ RANK = "Market rank"  # role: rank
 # Data: replace this block with your own table, for example df = pd.read_csv("rankings.csv")
 df = pd.DataFrame(
     {
-        ENTITY: ["Northwind"] * 6
-        + ["Brightline"] * 6
-        + ["Cobalt Systems"] * 6
-        + ["Meridian Foods"] * 6
-        + ["Sable Energy"] * 6,
-        PERIOD: ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"] * 5,
+        ENTITY: ["Dovemarsh"] * 6
+        + ["Cloverfen"] * 6
+        + ["Ostrel Systems"] * 6
+        + ["Tarnwell Foods"] * 6
+        + ["Quenby Energy"] * 6,
+        PERIOD: ["Q1'24", "Q2'24", "Q3'24", "Q4'24", "Q1'25", "Q2'25"] * 5,
         RANK: [1, 2, 3, 2, 1, 1] + [3, 1, 1, 3, 4, 5] + [2, 3, 2, 1, 2, 3] + [4, 4, 5, 4, 3, 2] + [5, 5, 4, 5, 5, 4],
     }
 )
@@ -93,6 +93,7 @@ plot = (
         panel_border=element_blank(),
         axis_ticks=element_blank(),
         legend_position="none",
+        axis_tooltip=element_blank(),
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
         panel_grid_major_y=element_line(color=GRID, size=0.3),
