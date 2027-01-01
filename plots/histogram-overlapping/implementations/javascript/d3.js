@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-overlapping: Overlapping Histograms
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -52,7 +52,7 @@ const domainMax = Math.ceil(dataMax / BIN_WIDTH) * BIN_WIDTH;
 const binner = d3
   .bin()
   .domain([domainMin, domainMax])
-  .thresholds(d3.range(domainMin, domainMax + BIN_WIDTH / 2, BIN_WIDTH));
+  .thresholds(d3.range(domainMin + BIN_WIDTH, domainMax, BIN_WIDTH)); // inner edges only: the last bin is closed and holds domainMax
 
 const binsByGroup = groups.map((grp) => ({
   label: grp,
@@ -104,7 +104,9 @@ for (const grp of binsByGroup) {
     .attr("fill", color(grp.label))
     .attr("fill-opacity", 0.55)
     .attr("stroke", color(grp.label))
-    .attr("stroke-width", 1.5);
+    .attr("stroke-width", 1.5)
+    .append("title")
+    .text((d) => `${grp.label}, ${d.x0}–${d.x1}: ${d.length} ${d.length === 1 ? "student" : "students"}`);
 }
 
 // Mean markers: dashed group-colored line, label in ink for contrast on both pages
