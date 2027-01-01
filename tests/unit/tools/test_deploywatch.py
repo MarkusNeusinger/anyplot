@@ -9,6 +9,7 @@ whether the token may do any of it and whether GitHub sends the mail.
 
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -489,6 +490,35 @@ def test_a_commit_title_can_name_nobody() -> None:
     commit = dw.Commit("a" * 40, "Bump `@types/node` for @someone", {})
     line = dw.describe(dw.Verdict("API", dw.State.NOT_STARTED, commit))
     assert re.sub(r"`[^`]*`", "", line).count("@") == 0
+
+
+# --- the one function that leaves this process -------------------------------
+
+
+@pytest.fixture
+def gh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[str], None]:
+    """Put a `gh` on the PATH that runs the given lines of bash."""
+
+    def install(lines: str) -> None:
+        stand_in = tmp_path / "gh"
+        stand_in.write_text(f"#!/usr/bin/env bash\n{lines}\n", encoding="utf-8")
+        stand_in.chmod(0o755)
+        monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+
+    return install
+
+
+def test_a_call_hands_its_body_to_gh_on_stdin(gh: Callable[[str], None]) -> None:
+    gh('printf \'{"asked": "%s", "sent": %s}\' "$*" "$(cat)"')
+    answer = cli.gh_api("repos/o/r/issues", method="POST", body={"title": "a 'quoted' title"})
+    assert answer == {"asked": "api --method POST repos/o/r/issues --input -", "sent": {"title": "a 'quoted' title"}}
+
+
+@pytest.mark.parametrize("lines", ["echo 'HTTP 502' >&2; exit 1", "echo '<html>no json</html>'"])
+def test_an_answer_that_is_none_is_githubs_error(gh: Callable[[str], None], lines: str) -> None:
+    gh(lines)
+    with pytest.raises(cli.GitHubError, match="GET repos/o/r/commits"):
+        cli.gh_api("repos/o/r/commits")
 
 
 # --- the paths and the workflow around it ------------------------------------
