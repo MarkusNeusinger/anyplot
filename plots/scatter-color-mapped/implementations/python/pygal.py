@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-03
@@ -116,7 +116,11 @@ for i in range(N_BINS):
     mask = bin_indices == i
     if mask.any():
         points = list(zip(df[GRID_X][mask].tolist(), df[GRID_Y][mask].tolist(), strict=True))
-        chart.add(f"{unit_name} {bin_edges[i]:.0f}–{bin_edges[i + 1]:.0f} °C", points)
+        chart.add(
+            f"{unit_name} {bin_edges[i]:.0f}–{bin_edges[i + 1]:.0f} °C",
+            points,
+            formatter=lambda v: f"x {v[0]:.1f} m, y {v[1]:.1f} m",
+        )
 
 chart.render_to_png(f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
