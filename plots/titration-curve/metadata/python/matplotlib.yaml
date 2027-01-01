@@ -2,50 +2,46 @@ library: matplotlib
 language: python
 specification_id: titration-curve
 created: '2026-03-21T22:13:07Z'
-updated: '2026-12-02T01:02:25Z'
+updated: '2027-01-01T09:42:22Z'
 generated_by: claude-sonnet
-workflow_run: 46782987213
+workflow_run: 53120156995
 issue: 4407
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Each y axis (label, ticks, spine) is colored to its series — green pH, lavender
     dpH/dV — so the twinx pairing reads at a glance
-  - 'Equivalence point fully specified: dashed vertical line through the steepest
-    part, annotation giving 25 mL · pH 7, derivative spike on the same volume'
-  - Chemically correct strong acid/strong base data computed from stoichiometry (pH
-    1.0 start, pH 7 at 25 mL, ~12.5 at 50 mL), equivalence located as argmax of dpH/dV
-  - Text anchored with blended transforms and axes-fraction coordinates, so labels
-    stay placed when the data changes
+  - 'Axis layering done with set_zorder and a hidden front patch: the pH curve and
+    the equivalence marker sit in front of the derivative, which stays subordinate,
+    while the plot area keeps the page color in both themes'
+  - 'Derivative drawn at its computed values: one pointed spike to 60 at exactly 25
+    mL on an axis fitted to the peak'
+  - Chemically correct strong acid/strong base data from stoichiometry (pH 1.0 start,
+    pH 7 at 25 mL, 12.5 at 50 mL), equivalence located as argmax of dpH/dV
   - All chrome threads theme tokens; both renders fully legible with no dark-on-dark
   weaknesses:
-  - 'SC-03 (both): the derivative is clipped at 1.3x its 99th percentile, so the spike
-    is drawn flat-topped at about 2.3 on the dpH/dV axis while the computed peak at
-    the equivalence volume is far higher → draw the derivative at its values (a narrow
-    spike is permitted by the spec) or put ax2 on a log scale. Likely cause: np.clip(dph_dv,
-    0, dph_cap).'
-  - 'Suggestion: the derivative fill is cut off with hard vertical edges at 20 and
-    30 mL, which reads like a marked region; fill the whole derivative trace or drop
-    the fill.'
   - 'Suggestion: the ''Steep rise near equivalence'' callout restates what the curve
     and the equivalence annotation already show and could go.'
+  - 'Suggestion: the derivative fill under the ±5 mL window is now a hairline under
+    the spike and adds nothing visible; drop it or fill the whole trace.'
+  - 'Suggestion: give the derivative axis its unit, for example ''dpH/dV (pH per mL)''.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title 'HCl + NaOH Titration · titration-curve · python · matplotlib · anyplot.ai' in dark ink, ~2/3 of the width; x label 'Volume of NaOH added (mL)' in ink; left 'pH' label, ticks and spine in green; right 'dpH/dV (rate of pH change)' label, ticks and spine in lavender; subtle horizontal grid; legend upper left on an elevated box. All readable.
-      Data: green #009E73 pH curve, S-shaped from pH 1 to ~12.5, near-vertical at 25 mL; lavender #C475FD derivative with a narrow flat-topped spike at 25 mL and a light fill between 20 and 30 mL; red #AE3030 equivalence marker at (25, 7) with dashed vertical line and annotation 'Equivalence Point / 25 mL · pH 7'; 'Steep rise near equivalence' callout; faint dashed pH 7 line; light green fill 2-20 mL labeled 'Gradual pH Change Region' below the curve.
+      Background: warm off-white #FAF8F1 across figure and plot area.
+      Chrome: title 'HCl + NaOH Titration · titration-curve · python · matplotlib · anyplot.ai' in dark ink (~80% width); x label 'Volume of NaOH added (mL)' in ink; left 'pH' label, ticks and spine green; right 'dpH/dV (rate of pH change)' label, ticks (0-60) and spine lavender; subtle horizontal grid; legend upper left on an elevated box. All readable.
+      Data: green #009E73 pH curve from pH 1 to ~12.5, near-vertical at 25 mL and unbroken in front of the lavender #C475FD derivative, which is one narrow pointed spike to 60 at 25 mL on a flat trace; red #AE3030 marker at (25, 7), fully visible, with dashed vertical line and annotation 'Equivalence Point / 25 mL · pH 7'; 'Steep rise near equivalence' callout; faint dashed pH 7 line with label; light green fill 2-20 mL labelled 'Gradual pH Change Region'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title and x label in light ink, tick labels light grey/green/lavender, annotation boxes on #242420 with light text, legend frame light grey. No dark-on-dark text.
-      Data: identical series colors (#009E73, #C475FD, #AE3030 marker with white outline); fills read as dark green and dark purple tints; same layout as light.
+      Background: warm near-black #1A1A17 across figure and plot area.
+      Chrome: title and x label in light ink, ticks light grey / green / lavender, green left spine and light bottom spine, annotation boxes on #242420 with light text, light legend frame. No dark-on-dark text or lines.
+      Data: identical series colors (#009E73, #C475FD, #AE3030 marker with white outline); fill a dark green tint; same layering and layout as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,37 +53,39 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: title 11 pt, axis titles 10 pt, ticks/legend/annotations
-          8 pt; all readable in both themes, no dark-on-dark.'
+        comment: 'Explicit sizes: title 11 pt (scaled by length), axis titles 10 pt,
+          ticks/legend/annotations 8 pt; all readable in both themes, no dark-on-dark.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collisions: region label sits below the curve, both annotation
-          boxes clear of the curves and the legend.'
+        comment: 'No text collisions: region label below the curve, both annotation
+          boxes, the legend and the ''pH 7'' label clear of the curves and of each
+          other.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: pH curve 2.5 pt and derivative 2.0 pt both prominent on a dense computed
-          curve; equivalence marker s=120 with outline; legend line samples match
-          the marks in both themes.
+        comment: pH curve 2.5 pt drawn in front of the derivative, so the jump reads
+          unbroken from pH 1 to 12.5; derivative spike 2.0 pt visible; equivalence
+          marker s=120 with outline fully uncovered; legend samples match the lines
+          in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green #009E73 against lavender #C475FD is CVD-distinct; no red-green
-          sole signal (the red marker is a single landmark, not an encoding).'
+        comment: 'Green #009E73 against lavender #C475FD is CVD-distinct; the red
+          marker is a single landmark, not a red-green encoding.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); subplots_adjust leaves balanced margins,
-          the axes fill the canvas, nothing clipped or overflowing.
+        comment: Canvas gate passed (3200x1800); balanced margins, axes fill the canvas,
+          nothing clipped or overflowing.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,8 +99,9 @@ review:
         max: 2
         passed: true
         comment: 'pH curve #009E73 (position 1), derivative #C475FD (position 2),
-          equivalence marker #AE3030; backgrounds #FAF8F1 / #1A1A17; all chrome theme
-          tokens.'
+          marker #AE3030; backgrounds #FAF8F1 / #1A1A17; every spine and label threads
+          theme tokens (ax2''s left/bottom spines hidden, so the green pH spine and
+          themed bottom spine show).'
     design_excellence:
       score: 11
       max: 20
@@ -113,26 +112,26 @@ review:
         max: 8
         passed: false
         comment: 'Above baseline: each y axis (label, ticks, spine) colored to its
-          series, so the dual-axis pairing reads without the legend; themed rounded
-          annotation boxes with a red edge echoing the equivalence marker.'
+          series so the dual-axis pairing reads without the legend; rounded themed
+          annotation boxes with a red edge echoing the marker.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Minor ticks at half steps and color-coordinated spines are refinements
-          beyond the spine/grid rules; held back by the hard-edged rectangular derivative
-          fill between fixed volumes.
+        comment: Minor ticks at half steps and series-colored spines go beyond the
+          spine/grid rules; held back by the hard-edged fill rectangle between fixed
+          volumes (2-20 mL).
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Own focal point: the equivalence point is carried by a red marker
-          the Notes do not prescribe, with the derivative spike and dashed line converging
-          on it.'
+        comment: 'Own focal point: red equivalence marker (not prescribed) where the
+          dashed line, the derivative spike and the annotation converge; the restating
+          ''Steep rise'' callout dilutes it a little.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,31 +139,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct type: S-shaped pH-vs-volume titration curve with an optional
+        comment: 'Correct type: S-shaped pH-vs-volume titration curve with optional
           derivative on a secondary axis.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Dashed vertical equivalence line with volume/pH annotation, dpH/dV
-          on twin axis, unlabeled-as-buffer region labeled 'Gradual pH Change Region'
-          (allowed by C4), y axis 0-14, axis labels as specified; C1-C5 all met.
+        comment: 'All Notes met: dashed vertical line + annotation ''25 mL · pH 7''
+          (C2), derivative on a labelled twin axis peaking at 25 mL and drawn behind
+          the pH curve (C3), fill labelled ''Gradual pH Change Region'', not a buffer
+          (C4), y 0-14 (C5), axis labels as specified; C1 met.'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: x volume 0-50 mL, y pH 0-14, derivative on its own axis; but the
-          derivative is clipped at 1.3x its 99th percentile, so its spike is drawn
-          flat at ~2.3 while the computed peak is far higher (defect line).
+        passed: true
+        comment: x volume 0-50 mL, y pH 0-14; derivative drawn at its computed values,
+          right axis 0 to 1.05x the peak of 60, so nothing is cut off.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'HCl + NaOH Titration · titration-curve · python · matplotlib
-          · anyplot.ai' matches the format; legend 'pH curve' / 'dpH/dV' matches both
+          · anyplot.ai' matches the format; legend 'pH curve' / 'dpH/dV' keys both
           lines.
     data_quality:
       score: 15
@@ -175,23 +174,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows the full sigmoid: gentle acidic slope, near-vertical jump,
-          basic plateau, and the derivative peak at the equivalence volume.'
+        comment: 'Full sigmoid: gentle acidic slope, near-vertical jump, basic plateau,
+          derivative peak at the equivalence volume.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: '25 mL of 0.1 M HCl titrated with 0.1 M NaOH: the classic, neutral
-          teaching example the spec names.'
+        comment: '25 mL of 0.1 M HCl titrated with 0.1 M NaOH: the neutral classic
+          the spec names.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: initial pH 1.0 (0.1 M HCl), equivalence 25 mL at pH 7,
-          pH at 50 mL ~12.5 (14 + log10(0.0025/0.075) = 12.52); all fall out of the
-          stoichiometric computation.'
+        comment: 'Checked in render and code: initial pH 1.0, equivalence 25 mL at
+          pH 7 (a grid point of the 0.05 mL step), pH at 50 mL 12.52 (14 + log10(0.0025/0.075)),
+          derivative peak (10-4)/0.1 = 60; all fall out of the stoichiometry.'
     code_quality:
       score: 10
       max: 10
@@ -208,7 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic analytic data, no randomness.
+        comment: Deterministic analytic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -236,32 +235,31 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Idiomatic fig/ax with twinx(), annotate with arrowprops/connectionstyle,
-          fill_between, AutoMinorLocator, Line2D legend handles.
+        comment: Idiomatic fig/ax with twinx() and set_zorder/patch visibility to
+          layer the two axes, annotate with arrowprops/connectionstyle, fill_between,
+          Line2D legend handles.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Blended transforms (get_xaxis_transform / get_yaxis_transform) and
-          axes-fraction textcoords keep labels anchored independent of the data range;
-          twinx dual-axis colouring.
+          axes-fraction textcoords keep labels anchored independent of the data range.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-02T00:58:29Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2027-01-01T09:38:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
   - annotations
-  - custom-legend
   - layer-composition
+  - custom-legend
   patterns:
   - data-generation
   - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - publication-ready
