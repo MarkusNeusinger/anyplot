@@ -154,8 +154,6 @@ const loadingsRaw = FEATURES.map((_, j) => [
 
 // Scale loadings so arrow tips reach a comparable magnitude to the score
 // cloud, per the spec's "scale loadings appropriately" guidance.
-const scoreRadius = Math.max(...scores.map(([x, y]) => Math.sqrt(x * x + y * y)));
-const loadingRadius = Math.max(...loadingsRaw.map(([x, y]) => Math.sqrt(x * x + y * y)));
 const loadingScale = 2.55;
 const loadings = loadingsRaw.map(([x, y]) => [x * loadingScale, y * loadingScale]);
 
