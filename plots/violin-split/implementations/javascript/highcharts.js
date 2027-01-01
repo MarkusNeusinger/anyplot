@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-split: Split Violin Plot
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 
 // Only the core Highcharts bundle is loaded (no highcharts-more), so there is
 // no native arearange/violin series. Instead each half-violin is a plain
@@ -111,7 +111,7 @@ clinics.forEach((clinic, i) => {
       threshold: i,
       showInLegend: i === 0,
       data: grid.map((x, idx) => ({ x, y: i + sign * (density[idx] / peak) * HALF_WIDTH })),
-      tooltip: { pointFormatter: function () { return `${phase} · ${SCORE} ${this.x.toFixed(0)}`; } },
+      tooltip: { headerFormat: "", pointFormat: `{series.name} · ${SCORE} {point.x:.1f}` },
     });
     // the median diamond sits inside the half it describes
     medianPoints[p].push({ x: median(samples), y: i + sign * HALF_WIDTH * 0.35 });
@@ -184,7 +184,7 @@ Highcharts.chart("container", {
       data: medianPoints[p],
       marker: { symbol: "diamond", radius: 5, lineWidth: 1.5, lineColor: t.pageBg },
       showInLegend: false,
-      tooltip: { pointFormatter: function () { return `Median ${phase}: ${this.x.toFixed(1)}`; } },
+      tooltip: { headerFormat: "", pointFormat: `{series.name} · ${SCORE} {point.x:.1f}` },
     })),
   ],
 });
