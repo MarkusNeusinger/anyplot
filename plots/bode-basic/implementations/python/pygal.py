@@ -1,7 +1,7 @@
 """ anyplot.ai
 bode-basic: Bode Plot for Frequency Response
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-04
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import io
@@ -51,12 +51,22 @@ mag = df[MAGNITUDE].to_numpy()
 phase = df[PHASE].to_numpy()
 x = np.log10(f) + X_SHIFT
 
-# Gain crossover: first 0 dB crossing after the peak; phase crossover: first -180 crossing
+
+def crossing(i, level, series, other):
+    """Log-frequency of the crossing of `series` with `level` between samples i and i+1, and `other` there."""
+    t = (level - series[i]) / (series[i + 1] - series[i])
+    return x[i] + t * (x[i + 1] - x[i]), other[i] + t * (other[i + 1] - other[i])
+
+
+# Gain crossover: first 0 dB crossing after the peak; phase crossover: first -180 crossing.
+# Each is interpolated between the two samples around it.
 peak = int(np.nanargmax(mag))
 gc = np.where(np.diff(np.sign(mag[peak:])))[0]
-gc_i = peak + int(gc[0]) if len(gc) else None
 pc = np.where(np.diff(np.sign(phase + 180)))[0]
-pc_i = int(pc[0]) if len(pc) else None
+gc_x, gc_phase = crossing(peak + int(gc[0]), 0.0, mag, phase) if len(gc) else (None, None)
+pc_x, pc_mag = crossing(int(pc[0]), -180.0, phase, mag) if len(pc) else (None, None)
+gc_f = 10 ** (gc_x - X_SHIFT) if len(gc) else None
+pc_f = 10 ** (pc_x - X_SHIFT) if len(pc) else None
 
 # Axis ranges from the data, on 20 dB and 45 degree steps
 mag_lo, mag_hi = 20 * np.floor(np.nanmin(mag) / 20), 20 * np.ceil(np.nanmax(mag) / 20)
@@ -70,7 +80,7 @@ x_ticks = sorted(float(d + X_SHIFT + off) for d in decades for off in (0.0, np.l
 x_ticks = [t for t in x_ticks if np.nanmin(x) - 1e-9 <= t <= np.nanmax(x) + 1e-9]
 x_major = [float(d + X_SHIFT) for d in decades]
 
-curve = {"width": 5, "linecap": "round", "linejoin": "round"}
+curve = {"linecap": "round", "linejoin": "round"}
 ref = {"width": 3, "dasharray": "18,10"}
 margin_style = {"width": 4, "dasharray": "8,5"}
 
@@ -121,6 +131,11 @@ panel_kwargs = {
     "x_value_formatter": pretty,
     "tooltip_fancy_mode": True,
     "tooltip_border_radius": 8,
+    "css": [
+        "file://style.css",
+        "file://graph.css",
+        "inline:.series.serie-0 .line { stroke-width: 8px !important; }",  # response curve, thicker than the grid
+    ],
     "show_minor_x_labels": True,
     "x_labels": x_ticks,
     "x_labels_major": x_major,
@@ -144,17 +159,18 @@ mag_chart.add(
     "Magnitude",
     mag_pts,
     show_dots=False,
-    formatter=lambda px, py: f"{10 ** (px - X_SHIFT):.2g} Hz → {py:.1f} dB",
+    formatter=lambda p: f"{10 ** (p[0] - X_SHIFT):.2g} Hz → {p[1]:.1f} dB",
     stroke_style=curve,
 )
 mag_chart.add("0 dB", [(x_lo, 0.0), (x_hi, 0.0)], show_dots=False, stroke_style=ref)
-if pc_i is not None:
-    gain_margin = -mag[pc_i]
+if pc_x is not None:
+    gain_margin = -pc_mag
     mag_chart.add(
         f"Gain margin: {gain_margin:.1f} dB",
-        [(float(x[pc_i]), float(mag[pc_i])), (float(x[pc_i]), 0.0)],
+        [(float(pc_x), float(pc_mag)), (float(pc_x), 0.0)],
         show_dots=True,
         dots_size=8,
+        formatter=lambda p: f"{10 ** (p[0] - X_SHIFT):.3g} Hz → {p[1]:.1f} dB",
         stroke_style=margin_style,
     )
 
@@ -172,17 +188,18 @@ phase_chart.add(
     "Phase",
     phase_pts,
     show_dots=False,
-    formatter=lambda px, py: f"{10 ** (px - X_SHIFT):.2g} Hz → {py:.1f}°",
+    formatter=lambda p: f"{10 ** (p[0] - X_SHIFT):.2g} Hz → {p[1]:.1f}°",
     stroke_style=curve,
 )
 phase_chart.add("-180°", [(x_lo, -180.0), (x_hi, -180.0)], show_dots=False, stroke_style=ref)
-if gc_i is not None:
-    phase_margin = 180 + phase[gc_i]
+if gc_x is not None:
+    phase_margin = 180 + gc_phase
     phase_chart.add(
         f"Phase margin: {phase_margin:.1f}°",
-        [(float(x[gc_i]), float(phase[gc_i])), (float(x[gc_i]), -180.0)],
+        [(float(gc_x), float(gc_phase)), (float(gc_x), -180.0)],
         show_dots=True,
         dots_size=8,
+        formatter=lambda p: f"{10 ** (p[0] - X_SHIFT):.3g} Hz → {p[1]:.1f}°",
         stroke_style=margin_style,
     )
 
@@ -198,10 +215,10 @@ draw.line([(150, MAG_H), (3130, MAG_H)], fill=INK_MUTED, width=1)
 # Margin annotations in the empty corners of each panel: below the curve (magnitude), above it (phase)
 font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 44)
 notes = []
-if pc_i is not None:
-    notes.append((f"Gain margin: {gain_margin:.1f} dB @ {f[pc_i]:.1f} Hz", (560, 560), IMPRINT_PALETTE[2]))
-if gc_i is not None:
-    notes.append((f"Phase margin: {phase_margin:.1f}° @ {f[gc_i]:.1f} Hz", (1790, MAG_H + 60), IMPRINT_PALETTE[2]))
+if pc_x is not None:
+    notes.append((f"Gain margin: {gain_margin:.1f} dB @ {pc_f:.1f} Hz", (560, 560), IMPRINT_PALETTE[2]))
+if gc_x is not None:
+    notes.append((f"Phase margin: {phase_margin:.1f}° @ {gc_f:.1f} Hz", (1790, MAG_H + 60), IMPRINT_PALETTE[2]))
 for text, (nx, ny), color in notes:
     left, top, right, bottom = draw.textbbox((nx, ny), text, font=font)
     draw.rounded_rectangle(
