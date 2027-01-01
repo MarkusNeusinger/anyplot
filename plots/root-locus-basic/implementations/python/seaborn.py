@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -146,14 +146,21 @@ sns.lineplot(
 )
 
 # Direction of increasing gain: an arrow a short way along each branch
+ARROW_AT = 0.42  # tip position as a share of the branch's path length
+ARROW_LEN = 0.05 * (x_hi - x_lo)  # shaft length along the path, equal on every branch
 for color, (_, branch) in zip(branch_palette, df.groupby(BRANCH, sort=False), strict=False):
-    i = int(len(branch) * 0.4)
-    (x0, y0), (x1, y1) = branch[[REAL, IMAGINARY]].iloc[[i, i + 5]].to_numpy()
+    path = branch[[REAL, IMAGINARY]].to_numpy()
+    arc = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(path, axis=0).T))])
+    # a branch that leaves the real axis carries its arrow past the crossing marks
+    share = ARROW_AT if np.abs(path[:, 1]).max() < REAL_TOL else 0.75
+    last = len(path) - 1
+    tip = path[min(np.searchsorted(arc, share * arc[-1]), last)]
+    tail = path[min(np.searchsorted(arc, share * arc[-1] - ARROW_LEN), last)]
     ax.annotate(
         "",
-        xy=((x0 + x1) / 2, (y0 + y1) / 2),
-        xytext=(x0, y0),
-        arrowprops={"arrowstyle": "-|>", "color": color, "lw": 2.5, "mutation_scale": 20},
+        xy=tip,
+        xytext=tail,
+        arrowprops={"arrowstyle": "-|>", "color": color, "lw": 2.5, "mutation_scale": 20, "shrinkA": 0, "shrinkB": 0},
     )
 
 # Open-loop poles (×) and stability-boundary crossings (◆)
