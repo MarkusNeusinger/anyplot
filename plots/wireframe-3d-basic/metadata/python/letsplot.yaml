@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: wireframe-3d-basic
 created: '2026-05-06T05:35:40Z'
-updated: '2027-01-01T06:52:48Z'
+updated: '2027-01-01T07:01:03Z'
 generated_by: claude-sonnet
-workflow_run: 53102423340
+workflow_run: 53103365774
 issue: 1015
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/python/letsplot/plot-dark.html
-quality_score: 82
+quality_score: 84
 review:
   strengths:
   - Mesh drawn as one geom_path per grid line in both the x and the y direction, every
@@ -27,18 +27,12 @@ review:
   - HTML hover box shows a named Z value rounded to two decimals via layer_tooltips().format('^color',
     '.2f')
   weaknesses:
-  - 'VQ-01 (both): tick labels are drawn at about 7 px and the X/Y/Z axis titles at
-    about 8.4 px, below the style guide''s 10 px tick and 12 px axis-title references;
-    they read small beside the 10 px color-bar labels → tick labels geom_text size
-    5 (~10 px, +1.5) and axis titles size 6 (~12 px, +1.8). Likely cause: geom_text(size=3.5)
-    and geom_text(size=4.2) taken as theme point sizes, while geom_text size N prints
-    about 2·N px.'
   - 'Suggestion: show the vertex''s grid X and Y in the hover box next to Z, instead
     of only the height.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no canvas box.
-      Chrome: title 'wireframe-3d-basic · python · letsplot · anyplot.ai' centered in dark ink at about 50% of the width; detached isometric axis frame in INK_SOFT below the mesh: Y axis up-left and X axis up-right with ticks -6, -3, 0, 3, 6 and bold 'Y'/'X' titles; a short vertical Z ladder at the front corner with labels 1.0..-1.0 and bold 'Z'. Color bar 'Z' at right on an ELEVATED_BG box, labels -1..1. All text readable, but the tick labels and axis titles are small (~7 px / ~8.4 px) beside the color-bar labels.
+      Chrome: title 'wireframe-3d-basic · python · letsplot · anyplot.ai' centered in dark ink at about 50% of the width; detached isometric axis frame in INK_SOFT below the mesh: Y axis up-left and X axis up-right with ticks -6, -3, 0, 3, 6 and bold 'Y'/'X' titles; a vertical Z ladder at the front corner with labels 1.0..-1.0 and bold 'Z'. Color bar 'Z' at right on an ELEVATED_BG box, labels -1..1. All text readable; tick labels (~10 px) now match the color-bar labels and the axis titles read at ~12 px.
       Data: 28x28 wireframe of sin(sqrt(x^2+y^2)), opaque lines in both directions colored by height on the imprint_seq light marks ramp (#009E73 low, #024582 middle, #351E45 high); cells open; central dip, crest ring, trough ring and rising corners visible.
       Legibility verdict: PASS
 
@@ -49,32 +43,31 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Title 16 px and color-bar text 10/12 px are fine, but tick labels
-          are geom_text size 3.5 (~7 px, below the 10 px tick reference) and axis
-          titles size 4.2 (~8.4 px, below the 12 px axis-title reference); they read
-          small beside the color-bar labels (defect line)
+        passed: true
+        comment: Title 16 px, tick labels geom_text size 5 (~10 px) and axis titles
+          size 6 (~12 px) meet the style-guide references; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the detached axis frame keeps ticks and titles
-          clear of the mesh
+        comment: No text collisions; the detached axis frame keeps tick labels and
+          axis titles clear of the mesh; the stacked Z ladder labels sit close but
+          do not touch
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Opaque 0.6 lines suit the 28x28 mesh; color-bar swatch visible in
-          both themes
+        comment: Opaque 0.6 lines suit the 28x28 mesh; cells open; color-bar swatch
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,7 +79,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Mesh, frame and color bar fill the 3200x1800 canvas with balanced
+        comment: Mesh, axis frame and color bar fill the 3200x1800 canvas with balanced
           margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -100,7 +93,8 @@ review:
         max: 2
         passed: true
         comment: 'imprint_seq marks stops per theme (light #009E73->#024582->#351E45,
-          dark #6F7E20->#009E73->#CDD9FF); pages #FAF8F1 / #1A1A17'
+          dark #6F7E20->#009E73->#CDD9FF); pages #FAF8F1 / #1A1A17; theme-correct
+          chrome'
     design_excellence:
       score: 9
       max: 20
@@ -110,20 +104,21 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: bold axis titles over soft tick labels; nothing
-          decided beyond it'
+        comment: 'Style-guide baseline: bold INK axis titles over INK_SOFT tick labels;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Axis frame pulled out from the mesh's front vertex in INK_SOFT at
-          alpha 0.85, reading as a quiet detached reference box
+        comment: 'Raised by one: the axis frame is pulled out from the mesh''s front
+          vertex and drawn in INK_SOFT at alpha 0.85, a quiet detached reference box
+          that keeps the mesh clean'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
@@ -135,15 +130,15 @@ review:
         max: 5
         passed: true
         comment: Single wireframe mesh with the height coloring the Notes allow; no
-          additions
+          additions (C6 met)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Lines in both directions, oblique right-handed view (X right/away,
-          Y left/away), all three axes labeled and ticked, color bar for the height
-          coloring (C1-C4, C6 met)
+        comment: Lines in both directions meeting at grid points, oblique right-handed
+          view (X right/away, Y left/away), all three axes labeled and ticked, color
+          bar for the height coloring (C1-C4, C6 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -156,8 +151,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Title ''wireframe-3d-basic · python · letsplot · anyplot.ai''; color
-          bar titled Z'
+        comment: Title 'wireframe-3d-basic · python · letsplot · anyplot.ai'; color
+          bar titled Z explains the height coloring
     data_quality:
       score: 15
       max: 15
@@ -190,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers isometric_project, ramp_color, seg3
+        comment: Top to bottom; short helpers ramp_color, isometric_project, seg3
           above first use
       - id: CQ-02
         name: Reproducibility
@@ -210,7 +205,7 @@ review:
         max: 2
         passed: true
         comment: Appropriate complexity; ramp_color is the library prompt's sampler;
-          the isometric projection is needed since lets-plot has no 3D axes
+          the isometric projection is needed because lets-plot has no 3D axes
       - id: CQ-05
         name: Output & API
         score: 1
@@ -232,26 +227,28 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips().format('^color','.2f').line('Z|^color') gives the
-          HTML hover box a named, rounded Z value through lets-plot's own formatter
+        passed: false
+        comment: 'Raised by one: layer_tooltips().format(''^color'',''.2f'').line(''Z|^color'')
+          gives the HTML hover box a named, rounded Z value through lets-plot''s own
+          formatter'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
-  rendered_at: '2027-01-01T06:49:24Z'
+  rendered_at: '2027-01-01T06:57:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
+  - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
-  - layer-composition
-  - manual-ticks
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
   - long-to-wide
+  - iteration-over-groups
+  dataprep: []
   styling:
   - minimal-chrome
+  - custom-colormap
