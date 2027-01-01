@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: histogram-returns-distribution
 created: '2026-09-02T01:27:46Z'
-updated: '2027-01-01T06:14:38Z'
+updated: '2027-01-01T06:22:24Z'
 generated_by: claude-sonnet
-workflow_run: 53098583615
+workflow_run: 53099333624
 issue: 3751
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,42 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/javascript/highcharts/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - Stats box (mean, std dev, skewness, kurtosis) sits in the empty upper-left region,
-    covering neither bars nor curve, with a clear label/value hierarchy
   - Density-normalized 30-bin histogram with a fitted normal curve on the same scale;
     contiguous bars via pointRange = binWidth and zero padding
-  - Tail bins beyond ±2σ in the amber caution anchor with dashed, labelled ±2σ boundary
-    lines; body bins in Imprint green
+  - Stats box (mean, std dev, skewness, kurtosis) in the empty upper-left region,
+    covering neither bars nor curve, with a clear label/value hierarchy
+  - Tail bins beyond ±2σ in the Imprint amber caution anchor with dashed, labelled
+    ±2σ plotLines; body bins in brand green
   - Subtitle states the finding (negative skew, fat left tail) computed from the data
-  - Theme tokens threaded through all chrome; colorScheme pinned to the theme
-  - 'HTML tooltip formatted with Highcharts format strings: return to two decimals
-    with %, density to three decimals with its unit'
+  - Theme tokens threaded through all chrome; colorScheme pinned to the theme; HTML
+    tooltip with units
   weaknesses:
-  - 'VQ-03 (light): the tail bars'' gradient fades from amber #DDCC77 (about 1.5:1
-    on #FAF8F1) to 55 % opacity at the base, so the lower half of each tail bar nearly
-    merges with the page → a solid amber fill, or a gradient whose lower stop stays
-    at full opacity (+45 % opacity at the base). Likely cause: the tail series'' linearGradient
-    stop [1, Highcharts.color(t.amber).setOpacity(0.55)].'
   - 'Suggestion: label the statistic ''Excess kurtosis'' so the 1.27 is not read as
     Pearson kurtosis.'
+  - 'Suggestion: fixed two-decimal y tick labels (0.40, 0.38 …) would read more evenly
+    than the mixed 0.4 / 0.375 / 0.3.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'histogram-returns-distribution · javascript · highcharts · anyplot.ai', grey subtitle 'Skews negative (skew -0.66) — fat left tail beyond ±2σ is the story here', axis titles 'Daily Return (%)' and 'Density', ticks -5.0%…2.0% and 0…0.4, all dark and readable. Stats box top-left (elevated fill, thin border, rounded corners, soft shadow) with STATISTICS header and Mean 0.02%, Std Dev 1.26%, Skewness -0.66, Kurtosis 1.27. Dashed ±2σ lines with rotated labels at about -2.5 % and +2.56 %. Legend at bottom: Within ±2σ, Beyond ±2σ (tail), Normal Distribution.
-      Data: 30 contiguous density bars; body in #009E73, left tail bins (-5.6 % to -2.4 %) in an amber gradient that turns pale toward the base; black dashed normal curve peaking near 0.317 while the central bars reach 0.36; isolated extreme bar near -5.5 %.
+      Chrome: bold dark title 'histogram-returns-distribution · javascript · highcharts · anyplot.ai', grey subtitle 'Skews negative (skew -0.66) — fat left tail beyond ±2σ is the story here', axis titles 'Daily Return (%)' and 'Density', ticks -5.0%…2.0% and 0…0.4, all readable. Stats box top-left (elevated fill, thin border, rounded corners, soft shadow): STATISTICS, Mean 0.02%, Std Dev 1.26%, Skewness -0.66, Kurtosis 1.27. Dashed ±2σ plotLines with rotated labels at about -2.49 % and +2.54 %. Legend at bottom: Within ±2σ, Beyond ±2σ (tail), Normal Distribution.
+      Data: 30 contiguous density bars with page-colored separators; body in #009E73, left tail bins (-5.7 % to -2.38 %) in solid amber #DDCC77; black dashed normal curve peaking near 0.317 while the central bars reach 0.36; isolated extreme bar near -5.5 %.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles, ticks, legend and ±2σ labels in light ink, all readable; no dark-on-dark text. Stats box with dark elevated fill and light border, values in bold light ink.
-      Data: green and amber bar colors identical to the light render; the normal curve flips to light dashed ink; same shapes.
+      Chrome: title, subtitle, axis titles, ticks, legend and ±2σ labels in light ink, all readable; no dark-on-dark text. Stats box with dark elevated fill, light border, bold light values.
+      Data: green and solid amber bar colors identical to the light render; the normal curve flips to light dashed ink; same shapes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,23 +51,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (21/16/14 px); all text, every stats-box
-          value included, reads clearly in both themes
+        comment: Font sizes set explicitly (title 21 px, axis titles 16 px, ticks/legend/stats
+          14 px); all text reads clearly in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; the stats box sits in the empty
-          upper-left region; the rotated ±2σ labels sit above the bars
+        comment: No text collides with text or data; stats box sits in the empty upper-left
+          region; rotated ±2σ labels sit above the bars
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 30 contiguous bins and the dashed curve are clearly visible and the
-          legend glyphs match; in the light render the tail bars fade to 55 % opacity
-          and their lower half nearly blends into the page (defect line)
+        passed: true
+        comment: 30 contiguous bins in solid fills, dashed curve at 2.5 px clearly
+          visible; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,25 +79,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with balanced margins; legend directly
-          under the plot; nothing cut off
+        comment: Plot fills the 3200x1800 canvas with balanced margins; legend under
+          the plot; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Daily Return (%)'' carries the unit; ''Density'' describes the
-          normalized y axis'
+        comment: '''Daily Return (%)'' carries the unit; ''Density'' names the normalized
+          y axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Body series #009E73; tail in the Imprint amber caution anchor, a
-          fitting role; backgrounds #FAF8F1/#1A1A17; data colors identical across
-          themes'
+        comment: 'Body #009E73; tail in the Imprint amber caution anchor, a fitting
+          role; backgrounds #FAF8F1/#1A1A17; data colors identical across themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -118,15 +112,15 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Page-colored bar separators give clean contiguous bins; thin dashed
-          ±2σ boundaries with small rotated labels kept clear of the data
+        comment: Page-colored 1 px bar separators give clean contiguous bins; thin
+          dashed ±2σ boundaries with small rotated labels kept clear of the data
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: A subtitle computed from the data states the finding (negative skew,
-          fat left tail) and the amber tail draws the eye to the extreme left bars
+          fat left tail); otherwise the hierarchy is what the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -142,24 +136,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 contiguous equal-width bins on a percent-labelled x axis; C2 normal
-          curve fitted to mean/std on the density scale; C3 tail bins beyond ±2σ in
-          amber with the boundary at the nearest bin edge; C4 stats box with mean,
-          std, skewness, kurtosis in empty space
+        comment: C1 contiguous equal-width bins on a percent x axis; C2 normal curve
+          fitted to mean/std on the density scale; C3 bins whose centre lies beyond
+          ±2σ in amber (boundary at the -2.38 % bin edge, nearest to -2.49 %; no bin
+          beyond +2σ); C4 stats box in empty space
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = return %, y = density from 0; axes fitted to the data; the spline
-          samples a smooth pdf at 101 points, no overshoot
+        comment: x = return %, y = density from 0; axes fitted to the data; 101-point
+          spline of a smooth pdf, no overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; the legend names body, tail and
-          normal curve
+        comment: Title matches the mandated format; legend names body, tail and normal
+          curve
     data_quality:
       score: 15
       max: 15
@@ -170,21 +164,21 @@ review:
         max: 6
         passed: true
         comment: Shows negative skew, excess kurtosis, a fat left tail with an isolated
-          extreme bar near -5.5 % and the central peak above the curve
+          extreme bar near -5.5 % and a central peak above the curve
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible daily equity/ETF returns over 252 trading days, neutral
+        comment: Plausible daily returns over 252 trading days, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Mean 0.02 %, std 1.26 % per day realistic; checked that moments,
-          ±2σ lines and curve are computed from the data, and that the curve peak
-          1/(1.26·√(2π)) ≈ 0.317 matches the render; no Check values in the spec
+          ±2σ lines and curve are computed from the data and that the curve peak 1/(1.26·√(2π))
+          ≈ 0.317 matches the render; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -195,8 +189,7 @@ review:
         max: 3
         passed: true
         comment: Reads top to bottom; makeLcg and normalPdf are short pure helpers;
-          the Data-block IIFE and the load callback the library calls hold no plot
-          structure beyond the stats label
+          the load callback is how Highcharts exposes the renderer for the stats label
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,8 +207,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hand-written binning and moments are allowed (core bundle has no
-          statistics helpers) and kept short
+        comment: Hand-written binning and moments are allowed (no statistics helpers
+          in the core bundle) and kept short
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,7 +217,7 @@ review:
         comment: Mount-node contract, animation disabled, credits off, colorScheme
           pinned to t.theme
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -233,24 +226,24 @@ review:
         max: 5
         passed: true
         comment: Idiomatic column + spline series, pointRange = binWidth with zero
-          point/group padding for contiguous bins, axis plotLines with labels, chart.events.load
-          for the stats label, tooltip headerFormat/pointFormat format strings with
-          units ({point.x:.2f}%, {point.y:.3f})
+          padding for contiguous bins, axis plotLines with labels, tooltip headerFormat/pointFormat
+          format strings
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: renderer.label with HTML content for the stats box, axis plotLines
-          with rotated labels, linearGradient fill on a series
+        comment: renderer.label with HTML content for the stats box and labelled axis
+          plotLines
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
-  rendered_at: '2027-01-01T06:11:07Z'
+  rendered_at: '2027-01-01T06:19:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -259,4 +252,6 @@ impl_tags:
   - binning
   - normalization
   styling:
-  - gradient-fill
+  - publication-ready
+  - edge-highlighting
+  - grid-styling

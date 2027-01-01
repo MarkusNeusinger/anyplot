@@ -2,11 +2,11 @@ library: makie
 language: julia
 specification_id: line-parametric
 created: '2026-06-20T23:06:36Z'
-updated: '2026-12-09T05:06:29Z'
+updated: '2027-01-01T06:18:33Z'
 generated_by: claude-sonnet
-workflow_run: 48230990450
+workflow_run: 53098640164
 issue: 4424
-language_version: 1.13.4
+language_version: 1.13.6
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/julia/makie/plot-dark.png
@@ -16,33 +16,34 @@ quality_score: 87
 review:
   strengths:
   - Uses the imprint_seq marks ramp with the theme's own stops, so the direction gradient
-    reads light→dark on the light page and dark→bright on the dark page
+    reads along t in both themes
   - Equal aspect via DataAspect() on both axes keeps the spiral's turns round and
     the Lissajous lobes true
   - lines! with a per-vertex colour vector and a shared Colorbar named 'direction
-    of t →' encodes traversal idiomatically
+    of t →' with start/end ticks encodes traversal idiomatically
   - Start circle and end diamond sit on each curve's true first/last points, coloured
-    from the same ramp ends; the closed Lissajous correctly gets a single marker
+    from the ramp ends; the closed Lissajous gets one marker carrying both 't = 0'
+    and 't = 2π'
   - All text threaded through INK / INK_SOFT tokens with explicit sizes; fully readable
     in both themes
   - 1000 points per curve render the self-intersections and the spiral centre without
     polygon corners
   weaknesses:
-  - 'Suggestion: axis labels could name each curve''s own coordinate formula (x =
-    sin(3t), x = t·cos(t)) instead of the generic x(t) / y(t).'
-  - 'Suggestion: an end marker drawn as a direction arrow on the closed Lissajous
-    could show which way it is traversed from the origin.'
+  - 'Suggestion: t_label formats only whole multiples of π; half multiples (π/2, 3π/2)
+    could also read as fractions for other t ranges.'
+  - 'Suggestion: axis labels could name each curve''s own coordinate formula instead
+    of the generic x(t) / y(t).'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and both axes.
-      Chrome: bold 'line-parametric · julia · makie · anyplot.ai' centred on top; regular-weight panel titles 'Lissajous Figure · sin(3t), sin(2t)' and 'Archimedean Spiral · t·cos(t), t·sin(t)'; axis labels x(t)/y(t) in dark ink, grey tick labels, subtle grid, top/right spines removed; colour bar at right labelled 'direction of t →' with start/end ticks. All readable.
-      Data: Lissajous (4-lobe closed self-crossing curve) and Archimedean spiral (two turns, r to ~12.6) coloured by the imprint_seq marks ramp, brand green #009E73 at the start → deep blue → dark violet at the end; green circle start marker at the origin in both panels, dark violet diamond at the spiral's end, italic 't = 2π →' beside the spiral at its midpoint.
+      Chrome: bold 'line-parametric · julia · makie · anyplot.ai' centred on top; panel titles 'Lissajous Figure · sin(3t), sin(2t)' and 'Archimedean Spiral · t·cos(t), t·sin(t)'; x(t)/y(t) axis labels in dark ink, grey ticks, subtle grid, top/right spines removed; colour bar 'direction of t →' with start/end ticks at right. All readable.
+      Data: Lissajous (closed, self-crossing) and two-turn Archimedean spiral coloured by imprint_seq marks ramp, #009E73 at the start → deep blue → dark violet at the end; green start circle at the origin in both panels with 't = 0' above and 't = 2π' below on the Lissajous, 't = 0' below the spiral start, violet end diamond at x ≈ 12.6 with 't = 4π' above it, upright 't = 2π' right of the spiral at its midpoint. Labels at panel-title size, clear of curves and markers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, panel titles and axis labels in light ink, ticks in light grey, colour bar text readable; no dark-on-dark text.
-      Data: same curves and markers; the continuous ramp uses the dark-theme marks stops (olive → brand green → pale blue), so the start recedes and the end stands out; markers coloured from the same ramp ends with a light outline.
+      Chrome: title, panel titles, t labels and axis labels in light ink, ticks light grey, colour bar readable; no dark-on-dark text.
+      Data: same curves, markers and labels; the continuous ramp uses the dark marks stops (olive → brand green → pale blue), markers from the ramp ends with a light outline.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,49 +55,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set (title 24, panel titles 18, axis labels 15, ticks
-          12, colorbar 15/13); everything readable in both themes
+        comment: All sizes set (title 24, panel titles 18, t labels 18, axis labels
+          15, ticks 12, colour bar 15/13); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the 't = 2π →' label sits beside the spiral without
-          touching it
+        comment: No text collisions; t labels sit in the free wedges above/below the
+          Lissajous origin and beside the spiral markers
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px lines on 1000 points per curve, 14 px start/end markers with
-          an ink outline visible in both themes
+        comment: 2.5 px lines over 1000 points per curve; 14 px start/end markers
+          with ink outline visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp changes in lightness and hue; direction readable without red-green
+        comment: Ramp varies in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Two panels and the colour bar fill the landscape canvas; equal-aspect
-          margins are permitted (C6)
+        comment: Two equal-aspect panels and the colour bar fill the landscape canvas;
+          equal-aspect margins permitted (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes labelled x(t) / y(t); panel titles carry each curve's formula;
-          dimensionless math, no units needed
+        comment: Axes x(t)/y(t); panel titles name each curve and its formula; dimensionless
+          maths, no units needed
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq marks ramp with the theme''s stops (green→deep blue→violet
-          light; olive→green→pale blue dark); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq marks stops per theme (green→deep blue→violet light;
+          olive→green→pale blue dark); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -105,23 +106,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Clear typographic hierarchy chosen beyond baseline: bold 24 pt main
-          title over regular-weight 18 pt panel titles that name curve and formula'
+        passed: true
+        comment: 'Typographic hierarchy chosen beyond baseline: bold 24 pt suptitle
+          over regular 18 pt panel titles naming curve and formula'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Spines softened to 35 % INK_SOFT, colour bar reduced to start/end
-          ticks, direction label offset off the line at the data midpoint
+          ticks, colgap tuned
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Mid-curve 't = 2π →' label derived from the data gives a reading
-          anchor for traversal beyond the required start/end markers
+        comment: True t values at start, end and the spiral's midpoint give reading
+          anchors for the traversal beyond the required markers
     spec_compliance:
       score: 15
       max: 15
@@ -137,22 +138,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Equal aspect, gradient along t, Lissajous + spiral, start/end markers,
-          1000 points: all Notes and C1–C5 met'
+        comment: 'Equal aspect, gradient along t, Lissajous + spiral, start/end markers
+          labelled with true t, 1000 points: all Notes and C1–C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Curves drawn through x(t), y(t) in order of t; markers on true first/last
+        comment: Curves traced through x(t), y(t) in order of t; markers on true first/last
           points; axes fit the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the required format; colour bar named 'direction of
-          t →'; each curve labelled by its panel title
+        comment: Title in required format; colour bar 'direction of t →' with start/end
+          ticks holds for both curves; each curve named by its panel title
     data_quality:
       score: 15
       max: 15
@@ -162,7 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows a closed self-intersecting curve and an open spiral with start/end
+        comment: Closed self-intersecting Lissajous and open two-turn spiral with
+          start and end
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Lissajous in [-1, 1]² and spiral reaching r = 4π ≈ 12.6 on the axes,
-          as computed
+        comment: 'Checked: Lissajous spans [-1,1]²; spiral ends at x = 4π ≈ 12.6 on
+          the axis, as computed from t_spiral'
     code_quality:
       score: 10
       max: 10
@@ -185,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → Data block → loop over curves → save; no functions
+        comment: Imports → constants → Data → loop over curves → save; one short helper
+          t_label above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,34 +221,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: lines! with a per-vertex colour vector and colormap, DataAspect(),
-          Colorbar and a spanning Label placed in the GridLayout
+          Colorbar and a spanning Label in the GridLayout
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: cgrad with stop positions sampled by colormap indexing (ANYPLOT_SEQ_MARKS[0.0])
-          to colour the markers like the line ends
+        comment: cgrad with stop positions indexed (ANYPLOT_SEQ_MARKS[0.0]) to colour
+          the markers like the line ends
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T05:02:56Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2027-01-01T06:15:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - subplots
+  - manual-ticks
   - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   - explicit-figure
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - publication-ready
-  - minimal-chrome
-  - custom-colormap
