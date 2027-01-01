@@ -1,7 +1,7 @@
 // anyplot.ai
 // wireframe-3d-basic: Basic 3D Wireframe Plot
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 88/100 | Updated: 2027-01-01
+// Quality: 89/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -128,9 +128,12 @@ segments.forEach((s) => { consider({ x: s.x1, y: s.y1 }); consider({ x: s.x2, y:
 axisEdges.forEach((e) => { consider(project(...e.from)); consider(project(...e.to)); });
 
 const MARGIN = 0.12; // room for tick labels + axis titles outside the box
+const MARGIN_TOP = 0.03; // nothing hangs above the peaks, so the top needs little room
 let halfX = ((maxX - minX) / 2) * (1 + MARGIN);
-let halfY = ((maxY - minY) / 2) * (1 + MARGIN);
-const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+const spanY = (maxY - minY) * (1 + MARGIN + MARGIN_TOP);
+let halfY = spanY / 2;
+const midX = (minX + maxX) / 2;
+let midY = (minY + maxY) / 2 + ((maxY - minY) * (MARGIN_TOP - MARGIN)) / 2; // window shifted up: more room below
 // Square mount (1200x1200 CSS) — this camera angle projects the cube into a
 // roughly square bounding box, so a square canvas (vs. the 16:9 default)
 // keeps x/y data units undistorted while letting the wireframe actually fill
