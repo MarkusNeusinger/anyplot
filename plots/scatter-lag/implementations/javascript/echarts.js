@@ -69,6 +69,15 @@ chart.setOption({
         textStyle: { color: t.ink, fontSize: 22, fontWeight: "normal" },
         subtextStyle: { color: t.inkSoft, fontSize: 14 }
     },
+    tooltip: {
+        trigger: "item",
+        formatter: (p) => {
+            const v = p.value;
+            if (!v || v.length < 3) return "";
+            return "t = " + v[2] + "<br/>" + VALUE + "(t): " + v[0].toFixed(2) +
+                "<br/>" + VALUE + "(t + " + lag + "): " + v[1].toFixed(2);
+        }
+    },
     grid: { left: 100, right: 160, top: 115, bottom: 90, borderWidth: 0 },
     xAxis: {
         type: "value",
@@ -99,6 +108,7 @@ chart.setOption({
         min: 0,
         max: m - 1,
         dimension: 2,
+        seriesIndex: 1,
         inRange: { color: ramp },
         show: true,
         right: 20,
