@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-basic: Basic Network Graph
 // Library: d3 7.9.2 | JavaScript 22.24.0
-// Quality: pending | Updated: 2027-01-01
+// Quality: 88/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
