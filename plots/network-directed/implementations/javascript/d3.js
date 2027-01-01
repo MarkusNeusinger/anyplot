@@ -74,21 +74,82 @@ for (const group of groups) {
   });
 }
 
-// Trim a quadratic curve to the circle boundary at both ends so the
-// arrowhead lands right at the node edge instead of under the fill.
-function edgePath(source, target, bow) {
-  const mx = (source.x + target.x) / 2;
-  const my = (source.y + target.y) / 2 + bow;
-  const d1x = mx - source.x, d1y = my - source.y;
-  const len1 = Math.hypot(d1x, d1y) || 1;
-  const sx = source.x + (d1x / len1) * radius;
-  const sy = source.y + (d1y / len1) * radius;
-  const d2x = target.x - mx, d2y = target.y - my;
-  const len2 = Math.hypot(d2x, d2y) || 1;
-  const ex = target.x - (d2x / len2) * (radius + 2);
-  const ey = target.y - (d2y / len2) * (radius + 2);
-  return `M${sx},${sy} Q${mx},${my} ${ex},${ey}`;
+// Edge routing, found from the positions alone: each target's arrowheads are
+// spread around its circle in the order of their sources, and each edge takes
+// the smallest bow whose curve keeps clear of every node and node name it does
+// not join, and of the arrowheads of the other edges.
+const gap = radius * 0.5;
+const labelBox = (n) => {
+  const halfW = n.id.length * 4.4 + 6;
+  return { x0: n.x - halfW, x1: n.x + halfW, y0: n.y + radius + 6, y1: n.y + radius + 28 };
+};
+const boxDist = (px, py, b) => Math.hypot(Math.max(b.x0 - px, 0, px - b.x1), Math.max(b.y0 - py, 0, py - b.y1));
+
+const nodes = [...nodeById.values()];
+const tips = edges.map(() => null);
+const minSep = 0.66;
+for (const n of nodes) {
+  const incoming = edges.map((e, i) => ({ e, i })).filter(({ e }) => e.target === n.id);
+  const items = incoming
+    .map(({ e, i }) => {
+      const s = nodeById.get(e.source);
+      return { i, a: Math.atan2(s.y - n.y, s.x - n.x) };
+    })
+    .map((o) => ({ ...o, a: o.a < 0 && o.a < -Math.PI / 2 ? o.a + 2 * Math.PI : o.a }))
+    .sort((p, q) => p.a - q.a);
+  // relax the angles until neighbours are at least minSep apart, keeping their centre
+  for (let pass = 0; pass < 50; pass++) {
+    for (let k = 1; k < items.length; k++) {
+      const over = minSep - (items[k].a - items[k - 1].a);
+      if (over > 0) {
+        items[k - 1].a -= over / 2;
+        items[k].a += over / 2;
+      }
+    }
+  }
+  for (const o of items) {
+    tips[o.i] = { x: n.x + Math.cos(o.a) * (radius + 2), y: n.y + Math.sin(o.a) * (radius + 2), a: o.a };
+  }
 }
+
+const curves = [];
+edges.forEach((e, i) => {
+  const source = nodeById.get(e.source);
+  const end = tips[i];
+  const ux = end.x - source.x, uy = end.y - source.y;
+  const ulen = Math.hypot(ux, uy);
+  const start = { x: source.x + (ux / ulen) * radius, y: source.y + (uy / ulen) * radius };
+  const nx = -uy / ulen, ny = ux / ulen;
+  const mx = (start.x + end.x) / 2, my = (start.y + end.y) / 2;
+  const others = nodes.filter((n) => n.id !== e.source && n.id !== e.target);
+  const headZones = tips.flatMap((tp, j) => {
+    if (j === i) return [];
+    const back = nodeById.get(edges[j].source);
+    const bx = back.x - tp.x, by = back.y - tp.y, bl = Math.hypot(bx, by);
+    return [0, 9, 18].map((d) => ({ x: tp.x + (bx / bl) * d, y: tp.y + (by / bl) * d }));
+  });
+  let best = null, bestScore = -Infinity;
+  for (let k = 0; k <= 40 && best === null; k++) {
+    for (const sign of k === 0 ? [1] : [1, -1]) {
+      const bow = sign * k * 12;
+      const cx = mx + nx * bow * 2, cy = my + ny * bow * 2;
+      let room = Infinity;
+      for (let s = 0; s <= 80; s++) {
+        const u = s / 80;
+        const px = (1 - u) ** 2 * start.x + 2 * u * (1 - u) * cx + u * u * end.x;
+        const py = (1 - u) ** 2 * start.y + 2 * u * (1 - u) * cy + u * u * end.y;
+        if (py < margin.top - 10 || py > height - 10 || px < 10 || px > width - 10) room = -Infinity;
+        for (const n of others) {
+          room = Math.min(room, Math.hypot(px - n.x, py - n.y) - radius - gap, boxDist(px, py, labelBox(n)) - gap);
+        }
+        if (u < 0.97) for (const z of headZones) room = Math.min(room, Math.hypot(px - z.x, py - z.y) - 14);
+      }
+      if (room >= 0) { best = { cx, cy }; break; }
+    }
+  }
+  if (best === null) best = { cx: mx, cy: my };
+  curves.push(`M${start.x},${start.y} Q${best.cx},${best.cy} ${end.x},${end.y}`);
+});
 
 // --- SVG mount ---------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -114,17 +175,15 @@ svg
   .data(edges)
   .join("path")
   .attr("class", "edge")
-  .attr("d", (d) => {
-    const source = nodeById.get(d.source);
-    const target = nodeById.get(d.target);
-    const bow = target.tier - source.tier === 1 ? 0 : -60;
-    return edgePath(source, target, bow);
-  })
+  .attr("d", (d, i) => curves[i])
   .attr("fill", "none")
   .attr("stroke", t.inkSoft)
   .attr("stroke-opacity", 0.85)
   .attr("stroke-width", edgeWidth)
-  .attr("marker-end", "url(#arrowhead)");
+  .attr("marker-end", "url(#arrowhead)")
+  .attr("pointer-events", "stroke")
+  .append("title")
+  .text((d) => `${d.source} imports ${d.target}`);
 
 // --- Nodes --------------------------------------------------------------------
 const node = svg
@@ -133,6 +192,8 @@ const node = svg
   .join("g")
   .attr("class", "node")
   .attr("transform", (d) => `translate(${d.x},${d.y})`);
+
+node.append("title").text((d) => `${d.id} (${groups[d.tier]})`);
 
 node
   .append("circle")
