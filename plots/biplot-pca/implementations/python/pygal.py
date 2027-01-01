@@ -1,7 +1,7 @@
 """ anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-05
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -61,11 +61,17 @@ tips = loadings * loading_scale
 label_points = tips * (1 + 0.07 * score_extent / np.hypot(tips[:, 0], tips[:, 1]))[:, None]
 label_points[:, 1] += 0.05 * score_extent * (tips[:, 1] > 0)
 
-# Axis ranges with room around the scores, the arrow tips and their labels
+# Axis ranges with room around the scores, the arrow tips and their labels. One unit of PC1 must
+# span as many pixels as one unit of PC2 so that arrow lengths and angles can be read: both axes
+# take the same units per pixel of the plot area (measured from the render) and are centred on the data.
+PLOT_W, PLOT_H = 2212, 2006
 extent_pts = np.vstack([scores, label_points])
-pad = 0.12 * score_extent
-x_range = (float(extent_pts[:, 0].min() - pad), float(extent_pts[:, 0].max() + pad))
-y_range = (float(extent_pts[:, 1].min() - pad), float(extent_pts[:, 1].max() + pad))
+lo = extent_pts.min(axis=0) - 0.12 * score_extent
+hi = extent_pts.max(axis=0) + 0.12 * score_extent
+units_per_px = max((hi[0] - lo[0]) / PLOT_W, (hi[1] - lo[1]) / PLOT_H)
+mid = (lo + hi) / 2
+x_range = (float(mid[0] - units_per_px * PLOT_W / 2), float(mid[0] + units_per_px * PLOT_W / 2))
+y_range = (float(mid[1] - units_per_px * PLOT_H / 2), float(mid[1] + units_per_px * PLOT_H / 2))
 
 title = "biplot-pca · python · pygal · anyplot.ai"
 
@@ -90,8 +96,8 @@ custom_style = Style(
 )
 
 chart = pygal.XY(
-    width=3200,
-    height=1800,
+    width=2400,
+    height=2400,
     style=custom_style,
     title=title,
     x_title=f"PC1 ({variance_explained[0]:.1f}%)",
@@ -99,6 +105,7 @@ chart = pygal.XY(
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=4,
+    margin_bottom=40,
     dots_size=9,
     stroke=False,
     show_x_guides=False,
@@ -115,7 +122,13 @@ chart = pygal.XY(
 # Observation scores, one series per cultivar
 for group in groups:
     mask = (df[CULTIVAR].astype(str) == group).to_numpy()
-    chart.add(group, [(float(x), float(y)) for x, y in scores[mask]], stroke=False, dots_size=9)
+    chart.add(
+        group,
+        [(float(x), float(y)) for x, y in scores[mask]],
+        stroke=False,
+        dots_size=9,
+        formatter=lambda p: f"PC1 {p[0]:.2f}, PC2 {p[1]:.2f}",
+    )
 
 # Loading vectors: a line from the origin to the tip with a two-stroke head, named at the tip
 for i, feature in enumerate(FEATURES):
@@ -147,6 +160,7 @@ for i, feature in enumerate(FEATURES):
         stroke_style={"width": 5},
         print_labels=True,
         print_values=False,
+        formatter=lambda p: "",
     )
 
 # Save outputs

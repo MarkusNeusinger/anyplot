@@ -1,8 +1,8 @@
 // anyplot.ai
 // biplot-pca: PCA Biplot with Scores and Loading Vectors
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
-//# anyplot-orientation: landscape
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
+//# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -156,7 +156,7 @@ const loadingsRaw = FEATURES.map((_, j) => [
 // cloud, per the spec's "scale loadings appropriately" guidance.
 const scoreRadius = Math.max(...scores.map(([x, y]) => Math.sqrt(x * x + y * y)));
 const loadingRadius = Math.max(...loadingsRaw.map(([x, y]) => Math.sqrt(x * x + y * y)));
-const loadingScale = (scoreRadius / loadingRadius) * 0.85;
+const loadingScale = 2.55;
 const loadings = loadingsRaw.map(([x, y]) => [x * loadingScale, y * loadingScale]);
 
 // --- Title (fontsize scaled to length, baseline 67 chars -> 27px) ----------
@@ -197,20 +197,42 @@ const chromePlugin = {
     },
 };
 
+// Equal units on both axes: one PC1 unit is as long as one PC2 unit, so the
+// plot area is made square by padding its longer side, once, after layout.
+const squarePlugin = {
+    id: "square",
+    afterLayout(chart) {
+        const { left, right, top, bottom } = chart.chartArea;
+        const w = right - left;
+        const h = bottom - top;
+        if (chart.squared || Math.abs(w - h) < 1) return;
+        chart.squared = true;
+        const d = Math.abs(w - h) / 2;
+        const pad = chart.options.layout.padding;
+        if (w > h) {
+            pad.left += d;
+            pad.right += d;
+        } else {
+            pad.top += d;
+            pad.bottom += d;
+        }
+        chart.update("none");
+    },
+};
+
 // Unit circle (scaled) as a reference for correlation-loading magnitude.
 const unitCirclePlugin = {
     id: "unitCircle",
     afterDatasetsDraw({ ctx, scales: { x: xs, y: ys } }) {
         const cx = xs.getPixelForValue(0);
         const cy = ys.getPixelForValue(0);
-        const rx = xs.getPixelForValue(loadingScale) - cx;
-        const ry = cy - ys.getPixelForValue(loadingScale);
+        const radius = Math.abs(xs.getPixelForValue(loadingScale) - cx);
         ctx.save();
-        ctx.strokeStyle = t.grid;
-        ctx.setLineDash([5, 5]);
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = t.inkSoft;
+        ctx.setLineDash([10, 8]);
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, Math.abs(rx), Math.abs(ry), 0, 0, Math.PI * 2);
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
     },
@@ -221,6 +243,7 @@ const unitCirclePlugin = {
 // a heavier stroke and bolder label so the eye lands on the variable that
 // drives the components the most, before scanning the rest — a chrome-only
 // emphasis that doesn't reuse a data (group) color.
+const circleRadius = (xs) => Math.abs(xs.getPixelForValue(loadingScale) - xs.getPixelForValue(0));
 const loadingArrowPlugin = {
     id: "loadingArrows",
     afterDatasetsDraw({ ctx, scales: { x: xs, y: ys } }) {
@@ -259,9 +282,38 @@ const loadingArrowPlugin = {
 
             ctx.font = isDominant ? `700 16px ${Chart.defaults.font.family}` : `600 15px ${Chart.defaults.font.family}`;
             ctx.fillStyle = t.ink;
-            ctx.textAlign = tipX >= originX ? "left" : "right";
-            ctx.textBaseline = tipY >= originY ? "top" : "bottom";
-            ctx.fillText(FEATURES[i], tipX + (tipX >= originX ? 6 : -6), tipY + (tipY >= originY ? 6 : -6));
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            // Name just beyond the tip, and beyond the circle line where the tip reaches it.
+            const ux = Math.cos(angle);
+            const uy = Math.sin(angle);
+            const radius = circleRadius(xs);
+            const base = Math.max(Math.hypot(tipX - originX, tipY - originY), radius);
+            const textW = ctx.measureText(FEATURES[i]).width;
+            const textH = 20;
+            const pts = scores.map(([sx, sy]) => [xs.getPixelForValue(sx), ys.getPixelForValue(sy)]);
+            // A spot is free when no score marker touches the label box and the
+            // circle line stays clear of it.
+            const isFree = (cx, cy) => {
+                const hitsPoint = pts.some(
+                    ([px, py]) =>
+                        Math.abs(px - cx) < textW / 2 + 12 && Math.abs(py - cy) < textH / 2 + 12
+                );
+                const edge = [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [cx + (a * textW) / 2, cy + (b * textH) / 2]));
+                const hitsCircle = edge.some(([ex, ey]) => Math.abs(Math.hypot(ex - originX, ey - originY) - radius) < 6);
+                return !hitsPoint && !hitsCircle;
+            };
+            let spot = null;
+            for (const gap of [14, 26, 40]) {
+                for (const side of [0, 1, -1, 2, -2]) {
+                    const reach = base + gap;
+                    const cx = originX + ux * reach + (ux * textW) / 2 - uy * side * 16;
+                    const cy = originY + uy * reach + uy * 14 + ux * side * 16;
+                    if (!spot && isFree(cx, cy)) spot = [cx, cy];
+                }
+            }
+            if (!spot) spot = [originX + ux * (base + 14) + (ux * textW) / 2, originY + uy * (base + 14) + uy * 14];
+            ctx.fillText(FEATURES[i], spot[0], spot[1]);
         });
         ctx.restore();
     },
@@ -291,7 +343,7 @@ new Chart(canvas, {
         responsive: true,
         maintainAspectRatio: false,
         animation: false,
-        layout: { padding: { top: 10, right: 95, bottom: 6, left: 6 } },
+        layout: { padding: { top: 10, right: 6, bottom: 6, left: 6 } },
         plugins: {
             title: {
                 display: true,
@@ -305,10 +357,16 @@ new Chart(canvas, {
                 align: "end",
                 labels: { color: t.ink, font: { size: 15 }, usePointStyle: true, boxWidth: 8 },
             },
-            tooltip: { enabled: false },
+            tooltip: {
+                callbacks: {
+                    label: (c) => `${c.dataset.label}: PC1 ${c.parsed.x.toFixed(2)}, PC2 ${c.parsed.y.toFixed(2)}`,
+                },
+            },
         },
         scales: {
             x: {
+                min: -4,
+                max: 4,
                 title: {
                     display: true,
                     text: `PC1 (${varExplained1.toFixed(1)}%)`,
@@ -320,6 +378,8 @@ new Chart(canvas, {
                 border: { display: false },
             },
             y: {
+                min: -4,
+                max: 4,
                 title: {
                     display: true,
                     text: `PC2 (${varExplained2.toFixed(1)}%)`,
@@ -332,5 +392,5 @@ new Chart(canvas, {
             },
         },
     },
-    plugins: [chromePlugin, unitCirclePlugin, loadingArrowPlugin],
+    plugins: [chromePlugin, squarePlugin, unitCirclePlugin, loadingArrowPlugin],
 });
