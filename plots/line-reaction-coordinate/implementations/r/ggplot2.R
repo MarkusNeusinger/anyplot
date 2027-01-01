@@ -87,9 +87,10 @@ p <- ggplot(df, aes(x = .data[[REACTION_COORDINATE]], y = .data[[ENERGY]])) +
                          type = "closed"),
            color = IMPRINT_PALETTE[5], linewidth = 0.7) +
   annotate("text",
-           x = x_dh + 0.02 * x_span, y = (e_reactant + e_product) / 2,
-           label = paste0("ΔH = ", delta_h, " kJ/mol"),
-           color = IMPRINT_PALETTE[5], size = 3.6, hjust = 0) +
+           x = x_dh + 0.02 * x_span, y = e_product + 0.6 * abs(delta_h),
+           label = paste0("ΔH =\n", delta_h, " kJ/mol"),
+           color = IMPRINT_PALETTE[5], size = 3.6, hjust = 0,
+           lineheight = 0.9) +
   # Labels: Reactants, Transition State, Products
   annotate("text",
            x = x_min + 0.07 * x_span, y = e_reactant + 5,
@@ -130,7 +131,7 @@ p <- ggplot(df, aes(x = .data[[REACTION_COORDINATE]], y = .data[[ENERGY]])) +
     axis.text         = element_text(color = INK_SOFT, size = 8),
     plot.title        = element_text(color = INK, size = title_size,
                                      margin = margin(b = 10)),
-    plot.margin       = margin(t = 20, r = 80, b = 15, l = 15)
+    plot.margin       = margin(t = 20, r = 20, b = 15, l = 15)
   )
 
 # Save
