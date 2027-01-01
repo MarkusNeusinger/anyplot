@@ -288,7 +288,7 @@ function NotationSigns() {
         }
         if (g.type === "time")
           return [TIME_BEATS, 4].map((n, j) => (
-            <text key={`${i}-${j}`} x={xs(g.x)} y={ys(g.y + (j ? 2 : 6))} textAnchor="middle" dominantBaseline="central" fontSize={5.6 * k} fontWeight="bold" fontFamily="DejaVu Serif, Georgia, serif">
+            <text key={`${i}-${j}`} x={xs(g.x)} y={ys(g.y + (j ? 0.25 : 4.25))} textAnchor="middle" fontSize={4.9 * k} fontWeight="bold" fontFamily="DejaVu Serif, Georgia, serif">
               {n}
             </text>
           ));
