@@ -2,46 +2,43 @@ library: matplotlib
 language: python
 specification_id: line-win-probability
 created: '2026-03-20T12:30:49Z'
-updated: '2026-12-01T23:40:09Z'
+updated: '2027-01-01T15:58:27Z'
 generated_by: claude-sonnet
-workflow_run: 46771110366
+workflow_run: 53161592300
 issue: 4418
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - LineCollection colors each segment by the leading team, so the line itself carries
-    the momentum
-  - fill_between with where= and interpolate=True switches the team fills exactly
-    at each 50% crossing
+  - LineCollection colors each segment by the leading team and splits segments exactly
+    at 50 %, matching the fill_between(where=, interpolate=True) fills
   - Event labels carry a patheffects.withStroke halo in the page color and stay legible
     over both fills in both themes
+  - The line follows the score and time left through a logistic of lead over remaining
+    game, so late leads read as near-certain and the finish pins at 100 %
+  - All nine scores are annotated at their swings, placed above rises, below drops
+    and left of markers near the top
   - 'Full theme-adaptive chrome: no dark-on-dark text, elevated legend frame, identical
     team colors in both renders'
-  - Y axis fixed to the full 0–100% range with PercentFormatter ticks; dotted quarter
-    dividers and in-axis Q1–Q4 labels place each swing in the game
   weaknesses:
-  - 'Suggestion: the title''s 27-20 final implies a late Cowboys score, but the play-110
-    swing is overwritten by the convergence loop, so the line shows no drop for it;
-    annotating or keeping that last score would close the story.'
-  - 'Suggestion: name the scoring team in each label (e.g. ''PHI TD 10-7'') so the
-    swing direction reads without the line color.'
+  - 'Suggestion: name the scoring team in each label (for example ''Martens FG 13-7'')
+    so the swing direction reads without the line color.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title 'Eagles 27 – Cowboys 20 · line-win-probability · python · matplotlib · anyplot.ai' in dark ink (~70% width); axis labels 'Win Probability' / 'Play Number' at 10 pt; ticks 0%–100% and 0–120 in soft ink; muted Q1–Q4 labels along the floor with dotted dividers at plays 30/60/90; legend upper left (Eagles, Cowboys) — all readable.
-      Data: line colored per segment green #009E73 where the Eagles lead, blue #4467A3 where the Cowboys lead; 0.30-alpha fills in the same colors switch at the dashed grey 50% line; six bold event labels (FG 3-0, TD 3-7, TD 10-7, TD 13-14, TD 20-14, TD 27-17) with page-colored halos and colored dots; line ends pinned at 100%.
+      Chrome: title 'Martens 27 – Terns 20 · line-win-probability · python · matplotlib · anyplot.ai' in dark ink (~67 % width); axis labels 'Win Probability' / 'Play Number' at 10 pt; ticks 0 %-100 % and 0-120 in soft ink; muted Q1-Q4 labels along the floor with dotted dividers at plays 30/60/90; legend upper left (Eldermoor Martens, Sandreach Terns) — all readable.
+      Data: line green #009E73 where the Martens lead, blue #4467A3 where the Terns lead, switching at the dashed grey 50 % line; 0.30-alpha fills in the same colors; nine bold event labels (FG 3-0, TD 3-7, TD 10-7, FG 13-7, TD 13-14, TD 20-14, FG 20-17, TD 27-17, FG 27-20) with page-colored halos and colored dots; line climbs to ~94 % after TD 27-17, dips for FG 27-20 and ends pinned at 100 %.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title, axis labels and ticks in light ink, quarter labels muted light grey, legend on the elevated #242420 surface; no dark-on-dark text.
-      Data: green and blue identical to the light render; event labels light with dark halos, clearly readable over the fills.
+      Data: green and blue identical to the light render; event labels light with dark halos, readable over the fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,15 +50,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes explicit (title 9 pt from the length formula, labels 10 pt,
-          ticks/legend/annotations 8 pt); all text readable in both themes
+        comment: Sizes explicit (title 9 pt from the length formula, axis labels 10
+          pt, ticks/legend/event labels 8 pt); all text readable in both themes, halos
+          keep event labels legible over the fills
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; event labels sit 17 pt off their points with a page-colored
-          halo
+        comment: 'No collisions: labels stand above rises, below drops, and left of
+          the markers near 100 % (TD 27-17, FG 27-20), clear of the line'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -74,13 +72,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green/blue pair is CVD-safe; no red-green signal
+        comment: Green/blue team pair is CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+        comment: 3200x1800, plot fills the canvas with balanced margins; nothing cut
           off
       - id: VQ-06
         name: Axis Labels & Title
@@ -93,10 +91,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Eagles #009E73 first, Cowboys #4467A3 (Imprint position 3); #FAF8F1
-          / #1A1A17 backgrounds, chrome theme-correct'
+        comment: 'Home #009E73 first, away #4467A3 (Imprint position 3); #FAF8F1 /
+          #1A1A17 backgrounds, chrome theme-correct in both renders'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -105,21 +103,21 @@ review:
         max: 8
         passed: false
         comment: 'Beyond baseline: halo-stroked bold event labels, score-prefixed
-          title scaled to length, elevated legend frame'
+          title scaled to its length, elevated legend frame'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: 'Beyond baseline: muted in-axis Q1-Q4 labels along the floor with
-          dotted period dividers, y-only grid chosen for this chart'
+          dotted period dividers; label placement adapts near the top of the axis'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: The line itself takes the leading team's color and event dots the
-          scoring side's color, so momentum reads before the labels
+        comment: The line itself takes the leading team's color, switching exactly
+          at 50 %, so momentum reads before the labels
     spec_compliance:
       score: 15
       max: 15
@@ -129,28 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Win probability line with two-sided fill around 50%
+        comment: Win probability line with two-sided fill around the 50 % reference
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 full 0-100% axis, C2 50% reference and fills switching at crossings
-          (interpolate=True), C3 annotated events, C4 quarter markers, C5 final score
-          in the title prefix — all met
+        comment: C1 full 0-100 % axis; C2 dashed 50 % reference, fills switching at
+          crossings (interpolate=True); C3 all nine scores annotated at their swings;
+          C4 quarter dividers and Q1-Q4 labels; C5 final score in the title prefix,
+          line ends at 100 % for the home win; the Notes' lead/time bullet is met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; y axis 0-100% with readable percent ticks
+        comment: Marks at their values; y axis 0-100 % with readable percent ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Eagles 27 – Cowboys 20 · line-win-probability · python · matplotlib
-          · anyplot.ai' in the allowed format; legend names both teams
+        comment: Title 'Martens 27 – Terns 20 · line-win-probability · python · matplotlib
+          · anyplot.ai' in the allowed format; legend names both teams in full
     data_quality:
       score: 15
       max: 15
@@ -160,22 +159,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multiple lead changes, abrupt swings, flat stretches and a late convergence
-          to a win
+        comment: Four lead changes, abrupt swings, flat stretches, drops for away
+          field goals and a finish pinned at 100 %
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible NFL game; running scores read home–away consistently with
-          the title (3-0, 3-7, 10-7, 13-14, 20-14, 27-17)
+        comment: Invented teams (Eldermoor Martens vs Sandreach Terns) in a plausible
+          American football game
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Probabilities within 0-1, 121 plays inside the 50-300 range, ends
-          at 100% for the winner; no Check values in the spec
+        comment: 'No Check values in the spec; checked the line against score and
+          time (logistic of lead / (8*sqrt(share left))): about 38 % at 3-7, 76 %
+          at 20-14, 94 % at 27-17, 100 % at the end, read off the axis and computed
+          in lines 55-64; 121 plays in the 50-300 range'
     code_quality:
       score: 10
       max: 10
@@ -185,13 +186,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save; no functions
+        comment: Flat Imports -> Data -> Plot -> Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -203,13 +204,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; PercentFormatter, LineCollection
+        comment: Appropriate complexity; the crossing interpolation (lines 95-101)
+          is what the exact color switch needs
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, current API
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
+          API
     library_mastery:
       score: 7
       max: 10
@@ -219,8 +222,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Idiomatic fill_between(where=, interpolate=True), PercentFormatter,
-          get_xaxis_transform for the quarter labels
+        comment: fill_between(where=, interpolate=True), PercentFormatter, get_xaxis_transform
+          for the quarter labels
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -230,24 +233,19 @@ review:
           are matplotlib-specific
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-01T23:37:16Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2027-01-01T15:54:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - patheffects
-  - line-collection
-  - fill-between
-  - reference-lines
   - custom-legend
-  - percent-axis
+  - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - cumulative-sum
+  dataprep: []
   styling:
   - alpha-blending
   - publication-ready
-  - minimal-chrome

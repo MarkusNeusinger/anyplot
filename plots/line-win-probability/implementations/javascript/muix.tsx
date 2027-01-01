@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-win-probability: Win Probability Chart
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 90/100 | Updated: 2027-01-01
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -109,7 +109,9 @@ const periodEnds = Array.from({ length: Math.ceil(xMax / PERIOD_LENGTH) }, (_, k
 );
 
 const TITLE = "line-win-probability · javascript · muix · anyplot.ai";
-const SUBTITLE = `Final score: ${HOME} ${last[HOME]} – ${last[AWAY]} ${AWAY} · ${rows.length} model updates over ${xMax - xMin} minutes`;
+const SUBTITLE = `Cup tie, final score: ${HOME} ${last[HOME]} – ${last[AWAY]} ${AWAY} · a draw after ${xMax - xMin} minutes would go to extra time and penalties`;
+const Y_TITLE = "Home team's probability of going through";
+const pctFor = (v: number | null) => (v == null ? "" : `${(v * 100).toFixed(1)}% for ${HOME}`);
 const HEADER_H = 80;
 const LEGEND_H = 44;
 
@@ -173,7 +175,7 @@ export default function Chart() {
             max: PROB_TICKS[PROB_TICKS.length - 1],
             tickInterval: PROB_TICKS,
             valueFormatter: (v: number) => `${Math.round(v * 100)}%`,
-            label: WIN_PROB,
+            label: Y_TITLE,
             width: 84,
             tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
@@ -183,24 +185,24 @@ export default function Chart() {
           {
             id: HOME,
             data: homeAhead,
-            label: `${HOME} (home) ahead`,
+            label: `${HOME} (home) favored`,
             color: HOME_COLOR,
             area: true,
             baseline: EVEN,
             curve: "linear",
             showMark: false,
-            valueFormatter: (v: number | null) => (v == null ? "" : `${(v * 100).toFixed(1)}%`),
+            valueFormatter: pctFor,
           },
           {
             id: AWAY,
             data: awayAhead,
-            label: `${AWAY} (away) ahead`,
+            label: `${AWAY} (away) favored`,
             color: AWAY_COLOR,
             area: true,
             baseline: EVEN,
             curve: "linear",
             showMark: false,
-            valueFormatter: (v: number | null) => (v == null ? "" : `${(v * 100).toFixed(1)}%`),
+            valueFormatter: pctFor,
           },
         ]}
         slotProps={{
