@@ -37,7 +37,7 @@ A top-down tree diagram of a fitted classification model. Every inner node shows
 ## What a good version looks like
 
 - A good version shows: the root at the top and the leaves below, each inner node joined to exactly two children, with the yes child always on the left and at least the first split's branches labeled yes and no.
-- A good version shows: every inner node with its split rule, and every node with its sample count, predicted class and class share, all legible inside or directly beside the node.
+- A good version shows: every inner node with its split rule in plain words rather than as a column name, and every node with its sample count, predicted class and class share, all legible inside or directly beside the node.
 - A good version shows: node fill colored by predicted class, with a stronger tone of that color for purer nodes, and a legend or key that names each class and says what the tone means.
 - A good version shows: child sample counts that add up to their parent's count, and with Iris data the 50 setosa isolated first and the 54 versicolor (0.91) and 46 virginica (0.98) split at petal width 1.75 cm.
 - Expected, not a defect: leaves at different depths, a text-heavy diagram, wide node boxes for long rules, and empty canvas beside shallow branches.

@@ -30,7 +30,7 @@ A Marimekko chart (also called mekko or mosaic plot) is a stacked bar chart wher
 
 ## What a good version looks like
 
-- A good version shows: one bar per x category whose width is proportional to that category's total value, as the Notes ask, so the bar widths together span the grand total.
+- A good version shows: one bar per x category whose width is proportional to that category's total value, as the Notes ask, so the bar widths together span the grand total; a gap between bars, if any, is added between them and not cut out of their widths.
 - A good version shows: every bar the same full height, divided into segments whose heights are each y category's share within that bar, so the area of a segment is its actual value.
 - A good version shows: one distinct color per y category, the same in every bar and stacked in the same order, named in a legend, as the Notes ask.
 - A good version shows: every bar identified by its x category name, for example centered under its variable-width bar as the Notes allow.

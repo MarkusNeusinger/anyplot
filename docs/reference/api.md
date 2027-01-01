@@ -357,6 +357,28 @@ be asked. See [Origin gate](#origin-gate) for the five values.
 
 ---
 
+#### GET `/health/ready`
+
+**Purpose**: Tells the uptime check whether the API can do its job, which
+`/health` doesn't: that route stays green while the database is gone. See
+[Monitoring](../../infra/monitoring/README.md).
+
+**Response**: `200` when the database answers a `SELECT 1` within three seconds:
+
+```json
+{
+  "status": "ready"
+}
+```
+
+Otherwise `503` with the message `the database does not answer`, in the usual
+[error shape](#error-responses). Both answers carry
+`Cache-Control: private, no-store`. Unlike `/health`, the route is behind the
+[origin gate](#origin-gate), because each call costs a database round trip: ask it
+at `https://api.anyplot.ai/health/ready`.
+
+---
+
 ## Insights endpoints
 
 ### GET `/insights/dashboard`

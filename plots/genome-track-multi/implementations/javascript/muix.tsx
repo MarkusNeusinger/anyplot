@@ -1,7 +1,7 @@
 // anyplot.ai
 // genome-track-multi: Genome Track Viewer
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 78/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 80/100 | Updated: 2027-01-01
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { useXScale, useDrawingArea } from "@mui/x-charts/hooks";
@@ -11,7 +11,11 @@ import Typography from "@mui/material/Typography";
 const t = window.ANYPLOT_TOKENS;
 
 // Constants
-const GRID_STEP = 2000;
+const REGION_OFFSET = 140700000; // chr7 coordinate of the window's first base
+const TARGET_LABELS = 6;
+const READ_DEPTH_AXIS = { title: "Read depth (×)", step: 40 };
+const QUALITY_AXIS = { title: "Quality (Phred)", step: 30 };
+const AXIS_FONT = 14;
 const TITLE_HEIGHT = 40;
 const LEGEND_HEIGHT = 30;
 const FORWARD_STRAND = "+";
@@ -56,7 +60,7 @@ const data = (() => {
   const regulatory = [
     { type: "Promoter", start: 100, end: 400 },
     { type: "Enhancer", start: 5100, end: 5500 },
-    { type: "Promoter", start: 6300, end: 6600 },
+    { type: "Promoter", start: 11400, end: 11700 },
     { type: "Enhancer", start: 11800, end: 12000 },
   ];
   const variants = [
@@ -86,8 +90,8 @@ const data = (() => {
     gene.exons.forEach(([s, e]) => {
       rows.push({
         [CHROMOSOME]: region,
-        [START]: s,
-        [END]: e,
+        [START]: REGION_OFFSET + s,
+        [END]: REGION_OFFSET + e,
         [TRACK]: "Genes",
         [FEATURE_TYPE]: "Exon",
         [VALUE]: null,
@@ -99,8 +103,8 @@ const data = (() => {
   regulatory.forEach((el) => {
     rows.push({
       [CHROMOSOME]: region,
-      [START]: el.start,
-      [END]: el.end,
+      [START]: REGION_OFFSET + el.start,
+      [END]: REGION_OFFSET + el.end,
       [TRACK]: "Regulatory",
       [FEATURE_TYPE]: el.type,
       [VALUE]: null,
@@ -113,8 +117,8 @@ const data = (() => {
     const exonBoost = insideExon(offset) ? 45 + nextRandom() * 25 : 0;
     rows.push({
       [CHROMOSOME]: region,
-      [START]: offset,
-      [END]: offset,
+      [START]: REGION_OFFSET + offset,
+      [END]: REGION_OFFSET + offset,
       [TRACK]: "Coverage",
       [FEATURE_TYPE]: null,
       [VALUE]: baseline + exonBoost,
@@ -125,8 +129,8 @@ const data = (() => {
   variants.forEach((v) => {
     rows.push({
       [CHROMOSOME]: region,
-      [START]: v.pos,
-      [END]: v.pos,
+      [START]: REGION_OFFSET + v.pos,
+      [END]: REGION_OFFSET + v.pos,
       [TRACK]: "Variants",
       [FEATURE_TYPE]: v.type,
       [VALUE]: v.quality,
@@ -158,6 +162,18 @@ const trackBands = tracks.map((label) => ({
   rows: data.filter((d) => d[TRACK] === label),
 }));
 
+// Label step: the smallest 1-2-5 step that gives at most TARGET_LABELS labels
+const rawStep = (regionEnd - regionStart) / TARGET_LABELS;
+const stepMagnitude = 10 ** Math.floor(Math.log10(rawStep));
+const GRID_STEP = [1, 2, 5, 10]
+  .map((m) => m * stepMagnitude)
+  .find((step) => step >= rawStep);
+const firstGrid = Math.ceil(regionStart / GRID_STEP) * GRID_STEP;
+const gridOffsets = Array.from(
+  { length: Math.floor((regionEnd - firstGrid) / GRID_STEP) + 1 },
+  (_, i) => firstGrid + i * GRID_STEP,
+);
+
 const TITLE = "genome-track-multi · javascript · muix · anyplot.ai";
 
 function GenomeTracks() {
@@ -167,11 +183,63 @@ function GenomeTracks() {
   const bandHeight =
     (drawing.height - gap * (trackBands.length - 1)) / trackBands.length;
   const bandTop = (index) => drawing.top + index * (bandHeight + gap);
-  const firstGrid = Math.ceil(regionStart / GRID_STEP) * GRID_STEP;
-  const gridOffsets = Array.from(
-    { length: Math.floor((regionEnd - firstGrid) / GRID_STEP) + 1 },
-    (_, i) => firstGrid + i * GRID_STEP,
-  );
+  const rightEdge = drawing.left + drawing.width;
+
+  // Value axis at the right edge of a quantitative band, ending at a round
+  // value at or above the largest one
+  const valueAxis = (key, axis, top, height, baseline, maxValue) => {
+    const axisMax = Math.ceil(maxValue / axis.step) * axis.step;
+    const ticks = Array.from(
+      { length: axisMax / axis.step + 1 },
+      (_, i) => i * axis.step,
+    );
+    const yOf = (v) => baseline - (v / axisMax) * height;
+    return {
+      yOf,
+      node: (
+        <g key={key}>
+          <line
+            x1={rightEdge}
+            x2={rightEdge}
+            y1={yOf(0)}
+            y2={yOf(axisMax)}
+            stroke={t.inkSoft}
+            strokeWidth={1}
+          />
+          {ticks.map((v) => (
+            <g key={`${key}-tick-${v}`}>
+              <line
+                x1={rightEdge}
+                x2={rightEdge + 5}
+                y1={yOf(v)}
+                y2={yOf(v)}
+                stroke={t.inkSoft}
+                strokeWidth={1}
+              />
+              <text
+                x={rightEdge + 9}
+                y={yOf(v)}
+                dominantBaseline="middle"
+                fontSize={AXIS_FONT}
+                fill={t.inkSoft}
+              >
+                {v}
+              </text>
+            </g>
+          ))}
+          <text
+            transform={`translate(${rightEdge + 62} ${(yOf(0) + yOf(axisMax)) / 2}) rotate(90)`}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize={AXIS_FONT}
+            fill={t.inkSoft}
+          >
+            {axis.title}
+          </text>
+        </g>
+      ),
+    };
+  };
 
   return (
     <g>
@@ -264,7 +332,9 @@ function GenomeTracks() {
                         )}
                         height={exonHeight}
                         fill={featureColor[exon[FEATURE_TYPE]]}
-                      />
+                      >
+                        <title>{`${symbol} exon: ${exon[START].toLocaleString("en-US")}–${exon[END].toLocaleString("en-US")} bp`}</title>
+                      </rect>
                     ))}
                     <text
                       x={xScale(geneStart)}
@@ -288,34 +358,51 @@ function GenomeTracks() {
             .sort((a, b) => a[START] - b[START]);
           if (samples.length === 0) return null;
           const maxDepth = Math.max(...samples.map((d) => d[VALUE]));
+          const depthHeight = bandHeight - 14;
+          const depthAxis = valueAxis(
+            `axis-${index}`,
+            READ_DEPTH_AXIS,
+            top,
+            depthHeight,
+            baseline,
+            maxDepth,
+          );
           const points = samples.map(
-            (s) =>
-              `${xScale(s[START])},${baseline - (s[VALUE] / (maxDepth || 1)) * (bandHeight - 14)}`,
+            (s) => `${xScale(s[START])},${depthAxis.yOf(s[VALUE])}`,
           );
           const firstX = xScale(samples[0][START]);
           const lastX = xScale(samples[samples.length - 1][START]);
           return (
-            <path
-              key={`track-${index}`}
-              d={`M ${firstX},${baseline} L ${points.join(" L ")} L ${lastX},${baseline} Z`}
-              fill={t.palette[0]}
-              fillOpacity={0.35}
-              stroke={t.palette[0]}
-              strokeWidth={1.5}
-            />
+            <g key={`track-${index}`}>
+              <path
+                d={`M ${firstX},${baseline} L ${points.join(" L ")} L ${lastX},${baseline} Z`}
+                fill={t.palette[0]}
+                fillOpacity={0.35}
+                stroke={t.palette[0]}
+                strokeWidth={1.5}
+              />
+              {depthAxis.node}
+            </g>
           );
         }
 
         // Single-position rows are variants: lollipops from the baseline
         if (rows.every((d) => d[START] === d[END])) {
           const maxQuality = Math.max(...rows.map((d) => d[VALUE]));
+          const qualityAxis = valueAxis(
+            `axis-${index}`,
+            QUALITY_AXIS,
+            top,
+            bandHeight - 20,
+            baseline,
+            maxQuality,
+          );
           return (
             <g key={`track-${index}`}>
+              {qualityAxis.node}
               {rows.map((variant, i) => {
                 const x = xScale(variant[START]);
-                const stemTop =
-                  baseline -
-                  (variant[VALUE] / maxQuality) * (bandHeight - 20);
+                const stemTop = qualityAxis.yOf(variant[VALUE]);
                 const color = featureColor[variant[FEATURE_TYPE]];
                 return (
                   <g key={`variant-${i}`}>
@@ -327,7 +414,9 @@ function GenomeTracks() {
                       stroke={color}
                       strokeWidth={1.5}
                     />
-                    <circle cx={x} cy={stemTop} r={5} fill={color} />
+                    <circle cx={x} cy={stemTop} r={5} fill={color}>
+                      <title>{`${variant[FEATURE_TYPE]} at ${variant[START].toLocaleString("en-US")} bp, quality ${variant[VALUE]} (Phred)`}</title>
+                    </circle>
                   </g>
                 );
               })}
@@ -351,7 +440,9 @@ function GenomeTracks() {
                 height={rectHeight}
                 fill={featureColor[element[FEATURE_TYPE]]}
                 rx={2}
-              />
+              >
+                <title>{`${element[FEATURE_TYPE]}: ${element[START].toLocaleString("en-US")}–${element[END].toLocaleString("en-US")} bp`}</title>
+              </rect>
             ))}
           </g>
         );
@@ -418,7 +509,7 @@ export default function Chart() {
         height={chartHeight}
         series={[]}
         skipAnimation
-        margin={{ left: 110, right: 30, top: 16, bottom: 16 }}
+        margin={{ left: 110, right: 100, top: 16, bottom: 16 }}
         xAxis={[
           {
             id: "genomicPosition",
@@ -426,6 +517,7 @@ export default function Chart() {
             min: regionStart,
             max: regionEnd,
             height: 64,
+            tickInterval: gridOffsets,
             valueFormatter: (value) => value.toLocaleString("en-US"),
             tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
             label: `${START} — ${regionLabel}`,

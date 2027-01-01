@@ -1,7 +1,7 @@
 """ anyplot.ai
 genome-track-multi: Genome Track Viewer
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-05
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -46,33 +46,33 @@ STRAND = "strand"  # role: strand
 LABEL = "label"  # role: label
 
 # Data: replace this block with your own table, for example df = pd.read_csv("features.csv")
-# Example: chr7 HOXA gene cluster region, one row per feature
+# Example: chr7 region with four invented genes, one row per feature
 np.random.seed(42)
 region_start, region_end = 27_200_000, 27_280_000
 genes = [
     (
-        "HOXA1",
+        "NVLK1",
         "+",
         27_204_000,
         27_214_000,
         [(27_204_000, 27_205_500), (27_207_000, 27_208_200), (27_211_000, 27_214_000)],
     ),
     (
-        "HOXA2",
+        "RSPD4",
         "+",
         27_220_000,
         27_232_000,
         [(27_220_000, 27_221_800), (27_225_000, 27_226_500), (27_229_500, 27_232_000)],
     ),
     (
-        "HOXA3",
+        "TMQB2",
         "-",
         27_240_000,
         27_258_000,
         [(27_240_000, 27_242_500), (27_247_000, 27_249_000), (27_254_000, 27_258_000)],
     ),
     (
-        "HOXA4",
+        "KLRV3",
         "+",
         27_262_000,
         27_275_000,
@@ -106,8 +106,8 @@ regulatory = [
     ("Enhancer", 27_216_000, 27_219_000),
     ("Promoter", 27_218_500, 27_220_000),
     ("Enhancer", 27_234_000, 27_238_000),
-    ("Promoter", 27_238_500, 27_240_000),
-    ("Insulator", 27_258_500, 27_261_000),
+    ("Insulator", 27_238_500, 27_240_000),
+    ("Promoter", 27_258_000, 27_259_500),
     ("Promoter", 27_260_500, 27_262_000),
     ("Enhancer", 27_276_000, 27_279_000),
 ]

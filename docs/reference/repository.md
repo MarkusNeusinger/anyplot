@@ -195,7 +195,8 @@ anyplot/
 │   └── versions/
 │
 ├── infra/                             # Infrastructure that lives outside the code
-│   └── cloudflare/                    # Source for the apex Worker + its rollout notes
+│   ├── cloudflare/                    # Source for the apex Worker + its rollout notes
+│   └── monitoring/                    # Uptime checks and alerts that mail the owner
 │
 ├── scripts/                           # Scripts run by hand, and two that CI and the deploys run
 │   ├── site-smoke.mjs                 # Does the site render? After every merge, and in CI
