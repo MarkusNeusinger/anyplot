@@ -9,7 +9,7 @@ A bump chart visualizes how rankings change over time by plotting rank positions
 - Sports league standings tracking over a season
 - Company market share ranking changes over quarters
 - Product popularity rankings across time periods
-- Election polling position changes over campaign weeks
+- Positions of songs in a weekly chart
 
 ## Data
 
