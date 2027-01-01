@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 audiogram-clinical: Clinical Audiogram
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -10,7 +10,6 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.transforms import blended_transform_factory
 
 
@@ -27,9 +26,6 @@ RIGHT_COLOR = "#AE3030"  # Imprint matte red
 LEFT_COLOR = "#4467A3"  # Imprint blue
 
 # Constants
-# Imprint diverging marks ramp (green = normal, matte red = profound); the severity bands are its ordered steps
-DIV_MARKS = [(0.0, "#009E73"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#AE3030")]
-imprint_div = LinearSegmentedColormap.from_list("imprint_div", DIV_MARKS)
 BANDS = [  # severity bands: dB HL lo, hi, label
     (-10, 25, "Normal"),
     (25, 40, "Mild"),
@@ -38,8 +34,12 @@ BANDS = [  # severity bands: dB HL lo, hi, label
     (70, 90, "Severe"),
     (90, 120, "Profound"),
 ]
-BAND_COLORS = [imprint_div(i / (len(BANDS) - 1)) for i in range(len(BANDS))]
-BAND_ALPHA = 0.09 if THEME == "light" else 0.16
+# Opaque Imprint tints, Normal (green) -> Profound (red), one per band, ordered by severity
+BAND_COLORS = (
+    ["#D4EADE", "#E1E6D5", "#ECDFCA", "#E9D2BF", "#E5C4B7", "#E0B4AF"]
+    if THEME == "light"
+    else ["#162B23", "#272B1D", "#33291A", "#3F2A1C", "#48261E", "#562221"]
+)
 Y_MIN, Y_MAX = BANDS[0][0], BANDS[-1][1]  # clinical dB HL range
 
 # Columns
@@ -88,7 +88,7 @@ fig.subplots_adjust(left=0.11, right=0.80, top=0.92, bottom=0.12)
 
 # Severity band fills (drawn first, behind everything)
 for (y_lo, y_hi, _), color in zip(BANDS, BAND_COLORS, strict=True):
-    ax.axhspan(y_lo, y_hi, alpha=BAND_ALPHA, color=color, zorder=0)
+    ax.axhspan(y_lo, y_hi, facecolor=color, edgecolor="none", linewidth=0, zorder=0)
 
 # Log x-scale and inverted y-axis
 ax.set_xscale("log")
