@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: map-tile-background
 created: '2026-08-26T08:35:38Z'
-updated: '2026-12-20T02:58:00Z'
+updated: '2027-01-01T19:53:29Z'
 generated_by: claude-sonnet
-workflow_run: 50572462422
+workflow_run: 53189903594
 issue: 3756
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,102 +12,98 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/d3/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - Auto-fit view through d3.geoMercator().fitExtent() on the padded data bounds,
-    with projection.invert() deciding which basemap cells are sea or park, so the
-    synthetic tiles follow Barcelona's coastline, Diagonal and Montjuic.
-  - Markers and color bar use imprint_seq with the theme's marks stops (t.seqMarks);
-    the bar now carries 600-1400 ticks so a station's rides can be read off.
-  - 'd3.zoom() with scaleExtent and translateExtent drives a transformed basemap and
-    marker layer inside a clipPath viewport: genuine pan and zoom in the HTML output.'
-  - Basemap tones are derived per theme from Imprint tokens blended toward the page,
-    so streets, parks and water flip cleanly between light and dark.
-  - Outlined r=14 markers and halo-backed station labels stay legible on every basemap
-    tone in both themes; attribution sits in its own corner clear of the legend.
+  - Real Natural Earth 1:10m borders and lakes of Switzerland and its neighbors, kept
+    in a constant that names its source, fill the whole map area in quiet theme-derived
+    tones
+  - Auto-fit view through d3.geoMercator().fitExtent() on the padded data bounds keeps
+    every summit inside the frame
+  - Markers and color bar use imprint_seq with the theme's marks stops; the bar carries
+    round 1,000-5,000 ticks
+  - 'd3.zoom() with scaleExtent and translateExtent under a clipPath viewport gives
+    genuine pan and zoom in the HTML, with a native title tooltip such as ''Matterhorn:
+    4,478 m'''
+  - Outlined r=14 markers and halo-backed names stay legible in both themes; every
+    name sits beside its own marker
   weaknesses:
-  - 'VQ-01 (both): the Streets / Terrain / Satellite provider labels in the legend
-    card are 12 px, below the 14-16 px legend-text reference of the JavaScript family,
-    and read small beside the 14 px color-bar ticks → 14 px (+2 px). Likely cause:
-    style(''font-size'',''12px'') on the provider row labels.'
-  - 'Suggestion: short leader lines from the offset labels to their markers in the
-    dense centre would make the assignment unambiguous (''Placa Catalunya'' sits beside
-    the Passeig de Gracia marker).'
-  - 'Suggestion: the legend card ends about 50 px below its last provider row; tightening
-    it would balance the corner.'
+  - 'CQ-04 (code): the outlines are projected by hand: projX/projY split the Mercator
+    projection per axis (lines 160-161) and d3.line() builds each ring from them (lines
+    190-191) → hand the rings to d3.geoPath(projection) as GeoJSON Polygon features,
+    which computes the same paths in one call. Likely cause: OUTLINES kept as bare
+    ring arrays instead of GeoJSON features.'
+  - 'Suggestion: the legend card sits over a border line in the top-right corner;
+    a card fill at full opacity would hide the line behind it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page around a rounded map viewport; synthetic tiles in grey blocks with pale lime park cells (Park Guell, Montjuic) and a pale blue sea filling the right and bottom-right behind a SW-NE stepped coastline; a grey Avinguda Diagonal stroke crosses the grid.
-      Chrome: title 'Barcelona Bike-Share Network · map-tile-background · javascript · d3 · anyplot.ai' and subtitle in dark ink; 14 station labels on light halo plates; legend card 'Daily rides' with a vertical color bar ticked 600-1400 and a Streets/Terrain/Satellite switcher (12 px labels); two 14 px footnotes in the bottom corners (auto-fit note, basemap attribution). All readable.
-      Data: 14 circles r=14 with dark ink outline, imprint_seq marks stops from #009E73 (Montjuic, Diagonal Mar) through navy to deep purple (Placa Catalunya).
+      Background: warm off-white #FAF8F1 page around a rounded map viewport; land in a quiet grey-beige, Lake Geneva, Neuchâtel, Lucerne, Zurich, Constance and the Ticino lakes in pale blue-grey, grey Natural Earth borders of Switzerland and its neighbors.
+      Chrome: title 'Swiss Summits · map-tile-background · javascript · d3 · anyplot.ai' and subtitle 'Summits colored by height above sea level' in dark ink; 14 summit names on light halo plates; legend card 'Height (m)' with a vertical color bar ticked 1,000-5,000; footnotes 'Outlines: Natural Earth · Heights: © swisstopo' (bottom left) and 'Auto-fit to data bounds · drag to pan, scroll to zoom' (bottom right). All readable.
+      Data: 14 circles r=14 with a dark ink outline, imprint_seq marks stops from #009E73 (Napf, Chasseral, Mont Tendre) through teal and navy to deep purple (Dufourspitze).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; dark grey blocks, dark olive parks and a dark navy sea in the same geography.
-      Chrome: title, subtitle, station labels on dark halo plates, legend and footnotes in light ink; no dark-on-dark text.
-      Data: same 14 circles with light outlines, dark marks stops (olive at 420 through #009E73 to lavender at 1450); a continuous ramp, so the dark stops differ from light as required.
+      Background: warm near-black #1A1A17 page; land in dark grey, lakes in dark navy, light-grey borders in the same geography.
+      Chrome: title, subtitle, summit names on dark halo plates, legend and footnotes in light ink; no dark-on-dark text.
+      Data: same 14 circles with light outlines, dark marks stops (olive-green at 1,400 m through #009E73 and teal to pale blue at 4,600 m); a continuous ramp, so the dark stops differ from light as required.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: 'Title 22 px, subtitle 15 px, color-bar ticks and both footnotes
-          14 px, station labels 13 px on halo plates: all readable in both themes.
-          The provider switcher labels are 12 px and read small (defect line).'
+        passed: true
+        comment: Title 22 px, subtitle 15 px, summit labels, color-bar ticks and both
+          footnotes 14 px on halo plates; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or markers; station labels sit on halo
-          plates clear of every circle; the Diagonal road under the Diagonal Mar label
-          is tile texture (C6).
+        comment: Every summit name sits beside its own marker; Jungfrau/Finsteraarhorn
+          and Matterhorn/Dufourspitze labels point away from each other; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 14 sparse stations as r=14 circles with a 2 px ink outline, visible
-          on grey blocks, parks and water in both themes; color-bar gradient matches
-          the marks.
+        comment: 14 sparse summits as r=14 circles with a 2 px ink outline, clearly
+          visible on land and lakes in both themes; color-bar gradient matches the
+          marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single sequential Imprint ramp, no red-green signal; neighbouring
-          values separate on both backgrounds.
+        comment: Single sequential Imprint ramp, no red-green signal; low and high
+          summits separate on both backgrounds
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Rounded map viewport fills the 3200x1800 canvas under the title block
-          with even margins; nothing cut off; canvas gate passed.
+        comment: Rounded map viewport fills the 3200x1800 canvas below the title block;
+          nothing cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title prefix, a subtitle stating the color encoding,
-          and the legend names 'Daily rides'.
+        comment: Descriptive title prefix, subtitle naming the color encoding, color
+          bar titled 'Height (m)' with unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Markers and color bar use imprint_seq with the theme''s marks stops
-          (t.seqMarks): green to navy to purple on light, olive to green to lavender
-          on dark. Backgrounds #FAF8F1 / #1A1A17, chrome theme-correct.'
+          (t.seqMarks); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -115,24 +111,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond the baseline: basemap tones derived per theme from Imprint
-          tokens blended toward the page, a rounded clipped viewport, a subtitle tier
-          and halo-backed station labels.'
+        comment: 'Beyond baseline: land, lake and border tones derived per theme by
+          blending tokens toward the page, a rounded clipped viewport and a subtitle
+          tier'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: false
-        comment: Halo label plates and footnote plates keep text legible over the
-          texture; the legend card is framed and aligned to the viewport corner.
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The ramp separates the busy Eixample core from quieter periphery,
-          and the Diagonal, coast and Montjuic give the viewer geographic anchors;
-          no hierarchy beyond that.
+        comment: Measured halo plates behind labels and footnotes, lakes with a half-opacity
+          outline, legend card aligned to the viewport corner
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed with the ramp the spec implies; no hierarchy chosen
+          beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -142,33 +137,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Point markers layered over a tiled basemap inside a fitted viewport:
-          the right type.'
+        comment: 'Point markers layered over a real-outline basemap in a fitted viewport:
+          the offline form the Notes ask for'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1: an offline synthetic tile layer that now follows Barcelona''s
-          geography (SW-NE coastline from projection.invert, Avinguda Diagonal, Montjuic
-          and Park Guell green) and covers the whole viewport; C2 outlined markers
-          on top; C3 fit to bounds; C4 attribution in the bottom-right corner; C5
-          named color bar clear of it; d3.zoom pan/zoom and a provider switcher.'
+        comment: 'C1 Natural Earth country borders and lakes fill the whole map area,
+          no tile pattern; C2 outlined markers on top; C3 auto-fit to padded data
+          bounds; C4 ''Outlines: Natural Earth · Heights: © swisstopo'' in the bottom-left
+          corner; C5 named color bar clear of it; d3.zoom pan/zoom'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stations projected through d3.geoMercator at their lat/lon, all 14
-          inside the frame; label offsets move labels only; color bar carries 600-1400
-          ticks to read values off.
+        comment: Summits projected through d3.geoMercator at their lat/lon, all inside
+          the frame; labels move, markers do not; color bar ticked at round 1,000-5,000
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Barcelona Bike-Share Network · map-tile-background · javascript
-          · d3 · anyplot.ai'; color bar titled with the variable.
+        comment: Title 'Swiss Summits · map-tile-background · javascript · d3 · anyplot.ai';
+          color bar titled with the variable
     data_quality:
       score: 15
       max: 15
@@ -178,24 +171,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense centre, scattered periphery and a coastal edge show tile-map
-          context, close-lying points and a value range 420-1450.
+        comment: Points spread from the Jura to the Engadin plus close pairs (Jungfrau/Finsteraarhorn,
+          Matterhorn/Dufourspitze); heights 1,406-4,634 m exercise the ramp
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible city bike-share scenario with real place names;
-          no brand carries invented numbers.
+        comment: Real Swiss summits with their published heights; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 420-1450 daily rides per station is plausible; coordinates match
-          the named places; no Check values in the Notes.
+        comment: Checked heights (Dufourspitze 4,634, Matterhorn 4,478, Jungfrau 4,158,
+          Säntis 2,502 m) and positions against the outlines (Matterhorn and Dufourspitze
+          on the Italian border); no Check values in the Notes
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -203,69 +196,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; blockHash and footnote are short helpers, setProvider
-          is the switcher's click handler.
+        comment: Top-to-bottom script; footnote() is a short helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded data and a fixed-hash texture, no RNG.
+        comment: Hard-coded data and outlines
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the global d3 is used.
+        comment: Only the global d3
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: The fit-bounds view uses d3.geoMercator().fitExtent() and projection.invert();
-          no hand-written algorithm a call computes.
+        passed: false
+        comment: Outlines projected by hand with per-axis projX/projY and d3.line()
+          (lines 160-161, 190-191) instead of d3.geoPath(projection) (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts one svg into #container at ANYPLOT_SIZE; no transitions;
-          current d3 v7 API.'
+        comment: 'One svg in #container at ANYPLOT_SIZE; no transitions; current d3
+          v7 API'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: false
-        comment: 'Beyond default: d3.geoMercator().fitExtent() for the auto-fit, projection.invert()
-          to place the basemap geography, selection.join(), d3.ticks for the color
-          bar.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
+        passed: true
+        comment: geoMercator().fitExtent() and selection.join(); the rings bypass
+          geoPath, so no raise
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
         passed: false
-        comment: d3.zoom() with scaleExtent and translateExtent driving a transformed
-          layer under a clipPath viewport gives genuine pan and zoom in the HTML output.
+        comment: 'd3.zoom() with scaleExtent and translateExtent driving a transformed
+          layer under a clipPath viewport: genuine pan and zoom in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
-  rendered_at: '2026-12-20T02:53:53Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-d6564eb890
+  rendered_at: '2027-01-01T19:48:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - layer-composition
+  - hover-tooltips
+  - zoom-pan
   - custom-legend
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - edge-highlighting
   - alpha-blending
