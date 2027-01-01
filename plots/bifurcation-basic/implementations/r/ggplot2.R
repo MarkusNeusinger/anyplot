@@ -29,10 +29,10 @@ PARAMETER <- "Growth Rate Parameter (r)"  # role: parameter
 STATE     <- "Population (x)"             # role: state
 
 # Data: replace this block with your own table, for example df <- read.csv("orbits.csv", check.names = FALSE)
-# Logistic map x(n+1) = r * x(n) * (1 - x(n)); 200 transient steps discarded, next 100 recorded
+# Logistic map x(n+1) = r * x(n) * (1 - x(n)); 3000 transient steps discarded, next 200 recorded
 r_values  <- seq(2.5, 4.0, length.out = 1000)
-n_discard <- 200
-n_keep    <- 100
+n_discard <- 3000
+n_keep    <- 200
 r_vec <- numeric(length(r_values) * n_keep)
 x_vec <- numeric(length(r_values) * n_keep)
 for (i in seq_along(r_values)) {
@@ -61,10 +61,15 @@ x_range <- range(df[[PARAMETER]], na.rm = TRUE)
 y_range <- range(df[[STATE]], na.rm = TRUE)
 bif_y   <- y_range[1] + BIF_LIFT * diff(y_range)
 
+# Point size and opacity: 0.05 mm at 50 % for the 200,000-row sample; a table with far fewer rows gets larger, stronger points
+thin      <- max(1, sqrt(200000 / nrow(df)))
+pt_size   <- 0.05 * thin
+pt_alpha  <- min(1, 0.5 * thin)
+
 p <- ggplot(df, aes(x = .data[[PARAMETER]], y = .data[[STATE]])) +
   geom_point(
-    size  = 0.05,
-    alpha = 0.10,
+    size  = pt_size,
+    alpha = pt_alpha,
     color = IMPRINT_PALETTE[1],
     shape = 16
   ) +
