@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 calibration-curve: Calibration Curve
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -31,8 +31,9 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 N_BINS = 10  # equal-width probability bins, as the spec asks
 
 # Columns: set these to your table's column names
-Y_TRUE = "Actual outcome (0/1)"  # role: y_true
-Y_PROB = ["Predicted probability"]  # role: y_prob
+Y_TRUE = "Defaulted (0/1)"  # role: y_true
+Y_PROB = ["Predicted default probability"]  # role: y_prob
+MODEL = "Credit-default model"  # name of the scored model, shown in the legend and the metrics box
 
 # Data: replace this block with your own table, for example df = pd.read_csv("predictions.csv")
 np.random.seed(42)
@@ -62,8 +63,8 @@ p = figure(
     width=W,
     height=H,
     title="calibration-curve · python · bokeh · anyplot.ai",
-    x_axis_label="Mean Predicted Probability",
-    y_axis_label="Fraction of Positives",
+    x_axis_label="Mean Predicted Default Probability",
+    y_axis_label="Fraction of Defaults",
     x_range=(-0.02, 1.02),
     y_range=(-0.02, 1.02),
     toolbar_location=None,
@@ -80,7 +81,7 @@ diagonal = p.line(
 
 source = ColumnDataSource(bins)
 
-p.line("x", "y", source=source, line_color=IMPRINT_PALETTE[0], line_width=6, legend_label="Classifier")
+p.line("x", "y", source=source, line_color=IMPRINT_PALETTE[0], line_width=6, legend_label=MODEL)
 points = p.scatter(
     "x", "y", source=source, size=28, color=IMPRINT_PALETTE[0], fill_alpha=0.9, line_color=PAGE_BG, line_width=2
 )
@@ -96,7 +97,7 @@ p.add_layout(
     Label(
         x=0.04,
         y=0.86,
-        text=f"Classifier\nBrier Score: {brier_score:.3f}\nECE: {ece:.3f}",
+        text=f"{MODEL}\nBrier Score: {brier_score:.3f}\nECE: {ece:.3f}",
         text_font_size="30pt",
         text_color=INK,
         background_fill_color=ELEVATED_BG,
