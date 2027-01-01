@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-03
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 79/100 | Updated: 2027-01-01
 """
 
 import os
@@ -63,9 +63,9 @@ chart = (
             legend=alt.Legend(gradientLength=250, gradientThickness=16),
         ),
         tooltip=[
-            alt.Tooltip(X_POS.translate(ESCAPE), type="quantitative", title=X_POS),
-            alt.Tooltip(Y_POS.translate(ESCAPE), type="quantitative", title=Y_POS),
-            alt.Tooltip(INTENSITY.translate(ESCAPE), type="quantitative", title=INTENSITY),
+            alt.Tooltip(X_POS.translate(ESCAPE), type="quantitative", title=X_POS, format=".2f"),
+            alt.Tooltip(Y_POS.translate(ESCAPE), type="quantitative", title=Y_POS, format=".2f"),
+            alt.Tooltip(INTENSITY.translate(ESCAPE), type="quantitative", title=INTENSITY, format=".2f"),
         ],
     )
     .properties(
