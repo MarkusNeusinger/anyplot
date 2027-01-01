@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-constellation-diagram: Digital Modulation Constellation Diagram
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -86,7 +86,7 @@ const canvas = document.createElement('canvas');
 document.getElementById('container').appendChild(canvas);
 
 // Chart
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: 'scatter',
   data: {
     datasets: [
@@ -184,25 +184,6 @@ new Chart(canvas, {
       },
     },
     {
-      // Equal aspect: widen the longer axis range until one unit spans the same pixels on x and y
-      id: 'equalAspect',
-      afterLayout(chart) {
-        const { chartArea: ca, scales } = chart;
-        const w = ca.right - ca.left;
-        const h = ca.bottom - ca.top;
-        const kx = Math.max(w / h, 1);
-        const ky = Math.max(h / w, 1);
-        if (Math.abs(scales.x.max - lim * kx) < 1e-6 && Math.abs(scales.y.max - lim * ky) < 1e-6) return;
-        chart._fitRounds = (chart._fitRounds || 0) + 1;
-        if (chart._fitRounds > 4) return;
-        for (const [axis, k] of [['x', kx], ['y', ky]]) {
-          scales[axis].options.min = -lim * k;
-          scales[axis].options.max = lim * k;
-        }
-        chart.update('none');
-      },
-    },
-    {
       id: 'evmLabel',
       afterDraw(chart) {
         const { ctx, chartArea } = chart;
@@ -218,3 +199,17 @@ new Chart(canvas, {
     },
   ],
 });
+
+// Equal aspect: widen the longer axis range until one unit spans the same pixels on x and y.
+// Done once the chart exists, not inside a layout hook, so legend click boxes are laid out once.
+for (let round = 0; round < 4; round++) {
+  const { chartArea: ca, scales } = chart;
+  const kx = Math.max((ca.right - ca.left) / (ca.bottom - ca.top), 1);
+  const ky = Math.max((ca.bottom - ca.top) / (ca.right - ca.left), 1);
+  if (Math.abs(scales.x.max - lim * kx) < 1e-6 && Math.abs(scales.y.max - lim * ky) < 1e-6) break;
+  for (const [axis, k] of [['x', kx], ['y', ky]]) {
+    chart.options.scales[axis].min = -lim * k;
+    chart.options.scales[axis].max = lim * k;
+  }
+  chart.update('none');
+}
