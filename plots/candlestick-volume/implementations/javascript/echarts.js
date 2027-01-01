@@ -80,6 +80,18 @@ chart.setOption({
   tooltip: {
     trigger: "axis",
     axisPointer: { type: "cross" },
+    formatter: (params) => {
+      const d = data[params[0].dataIndex];
+      const usd = (v) => `$${v.toFixed(2)}`;
+      return [
+        `<b>${d[DATE]}</b>`,
+        `Open: ${usd(d[OPEN])}`,
+        `High: ${usd(d[HIGH])}`,
+        `Low: ${usd(d[LOW])}`,
+        `Close: ${usd(d[CLOSE])}`,
+        `Volume: ${d[VOLUME].toLocaleString("en-US")} shares`,
+      ].join("<br/>");
+    },
   },
   axisPointer: {
     link: [{ xAxisIndex: "all" }],
