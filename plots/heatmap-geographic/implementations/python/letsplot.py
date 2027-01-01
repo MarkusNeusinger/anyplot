@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 86/100 | Updated: 2027-01-01
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import math
@@ -27,6 +27,7 @@ from lets_plot import (
     ggplot,
     ggsize,
     ggtb,
+    guide_legend,
     guides,
     labs,
     layer_tooltips,
@@ -195,7 +196,7 @@ plot = (
         breaks=[0, 0.05, 0.10, 0.15, 0.20, 0.25],
     )
     + scale_alpha(range=[0, 0.9], limits=[0, DENSITY_MAX])
-    + guides(alpha="none")
+    + guides(alpha="none", size=guide_legend(override_aes={"alpha": 0.25}))
     + scale_size(range=[1, 4], name=MAGNITUDE)
     + labs(
         x=LONGITUDE, y=LATITUDE, title="Seismic Activity Density · heatmap-geographic · python · letsplot · anyplot.ai"
