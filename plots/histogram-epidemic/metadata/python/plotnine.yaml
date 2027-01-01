@@ -2,56 +2,52 @@ library: plotnine
 language: python
 specification_id: histogram-epidemic
 created: '2026-03-05T18:40:08Z'
-updated: '2026-11-28T02:24:22Z'
+updated: '2027-01-01T08:46:42Z'
 generated_by: claude-sonnet
-workflow_run: 46097343702
+workflow_run: 53114424358
 issue: 4426
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - 'Daily stacked epi curve with width=1.0 geom_col: adjacent bars over 90 equal
-    daily bins, Confirmed (#009E73, bottom) / Probable / Suspect in the same order
-    in every bar, stack order taken from the data'
-  - 'Cumulative line carries its own readable scale: round totals 500-2,000 marked
-    with dots and labels on the line plus the 2,217 total, all in the line''s ochre,
-    so it is not mistaken for the daily counts'
+  - 'Daily stacked epi curve with geom_col(width=1.0): 90 adjacent equal daily bins
+    from zero, Confirmed (#009E73, bottom) / Probable / Suspect in the same order
+    in every bar, stack order taken from the data via Categorical levels'
+  - Cumulative line now sits on its own labeled right-hand axis 'Cumulative Cases'
+    (0-2,000 in steps of 500, step computed from the total), all in the line's ochre,
+    so it cannot be mistaken for the daily counts and never falls
   - Intervention lines and labels drawn from the same events rows via geom_vline(data=events)
-    and geom_text, now at the tick-label size
+    and geom_text, dashed and visible against the bars in both themes
+  - Date axis fitted to the data with breaks every 14 days from the first onset date,
+    ending with the data; chrome fully theme-adaptive, all text readable in both renders
   - 'Clear typographic hierarchy: muted italic event labels, bold ink peak labels,
-    bold ochre cumulative labels; chrome fully theme-adaptive and readable in both
-    renders'
+    bold ochre cumulative scale and total'
   weaknesses:
-  - 'VQ-02 (both): the ochre cumulative line runs through the ''1,'' of its own ''1,500''
-    tick label, which sits on the steepest part of the line → clear the line by a
-    few px (label higher, e.g. nudge_y about +3 instead of +1.5, or va placement away
-    from the line''s slope). Likely cause: geom_text nudge_y=1.5 with va=''bottom''
-    on a line rising faster than the label''s offset.'
-  - 'Suggestion: the ''Wave 2 peak'' label is shifted about 18 days right of its peak
-    and floats over the Mar 25 bars; placing it nearer the peak, clear of the line,
-    would tie it to the bars it names.'
-  - 'Suggestion: the legend sits a little far above the panel; tightening legend_box_spacing
-    would bring it closer to the bars it explains.'
+  - 'Suggestion: the hand-drawn right axis stops at 2,000 while the line climbs to
+    2,217; extending the axis spine to the line''s top (without a tick) would frame
+    the whole line.'
+  - 'Suggestion: the legend sits a little far above the panel; a smaller legend_box_spacing
+    would tie it closer to the bars.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Bold dark title "histogram-epidemic · python · plotnine · anyplot.ai" centred at the top (~60 % of width). Frameless legend "Case Classification: Confirmed, Probable, Suspect" on the elevated off-white surface below the title. Axis titles "Date of Symptom Onset" and "Number of New Cases (per day)" in dark ink; tick labels in INK_SOFT (dates every two weeks Jan 15 to Apr 08, rotated 45°; counts 0-80). Subtle y-only grid, L-shaped axis lines. All readable.
-      Data: 90 adjacent daily stacked bars, Confirmed #009E73 at the bottom, Probable #C475FD, Suspect #4467A3 on top; two waves peaking at 70 and 43 cases/day. Ochre #BD8233 cumulative line rising monotonically, with dots and bold ochre labels at 500, 1,000, 1,500, 2,000 and an italic end label "Cumulative cases: 2,217 →". The line runs through the "1," of the 1,500 label. Two dashed INK_SOFT vertical lines at Feb 10 and Mar 01 with muted italic labels "Lockdown" and "Vaccination campaign"; bold "Wave 1 peak 70 cases/day" above the first peak and "Wave 2 peak 43 cases/day" set right of the second peak. Annotations at tick-label size.
+      Chrome: Bold dark title "histogram-epidemic · python · plotnine · anyplot.ai" centred (~60 % of width). Legend "Case Classification: Confirmed, Probable, Suspect" on the elevated off-white surface below the title. Axis titles "Date of Symptom Onset" and "Number of New Cases (per day)" in dark ink; tick labels in INK_SOFT (dates every 14 days Jan 15 to Apr 08, rotated 45°; counts 0-80). Right-hand ochre axis with ticks 0, 500, 1,000, 1,500, 2,000 and rotated title "Cumulative Cases". Subtle y-only grid, L-shaped axis lines. All readable, nothing clipped.
+      Data: 90 adjacent daily stacked bars, Confirmed #009E73 at the bottom, Probable #C475FD, Suspect #4467A3 on top; two waves peaking at 70 and 43 cases/day. Ochre #BD8233 cumulative line rising monotonically to the italic end label "Cumulative cases: 2,217 →". Dashed vertical lines at Feb 10 and Mar 01 with muted italic labels "Lockdown" and "Vaccination campaign". Bold "Wave 1 peak 70 cases/day" above the first peak; "Wave 2 peak 43 cases/day" right beside the Mar 08 peak with a short leader, clear of bars, line and event line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Title, axis titles and peak labels in light #F0EFE8; tick labels and legend text in #B8B7B0; intervention labels in #A8A79F; legend on the #242420 elevated surface. No dark-on-dark text; dashed event lines light grey and visible against bars and background.
-      Data: Bar colours (green, purple, blue) and the ochre cumulative line and its labels identical to the light render; only chrome flips. Brand green clearly visible.
+      Chrome: Title, axis titles, peak labels and leader in light #F0EFE8; tick and legend text in #B8B7B0; event labels in #A8A79F; legend on the #242420 elevated surface; dashed event lines light grey. No dark-on-dark text.
+      Data: Bar colours (green, purple, blue), the ochre cumulative line, its right axis and labels identical to the light render; only chrome flips. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,54 +55,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 12, axis titles 10, ticks/legend
-          8, annotations 8); every label readable in both themes, intervention labels
-          now at tick size
+        comment: Sizes set explicitly (title 12, axis titles 10, ticks/legend/annotations
+          8, right-axis title 10); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The cumulative line runs through the '1,' of its own '1,500' tick
-          label (defect line); everything else is clear
+        comment: 'No collisions: Wave 2 label and its leader clear of bars, line and
+          event line; right-axis labels in their own gutter'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: width=1.0 bars suit 90 daily bins; cumulative line size 1.5 and tick
-          dots clearly visible; legend swatches match the fills in both themes
+        comment: width=1.0 bars suit 90 daily bins; cumulative line size 1.5 clearly
+          visible; legend swatches match fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / purple / blue stack differs in hue and lightness; ochre line
-          distinct from all three; CVD-safe
+        comment: Green/purple/blue stack differs in hue and lightness; ochre line
+          distinct; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; panel fills the canvas, margins hold title, legend and
-          ticks; nothing cut off
+        comment: 3200x1800; panel fills the canvas with a gutter for the right axis;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Date of Symptom Onset'', ''Number of New Cases (per day)'' — descriptive
-          with unit'
+        comment: '''Date of Symptom Onset'', ''Number of New Cases (per day)'', ''Cumulative
+          Cases'' - descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint positions 1-3 for the stack (first #009E73), position 4
-          #BD8233 for the cumulative line; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct
-          in both renders'
+          #BD8233 for the cumulative line and its axis; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -114,25 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy decided for this chart: muted italic intervention
-          labels, bold ink peak labels, the cumulative scale and total set bold in
-          the line''s own ochre'
+        comment: 'Hierarchy decided for this chart: muted italic event labels, bold
+          ink peak labels, the right axis set entirely in the line''s ochre'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: x grid dropped for the time axis, event labels
-          at a common height right of their lines, cumulative tick labels flipped
-          to the side away from the event lines; the Wave 2 label floats about 18
-          days right of its peak'
+        comment: 'Beyond baseline: x grid dropped, date ticks anchored to the first
+          onset date and ending with the data, right axis set in its own gutter'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Peak labels make the two waves the focal points; the cumulative scale
-          and total give the burden context against the interventions
+        comment: The two waves are made focal against the muted interventions, with
+          the total burden set apart in ochre
     spec_compliance:
       score: 15
       max: 15
@@ -148,26 +139,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 adjacent equal daily bins from zero; C2 one daily bin width, 2-week
-          date ticks; C3 stacked Confirmed/Probable/Suspect in a legend, same order
-          in every bar; C4 dashed annotated lines at Feb 10 and Mar 01, visible in
-          both themes; C5 cumulative line never falls and carries its own labeled
-          scale (500, 1,000, 1,500, 2,000 on the line, total 2,217), since plotnine
-          has no secondary axis
+        comment: C1 adjacent daily bins from zero; C2 one daily width, 14-day ticks;
+          C3 stacked classes in a legend, same order; C4 dashed annotated event lines
+          visible in both themes; C5 never-falling cumulative line on its own labeled
+          right axis
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Onset date on x, counts on y from zero, fill by classification; all
-          data visible; round ticks
+        comment: Onset date on x, counts from zero on y; right-axis ticks placed at
+          the scaled heights of round totals; all data visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Mandated title; legend 'Case Classification' with readable entries;
-          cumulative line keyed by its direct labels; event lines labelled
+          cumulative line keyed by its axis title and end label
     data_quality:
       score: 15
       max: 15
@@ -177,23 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two waves, three classifications, two interventions, a long tail
-          and cumulative burden
+        comment: Two waves, three classifications, two interventions, tail and cumulative
+          burden
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Neutral public-health outbreak with lockdown and vaccination campaign,
-          the spec's own example
+          the spec's example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: peaks read 70 and 43 cases/day off the axis and match the
-          labels; cumulative ticks 500-2,000 sit in order on a never-falling line
-          ending at the 2,217 label; 90 daily bins within 30-365'
+        comment: 'Checked: peaks read 70 and 43 off the axis and match the labels;
+          line crosses 2,000 on the right axis before ending at the 2,217 label; 90
+          daily bins within 30-365'
     code_quality:
       score: 10
       max: 10
@@ -203,8 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, tokens, columns, data, plot, save top to bottom; only a
-          lambda passed to apply
+        comment: Imports, tokens, columns, data, plot, save top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: groupby/cumsum for totals; tick positions from the data; no fake
-          UI
+        comment: groupby/cumsum for totals; nice-step tick computation; the hand-drawn
+          right axis is needed since plotnine has no secondary axis; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,7 +219,7 @@ review:
         passed: true
         comment: plot.save(f'plot-{THEME}.png', dpi=400, width=8, height=4.5)
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -239,32 +227,36 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Per-layer data= with aes mappings (geom_vline/geom_text from the
-          events rows, geom_line/geom_point/geom_text from the daily and tick frames),
-          axis and legend titles from column names, Categorical levels for stack order
+        comment: Per-layer data= frames (events, daily, cumul_ticks) with aes mappings
+          and inherit_aes=False, Categorical levels for stack order, scale_x_date
+          with computed breaks/limits
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: true
-        comment: scale_x_date(date_breaks='2 weeks', date_labels) and grammar layering
-          of four data frames in one plot
+        passed: false
+        comment: Nothing distinctive beyond the grammar layering the library prompt
+          expects
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-11-28T02:20:08Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2027-01-01T08:43:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - twin-axes
+  - manual-ticks
   patterns:
   - data-generation
-  - groupby-aggregation
+  - wide-to-long
   dataprep:
   - cumulative-sum
+  - groupby-aggregation
   - normalization
   - time-series
   styling:
   - publication-ready
+  - minimal-chrome
   - grid-styling
