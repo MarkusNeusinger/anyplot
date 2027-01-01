@@ -1,0 +1,259 @@
+library: altair
+language: python
+specification_id: sheet-music-melody
+created: '2027-01-01T00:05:34Z'
+updated: '2027-01-01T00:11:43Z'
+generated_by: claude-opus
+workflow_run: 53058623589
+issue: 25062
+language_version: 3.14.11
+library_version: 6.3.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/altair/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/altair/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/altair/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/altair/plot-dark.html
+quality_score: 89
+review:
+  strengths:
+  - 'Every staff element is engraved as data: note heads, accidentals, flags and rests
+    are custom SVG path symbols passed through alt.Shape scale ranges on mark_point,
+    so the heads sit exactly at the (x, pos/2) values computed from letter and octave'
+  - 'Pitch heights are computed, not typed: staff_position() derives half-line steps
+    from letter and octave (E4 = 0), and the render shows F♯5 on the top line, C♯5
+    in the third space, B4 on the middle line, A4 in the second space'
+  - The A-major key signature stands at its usual treble places on every staff (F♯
+    top line, C♯ third space, G♯ above the top line), with the stacked 4/4 only on
+    the first staff
+  - 'Stem rules are applied correctly: every note from B4 up has a down stem on the
+    left, the A4 dotted half an up stem on the right; the single eighths carry a right-side
+    flag on the down stem; dots sit in the space to the right'
+  - Drawn treble clef as one catmull-rom mark_line whose curl circles the G line and
+    reaches past both outer lines, with a terminal dot
+  - 'Well-judged typographic hierarchy: bold centred title with the tune name, small
+    italic ''Traditional, England · A major'' credit right above the first staff,
+    muted measure numbers, bold serif time signature'
+  - 'Both themes are correct: all notation in the theme''s ink token, warm off-white
+    and near-black pages, no axes or grid'
+  - HTML output carries tooltips on note heads (name, length, duration, measure, beat)
+    and on rests (without the name), as the spec asks
+  weaknesses:
+  - 'Suggestion: the returning phrase (measures 1-2 against 5-6) could be marked in
+    one Imprint color with a short key, which the spec allows as optional color.'
+  - 'Suggestion: the hollow half-note heads have a narrow inner slit; a slightly wider
+    inner ellipse would read as hollow faster at a glance.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the whole canvas, no view frame, no axes or grid.
+      Chrome: bold near-black title "London Bridge Is Falling Down · sheet-music-melody · python · altair · anyplot.ai" centred at ~62 % of the width; italic soft-ink "Traditional, England · A major" at the right above the first staff; muted measure numbers 1, 5, 9, 13 at the top left of each staff. All text readable.
+      Data: four equal five-line staves in ink, four measures each, with a drawn treble clef and three sharps (F♯ top line, C♯ third space, G♯ above the top line) on every staff and a bold stacked 4/4 on the first only. Filled quarter/eighth heads, hollow half heads, down stems on the left for notes from B4 up, an up stem on the right for the A4 dotted half, flagged single eighths, dots in spaces, thin bar lines and a thin+thick final bar. No color beyond ink (the spec's default).
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, credit and measure numbers in the lighter soft/muted tokens; no dark-on-dark text anywhere.
+      Data: identical layout and glyphs, all notation flipped to the light ink token as the theme requires; no categorical colors used, so nothing to match beyond the ink swap.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title, credit, measure numbers and time signature readable in both
+          themes; the measure numbers are small as the spec asks
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No head, dot, sign or text touches a neighbor, bar line or the key/time
+          signature
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Heads about one space high, stems, flags and dots clearly visible
+          in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Monochrome ink on page, high contrast in both themes
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Four staves fill the 3200x1800 canvas evenly, nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (none by spec); tune named in the title
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Notation in theme ink tokens as the spec asks, correct page colors
+          in both renders
+    design_excellence:
+      score: 12
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: Engraved custom glyphs (tilted heads, drawn sharps, flag curves),
+          bold serif time signature, italic credit and muted measure numbers form
+          a typographic hierarchy beyond the baseline
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Length-based spacing with a sub-linear power (duration**0.55), room
+          reserved for accidentals, stems and flags proportioned to the space size
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Melody displayed as prescribed; no focal point chosen beyond the
+          Notes
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Single-voice treble-clef melody on five-line staves
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Clef per staff, key signature per staff, stacked time signature on
+          staff 1, credit right above staff 1, heads/stems/flags/dots by rule, bar
+          lines and final double bar, tooltips; no beam pairs in this tune (none required)
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Heads at the height of letter and octave, left to right by beat;
+          every measure whole on one staff
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title '{Tune} · sheet-music-melody · python · altair · anyplot.ai';
+          no color so no key needed
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Five note lengths incl. dotted quarter, eighth and dotted half; no
+          rest, accidental or ledger line, which the spec permits
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: London Bridge Is Falling Down, traditional English, note for note
+          in A major, repeat written out
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: staff_position gives E4=0, B4=4, F5=8 (F♯5 drawn on the
+          top line); measures sum to 4 (m1 1.5+0.5+1+1, m8 1+3)'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-down zones; only short helpers (staff_position, ellipse_path,
+          xy) above first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic table
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Complexity matches the notation rules; no fake UI
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html, Altair 6 API, fit autosize
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: One alt.layer over shared quantitative scales with axis=None, x2/y2
+          rules for lines and stems, resolve_scale(shape='independent')
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: SVG path strings as a Shape scale range to engrave music glyphs,
+          catmull-rom interpolated mark_line for the clef, per-layer tooltips
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T00:06:14Z'
+impl_tags:
+  dependencies:
+  - pillow
+  techniques:
+  - layer-composition
+  - custom-markers
+  - hover-tooltips
+  - html-export
+  patterns:
+  - iteration-over-groups
+  dataprep: []
+  styling:
+  - minimal-chrome
