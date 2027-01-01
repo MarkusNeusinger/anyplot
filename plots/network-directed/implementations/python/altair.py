@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-04
@@ -33,6 +33,8 @@ CHART_W, CHART_H = 800, 450  # whole chart, fitted by Vega-Lite (scale_factor 4 
 VIEW_W, VIEW_H = 688, 412  # approximate inner view the layout is computed in (chart minus title and legend)
 NODE_R = 11  # node radius in view px
 ARROW_SIDE = 11  # arrowhead width and height in view px
+LOWER = 14  # the graph sits this far lower in the view, so every name stays below the title
+CLEARANCE = 2.5  # a node that an edge only passes keeps this many node radii from it
 BEND = 0.12  # sideways bend of the two edges of a mutual pair, as a share of their length
 
 # Columns: set these to your table's column names
@@ -125,7 +127,19 @@ for d, members in columns.items():
             if len(members) < 2
             else margin_y + (0.12 + 0.76 * i / (len(members) - 1)) * (VIEW_H - 2 * margin_y)
         )
-        pos[n] = np.array([x, VIEW_H - y])
+        pos[n] = np.array([x, VIEW_H - y - LOWER])
+
+# A node lying on an edge it does not join steps towards the middle of the view until the edge clears it
+stepped = set()
+for n in nodes[NODE]:
+    for a, b in pairs:
+        if n in (a, b) or n in stepped:
+            continue
+        ab = pos[b] - pos[a]
+        t = np.dot(pos[n] - pos[a], ab) / np.dot(ab, ab)
+        if 0 < t < 1 and np.linalg.norm(pos[n] - (pos[a] + t * ab)) < CLEARANCE * NODE_R - 1e-6:
+            pos[n][1] += np.sign(VIEW_H / 2 - LOWER - pos[n][1]) * CLEARANCE * NODE_R
+            stepped.add(n)
 
 # Edges as short polylines; the arrowhead tip sits on the target node's border
 mutual = {(a, b) for a, b in pairs if (b, a) in pairs}
