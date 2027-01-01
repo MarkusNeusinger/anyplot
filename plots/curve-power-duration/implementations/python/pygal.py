@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -101,10 +101,15 @@ chart = pygal.XY(
     truncate_legend=-1,
     print_values=False,
     print_labels=True,
+    x_value_formatter=lambda x: f"{10**x:.0f} s",
 )
 
 # Empirical mean-maximal curve — Imprint brand green, primary series
-chart.add("Mean-maximal power", list(zip(x_all.tolist(), df[POWER].tolist(), strict=True)))
+chart.add(
+    "Mean-maximal power",
+    list(zip(x_all.tolist(), df[POWER].tolist(), strict=True)),
+    formatter=lambda v: f"{v[1]:.0f} W at {10 ** v[0]:.0f} s",
+)
 
 # CP model overlay — dashed, from the shortest duration where the model holds
 model = df.dropna(subset=[MODEL])
@@ -113,6 +118,7 @@ chart.add(
     list(zip(np.log10(model[DURATION]).tolist(), model[MODEL].tolist(), strict=True)),
     stroke_style={"width": 4, "dasharray": "14, 7"},
     show_dots=False,
+    formatter=lambda v: f"{v[1]:.0f} W at {10 ** v[0]:.0f} s",
 )
 
 # Critical power asymptote — dotted horizontal line at CP
@@ -121,6 +127,7 @@ chart.add(
     [(float(x_min), float(CP)), (float(x_max), float(CP))],
     stroke_style={"width": 4, "dasharray": "10, 8"},
     show_dots=False,
+    formatter=lambda v: f"{v[1]:.0f} W",
 )
 
 # Reference durations — one vertical marker per duration, labelled at its top
@@ -131,6 +138,7 @@ for seconds, name in REFERENCES.items():
         [(x_ref, y_lo), {"value": (x_ref, y_marker), "label": name}],
         stroke_style={"width": 3, "dasharray": "10, 8"},
         dots_size=6,
+        formatter=lambda v: "",
     )
 
 # Save
