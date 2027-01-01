@@ -151,6 +151,8 @@ class TestTheExemptPaths:
             ("/seo-proxy/", False),
             ("/seo-proxy/specs", False),
             ("/healthz", False),
+            # A database round trip per call, and the uptime check asks through the edge.
+            ("/health/ready", False),
             ("/debug/cache", False),
             ("/debug/status", False),
             ("/specs", False),

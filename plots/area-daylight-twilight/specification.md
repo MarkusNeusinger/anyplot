@@ -37,7 +37,7 @@ For one place, the chart shows the days of the year on the x-axis and the clock 
 - Hover text, where a version has it, names the date, the band under the pointer and the clock times between which that band is visible there, for example civil twilight from 05:56 to 06:26; 00:00 and 24:00 count as limits. It names no band that does not occur on that date. Where a legend click hides a band, the other bands keep their clock times
 - Differs from the existing `band-basic` spec, which has one band around a center line; here nested bands fill the whole day
 - Check values: Zurich (47.37 N, 8.54 E, Europe/Zurich) has sunrise 06:26 on 21 March 2025 and sunset 21:26 on 21 June 2025, each to within a minute
-- The March value matters most: a rough formula for the position of the sun is right at the solstices and several minutes off at the equinoxes, more so at higher latitudes. At the equinoxes and solstices, times for other places hold to within about three minutes, except near the dates on which a band stops or starts to occur; an exact formula, such as that of the NOAA solar calculator, stays within one minute up to 72 degrees of latitude
+- The March value matters most: a rough formula for the position of the sun is right at the solstices and several minutes off at the equinoxes, more so at higher latitudes. At the equinoxes and solstices, times for other places hold to within about four minutes, except near the dates on which a band stops or starts to occur; an exact formula, such as that of the NOAA solar calculator, stays within one minute up to 72 degrees of latitude
 
 ## What a good version looks like
 

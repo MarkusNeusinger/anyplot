@@ -1,7 +1,7 @@
 """ anyplot.ai
 genome-track-multi: Genome Track Viewer
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -50,17 +50,17 @@ LABEL = "label"  # role: label
 # Data: replace this block with your own table, for example df = pd.read_csv("features.csv")
 np.random.seed(42)
 exon_spans = [
-    ("GENE-A", "+", 55_142_000, 55_143_200),
-    ("GENE-A", "+", 55_144_500, 55_145_800),
-    ("GENE-A", "+", 55_148_000, 55_149_500),
-    ("GENE-A", "+", 55_152_000, 55_154_800),
-    ("GENE-B", "-", 55_160_000, 55_161_500),
-    ("GENE-B", "-", 55_163_000, 55_164_200),
-    ("GENE-B", "-", 55_167_000, 55_168_800),
-    ("GENE-B", "-", 55_171_000, 55_172_500),
-    ("GENE-B", "-", 55_175_000, 55_177_800),
+    ("ZNRF7", "+", 55_142_000, 55_143_200),
+    ("ZNRF7", "+", 55_144_500, 55_145_800),
+    ("ZNRF7", "+", 55_148_000, 55_149_500),
+    ("ZNRF7", "+", 55_152_000, 55_154_800),
+    ("TMBL2", "-", 55_160_000, 55_161_500),
+    ("TMBL2", "-", 55_163_000, 55_164_200),
+    ("TMBL2", "-", 55_167_000, 55_168_800),
+    ("TMBL2", "-", 55_171_000, 55_172_500),
+    ("TMBL2", "-", 55_175_000, 55_177_800),
 ]
-gene_spans = [("GENE-A", "+", 55_142_000, 55_155_000), ("GENE-B", "-", 55_160_000, 55_178_000)]
+gene_spans = [("ZNRF7", "+", 55_142_000, 55_155_000), ("TMBL2", "-", 55_160_000, 55_178_000)]
 rows = [("chr7", s, e, "genes", "gene", np.nan, strand, name) for name, strand, s, e in gene_spans]
 rows += [("chr7", s, e, "genes", "exon", np.nan, strand, name) for name, strand, s, e in exon_spans]
 
@@ -84,7 +84,7 @@ rows += [
 regulatory = [
     (55_140_500, 55_141_800, "Promoter"),
     (55_143_800, 55_144_400, "Enhancer"),
-    (55_158_000, 55_159_500, "Promoter"),
+    (55_178_000, 55_179_500, "Promoter"),
     (55_169_500, 55_170_800, "Enhancer"),
     (55_180_000, 55_182_000, "Enhancer"),
 ]
@@ -281,7 +281,7 @@ regulatory_bars = (
             scale=alt.Scale(domain=element_types, range=[IMPRINT_PALETTE[4], IMPRINT_PALETTE[3]][: len(element_types)]),
             legend=alt.Legend(
                 orient="none",
-                legendX=W * 0.64,
+                legendX=W * 0.3,
                 legendY=2,
                 direction="vertical",
                 labelFontSize=11,

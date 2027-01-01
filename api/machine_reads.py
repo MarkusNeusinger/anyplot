@@ -345,6 +345,19 @@ def is_mcp_path(path: str) -> bool:
     return path == "/mcp" or path.startswith("/mcp/")
 
 
+UPTIME_CHECK_AGENT = "GoogleStackdriverMonitoring-UptimeChecks"
+"""How the user agent of every Google Cloud uptime check begins."""
+UPTIME_CHECK_PATHS = frozenset({"/health/ready", "/agent/status"})
+"""What this site's own uptime checks ask the API for (infra/monitoring/setup.sh)."""
+
+
+def is_own_uptime_check(path: str, user_agent: str) -> bool:
+    """A probe of this site's own uptime checks, hundreds a day. Cloudflare may well verify their sender as a
+    monitor, and a line for each would be the site counting itself. Path and user agent both have to match, so
+    somebody else's monitor on another path still counts; `$own_uptime_check` in `app/nginx.conf` is nginx's half."""
+    return path in UPTIME_CHECK_PATHS and user_agent.startswith(UPTIME_CHECK_AGENT)
+
+
 WRITTEN_SCOPE_KEY = "anyplot.machine_read"
 """Set on the request's ASGI scope once the MCP middleware wrote a line for it. The scope is one dict from the
 outer HTTP middleware down to the mounted MCP app (Starlette's router updates it in place for the mount), so the
@@ -481,7 +494,8 @@ def _build(**fields: Any) -> MachineRead | None:
 def classify(request: Request, status: int) -> MachineRead | None:
     """The line for one HTTP request the API answered, or None when it is not a machine read.
 
-    None for a request without any of the three signs (a person's browser); for an answered `/mcp/` request,
+    None for a request without any of the three signs (a person's browser); for this site's own uptime checks
+    (`is_own_uptime_check`); for an answered `/mcp/` request,
     whose JSON-RPC requests the MCP middleware writes (a 4xx or 5xx there is the transport refusing the request
     before that middleware ran, so a crawler's is written here; a person who opens the MCP URL in a browser
     carries no sign and writes nothing); and for a 5xx on a hop nginx made, which nginx writes because it also
@@ -495,7 +509,10 @@ def classify(request: Request, status: int) -> MachineRead | None:
     if is_mcp_path(path) and (status < 400 or request.scope.get(WRITTEN_SCOPE_KEY)):
         return None
     headers = request.headers
-    agent = detect_ai_agent(headers.get("user-agent", ""))
+    user_agent = headers.get("user-agent", "")
+    if is_own_uptime_check(path, user_agent):
+        return None
+    agent = detect_ai_agent(user_agent)
     category = verified_category(headers, path)
     if agent is None and category is None and not is_prerender_path(path):
         return None
