@@ -1,7 +1,7 @@
 """ anyplot.ai
 chord-basic: Basic Chord Diagram
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 83/100 | Updated: 2027-01-01
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -150,7 +150,7 @@ for name in entities:
     )
 
 # Style
-title = "Metro Rides Between City Zones ·chord-basic · python · plotly · anyplot.ai"
+title = "Metro Rides Between City Zones · chord-basic · python · plotly · anyplot.ai"
 title_fontsize = max(round(16 * 67 / len(title)) if len(title) > 67 else 16, 11)
 
 fig.update_layout(
