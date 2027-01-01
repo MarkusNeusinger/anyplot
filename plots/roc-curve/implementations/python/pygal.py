@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 roc-curve: ROC Curve with AUC
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 77/100 | Updated: 2026-11-21
@@ -32,9 +32,9 @@ AUC = "AUC"  # role: auc
 np.random.seed(42)
 n_per_class = 100
 beta_params = {
-    "Excellent": ((1.5, 6), (6, 1.5)),
-    "Moderate": ((2.0, 3.0), (3.0, 2.0)),
-    "Poor": ((2.5, 2.5), (2.8, 2.2)),
+    "Gradient boosting": ((1.5, 6), (6, 1.5)),
+    "Logistic regression": ((2.0, 3.0), (3.0, 2.0)),
+    "Rule-based screen": ((2.5, 2.5), (2.8, 2.2)),
 }
 frames = []
 for name, (neg, pos) in beta_params.items():
@@ -45,19 +45,27 @@ for name, (neg, pos) in beta_params.items():
 df = pd.concat(frames, ignore_index=True)
 
 # Plot: reads only df and the constants above
+n_models = df[MODEL].nunique()
+# One color per model in Imprint order; the random-classifier reference takes the theme's neutral
+series_colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n_models)] + [INK_MUTED]
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT_PALETTE,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=series_colors,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
-    stroke_width=2.5,
+    stroke_width=7,
+    stroke_width_hover=7,
+    stroke_opacity="1",
+    opacity="1",
 )
 
 # Square canvas: both axes span 0-1, so the diagonal runs corner to corner at 45 degrees
@@ -69,7 +77,6 @@ chart = pygal.XY(
     x_title=FPR,
     y_title=TPR,
     show_dots=False,
-    stroke_style={"width": 7},
     range=(0, 1),
     xrange=(0, 1),
     show_x_guides=True,
@@ -77,6 +84,7 @@ chart = pygal.XY(
     legend_at_bottom=True,
     legend_at_bottom_columns=2,
     legend_box_size=40,
+    css=["file://style.css", "file://graph.css", "inline:.legend text { transform: translate(16px, 0); }"],
     truncate_legend=-1,
     margin=40,
     fill=False,
@@ -84,10 +92,18 @@ chart = pygal.XY(
 )
 
 for name, group in df.groupby(MODEL, sort=False):
-    chart.add(f"{name} ({AUC} = {group[AUC].iloc[0]:.2f})", list(zip(group[FPR], group[TPR], strict=True)))
+    group = group.dropna(subset=[FPR, TPR]).sort_values([FPR, TPR])  # threshold order: both rates only rise
+    # Invisible dots carry the hover tooltip; the curve itself looks the same
+    points = [{"value": (x, y), "node": {"r": 9, "opacity": 0}} for x, y in zip(group[FPR], group[TPR], strict=True)]
+    chart.add(
+        f"{name} ({AUC} = {group[AUC].iloc[0]:.2f})",
+        points,
+        show_dots=True,
+        formatter=lambda p: f"FPR {p[0]:.2f}, TPR {p[1]:.2f}",
+    )
 
 # Random classifier reference: dashed diagonal from corner to corner
-chart.add("Random (AUC = 0.50)", [(0, 0), (1, 1)], stroke_dasharray="18,12", stroke_style={"width": 5})
+chart.add("Random (AUC = 0.50)", [(0, 0), (1, 1)], stroke_style={"width": 7, "dasharray": "28,18"})
 
 # Save
 chart.render_to_file(f"plot-{THEME}.html")
