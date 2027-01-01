@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-basic: Basic Box Plot
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-11-27
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -80,11 +80,11 @@ plot = (
         color=INK,
         tooltips=layer_tooltips()
         .title(f"@{{{DEPARTMENT}}}")
-        .line("Median|$@{..middle..}")
-        .line("Q1|$@{..lower..}")
-        .line("Q3|$@{..upper..}")
-        .line("Min|$@{..ymin..}")
-        .line("Max|$@{..ymax..}"),
+        .line("Median|@{..middle..}")
+        .line("Q1|@{..lower..}")
+        .line("Q3|@{..upper..}")
+        .line("Lower whisker|@{..ymin..}")
+        .line("Upper whisker|@{..ymax..}"),
     )
     + scale_fill_manual(values=IMPRINT_PALETTE)
     + scale_y_continuous(format="${,.0f}", expand=[0.06, 0])
