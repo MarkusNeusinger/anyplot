@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' pictogram-basic: Pictogram Chart (Isotype Visualization)
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 83/100 | Updated: 2026-12-06
+#' Quality: 83/100 | Updated: 2027-01-01
 
 library(ggplot2)
 library(ragg)
@@ -11,7 +11,6 @@ THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
 
 # Imprint palette (first series always #009E73)
 IMPRINT_PALETTE <- c(
@@ -39,9 +38,8 @@ steps    <- c(1, 2, 5, 10) * unit_mag
 ICON_UNIT <- steps[which(steps >= unit_raw - 1e-9)[1]]  # 1 icon = a round number of units, at most 8 icons per row
 n_max <- ceiling(max(df[[PRODUCTION]], na.rm = TRUE) / ICON_UNIT)
 
-# Imprint colors in descending value order (highest -> brand green)
-rank_order <- order(df[[PRODUCTION]], decreasing = TRUE)
-color_map <- setNames(IMPRINT_PALETTE[seq_len(n_rows)], df[[FRUIT]][rank_order])
+# One color for every row: a basic pictogram does not recolor by category
+ICON_COLOR <- IMPRINT_PALETTE[1]
 
 # Row position: highest value on top
 row_y <- setNames(rank(df[[PRODUCTION]], ties.method = "first"), df[[FRUIT]])
@@ -64,37 +62,47 @@ slots$cy    <- row_y[df[[FRUIT]][slots$i]]
 slots$share <- pmin(pmax(slots$value / ICON_UNIT - (slots$col - 1), 0), 1)
 slots$id    <- seq_len(nrow(slots))
 
-rings <- do.call(rbind, lapply(seq_len(nrow(slots)), function(k)
-  with(slots[k, ], slot_disc(col, cy, col + ICON_R, id))))
 fills <- slots[slots$share > 0.05, ]
 fills <- do.call(rbind, lapply(seq_len(nrow(fills)), function(k)
   with(fills[k, ], slot_disc(col, cy, col - ICON_R + 2 * ICON_R * share, id))))
 
-# Value labels: exact totals right of the last icon column
+# Legend key: one full icon below the rows, drawn like the row icons
+legend_y   <- 0
+legend_key <- slot_disc(1, legend_y, 1 + ICON_R, 0)
+
+# Value labels: exact totals right beside each row's last icon
 label_df <- data.frame(
   y     = row_y[df[[FRUIT]]],
-  x_pos = n_max + 0.75,
+  x_pos = {
+    last_col <- ceiling(df[[PRODUCTION]] / ICON_UNIT - 1e-9)
+    share    <- df[[PRODUCTION]] / ICON_UNIT - (last_col - 1)
+    last_col - ICON_R + 2 * ICON_R * share + 0.25  # just past the end of the last (cut) icon
+  },
   label = paste0(df[[PRODUCTION]], " kt")
 )
 
 p <- ggplot() +
-  # Empty slot outlines: a full-length track for every row
-  geom_polygon(
-    data = rings, aes(x = x, y = y, group = id),
-    fill = NA, color = INK_MUTED, linewidth = 0.25
-  ) +
   # Filled icons, the last one cut in proportion to the fraction
   geom_polygon(
-    data = fills, aes(x = x, y = y, group = id, fill = category),
-    color = NA
+    data = fills, aes(x = x, y = y, group = id),
+    fill = ICON_COLOR, color = NA
+  ) +
+  # Legend: the same filled icon, then the unit
+  geom_polygon(
+    data = legend_key, aes(x = x, y = y),
+    fill = ICON_COLOR, color = NA
+  ) +
+  annotate(
+    "text", x = 1 + ICON_R + 0.3, y = legend_y,
+    label = paste0("represents ", ICON_UNIT, " thousand tons  |  a partly filled icon is a fraction of one unit"),
+    hjust = 0, color = INK_SOFT, size = 2.9
   ) +
   geom_text(
     data = label_df, aes(x = x_pos, y = y, label = label),
     hjust = 0, color = INK_SOFT, size = 3.5
   ) +
-  scale_fill_manual(values = color_map) +
   scale_x_continuous(
-    limits = c(0.4, n_max + 2),
+    limits = c(0.4, n_max + 2.5),
     expand = expansion(mult = 0)
   ) +
   scale_y_continuous(
@@ -103,8 +111,7 @@ p <- ggplot() +
   ) +
   coord_fixed() +
   labs(
-    title   = "pictogram-basic · r · ggplot2 · anyplot.ai",
-    caption = paste0("Each ● represents ", ICON_UNIT, " thousand tons  |  a partly filled icon is a fraction of one unit")
+    title = "pictogram-basic · r · ggplot2 · anyplot.ai"
   ) +
   theme_minimal(base_size = 8) +
   theme(
@@ -118,8 +125,6 @@ p <- ggplot() +
     axis.ticks       = element_blank(),
     plot.title       = element_text(color = INK, size = 12, hjust = 0, face = "bold",
                                     margin = margin(b = 12)),
-    plot.caption     = element_text(color = INK_MUTED, size = 9, hjust = 0,
-                                    margin = margin(t = 12)),
     legend.position  = "none",
     plot.margin      = margin(22, 20, 16, 22, "pt")
   )

@@ -2,11 +2,11 @@ library: d3
 language: javascript
 specification_id: pictogram-basic
 created: '2026-06-03T14:21:27Z'
-updated: '2026-12-13T12:34:35Z'
+updated: '2027-01-01T15:19:41Z'
 generated_by: claude-sonnet
-workflow_run: 49109535969
+workflow_run: 53156873998
 issue: 4674
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/javascript/d3/plot-dark.png
@@ -15,33 +15,29 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram
 quality_score: 83
 review:
   strengths:
-  - 'Imprint palette in canonical order with Apples on #009E73; data colors identical
-    in both themes and all chrome from ink/inkSoft/grid tokens on #FAF8F1 / #1A1A17'
-  - Partial icons drawn with an SVG clipPath in the group's coordinates, cut in exact
-    proportion (0.2, 0.4, 0.6) at the row's end, with a faint outline of the whole
-    icon so the slice reads as part of an icon
-  - Every value reproduced exactly at one shared 5,000-tonne unit; rows left-aligned
-    like bars, category labels on the left
-  - Icon spacing derived from the plot width (iw - labelRoom) / maxIcons, so the rows
-    fill the canvas
-  - Faint ghost slots give every row the same track, so row length compares like bar
-    length
-  - Explicit, hierarchical font sizes (22/18/16/15 px) readable in both themes
+  - All rows in one color (#009E73) with one icon type, exactly the basic variant;
+    data colors identical in both themes, chrome from ink/inkSoft/grid tokens
+  - Partial icons drawn with an SVG clipPath cut in exact proportion (0.2, 0.4, 0.6)
+    over a faint outline of the whole circle, so the slice reads as part of an icon
+  - Every row ends at its last full or partial icon with its value label right beside
+    it, so row length compares like bar length
+  - 'Unit legend drawn with the same filled #009E73 circle the rows use'
+  - Native SVG <title> hover text on each icon gives the exact value in the HTML view
   - 'Adaptable code: column-name constants and one Data block; deterministic and linear'
   weaknesses:
-  - 'Suggestion: build the icon grid with a d3 data join over d3.range(maxIcons) per
+  - 'Suggestion: build the icon grid with a d3 data join over d3.range(nIcons) per
     row instead of nested imperative loops.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'pictogram-basic · javascript · d3 · anyplot.ai' in dark ink top center, subtitle 'Annual Fruit Production (thousands of tonnes)' in inkSoft; category labels Apples/Oranges/Bananas/Grapes/Strawberries right-aligned on the left; bold value labels 35k t / 22k t / 48k t / 16k t / 28k t in one column at the right; legend bottom left (grey circle '= 5,000 tonnes'); hairline row separators. All readable.
-      Data: five rows of 10 large circle slots spanning the plot width: Apples #009E73 7 full; Oranges #C475FD 4 full + 40% slice; Bananas #4467A3 9 full + 60% slice; Grapes #BD8233 3 full + 20% slice; Strawberries #AE3030 5 full + 60% slice. Slices are left-filled inside a faint outline of the whole icon; remaining slots are faint grey outlines. First series is #009E73.
+      Chrome: title 'pictogram-basic · javascript · d3 · anyplot.ai' in dark ink top center, subtitle 'Annual Fruit Production (thousands of tonnes)' in inkSoft; category labels Apples/Oranges/Bananas/Grapes/Strawberries right-aligned on the left; bold value labels (35k t, 22k t, 48k t, 16k t, 28k t) right beside each row's last icon; hairline row separators; legend bottom left, a filled green circle '= 5,000 tonnes'. All readable.
+      Data: five left-aligned rows of large #009E73 circles: Apples 7 full; Oranges 4 full + 40% slice; Bananas 9 full + 60% slice; Grapes 3 full + 20% slice; Strawberries 5 full + 60% slice. Slices are left-filled inside a faint green outline of the whole icon; no empty slots after a row. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, category and value labels in light ink, subtitle and legend text in light inkSoft, legend circle light grey, separators subtle. No dark-on-dark text.
-      Data: icon colors identical to the light render; partial slices identical; ghost outlines faint but visible.
+      Chrome: title, category and value labels in light ink, subtitle and legend text in light inkSoft, separators subtle. No dark-on-dark text.
+      Data: icon color #009E73 identical to the light render; slices identical; partial-icon outlines faint dark green but visible; legend circle green.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,29 +56,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or icons; icons sit on a regular grid
-          with clear gaps
+        comment: No text collides with text or icons; icons on a regular grid with
+          clear gaps; value labels sit 16px right of each row's last icon
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large icons for 5 sparse rows; ghost slots faint but visible in both
-          themes; legend glyph visible on both surfaces
+        comment: Large icons for 5 sparse rows; the partial icon's faint outline of
+          the whole circle is visible in both themes; legend glyph visible on both
+          surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five distinct Imprint hues, every row also labelled by name; color
-          is never the sole signal
+        comment: One color, every row labelled by name and value; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Icon spacing derived from the plot width: rows and value labels
-          span the canvas, legend bottom left; nothing cut off'
+        comment: Icon spacing from the plot width; longest row (Bananas) and its label
+          reach the right side, legend bottom left; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,9 +91,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Apples #009E73 first, then #C475FD, #4467A3, #BD8233, #AE3030 in
-          canonical order, identical across themes; backgrounds #FAF8F1 / #1A1A17;
-          chrome from ink/inkSoft/grid tokens'
+        comment: 'All icons and the legend glyph #009E73 in both themes; backgrounds
+          #FAF8F1 / #1A1A17; chrome from ink/inkSoft/grid tokens'
     design_excellence:
       score: 9
       max: 20
@@ -106,22 +101,22 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Clean style-guide baseline with a clear type hierarchy; nothing decided
           beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Chosen for this chart: faint ghost slots (opacity 0.22) give every
-          row the same fixed track, hairline row separators in the grid token, value
-          labels aligned in one column'
+        passed: false
+        comment: 'Chosen for this chart: hairline row separators in the grid token,
+          value labels placed right at each row''s end, a 35%-opacity outline of the
+          whole icon behind each partial slice'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Rows in input order; row lengths speak for themselves, no hierarchy
           chosen beyond the Notes
     spec_compliance:
@@ -134,28 +129,28 @@ review:
         max: 5
         passed: true
         comment: 'Correct isotype pictogram: one row of identical circle icons per
-          category, one color per row, no excluded additions'
+          category, all rows one color, no excluded additions'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes met: unit legend, clip-path partial icons for fractional
-          remainders, left-aligned rows, labels on the left; C1-C4 all shown'
+        comment: 'All Notes met: unit legend, clip-path partial icons, left-aligned
+          rows, labels on the left; C1-C4 all shown'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each icon = 5k t; full icons + proportional partial icon reproduce
-          every value (35, 22, 48, 16, 28)
+        comment: 'Each icon = 5k t; checked: 7, 4+0.4, 9+0.6, 3+0.2, 5+0.6 icons reproduce
+          35, 22, 48, 16, 28'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; unit legend '= 5,000 tonnes' drawn
-          with the circle icon
+        comment: 'Title matches the mandated format; unit legend ''= 5,000 tonnes''
+          drawn with the same filled #009E73 circle'
     data_quality:
       score: 15
       max: 15
@@ -178,7 +173,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 16-48 thousand tonnes with a 5,000-tonne unit gives 4-10 icons per
+        comment: 16-48 thousand tonnes at a 5,000-tonne unit gives 4-10 icons per
           row; no Check values in the spec
     code_quality:
       score: 10
@@ -208,13 +203,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Lean: every computed value is used; no dead code'
+        comment: Lean; every computed value used, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container from ANYPLOT_SIZE; harness saves plot-{theme}.png/.html;
+        comment: 'Renders into #container sized from ANYPLOT_SIZE; harness saves plot-{theme}.png/.html;
           no transitions'
     library_mastery:
       score: 4
@@ -224,25 +219,26 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Plain d3.select/append/attr with d3.max; imperative loops instead
-          of a data join - default
+        passed: false
+        comment: 'Plain d3.select/append/attr with d3.max; imperative loops instead
+          of a data join: default'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
-        comment: SVG defs clipPath for the partial icons is generic SVG rather than
-          a distinctive d3 feature - default
+        passed: false
+        comment: 'SVG defs clipPath and <title> hover text are generic SVG, not distinctive
+          d3: default'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T12:31:23Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-034cba5aa3
+  rendered_at: '2027-01-01T15:16:08Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - patches
+  - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
   - iteration-over-groups

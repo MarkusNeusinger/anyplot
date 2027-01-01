@@ -2,53 +2,47 @@ library: plotly
 language: python
 specification_id: scatter-annotated
 created: '2025-12-30T17:49:25Z'
-updated: '2026-11-21T09:46:25Z'
+updated: '2027-01-01T15:24:15Z'
 generated_by: claude-sonnet
-workflow_run: 44890512924
+workflow_run: 53157438108
 issue: 2790
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-annotated/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-annotated/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-annotated/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-annotated/python/plotly/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - Every point labeled in a bold annotation box on the elevated surface, tied to
-    its marker by a thin INK_SOFT leader line with standoff; markers stay at their
-    exact values
-  - 'Theme tokens threaded through all chrome, label boxes and leader lines: both
-    renders fully legible with identical data colors'
-  - Top-3 companies by market cap emphasized with Imprint purple, larger markers and
-    accent label borders, derived from the data via nlargest
-  - 'Adaptable structure: column constants with roles, a Data block binding df, axis
-    ranges derived from the data'
+  - Every point carries a bold label on an elevated-surface box tied to its marker
+    by a thin INK_SOFT leader with standoff; markers stay at their exact values and
+    no leaders cross
+  - 'Low-left cluster resolved: Oracle and Tesla labelled straight above, TSMC and
+    Salesforce straight below, Netflix to the upper left, so each name is unambiguous'
+  - One-line legend between title and plot explains the purple top-3 group, with glyphs
+    matching the marks in both themes
+  - 'Theme tokens threaded through chrome, label boxes and leaders: both renders fully
+    legible with identical data colors'
   - hovertemplate with customdata adds a revenue/market-cap ratio in the interactive
     HTML view
   weaknesses:
-  - 'SC-02 (both): in the low-left cluster the Netflix and Oracle leader lines cross
-    each other between x=250 and x=300, so which label names which of the three nearby
-    markers takes tracing (C2) → offsets that keep the cluster''s leaders from crossing
-    (Netflix above-left of its point, Oracle below-right of its own). Likely cause:
-    LABEL_OFFSETS assigned cyclically by row index instead of by each point''s neighbourhood.'
-  - 'SC-04 (both): the purple color and larger size of Apple, Microsoft and Alphabet
-    encode ''top 3 by market cap'', but no legend or key says so → a legend entry
-    or a short key naming the highlight group. Likely cause: showlegend=False with
-    a single trace carrying both groups.'
-  - 'Suggestion: a slightly lighter leader-line opacity in the dark render would push
-    the lines further behind the labels.'
+  - 'Suggestion: derive LABEL_OFFSETS from each point''s neighbourhood (for example,
+    the direction away from its nearest neighbour) instead of keying them by company
+    name, so the placement carries over to other data.'
+  - 'Suggestion: the gap between the title and the legend could shrink slightly so
+    the legend sits closer to the plot it explains.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 3200x1800.
-      Chrome: title 'scatter-annotated · python · plotly · anyplot.ai' centered in dark ink; axis titles 'Market Cap (Billion USD)' and 'Annual Revenue (Billion USD)' in dark ink, ticks in INK_SOFT; subtle grid; left and bottom axis lines. All readable.
-      Data: 12 companies; 9 in #009E73 at 10 px, Apple/Microsoft/Alphabet in #C475FD at 13 px, opacity 0.8 with page-colored outline. Each point carries a bold label in an off-white box (purple border for the top 3) tied by a thin dark-grey leader line. No label boxes collide; Netflix and Oracle leaders cross in the low-left cluster; Netflix and Salesforce markers nearly coincide.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'scatter-annotated · python · plotly · anyplot.ai' centered in dark ink; one-line frameless legend below it ('3 largest by market cap' purple, 'All others' green); axis titles 'Market Cap (Billion USD)' and 'Annual Revenue (Billion USD)' in dark ink, ticks in INK_SOFT, subtle grid, left and bottom axis lines. All readable.
+      Data: 12 companies; 9 green #009E73 markers at 10 px and Apple/Microsoft/Alphabet purple #C475FD at 13 px, opacity 0.8, page-colored outline. Each has a bold label in an off-white box (purple border for the top 3) tied by a thin dark-grey leader. Low-left cluster: Oracle and Tesla labels straight above their points, TSMC and Salesforce straight below, Netflix to the upper left of the coincident Netflix/Salesforce markers. No leaders cross, no box touches a marker or another box.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in near-white, ticks in light grey, subtle light grid; no dark-on-dark text.
-      Data: same green and purple markers as light; label boxes on #242420 with near-white text and light-grey leader lines.
+      Chrome: title, legend text, axis titles in near-white / light grey, ticks light grey, subtle light grid; no dark-on-dark text.
+      Data: same green and purple markers as light (purple reads slightly deeper through the 0.8 opacity on the dark page); label boxes on #242420 with near-white text, light-grey leaders, purple accent borders on the top 3. Same label layout as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,76 +54,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16px, axis titles 12px, ticks 10px, labels 10px bold, all at
-          the plotly style-guide sizes; readable in both themes
+        comment: Title 16 px, axis titles 12 px, ticks and labels 10 px, legend 11
+          px, the library prompt's sizes; dark ink on the light page and near-white
+          on the dark page, bold labels on elevated boxes readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No label box collides with another label or a marker; the near-coincident
-          Netflix/Salesforce markers are data, handled by translucency
+        comment: No label box touches another box or a marker; no leader lines cross;
+          the coincident Netflix/Salesforce markers are data, shown by translucency
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 sparse points at 10/13 px with 0.8 opacity and a page-colored
-          outline; clearly visible in both themes
+        comment: 12 sparse points at 10/13 px, opacity 0.8 with a page-colored outline;
+          legend glyphs match the marks in size and color in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple is CVD-safe; black/near-white label text on elevated
-          boxes has strong contrast
+        comment: Green vs purple differ in hue, lightness and marker size; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, title ~40% width, balanced axis titles, nothing
-          cut off
+        comment: 3200x1800; plot fills the canvas, legend in one line between title
+          and plot, nothing cut off, balanced axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Market Cap (Billion USD) and Annual Revenue (Billion USD) with units
+        comment: Market Cap (Billion USD) / Annual Revenue (Billion USD) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, highlight #C475FD (Imprint position 2); backgrounds
-          #FAF8F1/#1A1A17; chrome theme-correct'
+        comment: 'Main group #009E73, highlight #C475FD (Imprint position 2); backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Bold labels on elevated-surface boxes with accent borders for the
-          highlighted group: a typographic hierarchy beyond the baseline'
+        passed: true
+        comment: 'Bold labels on elevated-surface boxes with purple accent borders
+          for the highlight group: a typographic hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Thin INK_SOFT leader lines with standoff and no arrowheads, padded
-          axis ranges that keep low labels inside the frame
+        passed: true
+        comment: Thin INK_SOFT leaders without arrowheads and with standoff; frameless
+          legend placed in the title band
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Implementation chose the top-3 by market cap as focal group (larger
-          purple markers, accent label borders)
+        passed: true
+        comment: Implementation chose the top-3 by market cap as a focal group (larger
+          purple markers, accent label borders, legend entry)
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,28 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scatter with text annotation per point
+        comment: Scatter with a text annotation for every point
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Labels on every point, leader lines, alpha 0.8, legible text; C2
-          partly broken: Netflix and Oracle leader lines cross in the low-left cluster
-          (defect line)'
+        passed: true
+        comment: C1 markers at exact values, labels offset; C2 no label collisions,
+          no crossing leaders, each name unambiguous; C3 legible labels, leaders subtler
+          than markers; C4 opacity 0.8
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at exact (x, y); only labels are offset; axes show all data
+        comment: x/y correct, markers at their data values, ranges derived from the
+          data with padding for the labels
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; the purple highlight encoding has no legend
-          or key (defect line)
+        passed: true
+        comment: Mandated title; legend names the purple highlight ('3 largest by
+          market cap') and 'All others'
     data_quality:
       score: 15
       max: 15
@@ -168,21 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Labels on all sides and distances, a tight low-left cluster and isolated
-          outliers show the annotation problem
+        comment: A tight low-left cluster with two coincident points plus isolated
+          outliers exercises label placement on all sides
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Large tech companies, market cap vs revenue: neutral and plausible'
+        comment: Market cap vs revenue of large tech companies, neutral; values approximate
+          the companies' public figures
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values of the right order for the named companies (Apple ~2800B cap
-          / 380B revenue, Amazon 520B revenue); no Check values in the spec
+        comment: Orders of magnitude right (Apple ~2800B cap / 380B revenue, Amazon
+          520B revenue); spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -192,8 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script with constants, column constants with roles, a Data block
-          binding df, then Plot and Style
+        comment: 'Flat script: tokens, constants, Data block, Plot loop, Style, Save;
+          no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -226,20 +222,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: go.Scatter with per-point marker arrays and layout annotations using
-          pixel ax/ay offsets and standoff
+        passed: true
+        comment: go.Scatter per group with legendrank, layout annotations with pixel
+          ax/ay offsets and standoff as native leader lines
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: hovertemplate with customdata showing a revenue/market-cap ratio
-          in the HTML view
+        passed: true
+        comment: hovertemplate with customdata adds a revenue/market-cap ratio in
+          the HTML; legend itemclick disabled
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
-  rendered_at: '2026-11-21T09:42:34Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
+  rendered_at: '2027-01-01T15:20:10Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -247,9 +243,10 @@ impl_tags:
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
+  - iteration-over-groups
   - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling
