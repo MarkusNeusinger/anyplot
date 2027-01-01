@@ -1,7 +1,7 @@
 """anyplot.ai
 cat-box-strip: Box Plot with Strip Overlay
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-21
+Quality: pending | Updated: 2026-11-21
 """
 
 import os
