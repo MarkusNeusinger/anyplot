@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 phase-diagram: Phase Diagram (State Space Plot)
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -50,8 +50,8 @@ MARKER = "Marker"  # legend title column, not a data column
 START, EQUILIBRIUM = "Start", "Equilibrium"
 
 # Columns
-X = "Position x"  # role: x
-DX_DT = "Velocity dx/dt"  # role: dx_dt
+X = "Position x (m)"  # role: x
+DX_DT = "Velocity dx/dt (m/s)"  # role: dx_dt
 TIME = "Time (s)"  # role: t
 
 # Data: damped harmonic oscillator, spiral converging to the equilibrium
@@ -93,7 +93,7 @@ plot = (
     ggplot(df, aes(x=X, y=DX_DT, color=TIME))
     + geom_hline(yintercept=0, linetype="dashed", color=INK_MUTED, alpha=0.5, size=0.5)
     + geom_vline(xintercept=0, linetype="dashed", color=INK_MUTED, alpha=0.5, size=0.5)
-    + geom_path(size=1.0, alpha=0.9)
+    + geom_path(size=1.0)
     + geom_point(aes(x=X, y=DX_DT, shape=MARKER), data=start, size=4, color=BRAND, inherit_aes=False)
     + geom_point(aes(x=X, y=DX_DT, shape=MARKER), data=equilibrium, size=4, stroke=1.2, color=INK, inherit_aes=False)
     + scale_color_gradientn(
