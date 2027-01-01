@@ -1,7 +1,7 @@
 # anyplot.ai
 # heatmap-geographic: Geographic Heatmap for Spatial Density
 # Library: makie 0.24.16 | Julia 1.13.6
-# Quality: 85/100 | Updated: 2027-01-01
+# Quality: 87/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -183,7 +183,7 @@ Colorbar(fig[1, 2];
     colormap       = density_cmap,
     limits         = (0, peak),
     ticks          = tick_values,
-    label          = "Weighted ignition density",
+    label          = "Acre-weighted ignitions per 10,000 km²",
     labelsize      = 15,
     labelcolor     = INK,
     ticklabelsize  = 12,
