@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
@@ -97,9 +97,11 @@ def zone_of(score):
 n_lik, n_imp = len(LIKELIHOOD_LEVELS), len(IMPACT_LEVELS)
 lik_ticks, imp_ticks = LIKELIHOOD_LEVELS, IMPACT_LEVELS
 
-# Category colors — Imprint palette positions in first-appearance order
+# Category colors — Imprint positions in first-appearance order, skipping the zone hues
+# (green Low, ochre High, red Critical) so no marker vanishes into a cell of its own color
+MARKER_PALETTE = [c for c in IMPRINT_PALETTE if c not in {z[2] for z in ZONES}]
 categories = list(df[CATEGORY].drop_duplicates())
-category_colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
+category_colors = {cat: MARKER_PALETTE[i % len(MARKER_PALETTE)] for i, cat in enumerate(categories)}
 
 # Square canvas (2400×2400 px)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
@@ -143,8 +145,8 @@ for _, row in df.astype({LIKELIHOOD: float, IMPACT: float}).iterrows():
         "o",
         markersize=msize,
         color=category_colors[row[CATEGORY]],
-        markeredgecolor=LIGHT_TEXT,
-        markeredgewidth=1.8,
+        markeredgecolor=DARK_TEXT,
+        markeredgewidth=2.2,
         zorder=5,
     )
 
@@ -154,7 +156,7 @@ for _, row in df.astype({LIKELIHOOD: float, IMPACT: float}).iterrows():
         row[RISK],
         ha="center",
         va="top",
-        fontsize=6.5,
+        fontsize=8,
         fontweight="bold",
         color=text_color,
         zorder=6,
@@ -187,8 +189,8 @@ cat_handles = [
         linestyle="none",
         markerfacecolor=category_colors[cat],
         markersize=9,
-        markeredgecolor=LIGHT_TEXT,
-        markeredgewidth=1.5,
+        markeredgecolor=DARK_TEXT,
+        markeredgewidth=1.8,
         label=cat,
     )
     for cat in categories
