@@ -2,46 +2,53 @@ library: highcharts
 language: javascript
 specification_id: network-basic
 created: '2026-07-24T04:11:37Z'
-updated: '2026-12-15T00:49:44Z'
+updated: '2027-01-01T11:24:07Z'
 generated_by: claude-sonnet
-workflow_run: 49431681846
+workflow_run: 53130575787
 issue: 989
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/javascript/highcharts/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - Deterministic Fruchterman-Reingold layout (fixed-seed LCG) separates the three
-    circles cleanly with the weak bridges visible
-  - Page-colored textOutline halo on the node labels keeps every name legible where
-    an edge passes beneath it, in both themes
-  - Group color doubled by marker shape (diamond/square/triangle), keeping groups
-    apart under color-vision deficiency
-  - Edges drawn as core line series with null breaks, split into weight tiers so width
-    and opacity vary with tie strength, and the subtitle names both size and width
-    encodings
-  - 'Theme tokens threaded through all chrome: identical node colors and correctly
-    flipped text in both renders'
+  - 'Node area is proportional to degree whatever the marker shape (radius = sqrt(420
+    * degree / shape factor)): Leo, Kai, Mia and Ruby with 4 connections read as equal
+    areas and Ava with 5 is the largest, in both renders'
+  - Every node label sits on a side of its node chosen free of edges, nodes and other
+    labels (Noah, Mia, Kai, Milo, Jack and Ella all clear of their edges), with a
+    page-colored halo as backup, in both themes
+  - 'Deterministic Fruchterman-Reingold layout (fixed-seed LCG) with a final clearance
+    pass that is kept only when it adds no crossing: Ava-Liam now passes Noah with
+    a visible gap and the three circles stay apart with the weak bridges visible'
+  - Edges drawn as core line series with null breaks, split into three tie-strength
+    tiers so width and opacity vary with weight; the weakest ties (Ava-Leo, Mia-Ruby,
+    Kai-Theo) stay visible against both pages, and the subtitle names both size and
+    width encodings
+  - Group color doubled by marker shape (diamond/square/triangle) keeps the circles
+    apart under color-vision deficiency; theme tokens drive all chrome, so node colors
+    are identical and text flips correctly in both renders
+  - Hover tooltip built from a custom point field ({point.name}, {series.name}, {point.connections})
+    gives degree per node in the HTML view
   weaknesses:
-  - 'Suggestion: re-seeding the initial ring positions could spread the network into
-    the empty upper-left area of the canvas.'
   - 'Suggestion: the legend glyphs are small beside the 14px legend text; a larger
     legend symbolRadius would balance them.'
+  - 'Suggestion: the upper-left and lower-left corners of the square canvas stay empty;
+    a different initial ring seed could spread the network more evenly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'network-basic · javascript · highcharts · anyplot.ai' at top center, grey subtitle 'Friendship network across 3 circles — node size = number of connections, edge width = tie strength', dark 13px node labels above every node in one style with a page-colored halo, bottom-center legend Work/College/Family with matching glyphs. All readable.
-      Data: 20 nodes — #009E73 green diamonds (Work, upper right), lavender squares (College, left), blue triangles (Family, lower right), sized by degree; grey edges in three width/opacity tiers; weak bridges Ava–Leo, Mia–Ruby, Kai–Theo. Labels Kai, Jack, Ella, Milo sit cleanly over the edges thanks to the halo.
+      Chrome: bold dark title 'network-basic · javascript · highcharts · anyplot.ai' top center, grey subtitle naming the three circles and both encodings (node size = connections, edge width = tie strength), dark 13px node labels each on an edge-free side of its node, bottom-center legend Work/College/Family with matching glyphs. No axes or grid. All text readable.
+      Data: 20 nodes — #009E73 green diamonds (Work, upper right), lavender squares (College, left), blue triangles (Family, lower right), area proportional to degree (Ava largest; Leo, Kai, Mia, Ruby equal); grey edges in three width/opacity tiers, the weak bridges Ava–Leo, Mia–Ruby, Kai–Theo thin but clearly visible; Ava–Liam passes below Noah with a visible gap. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, node labels and legend text in light ink; halo in the dark page color; no dark-on-dark text.
-      Data: node colors identical to the light render; edges in lighter grey tiers, all visible; same layout.
+      Chrome: title, subtitle, node labels and legend text in light ink; label halo in the dark page color; no dark-on-dark text.
+      Data: node colors and shapes identical to the light render; edges drawn in light-grey ink tiers, all visible; identical layout and label sides.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,29 +67,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Page-colored 3px textOutline halo keeps every node label clean where
-          edges pass beneath (Kai, Jack, Ella, Milo); no label collides with another
-          label or node
+        comment: Every label placed on an edge-free side of its node; no label touches
+          an edge, a node or another label in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 nodes prominent; weak-tie edges faint but visible in both themes;
-          legend glyphs match the marks' color and shape
+        comment: 20 nodes prominent; all three edge tiers visible on both pages, weakest
+          ties included; legend glyphs match marks' color and shape
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Group color doubled by marker shape (diamond/square/triangle), CVD-safe
+        comment: Group color doubled by marker shape, CVD-safe; edges keep contrast
+          to both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Network fills the square canvas; uneven gaps between groups are permitted
-          by the spec; nothing clipped
+        comment: Network fills the square canvas with margins; uneven gaps between
+          groups are permitted (C2); nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,7 +104,7 @@ review:
         comment: 'Work #009E73, College and Family Imprint positions 2-3; #FAF8F1
           / #1A1A17 backgrounds; chrome flips correctly'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -106,14 +113,14 @@ review:
         max: 8
         passed: true
         comment: 'Above baseline: redundant shape-per-group system, page-colored marker
-          outlines, title/subtitle hierarchy'
+          outlines and label halos, title/subtitle hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Edge tiers tuned in width and opacity so strong ties read darker
-          than weak bridges
+        comment: Label placement chosen per node on an edge-free side and a node-to-edge
+          clearance gap; edge tiers tuned in width and opacity
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -131,20 +138,22 @@ review:
         max: 5
         passed: true
         comment: Node-link network with only the allowed encodings (size by degree,
-          color by group, width by weight); one label style for all nodes
+          color by group, width by weight)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Force-directed layout, no axes/grid (C1), thin light edges (C3),
-          legible labels clear of edges via halo (C4), basic variant only (C5)
+        comment: Force-directed layout, no axes/grid (C1); thin lighter edges, no
+          edge behind a node it does not join (C3); labels clear of edges and nodes
+          (C4); basic variant only (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; all nodes and edges inside the frame
+        comment: Layout-positioned type (node positions exempt); node area proportional
+          to degree across all shapes; all nodes and edges inside the frame
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -167,13 +176,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral friendship network across work/college/family circles
+        comment: Neutral friendship network across work/college/family circles with
+          first names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20 nodes, 29 edges, tie strength 1-5; inside the spec's 10-50 range;
+        comment: 20 nodes, 29 edges, tie strength 1-5, inside the spec's 10-50 range;
           spec has no Check values
     code_quality:
       score: 10
@@ -184,8 +194,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; rand() and nodeRadius() are short helpers; layout
-          loops at top level
+        comment: Top to bottom; rand, nodeRadius/nodeReach, segmentDistance, countCrossings,
+          labelBox, segmentHitsBox are short or pure layout helpers; the passes run
+          at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,8 +214,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hand-written layout is allowed since the networkgraph module is not
-          loaded
+        comment: 'Hand-written layout, clearance and label placement are allowed:
+          the networkgraph module is not loaded and nothing in core computes them'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -212,7 +223,7 @@ review:
         passed: true
         comment: Highcharts.chart('container'), animation disabled, colorScheme pinned
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -224,27 +235,26 @@ review:
           group; default level
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Per-point marker radius and dataLabels offsets are ordinary; nothing
-          beyond the library prompt
+        passed: true
+        comment: Custom point field surfaced in a tooltip pointFormat template ({point.connections})
+          and per-point dataLabels align/verticalAlign offsets
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-15T00:46:21Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
+  rendered_at: '2027-01-01T11:20:09Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-layout
-  - legend
-  - annotations
+  - hover-tooltips
+  - html-export
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep:
-  - force-directed-layout
   - normalization
   styling:
+  - minimal-chrome
   - alpha-blending
-  - publication-ready
+  - edge-highlighting
