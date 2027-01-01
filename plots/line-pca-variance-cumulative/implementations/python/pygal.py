@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -32,8 +32,7 @@ IMPRINT_PALETTE = (
 
 # Constants
 THRESHOLDS = (90, 95)  # common variance thresholds the spec asks for, in percent
-SHIFT = (9, 9, 0)  # no-break spaces in front of the first individual-variance labels
-ELBOW_SLOPE_SHARE = 0.35  # the elbow is where the slope falls below this share of the first slope
+LIFT = (4, 4.5, 5)  # percentage points the first individual-variance labels ride above their dots
 
 # Columns: set these to your table's column names
 N_COMPONENTS = "Number of Components"  # role: n_components
@@ -50,9 +49,9 @@ cumulative_variance = np.nancumsum(df[VARIANCE_RATIO].to_numpy()) * 100
 n_components = len(df)
 component_labels = [str(n) for n in df[N_COMPONENTS]]
 
-# Detect elbow: where slope drops below a share of the initial slope
-slopes = np.diff(cumulative_variance)
-elbow_idx = int(np.argmax(slopes < slopes[0] * ELBOW_SLOPE_SHARE))
+# Detect elbow: the point farthest above the straight line joining the curve's first and last points
+chord = np.linspace(cumulative_variance[0], cumulative_variance[-1], n_components)
+elbow_idx = int(np.argmax(cumulative_variance - chord))
 
 # Threshold crossings
 cross_90 = int(np.searchsorted(cumulative_variance, THRESHOLDS[0]))
@@ -66,7 +65,7 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_SOFT,  # INK_SOFT (not INK_MUTED) for legible tick labels against green fill
     colors=IMPRINT_PALETTE,
-    value_colors=(INK, INK_SOFT, INK_SOFT, INK),  # theme ink for value labels and annotations
+    value_colors=(INK, INK_SOFT, INK_SOFT, INK, INK),  # theme ink for value labels and annotations
     opacity=0.38,  # semi-transparent fill so y-axis labels remain legible beneath the green area
     opacity_hover=1.0,
     stroke_opacity=1.0,
@@ -134,15 +133,11 @@ chart.y_labels = [{"value": v, "label": str(v)} for v in (0, 20, 40, 60, 80, *TH
 chart.y_labels_major = list(THRESHOLDS)  # major guide lines drawn at the two decision thresholds
 
 # Annotations at key decision points
-annotations = {
-    elbow_idx: lambda x: f"Elbow: n={elbow_idx + 1} ({x:.0f}%)",
-    cross_90: lambda x: f"{THRESHOLDS[0]}%: n={cross_90 + 1}",
-    cross_95: lambda x: f"{THRESHOLDS[1]}%: n={cross_95 + 1}",
-}
+annotations = {elbow_idx: lambda x: f"Elbow: n={elbow_idx + 1} ({x:.0f}%)"}
 
 # Cumulative variance — brand green filled area, thick primary stroke for visual hierarchy
 cumulative_values = [
-    {"value": round(v, 1), "label": f"PC{i + 1}", "formatter": annotations.get(i, lambda x: "")}
+    {"value": round(v, 1), "label": f"PC{i + 1}: {v:.1f}%", "formatter": annotations.get(i, lambda x: "")}
     for i, v in enumerate(cumulative_variance)
 ]
 chart.add(
@@ -182,8 +177,8 @@ individual_values = [
     {
         "value": None if np.isnan(v) else round(v, 1),
         "label": f"PC{i + 1}: {v:.1f}%",
-        # leading no-break spaces shift the centred label right, off the steep falling line (first components only)
-        "formatter": lambda x, pad=SHIFT[i] if i < len(SHIFT) else 0: "\u00a0" * pad + f"{x:.1f}%" if x > 3 else "",
+        # the first components are labelled by the carrier series below; the rest print their share here
+        "formatter": lambda x, lifted=i < len(LIFT): "" if lifted or x <= 3 else f"{x:.1f}%",
     }
     for i, v in enumerate(individual_variance)
 ]
@@ -195,6 +190,14 @@ chart.add(
     dots_size=11,
     fill=False,
 )
+
+# Label carrier (no legend entry, no stroke, zero-size dots): pygal prints a line chart's value label below-right of its
+# point, so the first three labels ride on invisible points lifted between the two lines, clear of both
+label_carrier = [
+    {"value": round(v + LIFT[i], 2), "formatter": lambda _x, share=v: f"{share:.1f}%"} if i < len(LIFT) else None
+    for i, v in enumerate(individual_variance)
+]
+chart.add(None, label_carrier, stroke=False, show_dots=True, dots_size=0, fill=False)
 
 # Save PNG and interactive HTML
 chart.render_to_png(f"plot-{THEME}.png")
