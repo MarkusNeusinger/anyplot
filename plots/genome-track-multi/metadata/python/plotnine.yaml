@@ -2,32 +2,31 @@ library: plotnine
 language: python
 specification_id: genome-track-multi
 created: '2026-03-06T17:02:46Z'
-updated: '2026-11-30T17:21:23Z'
+updated: '2027-01-01T18:11:02Z'
 generated_by: claude-sonnet
-workflow_run: 46470630812
+workflow_run: 53177098033
 issue: 4422
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'Complete four-track genome browser at the EGFR locus: exon rectangles joined
-    by intron lines with right-pointing strand chevrons and an ''EGFR (+)'' label,
+  - 'Complete four-track genome browser on one shared chr7 axis: exon rectangles joined
+    by intron lines with right-pointing strand chevrons and a ''TKRV1 (+)'' label,
     a filled coverage area from its own zero baseline, quality lollipops from the
-    variant baseline, and typed regulatory boxes, all on one shared chr7 position
-    axis'
-  - Track labels sit in a dedicated left gutter, vertically centred on their bands
-    at 8 pt, so they never touch the data; each quantitative track carries its own
-    0-to-top value scale with a thin axis rule
+    variant baseline, and typed regulatory boxes'
+  - Left gutter carries bold track names with regular 'read depth' and 'quality' captions
+    and per-track 0-to-top value scales on thin rules, so every height can be read
+    and named
   - 'Theme tokens threaded through every chrome element; SNP in #009E73 first, Imprint
     order after it, data colors identical in both renders'
-  - 'Idiomatic plotnine grammar: ggplot() without global data, per-layer data frames
-    for geom_ribbon/geom_segment/geom_rect/geom_point, manual color and fill scales
-    with guide_legend(order=) stacking two legends and override_aes on the fill guide'
+  - 'Idiomatic plotnine grammar: ggplot() without global data, per-layer data frames,
+    manual color and fill scales with guide_legend(order=) stacking two legends and
+    override_aes on the fill guide'
   weaknesses:
   - 'Suggestion: the exons share #4467A3 with the ''Promoter'' legend entry; a neutral
     ink or an unused Imprint hue for exons would avoid the double meaning.'
@@ -35,14 +34,14 @@ review:
     such as 120 or 125 would read more cleanly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; Coverage and Regulatory bands on the slightly elevated #FFFDF6 shading, dashed separators between the four bands.
-      Chrome: bold dark title 'genome-track-multi · python · plotnine · anyplot.ai'; x-axis 'Genomic Position (chr7)' with comma-formatted ticks 55,090,000-55,140,000; bold track labels Genes / Coverage / Variants / Regulatory in a left gutter, vertically centred on each band at about 8 pt; value scales 0-121 (coverage) and 0-100 (variants) with a thin rule; framed legend 'Variant Type' (SNP, Indel) and 'Regulatory' (Promoter, Enhancer, Insulator). All text readable, nothing overlaps.
-      Data: 13 blue exon rectangles on a grey intron line with right-pointing chevrons and italic bold 'EGFR (+)'; cyan filled coverage with peaks over the exons; 18 lollipops, SNPs #009E73 and Indels #C475FD, stems from the band baseline; regulatory boxes blue/ochre/red.
+      Background: warm off-white #FAF8F1; Coverage and Regulatory bands on slightly elevated #FFFDF6 shading, dashed separators between the four bands.
+      Chrome: bold dark title 'genome-track-multi · python · plotnine · anyplot.ai'; x-axis 'Genomic Position (chr7)' with comma-formatted ticks 55,090,000-55,140,000; bold track names Genes / Coverage / Variants / Regulatory in a left gutter, with regular 'read depth' under Coverage and 'quality' under Variants; value scales 0-121 and 0-100 on thin rules; framed legend 'Variant Type' (SNP, Indel) and 'Regulatory' (Promoter, Enhancer, Insulator). All text readable, nothing overlaps.
+      Data: 13 blue exon rectangles on a grey intron line with right-pointing chevrons and italic bold 'TKRV1 (+)'; cyan filled coverage with peaks over the exons; 18 lollipops, SNPs #009E73 and Indels #C475FD, stems from the band baseline; regulatory boxes: one blue promoter just left of the gene start, ochre enhancers, one red insulator.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with #242420 band shading.
-      Chrome: title, axis title, ticks, track labels, value scales and legend in light inks; no dark-on-dark text; legend box on the elevated dark surface.
+      Chrome: title, axis title, ticks, track names, captions, value scales and legend in light inks; no dark-on-dark text; legend box on the elevated dark surface.
       Data: categorical colors identical to the light render (green/lavender lollipops, blue exons, cyan coverage, blue/ochre/red regulatory); stems, intron line and chevrons in light grey.
       Legibility verdict: PASS
   criteria_checklist:
@@ -55,47 +54,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized; track labels now at 8 pt, value scales
-          and ticks readable in both themes
+        comment: Title 12 pt, axis title 10 pt, ticks, track names, value captions
+          and legend 7-8 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Track labels moved to a left gutter, clear of the coverage area;
-          no text collisions
+        comment: Track names, captions and value scales sit in the left gutter clear
+          of data and of each other; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Exons, coverage area, lollipops and regulatory boxes clearly visible;
-          legend glyphs match the marks in both themes
+        comment: Exons, intron line, chevrons, coverage area, 18 lollipops and regulatory
+          boxes all clearly visible; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues; no red-green sole signal
+        comment: Distinct Imprint hues with high contrast on both surfaces; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; four bands fill the landscape canvas, legend
-          right, nothing clipped
+        comment: Canvas gate passed; four bands fill the landscape canvas with the
+          legend on the right; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Genomic Position (chr7)''; tracks labeled by data type'
+        comment: '''Genomic Position (chr7)''; each track named by data type, quantitative
+          tracks name their quantity'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'SNP #009E73 first, Imprint order; backgrounds #FAF8F1 / #1A1A17;
+        comment: 'SNP #009E73 first, Imprint order after; backgrounds #FAF8F1 / #1A1A17;
           data colors identical across themes'
     design_excellence:
       score: 12
@@ -106,22 +107,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Elevated shading on the area/box bands, dashed band separators and
-          an italic-bold gene label give a genome-browser look beyond the baseline
+        comment: 'Typographic hierarchy beyond the baseline: bold track names over
+          regular value captions, italic-bold gene label, elevated shading on area/box
+          bands'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Track-specific band heights, a dedicated label gutter with vertically
-          centred labels, per-track value rules; y grid removed, x grid at 15 %
+        comment: Band heights chosen per track kind, a dedicated label gutter, thin
+          per-track value rules and dashed band separators
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Coverage peaks built over the exons, so the eye reads expression
-          over gene structure across tracks
+        comment: Coverage built to rise over the exons and the promoter placed at
+          the transcription start, so the tracks read as one locus story
     spec_compliance:
       score: 15
       max: 15
@@ -131,22 +133,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-track genome browser
+        comment: Multi-track genome browser with four stacked tracks
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 present: exons + intron lines + chevrons, filled
-          coverage, lollipops from baseline, typed regulatory boxes in a legend, left
-          track labels, band shading'
+        comment: 'All Notes and C1-C5 met: exons + intron lines + chevrons, filled
+          coverage with 0-121 scale and ''read depth'', quality lollipops from baseline
+          with ''quality'' and 0-100 scale, typed regulatory boxes in a legend, left
+          track labels, band shading; promoter directly upstream of the ''+'' gene'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Features at their coordinates on one shared axis; coverage and quality
-          heights readable off per-track 0-to-top scales
+        comment: Every feature at its coordinates on one shared axis; heights readable
+          off per-track zero-based scales
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -163,14 +166,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four track types with quality-height variants
+        comment: All four track types, SNP/Indel mix, quality-encoded heights, three
+          regulatory element types
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: EGFR locus on chr7, plausible exon layout, SNP/Indel mix, promoter/enhancer/insulator
-          elements
+        comment: Invented gene TKRV1 on chr7 with a plausible 13-exon layout and neutral
+          genomics content
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -186,7 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom with loops over tracks; no functions or classes
+        comment: Imports -> constants -> data -> plot -> save, loops over tracks,
+          no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,43 +209,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; growth (363 -> 380 lines) is the visible
-          value scales
+        comment: Complexity fits a four-kind track layout; growth 380 -> 390 lines
+          is the visible value captions
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with current plotnine API
+        comment: Saves plot-{THEME}.png with the current plotnine API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: ggplot() without global data, per-layer data frames, geom_ribbon/geom_segment/geom_rect,
-          manual scales
+        comment: ggplot() without global data, per-layer data frames for geom_ribbon/geom_segment/geom_rect/geom_point,
+          manual scales; default level
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: guide_legend(order=) for two stacked legends and override_aes on
-          the fill guide; modest beyond the baseline
+        comment: guide_legend(order=) stacks the two legends and override_aes on the
+          fill guide; modest beyond the baseline
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-11-30T17:18:16Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-8828887121
+  rendered_at: '2027-01-01T18:07:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - manual-ticks
-  - custom-legend
   - annotations
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
@@ -250,3 +254,4 @@ impl_tags:
   - publication-ready
   - alpha-blending
   - grid-styling
+  - edge-highlighting
