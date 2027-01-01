@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -97,7 +97,7 @@ zero_line = (
 panels = []
 for name, table in (("ACF", acf_df), ("PACF", pacf_df)):
     # Hover fades the other lags in the interactive HTML (all opaque in the static PNG)
-    sel = alt.selection_point(name=f"sel_{name}", fields=[LAG], on="pointerover", nearest=True, empty=True)
+    sel = alt.selection_point(name=f"sel_{name}", fields=[LAG], on="pointerover", empty=True)
     fade = alt.condition(sel, alt.value(1.0), alt.value(0.3))
     band = (
         alt.Chart(pd.DataFrame({"x0": [table[LAG].min()], "x1": [table[LAG].max()], "u": [ci_bound], "l": [-ci_bound]}))
@@ -113,6 +113,7 @@ for name, table in (("ACF", acf_df), ("PACF", pacf_df)):
             y2=alt.Y2(datum=0),
             color=cat_color,
             opacity=fade,
+            tooltip=tooltip,
         )
     )
     dots = (
@@ -124,7 +125,7 @@ for name, table in (("ACF", acf_df), ("PACF", pacf_df)):
     panels.append((band + ci_lines + zero_line + stems + dots).properties(width=580, height=150))
 
 chart = (
-    alt.vconcat(*panels, spacing=15)
+    alt.vconcat(*panels, spacing=16)  # 16 px: the layout the hover layer used to add to the chart height
     .properties(
         background=PAGE_BG,
         title=alt.Title(
