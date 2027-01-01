@@ -2,53 +2,48 @@ library: altair
 language: python
 specification_id: scatter-map-geographic
 created: '2026-01-10T06:03:20Z'
-updated: '2026-05-18T17:59:11Z'
-generated_by: claude-haiku
-workflow_run: 26050646217
+updated: '2027-01-01T22:31:17Z'
+generated_by: claude-sonnet
+workflow_run: 53208881458
 issue: 3617
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.11
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/altair/plot-dark.html
-quality_score: 77
+quality_score: 84
 review:
   strengths:
   - 'Idiomatic Altair geo layering: alt.topo_feature basemap with mark_geoshape and
-    a mark_circle layer, both in the naturalEarth1 projection'
-  - Theme-tuned basemap fill and stroke keep the land quieter than the points; page-coloured
-    outlines keep stacked cities distinguishable
-  - Map fills most of the canvas, legends tucked into the empty corners
+    a mark_circle layer under one naturalEarth1 projection'
+  - Theme-tuned basemap fill and hairline stroke keep the land quieter than the points;
+    page-colored outlines keep stacked cities distinguishable
+  - Both legends placed in the empty Pacific at the lower left, covering no city or
+    continent, with the size-legend circles filled in the theme's secondary ink
   - Native tooltips (city, population, region) in the HTML output
   weaknesses:
-  - 'VQ-05 (both): the canvas is 4836x2826, not a canonical size → 3200x1800 landscape
-    (−1636 × −1026 px). Likely cause: .properties(width=1600, height=900) on the layers
-    with scale_factor=3.0 and no autosize fit.'
-  - 'VQ-03, SC-04 (dark): the size-legend circles render near-black on the #1A1A17
-    background and almost vanish, so the population key cannot be read → fill them
-    with a theme token such as INK_SOFT. Likely cause: alt.Legend for size without
-    symbolFillColor.'
   - 'SC-02 (both): the Notes ask interactive libraries to enable zoom and pan, and
-    the HTML has no zoom or pan on the map → bind the projection scale and rotation
-    or translate to params. Likely cause: no params on the layered geoshape chart.'
-  - 'Suggestion: a size legend starting near the data minimum (about 4 million) instead
-    of 0 would match the 4-37 million data range.'
+    the HTML map has no zoom or pan → drive the projection''s scale and translate
+    from params fed by wheel and drag events, since .interactive() does not apply
+    to geo projections. Likely cause: no params on the layered geoshape chart.'
+  - 'Suggestion: a slightly larger legend label size would balance the legends against
+    the 14 px title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 4836x2826
-      Chrome: bold dark title 'World Major Cities · scatter-map-geographic · python · altair · anyplot.ai' at the top; framed 'Population (millions)' size legend bottom-left and 'Region' legend bottom-right; all text readable
-      Data: Natural Earth basemap filling most of the canvas in light beige; 44 cities as translucent circles with page-coloured outlines, Asia #009E73, Africa purple, Europe blue, North America ochre, South America red, Oceania cyan
+      Background: warm off-white #FAF8F1, canvas 3200x1800
+      Chrome: bold dark title 'World Major Cities · scatter-map-geographic · python · altair · anyplot.ai' centered at the top; framed 'Region' legend and 'Population (millions)' size legend stacked in the Pacific at the lower left; all text dark and readable
+      Data: naturalEarth1 world basemap in light beige with thin grey borders filling the canvas; 44 cities as translucent circles with page-colored outlines, Asia #009E73, Africa purple, Europe blue, North America ochre, South America red, Oceania cyan; size-legend circles for 10/20/30 in dark grey #4A4A44
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and legend text in light ink, readable; the size-legend circles are near-black and almost vanish against the background
-      Data: dark grey basemap; city colours identical to the light render; brand green visible
-      Legibility verdict: FAIL for the size-legend glyphs (text itself readable)
+      Chrome: title and legend text in light ink, readable; no dark-on-dark elements
+      Data: dark grey basemap; city colors identical to the light render; brand green clearly visible; size-legend circles in light grey #B8B7B0, clearly visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,47 +51,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 28 px and legend text 16-18 px at scale 3, readable in both
-          themes
+        comment: Title 14 px, legend titles 11, labels 10 at scale 4; readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; stacked cities stay distinguishable through alpha
-          and outlines
+        comment: No text collisions; stacked Asian cities stay distinguishable through
+          alpha 0.75 and page-colored outlines
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: 'Points visible, but the size-legend circles render near-black on
-          the #1A1A17 dark background and almost vanish (defect line)'
+        passed: true
+        comment: Points sized by population (35-500 px area) clearly visible; both
+          legends' glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six Imprint hues, distinguishable
+        comment: Six Imprint hues, CVD-distinguishable, good contrast on the basemap
+          in both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas is 4836x2826, not one of the canonical sizes (defect line)
+        passed: true
+        comment: 3200x1800 via autosize fit; the map fills the canvas, legends sit
+          in the empty Pacific at the lower left
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes on a map; descriptive title and legend titles with units
+        comment: N/A for axes on a map; descriptive title prefix and legend titles
+          with units (millions)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Asia #009E73 first, Imprint colours in canonical order, correct
-          backgrounds in both renders'
+        comment: 'Asia #009E73 first, Imprint positions 1-6 in canonical order, #FAF8F1
+          / #1A1A17 backgrounds, both renders theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -106,14 +104,14 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: Style-guide baseline with theme tokens; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Theme-tuned basemap fill and thin stroke kept quieter than the points,
-          page-coloured point outlines, legends in empty corners
+        comment: 'Raised by one: page-colored point outlines separate stacked cities,
+          and a hairline country stroke tuned per theme keeps the basemap recessive'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -121,7 +119,7 @@ review:
         passed: false
         comment: Data displayed; no focal point chosen beyond the encodings
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -129,27 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Geographic scatter map on a world basemap
+        comment: Geographic scatter map on a real-country world basemap, naturalEarth1
+          projection
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: false
-        comment: Basemap, projection, both legends, transparency present; zoom/pan
-          for interactive libraries missing (defect line)
+        comment: Basemap, projection, color and size legends, transparency present;
+          zoom/pan for interactive libraries missing (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every city at its latitude/longitude
+        comment: Every city at its latitude/longitude through the Longitude/Latitude
+          channels; no displacement
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct with descriptive prefix; the dark render's size
-          legend is barely readable as an encoding key (defect line)
+        passed: true
+        comment: Title format correct with descriptive prefix; Region and Population
+          (millions) legends readable
     data_quality:
       score: 15
       max: 15
@@ -159,20 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Size and colour encodings, dense and sparse regions
+        comment: Size and color encodings, dense (East/South Asia) and sparse regions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real major world cities, neutral
+        comment: Real major world cities with published metro populations, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked Tokyo 37.4 M, Delhi 32.9 M plausible; coordinates in place
-          on the map
+        comment: Checked Tokyo 37.4 M and Delhi 32.9 M (UN metro estimates) and several
+          positions on the map (Sydney, Lima, Moscow); plausible
     code_quality:
       score: 10
       max: 10
@@ -182,13 +182,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: 'Flat script: imports, tokens, data, plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic typed data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,7 +206,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html, current API
+        comment: Saves plot-{THEME}.png (with the mandated fit block) and .html; current
+          API
     library_mastery:
       score: 6
       max: 10
@@ -216,32 +217,33 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Idiomatic topo_feature + geoshape layer with .project() on both layers
+        comment: Idiomatic topo_feature + mark_geoshape layered with mark_circle under
+          one .project(); raised for the native Longitude/Latitude channels
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Vega-Lite geo projection of a TopoJSON basemap with native tooltips
+        comment: 'Raised by one: Vega-Lite geo projection of a TopoJSON basemap, with
+          native tooltips in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  last_kept:
-    pr: 19521
-    code: regression
-    note: '#19521 was kept because the review found it worse than the live version
-      here: The world map is drawn smaller relative to the canvas: an empty band of
-      about 13 % of the height opens between the title and the map, and the map spans
-      about 75 % of the width instead of about 80 % (m. Keep these as the live version
-      has them.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T22:27:32Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
-  - layer-composition
+  - geographic-projection
+  - basemap
+  - size-legend
+  - custom-legend
   - hover-tooltips
-  - html-export
-  patterns: []
+  - layer-composition
+  patterns:
+  - dataset-loading
+  - explicit-data
   dataprep: []
   styling:
-  - edge-highlighting
   - alpha-blending
+  - edge-highlighting
