@@ -2,17 +2,17 @@ library: pygal
 language: python
 specification_id: violin-swarm
 created: '2026-01-09T21:48:14Z'
-updated: '2026-11-22T10:12:12Z'
+updated: '2027-01-01T08:32:36Z'
 generated_by: claude-sonnet
-workflow_run: 45010569593
+workflow_run: 53112928209
 issue: 3526
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-swarm/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Swarm dots in one theme-ink color contrast with every translucent Imprint violin
@@ -23,35 +23,31 @@ review:
     half-width
   - 'Bimodal 50 °C group shows what the violin+swarm combination is for: the waist
     and the two dot clusters agree'
-  - 'Correct canonical 3200x1800 canvas with style-guide font sizes and Imprint order
-    starting at #009E73'
-  - pygal HTML export gives native hover tooltips on every swarm point
+  - Grid colored from INK_MUTED through guide_stroke_color, subtle but visible on
+    both pages
+  - Native pygal HTML tooltips with a per-series formatter show the group, the rounded
+    value and its unit
   weaknesses:
-  - 'VQ-05 (both): the y tick "50" renders at about 44 px while the other y ticks
-    (10, 20, 30, 40, 60) render at about 56 px, so one tick label reads smaller than
-    its neighbours → one size for all tick labels (set label_font_size and major_label_font_size
-    equal, e.g. both 44, −12 px on the minor ticks). Likely cause: Style(label_font_size=56,
-    major_label_font_size=44); pygal draws the major tick 50 with the major size.'
-  - 'CQ-04 (code): lines 58–63 hand-roll a Gaussian KDE with Silverman''s bandwidth
-    that an available call computes → scipy.stats.gaussian_kde(values, bw_method="silverman")(grid).
-    Likely cause: density written out by hand.'
-  - 'Suggestion: the dark render''s dotted y guides are very faint against #1A1A17;
-    a slightly stronger guide color would help reading values across the violins.'
+  - 'CQ-04 (code): lines 58-63 hand-roll a Gaussian KDE with Silverman''s bandwidth
+    that an available call computes → scipy.stats.gaussian_kde(values, bw_method="silverman")(grid),
+    scaled to half_width as now. Likely cause: density written out by hand.'
+  - 'Suggestion: the x tick labels now share the y ticks'' 44 px; the category names
+    could carry slightly more weight than the numeric ticks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across plot and canvas.
-      Chrome: title 'violin-swarm · python · pygal · anyplot.ai' centered in dark ink; x title 'Incubation temperature', y title 'Enzyme activity (µmol/min)'; ticks 15/25/37/50 °C and 10-60 readable, the y tick 50 slightly smaller than the others; dotted y guides subtle but visible.
-      Data: four translucent violins in #009E73, #C475FD, #4467A3, #BD8233 with thin outlines; 50 near-black swarm dots per group centered in each violin, inside the outline; 50 °C violin clearly bimodal with a waist near 26.
+      Chrome: title 'violin-swarm · python · pygal · anyplot.ai' centred in dark ink; x title 'Incubation temperature', y title 'Enzyme activity (µmol/min)'; x ticks 15/25/37/50 °C and y ticks 10-60 all at one size and readable; dotted y guides in muted ink, subtle but visible.
+      Data: four translucent violins in #009E73, #C475FD, #4467A3, #BD8233 with thin outlines; 50 near-black swarm dots per group centred in each violin, inside the outline; the 50 °C violin is clearly bimodal with a waist near 26.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text; y guides faint but present.
-      Data: same four palette fills (translucent, darker on the dark surface) and outlines identical in hue; swarm dots flip to off-white ink and stand out clearly; #009E73 still visible.
+      Chrome: title, axis titles and ticks in light ink, all readable, no dark-on-dark text; y guides in muted light ink, visible but subtle.
+      Data: the same four palette fills (translucent, darker on the dark surface) and outlines identical in hue; swarm dots flip to off-white ink and stand out; #009E73 still visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, axis titles 56, ticks 44-56 on the 3200x1800 canvas, all
-          at or above the pygal reference; readable in both themes
+        comment: Title 66, axis titles 44-56, all tick labels 44 on 3200x1800, at
+          the pygal reference; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -79,29 +75,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Ink-colored dots on translucent Imprint fills give strong contrast;
-          categories also separated by position, not color alone
+        comment: Theme-ink dots on translucent Imprint fills give strong contrast;
+          categories are also separated by position
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canonical 3200x1800 canvas, balanced margins; one y tick ("50") renders
-          smaller than the others (defect line)
+        comment: Canonical 3200x1800 canvas, balanced margins, one tick size on both
+          axes
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Incubation temperature" and "Enzyme activity (µmol/min)" — descriptive
-          with units'
+        comment: '''Incubation temperature'' and ''Enzyme activity (µmol/min)'' are
+          descriptive, with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Violins take Imprint positions 1-4 in order starting with #009E73,
-          identical across themes; backgrounds #FAF8F1 / #1A1A17; dots in theme ink'
+        comment: 'Violins take Imprint positions 1-4 from #009E73, identical across
+          themes; backgrounds #FAF8F1 / #1A1A17; grid from INK_MUTED in both themes'
     design_excellence:
       score: 11
       max: 20
@@ -111,25 +107,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised for a decided contrast scheme beyond the baseline: one theme-ink
-          dot color against palette fills, and a separate stroke-only outline series
-          so each violin has a crisp edge'
+        comment: 'Raised: a decided contrast scheme beyond the baseline, one theme-ink
+          dot color against translucent palette fills, plus a separate stroke-only
+          outline series giving each violin a crisp edge'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: 'Raised: pygal''s fill-to-baseline closing stroke suppressed through
-          inline CSS, x guides off, x range padded so violins sit evenly with generous
-          whitespace'
+          inline CSS, x guides off, x range padded so the violins sit evenly'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Raised: the chosen data gives a focal point — a bimodal 50 °C group
-          (a partly inactivated subpopulation) that the violin waist and two swarm
-          clusters make the obvious story'
+        comment: 'Raised: the chosen data makes the bimodal 50 °C group (a partly
+          inactivated subpopulation) the focal point, where the violin waist and the
+          two swarm clusters agree'
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct violin + overlaid swarm
+        comment: Correct violin with an overlaid swarm
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Translucent violins (opacity 0.4), centered swarm inside the outline,
-          contrasting dot color, sized to avoid overlap; C1-C5 all shown
+        comment: Translucent violins (opacity 0.4), swarm centred inside the outline,
+          contrasting dot color, dots sized to avoid overlap; C1-C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on x, activity on y; dots at their values, only sideways
-          swarm offsets (exempt); KDE evaluated across the data range only
+        comment: Categories on x, activity on y; dots at their values with only sideways
+          swarm offsets (exempt); KDE evaluated across the data range only, y axis
+          not forced to zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'violin-swarm · python · pygal · anyplot.ai' correct; legend
-          N/A (categories labelled on the axis)
+          N/A, the categories are labelled on the axis
     data_quality:
       score: 15
       max: 15
@@ -170,22 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows narrow, wide, skewed and bimodal distributions; 50 points per
-          group
+        comment: Narrow, wide, skewed and bimodal distributions, 50 points per group
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Enzyme activity by incubation temperature — plausible lab scenario,
-          neutral
+        comment: 'Enzyme activity by incubation temperature: a plausible, neutral
+          lab scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Activity 8-65 µmol/min with optimum near 37 °C — sensible; no Check
-          values in the spec
+        comment: Activity 8-65 µmol/min with the optimum near 37 °C is sensible; the
+          spec has no Check values
     code_quality:
       score: 9
       max: 10
@@ -195,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script, column constants and a # Data / # Plot block'
+        comment: 'Flat script with column constants and # Data / # Plot blocks'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,7 +207,7 @@ review:
         name: Code Elegance
         score: 1
         max: 2
-        passed: true
+        passed: false
         comment: Hand-rolled Gaussian KDE (lines 58-63) instead of scipy.stats.gaussian_kde
           (defect line)
       - id: CQ-05
@@ -231,24 +226,25 @@ review:
         max: 5
         passed: true
         comment: 'Raised: Style object for theme tokens, per-series add() options
-          (fill/stroke/show_dots/dots_size), x_labels dict form for numeric positions'
+          (fill/stroke/show_dots/dots_size), x_labels dict form for numeric positions,
+          per-series formatter for the hover text'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Raised: pygal''s css config with an inline: rule to target serie
-          classes, a pygal-specific SVG styling hook; native HTML tooltips'
+        comment: 'Raised: pygal''s css config with an inline: rule that targets the
+          serie classes, and native HTML tooltips'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-22T10:07:59Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
+  rendered_at: '2027-01-01T08:29:10Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - html-export
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -256,4 +252,3 @@ impl_tags:
   - kde
   styling:
   - alpha-blending
-  - minimal-chrome
