@@ -1,7 +1,7 @@
 """ anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-05
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -53,6 +53,7 @@ for i, group in enumerate(groups):
             mode="markers",
             marker={"size": 9, "color": IMPRINT_PALETTE[i], "opacity": 0.8, "line": {"width": 0.5, "color": PAGE_BG}},
             name=group,
+            hovertemplate=f"{SPECIES}: %{{fullData.name}}<br>PC1 score: %{{x:.2f}}<br>PC2 score: %{{y:.2f}}<extra></extra>",
         )
     )
 
@@ -139,6 +140,8 @@ fig.update_layout(
         "scaleratio": 1,
     },
     legend={
+        "itemclick": False,
+        "itemdoubleclick": False,
         "font": {"size": 12, "color": INK_SOFT},
         "x": 0.98,
         "y": 0.02,
