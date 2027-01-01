@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -181,7 +181,6 @@ DEST_LAT = "Destination latitude (°)"  # role: dest_lat
 DEST_LON = "Destination longitude (°)"  # role: dest_lon
 
 # Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
-np.random.seed(42)
 cities = {
     "New York": (40.71, -74.01),
     "London": (51.51, -0.13),
@@ -257,14 +256,13 @@ ax.axhline(0, color=INK_SOFT, linestyle="--", linewidth=0.5, alpha=0.4, zorder=0
 ax.axvline(0, color=INK_SOFT, linestyle="--", linewidth=0.5, alpha=0.4, zorder=0)
 
 # Quadratic Bezier arcs: ends on the two cities, control point bowed sideways of the midpoint
-t = np.linspace(0, 1, 50)
+t = np.linspace(0, 1, 200)
 arc_points = []
 for (_, row), lw in zip(df.iterrows(), linewidths, strict=True):
     x0, y0, x2, y2 = row[ORIGIN_LON], row[ORIGIN_LAT], row[DEST_LON], row[DEST_LAT]
     dx, dy = x2 - x0, y2 - y0
-    length = max(np.hypot(dx, dy), 1e-9)
-    ctrl_x = (x0 + x2) / 2 - dy / length * length * ARC_BEND
-    ctrl_y = (y0 + y2) / 2 + dx / length * length * ARC_BEND
+    ctrl_x = (x0 + x2) / 2 - dy * ARC_BEND
+    ctrl_y = (y0 + y2) / 2 + dx * ARC_BEND
     x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * ctrl_x + t**2 * x2
     y = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * ctrl_y + t**2 * y2
     arc_points.append(np.column_stack([x, y]))
@@ -337,7 +335,8 @@ node_xy = ax.transData.transform(nodes[["lon", "lat"]].to_numpy())
 arc_xy = ax.transData.transform(np.vstack(arc_points))
 NODE_CLEARANCE = 60  # pixels of free space between a label and any other city's node
 placed = []
-candidates = [(7, 5), (7, -14), (-7, 5), (-7, -14), (7, 16), (-7, 16), (7, -26), (-7, -26)]
+candidates = [(7, 5), (7, -14), (-7, 5), (-7, -14), (7, 16), (-7, 16), (7, -26), (-7, -26), (7, 28), (-7, 28)]
+candidates += [(16, 5), (-16, 5), (16, -14), (-16, -14), (16, 22), (-16, 22), (16, -32), (-16, -32)]
 for i, city in nodes.iterrows():
     options = []
     for dx, dy in candidates:
@@ -365,7 +364,7 @@ for i, city in nodes.iterrows():
         arc_hits = np.sum(
             (arc_xy[:, 0] >= box.x0) & (arc_xy[:, 0] <= box.x1) & (arc_xy[:, 1] >= box.y0) & (arc_xy[:, 1] <= box.y1)
         )
-        score = 1e6 * (not inside) + 1e4 * label_hits + 1e3 * near_nodes + arc_hits
+        score = 1e6 * (not inside) + 1e4 * label_hits + 1e3 * near_nodes + 20 * arc_hits
         options.append((score, label, box))
     score, best_label, best_box = min(options, key=lambda option: option[0])
     for _, label, _ in options:
