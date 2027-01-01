@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-01
@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d, Span
+from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -237,11 +237,6 @@ p.scatter(
     line_color=PAGE_BG,
     line_width=3,
     legend_label="Imaginary-axis crossing",
-)
-p.add_layout(
-    Span(
-        location=0, dimension="height", line_color=STABILITY_COLOR, line_width=2.5, line_alpha=0.25, line_dash="dashed"
-    )
 )
 if len(crossings):
     top = crossings.loc[crossings[IMAG].idxmax()]
