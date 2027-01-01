@@ -76,18 +76,22 @@ ax_rug = Axis(
 hideydecorations!(ax_rug)
 hidexdecorations!(ax_hist; grid = false)
 
-bin_edges = range(minimum(commute_minutes), maximum(commute_minutes); length = 17)
+# 16 equal bins over the data range; bins are right-open, so the top edge sits a
+# hair above the maximum to count every observation (a single value gets a unit-wide range)
+lo, hi = extrema(commute_minutes)
+hi = hi > lo ? hi : lo + 1.0
+bin_edges = range(lo, hi + (hi - lo) * 1e-9; length = 17)
 hist!(ax_hist, commute_minutes;
       bins = bin_edges, color = (BRAND, 0.6), strokecolor = PAGE_BG, strokewidth = 1.2)
 
 # Rug ticks — one short vertical segment per observation, thin and light so
 # density variation stays legible even where observations overlap heavily
-rug_segments = Vector{Point2f}(undef, 2 * length(commute_minutes))
-for (i, v) in enumerate(commute_minutes)
-    rug_segments[2i - 1] = Point2f(v, 0.15)
-    rug_segments[2i]     = Point2f(v, 0.85)
-end
-linesegments!(ax_rug, rug_segments; color = (BRAND, 0.45), linewidth = 1.5)
+vlines!(ax_rug, commute_minutes; ymin = 0.15, ymax = 0.85, color = (BRAND, 0.45), linewidth = 1.5)
+
+# Round time-axis labels: the step widens with the span (5 min for this sample)
+tick_step = first(m * s for m in 10.0 .^ (-6:9) for s in (1, 2, 5) if (hi - lo) / (m * s) <= 8)
+ax_rug.xticks = (floor(lo / tick_step) * tick_step):tick_step:(ceil(hi / tick_step) * tick_step)
+ax_rug.xgridvisible = false
 
 linkxaxes!(ax_hist, ax_rug)
 ylims!(ax_rug, 0, 1)
