@@ -1,7 +1,7 @@
 """ anyplot.ai
 voronoi-basic: Voronoi Diagram for Spatial Partitioning
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 80/100 | Updated: 2027-01-01
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
@@ -28,10 +28,11 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-X = "X Coordinate"  # role: x
-Y = "Y Coordinate"  # role: y
+X = "Easting (km)"  # role: x
+Y = "Northing (km)"  # role: y
 
-# Data: replace this block with your own table, for example df = pd.read_csv("seeds.csv")
+# Data: 20 invented cell-tower sites in a 10 km x 10 km service area;
+# replace this block with your own table, for example df = pd.read_csv("towers.csv")
 rng = np.random.default_rng(42)
 n_points = 20
 df = pd.DataFrame({X: rng.uniform(1, 9, n_points), Y: rng.uniform(1, 9, n_points)})
