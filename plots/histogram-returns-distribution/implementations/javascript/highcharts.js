@@ -163,6 +163,10 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
+  tooltip: {
+    headerFormat: '<span style="font-size:12px">' + RETURN + ": <b>{point.x:.2f}%</b></span><br/>",
+    pointFormat: "{series.name}<br/>Density: <b>{point.y:.3f}</b> per %",
+  },
   plotOptions: {
     column: {
       pointPadding: 0,
