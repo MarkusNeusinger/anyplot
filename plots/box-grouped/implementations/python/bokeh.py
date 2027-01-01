@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 box-grouped: Grouped Box Plot
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: pending | Updated: 2026-12-03
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
