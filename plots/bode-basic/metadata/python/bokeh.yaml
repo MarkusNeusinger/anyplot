@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: bode-basic
 created: '2026-03-21T20:47:21Z'
-updated: '2027-01-01T01:38:45Z'
+updated: '2027-01-01T01:47:08Z'
 generated_by: claude-sonnet
-workflow_run: 53069517603
+workflow_run: 53070563194
 issue: 4411
 language_version: 3.14.11
 library_version: 3.10.2
@@ -12,37 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/bokeh/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - Two-panel Bode plot with a shared logarithmic x_range, so frequencies line up
     and the panels pan and zoom together in the HTML
   - Gain and phase margins marked with dotted segments, end markers and bold labels
-    in red (GM) and lavender (PM), placed clear of every line and curve
-  - 'Cross-panel color linking: each margin''s crossover frequency is also dotted
-    in the other panel'
+    in red (GM) and lavender (PM), clear of every line and curve
+  - Each panel's HoverTool is bound to its curve renderer in vline mode, so hover
+    shows the real frequency and magnitude or phase
   - Theme tokens threaded through all chrome; both renders fully legible
-  - Each panel's HoverTool is bound to its curve renderer (renderers=[...]) in vline
-    mode, so every hover box shows real frequency and magnitude/phase values
+  - Crossover frequencies and margins interpolated at the crossings (GM 10.8 dB, PM
+    22.1°), matching the exact values of the transfer function
   weaknesses:
-  - 'SC-02 (both): the crossover frequencies and margins are read at the nearest sample
-    (GM 10.7 dB, PM 21.9°) instead of at the crossing itself as the Notes ask → solve
-    or interpolate between the two samples around each crossing (exact GM 10.8 dB,
-    +0.1; PM 22.1°, +0.2). Likely cause: np.argmin(np.abs(...)) on lines 66-75 instead
-    of np.interp on the bracketing samples.'
   - 'Suggestion: the ''-180°'' reference label uses an ASCII hyphen while the tick
     labels use a typographic minus; ''−180°'' would match.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across both panels, no white edges.
-      Chrome: title 'bode-basic · python · bokeh · anyplot.ai' top left in dark ink; axis titles 'Magnitude (dB)', 'Phase (°)', 'Frequency (Hz)' (bottom panel only); ticks 40…-100 dB, -100…-250°, decades 10^-1…10^3 on both panels in soft ink; subtle grid. All readable.
-      Data: brand green #009E73 magnitude curve falling from +44 to -108 dB and phase curve from -90 to -268°; dashed soft-ink reference lines at 0 dB and -180° with italic labels; red #AE3030 dotted GM segment from the curve (about -11 dB) up to 0 dB at 15.8 Hz labelled 'GM = 10.7 dB'; lavender #C475FD dotted PM segment from about -158° to -180° at about 8 Hz labelled 'PM = 21.9°'; matching crossover dots in the other panel. No overlaps.
+      Background: warm off-white #FAF8F1 across both panels, no white edge.
+      Chrome: title 'bode-basic · python · bokeh · anyplot.ai' top left in dark ink; axis titles 'Magnitude (dB)', 'Phase (°)' and 'Frequency (Hz)' (bottom panel only); ticks 40 to -100 dB, -100 to -250°, decades 10^-1 to 10^3 on both panels in soft ink; subtle grid. All readable.
+      Data: brand green #009E73 magnitude curve falling from +44 to -108 dB and phase curve from -90 to -268°; dashed soft-ink reference lines at 0 dB and -180° with italic labels; red #AE3030 dotted GM segment at 15.8 Hz from the curve (about -11 dB) up to 0 dB, labelled 'GM = 10.8 dB'; lavender #C475FD dotted PM segment at about 8.2 Hz from about -158° to -180°, labelled 'PM = 22.1°'; matching crossover dots in the other panel. No overlaps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, no light edge line.
-      Chrome: title and axis titles in light ink, ticks in light gray, grid subtle; no dark-on-dark text.
-      Data: green, red and lavender identical to the light render; reference lines and labels in light soft ink, clearly visible.
+      Chrome: title and axis titles in light ink, ticks in light gray, subtle grid; no dark-on-dark text.
+      Data: green, red and lavender identical to the light render; reference lines and their labels in light soft ink, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,34 +50,34 @@ review:
         max: 8
         passed: true
         comment: Title 50pt, axis titles 42pt, ticks 34pt, margin values 32pt bold,
-          reference labels 28pt; all readable in both themes
+          reference labels 28pt italic; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: GM label above the 0 dB line right of its marker, PM label below
-          the -180 line left of its marker; no collisions
+        comment: GM label above the 0 dB line right of its markers, PM label below
+          the -180 line left of its markers; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 500-point curves at line_width 4 clear; crossover markers at size
-          18 visible in both themes
+        comment: 500-point curves at line_width 4; crossover markers at size 18 visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green curve, red GM and lavender PM differ in hue and lightness;
-          values also written as text
+        comment: Green curves, red GM and lavender PM differ in hue and lightness;
+          margin values also written as text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); two panels fill the canvas, nothing
+        comment: 3200x1800 canvas, gate passed; the two panels fill the canvas, nothing
           cut off, balanced labels
       - id: VQ-06
         name: Axis Labels & Title
@@ -95,8 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Curves #009E73; GM #AE3030, PM #C475FD from Imprint; backgrounds
-          #FAF8F1 / #1A1A17, chrome theme-correct'
+        comment: 'Curves #009E73; GM #AE3030 and PM #C475FD from Imprint; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -106,24 +101,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond baseline: bold colored margin values
+        comment: 'Typographic hierarchy beyond the baseline: bold colored margin values
           over italic soft-ink reference labels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Title only on top, x-axis title only on the bottom panel, zero panel
-          spacing; margin labels on opposite sides of their markers
+        comment: Title only on the top panel, x-axis title only on the bottom one,
+          zero panel spacing; margin labels placed on opposite sides of their markers
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Cross-panel color linking: each margin''s crossover frequency is
-          dotted in its color in the other panel'
+        comment: 'Color links each margin to its crossover: the crossover frequency
+          is dotted in the margin''s color in the other panel'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,23 +126,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard two-panel Bode plot of one system; only required reference
+        comment: Standard two-panel Bode plot of one system; only the required reference
           lines and margin markings
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Shared log axis, reference lines, GM/PM marked and annotated, grid;
-          but crossovers and margins are read at the nearest sample, not solved or
-          interpolated as the Notes ask (defect line)
+        passed: true
+        comment: 'All Notes and ''A good version shows'' bullets met: shared log axis,
+          0 dB and -180 reference lines, GM and PM marked and annotated with values
+          interpolated at the crossings, grid'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frequency on log x, magnitude/phase on y; axes fitted; decade ticks
-          readable
+        comment: Frequency on a shared log x axis, magnitude and phase on y; axes
+          fitted; decade ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,8 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both crossovers, finite GM and PM, phase through -180; a resonance
-          peak is a permission, its absence deducts nothing
+        comment: Both crossovers, finite GM and PM, phase passing -180; a resonance
+          peak is a permission, so its absence deducts nothing
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,9 +173,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against H(s): phase crossover sqrt(5*50)=15.8 Hz, exact
-          GM 10.8 dB (shown 10.7); gain crossover about 8.19 Hz, exact PM 22.1° (shown
-          21.9°); magnitude +44 to -108 dB, phase -90 to -268°'
+        comment: 'Checked against H(s): phase crossover sqrt(5*50) = 15.8 Hz, GM 10.8
+          dB shown 10.8; gain crossover about 8.2 Hz, PM 22.1° shown 22.1°; magnitude
+          +44 to -108 dB, phase -90 to -268°'
     code_quality:
       score: 10
       max: 10
@@ -190,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes; styling loop over the two
-          panels
+        comment: Linear script; the short crossing_log_freq helper above its first
+          use costs nothing; styling loop over the two panels
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,7 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized response, shared styling loop; no fake UI
+        comment: Vectorized response, np.interp for the values at the crossings, shared
+          styling loop; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,30 +221,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource(df) with column-name constants, shared x_range,
-          column() layout, Span and Label models
+        comment: ColumnDataSource(df) with the column-name constants, shared x_range,
+          column() layout, Span and Label annotation models
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: Linked x_range (panels pan/zoom together in HTML) and per-panel HoverTool
-          in vline mode bound to the curve renderer only
+        comment: Linked x_range (the panels pan and zoom together in the HTML) and
+          a HoverTool per panel in vline mode bound to the curve renderer only
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
-  rendered_at: '2027-01-01T01:35:20Z'
+  rendered_at: '2027-01-01T01:44:11Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - subplots
   - annotations
+  - subplots
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - columndatasource
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
+  - publication-ready
   - grid-styling
