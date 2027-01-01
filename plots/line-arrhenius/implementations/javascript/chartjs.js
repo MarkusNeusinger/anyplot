@@ -9,7 +9,7 @@ const t = window.ANYPLOT_TOKENS;
 const TEMPERATURE = "Temperature (K)";  // role: temperature_K
 const LN_K = "ln(k)";  // role: rate_constant_k
 
-// Data: H₂O₂ decomposition over MnO₂ catalyst, ln(k) measured at each temperature
+// Data: invented values of ln(k) for a first-order decomposition
 const data = [
     { [TEMPERATURE]: 300, [LN_K]: 0.01 },
     { [TEMPERATURE]: 320, [LN_K]: 1.62 },
@@ -60,7 +60,8 @@ document.getElementById("container").appendChild(canvas);
 // Inline annotation plugin: slope label anchored on the fit line, box above it in the empty upper right
 const annotPlugin = {
     id: "annot",
-    afterDraw(chart) {
+    // afterDatasetsDraw keeps the box beneath the tooltip, which Chart.js draws in afterDraw
+    afterDatasetsDraw(chart) {
         const { ctx, chartArea: ca, scales } = chart;
         const xa = X_MIN + 0.58 * (X_MAX - X_MIN);
         const px = scales.x.getPixelForValue(xa);
@@ -122,6 +123,7 @@ new Chart(canvas, {
                 borderWidth: 3.0,
                 backgroundColor: "transparent",
                 pointRadius: 0,
+                pointHitRadius: 16,
                 tension: 0,
                 fill: false,
             },
@@ -132,7 +134,27 @@ new Chart(canvas, {
         maintainAspectRatio: false,
         animation: false,
         layout: { padding: { top: 6, right: 24, bottom: 6, left: 8 } },
+        interaction: { mode: "nearest", intersect: true },
         plugins: {
+            tooltip: {
+                displayColors: false,
+                backgroundColor: t.elevatedBg,
+                titleColor: t.ink,
+                bodyColor: t.ink,
+                borderColor: t.grid,
+                borderWidth: 1,
+                bodyFont: { size: 14 },
+                callbacks: {
+                    title: () => "",
+                    label(ctx) {
+                        const x = ctx.parsed.x;
+                        const y = ctx.parsed.y;
+                        const temp = ctx.datasetIndex === 0 ? data[ctx.dataIndex][TEMPERATURE] : Math.round(1 / x);
+                        const text = `T = ${temp} K, 1/T = ${x.toExponential(3)} K⁻¹, ln(k) = ${y.toFixed(2)}`;
+                        return ctx.datasetIndex === 0 ? text : `Arrhenius fit: ${text}`;
+                    },
+                },
+            },
             title: {
                 display: true,
                 text: titleStr,
