@@ -2,11 +2,11 @@ library: bokeh
 language: python
 specification_id: scatter-annotated
 created: '2025-12-30T17:48:20Z'
-updated: '2026-11-21T09:53:24Z'
+updated: '2027-01-01T15:24:47Z'
 generated_by: claude-sonnet
-workflow_run: 44890979114
+workflow_run: 53157184184
 issue: 2790
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-annotated/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-annotated/python/bokeh/plot-dark.png
@@ -15,49 +15,41 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 quality_score: 82
 review:
   strengths:
-  - Markers stay at their exact (x, y) values; only labels are offset, each tied to
-    its point by a thin INK_SOFT leader at alpha 0.45 that stays subtler than markers
-    and text
-  - Labels alternate lower-right / upper-left perpendicular to the rising diagonal,
-    keeping text clear of the point cloud
-  - Two data-space LabelSets with matching text_align/text_baseline make each label
-    grow away from its point - an idiomatic Bokeh anchoring
-  - 'Translucent markers (alpha 0.7) with page-colored outline, identical #009E73
-    in both themes; chrome flips cleanly with all text readable'
-  - Tidy df plus column-name constants drive every glyph and the axis titles; ranges
-    derive from the data
+  - Markers stay at their exact (x, y) values; only labels move, each tied by a thin
+    INK_SOFT leader at alpha 0.45 that stays subtler than markers and text
+  - 'Label side is chosen from the neighbouring points (collision, leader-crossing
+    and leader-over-marker costs), so every name is unambiguous: DigiCore level left
+    of its marker, AppLogic lower-right'
+  - Data-space LabelSets grouped by text_align/text_baseline make each label grow
+    away from its point - idiomatic Bokeh anchoring
+  - HoverTool scoped to the marker renderer with formatted company, revenue and market-cap
+    fields adds inspection in the HTML
+  - 'Translucent #009E73 markers (alpha 0.7) identical in both themes; chrome flips
+    cleanly with all text readable'
   weaknesses:
-  - 'VQ-02, SC-02 (both): DigiCore (6.9, 25.4) and AppLogic (7.4, 22.3) alternate
-    sides in x order, so the ''AppLogic'' text ends beside the DigiCore marker and
-    ''DigiCore'' sits beside the AppLogic marker, with their two leaders crossing
-    in one line between the markers; which label names which point is ambiguous (C2)
-    → each label on the side away from its neighbour (DigiCore upper-left, AppLogic
-    lower-right), leaders not crossing. Likely cause: right_side = order % 2 == 0
-    picks the side by x rank only, ignoring which neighbour is above or below.'
   - 'DQ-02 (both): some company names read as generic terms rather than firms, e.g.
-    ''DevOps'' (a practice) and ''CodeBase'' / ''InfoTech'' (common nouns) → names
-    that read as fictional companies (e.g. ''Kestrel Systems''). Likely cause: the
-    COMPANY list.'
-  - 'Suggestion: a faint 1 px top and right frame line (about #52524F) still shows
-    around the plot area in the dark render; dropping it would make the L-shaped frame
-    exact.'
-  - 'Suggestion: a slightly larger label offset in the dense 5-10 B cluster would
-    give the text more air from neighbouring markers.'
+    ''DevOps'' (a practice), ''CodeBase'' and ''InfoTech'' (common nouns) → names
+    that read as fictional companies. Likely cause: the COMPANY list.'
+  - 'CQ-01 (code): line 94 `def crosses()` defines `def turn()` inside itself (line
+    97), a nested function outside the Data block → move turn() to the top level above
+    crosses(). Likely cause: the orientation test written as a closure.'
+  - 'Suggestion: a slightly larger leader offset in the dense 5-10 B cluster would
+    give labels like CodeBase and QuantumBit more air from each other.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area, 3200x1800.
-      Chrome: bold title "scatter-annotated · python · bokeh · anyplot.ai" top-left in dark ink (~50% width); italic axis titles "Revenue (billion USD)" and "Market cap (billion USD)" in dark ink; tick labels 0-25 and 0-100 in soft dark gray; subtle grid; L-shaped frame (left and bottom axis lines only).
-      Data: 15 translucent #009E73 circles with page-colored outline on a rising diagonal; company labels in dark ink alternate lower-right / upper-left of their points, each joined by a thin gray leader. The DigiCore/AppLogic pair near (7, 24) has crossing leaders with each name beside the other marker.
+      Chrome: bold title "scatter-annotated · python · bokeh · anyplot.ai" top-left in dark ink (~50% width); italic axis titles "Revenue (billion USD)" and "Market cap (billion USD)" in dark ink; tick labels 0-25 and 0-100 in soft gray; subtle grid; L-shaped frame with only left and bottom axis lines.
+      Data: 15 translucent #009E73 circles with page-colored outline on a rising diagonal; company names in dark ink, mostly lower-right of their points, AIVenture and SoftPeak upper-left, DigiCore directly left and level with its marker; each tied by a thin gray leader. No label touches another label or marker; no leaders cross.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, 3200x1800.
-      Chrome: title, axis titles in light ink #F0EFE8, tick labels in light gray #B8B7B0; subtle grid; a faint 1 px top/right frame line is visible. No dark-on-dark text.
-      Data: identical #009E73 markers and label layout as the light render; labels in light ink, leaders in light gray, all readable.
+      Background: warm near-black #1A1A17, 3200x1800, no stray frame lines.
+      Chrome: title and axis titles in light ink #F0EFE8, tick labels in light gray #B8B7B0; subtle grid. No dark-on-dark text.
+      Data: identical #009E73 markers and the same label layout as the light render; labels in light ink, leaders in light gray, all readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -69,44 +61,47 @@ review:
           in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: AppLogic and DigiCore labels each sit beside the other company's
-          marker with crossing leaders (defect line)
+        comment: No label touches another label, a marker or a foreign leader in either
+          render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 markers at size 34 with page-colored outline; leaders visible
+        comment: 15 sparse markers at size 34 with page-colored outline; leaders visible
           but subtle
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green series, high-contrast ink labels
+        comment: Single green series; ink labels with high contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, nothing clipped
+        comment: 3200x1800, data fills the plot area with balanced margins; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Revenue (billion USD), Market cap (billion USD)
+        comment: 'Revenue (billion USD), Market cap (billion USD): descriptive with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 in both themes; #FAF8F1 / #1A1A17 backgrounds'
+        comment: '#009E73 in both themes; #FAF8F1 / #1A1A17 backgrounds; chrome flips
+          correctly'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -114,22 +109,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline, nothing beyond it
+        comment: Style-guide baseline typography and palette, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Labels alternate lower-right/upper-left by x rank, perpendicular
-          to the rising diagonal, keeping text off the point cloud
+        passed: false
+        comment: Spine and grid rules met; collision-aware label placement is what
+          the spec's Notes ask, not beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,17 +135,18 @@ review:
         comment: Annotated scatter, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Leaders, alpha 0.7, legible labels present; C2 missed for the AppLogic/DigiCore
-          pair (defect line)
+        comment: 'Every Notes bullet and C1-C4 met: thin leaders, alpha 0.7, no collisions,
+          each label unambiguous (DigiCore left, AppLogic lower-right)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers at exact values; only labels move; ranges from data
+        comment: Markers at exact data values; only labels move; axes from zero fitted
+          to the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -166,37 +162,39 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 15 labeled points, dense and sparse regions, offset labels with leaders
+        comment: 15 labeled points with a dense low cluster and sparse high end; labels
+          on varied sides
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
         passed: true
-        comment: Neutral tech-company scenario, but some names are generic terms (defect
-          line)
+        comment: Neutral tech-company scenario, but some names read as generic terms
+          (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Revenue 4.5-25.6 B, market cap 18.9-98.2 B: plausible ~3-4x multiples;
+        comment: 'Revenue 4.5-25.6 B, market cap 18.9-98.2 B: plausible 3-4x multiples;
           no Check values in Notes'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: crosses() holds a nested def turn() (defect line); the placement
+          pass otherwise reads top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic literal data
+        comment: Deterministic literal data and deterministic placement
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -208,13 +206,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Compact side alternation via argsort; no dead code
+        comment: Greedy candidate-position label placement; no available call computes
+          it (bokeh has no label repel)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html and plot-{THEME}.png, current Bokeh 3 API
+        comment: plot-{THEME}.html and plot-{THEME}.png, Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -224,31 +223,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource(df) with column-name constants, Range1d from data,
-          segment glyph for leaders
+        comment: ColumnDataSource(df) with column constants, segment glyph leaders,
+          HoverTool scoped to the marker renderer via renderers=[markers] with formatted
+          fields
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Data-space LabelSet split by text_align/text_baseline so each label
-          grows away from its point
+        passed: false
+        comment: Data-space LabelSets grouped by text_align/text_baseline so each
+          label grows away from its point
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-21T09:49:13Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
+  rendered_at: '2027-01-01T15:21:22Z'
 impl_tags:
-  dependencies:
-  - selenium
+  dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
+  - iteration-over-groups
   - columndatasource
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - minimal-chrome
