@@ -1,0 +1,264 @@
+library: matplotlib
+language: python
+specification_id: sheet-music-melody
+created: '2026-12-31T23:51:34Z'
+updated: '2027-01-01T00:02:08Z'
+generated_by: claude-opus
+workflow_run: 53057291099
+issue: 25062
+language_version: 3.14.11
+library_version: 3.11.2
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/matplotlib/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/matplotlib/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 91
+review:
+  strengths:
+  - Pitch heights are computed from letter and octave alone (pos = (octave-4)*7 +
+    letter index - index of E), so F4, Bb4, D5 and C4 land on exactly the right line
+    or space and the C4 ledger line comes out of the same number
+  - Accidentals follow the key signature with measure-scoped memory (held dict), so
+    the printed B-flats carry no sign and a natural would appear where needed
+  - Beamed eighth pairs take the direction of the note farther from the middle line,
+    and their stems adjust to one sloped beam
+  - Treble clef drawn as one spline-smoothed stroke (scipy splprep) whose width swells
+    on down strokes via LineCollection per-segment widths; its curl circles the G
+    line
+  - Time signature numerals are TextPath glyphs scaled with Affine2D to fill exactly
+    the upper and lower staff halves
+  - Repeated measures are found from the data and marked in Imprint green with a short
+    key, making the round's pair structure visible
+  weaknesses:
+  - 'Suggestion: the Bernstein-weight Bézier for the flat and the flag could be a
+    matplotlib Path with CURVE4 codes drawn as a PathPatch'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: title "Frère Jacques · sheet-music-melody · python · matplotlib · anyplot.ai" in dark ink at the top centre; key "Measure repeats the one before" with a green dot at upper left and the italic credit "Traditional, France" at upper right above staff 1; small measure numbers 1 and 5 above each staff start; note names (F G A F …, B♭ with the proper flat sign) in soft ink in one row under each staff. No axes, ticks or grid. All text dark on light and readable.
+      Data: two equal-width five-line staves of four measures each. Each starts with a hand-drawn treble clef whose curl circles the second line, then one flat on the middle line; 4/4 stacked in bold on staff 1 only. Filled quarter heads, hollow half heads, stems up-right below the middle line and down-left from it, beamed eighth pairs C-D and C-B♭ with down stems, one ledger line under C4, thin bar lines, thin+thick final bar. Measures 2, 4, 6, 8 (repeats of the previous one) in #009E73, the rest in ink.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, staff lines, clef, key and time signatures, bar lines in light ink #F0EFE8; note names, credit, key label and measure numbers in light soft ink. No dark-on-dark text anywhere.
+      Data: identical layout; repeated measures in the same #009E73 as in the light render, the rest in light ink; the hollow half heads are filled with the page colour and read clearly.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 12 pt, credit 9 pt, note names 8 pt, measure numbers small
+          (7 pt) as the spec asks; all readable in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides; note names sit in their own row under each staff,
+          ledger lines and beams clear of the names
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Heads fill one space, stems, beams, ledger lines and bar lines all
+          clearly visible; legend dot matches the green heads
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Ink on page at high contrast; green is a redundant highlight of repeated
+          measures, never the only carrier of pitch or length
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Two equal-width staves fill the landscape canvas with even gaps;
+          nothing cut off
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); descriptive title with the tune
+          name
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Notation in the theme ink, highlight in Imprint #009E73, backgrounds
+          #FAF8F1 / #1A1A17'
+    design_excellence:
+      score: 13
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 6
+        max: 8
+        passed: true
+        comment: 'Pen-stroke treble clef whose width swells on down strokes (per-segment
+          LineCollection widths), bold serif time-signature numerals fitted exactly
+          to the staff halves, italic soft-ink credit against the ink title: a typographic
+          hierarchy decided beyond the baseline'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Sub-proportional note spacing (width ~ duration^0.55) stretched to
+          fill each staff, beam slopes clamped to +/-0.25, ledger lines just wider
+          than the head, note-name row aligned per staff
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Green marks every measure that repeats the one before, exposing the
+          round's pair-wise structure at a glance with a short key; the spec offers
+          this as an example, so modest credit
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Treble-clef staff notation of one melody
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: Clef circling the G line, B-flat on the middle line on every staff,
+          4/4 stacked on the first staff only, stems by side of the middle line, beamed
+          eighth pairs with shared direction, one ledger line for C4, thin bar lines,
+          thin+thick final bar, credit at the right above staff 1, note names with
+          the proper flat sign
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Heights computed from letter and octave only; notes in beat order;
+          no displaced marks
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: '''Frère Jacques · sheet-music-melody · python · matplotlib · anyplot.ai'';
+          the color has a short key'
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: Eighths, quarters and halves; beams, a ledger line and a key signature;
+          no rest, dot or accidental, which the spec permits for a tune that has none
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Frère Jacques, traditional French, free of rights, no lyrics
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked in render and code: F4=1 (first space), G4=2, A4=3, Bb4=4
+          (middle line), C5=5, D5=6, C4=-2 (first ledger line), all from the letter/octave
+          formula; measure sums 4, 4, 1+1+2=4, 0.5x4+1+1=4, 1+1+2=4 match 4/4; the
+          tune matches the known melody note for note'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; two short drawing helpers (draw_accidental, draw_rest)
+          above first use for repeated small steps
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Fully deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Clef smoothed with scipy splprep/splev; complexity fits the notation
+          rules
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png at 3200x1800, no bbox_inches='tight'
+    library_mastery:
+      score: 8
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: 'Artist API on a full-bleed axes (add_axes([0,0,1,1]), set_axis_off):
+          Ellipse/Rectangle/Polygon patches, LineCollection, custom legend handles'
+      - id: LM-02
+        name: Distinctive Features
+        score: 4
+        max: 5
+        passed: true
+        comment: TextPath + Affine2D turn font glyphs into PathPatches scaled to the
+          staff halves; LineCollection with per-segment linewidths gives a calligraphic
+          clef
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2026-12-31T23:57:59Z'
+impl_tags:
+  dependencies:
+  - scipy
+  techniques:
+  - patches
+  - custom-legend
+  - annotations
+  - bezier-curves
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - interpolation
+  styling:
+  - minimal-chrome
+  - publication-ready
