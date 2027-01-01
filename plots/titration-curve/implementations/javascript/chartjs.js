@@ -10,8 +10,12 @@ const VOLUME = "volume_ml";  // role: volume_ml
 const PH = "ph";  // role: ph
 
 // Data: 25 mL of 0.1 M HCl titrated with 0.1 M NaOH (strong acid / strong base)
-const data = Array.from({ length: 101 }, (_, i) => {
-    const v = i * 0.5;
+// Volumes: 0.1 mL steps from 21 to 29 mL around the equivalence point, 0.5 mL elsewhere
+const volumeGrid = Array.from({ length: 101 }, (_, i) => i * 0.5)
+    .filter((v) => v < 21 || v > 29)
+    .concat(Array.from({ length: 81 }, (_, i) => Math.round((21 + i * 0.1) * 10) / 10))
+    .sort((a, b) => a - b);
+const data = volumeGrid.map((v) => {
     const netAcid = (0.1 * 25 - 0.1 * v) / 1000;  // mol of acid left (negative: excess base)
     const totalVol = (25 + v) / 1000;
     let ph;
@@ -89,7 +93,7 @@ new Chart(canvas, {
                 backgroundColor: 'transparent',
                 borderWidth: 3,
                 pointRadius: 0,
-                tension: 0.2,
+                tension: 0,
                 yAxisID: 'y',
             },
             {
@@ -100,7 +104,7 @@ new Chart(canvas, {
                 borderWidth: 2,
                 borderDash: [6, 3],
                 pointRadius: 0,
-                tension: 0.2,
+                tension: 0,
                 yAxisID: 'y2',
             },
         ],
@@ -121,7 +125,8 @@ new Chart(canvas, {
                 labels: {
                     color: t.ink,
                     font: { size: 16 },
-                    boxWidth: 24,
+                    boxWidth: 40,
+                    boxHeight: 0,
                     padding: 16,
                 },
             },
@@ -163,11 +168,11 @@ new Chart(canvas, {
                     color: t.palette[1],
                     font: { size: 14 },
                 },
-                ticks: { color: t.inkSoft, font: { size: 14 } },
                 grid: { drawOnChartArea: false },
                 border: { display: false },
                 min: 0,
-                max: Math.ceil(Math.max(...derivatives) / 2) * 2,
+                max: Math.ceil(Math.max(...derivatives) / 5) * 5,
+                ticks: { color: t.inkSoft, font: { size: 14 }, stepSize: 5 },
             },
         },
     },
