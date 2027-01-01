@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: line-reaction-coordinate
 created: '2026-06-24T08:00:51Z'
-updated: '2026-12-06T21:07:35Z'
-generated_by: claude-sonnet
-workflow_run: 47701107938
+updated: '2027-01-01T08:07:55Z'
+generated_by: claude-opus
+workflow_run: 53109703512
 issue: 4409
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,118 +12,117 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-reac
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-reaction-coordinate/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 86
 review:
   strengths:
-  - 'Every element the spec names is present: one green curve from 50 over 120 to
-    20 kJ/mol, direct labels for the three states, and dashed level lines that reach
-    both arrows.'
-  - Ea (Imprint blue) and ΔH (matte red) are double-headed arrows that end exactly
-    on their levels, labelled in the arrow's colour; the values are computed from
-    df.
-  - The theme is fully token-driven in both renders, and the layout adapts through
-    column constants and .data[[...]] aesthetics.
+  - 'Energy levels come from the data: Ea (70 kJ/mol) and ΔH (−30 kJ/mol) are computed
+    from the curve''s start, maximum and end, and both arrows end exactly on the dashed
+    reactant, product and transition-state levels'
+  - splinefunH() with zero end slopes gives a smooth curve with a single clear maximum
+    at 120 kJ/mol and no spline overshoot past the 50 and 20 kJ/mol plateaus
+  - Ea and ΔH are each color-coded with a matching label (blue and red), while the
+    curve keeps the brand green and the dashed guides stay lighter and thinner than
+    the curve
+  - Theme tokens threaded through every chrome element; both renders are theme-correct
+    with identical data colors
+  - 'Idiomatic ggplot2: annotate() layers for arrows and labels, arrow(ends = "both",
+    type = "closed"), expansion(mult = ...) headroom for the transition-state label,
+    and .data[[...]] column constants'
   weaknesses:
-  - 'DQ-01 (both): the transition state is a flat plateau at exactly 120 kJ/mol from
-    x≈0.45 to x≈0.55, not a clear single maximum, so the peak marker and the Transition
-    State label sit on the plateau''s left corner → one peak knot at the transition
-    state, for example knots c(0, 0.2, 0.5, 0.8, 1) with energies c(50, 50, 120, 20,
-    20). Likely cause: the two 120 kJ/mol knots at 0.45 and 0.55 in the splinefun()
-    call.'
-  - 'Suggestion: the reaction coordinate is schematic, so dropping the vertical grid
-    lines (panel.grid.major.x = element_blank()) would leave only the energy grid
-    that readers actually use.'
+  - 'VQ-01 (dark): the ΔH label in #AE3030 reads faint on the #1A1A17 background,
+    noticeably dimmer than the other annotations → ink the label text in INK (or a
+    lighter tint of the red) and keep the red on the arrow only. Likely cause: annotate("text",
+    color = IMPRINT_PALETTE[5]) for the ΔH label.'
+  - 'Suggestion: the Ea label could sit closer to its arrow so it reads as part of
+    it rather than floating in the empty left area.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title in INK at about 67% of the width; axis titles in INK with units on the energy axis; INK_SOFT ticks; subtle grid; L-shaped axis line. All readable.
-      Data: one thick #009E73 curve, flat at 50 up to about 0.15, rising to a flat top at 120 from 0.45 to 0.55, falling to 20 by 0.85. A hollow green marker sits on the plateau's left corner (0.45, 120) under the two-line Transition State label. A blue double-headed arrow at about 0.51 runs 50→120, with 'Ea = 70 kJ/mol' to its left; a red double-headed arrow at 0.84 runs 50→20, with 'ΔH = -30 kJ/mol' to its right. Grey dashed lines at 50 and 20; bold Reactants and Products labels. No overlaps.
+      Background: warm off-white, #FAF8F1.
+      Chrome: title "line-reaction-coordinate · r · ggplot2 · anyplot.ai" about 67% of the width, dark ink; axis titles "Reaction Coordinate" and "Potential Energy (kJ/mol)"; tick labels 0.00-1.00 and 20-120 in soft ink; L-shaped axis lines; subtle major grid, no minor grid. All readable.
+      Data: one thick brand-green (#009E73) curve: flat at 50 kJ/mol to x=0.2, smooth rise to a single peak at 120 kJ/mol at x=0.5 (open circle marker), fall to a 20 kJ/mol plateau from x=0.8. Grey dashed full-width lines at 50 and 20, a dashed segment at 120 from the Ea arrow to the peak. Blue double-headed Ea arrow at x=0.2 from 50 to 120 with "Ea = 70 kJ/mol" to its left; red double-headed ΔH arrow at x≈0.84 from 50 to 20 with "ΔH = -30 kJ/mol" to its right. Labels "Reactants" (bold, above the left plateau), "Transition State" (above the peak), "Products" (bold, above the right plateau). No overlaps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: light #F0EFE8 title and axis titles, INK_SOFT ticks, subtle light grid; no dark-on-dark text.
-      Data: the same #009E73 curve and the same arrow hexes as in the light render; light grey dashed lines; the marker is filled with the dark page colour; the layout is identical.
-      Legibility verdict: PASS
+      Background: warm near-black, #1A1A17.
+      Chrome: title, axis titles and labels in light ink; tick labels light grey; grid subtle but visible. No dark-on-dark text.
+      Data: curve, marker, blue Ea arrow and red ΔH arrow in the same colors as the light render; dashed guides in a light grey. The red ΔH label is legible but reads faint against the dark surface; the blue Ea label is dimmer than the white labels yet reads.
+      Legibility verdict: PASS (ΔH label faint, deducted under VQ-01)
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: 'All sizes set explicitly: title 12 pt, axis titles 10 pt, ticks
-          8 pt, annotations 3.6-3.8 mm. Readable in both themes.'
+        comment: All sizes set explicitly and well proportioned; the red ΔH label
+          reads faint on the dark background (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: The Ea label is left of its arrow, the ΔH label right of its arrow,
-          the Transition State label above the marker. No collisions.
+        comment: No text collides with text or the curve; Products and ΔH labels stay
+          clear of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.4 curve, 0.7 arrows, dashed levels and the hollow marker are clearly
-          visible in both themes.
+        comment: Thick curve, visible arrowheads, dashed guides lighter than the curve
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue and red arrows are also told apart by their labels and positions;
-          no red-green-only signal.
+        comment: Blue vs red annotations are also separated by position and label
+          text; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). The panel fills the canvas, and the
-          ΔH label fits in the right margin.
+        comment: Canvas gate passed; drawing fills the canvas with headroom for the
+          transition-state label
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Potential Energy (kJ/mol)'' carries its unit; ''Reaction Coordinate''
-          is descriptive for a schematic axis.'
+        comment: Energy axis with kJ/mol; reaction coordinate unitless as permitted
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73; arrows in Imprint positions 3 and 5; #FAF8F1 / #1A1A17
-          surfaces; chrome correct in both themes.'
+        comment: 'Curve #009E73, annotations in Imprint blue and red, correct backgrounds
+          in both themes'
     design_excellence:
-      score: 9
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: The style-guide baseline done cleanly, nothing beyond it.
+        passed: true
+        comment: 'Typographic hierarchy chosen: bold state labels vs regular transition-state
+          label, color-matched quantity labels'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 4
         max: 6
-        passed: false
-        comment: The spine and grid rules are met; the vertical grid on the schematic
-          axis is inherited, not chosen.
+        passed: true
+        comment: Dashed TS guide stops at the Ea arrow, open ring marker on the peak,
+          minor grid removed, labels placed beside what they name
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: 'The file chose its own focal point: a hollow marker on the transition
-          state, plus arrow/label pairs matched in colour (blue barrier, red enthalpy).
-          The Notes ask for neither.'
+        passed: true
+        comment: Ea and ΔH color-coded as the two quantities the reader takes away
     spec_compliance:
       score: 15
       max: 15
@@ -133,55 +132,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A reaction coordinate energy diagram drawn as one line.
+        comment: Reaction coordinate energy diagram
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Direct labels for the three states (C2); Ea and ΔH double-headed
-          arrows ending on their levels (C3); dashed levels reaching both arrows (C4);
-          energy axis to scale (C5).
+        comment: Direct labels for reactants, TS, products; Ea and ΔH double-headed
+          arrows labeled with ends on the levels; dashed levels reaching the arrows;
+          smooth curve with clear maximum; energy axis to scale
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X is the coordinate and Y the energy; the Hermite spline does not
-          overshoot; the y axis fits 20-120.
+        comment: Levels at 50/120/20 on the axis; Hermite spline with zero slopes,
+          no overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct. Single series with direct labels, so a legend
-          is N/A.
+        comment: Mandated title; no legend needed, all colors directly labeled
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: The transition state is a flat plateau at 120 kJ/mol from 0.45 to
-          0.55, not a clear maximum (defect line).
+        passed: true
+        comment: Barrier, transition state, exothermic enthalpy change all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A single-step exothermic reaction with the spec's example energies;
-          neutral textbook context.
+        comment: Textbook single-step exothermic reaction, the spec's example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'The spec has no Check values. Checked on the axis: reactants 50,
-          transition state 120, products 20 kJ/mol; Ea = 70 and ΔH = -30 are computed
-          from df.'
+        comment: 'Checked: reactants 50, TS 120, products 20 kJ/mol on the axis; Ea
+          = 70 and ΔH = -30 computed from the data'
     code_quality:
       score: 10
       max: 10
@@ -191,68 +186,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports → Data → Plot → Save, no functions.
+        comment: Linear imports → data → plot → save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic spline data.
+        comment: Deterministic; seed set
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: ggplot2 and ragg are both used; tibble is called through its namespace.
+        comment: ggplot2 and ragg both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: A base-R spline call builds the curve; no hand-rolled algorithm,
-          no fake UI.
+        comment: splinefunH computes the curve; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with ragg; linewidth= (current API).
+        comment: plot-{THEME}.png via ragg, linewidth API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: 'geom_line, geom_hline, annotate() layers, theme_minimal + theme():
-          correct, and the default.'
+        passed: true
+        comment: annotate() layers, expansion(mult = c(0.05, 0.12)) for label headroom,
+          coord_cartesian(clip = "off")
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
-        comment: annotate('segment', arrow = arrow()) is the standard call for the
-          arrows the Notes ask for; nothing beyond it.
+        passed: true
+        comment: Nothing beyond what the spec and library prompt ask for
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
-  rendered_at: '2026-12-06T21:03:37Z'
-  last_kept:
-    pr: 25383
-    code: no_defect_improvement
-    note: '#25383 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  rendered_at: '2027-01-01T08:05:10Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - ragg
   techniques:
   - annotations
-  - layer-composition
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - interpolation
   styling:
   - grid-styling
+  - publication-ready
