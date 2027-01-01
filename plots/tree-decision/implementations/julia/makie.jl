@@ -30,6 +30,14 @@ const COL_DECISION = IMPRINT_PALETTE[1]  # brand green — decision nodes
 const COL_CHANCE   = IMPRINT_PALETTE[2]  # lavender    — chance nodes
 const COL_TERMINAL = IMPRINT_PALETTE[3]  # blue        — terminal nodes
 
+# Constants
+const FONT_SZ     = 15     # every node name, value, branch label and legend entry
+const MARKER_SZ   = 30     # node marker size in px
+const LABEL_GAP   = 8      # px between a marker's edge and its text
+const COL_STEP    = 3.0    # horizontal distance between depth columns
+const LABEL_FRAC  = 0.45   # position of a branch label along its edge
+const STRIKE_FRAC = (0.72, 0.80)  # positions of the double strike on a pruned edge
+
 # Columns: set these to your table's column names
 const NODE_ID      = "node_id"        # role: node_id
 const NODE_TYPE    = "node_type"      # role: node_type
@@ -40,10 +48,9 @@ const PAYOFF       = "payoff"         # role: payoff
 const EMV          = "emv"            # role: emv
 const PRUNED       = "pruned"         # role: pruned
 const NODE_NAME    = "node_name"      # role: extra
-const LAYOUT_X     = "layout_x"       # role: extra
-const LAYOUT_Y     = "layout_y"       # role: extra
 
 # Data: software company product-launch decision tree; replace this block with your own table
+# Rows run top to bottom through the tree: a node's first child is drawn above its later siblings
 # Stage 1: Launch (D1) vs Abandon (T1)
 # Stage 2 (after strong market): Expand (D2→C2) vs Maintain (T4)
 # Rollback:
@@ -52,38 +59,53 @@ const LAYOUT_Y     = "layout_y"       # role: extra
 #   EMV(C1)  = 0.55×1310 + 0.45×(−200) = 631
 #   EMV(D1)  = max(631, 0) = 631      → Launch wins, Abandon pruned
 df = DataFrame(
-    NODE_ID      => ["D1", "T1", "C1", "T5", "D2", "T4", "C2", "T2", "T3"],
-    NODE_TYPE    => ["decision", "terminal", "chance", "terminal", "decision", "terminal", "chance", "terminal", "terminal"],
-    PARENT_ID    => ["", "D1", "D1", "C1", "C1", "D2", "D2", "C2", "C2"],
-    BRANCH_LABEL => ["", "Abandon", "Launch Product", "Weak", "Strong", "Maintain", "Expand", "Low Comp", "High Comp"],
-    PROBABILITY  => [NaN, NaN, NaN, 0.45, 0.55, NaN, NaN, 0.65, 0.35],
-    PAYOFF       => [NaN, 0.0, NaN, -200.0, NaN, 750.0, NaN, 1800.0, 400.0],
-    EMV          => [631.0, NaN, 631.0, NaN, 1310.0, NaN, 1310.0, NaN, NaN],
-    PRUNED       => [false, true, false, false, false, true, false, false, false],
-    NODE_NAME    => ["Launch?", "Abandon", "Market", "Weak", "Scale Up?", "Maintain", "Competition", "Low Comp", "High Comp"],
-    LAYOUT_X     => [0.0, 3.0, 3.0, 6.5, 6.5, 10.0, 10.0, 13.5, 13.5],
-    LAYOUT_Y     => [1.5, -1.5, 4.5, 2.5, 6.0, 4.0, 8.0, 9.0, 7.0],
+    NODE_ID      => ["D1", "C1", "D2", "C2", "T2", "T3", "T4", "T5", "T1"],
+    NODE_TYPE    => ["decision", "chance", "decision", "chance", "terminal", "terminal", "terminal", "terminal", "terminal"],
+    PARENT_ID    => ["", "D1", "C1", "D2", "C2", "C2", "D2", "C1", "D1"],
+    BRANCH_LABEL => ["", "Launch Product", "Strong", "Expand", "Low Comp", "High Comp", "Maintain", "Weak", "Abandon"],
+    PROBABILITY  => [NaN, NaN, 0.55, NaN, 0.65, 0.35, NaN, 0.45, NaN],
+    PAYOFF       => [NaN, NaN, NaN, NaN, 1800.0, 400.0, 750.0, -200.0, 0.0],
+    EMV          => [631.0, 631.0, 1310.0, 1310.0, NaN, NaN, NaN, NaN, NaN],
+    PRUNED       => [false, false, false, false, false, false, true, false, true],
+    NODE_NAME    => ["Launch?", "Market", "Scale Up?", "Competition", "Low Comp", "High Comp", "Maintain", "Weak", "Abandon"],
 )
 
 # Plot: reads only df and the constants above
 node_ids   = df[!, NODE_ID]
 node_types = Symbol.(df[!, NODE_TYPE])
-node_xs    = Float64.(coalesce.(df[!, LAYOUT_X], NaN))
-node_ys    = Float64.(coalesce.(df[!, LAYOUT_Y], NaN))
+parents    = [ismissing(p) ? "" : p for p in df[!, PARENT_ID]]
 node_pr    = coalesce.(df[!, PRUNED], false)
 payoffs    = Float64.(coalesce.(df[!, PAYOFF], NaN))
 emvs       = Float64.(coalesce.(df[!, EMV], NaN))
 probs      = Float64.(coalesce.(df[!, PROBABILITY], NaN))
-pos_lookup = Dict(node_ids[i] => (node_xs[i], node_ys[i]) for i in eachindex(node_ids))
+row_of     = Dict(node_ids[i] => i for i in eachindex(node_ids))
 type_of    = Dict(node_ids[i] => node_types[i] for i in eachindex(node_ids))
 
+# Layout from the parent column: depth sets the column, every terminal gets a row of its own
+# (first row at the top, equal spacing), a parent sits at the mean row of its children
+depth = zeros(Int, length(node_ids))
+for i in eachindex(node_ids)
+    haskey(row_of, parents[i]) && (depth[i] = depth[row_of[parents[i]]] + 1)
+end
+kids = Dict(id => [j for j in eachindex(node_ids) if parents[j] == id] for id in node_ids)
+leaves = [i for i in eachindex(node_ids) if isempty(kids[node_ids[i]])]
+node_ys = zeros(length(node_ids))
+for (k, i) in enumerate(leaves)
+    node_ys[i] = length(leaves) - k + 1
+end
+for i in reverse(eachindex(node_ids))
+    isempty(kids[node_ids[i]]) || (node_ys[i] = sum(node_ys[kids[node_ids[i]]]) / length(kids[node_ids[i]]))
+end
+node_xs    = depth .* COL_STEP
+pos_lookup = Dict(node_ids[i] => (node_xs[i], node_ys[i]) for i in eachindex(node_ids))
+
 # One edge per row that has a parent; chance branches carry their probability
-edge_rows   = [i for i in eachindex(node_ids) if !ismissing(df[i, PARENT_ID]) && haskey(pos_lookup, df[i, PARENT_ID])]
-edge_froms  = [df[i, PARENT_ID] for i in edge_rows]
+edge_rows   = [i for i in eachindex(node_ids) if haskey(row_of, parents[i])]
+edge_froms  = [parents[i] for i in edge_rows]
 edge_tos    = [node_ids[i] for i in edge_rows]
 edge_pruned = [node_pr[i] for i in edge_rows]
 edge_labels = [
-    type_of[df[i, PARENT_ID]] == :chance ?
+    type_of[parents[i]] == :chance ?
         "$(df[i, BRANCH_LABEL]) (p=$(round(probs[i]; digits = 2)))" :
         df[i, BRANCH_LABEL]
     for i in edge_rows
@@ -97,7 +119,7 @@ title_sz  = max(13, round(Int, 20 * min(1.0, 67.0 / n_chars)))
 # Figure — landscape 3200×1800 px (size 1600×900 × px_per_unit 2)
 fig = Figure(
     size            = (1600, 900),
-    fontsize        = 11,
+    fontsize        = FONT_SZ,
     backgroundcolor = PAGE_BG,
 )
 
@@ -119,10 +141,8 @@ ax = Axis(
     yticklabelsvisible = false,
 )
 
-xs_ok = filter(isfinite, node_xs)
-ys_ok = filter(isfinite, node_ys)
-xlims!(ax, minimum(xs_ok) - 1.5, maximum(xs_ok) + 2.0)
-ylims!(ax, minimum(ys_ok) - 1.5, maximum(ys_ok) + 1.5)
+xlims!(ax, minimum(node_xs) - 0.8, maximum(node_xs) + 1.1)
+ylims!(ax, minimum(node_ys) - 0.75, maximum(node_ys) + 0.75)
 
 # Draw edges (rendered before nodes so markers sit on top)
 for i in eachindex(edge_froms)
@@ -142,10 +162,10 @@ for i in eachindex(edge_froms)
 
     # Double-slash pruning marks (two perpendicular strokes across the edge)
     if is_pr
-        nx_ = (-dy / elen) * 0.32
-        ny_ = (dx  / elen) * 0.32
+        nx_ = (-dy / elen) * 0.2
+        ny_ = (dx  / elen) * 0.2
         pc  = RGBAf(INK_MUTED.r, INK_MUTED.g, INK_MUTED.b, 0.8f0)
-        for frac in (0.41, 0.51)
+        for frac in STRIKE_FRAC
             ox = x1 + dx * frac
             oy = y1 + dy * frac
             lines!(ax, [ox - nx_, ox + nx_], [oy - ny_, oy + ny_];
@@ -153,19 +173,17 @@ for i in eachindex(edge_froms)
         end
     end
 
-    # Branch label offset perpendicular to edge (counter-clockwise normal)
-    # Pruned-edge labels use a larger offset to avoid collision with double-slash marks
-    mx     = (x1 + x2) / 2
-    my     = (y1 + y2) / 2
-    off    = is_pr ? 0.8 : 0.5
-    nx_off = (-dy / elen) * off
-    ny_off = (dx  / elen) * off
+    # Branch label on the clear side of its edge: below-right of a rising edge, above-right of a falling one
     lc     = is_pr ? INK_MUTED : INK_SOFT
-    text!(ax, mx + nx_off, my + ny_off;
-          text = edge_labels[i], color = lc, fontsize = 12, align = (:center, :center))
+    rising = dy > 0
+    text!(ax, x1 + dx * LABEL_FRAC, y1 + dy * LABEL_FRAC;
+          text = edge_labels[i], color = lc, fontsize = FONT_SZ,
+          align = (:left, rising ? :top : :bottom),
+          offset = (LABEL_GAP, rising ? -LABEL_GAP : LABEL_GAP))
 end
 
 # Draw nodes
+half_sz = MARKER_SZ / 2
 for i in eachindex(node_ids)
     x      = node_xs[i]
     y      = node_ys[i]
@@ -188,22 +206,26 @@ for i in eachindex(node_ids)
                                :rtriangle
 
     scatter!(ax, [x], [y];
-             marker = mk, color = nc, markersize = 30,
+             marker = mk, color = nc, markersize = MARKER_SZ,
              strokewidth = 1.5, strokecolor = PAGE_BG)
 
     lc = pruned ? INK_MUTED : INK
 
-    # Short node name above the marker
-    text!(ax, x, y + 0.62;
-          text = name, color = lc, fontsize = 12, align = (:center, :bottom))
+    # Short node name directly above the marker
+    text!(ax, x, y; text = name, color = lc, fontsize = FONT_SZ,
+          align = (:center, :bottom), offset = (0, half_sz + LABEL_GAP))
 
-    # EMV (decision/chance) or payoff (terminal) below the marker
-    value   = ntype == :terminal ? payoffs[i] : emvs[i]
-    sign    = value < 0 ? "-" : ""
-    amount  = isfinite(value) ? "$(sign)\$$(abs(Int(round(value))))K" : "n/a"
-    emv_str = ntype == :terminal ? amount : "EMV=$(amount)"
-    text!(ax, x, y - 0.62;
-          text = emv_str, color = lc, fontsize = 12, align = (:center, :top))
+    # Payoff directly right of a terminal triangle, EMV directly below a decision/chance node
+    value  = ntype == :terminal ? payoffs[i] : emvs[i]
+    sign   = value < 0 ? "-" : ""
+    amount = isfinite(value) ? "$(sign)\$$(abs(Int(round(value))))K" : "n/a"
+    if ntype == :terminal
+        text!(ax, x, y; text = amount, color = lc, fontsize = FONT_SZ,
+              align = (:left, :center), offset = (half_sz + LABEL_GAP, 0))
+    else
+        text!(ax, x, y; text = "EMV=$(amount)", color = lc, fontsize = FONT_SZ,
+              align = (:center, :top), offset = (0, -(half_sz + LABEL_GAP)))
+    end
 end
 
 # Legend in bottom strip
@@ -222,9 +244,9 @@ Legend(
     orientation  = :horizontal,
     framevisible = false,
     labelcolor   = INK_SOFT,
-    labelsize    = 12,
+    labelsize    = FONT_SZ,
     padding      = (10f0, 10f0, 4f0, 4f0),
 )
-rowsize!(fig.layout, 2, Fixed(28))
+rowsize!(fig.layout, 2, Fixed(32))
 
 save("plot-$(THEME).png", fig; px_per_unit = 2)
