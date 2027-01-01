@@ -155,6 +155,11 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
+  tooltip: {
+    headerFormat: "<span style=\"font-size: 12px\">Hour of year (ranked): {point.x}</span><br/>",
+    pointFormat: "<span style=\"color:{point.color}\">●</span> {series.name}: <b>{point.y:.2f} MW</b><br/>" +
+      "Total demand at this hour: <b>{point.stackTotal:.2f} MW</b>",
+  },
   plotOptions: {
     series: { animation: false, turboThreshold: 0 },
     area: {
