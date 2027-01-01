@@ -1,7 +1,7 @@
 // anyplot.ai
 // hexbin-map-geographic: Hexagonal Binning Map
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: pending | Updated: 2026-12-31
+// Quality: 91/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
