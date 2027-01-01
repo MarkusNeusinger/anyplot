@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 phase-diagram: Phase Diagram (State Space Plot)
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-21
@@ -38,7 +38,7 @@ zeta = 0.15
 omega_d = omega * np.sqrt(1 - zeta**2)
 t = np.linspace(0, 5, 500)
 frames = []
-for x0, v0 in [(2.0, 0.0), (0.0, 8.0), (-1.5, -5.0), (1.0, 4.0)]:
+for x0, v0 in [(2.0, 0.0), (0.0, 4.6), (-1.5, -5.0), (1.0, 4.0)]:
     # Analytical solution for the underdamped case
     amplitude = np.sqrt(x0**2 + ((zeta * omega * x0 + v0) / omega_d) ** 2)
     phase = np.arctan2(omega_d * x0, zeta * omega * x0 + v0)
