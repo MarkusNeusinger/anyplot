@@ -1,7 +1,7 @@
 // anyplot.ai
 // chord-basic: Basic Chord Diagram
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 81/100 | Updated: 2027-01-01
+// Quality: pending | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 // Highcharts' core bundle has no chord / dependency-wheel series (that lives in
