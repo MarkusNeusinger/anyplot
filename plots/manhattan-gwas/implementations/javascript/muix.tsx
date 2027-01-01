@@ -1,7 +1,7 @@
 // anyplot.ai
 // manhattan-gwas: Manhattan Plot for GWAS
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 88/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -30,13 +30,15 @@ const data = (() => {
   const lengthsMb = [248, 242, 198, 190, 181, 170, 159, 145, 138, 133, 135, 133, 114, 107, 101, 90, 83, 80, 58, 63, 46, 50];
   const peaks = { 6: 14.5, 11: 9.6, 17: 11.3 };
   const rows = [];
-  const push = (chrom, position, negLogP) =>
+  const push = (chrom, position, negLogP) => {
+    const bp = Math.round(position);
     rows.push({
       [CHROMOSOME]: String(chrom),
-      [POSITION]: Math.round(position),
+      [POSITION]: bp,
       [P_VALUE]: Number((10 ** -negLogP).toPrecision(3)),
-      [SNP]: `rs${2000000 + rows.length * 7919}`,
+      [SNP]: `chr${chrom}: ${(bp / 1e6).toFixed(1)} Mb`,
     });
+  };
   lengthsMb.forEach((mb, i) => {
     const chrom = i + 1;
     const length = mb * 1e6;
@@ -70,7 +72,7 @@ const genomeWide = -Math.log10(GENOME_WIDE_P);
 const suggestive = -Math.log10(SUGGESTIVE_P);
 const points = rows.map((d, k) => {
   const i = chromIndex.get(d[CHROMOSOME]);
-  return { id: k, x: offsets[i] + d[POSITION], y: -Math.log10(d[P_VALUE]), chrom: i, snp: d[SNP], p: d[P_VALUE] };
+  return { id: k, x: offsets[i] + d[POSITION], y: -Math.log10(d[P_VALUE]), chrom: i, snp: d[SNP], p: d[P_VALUE], place: `Chromosome ${d[CHROMOSOME]}, ${(d[POSITION] / 1e6).toFixed(1)} Mb` };
 });
 // Adjacent chromosomes alternate between two colours; variants past genome-wide significance take a third
 const groups = [
@@ -151,7 +153,7 @@ export default function Chart() {
           markerSize: g.size,
           data: g.points.map((p) => ({ x: p.x, y: p.y, id: p.id })),
           valueFormatter: (_v, { dataIndex }) =>
-            `${g.points[dataIndex].snp} · ${CHROMOSOME} ${chromosomes[g.points[dataIndex].chrom]} · p = ${formatP(g.points[dataIndex].p)}`,
+            `${g.points[dataIndex].place} · p = ${formatP(g.points[dataIndex].p)}`,
         }))}
         sx={{
           '& [data-series="alternate-a"] .MuiScatterChart-marker, & [data-series="alternate-b"] .MuiScatterChart-marker': {
