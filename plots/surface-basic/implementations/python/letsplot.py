@@ -115,10 +115,21 @@ for i in range(n_y - 1):
 quads.sort(key=lambda q: q[0], reverse=True)
 
 POLY_X, POLY_Y, GROUP = "x_projected", "z_projected", "quad"
+HOVER_X, HOVER_Y, HOVER_Z = "hover_x", "hover_y", "hover_z"  # the cell's values as text with two decimals
 poly_data = []
 for group_id, (_, corners_x, corners_y, (cell_x, cell_y, cell_z)) in enumerate(quads):
     for cx, cy in zip(corners_x, corners_y, strict=True):
-        poly_data.append({POLY_X: cx, POLY_Y: cy, X: cell_x, Y: cell_y, Z: cell_z, GROUP: group_id})
+        poly_data.append(
+            {
+                POLY_X: cx,
+                POLY_Y: cy,
+                Z: cell_z,
+                HOVER_X: f"{cell_x:.2f}",
+                HOVER_Y: f"{cell_y:.2f}",
+                HOVER_Z: f"{cell_z:.2f}",
+                GROUP: group_id,
+            }
+        )
 
 poly_df = pd.DataFrame(poly_data)
 
@@ -163,13 +174,7 @@ plot = (
         color=INK_SOFT,
         size=0.15,
         alpha=1.0,
-        tooltips=layer_tooltips()
-        .format(f"@{{{X}}}", ".2f")
-        .format(f"@{{{Y}}}", ".2f")
-        .format(f"@{{{Z}}}", ".2f")
-        .line(f"{X}|@{{{X}}}")
-        .line(f"{Y}|@{{{Y}}}")
-        .line(f"{Z}|@{{{Z}}}"),
+        tooltips=layer_tooltips().line(f"{X}|@{HOVER_X}").line(f"{Y}|@{HOVER_Y}").line(f"{Z}|@{HOVER_Z}"),
     )
     + geom_segment(aes(x=SX0, y=SY0, xend=SX1, yend=SY1), data=segment_df, color=INK_SOFT, size=0.6, tooltips="none")
     + geom_text(aes(x=LX, y=LY, label=LABEL), data=tick_df, color=INK_SOFT, size=5.5, tooltips="none")
