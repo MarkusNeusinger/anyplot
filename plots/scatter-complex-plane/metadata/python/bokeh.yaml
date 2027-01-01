@@ -2,53 +2,58 @@ library: bokeh
 language: python
 specification_id: scatter-complex-plane
 created: '2026-03-04T20:25:07Z'
-updated: '2026-11-28T01:47:07Z'
+updated: '2027-01-01T16:53:30Z'
 generated_by: claude-sonnet
-workflow_run: 46094064212
+workflow_run: 53167601383
 issue: 4427
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/bokeh/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - 'All Notes realised natively: Span axes through the origin, dashed unit circle,
-    Arrow/NormalHead vectors ending at each point, match_aspect=True for a round circle'
-  - 'Mathematically correct data: 5th roots of unity on the circle, conjugate pair,
-    product as 45° rotation and the vector sum, all computed'
+  - 'Every Notes item realised with native Bokeh parts: Span axes through the origin,
+    a dashed line for the unit circle, Arrow/NormalHead vectors, a square 2130 px
+    frame with equal ranges so one unit is equally long on both axes and the circle
+    is round'
+  - Each arrowhead now ends at the marker's rim (the tip is pulled back by the marker
+    radius in screen px), so every head is fully visible and turned along its vector
+  - All 13 a+bi labels sit right beside their own point, outward from the origin,
+    clear of markers, vectors, axes, the unit circle, the legend and each other
+  - 'Mathematically correct data, all computed: 5th roots of unity on |z|=1, a conjugate
+    pair, a 45° rotation product and a vector sum, spread over all four quadrants'
   - 'Categories in canonical Imprint order starting at #009E73, identical in both
-    themes, with theme-adaptive chrome'
-  - HoverTool exposes |z| and arg(z) per point in the HTML artifact
+    themes, with theme-adaptive chrome and white marker rims'
+  - HoverTool restricted to the point renderers shows |z| and arg(z) with format specs
+    in the HTML
   weaknesses:
-  - 'VQ-02 (both): labels -0.81+0.59i and -0.81−0.59i are cut by the dashed unit circle,
-    0.31+0.95i by the Conjugate-Pair arrow, -0.35+2.47i by the imaginary axis, and
-    -2.3−1i and -0.5−2.5i sit on their own markers → every label clear of lines and
-    markers. Likely cause: fixed 30–55 px radial x_offset/y_offset with no text-extent
-    check in the label loop.'
-  - 'VQ-05 (both): the symmetric ±4.2 range leaves the band below −2.5 and left of
-    −2.3 empty, about a fifth of the plot area → fit each range to the data extent
-    plus padding while keeping equal aspect. Likely cause: limit = max(|re|,|im|)·1.235
-    applied to both directions of both axes.'
+  - 'VQ-05 (both): the symmetric ±4.2 range leaves the band below −2.6 and the strip
+    left of −2.3 empty, roughly a fifth of the square plot area → fit the ranges to
+    the data extent plus padding while keeping one unit equally long on both axes.
+    Likely cause: limit = max(|re|, |im|) · 1.235 applied to both directions of both
+    axes.'
+  - 'Suggestion: use the typographic minus for negative real parts too ("−0.81+0.59i"
+    instead of "-0.81+0.59i"), matching the minus already used for the imaginary part.'
   - 'Suggestion: show the optional polar form (r∠θ) beside the rectangular label for
     the roots of unity.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 edge to edge
-      Chrome: title 'scatter-complex-plane · python · bokeh · anyplot.ai' in dark ink; italic 'Real Axis' / 'Imaginary Axis'; ticks −4..4 in INK_SOFT; legend top-left on elevated panel — all readable
-      Data: 5th roots of unity in #009E73 on the dashed grey unit circle, Arbitrary in #C475FD, Conjugate Pair #4467A3 with dotted link and italic callout, Product #BD8233, Sum #AE3030; arrows from the origin to each of 13 points; a+bi labels, several crossed by the circle/arrows and two on their own markers
+      Background: warm off-white #FAF8F1 edge to edge, 2400x2400
+      Chrome: title 'scatter-complex-plane · python · bokeh · anyplot.ai' in dark ink (~63 % of the width); italic 'Real Axis' / 'Imaginary Axis'; ticks −4..4 in INK_SOFT; subtle grid; legend top-left on an elevated panel (Unit Circle, 5th Root of Unity, Arbitrary, Conjugate Pair, Product, Sum) — all readable
+      Data: 13 points; 5th roots of unity in #009E73 on a round dashed grey unit circle, Arbitrary #C475FD in all four quadrants, Conjugate Pair #4467A3 with a dotted vertical link and an italic callout, Product #BD8233, Sum #AE3030; an arrow from the origin to each point with its head fully visible at the marker's rim; a+bi labels beside each point, none crossed by a line or marker
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 edge to edge
-      Chrome: title, axis titles, ticks and legend in light ink; no dark-on-dark
-      Data: categorical colors identical to the light render; white marker rims; arrows dimmer but visible
+      Chrome: title, axis titles, ticks and legend text in light ink; legend on a dark elevated panel; no dark-on-dark anywhere
+      Data: categorical colors identical to the light render; white marker rims; arrows a little dimmer but visible; callout text in #4467A3 readable on its dark panel; labels in light grey, all clear
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -56,41 +61,44 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (50pt title, 42pt axis titles, 34pt ticks,
-          30pt legend, 24pt point labels); readable in both themes
+        comment: All sizes set (50pt title, 42pt axis titles, 34pt ticks, 30pt legend,
+          24pt point labels); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Several point labels are crossed by the dashed unit circle, arrows
-          or the imaginary axis, and two labels sit on their own markers (defect line)
+        passed: true
+        comment: Every label clear of markers, vectors, axes, the unit circle, the
+          legend, the callout and the other labels; arrows converging at the origin
+          are permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 13 sparse points at size 26 with white outline, arrows and heads
-          visible in both themes; legend glyphs visible
+        comment: 13 sparse points at 26 px with white rims; arrow shafts and heads
+          visible in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues CVD-safe; no red-green as sole signal
+        comment: Imprint hues are CVD-safe; categories also carry labels; no red-green
+          as sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: false
-        comment: Symmetric ±4.2 range leaves the band below −2.5 and left of −2.3
+        passed: true
+        comment: Symmetric ±4.2 range leaves the band below −2.6 and left of −2.3
           empty (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real Axis / Imaginary Axis descriptive; dimensionless, no units needed
+        comment: Real Axis / Imaginary Axis are descriptive; dimensionless, no units
+          needed
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -99,7 +107,7 @@ review:
         comment: '#009E73 first, canonical Imprint order, correct backgrounds edge
           to edge in both themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -107,15 +115,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default: arrow alpha hierarchy per category, white marker
+        comment: 'Beyond the baseline: arrow alpha hierarchy per category, white marker
           rims, elevated legend panel'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Style-guide baseline (subtle grid, no outline, no minor ticks); nothing
-          beyond
+        passed: true
+        comment: Labels placed in the free space beside each point with consistent
+          padding; arrow tips pulled back to the marker rim
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -132,27 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Argand diagram: scatter + origin vectors + unit circle'
+        comment: 'Correct Argand diagram: points, origin vectors, unit circle'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Axes through origin (Span), dashed unit circle, arrows to every point,
-          match_aspect, a+bi labels, category colors — all Notes and C1–C5 met
+        comment: Axes through the origin, dashed unit circle, arrows with visible
+          heads (C3), equal aspect, a+bi labels beside each point (C4), category colors
+          (C5) — all Notes and C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their exact values; only label text is offset; equal aspect,
-          circle round
+        comment: Points at their exact values; only label text is placed in free space;
+          equal unit on both axes, circle round
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend lists unit circle and all 5 categories
+        comment: Title format correct; legend lists unit circle and all five categories
     data_quality:
       score: 15
       max: 15
@@ -163,21 +172,21 @@ review:
         max: 6
         passed: true
         comment: Roots of unity on the circle, all four quadrants, conjugate pair,
-          product (rotation) and sum
+          rotation product and sum
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral mathematical content
+        comment: Neutral mathematical content, the classic teaching set
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: roots 0.31±0.95i and −0.81±0.59i on |z|=1; sum 2.5+1.2i
+        comment: 'Checked: roots 0.31±0.95i, −0.81±0.59i, 1 on |z|=1; sum 2.5+1.2i
           + (−1.8+2.2i) = 0.7+3.4i; product (1.5+2i)·e^{iπ/4} = −0.35+2.47i — all
-          computed and drawn at those values'
+          computed in code and drawn at those values'
     code_quality:
       score: 10
       max: 10
@@ -187,7 +196,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; only a short fmt_z helper
+        comment: Top to bottom; only the short fmt_z helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,14 +214,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Label placement search is long but Bokeh has no call that places
+          labels; nothing a named shorter form replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html via the Selenium pattern the library
-          prompt prescribes; current API
+        comment: Saves plot-{THEME}.png and .html via the Selenium pattern; current
+          API
     library_mastery:
       score: 6
       max: 10
@@ -223,17 +233,18 @@ review:
         max: 5
         passed: true
         comment: ColumnDataSource per category, Arrow/NormalHead annotations, Span
-          axes, match_aspect, LegendItem
+          axes, frame_width/frame_height for an exact square frame, LegendItem
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: HoverTool with computed |z| and arg(z) and format specs in the HTML
+        comment: HoverTool bound to the point renderers with computed |z| and arg(z)
+          and format specs
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-11-28T01:43:39Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
+  rendered_at: '2027-01-01T16:49:42Z'
 impl_tags:
   dependencies:
   - selenium
@@ -241,8 +252,8 @@ impl_tags:
   techniques:
   - annotations
   - hover-tooltips
-  - html-export
   - custom-legend
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
