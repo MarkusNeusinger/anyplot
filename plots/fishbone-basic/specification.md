@@ -23,7 +23,7 @@ A fishbone (Ishikawa) diagram lays out all suspected causes of one problem along
 
 - Every cause is attached to the bone of its category, and every sub-cause to its cause
 - A sub-cause answers why its cause happens; it does not repeat the cause in other words or name its consequence
-- A cause label stands either at the end of a short rib or on top of a rib that is at least as long as the label
+- A cause label stands either at the end of a short rib or directly above or below a rib that is at least as long as the label
 - Bones alternate above and below the spine at even spacing, singly or in opposite pairs, and lean away from the head
 - Bones and their ribs may be colored by category, one color each; the color only repeats the category name and needs no legend
 - The problem statement sits at the head of the spine, set off by a box or a head shape

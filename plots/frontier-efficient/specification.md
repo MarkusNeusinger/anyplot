@@ -22,7 +22,7 @@ The efficient frontier is a fundamental visualization in Modern Portfolio Theory
 ## Notes
 
 - X-axis should show risk (standard deviation), Y-axis should show expected return
-- The efficient frontier curve should be clearly distinguished (thicker line, distinct color)
+- The efficient frontier curve should be clearly distinguished (thicker line, distinct color); it is the lowest risk for each return, computed from the assets' returns and covariances, not the edge of the random portfolios
 - Include random portfolio scatter points to show suboptimal portfolios below the frontier
 - Mark key points: minimum variance portfolio, maximum Sharpe ratio (tangency) portfolio
 - Optional: Show capital market line from risk-free rate tangent to frontier

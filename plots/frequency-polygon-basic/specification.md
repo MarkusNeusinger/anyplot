@@ -22,14 +22,14 @@ A frequency polygon connects the midpoints of histogram bins with straight line 
 - Use distinct line colors and/or styles (solid, dashed) to differentiate groups
 - Include a legend clearly identifying each group
 - Consider adding markers at data points for small datasets
-- Extend lines to zero at both ends to close the polygon shape
+- Extend lines to zero at both ends to close the polygon shape, at the midpoint of one empty bin beyond the first and the last bin
 - Align bin edges across all groups for accurate comparison
 - Semi-transparent fill beneath lines can enhance visual appeal while preserving clarity
 
 ## What a good version looks like
 
 - A good version shows: for each group, straight line segments joining one point per bin, placed at the bin's midpoint and at the group's frequency in that bin, with no smoothing between the points.
-- A good version shows: every line extended to zero at both ends, as the Notes ask, so each polygon closes on the baseline of a frequency axis that starts at zero.
+- A good version shows: every line extended to zero at both ends, one empty bin beyond the data, as the Notes ask, so each polygon closes on the baseline of a frequency axis that starts at zero.
 - A good version shows: bin edges aligned across all groups, as the Notes ask, so the vertices of every group sit at the same x positions.
 - A good version shows: groups told apart by line color, line style or both, and named in a legend, as the Notes ask, with every line traceable in both themes where the lines cross.
 - A good version shows: the basic variant's one polygon per group, with the markers and the semi-transparent fill the Notes allow, and no histogram bars beneath, smoothed density curves, mean or other reference lines, highlighted segments or bands, or callouts.
