@@ -2,45 +2,47 @@ library: d3
 language: javascript
 specification_id: bump-basic
 created: '2026-08-24T19:24:43Z'
-updated: '2026-12-13T08:13:24Z'
+updated: '2027-01-01T04:07:11Z'
 generated_by: claude-sonnet
-workflow_run: 49085406533
+workflow_run: 53085591732
 issue: 982
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Rank axis inverted with tickValues at whole ranks only and a '#N' tickFormat,
     grid lines drawn exactly at those ranks
-  - Color-matched direct labels at each line's end identify all six entities without
-    a boxed legend
+  - Color-matched bold direct labels at each line's end identify all six apps without
+    a boxed legend, one per rank row with full spacing
+  - 'd3.curveBumpX gives smooth S-shaped transitions that pass exactly through every
+    rank and stay flat while a rank holds, with no overshoot past #1 or #6'
   - 'Idiomatic D3 7: data joins over records, d3.group feeding one d3.line path per
-    entity, scales and rank ticks derived from the data via d3.extent/d3.range'
-  - Page-colored rings around the uniform markers keep lines separable where they
-    meet at a period
-  - Theme tokens threaded through every text, grid and axis element; both renders
-    fully legible
-  - d3.curveBumpX gives smooth S-shaped transitions that pass exactly through every
-    rank and stay flat while a rank holds
+    entity, scalePoint/scaleOrdinal and rank ticks derived from the data via d3.extent/d3.range'
+  - Page-colored rings around the 9 px markers keep lines separable where they meet
+    at a period, in both themes
+  - Native SVG <title> on every marker gives hover detail (app, quarter, rank) in
+    the HTML view
+  - Invented hiking-app names (Fellmoss, Bootlark, Hikemoor...) give a comprehensible,
+    neutral download-ranking scenario
   weaknesses:
-  - 'Suggestion: the end labels could carry the final rank (e.g. ''1 Netflix'') so
+  - 'Suggestion: the end labels could carry the final rank (e.g. ''1 Fellmoss'') so
     the right edge reads as the current standings.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'bump-basic · javascript · d3 · anyplot.ai' centered at top; y-axis '#1' to '#6' top to bottom titled 'Streaming Watch-Time Rank'; x-axis Q1 '24 to Q2 '25 titled 'Quarter'; subtle gridlines at each whole rank. All text dark ink and readable.
-      Data: six smooth S-curve (curveBumpX) lines with 9 px markers ringed in the page color: Netflix #009E73 (first), Disney+ lavender, HBO Max blue, Prime Video ochre, Hulu red, Apple TV+ cyan; color-matched bold entity labels at the right end. Lines pass exactly through every rank and run perfectly flat on held ranks, no bulges past #1 or #6.
+      Chrome: bold dark title 'bump-basic · javascript · d3 · anyplot.ai' centered at top; y-axis '#1' to '#6' top to bottom titled 'Hiking App Download Rank'; x-axis Q1 '24 to Q2 '25 titled 'Quarter'; subtle gridlines at each whole rank. All text in dark ink and readable.
+      Data: six smooth curveBumpX lines with 9 px markers ringed in the page color: Fellmoss #009E73 (first), Bootlark lavender, Hikemoor blue, Stilepath ochre, Mapwillow red, Trailfern cyan; color-matched bold end labels at the right edge. Lines pass through every rank and run flat on held ranks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and tick labels in light ink; gridlines subtle; no dark-on-dark text.
-      Data: identical six categorical colors to the light render; marker rings in the dark page color; end labels readable.
+      Chrome: title, axis titles and tick labels in light ink; gridlines subtle but visible; no dark-on-dark text.
+      Data: identical six categorical colors to the light render; marker rings in the dark page color; end labels (incl. the blue Hikemoor) readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,28 +54,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, axis titles 16 px, ticks 14 px, end labels 16 px bold,
-          at the d3 prompt's references; readable in both themes
+        comment: Title 22 px, axis titles 16 px, ticks 14 px, end labels 16 px bold;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; end labels sit one per rank row with full spacing
+        comment: No text collisions; end labels one per rank row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 36 sparse points as prominent 9 px markers with a page-colored ring;
-          3 px lines clearly visible in both themes
+        comment: 36 sparse points as prominent 9 px ringed markers; 3 px lines clear
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six Imprint hues; every line also carries a color-matched direct
-          label, so color is never the sole identifier
+        comment: Six Imprint hues plus color-matched direct labels; color never the
+          sole identifier
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -86,15 +88,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Quarter'' and ''Streaming Watch-Time Rank'' are reader text; ranks
-          are unitless'
+        comment: '''Quarter'' and the rank axis title are reader text; ranks unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Netflix first at #009E73, the rest in canonical Imprint order; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct'
+        comment: 'First entity #009E73, rest in canonical Imprint order; backgrounds
+          #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -111,9 +112,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Grid drawn only at whole ranks and page-colored marker rings that
-          keep lines separable where they meet at a period: one refinement step beyond
-          the spine/grid rules'
+        comment: 'Grid only at whole ranks and page-colored marker rings that separate
+          lines where they meet: one step beyond the spine/grid rules'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -129,29 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct basic bump chart: one line per entity, uniform markers,
-          direct labels, no excluded layers'
+        comment: 'Basic bump chart: one line per entity, uniform markers, direct labels,
+          no excluded layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Inverted rank axis, distinct color plus direct labels, dot markers
-          at every period, every line through all six periods: Notes and C1-C5 met'
+        comment: 'Inverted rank axis, distinct colors plus direct labels, dots at
+          every period, every line through all six periods: Notes and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=period, Y=rank; d3.curveBumpX passes through every rank and stays
-          flat on held ranks with no overshoot; whole-rank ticks
+        comment: X=period, Y=rank; curveBumpX passes through every rank, flat on held
+          ranks, no overshoot; whole-rank ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; color-matched direct labels key all
-          six entities
+        comment: Mandated title format; color-matched direct labels key all six entities
     data_quality:
       score: 15
       max: 15
@@ -161,22 +160,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stable leader with a single lost quarter, repeated Disney+/HBO Max
-          swaps, a flat holder (Prime Video), bottom-pair swaps
+        comment: Stable leader losing one quarter, repeated Bootlark/Hikemoor swaps,
+          a flat holder (Stilepath), bottom-pair swaps
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible streaming-platform watch-time ranking
+        comment: Comprehensible, neutral invented hiking-app download ranking; invented
+          names as the spec's example allows
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 6 entities x 6 periods inside the spec's ranges; each period is a
-          full permutation of ranks 1-6 (checked in the data block); integer ranks
-          only
+        comment: '6 entities x 6 periods inside the spec''s ranges; checked in the
+          data block: each period is a full permutation of ranks 1-6, integer ranks
+          only'
     code_quality:
       score: 10
       max: 10
@@ -204,17 +204,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; d3.group/d3.extent/d3.range used rather than
-          hand-rolled
+        comment: Appropriate complexity; d3.group/d3.extent/d3.range rather than hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract: svg sized from ANYPLOT_SIZE inside #container,
+        comment: 'Mount-node contract: svg sized from ANYPLOT_SIZE in #container,
           no animation, D3 7 join API'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -223,28 +222,26 @@ review:
         max: 5
         passed: false
         comment: Data joins over records, d3.group feeding one d3.line path per entity,
-          scalePoint/scaleOrdinal and rank ticks derived from the data via d3.extent/d3.range
+          scales and rank ticks derived via d3.extent/d3.range
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: d3.curveBumpX, D3's shape-generator curve made for bump/link charts,
-          a d3-specific idiom beyond the mandated scales and axes
+        comment: d3.curveBumpX, D3's shape-generator curve made for bump charts, plus
+          native SVG <title> hover detail on markers
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T08:10:42Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-034cba5aa3
+  rendered_at: '2027-01-01T04:04:14Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
-  - annotations
-  - layer-composition
-  - html-export
+  - custom-legend
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
+  - minimal-chrome
