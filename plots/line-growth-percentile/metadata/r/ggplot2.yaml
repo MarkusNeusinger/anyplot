@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: line-growth-percentile
 created: '2026-06-20T09:33:47Z'
-updated: '2026-12-06T20:59:49Z'
+updated: '2027-01-01T16:19:20Z'
 generated_by: claude-sonnet
-workflow_run: 47700289930
+workflow_run: 53163822640
 issue: 4555
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,32 +12,29 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-grow
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - All seven percentile curves stacked in order with five geom_ribbon bands at graduated
-    alpha (0.45 / 0.28 / 0.12), darker at the extremes and lighter at the median,
-    distinguishable in both themes
-  - Median built with splinefun(method = 'monoH.FC') through WHO girls' reference
-    knots, so the curves are smooth out of birth and match WHO values (8.9 kg at 12
-    months, 11.5 kg at 24 months)
+  - Percentile curves from a skewed LMS-style formula (pct_fn) around a monotone splinefun
+    median, so the bands widen above the median as the reference does and stay ordered
+    and smooth in both themes
+  - Five geom_ribbon bands at graduated alpha (0.45 / 0.28 / 0.12), darker at the
+    extremes and lighter at the median, distinguishable in both themes
   - Median emphasized at linewidth 1.4 against 0.4 boundary lines; the brand-green
-    patient trajectory is directly labelled 'Patient' in its own colour on a page-coloured
-    box
-  - Right-margin P3–P97 labels through coord_cartesian(clip = 'off'), each beside
-    its own curve end, in the muted ink token
+    patient trajectory is directly labelled 'Patient' in its own colour
+  - Panel fitted to the data (expand = FALSE, y up to 25) with coord_cartesian(clip
+    = 'off'), so the P3-P97 labels sit beside their curve ends on clean margin, no
+    grid through them
   - 'Idiomatic ggplot2: .data[[...]] pronouns, scales::breaks_width and a function
-    labeller producing clinical age ticks (Birth, 1 yr … 5 yr)'
+    labeller producing clinical age ticks (Birth, 1 yr ... 5 yr)'
   weaknesses:
-  - 'Suggestion: a filled band label could drop the page-coloured box and use a text
-    halo so the band behind ''Patient'' stays continuous.'
-  - 'Suggestion: shade the 3rd–97th outer bands a step lighter in the dark render
-    so the median band contrast reads as strongly as in the light render.'
+  - 'Suggestion: the ''Patient'' label could drop its page-coloured box for a text
+    halo so the bands behind it stay continuous.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'line-growth-percentile · r · ggplot2 · anyplot.ai' (~55 % width); y title 'Weight (kg)', x title 'Age', ticks 5–20 and Birth, 1 yr … 5 yr in INK_SOFT; L-shaped axis lines, subtle major and fainter minor grid; muted P3–P97 labels in the right margin beside each curve end. All readable.
-      Data: five rose #954477 bands with graduated alpha (outer darkest, P25–P75 lightest), thin rose boundary lines, thick rose median rising smoothly from ~3.2 kg at birth to ~18.2 kg at 5 yr; 15 green #009E73 patient markers connected by a line below the median, crossing P25; bold green 'Patient' label on a page-coloured box near 3.5 yr.
+      Chrome: bold dark title 'line-growth-percentile · r · ggplot2 · anyplot.ai' (~55 % width); y title 'Weight (kg)' with ticks 5-25, x title 'Age' with ticks Birth, 1 yr ... 5 yr in INK_SOFT; L-shaped axis lines; subtle major and fainter minor grid ending at the 5 yr panel edge; muted P3-P97 labels in the right margin beside each curve end, no grid line through them. All readable.
+      Data: five rose #954477 bands with graduated alpha (outer darkest, P25-P75 lightest), thin rose boundary lines fanning out from ~2.4-4.3 kg at birth to ~13.9-24.4 kg at 5 yr, wider above the median; thick rose median to ~18.2 kg; 15 green #009E73 patient markers connected by a line between P25 and P50; bold green 'Patient' label on a page-coloured box near 3.5 yr.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -56,22 +53,22 @@ review:
         max: 8
         passed: true
         comment: 'Title 12 pt bold, axis titles 10 pt, ticks 8 pt, margin labels geom_text
-          size 3.4 (~9.7 pt): all readable in both themes'
+          size 3.4 (about 9.7 pt): all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the seven right-margin labels stack cleanly;
-          the 'Patient' label sits on a page-coloured box between the P10 and P25
-          curves, clear of other text
+        comment: No text collisions; the seven margin labels stack apart; the 'Patient'
+          label sits on a page-coloured box between the P10 and P25 curves, clear
+          of other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 patient markers at size 2.5 with a 1.2 line are prominent; bands,
-          boundary lines and thick median visible in both themes
+        comment: 15 patient markers at size 2.5 on a 1.2 line are prominent; bands,
+          thin boundary lines and the thick median visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,14 +81,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800; panel fills the canvas, 60 pt right margin holds
+        comment: 3200x1800 canvas; the panel fills it and the 60 pt right margin holds
           the labels without overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Weight (kg)'' with unit; ''Age'' with ticks Birth, 1 yr … 5 yr'
+        comment: '''Weight (kg)'' with unit; ''Age'' with clinical ticks Birth, 1
+          yr ... 5 yr'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -101,7 +99,7 @@ review:
           the spec''s gender convention; backgrounds #FAF8F1 / #1A1A17; chrome flips
           correctly'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -109,15 +107,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Clinical tick labels (Birth, 1 yr …) and muted INK_MUTED margin
-          labels that let the data lead: a little beyond the baseline'
+        comment: 'Clinical tick labeller (Birth, 1 yr ...) and INK_MUTED margin labels
+          that let the data lead: a little beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: '5 % minor grid at 2.5 kg under the 15 % major grid, 12-month x breaks,
-          margin labels aligned at one x: a step beyond the baseline'
+        comment: Panel fitted exactly to the data (expand = FALSE on x, y ending on
+          the round 25 tick), so the grid stops at the last age and the margin labels
+          sit on clean page; 2.5 kg minor grid under the major grid
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,28 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Growth chart with percentile bands and overlaid patient trajectory
+        comment: Growth chart with percentile bands and an overlaid connected patient
+          trajectory
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1–C5 met: smooth ordered curves, graduated bands,
-          thick P50, right-margin P3–P97, connected green patient markers, age in
+        comment: 'All Notes and C1-C5 met: smooth ordered curves, graduated bands,
+          thick P50, right-margin P3-P97, connected green patient markers, age in
           years'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; x covers 0–60 months, y fitted to the bands
+        comment: Marks at their values; x covers 0-60 months, y fitted to the bands
+          with round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; percentiles labelled P3–P97 and the patient
-          series directly labelled 'Patient' in its own colour
+        comment: Title format correct; percentiles labelled P3-P97 at their curve
+          ends and the patient series directly labelled 'Patient' in its own colour
     data_quality:
       score: 15
       max: 15
@@ -172,17 +173,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Girls'' weight-for-age 0–5 years with a patient near the 30th percentile:
-          realistic, neutral clinical context'
+        comment: 'Synthetic girls'' weight-for-age 0-5 years with a patient between
+          P25 and P50: realistic, neutral clinical context'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked against WHO girls'' weight-for-age, read off the axis and
-          in p50_fn knots: median 3.2 kg at birth, 8.9 at 12 months, 11.5 at 24 months,
-          18.2 at 60 months; P3/P97 about 2.4/4.1 kg at birth and 7.3/10.5 kg at 12
-          months'
+        comment: 'Checked in code and off the axis: P3/P50/P97 = 2.43/3.2/4.32 kg
+          at birth, 7.1/8.9/11.34 at 12 months, 11.04/13.9/17.81 at 36 months, 13.91/18.2/24.39
+          at 60 months; skewed spread (P97/P50 1.28, P3/P50 0.79 at 36 months) matches
+          the proportions of the spec''s boys'' values (1.26 / 0.80)'
     code_quality:
       score: 10
       max: 10
@@ -192,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → columns → data → plot → save; band() and edge()
-          are one-line helpers above first use
+        comment: Imports -> tokens -> columns -> data -> plot -> save; band() and
+          edge() are one-line helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,7 +220,7 @@ review:
         max: 1
         passed: true
         comment: Saves plot-{THEME}.png via ggsave with ragg::agg_png; current linewidth
-          API and geom_label linewidth = 0 (4.0 border API)
+          API and geom_label linewidth = 0
     library_mastery:
       score: 6
       max: 10
@@ -229,8 +230,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Library draws the data; .data[[...]] pronouns, layer objects, scales::breaks_width
-          and a function labeller for clinical age ticks
+        comment: The library draws the data; .data[[...]] pronouns, layer-returning
+          helpers, scales::breaks_width and a function labeller for clinical age ticks
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -240,8 +241,8 @@ review:
           ''off'') for margin labels: one modest distinctive use'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T20:56:29Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2027-01-01T16:14:50Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -250,9 +251,9 @@ impl_tags:
   - manual-ticks
   patterns:
   - data-generation
-  - matrix-construction
   dataprep:
   - interpolation
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling

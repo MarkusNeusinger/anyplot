@@ -1,7 +1,7 @@
 // anyplot.ai
 // wireframe-3d-basic: Basic 3D Wireframe Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -55,8 +55,8 @@ const camDir = [Math.cos(elev) * Math.cos(azim), Math.cos(elev) * Math.sin(azim)
 const worldUp = [0, 0, 1];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const normalize = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
-const right = normalize(cross(camDir, worldUp));
-const camUp = cross(right, camDir);
+const right = normalize(cross(worldUp, camDir)); // right-handed: x, y, z turn counter-clockwise seen from above
+const camUp = cross(camDir, right);
 
 const CAM_DIST = 5.0, FOCAL = 5.0;
 const projectNorm = (nx, ny, nz) => {
@@ -88,6 +88,7 @@ const addSegment = (x1, y1, z1, x2, y2, z2) => {
   const p1 = project(x1, y1, z1), p2 = project(x2, y2, z2);
   segments.push({
     x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+    v1: [x1, y1, z1], v2: [x2, y2, z2],
     depth: (p1.depth + p2.depth) / 2,
     color: heightColor((z1 + z2) / 2),
     width: BASE_LINE_W * clamp((p1.scale + p2.scale) / 2, 0.82, 1.4),
@@ -127,9 +128,12 @@ segments.forEach((s) => { consider({ x: s.x1, y: s.y1 }); consider({ x: s.x2, y:
 axisEdges.forEach((e) => { consider(project(...e.from)); consider(project(...e.to)); });
 
 const MARGIN = 0.12; // room for tick labels + axis titles outside the box
+const MARGIN_TOP = 0.03; // nothing hangs above the peaks, so the top needs little room
 let halfX = ((maxX - minX) / 2) * (1 + MARGIN);
-let halfY = ((maxY - minY) / 2) * (1 + MARGIN);
-const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+const spanY = (maxY - minY) * (1 + MARGIN + MARGIN_TOP);
+let halfY = spanY / 2;
+const midX = (minX + maxX) / 2;
+let midY = (minY + maxY) / 2 + ((maxY - minY) * (MARGIN_TOP - MARGIN)) / 2; // window shifted up: more room below
 // Square mount (1200x1200 CSS) — this camera angle projects the cube into a
 // roughly square bounding box, so a square canvas (vs. the 16:9 default)
 // keeps x/y data units undistorted while letting the wireframe actually fill
@@ -190,16 +194,18 @@ const wireframePlugin = {
         ctx.moveTo(tx, ty);
         ctx.lineTo(tx + perpX * 9, ty + perpY * 9);
         ctx.stroke();
-        // the X tick at the corner shared with the Y edge stays unlabeled: the Y label already marks it
-        if (edge.label === X && edge.ticks[k] === xFront) continue;
-        ctx.fillText(edge.fmt(edge.ticks[k]), tx + perpX * 28, ty + perpY * 28);
+        // at the corner shared by the X and Y edges the X label also slides along its own edge, away from the Y label
+        const slide = edge.label === X && edge.ticks[k] === xFront ? 40 : 0;
+        ctx.fillText(edge.fmt(edge.ticks[k]), tx + perpX * 28 + (dx / len) * slide, ty + perpY * 28 + (dy / len) * slide);
       }
 
-      // Axis title beyond the far end.
+      // Axis title outside the middle of its own edge (the Z title stays at the top end).
+      const [mx, my] = edge.horizontal ? [bx, by] : [(ax + bx) / 2, (ay + by) / 2];
       ctx.save();
       ctx.font = "700 22px -apple-system, Segoe UI, Roboto, sans-serif";
       ctx.fillStyle = INK;
-      ctx.fillText(edge.label, bx + perpX * 62, by + perpY * 62);
+      const titleOffset = edge.horizontal ? 62 : 72;
+      ctx.fillText(edge.label, mx + perpX * titleOffset, my + perpY * titleOffset);
       ctx.restore();
     }
     ctx.restore();
@@ -243,7 +249,8 @@ new Chart(canvas, {
   data: {
     datasets: [{
       // one polyline piece per mesh segment, farthest first; NaN rows break the line between pieces
-      data: segments.flatMap((s) => [{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }, { x: NaN, y: NaN }]),
+      data: segments.flatMap((s) => [{ x: s.x1, y: s.y1, v: s.v1 }, { x: s.x2, y: s.y2, v: s.v2 }, { x: NaN, y: NaN }]),
+      pointHitRadius: 12,
       showLine: true,
       pointRadius: 0,
       borderCapStyle: "round",
@@ -268,7 +275,15 @@ new Chart(canvas, {
         padding: { top: 4, bottom: 14 },
       },
       legend: { display: false },
-      tooltip: { enabled: false },
+      tooltip: {
+        callbacks: {
+          title: () => "",
+          label: (c) => {
+            const [vx, vy, vz] = c.raw.v;
+            return `${X} ${vx.toFixed(2)}, ${Y} ${vy.toFixed(2)}, ${Z} ${vz.toFixed(2)}`;
+          },
+        },
+      },
     },
     scales: {
       x: { type: "linear", min: midX - halfX, max: midX + halfX, display: false },
