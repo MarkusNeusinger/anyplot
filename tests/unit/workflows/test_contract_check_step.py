@@ -39,7 +39,8 @@ COMPLIANT = (
     "import os\n\n"
     'THEME = os.getenv("ANYPLOT_THEME", "light")\n'
     f'TITLE = "{SPEC} · {LANG} · {LIB} · anyplot.ai"\n'
-    'OUT = f"plot-{THEME}.png"\n'
+    "print(TITLE)\n"
+    'print(f"plot-{THEME}.png")\n'
 )
 
 
@@ -62,15 +63,16 @@ class TestContractCheckStep:
     def test_a_regeneration_is_checked_against_its_predecessor(self, tmp_path, shell):
         """Main holds a file without the contract; the PR head fixes all of it."""
         repo = _repo(tmp_path)
-        assert "anyplot.ai" in CODE and "ANYPLOT_THEME" not in CODE  # the fixture file breaks title, theme, save
+        # The fixture file breaks title, theme and save, and nothing reads its one name.
+        assert "anyplot.ai" in CODE and "ANYPLOT_THEME" not in CODE and CODE.endswith("x = {x}\n")
         repo.commit({IMPL: COMPLIANT}, "feat: regenerate")
         repo.push()
         result = _run(repo, shell)
         assert result.returncode == 0, result.stdout + result.stderr
         assert repo.read("summary") == "**Contract check (record-only):** clean\n"
         assert (
-            f"::notice::contract_check library={LIB} status=clean violations=none prev=title,theme,save new_only=none"
-            in result.stdout
+            f"::notice::contract_check library={LIB} status=clean violations=none "
+            "prev=title,theme,save,unused-name new_only=none" in result.stdout
         )
 
     def test_inherited_violations_are_not_new(self, tmp_path, shell):
@@ -78,7 +80,7 @@ class TestContractCheckStep:
         result = _run(repo, shell)  # the head still holds the fixture file, like main
         assert result.returncode == 0, result.stdout + result.stderr
         assert repo.read("summary") == (
-            "**Contract check (record-only):** title, theme, save (new in this version: none)\n"
+            "**Contract check (record-only):** title, theme, save, unused-name (new in this version: none)\n"
         )
 
     def test_the_head_is_read_not_the_workspace(self, tmp_path, shell):
@@ -87,7 +89,7 @@ class TestContractCheckStep:
         (repo.ws / IMPL).write_text(COMPLIANT, encoding="utf-8")
         result = _run(repo, shell)
         assert result.returncode == 0, result.stdout + result.stderr
-        assert "status=violations violations=title,theme,save" in result.stdout
+        assert "status=violations violations=title,theme,save,unused-name" in result.stdout
 
     def test_a_first_generation_has_no_predecessor(self, tmp_path, shell):
         repo = _repo(tmp_path)
@@ -106,6 +108,7 @@ class TestContractCheckStep:
             "// anyplot.ai\n// scatter-basic: Basic Scatter Plot\n"
             "const t = window.ANYPLOT_TOKENS;\n"
             f'const TITLE = "{SPEC} · javascript · d3 · anyplot.ai";\n'
+            'd3.select("#container").append("p").text(TITLE).style("color", t.ink);\n'
         )
         repo.commit({f"plots/{SPEC}/implementations/javascript/d3.js": source}, "feat: implement d3")
         repo.push()

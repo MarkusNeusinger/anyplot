@@ -345,9 +345,11 @@ a `draw_route` notice and always exits 0. See
 ### `contract_check.py`
 Checks the static contract of one implementation file (stdlib only): the
 mandated title tail, the theme read, the themed save target, no legacy brand
-colour, no stop of a replaced continuous ramp, no named library colormap,
-no hex outside the style guide's palette, and no map tiles from an excluded
-provider. It also checks the settings a library prompt states as mandatory,
+colour, no stop or JavaScript token of a replaced continuous ramp, no named
+library colormap, no hex outside the style guide's palette, no map tiles from
+an excluded provider, no text clearly below the library's reference size, no
+top-level name that is never read, and in JavaScript no more than 40 lines of
+drawing inside named functions. It also checks the settings a library prompt states as mandatory,
 as a hard rule or as forbidden, where the source shows them (`MANDATES`): the
 bokeh page paint and toolbar, equal pygal tick sizes and both pygal guide
 colours, altair's `autosize` fit, no plotly `autosize=True`, the lets-plot
@@ -381,9 +383,9 @@ check"). It exits 1 without a verdict when it can't read the new file. See
 `selfcheck FILE --spec-id S --language L --library B --regeneration true|false`
 is the generator's own run on the file it wrote (Step 2b of the generate
 prompt), from the workspace. It prints one line per broken rule with what it
-found and the prompt's words, marks `palette` as advisory, and ends in a
-verdict line (`contract: pass`, `pass (advisory: <keys>)`, `fix (<keys>)`, or
-`not run`). The required `--regeneration` is the session's `IS_REGENERATION`.
+found and the prompt's words, marks `palette`, `small-text` and
+`drawing-functions` as advisory, and ends in a verdict line (`contract: pass`,
+`pass (advisory: <keys>)`, `fix (<keys>)`, or `not run`). The required `--regeneration` is the session's `IS_REGENERATION`.
 On a regeneration `data-block` is advisory too: a regeneration in R, Julia
 and JavaScript converts its data code, but the form check of the generator's
 Step 3c says how, so the line points there. The layout is enforced by this

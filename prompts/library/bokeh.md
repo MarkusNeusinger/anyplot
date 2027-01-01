@@ -143,8 +143,7 @@ driver.quit()
 # Text sizes — bokeh fonts render via headless Chrome at CSS pt sizing
 # (1pt ≈ 1.333 source-px). The pt values here end up at roughly the same
 # source-pixel height as matplotlib 12/10/8pt @ dpi=400 (target ~67 px
-# for title). See default-style-guide.md "Why the Native-pixel numbers
-# look so much bigger".
+# for title).
 p.title.text_font_size = '50pt'
 p.xaxis.axis_label_text_font_size = '42pt'
 p.yaxis.axis_label_text_font_size = '42pt'

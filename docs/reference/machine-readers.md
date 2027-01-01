@@ -54,6 +54,10 @@ A request is a machine's by one of three signs:
 nginx adds a fourth sign for what it answers itself: a crawler in its `$is_bot` map. It never writes a line for
 a static asset (`/assets/*`, images, fonts, scripts).
 
+Neither writes a line for this site's own uptime checks ([Monitoring](../../infra/monitoring/README.md)), which
+Cloudflare may verify as a monitor's: hundreds of requests a day would be the site counting itself. They are known by
+path and user agent together, so somebody else's monitor still counts.
+
 A browser has none of these signs, so a person is never in the data. A link a person follows from an AI
 assistant's answer is a referral in Plausible, not a machine read.
 
