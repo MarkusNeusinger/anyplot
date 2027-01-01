@@ -5,4 +5,4 @@
   another filter category instead. A pick in the menu now closes it and the search field, so the next click or tap
   opens the plot. After a pick with Enter the field keeps the focus: typing, an arrow key or a click in the field opens
   the menu again for a second filter, and another Enter picks nothing while the menu is closed
-  (`app/src/sections/plots-gallery/FilterBar/FilterSearch.tsx`).
+  (`app/src/sections/plots-gallery/FilterBar/FilterSearch.tsx`). (#25513)
