@@ -2,11 +2,11 @@ library: chartjs
 language: javascript
 specification_id: scatter-constellation-diagram
 created: '2026-06-18T03:29:42Z'
-updated: '2026-12-15T11:38:04Z'
+updated: '2027-01-01T09:48:13Z'
 generated_by: claude-sonnet
-workflow_run: 49529932279
+workflow_run: 53120712324
 issue: 4562
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/javascript/chartjs/plot-dark.png
@@ -15,12 +15,13 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 quality_score: 85
 review:
   strengths:
-  - 'Equal aspect done properly: an afterLayout plugin widens the longer axis range
-    so one I unit and one Q unit both span about 162 px, keeping the 16-QAM grid square'
-  - Integer ticks via afterBuildTicks put every ideal level and decision boundary
+  - 'Equal aspect done the idiomatic way: right after new Chart() the code reads chart.chartArea,
+    widens the longer axis range and calls chart.update(''none''), so one I unit and
+    one Q unit span the same pixels and the legend stays clickable on the HTML page'
+  - Integer ticks via afterBuildTicks put every ideal level and every decision boundary
     on a grid line
   - Ideal points use Chart.js's native 'cross' pointStyle, drawn above the received
-    clouds through dataset order, so they stay recognizable in both themes
+    clouds through dataset order, recognizable in both themes
   - Decision boundaries are line datasets mixed into the scatter chart, computed as
     midpoints of the ideal levels read from the data, and hidden from the legend with
     labels.filter
@@ -28,12 +29,13 @@ review:
     visible spread; seeded LCG and all chrome from ANYPLOT_TOKENS'
   weaknesses:
   - 'Suggestion: the clouds end near ±3.6 while the axes run to ±5 (±5.5 on I); a
-    limit of 1.25× the outer level would let the constellation fill more of the square.'
+    limit of about 1.25× the outer level would let the constellation fill more of
+    the square.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold title 'scatter-constellation-diagram · javascript · chartjs · anyplot.ai' in dark ink; legend below it (red cross 'Ideal Points (16-QAM)', round green dot 'Received Symbols'); axis titles 'In-Phase (I)' and 'Quadrature (Q)'; integer ticks -5…5 in soft dark ink; bold 'EVM = 8.9%' at upper right. All readable; grid lines span the full plot area.
-      Data: 16 clouds of semi-transparent #009E73 dots with thin dark outlines around red #AE3030 crosses at {±1, ±3}², crosses drawn on top. Dashed dark-grey decision boundaries at 0 and ±2 on both axes. One unit spans about 162 px on both axes (equal aspect); I axis widened to about ±5.5.
+      Chrome: bold title 'scatter-constellation-diagram · javascript · chartjs · anyplot.ai' in dark ink; legend below it (red cross 'Ideal Points (16-QAM)', round green dot 'Received Symbols'); axis titles 'In-Phase (I)' and 'Quadrature (Q)'; integer ticks -5…5 in soft dark ink; bold 'EVM = 8.9%' at the upper right. All readable; subtle grid.
+      Data: 16 clouds of semi-transparent #009E73 dots with thin dark outlines around red #AE3030 crosses at {±1, ±3}², crosses drawn on top. Dashed dark-grey decision boundaries at 0 and ±2 on both axes. Equal aspect: one unit spans the same pixels on both axes, the I axis widened to about ±5.5.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -52,36 +54,37 @@ review:
         max: 8
         passed: true
         comment: All text sized explicitly (title 22, axis titles 16, ticks 14, legend
-          16, EVM bold 17 CSS px at 2x) and readable in both themes
+          16, EVM bold 17) and readable in both themes; no dark-on-dark or light-on-light
+          text
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; EVM label sits in the empty upper-right
-          corner
+        comment: No text collides with text or data; the EVM label sits in the empty
+          upper-right corner; dot overlap inside the clouds is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 800 dots at radius 5 with alpha 0.5 and a thin outline; red crosses
-          (radius 12, width 4) drawn above the clouds and recognizable in both themes;
-          round legend glyphs match the marks
+        comment: 800 dots at radius 5, alpha 0.5, thin outline; red crosses (radius
+          12, width 4) drawn above the clouds; legend glyphs match the marks in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green dots vs red crosses differ in shape as well as hue, so they
+        comment: Green dots and red crosses differ in shape as well as hue, so they
           stay CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used; grid, boundaries and axes span the full
-          plot area; nothing cut off
+        comment: Square canvas, plot area fills it, nothing cut off; the empty ring
+          around the constellation comes from the spec's symmetric limits
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,9 +96,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Received symbols #009E73; ideal points matte red #AE3030, the red
-          the spec''s Notes suggest; page background and chrome from tokens in both
-          themes'
+        comment: 'Received symbols #009E73; ideal points Imprint matte red #AE3030
+          as the Notes suggest red markers; page background and chrome from tokens
+          in both themes'
     design_excellence:
       score: 9
       max: 20
@@ -113,7 +116,7 @@ review:
         max: 6
         passed: false
         comment: Integer ticks chosen for this chart so every ideal level (±1, ±3)
-          and every decision boundary (0, ±2) sits on a grid line; axis borders off
+          and every decision boundary (0, ±2) sits on a grid line
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,16 +140,15 @@ review:
         max: 4
         passed: true
         comment: 'All Notes and good-version bullets met: large crosses (C1), semi-transparent
-          dots (C2), dashed boundaries midway (C3), equal aspect (one unit = about
-          162 px on both axes) with symmetric limits and the spec''s axis labels (C4),
-          EVM label clear of the clouds (C5)'
+          dots (C2), dashed boundaries midway (C3), equal aspect with symmetric limits
+          and the spec''s axis labels (C4), EVM label clear of the clouds (C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: I on x, Q on y, every mark at its own value; integer ticks mark the
-          ideal levels and boundaries; limits symmetric about the origin
+        comment: I on x, Q on y, every mark at its own value; limits symmetric about
+          the origin; integer ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -163,8 +165,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '16 ideal points, 800 noisy symbols, decision regions and EVM: all
-          aspects shown'
+        comment: 16 ideal points, 800 noisy symbols, decision regions and EVM
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,9 +177,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: sigma 0.20 per axis on Es = 10 gives SNR ≈ 21 dB (spec
-          ~20 dB); EVM 8.9% = sqrt(2·0.04/10) computed from the data, consistent with
-          the visible spread'
+        comment: 'Checked: sigma 0.20 per axis on mean Es = 10 gives SNR ≈ 21 dB (spec
+          ~20 dB); EVM 8.9% = sqrt(0.08/10) computed from the data and consistent
+          with the visible spread'
     code_quality:
       score: 10
       max: 10
@@ -188,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; only short helpers (integerTicks, midpoints,
-          boundaryLine) and the Chart.js plugin objects the library asks for
+        comment: Reads top to bottom; short helpers (integerTicks, midpoints, boundaryLine),
+          a seeded LCG and the Chart.js plugin objects only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,29 +224,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Beyond default: line datasets mixed into the scatter chart for the
-          boundaries, native ''cross'' pointStyle, dataset order for z-stacking, legend
-          labels.filter'
+        passed: true
+        comment: Line datasets mixed into the scatter chart for the boundaries, native
+          'cross' pointStyle, dataset order for z-stacking, legend labels.filter;
+          the equal-aspect correction runs once after new Chart() with chart.update('none'),
+          the library prompt's documented way
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: afterBuildTicks scale hook and an afterLayout plugin that rewrites
-          scale ranges for true equal aspect use Chart.js's lifecycle beyond the mandated
+        comment: afterBuildTicks scale hook for integer ticks, beyond the mandated
           bgFill plugin
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T11:34:42Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-38eccfd85c
+  rendered_at: '2027-01-01T09:44:33Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
-  - manual-ticks
-  - html-export
+  - layer-composition
   patterns:
   - data-generation
   dataprep: []

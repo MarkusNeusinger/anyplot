@@ -2,135 +2,137 @@ library: bokeh
 language: python
 specification_id: titration-curve
 created: '2026-03-21T22:12:50Z'
-updated: '2026-12-02T01:08:16Z'
+updated: '2027-01-01T09:46:51Z'
 generated_by: claude-sonnet
-workflow_run: 46783590265
+workflow_run: 53120374209
 issue: 4407
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/python/bokeh/plot-dark.html
-quality_score: 88
+quality_score: 90
 review:
   strengths:
-  - 'Chemically exact strong acid/strong base data from stoichiometry: pH 1.0 start,
-    pH 7.0 at 25 mL, pH ≈12.5 at 50 mL, dense sampling around the jump'
-  - 'Clear hierarchy: heavy #009E73 pH curve, diamond-marked equivalence point with
-    bold green ''Equivalence Point / 25 mL, pH 7.0'' label, thin dashed derivative
-    kept subordinate on its own axis'
-  - Shaded regions labelled for what they are ('Excess HCl/NaOH Region'), never called
-    a buffer, with semantic amber vs blue fills
+  - 'Chemically exact strong acid/strong base data from stoichiometry: pH 1.00 at
+    0.1 mL, pH 7.0 at 25 mL, pH 12.52 at 50 mL, with dense sampling and an exact point
+    at the equivalence volume'
+  - 'Clear hierarchy: 8 px #009E73 pH curve in front, diamond-marked equivalence point
+    with a bold label, solid 5 px violet derivative behind it on its own violet-coded
+    right axis'
+  - Shaded regions span exactly from the first volume to 25 mL and from 25 mL to the
+    last, sit behind the curves (underlay) and are labelled for what they are, never
+    called a buffer
   - 'Idiomatic bokeh: shared ColumnDataSource, extra_y_ranges + LinearAxis for the
-    twin axis, BoxAnnotation/Span/Label via add_layout, HoverTool in vline mode for
-    the HTML'
+    twin axis, BoxAnnotation/Span/Label via add_layout, HoverTool restricted to the
+    pH renderer in vline mode for the HTML'
   - Theme-correct chrome in both renders with all text readable; all font sizes set
     explicitly
   weaknesses:
-  - 'Suggestion: the ''Excess HCl Region'' fill stops at 15 mL although acid is in
-    excess up to 25 mL (and base from 25 mL on); spanning each fill from the curve''s
-    start/end to the equivalence volume would match the label.'
-  - 'Suggestion: the right axis''s label and ticks set to DERIV_COLOR are overwritten
-    by the later p.yaxis styling (which applies to both y axes), so the intended blue
-    axis-to-curve link never shows; style p.yaxis[0] only, or drop the unused colour
-    arguments.'
+  - 'VQ-01 (both): the equivalence annotation ''Equivalence Point / 25 mL, pH 7.0''
+    and the two region labels are set at 26pt, below the 34pt tick-label reference,
+    and read small beside the 34pt tick labels and legend → 34pt (+8 pt) for the equivalence
+    annotation, at least 30pt (+4 pt) for the region labels. Likely cause: text_font_size="26pt"
+    on the three Label annotations.'
+  - 'Suggestion: the dashed equivalence line (2.5 px at 70 % alpha) reads thin beside
+    the 8 px curve; a slightly heavier dash would make it easier to find.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; a faint amber fill over 0–15 mL and a pale blue-grey fill over 35–50 mL.
-      Chrome: title 'titration-curve · python · bokeh · anyplot.ai' top-left in dark ink (~45% width); italic axis titles 'Volume of NaOH added (mL)', 'pH' and right 'dpH/dV (mL⁻¹)' in dark ink; tick labels in soft ink (0–14 left, 0–120 right, 0–50 bottom); subtle grid; legend top-left on elevated off-white box with 'dpH/dV' (dashed blue) and 'pH' (solid green), glyphs separated from labels. All readable.
-      Data: solid #009E73 S-curve from pH 1.0 rising near-vertically at 25 mL to ~12.5 at 50 mL; thin dashed #4467A3 derivative flat near 0 with one narrow spike at 25 mL (~105 on the right axis); dashed green vertical line at 25 mL, green diamond at (25, 7.0), bold green label 'Equivalence Point / 25 mL, pH 7.0'; faint dotted horizontal line at pH 7; muted italic labels 'Excess HCl Region' and 'Excess NaOH Region'.
+      Background: warm off-white #FAF8F1; a faint amber fill from 0.1 to 25 mL and a pale blue-grey fill from 25 to 50 mL, both behind the curves.
+      Chrome: title 'titration-curve · python · bokeh · anyplot.ai' top-left in dark ink (~45% width); italic axis titles 'Volume of NaOH added (mL)' and 'pH' in dark ink, right axis title 'dpH/dV (mL⁻¹)' with ticks 0-120 and axis line in violet; tick labels in soft ink (0-14 left, 0-50 bottom); subtle grid; legend top-left on an elevated off-white box with 'dpH/dV' (violet) and 'pH' (green). All readable.
+      Data: thick solid #009E73 S-curve from pH 1.0 rising near-vertically at 25 mL to ~12.5 at 50 mL; solid #C475FD derivative flat near 0 with one narrow spike at 25 mL (~105 on the right axis), drawn behind the pH curve; dashed green vertical line at 25 mL, green diamond at (25, 7.0), bold dark label 'Equivalence Point / 25 mL, pH 7.0'; faint dotted horizontal line at pH 7; muted italic labels 'Excess HCl Region' and 'Excess NaOH Region' centred in their fills.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; amber fill reads olive, blue fill as a slightly cooler grey panel.
-      Chrome: title, axis titles and ticks in light ink; legend on #242420 box with light labels; grid subtle; no dark-on-dark text.
-      Data: identical #009E73 curve, #4467A3 derivative, green equivalence line/diamond/label as in the light render; only chrome flipped.
+      Background: warm near-black #1A1A17; the amber fill reads olive, the blue fill as a slightly cooler dark panel.
+      Chrome: title, axis titles and ticks in light ink; right axis stays violet and readable; legend on #242420 box with light labels; grid subtle; no dark-on-dark text.
+      Data: identical #009E73 curve and #C475FD derivative, green equivalence line and diamond, equivalence label in light ink; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All font sizes set explicitly (50pt title, 42pt axis titles, 34pt
-          ticks and legend, 26pt annotations); every text element reads clearly in
-          both themes, title about 45% of the width.
+        passed: false
+        comment: All sizes set explicitly (50pt title, 42pt axis titles, 34pt ticks/legend);
+          everything readable in both themes, but the 26pt annotations read small
+          beside the 34pt ticks (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collides with text or data: equivalence annotation sits
-          right of the vertical jump, region labels clear of the curve, legend glyphs
-          separated from their labels.'
+        comment: 'No text collides: equivalence label sits right of the jump, region
+          labels clear of the curves, legend clear of data'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: pH curve at width 5 dominates; dashed derivative visible along its
-          baseline and at the spike; diamond marker and region fills visible in both
-          themes.
+        comment: 8 px green pH curve dominates; solid 5 px violet derivative clearly
+          visible along its baseline and at its spike; diamond marker and fills visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green solid vs blue dashed: distinct by hue and by line style, CVD-safe.'
+        comment: 'Green 8 px vs violet 5 px: distinct by hue, lightness and width;
+          CVD-safe Imprint pair'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the 3200x1800 canvas with balanced margins; right
-          axis fits; nothing cut off.
+        comment: Plot fills the 3200x1800 canvas; right axis fits in its reserved
+          border; balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Volume of NaOH added (mL)'', ''pH'', ''dpH/dV (mL⁻¹)'' – descriptive
-          with units.'
+        comment: '''Volume of NaOH added (mL)'', ''pH'', ''dpH/dV (mL⁻¹)'': descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'pH curve #009E73 (position 1), derivative #4467A3; amber anchor
-          and blue for the two excess regions; backgrounds #FAF8F1 / #1A1A17, chrome
-          theme-correct.'
+        comment: 'pH curve #009E73, derivative Imprint position 2 (#C475FD); amber
+          anchor and Imprint blue for the two excess regions; backgrounds #FAF8F1
+          / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
-        passed: true
-        comment: 'Above baseline: semantic warm/cool fills for excess acid vs excess
-          base, muted italic region labels, bold green equivalence label tied to the
-          curve color.'
+        passed: false
+        comment: 'Above baseline: semantic warm/cool fills for excess acid vs base,
+          muted italic region labels, right axis title/ticks/line colored like the
+          derivative so each curve reads against its own axis'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
+        passed: false
         comment: 'Above baseline: x grid lighter than y grid, tick marks removed,
-          elevated legend background with border; otherwise baseline.'
+          elevated bordered legend, reserved right border sized for the twin axis'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: 'Clear hierarchy chosen by the implementation: heavy green curve
-          first, diamond-marked equivalence point as focal point, derivative deliberately
-          thin and dashed.'
+        passed: false
+        comment: 'Hierarchy chosen by the implementation: heavy green curve first,
+          diamond-marked equivalence point as focal point, derivative deliberately
+          subordinate'
     spec_compliance:
       score: 15
       max: 15
@@ -140,31 +142,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct titration line chart, pH vs volume, with optional derivative
-          overlay.
+        comment: 'Titration curve: pH vs volume line with optional derivative overlay'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Dashed vertical equivalence line with volume/pH annotation (C2),
-          derivative on secondary axis with own label (C3), shaded regions labelled
-          'Excess HCl/NaOH Region', never called buffer (C4), y axis 0–14 (C5), axis
-          labels as specified.
+          derivative on a labelled secondary axis peaking at 25 mL (C3), fills labelled
+          'Excess HCl/NaOH Region', never called buffer (C4), y axis 0-14 with pH
+          7 at equivalence (C5), axis titles as the Notes ask
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = volume 0–50 mL, y = pH 0–14 fixed; derivative mapped to its own
-          range peaking at 25 mL; marks at their data values.
+        comment: x = volume 0.1-50 mL, y = pH fixed 0-14 as the Notes ask; derivative
+          range fitted to its peak (not cut off); marks at their data values; readable
+          round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'titration-curve · python · bokeh · anyplot.ai' correct; legend
-          'dpH/dV' / 'pH' matches both lines.
+          'dpH/dV' / 'pH' matches both lines; fills directly labelled
     data_quality:
       score: 15
       max: 15
@@ -174,22 +176,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows gentle acid plateau, near-vertical jump, base plateau, derivative
-          spike locating the equivalence point.
+        comment: Gentle acid plateau, near-vertical jump, base plateau, derivative
+          spike at the equivalence volume
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 25 mL 0.1 M HCl titrated with 0.1 M NaOH – real lab scenario, neutral.
+        comment: '25 mL of 0.1 M HCl titrated with 0.1 M NaOH: the spec''s real lab
+          scenario, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: start pH ≈1.0 at 0.1 mL (0.1 M HCl), equivalence 25 mL
-          at pH 7.0, end pH ≈12.5 at 50 mL (0.0333 M OH⁻) – all computed from stoichiometry
-          and read off the axis.'
+        comment: 'Checked in code and render: pH 1.00 at 0.1 mL (0.0992 M H+), pH
+          7.0 at 25 mL, pH 12.52 at 50 mL (0.0333 M OH-), all from stoichiometry'
     code_quality:
       score: 10
       max: 10
@@ -199,32 +201,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions or classes.
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic, computed from chemistry; no randomness.
+        comment: Deterministic, computed from chemistry
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: np.gradient for the derivative, vectorised pH; appropriate complexity.
+        comment: np.gradient for the derivative, vectorised pH; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium; current
-          bokeh 3 API.
+          bokeh 3 API
     library_mastery:
       score: 7
       max: 10
@@ -233,21 +235,21 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Idiomatic: one ColumnDataSource built from the DataFrame shared
-          by both line glyphs via column names, extra_y_ranges + LinearAxis(y_range_name),
-          add_layout for annotations.'
+        passed: false
+        comment: One ColumnDataSource from the DataFrame shared by both line glyphs
+          via column names, extra_y_ranges + LinearAxis(y_range_name), add_layout
+          for annotations, HoverTool limited to the pH renderer
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Bokeh-native BoxAnnotation, Span, HoverTool with vline mode and line_policy,
-          named extra y range.
+        passed: false
+        comment: Bokeh-native BoxAnnotation at underlay level, Span, Label, HoverTool
+          in vline mode with line_policy, named extra y range
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T01:04:31Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
+  rendered_at: '2027-01-01T09:42:24Z'
 impl_tags:
   dependencies:
   - selenium
@@ -256,10 +258,10 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - columndatasource
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending

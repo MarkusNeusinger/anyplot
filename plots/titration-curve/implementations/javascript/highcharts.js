@@ -1,7 +1,7 @@
 // anyplot.ai
 // titration-curve: Acid-Base Titration Curve
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 
@@ -15,8 +15,10 @@ const PH = "pH"; // role: ph
 const DERIV = "dpH/dV (pH per mL)"; // secondary axis title
 
 // Data: strong acid/strong base titration, 25 mL of 0.1 M HCl with 0.1 M NaOH
-const data = Array.from({ length: 101 }, (_, i) => {
-  const V = i * 0.5;
+// Volumes: 0.5 mL steps, refined to 0.1 mL from 21 to 29 mL around the jump (42 + 81 + 42 = 165 points)
+const data = Array.from({ length: 165 }, (_, i) => {
+  const raw = i < 42 ? i * 0.5 : i < 123 ? 21 + (i - 42) * 0.1 : 29.5 + (i - 123) * 0.5;
+  const V = Math.round(raw * 10) / 10;
   const excess = (V * 0.1 - 25 * 0.1) / 1000; // mol NaOH minus mol HCl
   const totalVol = (25 + V) / 1000; // litres
   let ph;
@@ -42,7 +44,7 @@ const derivPoints = data.map((d, i) => {
 const peak = derivPoints.reduce((best, p, i) => (p[1] > derivPoints[best][1] ? i : best), 0);
 const eqVolume = data[peak][VOLUME];
 const eqPh = data[peak][PH];
-const zoneHalfWidth = 5; // mL either side of the equivalence point
+const zoneHalfWidth = 1; // mL either side of the equivalence point
 const zoneColor = Highcharts.color(t.palette[0]).setOpacity(0.15).get();
 
 Highcharts.chart("container", {
@@ -82,32 +84,37 @@ Highcharts.chart("container", {
         dashStyle: "Dash",
         width: 2,
         zIndex: 5,
+      },
+      {
+        // invisible line on the band's right edge: anchors the equivalence label beside it
+        value: eqVolume + zoneHalfWidth,
+        width: 0,
         label: {
-          useHTML: true,
-          text: `Equivalence Point<br>V = ${eqVolume} mL, pH = ${eqPh}`,
-          style: { color: t.inkSoft, fontSize: "12px" },
+          text: `Equivalence Point V = ${eqVolume} mL, pH = ${eqPh}`,
+          style: { color: t.inkSoft, fontSize: "14px", whiteSpace: "nowrap" },
           align: "left",
+          verticalAlign: "middle",
           rotation: 0,
-          x: 6,
-          y: 20,
+          x: 8,
+          y: 90,
         },
       },
-    ],
-    plotBands: [
       {
-        from: eqVolume - zoneHalfWidth,
-        to: eqVolume + zoneHalfWidth,
-        color: zoneColor,
+        // invisible line on the band's left edge: anchors the zone label beside it
+        value: eqVolume - zoneHalfWidth,
+        width: 0,
         label: {
           text: "Steep transition zone",
-          align: "left",
+          style: { color: t.inkSoft, fontSize: "14px", whiteSpace: "nowrap" },
+          align: "right",
           verticalAlign: "top",
-          x: 8,
-          y: 18,
-          style: { color: t.inkSoft, fontSize: "12px" },
+          rotation: 0,
+          x: -8,
+          y: 24,
         },
       },
     ],
+    plotBands: [{ from: eqVolume - zoneHalfWidth, to: eqVolume + zoneHalfWidth, color: zoneColor }],
   },
 
   yAxis: [
@@ -125,6 +132,8 @@ Highcharts.chart("container", {
     {
       title: { text: DERIV, style: { color: t.palette[1], fontSize: "16px" } },
       min: 0,
+      max: 35,
+      tickInterval: 5,
       opposite: true,
       gridLineColor: "transparent",
       lineColor: t.palette[1],
