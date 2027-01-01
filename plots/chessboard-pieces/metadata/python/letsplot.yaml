@@ -2,41 +2,44 @@ library: letsplot
 language: python
 specification_id: chessboard-pieces
 created: '2026-01-08T22:05:57Z'
-updated: '2026-11-26T08:41:23Z'
+updated: '2027-01-01T19:17:09Z'
 generated_by: claude-sonnet
-workflow_run: 45784515445
+workflow_run: 53185476059
 issue: 3350
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/letsplot/plot-dark.html
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - Board built from two native layers, geom_tile for the 64 squares and geom_text
-    for the Unicode glyphs, with coord_fixed(ratio=1) keeping every square square
+  - 'Every white piece is a cream body (the solid glyph in #FFF4D6) under the hollow
+    glyph in near-black, so white reads light and black reads solid dark on both square
+    colors, as the Notes recommend'
+  - 'The Opera Game final position after 17.Rd8# is exact: 10 white and 10 black pieces,
+    each centered on its named square'
   - 'Standard orientation in both renders: a1 dark, h1 light, white at the bottom,
     files a-h along the bottom rim and ranks 1-8 along the left rim via scale breaks/labels'
-  - Every piece of the Scholar's Mate position sits centered on its named square;
-    filled (black) and outline (white) glyphs are told apart on light and dark squares
-    in both themes
-  - Chrome threads theme tokens (PAGE_BG, INK, INK_SOFT) while the board colors stay
-    identical across themes; the whole 2400x2400 canvas is painted in the page color
-  - 'Column constants and a single # Data block make the position replaceable without
-    touching the plot code; HTML export keeps the interactive lets-plot output'
+  - Board built from native layers, geom_tile for the 64 squares and geom_text for
+    the glyphs, with coord_fixed(ratio=1) and a one-panel gggrid painting the whole
+    2400x2400 canvas in the page color
+  - Chrome threads PAGE_BG / INK / INK_SOFT while board and piece colors stay identical
+    across themes; interactive HTML export alongside the PNG
   weaknesses:
-  - 'Suggestion: the glyphs fill only about a third of each square (geom_text size=14);
-    a size around 20 would give the pieces more presence while keeping the inset the
-    Notes ask for.'
-  - 'Suggestion: drawing the piece glyphs in near-black (#1A1A17) instead of the default
-    gray would sharpen the outline pieces on the dark squares.'
+  - 'Suggestion: the g5 bishop''s cream body leaves its dark outline almost invisible
+    on the upper left; a slightly smaller BISHOP_BODY factor (about 0.9) would give
+    it the same even outline as the other white pieces.'
+  - 'Suggestion: the solid king glyph leaves its crown lobes open, so the black king
+    on e8 shows the light square through them; this is a font trait the spec permits,
+    but a thin near-black duplicate of the hollow glyph drawn over it would make it
+    read more solid.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 2400x2400 canvas, no transparent edge strips
-      Chrome: bold title "chessboard-pieces · python · letsplot · anyplot.ai" in INK at the top, ~56% of the width; bold INK_SOFT file letters a-h directly below the board and rank numbers 1-8 directly left of it, all readable; a thin dark-gray line runs along the board's own edge, no empty band
-      Data: 8x8 board in #F0D9B5 / #B58863 with thin brown square outlines, a1 dark and h1 light, filling most of the canvas; 34 Unicode pieces of the Scholar's Mate position (white Qf7, Bc4, e4; black e5, Nf6) centered on their squares, black pieces filled, white pieces outlined, both in the default dark gray. No Imprint series apply (board colors are domain colors)
+      Background: warm off-white #FAF8F1 across the full 2400x2400 canvas, no transparent strips
+      Chrome: bold title "Opera Game, Paris 1858 · chessboard-pieces · python · letsplot · anyplot.ai" in near-black INK at the top, about 78% of the width; bold gray INK_SOFT file letters a-h below the board and rank numbers 1-8 left of it, all readable
+      Data: 8x8 board in #F0D9B5 / #B58863 with thin brown square outlines, a1 dark and h1 light, filling most of the canvas; the Opera Game final position: white Kc1, Rd8, Bg5 and pawns a2 b2 c2 e4 f2 g2 h2 as cream bodies with a dark outline; black Ke8, Qe6, Rh8, Bf8, Nb8 and pawns a7 e5 f7 g7 h7 solid near-black; each piece about half the square height and centered. No Imprint series (board colors are domain colors)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -54,34 +57,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt bold, coordinates 9 pt bold set explicitly; readable
-          in both themes at full size
+        comment: Title 11 pt bold in INK, coordinates 9 pt bold in INK_SOFT, set explicitly;
+          all readable at full size in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; every glyph inside its own square
+        comment: No text collisions; every glyph stays inside its own square
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 34 glyphs clearly visible on both square colors in both themes
+        comment: 20 pieces at about half the square height, clearly visible on both
+          square colors; cream white bodies and near-black black pieces in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: White vs black pieces told apart by outline vs filled glyph shape,
-          not hue
+        comment: White and black told apart by light vs dark value and by hollow vs
+          solid shape, not by hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canonical 2400x2400 canvas fully painted; board flush with the panel,
-          coordinates at its rim, board fills the canvas
+        comment: Canonical 2400x2400 canvas fully painted in the page color; board
+          fills the canvas with coordinates at its rim
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,31 +98,34 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17; board colors domain-standard and
-          identical across themes; no categorical series'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; board colors are chess-standard domain
+          colors, identical in both themes; no categorical series'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline with chess-standard board colors; nothing beyond
-          it
+        passed: true
+        comment: 'Beyond baseline: a warm cream body (#FFF4D6) under every white outline
+          glyph and a per-glyph size tweak for the heavy-headed bishop so its outline
+          stays thin; a descriptive historic title prefix'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
-        comment: theme_void and thin square outlines meet the baseline; nothing beyond
+        passed: true
+        comment: theme_void, thin brown square outlines and rim coordinates meet the
+          baseline; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Position displayed; no hierarchy chosen beyond the Notes
+        passed: true
+        comment: Chose a famous mating position (Opera Game, 17.Rd8#) and names it
+          in the title, giving the diagram a story; no further hierarchy
     spec_compliance:
       score: 15
       max: 15
@@ -134,20 +141,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1 orientation with a1 dark / h1 light, C2 centered pieces, C3 standard
-          symbols, C4 inset, C5 coordinates a-left / 1-bottom: all present'
+        comment: 'C1 a1 dark / h1 light, white at bottom; C2 every piece on its named
+          square, centered; C3 white pieces cream-bodied with dark outline, black
+          solid dark; C4 inset from edges; C5 a-h at bottom, 1-8 at left: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every piece on its named square, none elsewhere
+        comment: Each piece sits on the centre of its named square; board grid fixed,
+          not a data axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; no legend needed (N/A)
+        comment: Title 'Opera Game, Paris 1858 · chessboard-pieces · python · letsplot
+          · anyplot.ai' matches the format with a descriptive prefix; no legend needed
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -157,20 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All six piece types in both colors, on light and dark squares
+        comment: Both colors on light and dark squares, kings, queen, rooks, bishops,
+          knight and pawns shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Scholar's Mate, a well-known neutral teaching position
+        comment: The Opera Game (Morphy, Paris 1858), a neutral, well-known historic
+          game
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the position: white Qf7, Bc4, e4 vs black e5, Nf6 with full
-          back ranks, a legal mate position'
+        comment: 'Checked against the game''s moves (1.e4 ... 17.Rd8#): White Kc1
+          Rd8 Bg5 a2 b2 c2 e4 f2 g2 h2, Black Ke8 Qe6 Rh8 Bf8 Nb8 a7 e5 f7 g7 h7 --
+          render and dict both match, 10 + 10 pieces'
     code_quality:
       score: 10
       max: 10
@@ -180,7 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear script, one # Data block, no functions'
+        comment: 'Linear script: imports, constants, # Data block, plot, save; no
+          functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,7 +213,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; nothing an available call replaces
+        comment: Four geom_text layers (body, outline, bishop body, black) are the
+          minimum for the layered glyph approach; nothing an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -206,34 +222,38 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html via ggsave, current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Grammar-of-graphics layering (geom_tile + geom_text, scale breaks/labels,
-          coord_fixed); default level
+        passed: true
+        comment: Grammar-of-graphics layering (geom_tile + several geom_text layers
+          on filtered frames, scale_fill_manual, scale breaks/labels, coord_fixed);
+          default level
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
+        passed: true
+        comment: gggrid one-panel grid with ggsize to paint the whole canvas around
+          the fixed-aspect panel, plus the interactive HTML export
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
-  rendered_at: '2026-11-26T08:38:16Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-01T19:12:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - manual-ticks
   - html-export
-  patterns: []
+  patterns:
+  - data-generation
+  - matrix-construction
   dataprep: []
   styling:
+  - publication-ready
   - minimal-chrome
-  - edge-highlighting

@@ -12,42 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chessboar
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/plotly/plot-dark.html
-quality_score: 83
+quality_score: 75
 review:
   strengths:
   - White pieces drawn as a cream solid glyph under the ink outline glyph, so they
-    read clearly on light and dark squares in both themes
-  - Board and piece colors are identical in both renders; only the page, title, coordinates
+    read as light on both square colors in both themes
+  - Board and piece colors identical in both renders; only the page, title, coordinates
     and rim flip with the theme
-  - Standard orientation with a light h1 square, pieces centered with a visible inset,
-    coordinates just outside the rim
-  - 'Native plotly hover: invisible markers carry the piece name and square via customdata
+  - Standard orientation with a dark a1 and a light h1, pieces centered with a visible
+    inset, coordinates just outside the rim
+  - 'Native plotly hover: an invisible Scatter carries piece name and square via customdata
     and hovertemplate in the HTML'
-  - Square 600x600 at scale 4 with autosize=False and pinned margins, as the library
-    prompt asks
+  - Square 600x600 at scale 4 with autosize=False, pinned margins and scaleanchor
+    for square cells
   weaknesses:
-  - 'DQ-03 (both): the title names Scholar''s Mate, but the position is not it: black
-    king on h8 instead of e8, black knights still on b8/g8 instead of c6/f6, black
-    pawn on e6 instead of e5, a second white queen on d1 next to the mating Qf7, and
-    a white knight on f3 instead of g1 → the final position after 1.e4 e5 2.Bc4 Nc6
-    3.Qh5 Nf6 4.Qxf7# (Ke8, Nc6, Nf6, e5; Qf7, Bc4, Ng1, empty d1 and f1). Likely
-    cause: the square/piece lists of the data block.'
-  - 'CQ-04 (code): line 20 defines IMPRINT_PALETTE, which nothing reads → remove.
+  - 'DQ-03 (both): the title names Scholar''s Mate, but the position is not it and
+    is impossible: black king h8 instead of e8, black knights on b8/g8 instead of
+    c6/f6, black pawn e6 instead of e5, a second white queen on d1 beside Qf7 with
+    all eight white pawns still on the board, and a white knight on f3 → the final
+    position after 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 4.Qxf7# (Ke8, Nc6, Nf6, e5; Qf7, Bc4,
+    Ng1, empty d1 and f1). Likely cause: the square/piece lists of the data block.'
+  - 'CQ-04 (code): line 20 defines IMPRINT_PALETTE, which nothing reads → remove it.
     Likely cause: the palette block copied from the library prompt although the board
     uses fixed chess colors.'
+  - 'LM-01 (both): the board is 64 layout shapes (fig.add_shape, lines 60-63) and
+    every piece an annotation (fig.add_annotation, lines 68-74); the only trace is
+    an invisible hover Scatter, so plotly draws none of the visible data → draw the
+    pieces as a go.Scatter(mode=''text'', text=glyphs, textfont) trace and the squares
+    as a go.Heatmap or a marker trace. Likely cause: the annotation-per-piece loop.'
   - 'Suggestion: the empty band between the title and the board could shrink a little
     so the board sits higher on the canvas.'
+  - 'Suggestion: the black king glyph''s large counters show the square through it,
+    so it reads less solid than the other black pieces; a slightly heavier body (a
+    second solid layer) would help.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, canvas 2400x2400.
-      Chrome: title 'Scholar's Mate · chessboard-pieces · python · plotly · anyplot.ai' centered in dark ink, about 70 % of the width; files a-h below and ranks 1-8 left of the board in INK_SOFT gray, just outside a thin rim. All readable.
-      Data: traditional #F0D9B5 / #B58863 squares, light square at h1; black pieces solid #1A1A17 glyphs, white pieces cream-filled glyphs with an ink outline, centered with a clear inset. No Imprint series (board colors are fixed by convention).
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas.
+      Chrome: title 'Scholar's Mate · chessboard-pieces · python · plotly · anyplot.ai' centered in dark ink (~70 % of the width); files a-h below and ranks 1-8 left of the board in INK_SOFT gray outside a thin gray rim. All readable.
+      Data: traditional #F0D9B5 / #B58863 squares, dark a1, light h1. Titled Scholar's Mate, but it shows white Ke1 Qd1 Qf7 Ra1 Rh1 Bc1 Bc4 Nb1 Nf3, pawns a2 b2 c2 d2 e4 f2 g2 h2; black Kh8 Qd8 Ra8 Rf8 Bc8 Nb8 Ng8, pawns a7 b7 c7 d7 e6 g7 h7. Black pieces solid ink, white pieces cream-bodied with an ink outline, centered with an inset. No Imprint series (board colors fixed by convention).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title in light ink, coordinates in light gray, light rim; no dark-on-dark text.
-      Data: board squares and both piece colors identical to the light render; only the chrome flips. Every piece clear on both square colors.
+      Data: board squares and both piece colors identical to the light render; only chrome flips. Every piece clear on both square colors.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,42 +67,41 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title (15 pt) and coordinate labels (16 pt) set explicitly from INK
-          / INK_SOFT; readable in both themes
+        comment: Title 15 pt and coordinates 16 pt set explicitly from INK / INK_SOFT;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; every piece sits inside its square
+        comment: No text collisions; every piece inside its square
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'White pieces are cream-filled with an ink outline, black pieces
-          solid ink: both clear on light and dark squares in both renders'
+        comment: 44 pt glyphs with a clear inset; white pieces cream-bodied under
+          the ink outline, black pieces solid ink, clear on both square colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: White and black pieces differ by fill and shape; strong luminance
-          contrast against both square colors
+        comment: Pieces differ by luminance, not hue; strong contrast on both square
+          colors
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas; board centered, title about 70 % of the
-          width, labels outside the rim
+        comment: 2400x2400 square canvas; the board fills it with the title above
+          and coordinates outside the rim
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for data axes; files a-h and ranks 1-8 label the board, title
-          descriptive
+        comment: N/A for data axes; files a-h and ranks 1-8 label the board
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -111,21 +118,21 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Raised: the cream fill under the outline glyph gives the white pieces
-          body on every square, a typographic decision beyond the baseline'
+        comment: 'Raised: a cream solid glyph under the ink outline glyph gives the
+          white pieces a body on every square'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Raised: thin INK_SOFT rim and coordinate labels inset just outside
-          it; balanced whitespace around the board'
+        comment: 'Raised: thin INK_SOFT rim with coordinates set just outside it,
+          balanced margins'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the position is shown, no hierarchy chosen'
+        comment: 'Default: the position is shown, no focal point chosen'
     spec_compliance:
       score: 15
       max: 15
@@ -141,8 +148,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Unicode glyphs, white at the bottom, light square at h1, pieces centered
-          with an inset, coordinates at the rim (C1-C5 all met)
+        comment: Unicode glyphs, white at the bottom, dark a1 and light h1, pieces
+          centered with an inset, coordinates outside the rim (C1, C3-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -155,10 +162,10 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title 'Scholar's Mate · chessboard-pieces · python · plotly · anyplot.ai';
-          no legend needed (N/A)
+        comment: '''Scholar''s Mate · chessboard-pieces · python · plotly · anyplot.ai'',
+          correct format'
     data_quality:
-      score: 13
+      score: 11
       max: 15
       items:
       - id: DQ-01
@@ -166,20 +173,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All six piece types in both colors, empty and occupied squares
+        comment: All six piece types in both colors, empty and occupied squares on
+          both square colors
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A named opening trap from real chess practice
+        comment: A named position from real chess practice
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 0
         max: 4
         passed: false
-        comment: 'Checked the pieces against the named Scholar''s Mate position: several
-          are on the wrong squares (defect line)'
+        comment: 'Checked the 31 pieces against Scholar''s Mate (1.e4 e5 2.Bc4 Nc6
+          3.Qh5 Nf6 4.Qxf7#): black king h8, knights b8/g8, pawn e6, a second white
+          queen d1 beside Qf7 with all eight white pawns still on the board: an impossible
+          position that is not the named mate (defect line)'
     code_quality:
       score: 9
       max: 10
@@ -207,35 +217,42 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: Unused IMPRINT_PALETTE constant (defect line)
+        comment: IMPRINT_PALETTE (line 20) is defined and never read (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
         passed: false
-        comment: 'Raised: shapes with layer=''below'', scaleanchor/scaleratio for
-          square cells, fixedrange axes'
+        comment: 'The file draws the data: squares are layout shapes and pieces are
+          annotations; the only trace is an invisible hover target (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: 'Raised: invisible Scatter hover targets with customdata and hovertemplate
-          show piece and square in the HTML'
+        comment: '0 by the drawing route: the file draws the data'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-d93a541c2a
   rendered_at: '2026-11-22T02:29:00Z'
+  last_kept:
+    pr: 26106
+    code: regression
+    note: '#26106 was kept because the review found it worse than the live version
+      here: Title separator malformed: ''Smothered Mate ·chessboard-pieces'' lacks
+      the space after the first ''·'' that the predecessor''s title had (SC-04 3 →
+      2) (title, both renders). Keep these as the live version has them.'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
