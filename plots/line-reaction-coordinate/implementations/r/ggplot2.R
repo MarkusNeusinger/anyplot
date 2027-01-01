@@ -25,9 +25,9 @@ ENERGY              <- "Potential Energy (kJ/mol)"  # role: energy
 # Data: replace this block with your own table, for example df <- read.csv("energy.csv", check.names = FALSE)
 # Single-step exothermic reaction: reactants 50, transition state 120, products 20 kJ/mol
 set.seed(42)
-reaction_x <- seq(0, 1, length.out = 300)
-spl <- splinefun(c(0, 0.15, 0.45, 0.55, 0.85, 1.0), c(50, 50, 120, 120, 20, 20),
-                 method = "monoH.FC")
+reaction_x <- seq(0, 1, length.out = 301)
+spl <- splinefunH(c(0, 0.2, 0.5, 0.8, 1.0), c(50, 50, 120, 20, 20),
+                  m = rep(0, 5))
 df <- tibble::tibble(
   !!REACTION_COORDINATE := reaction_x,
   !!ENERGY              := spl(reaction_x)
@@ -62,17 +62,17 @@ p <- ggplot(df, aes(x = .data[[REACTION_COORDINATE]], y = .data[[ENERGY]])) +
   annotate("point",
            x = x_ts, y = e_ts,
            color = IMPRINT_PALETTE[1], size = 3, shape = 21,
-           fill = PAGE_BG, stroke = 1.2) +
+           fill = NA, stroke = 1.2) +
   # Activation energy arrow (Ea): vertical from reactant level to TS peak
   annotate("segment",
-           x = x_ts + 0.06 * x_span, xend = x_ts + 0.06 * x_span,
+           x = x_ts, xend = x_ts,
            y = e_reactant, yend = e_ts,
            arrow = arrow(ends = "both", length = unit(0.12, "cm"),
                          type = "closed"),
            color = IMPRINT_PALETTE[3], linewidth = 0.7) +
   annotate("text",
-           x = x_ts + 0.04 * x_span, y = e_reactant + 0.3 * ea,
-           label = paste0("Ea = ", ea, " kJ/mol"),
+           x = x_ts - 0.02 * x_span, y = e_reactant + 0.08 * ea,
+           label = paste0("Ea = ", round(ea, 1), " kJ/mol"),
            color = IMPRINT_PALETTE[3], size = 3.6, hjust = 1) +
   # ΔH arrow: vertical from reactant level to product level
   annotate("segment",
@@ -83,7 +83,7 @@ p <- ggplot(df, aes(x = .data[[REACTION_COORDINATE]], y = .data[[ENERGY]])) +
            color = IMPRINT_PALETTE[5], linewidth = 0.7) +
   annotate("text",
            x = x_dh + 0.02 * x_span, y = (e_reactant + e_product) / 2,
-           label = paste0("ΔH = ", delta_h, " kJ/mol"),
+           label = paste0("ΔH = ", round(delta_h, 1)," kJ/mol"),
            color = IMPRINT_PALETTE[5], size = 3.6, hjust = 0) +
   # Labels: Reactants, Transition State, Products
   annotate("text",
