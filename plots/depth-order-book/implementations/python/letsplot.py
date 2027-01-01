@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 depth-order-book: Order Book Depth Chart
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-01
@@ -96,17 +96,7 @@ for i, side in enumerate(sides):
     book = df[df[SIDE] == side].sort_values(PRICE, ascending=not is_bid)
     cum = book[QUANTITY].cumsum().to_numpy()
     prices = book[PRICE].to_numpy()
-    levels_.append(
-        pd.DataFrame(
-            {
-                PRICE: prices,
-                CUMULATIVE: cum,
-                SIDE: labels[i],
-                "price_text": [f"${p:,.0f}" for p in prices],
-                "volume_text": [f"{c:,.1f} MIRDAX" for c in cum],
-            }
-        )
-    )
+    levels_.append(pd.DataFrame({PRICE: prices, CUMULATIVE: cum, SIDE: labels[i]}))
     if is_bid:  # ascending price for the area; the plateau of a level ends at its own price
         prices, cum = prices[::-1], cum[::-1]
         x, y = np.repeat(prices, 2)[:-1], np.repeat(cum, 2)[1:]
@@ -132,7 +122,14 @@ mid_label = f"MIRDAX/USD — Mid: ${mid:,.0f}  |  Spread: ${spread_text}"
 
 # Interactive tooltips for HTML export: one box per price level, showing the drawn plateau
 def level_tooltip(label):
-    return layer_tooltips().title(label).line("Price|@price_text").line("Volume|@volume_text")
+    return (
+        layer_tooltips()
+        .title(label)
+        .format("^x", "${,.0f}")
+        .format("^y", "{,.1f} MIRDAX")
+        .line("Price|^x")
+        .line("Volume|^y")
+    )
 
 
 # anyplot theme — panel_border=blank + axis_line gives L-shaped frame (top/right removed)
