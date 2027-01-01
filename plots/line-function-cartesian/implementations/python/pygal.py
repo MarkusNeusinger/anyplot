@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-function-cartesian: Function Graph on a Cartesian Plane with Key Points and Asymptotes
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Created: 2026-12-24
@@ -193,10 +193,12 @@ for _, row in keys.iterrows():
         key_labels.append(text_at(x, y, f"{name} {coords}", dx=40, dy=-130))
     else:
         key_labels.append(text_at(x, y, f"{name} {coords}", dy=56, ha="center"))
-chart.add("Key points", markers, stroke=False)
+chart.add("Key points", markers, stroke=False, formatter=lambda _: "")  # the label already names the point
 colors.append(BRAND)
 hover_only = [len(colors) - 1]  # these series' labels are hover text, never printed
-chart.add("Open ends", centres, stroke=False)  # page-coloured centres turn those markers into rings
+chart.add(
+    "Open ends", centres, stroke=False, formatter=lambda _: ""
+)  # page-coloured centres turn those markers into rings
 colors.append(PAGE_BG)
 hover_only.append(len(colors) - 1)
 chart.add("Point labels", key_labels, stroke=False)
