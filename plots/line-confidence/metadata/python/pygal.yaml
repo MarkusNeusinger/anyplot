@@ -2,55 +2,49 @@ library: pygal
 language: python
 specification_id: line-confidence
 created: '2025-12-26T16:13:44Z'
-updated: '2026-11-21T00:11:53Z'
+updated: '2027-01-01T08:26:37Z'
 generated_by: claude-sonnet
-workflow_run: 44841338238
+workflow_run: 53112006374
 issue: 2007
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-confidence/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-confidence/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-confidence/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-confidence/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
   - 'Band is a lighter tint of the line''s own #009E73 with a thin same-hue edge,
     so it clearly belongs to the line and is not mistakable for a second series'
-  - Central line is drawn on top of the band as the strongest mark, widened through
-    pygal's css= inline CSS hook
-  - Correct 3200x1800 canvas with text sized for it; all chrome readable in both themes
-  - Semi-transparent band (opacity 0.28) keeps the grid visible through it; widening
-    interval communicates forecast uncertainty
-  - Adaptable data block ending in a tidy df with column-name constants, and native
-    interactive HTML output
+  - Central line drawn on top of the band as the strongest mark, widened through pygal's
+    css= inline CSS hook
+  - 'Legend keys now match their marks: a solid full-strength #009E73 bar for the
+    mean and a pale box for the band'
+  - Grid lines themed with INK_MUTED through guide_stroke_color, visible on the page
+    and through the semi-transparent band in both themes
+  - Native interactive HTML output with a per-series formatter for readable hover
+    tooltips
   weaknesses:
-  - 'VQ-03 (both): the ''Predicted mean'' legend glyph is a ~16 px pale square in
-    the band''s 0.28-opacity tint, identical in look to the band''s glyph, while the
-    line it explains is a thick saturated #009E73 stroke → a glyph that matches the
-    line (solid #009E73, line-like). Likely cause: Style opacity=0.28 applied to every
-    series'' legend square; the line series is not given full opacity or a legend_box_size/CSS
-    rule for .serie-1.'
-  - 'CQ-04 (code): stroke width is set three conflicting ways — Style stroke_width=2,
-    stroke_style={''width'': 1} / {''width'': 12} on chart.add, and inline CSS 2px
-    / 10px !important — and only the CSS wins → keep one mechanism and delete the
-    others. Likely cause: stroke_style values left in after the CSS override was added.'
-  - 'Suggestion: the y-axis major labels 1000 and 1500 render at major_label_font_size
-    44 while the other ticks use 52; matching them would give an even tick column.'
-  - 'Suggestion: the two legend entries are spread to the far left and the centre
-    of the bottom row; legend_at_bottom_columns=2 or a narrower layout would keep
-    them together.'
+  - 'VQ-02 (both): both legend keys touch the first letter of their labels with no
+    gap (''95% confidence interval'', ''Predicted mean'') → a clear gap of about 12-16
+    px between key and text (+12 px). Likely cause: the inline CSS resizes .legend
+    rect to 44 px wide while pygal still places the label text for the original legend_box_size
+    offset.'
+  - 'Suggestion: the two legend entries sit at the far left and the centre of the
+    bottom row; legend_at_bottom_columns=2 with a narrower layout would keep them
+    together.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: title "line-confidence · python · pygal · anyplot.ai" at top centre (~50% width); x-axis "Time (weeks)" 0-12, y-axis "Predicted users" 1000-1700; dark ink tick labels; dotted grey grid in both directions; legend at the bottom ("95% confidence interval", "Predicted mean"). All text readable.
-      Data: thick solid #009E73 line rising from ~1060 to ~1490 and flattening; pale green semi-transparent band with thin #009E73 edges widening from ~±30 to ~±210; grid lines visible through the band.
+      Chrome: title 'line-confidence · python · pygal · anyplot.ai' top centre (~50% width); x-axis 'Time (weeks)' 0-12, y-axis 'Predicted users' 1000-1700, all ticks one size; dark ink text; dashed muted-grey grid in both directions; legend at bottom with a pale box key for '95% confidence interval' and a solid green bar key for 'Predicted mean' (keys touch their text). All text readable.
+      Data: thick solid #009E73 line rising from ~1060 to ~1490 and flattening; pale green semi-transparent band with thin #009E73 edges widening from about ±30 to ±210; grid visible through the band.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: same layout; title, axis titles, tick labels and legend in light ink, all readable; no dark-on-dark text. Grid dotted and subtle, faint but present.
-      Data: same #009E73 line and same band tint (darker-looking as it blends with the dark page); data colors identical to the light render, only chrome flips.
+      Chrome: same layout; title, axis titles, ticks and legend in light ink, all readable, no dark-on-dark; grid dashed in light muted grey, clearly visible on the page and through the band.
+      Data: same #009E73 line and band tint (darker as it blends with the page); data colors identical to the light render, only chrome flips.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,22 +56,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 60, axis titles 52, ticks and legend 44 on the 3200x1800 canvas;
-          all text readable in both themes
+        comment: Title 60, axis titles and all ticks 52, legend 44 on 3200x1800; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
-        max: 6
-        passed: true
-        comment: No text collisions; the line sits inside its band as intended
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Band and line clearly visible; the 'Predicted mean' legend glyph
-          is a small pale square in the band's tint, not a line sample matching the
-          strong line (defect line)
+        comment: Both legend keys butt directly against their label text with no gap
+          (defect line)
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 'Thick line and band clearly visible; legend keys now match their
+          marks: a solid #009E73 bar for the line, a pale box for the band'
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,7 +84,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas well, title ~50% width, no overflow
+        comment: Plot fills the canvas, title ~50% width, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,8 +96,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 line with a lighter tint of #009E73 for the band; backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: '#009E73 line and a lighter #009E73 band; backgrounds #FAF8F1/#1A1A17;
+          grid in INK_MUTED per theme; data colors identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -113,20 +107,19 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline; nothing beyond it
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Band edges drawn with a thin same-hue 2 px outline that crisply delimits
-          the interval, and the central line widened via CSS for a clear line-over-band
-          hierarchy
+        comment: Thin same-hue band edge crisply delimits the interval; dashed muted
+          grid chosen for both themes
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed as the spec asks; no further hierarchy chosen
     spec_compliance:
       score: 15
@@ -143,10 +136,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 solid prominent line on top; C2 band from lower to upper bound;
-          C3 semi-transparent (opacity 0.28), grid visible through it; C4 legend names
-          line and '95% confidence interval'; C5 band is a lighter tone of the line's
-          color; grid on
+        comment: C1 prominent line on top; C2 band spans lower to upper; C3 semi-transparent
+          (0.28), grid visible through it in both themes; C4 legend names line and
+          '95% confidence interval'; C5 band is a lighter tone of the line color;
+          grid on
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -158,8 +151,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-confidence · python · pygal · anyplot.ai'; legend labels
-          readable
+        comment: Title 'line-confidence · python · pygal · anyplot.ai'; legend keys
+          and labels match the marks
     data_quality:
       score: 15
       max: 15
@@ -169,7 +162,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Central trend, band widening with the forecast horizon
+        comment: Central trend plus a band widening with the forecast horizon
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,7 +176,7 @@ review:
         passed: true
         comment: 1,000-1,700 users over 12 weeks; no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -206,12 +199,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Stroke width set three conflicting ways (Style stroke_width=2, per-series
-          stroke_style width 1/12, inline CSS 2px/10px !important) where only the
-          CSS takes effect (defect line)
+        passed: true
+        comment: One width mechanism per series (Style for band edge, CSS for the
+          line); invisible dots kept only as hover targets
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,30 +219,30 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: pygal.XY with Style object and fill=True closed polygon; standard
+        comment: pygal.XY with a Style object and a fill=True closed polygon; standard
           approach
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Uses pygal's css= option with inline CSS to style individual series,
-          plus native interactive HTML tooltips
+        passed: false
+        comment: pygal's css= inline CSS to style single series and legend keys, plus
+          a per-series formatter for the native HTML tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-21T00:07:57Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
+  rendered_at: '2027-01-01T08:22:42Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - html-export
   - hover-tooltips
+  - layer-composition
   patterns:
   - data-generation
-  - columns-as-constants
   dataprep:
   - rolling-window
   styling:
   - alpha-blending
-  - custom-css
+  - edge-highlighting
+  - grid-styling
