@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waterfall-basic: Basic Waterfall Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -12,7 +12,7 @@ import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, FactorRange, HoverTool, LabelSet, NumeralTickFormatter, Span
 from bokeh.plotting import figure
-from bokeh.transform import factor_cmap
+from bokeh.transform import dodge, factor_cmap
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -41,13 +41,13 @@ VALUE = "Amount ($)"  # role: value
 df = pd.DataFrame(
     {
         CATEGORY: [
-            "Starting Revenue",
+            "Opening Balance",
             "Product Sales",
             "Services",
             "Refunds",
             "Operating Costs",
             "Marketing",
-            "Net Income",
+            "Closing Balance",
         ],
         VALUE: [150000, 50000, 35000, -8000, -75000, -22000, 130000],
     }
@@ -93,9 +93,9 @@ source = ColumnDataSource(
     }
 )
 
-# Connectors run from each bar's running-total edge to the next bar
-connector_xs = [[categories[i], categories[i + 1]] for i in range(n - 1)]
-connector_ys = [[after[i], after[i]] for i in range(n - 1)]
+# Connectors run at the running total from one bar's right edge to the next bar's left edge
+BAR_WIDTH = 0.62
+connector_source = ColumnDataSource(data={"from_cat": categories[:-1], "to_cat": categories[1:], "level": after[:-1]})
 
 # Figure
 p = figure(
@@ -118,7 +118,7 @@ bars = p.vbar(
     x="categories",
     top="top",
     bottom="bottom",
-    width=0.62,
+    width=BAR_WIDTH,
     source=source,
     fill_color=factor_cmap("type", palette=[POSITIVE, NEGATIVE, TOTAL], factors=["Increase", "Decrease", "Total"]),
     line_color=PAGE_BG,
@@ -134,7 +134,16 @@ p.add_tools(
 p.add_layout(Span(location=0, dimension="width", line_color=INK_SOFT, line_width=1.5, line_dash="dotted"))
 
 # Dashed connectors linking each bar's cumulative edge to the next step
-p.multi_line(xs=connector_xs, ys=connector_ys, line_color=INK_SOFT, line_width=2, line_dash="dashed", line_alpha=0.55)
+p.segment(
+    x0=dodge("from_cat", BAR_WIDTH / 2, range=p.x_range),
+    y0="level",
+    x1=dodge("to_cat", -BAR_WIDTH / 2, range=p.x_range),
+    y1="level",
+    source=connector_source,
+    line_color=INK_SOFT,
+    line_width=5,
+    line_dash=[18, 10],
+)
 
 # Value labels, batched from the shared source rather than looped Label() calls
 p.add_layout(
