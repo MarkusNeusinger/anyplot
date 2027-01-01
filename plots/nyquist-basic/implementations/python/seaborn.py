@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: pending | Updated: 2026-12-01
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
