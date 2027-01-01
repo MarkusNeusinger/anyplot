@@ -1,7 +1,7 @@
 """ anyplot.ai
 logistic-regression: Logistic Regression Curve Plot
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-09
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -139,6 +139,7 @@ for cls in classes:
         list(zip(obs[BIOMARKER], y_jit, strict=True)),
         stroke=False,
         dots_size=11,
+        formatter=lambda p: f"{BIOMARKER}: {p[0]:.1f}",  # hover text: the biomarker level, not the jittered y
     )
 
 # Save
