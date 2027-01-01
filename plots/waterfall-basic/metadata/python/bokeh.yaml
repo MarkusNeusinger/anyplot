@@ -2,47 +2,48 @@ library: bokeh
 language: python
 specification_id: waterfall-basic
 created: '2025-12-24T09:51:37Z'
-updated: '2026-12-02T16:48:23Z'
+updated: '2027-01-01T17:18:36Z'
 generated_by: claude-sonnet
-workflow_run: 46925680216
+workflow_run: 53171158307
 issue: 777
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/python/bokeh/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Every bar carries its running total, and change bars add the signed delta above
-    it (+$50,000 / = $200,000), so the cumulative path reads directly off the labels
-  - Connectors link all seven bars including Marketing → Net Income, so the running
-    total can be followed to the end total
+    it ('+$50,000' / '= $200,000'), so the cumulative path reads off the labels
+  - Connectors are drawn with segment + dodge on the categorical range, running exactly
+    from each bar's right edge to the next bar's left edge at the running total, clearly
+    visible in both themes
   - 'Semantic Imprint picks (green #009E73 gains, red #AE3030 losses, blue #4467A3
-    totals) identical in both themes, with theme-correct chrome'
+    totals) identical in both themes with theme-correct chrome'
+  - 'Totals fit together: Opening Balance $150,000 to Closing Balance $130,000, matching
+    the Notes'
   - 'Idiomatic Bokeh: factor_cmap with legend_field gives color and legend from one
     column, a single LabelSet batches all labels, NumeralTickFormatter formats the
     dollar axis'
   - HoverTool on the bars adds category, type and amount in the HTML view
-  - Data block is a tidy df with CATEGORY/VALUE constants; positions and labels derive
-    from one cumsum
   weaknesses:
   - 'Suggestion: the 0.3 rad rotation of the category tick labels is not needed at
     this width; horizontal labels would read more easily'
-  - 'Suggestion: the dashed connectors at alpha 0.55 are faint against both backgrounds;
-    a slightly stronger stroke would make the flow carry further'
+  - 'Suggestion: the zero-baseline Span sits on the x axis line and has no visible
+    effect; it could be dropped'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'waterfall-basic · python · bokeh · anyplot.ai' top left; italic axis titles 'Financial Category' and 'Amount ($)'; $-formatted y ticks $0–$250,000; category ticks rotated slightly; faint dashed y-grid; legend Total/Increase/Decrease top right on an elevated light box. All text dark and readable.
-      Data: blue #4467A3 start ($150,000) and end ($130,000) totals from zero; green #009E73 increases (Product Sales, Services) and red #AE3030 decreases (Refunds, Operating Costs, Marketing) floating at their running totals; thin dashed connectors between every pair of bars including Marketing → Net Income; two-line labels over each change bar ('+$50,000' / '= $200,000'), single running-total labels over the totals.
+      Chrome: bold title 'waterfall-basic · python · bokeh · anyplot.ai' top left; italic axis titles 'Financial Category' and 'Amount ($)'; $-formatted y ticks $0-$250,000; category ticks rotated slightly (Opening Balance ... Closing Balance); faint dashed y grid; legend Total/Increase/Decrease top right on an elevated light box. All text dark and readable.
+      Data: blue #4467A3 Opening Balance ($150,000) and Closing Balance ($130,000) from zero; green #009E73 increases (Product Sales, Services) and red #AE3030 decreases (Refunds, Operating Costs, Marketing) floating at their running totals; thick dashed soft-ink connectors from each bar's right edge to the next bar's left edge; two-line labels over change bars ('+$50,000' / '= $200,000'), single labels over totals.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: same layout with light title, axis titles, tick labels and legend text; legend on a slightly lighter dark box. No dark-on-dark text.
-      Data: bar colors identical to the light render; connectors in the light soft ink remain visible; labels in light ink readable.
+      Data: bar colors identical to the light render; connectors in the light soft ink clearly visible; labels in light ink readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,28 +55,30 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (50pt title, 42pt axis titles, 34pt ticks/legend,
-          28pt bar labels); readable in both themes
+        comment: Sizes set explicitly (50pt title, 42pt axis titles, 34pt ticks and
+          legend, 28pt bar labels); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with bars, connectors or other text in either render
+        comment: No text collides with bars, connectors or other labels in either
+          render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All bars visible including the small Refunds bar; connectors subtle
-          but visible; legend swatches match the bars
+        comment: All bars visible including small Refunds; connectors dashed ~5 px
+          in full-strength soft ink, clearly visible in both themes; legend swatches
+          match bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red pair is backed by signed +/- labels and the legend, so
-          hue is not the sole signal
+        comment: Green/red pair backed by signed +/- labels and the legend; hue is
+          not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -88,40 +91,40 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Amount ($)'' with unit, ''Financial Category'' descriptive'
+        comment: '''Amount ($)'' with unit and ''Financial Category'' are reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint semantic picks: #009E73 gains, #AE3030 losses, #4467A3 totals;
+        comment: 'Imprint semantic picks #009E73 gains, #AE3030 losses, #4467A3 totals,
           identical across themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: explicit typography and theme tokens, nothing
-          beyond it'
+        passed: false
+        comment: Two-line change labels ('+$50,000' over '= $200,000') give a clear
+          typographic hierarchy between delta and running total; legend on the elevated
+          surface
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond the spine/grid rules: bars outlined in the page color so
-          adjoining steps separate cleanly, legend on an elevated surface placed in
-          the empty top-right corner'
+        passed: false
+        comment: Connectors stop exactly at bar edges via dodge instead of crossing
+          the bar tops; no x grid, subtle dashed y grid; labels sit consistently above
+          each bar
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with the spec's gain/loss/total coloring; no hierarchy
-          chosen beyond the Notes
+        comment: Data displayed as the spec asks; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -131,30 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct basic waterfall: floating change bars between start and
-          end totals, no extra layers (the dotted zero baseline sits on the x-axis)'
+        comment: Correct basic waterfall, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Every Notes and ''A good version shows'' bullet met: semantic green/red
-          changes, blue totals, connectors between all seven bars, running total on
-          every bar with the change delta above it, no subtotals or extra layers'
+        comment: 'All Notes and ''A good version shows'' bullets met: distinct colors,
+          edge-to-edge connectors, start/end totals, running total labels with ''=''
+          before the total; Opening/Closing Balance totals fit together'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars sit at their running totals; y-axis from $0 with readable $50,000
-          ticks
+        comment: Bars float at their running totals; y axis from zero fitted to the
+          data with readable $ ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend Total/Increase/Decrease matches the bar
-          colors
+        comment: Mandated title format; legend Total/Increase/Decrease matches the
+          three bar colors
     data_quality:
       score: 15
       max: 15
@@ -164,21 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Increases and decreases of varied size, a small and a dominant change,
-          distinct start/end totals
+        comment: Increases, decreases of very different size, start and end totals
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral revenue-to-net-income breakdown with plausible magnitudes
+        comment: 'Plausible neutral balance walk: Opening Balance through sales, services,
+          refunds, costs, marketing to Closing Balance'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked arithmetic: 150,000 + 50,000 + 35,000 − 8,000 − 75,000 −
-          22,000 = 130,000, matching the end bar; no Check values in the spec'
+        comment: 'Checked: 150,000 + 50,000 + 35,000 - 8,000 - 75,000 - 22,000 = 130,000,
+          matching the end total label and bar; labels 200,000 / 235,000 / 227,000
+          / 152,000 / 130,000 fall out of the cumsum'
     code_quality:
       score: 10
       max: 10
@@ -188,13 +192,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers
+        comment: Imports, data, plot, save top to bottom; only a short money() helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,15 +210,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Running totals from one pandas cumsum feed bars, labels and connectors;
-          no duplicated logic
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the documented Selenium
-          pattern; Bokeh 3 API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -223,28 +225,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: ColumnDataSource + FactorRange categorical axis, factor_cmap driving
-          both bar color and the automatic legend via legend_field, one batched LabelSet,
-          NumeralTickFormatter
+        passed: false
+        comment: ColumnDataSource + FactorRange, factor_cmap with legend_field drives
+          color and legend from one column, one batched LabelSet, NumeralTickFormatter
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: HoverTool on the bar renderer and multi_line for all connectors in
-          one glyph; solid but replicable elsewhere
+        comment: dodge() transform on the categorical range places segment ends at
+          the bar edges from data; HoverTool in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-02T16:31:20Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
+  rendered_at: '2027-01-01T17:15:12Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   - layer-composition
   patterns:
   - columndatasource
