@@ -236,6 +236,11 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
   rendered_at: '2027-01-01T23:44:17Z'
+  last_kept:
+    pr: 26297
+    code: no_visible_improvement
+    note: '#26297 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
