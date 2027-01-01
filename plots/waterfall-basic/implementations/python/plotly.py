@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waterfall-basic: Basic Waterfall Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -66,12 +66,12 @@ for i, value in enumerate(values):
     cumulative = value if is_anchor else cumulative + value
     running_totals.append(cumulative)
 
-# Bar labels: delta amount for relative steps (with the running total below it),
+# Bar labels: delta amount for relative steps (with "= running total" below it),
 # and the total itself for the absolute/total anchor bars
 bar_labels = [
     f"${value:,.0f}"
     if i in (0, len(values) - 1)
-    else f"{'+' if value >= 0 else '-'}${abs(value):,.0f}<br>(${running_total:,.0f})"
+    else f"{'+' if value >= 0 else '-'}${abs(value):,.0f}<br>= ${running_total:,.0f}"
     for i, (value, running_total) in enumerate(zip(values, running_totals, strict=True))
 ]
 
