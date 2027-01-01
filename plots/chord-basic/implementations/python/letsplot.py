@@ -1,7 +1,7 @@
 """ anyplot.ai
 chord-basic: Basic Chord Diagram
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import math
@@ -46,37 +46,37 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-SOURCE = "Origin"  # role: source
-TARGET = "Destination"  # role: target
-VALUE = "Migrants (thousand)"  # role: value
+SOURCE = "From subject"  # role: source
+TARGET = "To subject"  # role: target
+VALUE = "Students (thousand)"  # role: value
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
 rows = [
-    ("Asia", "Europe", 45),
-    ("Asia", "North America", 38),
-    ("Asia", "Africa", 12),
-    ("Asia", "Oceania", 16),
-    ("Europe", "North America", 28),
-    ("Europe", "Asia", 22),
-    ("Europe", "Africa", 15),
-    ("Europe", "South America", 10),
-    ("Africa", "Europe", 35),
-    ("Africa", "Asia", 18),
-    ("Africa", "North America", 8),
-    ("North America", "Europe", 20),
-    ("North America", "Asia", 15),
-    ("North America", "South America", 12),
-    ("South America", "North America", 25),
-    ("South America", "Europe", 18),
-    ("Oceania", "Asia", 14),
-    ("Oceania", "Europe", 8),
+    ("Engineering", "Economics", 45),
+    ("Engineering", "History", 38),
+    ("Engineering", "Biology", 12),
+    ("Engineering", "Music", 16),
+    ("Economics", "History", 28),
+    ("Economics", "Engineering", 22),
+    ("Economics", "Biology", 15),
+    ("Economics", "Geology", 10),
+    ("Biology", "Economics", 35),
+    ("Biology", "Engineering", 18),
+    ("Biology", "History", 8),
+    ("History", "Economics", 20),
+    ("History", "Engineering", 15),
+    ("History", "Geology", 12),
+    ("Geology", "History", 25),
+    ("Geology", "Economics", 18),
+    ("Music", "Engineering", 14),
+    ("Music", "Economics", 8),
 ]
 df = pd.DataFrame(rows, columns=[SOURCE, TARGET, VALUE])
 
 # Plot: reads only df and the constants above
 flows = list(zip(df[SOURCE], df[TARGET], df[VALUE], strict=True))
 
-# Entities in order of first appearance; the first (Asia) gets Imprint brand green #009E73
+# Entities in order of first appearance; the first (Engineering) gets Imprint brand green #009E73
 entities = list(dict.fromkeys(list(df[SOURCE]) + list(df[TARGET])))
 colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(entities))]
 
@@ -135,80 +135,51 @@ for entity in entities:
 arc_df = pd.DataFrame(arc_data)
 
 # Build chord polygons
-flow_values = [f[2] for f in flows]
-min_flow = min(flow_values)
-max_flow = max(flow_values)
-
 chord_data = []
 chord_id = 0
+bezier_t = np.linspace(0, 1, 50)[1:-1]
+
+
+def ring(angle):
+    return chord_radius * np.cos(angle), chord_radius * np.sin(angle)
+
+
+def curve(a_from, a_to):
+    # Quadratic Bezier pulled toward the circle center
+    x0, y0 = ring(a_from)
+    x1, y1 = ring(a_to)
+    return (1 - bezier_t) ** 2 * x0 + bezier_t**2 * x1, (1 - bezier_t) ** 2 * y0 + bezier_t**2 * y1
+
 
 for src, tgt, val in flows:
     src_width = (val / total_flow) * available_angle
     tgt_width = (val / total_flow) * available_angle
 
+    # Each end takes the next free slice of its entity's arc; the slices exactly fill the arc
     src_start = entity_offsets[src]
     src_end = src_start + src_width
-    entity_offsets[src] = src_end + 0.003
+    entity_offsets[src] = src_end
 
     tgt_start = entity_offsets[tgt]
     tgt_end = tgt_start + tgt_width
-    entity_offsets[tgt] = tgt_end + 0.003
+    entity_offsets[tgt] = tgt_end
 
-    n_bezier = 50
     src_angles = np.linspace(src_start, src_end, 12)
-    tgt_angles = np.linspace(tgt_end, tgt_start, 12)
+    tgt_angles = np.linspace(tgt_start, tgt_end, 12)
 
-    polygon_x = []
-    polygon_y = []
+    # One closed ribbon: source arc, curve to the target arc, target arc, curve back
+    sx, sy = ring(src_angles)
+    tx, ty = ring(tgt_angles)
+    c1x, c1y = curve(src_end, tgt_start)
+    c2x, c2y = curve(tgt_end, src_start)
+    polygon_x = np.concatenate([sx, c1x, tx, c2x])
+    polygon_y = np.concatenate([sy, c1y, ty, c2y])
 
-    # Source arc at chord_radius
-    for angle in src_angles:
-        polygon_x.append(chord_radius * np.cos(angle))
-        polygon_y.append(chord_radius * np.sin(angle))
-
-    # Bezier curve source → target (pulled toward circle center)
-    src_end_x = chord_radius * np.cos(src_end)
-    src_end_y = chord_radius * np.sin(src_end)
-    tgt_start_x = chord_radius * np.cos(tgt_start)
-    tgt_start_y = chord_radius * np.sin(tgt_start)
-
-    for i in range(1, n_bezier):
-        t = i / n_bezier
-        x = (1 - t) ** 2 * src_end_x + 2 * (1 - t) * t * 0 + t**2 * tgt_start_x
-        y = (1 - t) ** 2 * src_end_y + 2 * (1 - t) * t * 0 + t**2 * tgt_start_y
-        polygon_x.append(x)
-        polygon_y.append(y)
-
-    # Target arc at chord_radius
-    for angle in tgt_angles:
-        polygon_x.append(chord_radius * np.cos(angle))
-        polygon_y.append(chord_radius * np.sin(angle))
-
-    # Bezier curve target → source
-    tgt_end_x = chord_radius * np.cos(tgt_end)
-    tgt_end_y = chord_radius * np.sin(tgt_end)
-    src_start_x = chord_radius * np.cos(src_start)
-    src_start_y = chord_radius * np.sin(src_start)
-
-    for i in range(1, n_bezier):
-        t = i / n_bezier
-        x = (1 - t) ** 2 * tgt_end_x + 2 * (1 - t) * t * 0 + t**2 * src_start_x
-        y = (1 - t) ** 2 * tgt_end_y + 2 * (1 - t) * t * 0 + t**2 * src_start_y
-        polygon_x.append(x)
-        polygon_y.append(y)
-
-    for x, y in zip(polygon_x, polygon_y, strict=False):
+    for x, y in zip(polygon_x, polygon_y, strict=True):
         chord_data.append({"x": x, "y": y, "chord_id": f"chord_{chord_id}", "source": src, "target": tgt, "value": val})
     chord_id += 1
 
 chord_df = pd.DataFrame(chord_data)
-
-# Three-tier chord split for visual hierarchy (alpha floor raised so weak flows stay legible)
-flow_threshold_high = min_flow + 0.66 * (max_flow - min_flow)
-flow_threshold_mid = min_flow + 0.33 * (max_flow - min_flow)
-chord_high = chord_df[chord_df["value"] >= flow_threshold_high]
-chord_mid = chord_df[(chord_df["value"] >= flow_threshold_mid) & (chord_df["value"] < flow_threshold_high)]
-chord_low = chord_df[chord_df["value"] < flow_threshold_mid]
 
 # Entity labels with adaptive positioning to avoid crowding near small arcs
 label_data = []
@@ -249,32 +220,14 @@ tick_df = pd.DataFrame(tick_data)
 # Build the plot
 plot = (
     ggplot()
-    # Low-magnitude chords (background layer) — alpha raised from 0.2 for legibility
+    # Chords: one shared opacity, so width alone shows the flow
     + geom_polygon(
         aes(x="x", y="y", group="chord_id", fill="source"),
-        data=chord_low,
-        alpha=0.38,
-        color=PAGE_BG,
-        size=0.15,
-        tooltips=layer_tooltips().line("@source → @target").line("Flow|@value"),
-    )
-    # Mid-magnitude chords
-    + geom_polygon(
-        aes(x="x", y="y", group="chord_id", fill="source"),
-        data=chord_mid,
-        alpha=0.58,
+        data=chord_df,
+        alpha=0.65,
         color=PAGE_BG,
         size=0.2,
-        tooltips=layer_tooltips().line("@source → @target").line("Flow|@value"),
-    )
-    # High-magnitude chords (foreground, most prominent)
-    + geom_polygon(
-        aes(x="x", y="y", group="chord_id", fill="source"),
-        data=chord_high,
-        alpha=0.82,
-        color=PAGE_BG,
-        size=0.25,
-        tooltips=layer_tooltips().line("@source → @target").line("Flow|@value"),
+        tooltips=layer_tooltips().line("@source → @target").line(f"{VALUE}|@value"),
     )
     # Outer arc segments (the entity ring)
     + geom_polygon(aes(x="x", y="y", group="arc_id", fill="entity"), data=arc_df, alpha=0.95, color=PAGE_BG, size=0.5)
@@ -289,21 +242,18 @@ plot = (
         fontface="bold",
     )
     # Scales and coordinates
-    + scale_fill_manual(values=colors, name="Continent")
+    + scale_fill_manual(values=colors, name="Subject")
     + coord_fixed(ratio=1)
-    + scale_x_continuous(limits=(-1.7, 1.7))
-    + scale_y_continuous(limits=(-1.7, 1.7))
-    + labs(
-        title="chord-basic · python · letsplot · anyplot.ai",
-        caption="Width proportional to migration flow magnitude  ·  Opacity indicates relative strength",
-    )
+    + scale_x_continuous(limits=(-1.55, 1.55))
+    + scale_y_continuous(limits=(-1.55, 1.55))
+    + labs(title="chord-basic · python · letsplot · anyplot.ai", caption="Width proportional to the number of students")
     + ggsize(600, 600)
     + theme_void()
     + theme(
         plot_title=element_text(size=16, face="bold", color=INK),
         plot_caption=element_text(size=8, color=INK_MUTED, face="italic"),
         legend_text=element_text(size=10, color=INK_SOFT),
-        legend_title=element_text(size=10, face="bold", color=INK),
+        legend_title=element_text(size=10, face="bold", color=INK, margin=[0, 12, 0, 0]),
         legend_position=[0.5, 0.03],
         legend_justification=[0.5, 0.0],
         legend_direction="horizontal",

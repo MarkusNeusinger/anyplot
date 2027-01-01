@@ -2,46 +2,49 @@ library: plotly
 language: python
 specification_id: chord-basic
 created: '2025-12-23T10:01:12Z'
-updated: '2026-12-04T13:27:39Z'
+updated: '2027-01-01T23:42:37Z'
 generated_by: claude-sonnet
-workflow_run: 47342758975
+workflow_run: 53216986691
 issue: 858
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
-  - Arcs tile the circle exactly once with length proportional to each continent's
-    total flow, and every chord occupies a slot of exactly flow*unit on both its source
-    and target arc
+  - Arcs tile the circle exactly once with length proportional to each zone's total
+    flow, and every chord takes a slot of exactly flow*unit on its source and target
+    arc
   - Bidirectional flows drawn as separate source-colored translucent chords, so both
     directions of every pair are visible
-  - 'Theme-adaptive chrome from tokens: INK labels and title readable on #FAF8F1 and
+  - 'Theme-adaptive chrome from tokens: INK title and labels readable on #FAF8F1 and
     #1A1A17, Imprint colors identical across themes'
-  - Plotly hovertemplates per arc (outgoing/incoming/total) and per chord (flow and
-    share) with hoveron='fills' for ribbon tooltips in the HTML
+  - 'Working plotly hover on filled shapes: trace text with hoverinfo=''text'' and
+    hoveron=''fills'' gives every arc (outgoing/incoming/total) and chord (flow, share)
+    its own box in the HTML'
   - Direct labels with bold name and total at each arc, anchored by quadrant, replace
     a legend
   weaknesses:
-  - 'Suggestion: the Europe chords (#4467A3 at 0.5 opacity) read dim on the dark surface;
-    a slightly higher chord opacity in the dark theme would lift them.'
-  - 'Suggestion: a little less vertical whitespace between the title and the Europe
-    label would let the circle grow.'
+  - 'SC-04 (both): the title reads ''Metro Rides Between City Zones ·chord-basic ·
+    python · plotly · anyplot.ai'', the separator before the spec id has no space
+    after it → '' · chord-basic'' as in the mandated format. Likely cause: the title
+    string literal on line 153.'
+  - 'Suggestion: the blue University chords (#4467A3 at 0.5 opacity) read dim on the
+    dark surface; a slightly higher chord opacity in the dark theme would lift them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: dark title 'Migration Flows Between Continents · chord-basic · python · plotly · anyplot.ai' centred at top; six bold entity labels with totals (Europe 68M, Asia 59M, Africa 36M, Oceania 23M, S. America 34M, N. America 50M) beside their arcs; no axes, no legend. All text readable.
-      Data: six solid arcs in Imprint order (Africa #009E73, Asia #C475FD, Europe #4467A3, N. America #BD8233, S. America #AE3030, Oceania #2ABCCD) tiling one circle with small gaps; 30 translucent source-colored chords anchored in slots on both arcs, widths matching flows, crossing in the centre.
+      Chrome: dark title 'Metro Rides Between City Zones ·chord-basic · python · plotly · anyplot.ai' centred at top (missing space after the first separator); six bold zone labels with totals (University 68M, Downtown 59M, Airport 36M, Suburbs 23M, Stadium 34M, Lakeside 50M) beside their arcs; no axes, no legend. All text readable.
+      Data: six solid arcs in Imprint order (Airport #009E73, Downtown #C475FD, University #4467A3, Lakeside #BD8233, Stadium #AE3030, Suburbs #2ABCCD) tiling one circle with small gaps; 30 translucent source-colored chords anchored in slots on both arcs, widths matching flows, crossing in the centre.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and entity labels in light ink, all readable; no dark-on-dark text.
-      Data: arc colors identical to the light render; chords blend darker against the surface (Europe's blue chords dimmest) but remain distinguishable; brand green Africa arc clearly visible.
+      Chrome: title and zone labels in light ink, all readable; no dark-on-dark text.
+      Data: arc colors identical to the light render; chords blend darker against the surface (University's blue chords dimmest) but stay distinguishable; brand green Airport arc clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,7 +56,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 14 px, bold entity labels 14 px in INK; all text readable in
+        comment: Title 16 px, bold entity labels 14 px in INK; all text readable in
           both themes
       - id: VQ-02
         name: No Overlap
@@ -67,8 +70,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Arcs solid, chords at 0.5 opacity stay distinguishable in both themes;
-          thinnest chords (1M) still visible
+        comment: Solid arcs, chords at 0.5 opacity stay distinguishable in both themes;
+          the thinnest 1M chords are still visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -81,20 +84,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas; circle centred with labels fitting inside the frame,
-          nothing cut off
+        comment: Square 2400x2400 canvas; ring centred, the widest label reaches near
+          the side edge, so the ring cannot grow; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed; descriptive title prefix
+        comment: No axes; descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-6 in canonical order, first entity Africa #009E73;
+        comment: 'Imprint positions 1-6 in canonical order, first entity #009E73;
           #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
       score: 10
@@ -105,14 +108,14 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Bold name plus regular-weight total in one label gives a clear two-level
-          hierarchy beyond the baseline
+        comment: Bold name plus regular-weight total in one label gives a two-level
+          label hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored hairline on the arcs, even gaps between arcs and labels
+        comment: Page-colored hairline edging the arcs, even gaps between arcs, labels
           anchored by quadrant so none crowds the ring
       - id: DE-03
         name: Data Storytelling
@@ -122,7 +125,7 @@ review:
         comment: Data displayed as the spec asks; no hierarchy chosen beyond the Notes
           (default)
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,7 +140,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: arcs tile one circle with length = total flow, chords
+        comment: 'C1-C5 met: arcs tile one circle with length = total flow, chords
           anchored on both arcs with slot width = flow, source-colored translucent
           chords, both directions as separate chords, hover tooltips'
       - id: SC-03
@@ -145,17 +148,17 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Each chord takes a slot of flow*unit on its source and on its target
-          arc via a running cursor; arcs normalised by totals.sum() so they tile the
-          circle once
+        comment: Each chord takes a slot of flow*unit on its source and target arc
+          via a running cursor; arcs normalised by totals.sum() so they tile the circle
+          once
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title 'Migration Flows Between Continents · chord-basic · python
-          · plotly · anyplot.ai'; entities directly labelled at their arcs, so no
-          legend is needed
+        passed: false
+        comment: 'Title reads ''Metro Rides Between City Zones ·chord-basic · …'':
+          the separator before the spec id lacks its space (defect line); entities
+          directly labelled, no legend needed'
     data_quality:
       score: 15
       max: 15
@@ -166,20 +169,21 @@ review:
         max: 6
         passed: true
         comment: 30 directed flows, 6 entities, every pair bidirectional with asymmetric
-          values, sizes from 1M to 12M
+          values, flows from 1M to 12M
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Inter-continental migration, the spec's own example; neutral
+        comment: Metro rides between six invented city zones, the spec's own example
+          scenario; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked arc totals against the matrix: Europe out 34 + in 34 = 68M,
-          Asia 29 + 30 = 59M, matching the labels; computed, not typed'
+        comment: 'Checked arc totals against the matrix, computed not typed: University
+          34 out + 34 in = 68M, Downtown 29 + 30 = 59M, matching the labels'
     code_quality:
       score: 10
       max: 10
@@ -225,8 +229,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'go.Scatter fill=''toself'' with hovertemplate: the standard plotly
-          idiom for custom shapes (default)'
+        comment: 'go.Scatter fill=''toself'' with trace text + hoverinfo=''text''
+          and hoveron=''fills'': the working plotly idiom for custom shapes (default)'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -236,8 +240,8 @@ review:
           (default)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-04T13:24:18Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
+  rendered_at: '2027-01-01T23:38:43Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -246,11 +250,12 @@ impl_tags:
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - matrix-construction
   - iteration-over-groups
   dataprep:
   - groupby-aggregation
+  - normalization
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
+  - edge-highlighting
