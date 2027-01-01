@@ -2,63 +2,51 @@ library: plotly
 language: python
 specification_id: flowmap-origin-destination
 created: '2026-01-16T08:06:02Z'
-updated: '2026-05-20T09:47:06Z'
+updated: '2027-01-01T13:04:38Z'
 generated_by: claude-sonnet
-workflow_run: 26153583946
+workflow_run: 53141464719
 issue: 3765
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.11
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/plotly/plot-dark.html
-quality_score: 80
+quality_score: 87
 review:
   strengths:
-  - Idiomatic go.Scattergeo on a natural earth geo subplot with theme-tuned basemap
-    colors that stay quieter than the arcs
-  - Arc width and opacity both scale with volume, so the major corridors lead while
-    thin flows stay visible in both themes
-  - Plotly's native 'arrow' marker symbol, rotated to the Bezier tangent, shows flow
-    direction
-  - Hover tooltips in the HTML give route and volume per arc
+  - Idiomatic go.Scattergeo on a natural earth geo subplot, cropped with lataxis.range
+    so the map fills the canvas width
+  - Per-theme basemap tones stay quieter than the arcs in both renders, so the flow
+    pattern leads
+  - Arc width and opacity (0.4-0.7) both scale with volume, so major corridors lead
+    while thin flows stay visible
+  - Plotly's native 'arrow' marker symbol, rotated to the Bezier tangent, shows the
+    direction of every flow
+  - hovertemplates give route, volume and port totals in million tons in the HTML
+  - Caption keys both encodings and calls the volumes illustrative
   weaknesses:
-  - 'VQ-02 (both): the ''Dubai'' label sits on the Mumbai node, the caption overlaps
-    the lower edge of the map frame, and the Panama City and Hong Kong labels sit
-    on arcs → anchor Dubai''s label above its dot and the caption below the frame
-    (yanchor=''top''). Likely cause: label_positions ''Dubai'': ''bottom right'';
-    caption y=-0.04 without yanchor.'
-  - 'VQ-05 (both): the full ellipse including Antarctica leaves the map narrow, with
-    wide empty side margins → crop the latitude range so the map fills the canvas
-    width. Likely cause: no geo.lataxis range.'
-  - 'VQ-07 (both): arcs are drawn in #0072B2, which is not an Imprint color → Imprint
-    position-3 blue #4467A3. Likely cause: ARC_RGB = ''0, 114, 178''.'
-  - 'SC-04 (both): port node size encodes total volume, but neither a key nor the
-    caption says so → name the node-size encoding in the caption. Likely cause: the
-    annotation text covers only line width.'
-  - 'DQ-02 (both): invented volumes on real port routes are neither sourced nor called
-    illustrative, as the spec''s Data line asks → say in the caption that the figures
-    are illustrative. Likely cause: the caption text.'
-  - 'LM-01 (code): the layout omits autosize=False with explicit width and height,
-    which the plotly prompt requires → set autosize=False, width=800, height=450.
-    Likely cause: update_layout without them.'
-  - 'Suggestion: a small width key with sample flow values would let readers read
-    volumes off the static PNG.'
+  - 'VQ-02 (both): the ''Panama City'' label (middle left) ends against the upper
+    edge of the thick Los Angeles–Asia arc band that passes just below-left of its
+    dot → keep the label fully clear of the band, e.g. ''top left''. Likely cause:
+    LABEL_POSITIONS[''Panama City''] = ''middle left''.'
+  - 'Suggestion: a small width key with two or three sample flow values would let
+    readers read volumes off the static PNG.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 paper; full natural earth ellipse with light blue ocean, beige land, thin grey borders and Antarctica along the bottom; wide empty side margins.
-      Chrome: Title in dark ink, 15 port labels in soft dark ink, caption 'Line width proportional to trade volume (millions of tons)' overlapping the lower edge of the map frame. All readable.
-      Data: 25 translucent Bezier arcs in #0072B2, 2-10 px wide, with arrowheads near the destination; #009E73 port nodes sized by total volume; Shanghai the dominant hub. The 'Dubai' label sits on the Mumbai node; Panama City and Hong Kong labels sit on arcs.
+      Background: Warm off-white #FAF8F1 paper; natural earth map cropped to 57S-82N filling the canvas width, light blue ocean, beige land, thin grey country borders and a thin frame in the coast tone.
+      Chrome: Title in dark ink at the top, 15 port labels in dark ink beside their dots, caption 'Illustrative volumes, not published statistics. Arc width: trade volume, 18 to 85 million tons. Dot size: total of the port.' below the frame. All readable.
+      Data: 25 translucent Bezier arcs in Imprint blue #4467A3, 2-10 px wide, with arrowheads near the destination; #009E73 port dots sized by total, Shanghai largest. Dubai label above its dot, Mumbai upper right, Hong Kong lower right; 'Panama City' label ends against the thick trans-Pacific band.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 paper; navy ocean, dark grey land.
-      Chrome: Title, labels and caption in light inks; no dark-on-dark text.
-      Data: Arc and node colors identical to the light render.
+      Background: Warm near-black #1A1A17 paper; navy ocean, dark grey land, muted borders and frame.
+      Chrome: Title, port labels and caption in light inks; no dark-on-dark text.
+      Data: Arc and dot colors identical to the light render; port dots outlined in the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -66,47 +54,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, labels 11, caption 12); all text readable
-          in both themes
+        comment: Explicit sizes (title 16, port labels 11, caption 12); every label
+          readable in both themes, INK labels on both surfaces
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 5
         max: 6
         passed: false
-        comment: '''Dubai'' label sits on the Mumbai node, caption overlaps the lower
-          map frame, Panama City and Hong Kong labels sit on arcs (defect line)'
+        comment: The 'Panama City' label ends against the upper edge of the thick
+          trans-Pacific arc band beside its dot (defect line); all other labels clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arcs 2-10 px by volume, arrowheads and sized port nodes visible in
-          both themes
+        comment: 25 arcs 2-10 px by volume, arrowheads and sized port dots clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue arcs against green nodes; no red-green signal
+        comment: 'Blue #4467A3 arcs against green #009E73 dots; no red-green signal'
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Full ellipse with Antarctica leaves the map narrow with empty side
-          margins (defect line)
+        comment: Latitude crop 57S-82N lets the map fill the canvas width; caption
+          below the frame, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes; caption names the width encoding with units (million tons)
+        comment: N/A axes; the caption names the width encoding with its unit (million
+          tons)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Arcs #0072B2, outside the Imprint palette (defect line)'
+        passed: true
+        comment: 'Arcs Imprint position 3 #4467A3, ports position 1 #009E73; #FAF8F1
+          / #1A1A17 paper; both themes correct'
     design_excellence:
       score: 11
       max: 20
@@ -115,24 +105,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Per-theme basemap (land, ocean, coast, border tones) tuned to stay
-          quieter than the arcs; clear title/label/caption hierarchy
+        passed: false
+        comment: Per-theme basemap (land, ocean, coast, border tones) tuned so it
+          stays quieter than the arcs; clear title/label/caption hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Label collisions leave nothing beyond the baseline
+        comment: Per-port label sides chosen so names stand beside their dots; latitude
+          crop removes dead Antarctica space; thin frame in the coast tone
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Node size by port total plus volume-tied opacity make Shanghai and
-          the trans-Pacific/Asia-Europe corridors the focal point
+        passed: false
+        comment: Port dots sized by total plus volume-tied opacity make Shanghai and
+          the trans-Pacific / Asia-Europe corridors the focal point
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,23 +137,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1, C2, C3, C5 met; opacity 0.35-0.75 close to the Notes' range;
-          hover tooltips in HTML
+        comment: C1 Bezier arcs, C2 width by volume, C3 opacity 0.4-0.7 as the Notes
+          ask, C5 real basemap with countries; hover tooltips with route and volume;
+          C4 gradient optional and not used; no two-way pairs in the data
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bezier arcs end exactly on the port coordinates; all 25 flows drawn
+        comment: Arc ends sit exactly on the port coordinates; all 25 flows drawn
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mandated title; caption keys width, but node size (port total) has
-          no key (defect line)
+        comment: Mandated title; caption keys arc width (18-85 Mt) and dot size (port
+          total)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -170,22 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hubs and peripheral ports, 18-85 Mt range, direction arrows; no bidirectional
-          pairs in the data
+        comment: Hubs and peripheral ports, 18-85 Mt range, direction arrowheads
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Real ports, neutral, but invented volumes neither sourced nor called
-          illustrative as the spec's Data line asks (defect line)
+        comment: Real ports, neutral; volumes called illustrative in the caption as
+          the spec's Data line allows
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Port coordinates checked (Shanghai 31.2/121.5, Santos -23.9/-46.3,
-          Panama City 9.0/-79.5); volumes plausible. No Check values in the spec
+        comment: Checked port coordinates (Shanghai 31.2/121.5, Santos -23.9/-46.3,
+          Panama City 9.0/-79.5, Sydney -33.9/151.2) against the map; volumes plausible;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -195,7 +187,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Linear script in the six zones, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,7 +199,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: math, os, numpy, plotly all used
+        comment: math, os, numpy, pandas, plotly all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -221,44 +213,40 @@ review:
         passed: true
         comment: plot-{THEME}.png at 800x450 scale 4 plus HTML
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: true
-        comment: go.Scattergeo on a geo subplot, but omits autosize=False with explicit
-          width/height that the plotly prompt requires (defect line)
+        passed: false
+        comment: go.Scattergeo on a configured geo subplot (projection, lataxis range,
+          land/ocean/lakes/countries), hovertemplate with <extra></extra>, autosize=False
+          with explicit size
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Native 'arrow' marker symbol rotated by marker.angle to the Bezier
-          tangent; hovertext tooltips
+        passed: false
+        comment: Plotly's native 'arrow' marker symbol rotated by marker.angle to
+          the Bezier tangent; geo lataxis range crop of the natural earth projection
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
-  last_kept:
-    pr: 25690
-    code: regression
-    note: '#25690 was kept because the review found it worse than the live version
-      here: Arc opacity range raised from 0.35-0.75 to 0.5-0.9: the strongest corridors
-      are now near-opaque, further outside the Notes'' 0.4-0.7 range (SC-02) (trans-Pacific
-      and Asia-Europe arc bundles, both rende. Keep these as the live version has
-      them.'
+  rendered_at: '2027-01-01T13:00:37Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
-  - iteration-over-groups
+  - data-generation
+  - groupby-aggregation
   dataprep:
   - normalization
   styling:
   - alpha-blending
+  - edge-highlighting

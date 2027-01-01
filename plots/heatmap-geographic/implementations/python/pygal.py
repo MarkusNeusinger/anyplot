@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-11-09
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
@@ -10,7 +10,6 @@ import numpy as np
 import pandas as pd
 import pygal
 from pygal.style import Style
-from scipy.stats import gaussian_kde
 
 
 # Theme tokens (see prompts/default-style-guide.md "Background" + "Theme-adaptive Chrome")
@@ -35,7 +34,9 @@ CALIFORNIA = [
     (-117.12, 32.53), (-114.72, 32.72), (-114.47, 33.00), (-114.72, 33.40), (-114.52, 33.95),
     (-114.13, 34.30), (-114.63, 35.00), (-120.00, 39.00), (-120.00, 42.00),
 ]  # fmt: skip
-LEVELS = np.linspace(0.08, 0.9, 14)  # density levels as shares of the peak, outermost first
+LEVELS = np.arange(8, 19)  # PM2.5 levels (µg/m³) of the layers, lowest first; the colour bar is labelled at even ones
+SUPPORT_EDGES = (0.008, 0.02, 0.05)  # soft edge: three nested shares of the densest station weight, outermost first
+BANDWIDTH = 0.45  # kernel width of the local average, in degrees of latitude
 
 # Columns: set these to your table's column names
 LATITUDE = "Latitude (°N)"  # role: latitude
@@ -63,7 +64,7 @@ for (x1, y1), (x2, y2) in zip(CALIFORNIA, CALIFORNIA[1:] + CALIFORNIA[:1], stric
     on_land ^= ((y1 > lat) != (y2 > lat)) & (lon < x1 + (lat - y1) * (x2 - x1) / (y2 - y1 + 1e-12))
 df = pd.DataFrame({LATITUDE: lat[on_land], LONGITUDE: lon[on_land], PM25: pm25[on_land].round(1)})
 
-# Plot: a PM2.5-weighted kernel density on a grid over the map frame
+# Plot: the local average of PM2.5 on a grid over the map frame (Gaussian-kernel weighted mean of the stations)
 stations = df[[LONGITUDE, LATITUDE, PM25]].dropna().astype(float)
 lat_lo, lat_hi = min(y for _, y in CALIFORNIA) - 0.5, max(y for _, y in CALIFORNIA) + 0.5
 shrink = np.cos(np.radians((lat_lo + lat_hi) / 2))  # a degree of longitude is this much shorter than one of latitude
@@ -73,19 +74,28 @@ lon_mid = (min(x for x, _ in CALIFORNIA) + max(x for x, _ in CALIFORNIA)) / 2 - 
 lon_lo, lon_hi = lon_mid - lon_span / 2, lon_mid + lon_span / 2
 gx = np.linspace(lon_lo, lon_hi, 170)
 gy = np.linspace(lat_lo, lat_hi, 170)
-kde = gaussian_kde(
-    np.vstack([stations[LONGITUDE] * shrink, stations[LATITUDE]]), weights=stations[PM25], bw_method=0.19
-)
 grid_x, grid_y = np.meshgrid(gx * shrink, gy)
-# density[row, col] is the estimate at (gx[col], gy[row])
-density = kde(np.vstack([grid_x.ravel(), grid_y.ravel()])).reshape(grid_x.shape)
-peak = density.max()
+dist2 = (grid_x.reshape(-1, 1) - (stations[LONGITUDE] * shrink).to_numpy()) ** 2 + (
+    grid_y.reshape(-1, 1) - stations[LATITUDE].to_numpy()
+) ** 2
+weights = np.exp(-dist2 / (2 * BANDWIDTH**2))  # one Gaussian weight per grid cell and station
+nearby = weights.sum(axis=1)
+# average[row, col] is the estimate at (gx[col], gy[row]); support is the share of the busiest cell's station weight
+average = ((weights @ stations[PM25].to_numpy()) / np.maximum(nearby, 1e-12)).reshape(grid_x.shape)
+support = (nearby / nearby.max()).reshape(grid_x.shape)
+
+# Layer fields, each one a shape where the field is positive: soft-edge layers (more stations nearby, more opaque)
+# and one layer per PM2.5 level, limited to where stations stand near
+fields = [(support - edge) * 100 for edge in SUPPORT_EDGES]
+fields += [np.minimum(average - level, (support - SUPPORT_EDGES[-1]) * 100) for level in LEVELS]
+
+for field in fields:  # a negative frame closes every ring inside the map frame
+    field[[0, -1], :] = field[:, [0, -1]] = -1
 
 # Marching squares: each level's crossings sit on grid edges; chaining them gives closed rings
 rings_by_level = []
-for share in LEVELS:
-    level = share * peak
-    above = density >= level
+for density in fields:  # each field is cut where it crosses zero
+    above = density >= 0
     points, neighbors = {}, {}
     for r in range(len(gy) - 1):
         for c in range(len(gx) - 1):
@@ -101,14 +111,14 @@ for share in LEVELS:
             ]
             crossed = []
             for key, za, zb, (xa, ya), (xb, yb) in edges:
-                if (za >= level) != (zb >= level):
-                    t = (level - za) / (zb - za)
+                if (za >= 0) != (zb >= 0):
+                    t = -za / (zb - za)
                     points[key] = (xa + t * (xb - xa), ya + t * (yb - ya))
                     crossed.append(key)
             if len(crossed) == 2:
                 pairs = [(crossed[0], crossed[1])]
             else:  # saddle: the cell centre decides which corners stay connected
-                centre_above = density[r : r + 2, c : c + 2].mean() >= level
+                centre_above = density[r : r + 2, c : c + 2].mean() >= 0
                 if corners[1] != centre_above:
                     pairs = [(crossed[0], crossed[1]), (crossed[2], crossed[3])]
                 else:
@@ -131,14 +141,15 @@ for share in LEVELS:
         rings.append(ring)
     rings_by_level.append(rings)
 
-# Colour bar in the open Pacific: band k is covered by k translucent layers, exactly like the map
+# Colour bar in the open Pacific, built like the map: band 0 holds the soft-edge layers only, band k adds k level layers
 bar_x0, bar_x1 = lon_lo + 0.35, lon_lo + 0.75
 bar_y0, bar_y1 = lat_lo + 0.9, lat_lo + 4.4
-bar_step = (bar_y1 - bar_y0) / len(LEVELS)
+bar_step = (bar_y1 - bar_y0) / (len(LEVELS) + 1)
 level_colors = []
 for t in np.linspace(0, 1, len(LEVELS)):
     rgb = [round(int(SEQ_LOW[k : k + 2], 16) * (1 - t) + int(SEQ_HIGH[k : k + 2], 16) * t) for k in (1, 3, 5)]
     level_colors.append(f"#{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}")
+layer_colors = [level_colors[0]] * len(SUPPORT_EDGES) + level_colors  # the soft-edge layers share the lowest colour
 
 custom_style = Style(
     background=PAGE_BG,
@@ -147,8 +158,8 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_SOFT,
     # series order: the heat levels, the state outline, the stations, the colour-bar captions
-    colors=(*level_colors, INK, INK_SOFT, INK),
-    value_colors=(INK,) * (len(LEVELS) + 3),
+    colors=(*layer_colors, INK, INK_SOFT, INK),
+    value_colors=(INK,) * (len(layer_colors) + 3),
     guide_stroke_color=RULE,
     major_guide_stroke_color=RULE,
     guide_stroke_dasharray="none",
@@ -165,7 +176,7 @@ custom_style = Style(
     stroke_opacity_hover=1,
     stroke_width=4,
 )
-level_outlines = ", ".join(f".serie-{i} .line" for i in range(len(LEVELS)))  # the heat fills draw no outline
+level_outlines = ", ".join(f".serie-{i} .line" for i in range(len(layer_colors)))  # the heat fills draw no outline
 
 chart = pygal.XY(
     width=2400,
@@ -193,15 +204,16 @@ chart = pygal.XY(
         "file://style.css",
         "file://graph.css",
         f"inline:{level_outlines} {{ stroke-opacity: 0 !important; }}",
-        f"inline:.serie-{len(LEVELS) + 1} .dot {{ fill-opacity: 0.55 !important; }}",
+        f"inline:.serie-{len(layer_colors) + 1} .dot {{ fill-opacity: 0.55 !important; }}",
     ],
 )
 
-# The heat layer: one translucent fill per level, deepening towards each hot spot; the fill path
+# The heat layer: one translucent fill per field, deepening towards the highest averages; the fill path
 # starts and ends on pygal's zero line, so the series are anchored at the frame's bottom-left corner
 corner = (lon_lo, lat_lo)
 for k, rings in enumerate(rings_by_level):
-    bar = [(bar_x0, bar_y0 + k * bar_step), (bar_x1, bar_y0 + k * bar_step), (bar_x1, bar_y1), (bar_x0, bar_y1)]
+    bar_from = bar_y0 + max(k - len(SUPPORT_EDGES) + 1, 0) * bar_step  # soft-edge layers cover the whole bar
+    bar = [(bar_x0, bar_from), (bar_x1, bar_from), (bar_x1, bar_y1), (bar_x0, bar_y1)]
     values = [corner, (None, None), *bar, bar[0], (None, None)]
     for ring in rings:
         values += [*ring, (None, None)]
@@ -216,11 +228,14 @@ chart.add(
     dots_size=4,
 )
 captions = [
-    {"value": (bar_x0, bar_y1 + 0.8), "label": "PM2.5-weighted"},
-    {"value": (bar_x0, bar_y1 + 0.5), "label": "density of the"},
-    {"value": (bar_x0, bar_y1 + 0.2), "label": "stations (dots)"},
-    {"value": (bar_x1 + 0.12, bar_y1 - 0.12), "label": "high"},
-    {"value": (bar_x1 + 0.12, bar_y0), "label": "low"},
+    {"value": (bar_x0, bar_y1 + 1.5), "label": PM25},
+    {"value": (bar_x0, bar_y1 + 1.2), "label": "local average of the"},
+    {"value": (bar_x0, bar_y1 + 0.9), "label": "stations (dots)"},
+    *(
+        {"value": (bar_x1 + 0.12, bar_y0 + (i + 1) * bar_step - 0.12), "label": str(level)}
+        for i, level in enumerate(LEVELS)
+        if level % 2 == 0
+    ),
 ]
 chart.add(None, captions, stroke=False, show_dots=True, dots_size=0)
 

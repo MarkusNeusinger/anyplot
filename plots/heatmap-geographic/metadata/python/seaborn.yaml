@@ -2,48 +2,49 @@ library: seaborn
 language: python
 specification_id: heatmap-geographic
 created: '2026-01-10T08:14:05Z'
-updated: '2026-11-22T14:51:02Z'
+updated: '2027-01-01T13:02:00Z'
 generated_by: claude-sonnet
-workflow_run: 45034464315
+workflow_run: 53141357393
 issue: 3638
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - Uses the mandated imprint_seq ramp with alpha 0.6, so the bay basemap stays visible
-    beneath the layer in both themes
-  - Exact 3200x1800 canvas with a latitude-corrected aspect that keeps ground distances
-    equal
-  - 'Idiomatic tidy seaborn: data=df with column constants into sns.kdeplot with built-in
-    colorbar'
-  - District labels at each cluster's median make the four hot spots readable at a
-    glance
+  - Uses imprint_seq with each theme's fields stops and an opacity that rises from
+    zero, so empty places stay clear and the layer fades without a hard edge
+  - Haloed semibold district names at each cluster's median make the four hot spots
+    readable on the layer in both themes
+  - Equal-ground aspect via the latitude correction and a view fitted to the data
+    extent
+  - 'Idiomatic tidy seaborn: data=df with column constants into a bivariate sns.kdeplot
+    with thresh and 30 fill levels'
+  - Colorbar shares the layer's norm and ramp and carries round ticks 50–250
   weaknesses:
   - 'SC-02 (both): the basemap is a 7-point Tokyo Bay shoreline confined to the lower-right
     corner, so none of the four hot spots is located by a coastline, boundary or street
-    (C4) → a basemap layer (ward boundaries, rail/street lines or a coastline) that
-    runs through or around the clusters. Likely cause: BAY_SHORE is the only geometry
-    drawn.'
-  - 'Suggestion: drop the contour edge lines of the 30 fill levels (visible as thin
-    rings in the light render) for a smoother gradient.'
-  - 'Suggestion: round colorbar ticks (e.g. 50, 100, 150, 200) would read more cleanly
-    than 33.4 … 216.6.'
+    (C4) → a basemap layer (ward boundaries, rail or street lines, or a coastline)
+    that runs through or around the clusters. Likely cause: BAY_SHORE is the only
+    geometry drawn.'
+  - 'Suggestion: the 30 fill levels still show as thin rings inside the hot spots
+    in the light render; more levels would give an even smoother gradient.'
+  - 'Suggestion: naming the colorbar''s unit (for example check-ins per km², or a
+    sparse-to-dense scale) would tell the reader what 50–250 means.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'Tokyo Check-ins · heatmap-geographic · python · seaborn · anyplot.ai' in dark ink; axis titles Longitude (°E) / Latitude (°N), degree-formatted ticks, colorbar 'Check-in density' 33.4-216.6; subtle grid; all readable.
-      Data: KDE fill in imprint_seq (#009E73 green outer -> #4467A3 blue at peaks) at alpha 0.6 with thin contour rings; two merged lobes (Shinjuku/Shibuya west, Ginza/Akihabara east); grey scatter points; semibold district labels; pale-cyan Tokyo Bay polygon with dark shoreline at lower right and italic 'Tokyo Bay' label.
+      Chrome: title 'Tokyo Check-ins · heatmap-geographic · python · seaborn · anyplot.ai' in dark ink; axis titles Longitude (°E) / Latitude (°N) with degree-formatted ticks; colorbar 'Check-in density' with ticks 50–250; subtle grid; all text readable.
+      Data: KDE layer in imprint_seq light fields stops — transparent mint at the edges through #009E73 and blue #024582 to deep purple #351E45 at the Shinjuku and Ginza peaks; opacity rises from zero so the layer fades softly; two lobes (Shinjuku/Shibuya west, Ginza/Akihabara east); grey check-in points at low alpha, none in the water; haloed semibold district names; pale-cyan Tokyo Bay polygon with dark shoreline at lower right and italic 'Tokyo Bay' label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks and colorbar in light ink; no dark-on-dark text.
-      Data: same green-to-blue layer and positions as light; light-grey points; light shoreline; district labels in light ink.
+      Data: same positions; layer uses the dark fields stops — olive #404C02 fading in through #009E73 green to pale #CDD9FF at the peaks, so hot spots glow against the page; light-grey points; light shoreline over a dark teal water fill; district names in light ink with a dark halo.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,48 +56,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and colorbar 8 pt, district
-          labels 8 pt semibold; all readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks and colorbar 8 pt; district
+          labels 8 pt semibold with a page-colored halo stay readable on the layer
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: District labels sit above their clusters; no text collides with other
-          text; point overlap inside the layer is permitted
+        comment: District labels sit above their hot spots, Tokyo Bay label clear
+          of the shoreline; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: ~1000 points at s=5, alpha 0.35 suit the density; layer, shoreline
-          and colorbar visible in both themes
+        comment: ~1,000 points at s=5, alpha 0.35 suit the density; layer, shoreline,
+          water fill and colorbar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp differs in lightness; no red-green signal
+        comment: Ramp rises in lightness contrast against each page (dark peaks on
+          light, pale peaks on dark); no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; latitude-corrected aspect; title ~73% of width;
-          no overflow
+        comment: 3200x1800 canvas, latitude-corrected aspect, balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°E) / Latitude (°N) with units; colorbar 'Check-in density'
+        comment: Longitude (°E) / Latitude (°N) with units; colorbar titled 'Check-in
+          density'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 -> #4467A3) for density; backgrounds #FAF8F1
-          / #1A1A17; chrome theme-correct'
+        comment: 'imprint_seq with the theme''s fields stops (light #66E2B2→#009E73→#024582→#351E45,
+          dark #404C02→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -105,23 +109,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Degree tick formatter and semibold district labels over an italic
-          water label give a deliberate type hierarchy beyond the baseline
+        passed: false
+        comment: Degree-formatted ticks, semibold haloed district names over an italic
+          soft-ink water label give a deliberate type hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Latitude-corrected equal-ground aspect and a padded view chosen from
-          the data extent
+        passed: false
+        comment: Equal-ground aspect from the latitude correction and a padded view
+          fitted to the data extent; layer alpha ramp tuned (pos**0.7) so edges fade
+          smoothly
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: District names pinned at each cluster's median make the four hot
-          spots the focal points
+        passed: false
+        comment: District names pinned at each cluster's median turn the four hot
+          spots into named focal points
     spec_compliance:
       score: 14
       max: 15
@@ -131,28 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: KDE-filled geographic density layer
+        comment: Bivariate KDE density layer on a geographic lon/lat frame
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: false
-        comment: KDE, sequential cmap with alpha, colorbar present; basemap is only
-          a bay-corner shoreline that locates none of the four hot spots (C4, defect
-          line)
+        comment: KDE, sequential ramp with opacity rising from zero (C1, C2), named
+          colorbar (C3) and separated hot spots (C5) present; the basemap is only
+          a bay corner that locates none of the four hot spots (C4, defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Longitude on x, latitude on y; marks at their data values
+        comment: Longitude on x, latitude on y, marks at their data values; colorbar
+          ticks at round 50–250
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Tokyo Check-ins · heatmap-geographic · python · seaborn ·
-          anyplot.ai'; colorbar labelled
+          anyplot.ai'; colorbar names the density
     data_quality:
       score: 15
       max: 15
@@ -162,20 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four separate hot spots of different strength plus a sparse background
+        comment: Four hot spots of different strength, two merging pairs and a sparse
+          scattered background
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mobile check-ins in real central-Tokyo districts; neutral
+        comment: Mobile check-ins around real central-Tokyo districts, all on land;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: District centres at plausible coordinates; checked Shinjuku ~35.69/139.70,
-          Ginza ~35.67/139.76 on the axes
+        comment: 'Checked on the axes: Shinjuku ~35.69°N/139.70°E, Shibuya ~35.66/139.70,
+          Ginza ~35.67/139.76, Akihabara ~35.70/139.77 — plausible positions'
     code_quality:
       score: 10
       max: 10
@@ -185,7 +193,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,52 +205,58 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (patheffects, to_rgb, Path included)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; native kdeplot cbar, no hand-rolled KDE
+        comment: Appropriate complexity; matplotlib Path.contains_points for the on-land
+          filter, native kdeplot
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi 400, no bbox_inches='tight'
+        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches='tight'
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Tidy data=df with column constants into axes-level sns.kdeplot, set_theme
-          rc for theming
+        passed: false
+        comment: Tidy data=df with column constants into axes-level sns.kdeplot and
+          set_theme rc theming — the library prompt's baseline
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: kdeplot's fill/levels/thresh and built-in cbar with cbar_kws
+        comment: Bivariate kdeplot with fill, 30 levels and thresh cutoff, with an
+          alpha channel carried in the cmap
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
-  rendered_at: '2026-11-22T14:47:16Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2027-01-01T12:58:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
+  - iteration-over-groups
   - groupby-aggregation
+  - explicit-figure
   dataprep:
   - kde
   styling:
   - custom-colormap
   - alpha-blending
+  - gradient-fill
   - grid-styling
