@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: dot-matrix-proportional
 created: '2026-05-08T21:59:59Z'
-updated: '2027-01-01T12:04:11Z'
+updated: '2027-01-01T12:14:48Z'
 generated_by: claude-sonnet
-workflow_run: 53134848719
+workflow_run: 53135946274
 issue: 5241
 language_version: 3.14.11
 library_version: 3.1.3
@@ -24,27 +24,25 @@ review:
     with identical Imprint dot colors
   - pygal.XY with stroke=False and hidden guides draws the dot grid natively, with
     interactive HTML output
-  - 'HTML hover box names each dot''s category with count and share (e.g. ''Prefer
-    Office: 31 of 100 (31%)'') via a per-series formatter, in the theme''s ink, and
-    lets the pointer through'
+  - HTML hover box names each dot's category with count and share via a per-series
+    formatter, in the theme's ink
   weaknesses:
-  - 'VQ-05 (both): the caption ''Each dot = 1 of 100 employees'' ends only ~16 px
-    above the first legend row while a ~100 px empty band separates it from the grid
-    → at least ~30 px between caption and legend (about +15 px). Likely cause: pygal
-    stacks x_title directly on the bottom legend; adjust the range padding or legend
-    spacing.'
+  - 'VQ-03 (both): the legend swatches are filled at about 70 % opacity and read visibly
+    paler than the opaque dots they explain (light green/lilac/greyish blue on the
+    light page, darker muted tones on the dark page) → swatches at full opacity matching
+    the dots. Likely cause: pygal Style opacity left at its default 0.7; set opacity="1".'
   - 'Suggestion: the legend could show each category''s percentage beside its count,
     as the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square canvas.
-      Chrome: one-line title 'Work Preferences · dot-matrix-proportional · python · pygal · anyplot.ai' across ~90% of the width, fully visible; caption 'Each dot = 1 of 100 employees' centered above a two-column bottom legend 'Prefer Remote (42)', 'Prefer Office (31)', 'Hybrid Model (27)'; the caption sits close (~16 px) above the legend. No axes or grid lines. All text dark and readable.
+      Chrome: one-line title 'Work Preferences · dot-matrix-proportional · python · pygal · anyplot.ai' across ~90% of the width, fully visible; caption 'Each dot = 1 of 100 employees' centered below the grid with a clear ~60 px gap above the two-column bottom legend 'Prefer Remote (42)', 'Prefer Office (31)', 'Hybrid Model (27)'. No axes or grid lines. All text dark and readable. Legend swatches paler than the dots.
       Data: 10x10 grid of equal round dots, 42 green #009E73, 31 purple #C475FD, 27 blue #4467A3, filled left to right, top to bottom; even pitch both ways, grid centered.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, caption and legend in light ink #F0EFE8, all readable; no dark-on-dark text.
+      Chrome: title, caption and legend in light ink #F0EFE8, all readable; no dark-on-dark text. Legend swatches darker/muted than the dots.
       Data: dot colors identical to the light render; green, purple and blue all clearly visible on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
@@ -64,13 +62,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; dots evenly spaced with no overlap
+        comment: No text collisions; dots evenly spaced, none overlap
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: 100 large dots visible on both pages; legend swatches match the dots
+        comment: 100 large dots clearly visible on both pages; legend swatches drawn
+          at pygal's default 70% fill opacity read paler than the opaque dots (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,11 +80,11 @@ review:
           pair
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square 2400x2400 canvas well used; caption sits only ~16 px above
-          the legend (defect line)
+        passed: true
+        comment: Square 2400x2400 canvas well used; caption now sits clear of the
+          legend with an even gap
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -174,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Total 100; counts sum to the total and match the legend; no Check
-          values in the spec
+        comment: Total 100; counted the runs in the render (42/31/27) against the
+          legend; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -219,7 +219,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: pygal.XY with stroke=False and a Style object, per-series formatter
           for the tooltip as the library prompt names it; default
       - id: LM-02
@@ -231,7 +231,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
-  rendered_at: '2027-01-01T12:01:02Z'
+  rendered_at: '2027-01-01T12:11:39Z'
 impl_tags:
   dependencies: []
   techniques:
