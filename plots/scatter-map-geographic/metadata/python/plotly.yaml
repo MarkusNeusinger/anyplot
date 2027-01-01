@@ -2,60 +2,51 @@ library: plotly
 language: python
 specification_id: scatter-map-geographic
 created: '2026-01-10T04:03:04Z'
-updated: '2026-05-18T17:54:25Z'
-generated_by: claude-haiku
-workflow_run: 26050439012
+updated: '2027-01-01T22:35:34Z'
+generated_by: claude-sonnet
+workflow_run: 53209599004
 issue: 3617
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.11
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/plotly/plot-dark.html
-quality_score: 70
+quality_score: 86
 review:
   strengths:
-  - Full Natural Earth basemap with theme-tokenised land, ocean, lakes, coastlines
-    and borders
-  - Marker outlines flip with the theme and keep overlapping clusters distinguishable
-  - Native go.Scattergeo with hovertemplate for lat, lon, AQI and readings; zoom and
-    pan in the HTML
+  - Native go.Scattergeo on a Natural Earth projection with every capital at its true
+    lat/lon and the whole world in view
+  - imprint_seq marks ramp with the theme's stops, opaque markers with a thin page-colored
+    edge that keeps neighbors apart
+  - Quiet, theme-tokenised basemap (no ocean fill, warm land, hairline borders) that
+    stays below the points in both themes
+  - Size legend of circles at 10, 100 and 1,000 million drawn with the same diameter
+    function as the points, under the color bar
+  - Real World Bank 2023 values with a source line, and a customdata hovertemplate
+    naming country, PM2.5 and population
   weaknesses:
-  - 'VQ-05 (both): canvas is 4800x2700, not a valid target → 3200x1800 (-1600 x -900).
-    Likely cause: write_image(width=1600, height=900, scale=3); use width=800, height=450,
-    scale=4.'
-  - 'VQ-07 (both): AQI is colored with Viridis, a forbidden colormap → the imprint_seq
-    marks ramp with the theme''s stops. Likely cause: colorscale=''Viridis''.'
-  - 'SC-02, SC-04 (both): the size key is the text ''Point Size = # Readings'' with
-    no reference circles and no values, so marker size cannot be decoded (C3) → 2-3
-    reference markers with the same size mapping, titled with the variable. Likely
-    cause: size key built as a plain annotation.'
-  - 'DQ-03 (both): several ground air-quality sensors sit in open ocean (Atlantic
-    west of Africa, Indian Ocean east of Madagascar) → land positions. Likely cause:
-    uniform lat/lon boxes for Africa (-35..20, -20..55).'
-  - 'CQ-04 (code): lines 25-111 repeat np.concatenate per region for latitude, longitude,
-    AQI and counts in five near-identical blocks → one region table iterated once.
-    Likely cause: per-variable copy of each region.'
-  - 'VQ-04 (dark): the land fill #3A3A36 sits about 1.5:1 from the #1A1A17 page, above
-    the ~1.25:1 ground ceiling, so the dark purple low-end markers read weakly on
-    it → land within ~1.25:1 of the page. Likely cause: the dark LAND_COLOR value.'
+  - 'Suggestion: move the ''Population (millions)'' title closer to its circles so
+    the size legend reads as one block.'
   - 'Suggestion: trim Antarctica with lataxis_range so the populated latitudes get
     more of the canvas.'
+  - 'Suggestion: a wider diameter span (or a smaller minimum offset) would let the
+    10 and 100 million legend circles read as clearly different sizes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; full Natural Earth map including Antarctica, light-gray land, pale blue ocean, gray coastlines and country borders.
-      Chrome: title 'scatter-map-geographic · python · plotly · anyplot.ai' in dark ink; 'AQI' colorbar at right; text 'Point Size / = # Readings' at bottom right. All readable.
-      Data: 85 markers colored with Viridis (purple to yellow), 6-34 px, dark outlines, opacity 0.85; dense clusters in the eastern US, central Europe, China and Southeast Asia; several markers in the Atlantic west of Africa and in the Indian Ocean.
+      Background: warm off-white #FAF8F1 page; Natural Earth world map with warm light land, no ocean fill, faint coastlines and country borders; Antarctica included.
+      Chrome: title 'scatter-map-geographic · python · plotly · anyplot.ai' in dark ink; vertical color bar 'Mean PM2.5 exposure, 2023 (µg/m³)' with ticks 20/40/60 at right; below it a bold 'Population (millions)' size legend with hollow circles 10, 100, 1,000; source line bottom left. All readable.
+      Data: 44 capitals as opaque circles on the light marks ramp (brand green #009E73 low through deep blue to dark violet high) with thin page-colored edges; largest India and China; dark high-PM points in Saudi Arabia, Bangladesh, Nigeria, Pakistan; the smallest points (Iceland, Mongolia, Norway, Finland) are now about 6 px across and show their color clearly.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; dark-gray land, dark slate ocean.
-      Chrome: title, colorbar and size-key text in light ink; no dark-on-dark text.
-      Data: Viridis colors identical to the light render with light outlines; the dark purple low end reads weakly on the dark-gray land.
+      Background: warm near-black #1A1A17; land just above the page, subtle borders.
+      Chrome: title, color-bar title, ticks, size-legend title and labels, and source line in light ink; no dark-on-dark text.
+      Data: same points and sizes; the continuous ramp uses the dark marks stops (olive low, brand green, pale blue #CDD9FF high), so high-PM capitals glow pale blue; small olive points (Iceland, Norway, New Zealand) are readable against the dark land.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,70 +54,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes explicit (title 28, colorbar 20/16, legend 16); readable in
-          both themes
+        comment: Title 16, color-bar title/ticks 10, size legend 10, source 9 set
+          explicitly; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the dense US and Europe clusters stay distinguishable
-          by outlines, as the spec permits
+        comment: No text collisions; the Europe cluster stays distinguishable through
+          thin page-colored edges
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 85 markers at 6-34 px with outlines, visible in both themes
+        comment: Smallest points (Iceland, Mongolia, Norway) now about 6 px in the
+          800 px layout, color readable in both themes; size-legend circles visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Dark land fill #3A3A36 about 1.5:1 from the page; Viridis'' dark
-          purple low end reads weakly on it (defect line)'
+        passed: true
+        comment: Light land and dark land stay close to the page, so both ramp ends
+          keep contrast; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4800x2700 is not a valid target (defect line)
+        passed: true
+        comment: 3200x1800; map, color bar and size legend use the width; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar 'AQI' names the variable
+        comment: Color bar 'Mean PM2.5 exposure, 2023 (µg/m³)' and size legend 'Population
+          (millions)' name variable and unit
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: Viridis colorscale instead of imprint_seq (defect line)
+        passed: true
+        comment: 'imprint_seq marks ramp with the theme''s stops (light: green to
+          violet; dark: olive, green, pale blue); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Theme tokens and explicit sizes only; the style-guide baseline
+        comment: 'Quiet basemap without ocean fill, hairline borders in warm neutrals,
+          a soft source line beneath the map: tone decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Baseline; full globe with Antarctica, nothing beyond
+        comment: No geo frame, no ocean fill, color bar and size legend stacked in
+          one right-hand column
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed without a chosen hierarchy
+        comment: Data displayed; high-PM capitals stand out through the mandated ramp,
+          no hierarchy chosen beyond it
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,28 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Scattergeo on a Natural Earth projection with basemap
+        comment: Scattergeo on a Natural Earth world projection
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Size legend is text only with no reference glyphs (C3, defect line)
+        passed: true
+        comment: Basemap with coastlines and borders, color bar, size legend of circles
+          with values, zoom/pan in HTML, contrast against basemap (C1-C3)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their generated lat/lon, no jitter
+        comment: Points at capital lat/lon, no displacement; color range fitted to
+          the data with readable ticks
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: 'Title correct; size key ''Point Size = # Readings'' cannot be decoded
-          (defect line)'
+        passed: true
+        comment: Title in mandated format; both keys name their variables
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -163,22 +163,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Clusters, sparse regions, colour and size variation shown
+        comment: Color and size both vary widely; a dense Europe cluster and sparse
+          regions shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Air-quality sensor network, neutral
+        comment: Real countries with published World Bank 2023 PM2.5 and population
+          values, source named
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked positions: several ground sensors sit in the Atlantic and
-          Indian Ocean (defect line)'
+        passed: true
+        comment: 'Checked: India 54 µg/m³ / 1438 M, China 32 / 1411 M, Nigeria 66,
+          Saudi Arabia 74, Iceland 5 / 0.4 M plausible; capitals on land. No Check
+          values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -186,68 +189,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Imports, data, plot, save top to bottom; a short diameter() helper
+          above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic literal data table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: math, os, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Five per-region np.concatenate blocks repeated per variable (defect
-          line)
+        passed: true
+        comment: Appropriate complexity; one data table
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.png/html
+        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Correct go.Scattergeo usage; default
+        comment: go.Scattergeo with geo layout configuration and a size key on a hidden
+          secondary axis pair in the same figure
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond the Notes; the size key is a plain annotation
+        comment: customdata-driven hovertemplate naming country, PM2.5 and population;
+          native geo zoom/pan in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  last_kept:
-    pr: 19517
-    code: criterion_below
-    note: '#19517 was kept because it scored below the live version''s re-score on
-      these criteria: VQ-03 5 < 6: Data markers 6-22 px with outlines are clear, but
-      the three size-legend glyphs are drawn the same size (defect line). Do not score
-      lower than the live version on them.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
+  rendered_at: '2027-01-01T22:32:18Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - custom-legend
   - hover-tooltips
+  - annotations
   - html-export
   patterns:
-  - data-generation
-  dataprep:
-  - normalization
+  - explicit-figure
+  dataprep: []
   styling:
-  - custom-colormap
-  - alpha-blending
+  - minimal-chrome
+  - edge-highlighting
+  - publication-ready
