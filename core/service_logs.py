@@ -35,7 +35,7 @@ import sys
 import threading
 import traceback
 import warnings
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import PurePath
 from typing import Any, TextIO
 
@@ -95,9 +95,12 @@ def content_free_traceback(exc: BaseException, seen: set[int] | None = None) -> 
         lines.append(f"{link} {_headline(current)}".lstrip())
         lines += (frame.rstrip("\n") for frame in traceback.format_tb(current.__traceback__, limit=-MAX_FRAMES))
         if isinstance(current, BaseExceptionGroup):
-            lines += (f"  member {_headline(member)}" for member in current.exceptions[:MAX_GROUP])
-            for member in current.exceptions[:1]:
-                lines += (f"  | {line}" for line in content_free_traceback(member, seen).splitlines())
+            for member in current.exceptions[:MAX_GROUP]:
+                # Empty for a member that is written already, or once `MAX_CHAIN` are: its class stays.
+                text = content_free_traceback(member, seen) or _headline(member)
+                lines += (f"  | {line}" for line in text.splitlines())
+            if len(current.exceptions) > MAX_GROUP:
+                lines.append(f"  | and {len(current.exceptions) - MAX_GROUP} more")
     return "\n".join(lines)
 
 
@@ -112,22 +115,33 @@ class _ContentFreeRecords:
     exception itself stays on the record, because a filter may ask for its class (`api.body_limit.ClientGoneFilter`).
     """
 
-    def __init__(self, make: Callable[..., logging.LogRecord], own: tuple[str, ...] | None) -> None:
-        self.make = make
+    def __init__(self, own: tuple[str, ...] | None) -> None:
         self.own = own
+        self.make = logging.getLogRecordFactory()
+        self.make_from = logging.makeLogRecord
+
+    def __call__(self, *args: Any, **kwargs: Any) -> logging.LogRecord:
+        return self.cleaned(self.make(*args, **kwargs))
+
+    def from_attributes(self, dict: Mapping[str, object]) -> logging.LogRecord:
+        """`logging.makeLogRecord`, which asks the factory for an empty record and fills it in afterwards.
+
+        It takes that function's place, so it keeps the name of its parameter."""
+        return self.cleaned(self.make_from(dict))
 
     def withholds(self, name: str | None) -> bool:
-        if name is None:  # `logging.makeLogRecord` makes an empty record and fills it in afterwards
+        if name is None:  # the empty record of `from_attributes`
             return False
         return _under(name, ALWAYS_WITHHELD) or (self.own is not None and not _under(name, self.own))
 
-    def __call__(self, *args: Any, **kwargs: Any) -> logging.LogRecord:
-        record = self.make(*args, **kwargs)
-        if record.exc_info and record.exc_info[1] is not None:
+    def cleaned(self, record: logging.LogRecord) -> logging.LogRecord:
+        if isinstance(record.exc_info, tuple) and record.exc_info[1] is not None:
             try:
                 record.exc_text = content_free_traceback(record.exc_info[1])
             except Exception as failure:  # a log call must never raise, and the text must not come back through here
                 record.exc_text = f"traceback withheld ({type(failure).__name__})"
+        elif record.exc_text:  # a record made from another process's brings the text without its exception
+            record.exc_text = "traceback withheld"
         if self.withholds(record.name):
             record.msg = f"{record.levelname} {record.name} at {record.filename}:{record.lineno}: message withheld"
             record.args = None
@@ -163,10 +177,11 @@ def keep_content_out_of_logs(*, own: tuple[str, ...] | None = None) -> None:
     other logger is withheld. None vouches for every logger but `asyncio`: for a service whose libraries log no
     content of their own.
     """
-    make = logging.getLogRecordFactory()
-    if not os.environ.get("K_SERVICE") or isinstance(make, _ContentFreeRecords):
+    if not os.environ.get("K_SERVICE") or isinstance(logging.getLogRecordFactory(), _ContentFreeRecords):
         return
-    logging.setLogRecordFactory(_ContentFreeRecords(make, own if own is None else (*own, __name__)))
+    records = _ContentFreeRecords(own if own is None else (*own, __name__))
+    logging.setLogRecordFactory(records)
+    logging.makeLogRecord = records.from_attributes
     warnings.filterwarnings("ignore", category=SyntaxWarning)
     warnings.showwarning = _show_warning
     sys.unraisablehook = _unraisable

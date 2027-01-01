@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from core.service_logs import MAX_FRAMES, content_free_traceback
+from core.service_logs import MAX_CHAIN, MAX_FRAMES, MAX_GROUP, content_free_traceback
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -61,7 +61,14 @@ importlib.import_module(sys.argv[1])
 for name in ("google_adk.google.adk.runners", "anthropic._base_client", "concurrent.futures"):
     logging.getLogger(name).error(f"plugin failed: {sys.argv[2]}")
     logging.getLogger(name).error("request failed: %s", sys.argv[2])
-logging.makeLogRecord({"name": "made by hand"})  # the standard library calls the factory without a name
+
+# A record that `makeLogRecord` fills in after the factory made it, as a log server or a queue does.
+given = {"name": "multiprocessing", "levelno": logging.ERROR, "levelname": "ERROR", "msg": sys.argv[2]}
+try:
+    raise KeyError(sys.argv[2])
+except KeyError:
+    logging.getLogger().handle(logging.makeLogRecord({**given, "exc_info": sys.exc_info()}))
+logging.getLogger().handle(logging.makeLogRecord({**given, "exc_text": sys.argv[2]}))
 """
 
 
@@ -134,7 +141,8 @@ def test_the_services_that_hold_content_withhold_the_messages_of_foreign_loggers
     output = output_of(FOREIGN, service, K_SERVICE="anyplot-test")
 
     assert CANARY not in output
-    assert output.count("message withheld") == 6
+    assert output.count("message withheld") == 8
+    assert output.count("KeyError\n") == 1 and output.count("traceback withheld\n") == 1
     assert "ERROR google_adk.google.adk.runners at <string>:6: message withheld" in output
 
 
@@ -198,21 +206,29 @@ class TestContentFreeTraceback:
 
         assert content_free_traceback(Quoting()).endswith("Quoting")
 
-    def test_a_group_names_its_members(self) -> None:
-        text = content_free_traceback(ExceptionGroup(CANARY, [KeyError(CANARY), ValueError(CANARY)]))
+    def test_a_group_shows_where_each_member_failed(self) -> None:
+        members = [chained(), chained(), *(KeyError(CANARY) for _ in range(MAX_GROUP))]
+        lines = content_free_traceback(ExceptionGroup(CANARY, members)).splitlines()
 
-        assert text.splitlines()[:3] == ["ExceptionGroup", "  member KeyError", "  member ValueError"]
-        assert CANARY not in text
+        assert lines[:2] == ["ExceptionGroup", "  | ValueError"]
+        assert lines.count("  | ValueError") == 2
+        assert sum(", in chained" in line for line in lines) == 4
+        assert lines.count("  | KeyError") == MAX_GROUP - 2
+        assert lines[-1] == "  | and 2 more"
+        assert CANARY not in "\n".join(lines).replace("CANARY)", "")
+
+    def test_a_member_past_the_limit_keeps_its_class(self) -> None:
+        first = error = ValueError(CANARY)
+        for _ in range(MAX_CHAIN):
+            error.__cause__ = error = ValueError(CANARY)
+
+        assert content_free_traceback(ExceptionGroup(CANARY, [first, KeyError(CANARY)])).endswith("\n  | KeyError")
 
     def test_ends_for_a_group_that_leads_back_to_itself(self) -> None:
         error = KeyError(CANARY)
         error.__cause__ = ExceptionGroup(CANARY, [error])
 
-        assert content_free_traceback(error).splitlines() == [
-            "KeyError",
-            "caused by ExceptionGroup",
-            "  member KeyError",
-        ]
+        assert content_free_traceback(error).splitlines() == ["KeyError", "caused by ExceptionGroup", "  | KeyError"]
 
     def test_ends_for_a_chain_that_loops_and_cuts_a_deep_stack(self) -> None:
         def deep(depth: int) -> None:
