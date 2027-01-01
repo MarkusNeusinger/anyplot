@@ -81,6 +81,8 @@ const extreme = (list, key, sign) => list.reduce((best, d) => (sign * (d[key] - 
 const CRITICAL_POINT = extreme(rows, TEMPERATURE, 1);
 const TRIPLE_POINT = extreme(rows.filter((d) => d[BOUNDARY] === boundaryNames[0]), PRESSURE, -1);
 const fmt = (v) => v.toLocaleString("en-US", { maximumFractionDigits: 3 });
+// Hover numbers: two decimals, three significant digits below 1
+const round = (v) => (Math.abs(v) < 1 ? Number(v.toPrecision(3)) : Number(v.toFixed(2))).toLocaleString("en-US", { maximumFractionDigits: 20 });
 const TT = TRIPLE_POINT[TEMPERATURE];
 const PT = TRIPLE_POINT[PRESSURE];
 const TC = CRITICAL_POINT[TEMPERATURE];
@@ -190,6 +192,7 @@ export default function Chart() {
           max: xMax,
           position: i === 0 ? "bottom" : "none",
           label: TEMPERATURE,
+          valueFormatter: (v, context) => (context.location === "tooltip" ? `${TEMPERATURE.replace(/ \(.*/, "")}: ${round(v)} ${tUnit}` : String(v)),
           height: 64,
           labelStyle: { fontSize: 16, fill: t.ink },
           tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
@@ -218,6 +221,7 @@ export default function Chart() {
           yAxisId: "pressure",
           data: b.pressure,
           label: b.name,
+          valueFormatter: (v) => (v == null ? "" : `${PRESSURE.replace(/ \(.*/, "")}: ${round(v)} ${pUnit}`),
           color: t.palette[i],
           showMark: false,
           curve: "linear",
