@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' column-stratigraphic: Stratigraphic Column with Lithology Patterns
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-07
+#' Quality: 87/100 | Updated: 2027-01-01
 
 library(ggplot2)
 library(dplyr)
@@ -23,8 +23,13 @@ INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 IMPRINT_PALETTE <- c("#009E73", "#C475FD", "#4467A3", "#BD8233",
                      "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Fill-pattern symbols, assigned to the lithologies in order of first appearance.
-PATTERNS <- c("stipple", "laminae", "brick", "dash", "clast")
+# Each known rock type keeps its own colour, fill pattern and legend place (the
+# slot in this list); any other rock type takes the next free slot.
+KNOWN_LITH <- c("Sandstone", "Shale", "Limestone", "Siltstone", "Conglomerate")
+PATTERNS   <- c("stipple", "laminae", "brick", "dash", "clast")
+
+# Formation whose base carries the unconformity
+UNCONFORMITY_FM <- "Candlewick Fm"
 
 # Columns: set these to your table's column names
 TOP       <- "top"        # role: top
@@ -33,27 +38,33 @@ LITHOLOGY <- "lithology"  # role: lithology
 FORMATION <- "formation"  # role: formation
 AGE       <- "age"        # role: age
 
-# Data: a synthetic borehole section (depth in m increases downward); replace with your own table
+# Data: a synthetic borehole section with invented formation names (depth in m
+# increases downward); replace with your own table
 df <- tibble::tibble(
   !!TOP       := c(0,   26,  54,  86,  112, 150, 176, 214),
   !!BOTTOM    := c(26,  54,  86,  112, 150, 176, 214, 250),
-  !!LITHOLOGY := c("Sandstone", "Shale", "Limestone", "Siltstone",
-                   "Sandstone", "Conglomerate", "Shale", "Limestone"),
-  !!FORMATION := c("Belly River Fm", "Wapiabi Fm", "Greenhorn Fm", "Viking Fm",
-                   "Joli Fou Fm", "Cadomin Fm", "Nikanassin Fm", "Fernie Fm"),
+  !!LITHOLOGY := c("Sandstone", "Shale", "Limestone", "Sandstone",
+                   "Shale", "Conglomerate", "Shale", "Siltstone"),
+  !!FORMATION := c("Bellflower Fm", "Waxwing Fm", "Gablestone Fm", "Vesper Fm",
+                   "Jackstraw Fm", "Candlewick Fm", "Farthing Fm", "Millwheel Fm"),
   !!AGE       := c("Campanian", "Santonian", "Cenomanian", "Albian",
-                   "Albian", "Aptian", "Tithonian", "Toarcian")
+                   "Albian", "Aptian", "Toarcian", "Olenekian")
 )
 
 # Plot: reads only df and the constants above
 layers <- df[complete.cases(df[, c(TOP, BOTTOM)]), ]
-lith_levels <- unique(as.character(layers[[LITHOLOGY]]))
+present <- unique(as.character(layers[[LITHOLOGY]]))
+extra <- setdiff(present, KNOWN_LITH)
+lith_levels <- c(intersect(KNOWN_LITH, present), extra)
+slot <- c(match(intersect(KNOWN_LITH, present), KNOWN_LITH),
+          length(KNOWN_LITH) + seq_along(extra))
 layers[[LITHOLOGY]] <- factor(layers[[LITHOLOGY]], levels = lith_levels)
-LITH_COLORS <- setNames(rep_len(IMPRINT_PALETTE, length(lith_levels)), lith_levels)
-layer_pattern <- rep_len(PATTERNS, length(lith_levels))[as.integer(layers[[LITHOLOGY]])]
+LITH_COLORS <- setNames(rep_len(IMPRINT_PALETTE, max(slot))[slot], lith_levels)
+layer_pattern <- rep_len(PATTERNS, max(slot))[slot][as.integer(layers[[LITHOLOGY]])]
 
-# Sub-Cretaceous unconformity: the base of the conglomerate (Aptian over Tithonian).
-UNCONFORMITY <- layers[[BOTTOM]][match("clast", layer_pattern)]
+# Unconformity at the base of its formation; a table without it draws neither line nor tag.
+unconf_row <- which(layers[[FORMATION]] == UNCONFORMITY_FM)
+UNCONFORMITY <- if (length(unconf_row)) layers[[BOTTOM]][unconf_row[1]] else NA_real_
 
 # --- Build the lithology patterns natively (line / dot / clast primitives) ---
 # ggplot2 has no native fill-texture geom, so each rock type's standard symbol
@@ -116,8 +127,10 @@ dot_df   <- bind_rows(dot_rows)
 clast_df <- bind_rows(clast_rows)
 
 # Wavy line marking the unconformity contact.
-wave <- tibble(x = seq(0, 1, length.out = 160))
+has_unconf <- !is.na(UNCONFORMITY)
+wave <- tibble(x = seq(0, 1, length.out = 160))[has_unconf, ]
 wave$y <- UNCONFORMITY + 1.8 * sin(wave$x * 2 * pi * 7)
+unconf_tag <- tibble(x = -0.12, y = rep(UNCONFORMITY, has_unconf), label = "unconformity")
 
 # --- Plot -------------------------------------------------------------------
 p <- ggplot() +
@@ -135,8 +148,8 @@ p <- ggplot() +
               aes(xmin = 0, xmax = 1, ymin = .data[[TOP]], ymax = .data[[BOTTOM]]),
               fill = NA, color = INK_SOFT, linewidth = 0.5) +
     geom_path(data = wave, aes(x = x, y = y), color = INK, linewidth = 0.9) +
-    annotate("text", x = -0.12, y = UNCONFORMITY, label = "unconformity",
-             hjust = 1, fontface = "italic", size = 2.8, color = INK_SOFT) +
+    geom_text(data = unconf_tag, aes(x = x, y = y, label = label),
+              hjust = 1, fontface = "italic", size = 2.8, color = INK_SOFT) +
     geom_text(data = layers,
               aes(x = 1.1, y = (.data[[TOP]] + .data[[BOTTOM]]) / 2 - 3.8, label = .data[[FORMATION]]),
               hjust = 0, fontface = "bold", size = 3.3, color = INK) +
@@ -150,7 +163,7 @@ p <- ggplot() +
                       breaks = names(LITH_COLORS)) +
     scale_y_reverse(breaks = seq(0, max(layers[[BOTTOM]]), 25),
                     expand = expansion(mult = c(0.03, 0.03))) +
-    coord_cartesian(xlim = c(-0.85, 2.0), clip = "off") +
+    coord_cartesian(xlim = c(-0.55, 1.75), clip = "off") +
     guides(fill = guide_legend(override.aes = list(alpha = 0.62))) +
     labs(title = "column-stratigraphic · r · ggplot2 · anyplot.ai",
          y = "Depth (m)", x = NULL) +
