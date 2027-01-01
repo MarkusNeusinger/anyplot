@@ -1,7 +1,7 @@
 """ anyplot.ai
 survival-kaplan-meier: Kaplan-Meier Survival Plot
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 83/100 | Updated: 2027-01-01
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -9,6 +9,7 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
 from PIL import Image
 
 
@@ -29,19 +30,19 @@ SURVIVAL = "Survival Probability"  # derived by the Kaplan-Meier estimate below
 # Columns: set these to your table's column names
 TIME = "Time (Months)"  # role: time
 EVENT = "Event observed"  # role: event
-GROUP = "Treatment group"  # role: group
+GROUP = "Treatment arm"  # role: group
 
 # Data: replace this block with your own table, for example df = pd.read_csv("trial.csv")
 # (EVENT: 1 = event occurred, 0 = censored)
 np.random.seed(42)
 n_per_group = 80
 
-# Treatment A (better survival)
+# Chemotherapy + immunotherapy (better survival)
 raw_a = np.random.exponential(scale=24, size=n_per_group)
 time_a = np.clip(raw_a, 1, 36)
 event_a = np.random.binomial(1, 0.65, size=n_per_group)
 
-# Treatment B (standard)
+# Chemotherapy alone (standard)
 raw_b = np.random.exponential(scale=16, size=n_per_group)
 time_b = np.clip(raw_b, 1, 36)
 event_b = np.random.binomial(1, 0.75, size=n_per_group)
@@ -54,7 +55,7 @@ df = pd.DataFrame(
     {
         TIME: np.concatenate([time_a, time_b]),
         EVENT: np.concatenate([event_a, event_b]),
-        GROUP: ["Treatment A"] * n_per_group + ["Treatment B"] * n_per_group,
+        GROUP: ["Chemotherapy + immunotherapy"] * n_per_group + ["Chemotherapy alone"] * n_per_group,
     }
 )
 
@@ -72,17 +73,11 @@ for group_name in groups:
     time = sub[TIME].to_numpy()[order]
     event = sub[EVENT].to_numpy()[order]
 
-    survival = 1.0
-    var_sum = 0.0
+    fit = sm.SurvfuncRight(time, event)
+    lower = np.clip(fit.surv_prob - Z_95 * fit.surv_prob_se, 0.0, 1.0)
+    upper = np.clip(fit.surv_prob + Z_95 * fit.surv_prob_se, 0.0, 1.0)
     steps = [(0.0, 1.0, 1.0, 1.0)]
-    for t in np.unique(time[event == 1]):
-        at_risk = np.sum(time >= t)
-        events = np.sum((time == t) & (event == 1))
-        survival *= (at_risk - events) / at_risk
-        if at_risk > events:
-            var_sum += events / (at_risk * (at_risk - events))
-        se = survival * np.sqrt(var_sum)
-        steps.append((t, survival, max(0.0, survival - Z_95 * se), min(1.0, survival + Z_95 * se)))
+    steps += list(zip(fit.surv_times, fit.surv_prob, lower, upper, strict=True))
     # Extend the last step to the end of follow-up
     steps.append((time.max(), *steps[-1][1:]))
 
@@ -201,6 +196,7 @@ chart = (
         titleFontSize=13,
         labelFontSize=12,
         strokeWidth=1,
+        labelLimit=400,
         padding=8,
     )
 )

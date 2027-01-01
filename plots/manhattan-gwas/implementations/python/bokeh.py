@@ -1,7 +1,7 @@
 """ anyplot.ai
 manhattan-gwas: Manhattan Plot for GWAS
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -62,17 +62,26 @@ chrom_sizes_mb = {
     "21": 46,
     "22": 50,
 }
-n_snps_per_chrom = 2000
-peak_chromosomes = ["2", "6", "11", "17"]
+snps_per_mb = 15.3  # equal density on every chromosome, about 44,000 variants in all
+lead_variants = {"2": 12.0, "6": 11.9, "11": 11.8, "17": 10.5}  # chromosome: lead -log10(p)
+n_neighbors = 150
+peak_halfwidth_bp = 1_500_000
 chunks = []
 for chrom, size in chrom_sizes_mb.items():
-    positions = np.sort(np.random.randint(1, size * 1_000_000, n_snps_per_chrom))
-    p_values = np.random.uniform(0.001, 1.0, n_snps_per_chrom)
-    if chrom in peak_chromosomes:
-        n_peak = np.random.randint(5, 15)
-        peak_idx = np.random.choice(n_snps_per_chrom, n_peak, replace=False)
-        p_values[peak_idx] = 10 ** np.random.uniform(-12, -8, n_peak)
-    chunks.append(pd.DataFrame({CHROMOSOME: chrom, POSITION: positions, P_VALUE: p_values}))
+    n_snps = round(size * snps_per_mb)
+    positions = np.random.randint(1, size * 1_000_000, n_snps)
+    p_values = np.random.uniform(0, 1, n_snps)
+    if chrom in lead_variants:
+        lead_y = lead_variants[chrom]
+        lead_pos = np.random.randint(3_000_000, size * 1_000_000 - 3_000_000)
+        offsets_bp = np.random.uniform(-peak_halfwidth_bp, peak_halfwidth_bp, n_neighbors)
+        # -log10(p) falls from the lead variant into the band as distance grows
+        reach = 1 - np.abs(offsets_bp) / peak_halfwidth_bp
+        neighbor_y = 1 + (lead_y - 1) * reach**1.5 * np.random.uniform(0.8, 1.0, n_neighbors)
+        positions = np.concatenate([positions, [lead_pos], lead_pos + offsets_bp.astype(int)])
+        p_values = np.concatenate([p_values, [10.0**-lead_y], 10.0**-neighbor_y])
+    order = np.argsort(positions)
+    chunks.append(pd.DataFrame({CHROMOSOME: chrom, POSITION: positions[order], P_VALUE: p_values[order]}))
 df = pd.concat(chunks, ignore_index=True)
 
 # Plot: reads only df and the constants above
@@ -90,9 +99,9 @@ sug_line = -np.log10(SUGGESTIVE_P)
 is_sig = df[NEG_LOG_P] >= sig_line
 is_odd = df[CHROMOSOME].map({c: i % 2 == 0 for i, c in enumerate(chroms)})
 groups = [
-    ("Odd chromosomes", ~is_sig & is_odd, IMPRINT_PALETTE[0], 4),
-    ("Even chromosomes", ~is_sig & ~is_odd, IMPRINT_PALETTE[1], 4),
-    ("Genome-wide significant", is_sig, IMPRINT_PALETTE[6], 11),
+    ("Odd chromosomes", ~is_sig & is_odd, IMPRINT_PALETTE[0], 6),
+    ("Even chromosomes", ~is_sig & ~is_odd, IMPRINT_PALETTE[1], 6),
+    ("Genome-wide significant", is_sig, IMPRINT_PALETTE[6], 16),
 ]
 
 title = "manhattan-gwas · python · bokeh · anyplot.ai"
@@ -119,7 +128,7 @@ for label, mask, color, size in groups:
         source=ColumnDataSource(df[mask]),
         size=size,
         color=color,
-        alpha=1.0 if size > 4 else 0.7,
+        alpha=1.0 if size > 6 else 0.7,
         line_color=None,
         legend_label=label,
     )
@@ -212,6 +221,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
