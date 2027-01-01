@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-confidence: Line Plot with Confidence Interval
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 84/100 | Updated: 2026-12-06
+#' Quality: 85/100 | Updated: 2027-01-01
 
 library(ggplot2)
 library(tibble)
@@ -46,7 +46,8 @@ df <- tibble::tibble(
 first_cycle  <- df[seq_len(min(14, nrow(df))), ]
 peak_row     <- first_cycle[which.max(first_cycle[[FORECAST]]), ]
 y_span       <- diff(range(c(df[[LOWER]], df[[UPPER]]), na.rm = TRUE))
-peak_label_y <- peak_row[[UPPER]] + y_span * 0.035
+peak_label_y <- max(df[[UPPER]], na.rm = TRUE) + y_span * 0.05
+peak_line_y0 <- min(df[[LOWER]], na.rm = TRUE)
 
 # Interval width at the final horizon, drawn as an arrow with its value beside it.
 last_row   <- df[nrow(df), ]
@@ -56,23 +57,25 @@ p <-ggplot(df, aes(x = .data[[DATE]])) +
   geom_ribbon(aes(ymin = .data[[LOWER]], ymax = .data[[UPPER]],
                   fill = "95% prediction interval"), alpha = 0.25) +
   geom_line(aes(y = .data[[FORECAST]], color = "Forecast mean"), linewidth = 1.1) +
-  geom_vline(xintercept = peak_row[[DATE]], linetype = "dashed",
-             color = INK_SOFT, linewidth = 0.4) +
+  annotate("segment", x = peak_row[[DATE]], xend = peak_row[[DATE]],
+           y = peak_line_y0, yend = peak_label_y, linetype = "dashed",
+           color = INK_SOFT, linewidth = 0.4) +
   annotate("text", x = peak_row[[DATE]], y = peak_label_y, label = "Weekly peak",
-           hjust = -0.1, vjust = 0, size = 3.2, color = INK_SOFT) +
+           hjust = -0.1, vjust = 0.5, size = 3.2, color = INK_SOFT) +
   geom_segment(data = last_row,
                aes(x = .data[[DATE]], xend = .data[[DATE]],
                    y = .data[[LOWER]], yend = .data[[UPPER]]),
                inherit.aes = FALSE, color = INK, linewidth = 0.5,
                arrow = grid::arrow(ends = "both", length = grid::unit(0.05, "in"))) +
-  annotate("text", x = last_row[[DATE]],
+  annotate("text", x = last_row[[DATE]] + 1,
            y = (last_row[[LOWER]] + last_row[[UPPER]]) / 2,
-           label = sprintf("95%% CI: ±%s", comma(round(half_width))),
-           hjust = -0.1, vjust = 0.5, size = 3.2, color = INK, fontface = "italic") +
+           label = sprintf("95%% prediction interval:\n±%s", comma(round(half_width))),
+           hjust = 0, vjust = 0.5, size = 3.2, color = INK, fontface = "italic") +
   scale_fill_manual(name = NULL, values = c("95% prediction interval" = BRAND)) +
   scale_color_manual(name = NULL, values = c("Forecast mean" = BRAND)) +
-  scale_x_date(expand = expansion(mult = c(0.01, 0.22))) +
-  scale_y_continuous(labels = label_comma()) +
+  scale_x_date(expand = expansion(mult = c(0.01, 0.33))) +
+  scale_y_continuous(labels = label_comma(),
+                     expand = expansion(mult = c(0.05, 0.1))) +
   coord_cartesian(clip = "off") +
   labs(
     title = "line-confidence · r · ggplot2 · anyplot.ai",
