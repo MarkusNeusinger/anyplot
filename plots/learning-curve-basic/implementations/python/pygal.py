@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 learning-curve-basic: Model Learning Curve
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-18
@@ -31,16 +31,18 @@ VALIDATION_SCORE = "Validation score"  # role: validation_scores
 rng = np.random.default_rng(42)
 sizes = np.arange(100, 1001, 100)
 n_folds = 5
+decay = (np.exp(-(sizes - sizes.min()) / 250) - np.exp(-3.6)) / (1 - np.exp(-3.6))
 df = pd.DataFrame(
     {
         TRAIN_SIZE: np.repeat(sizes, n_folds),
         FOLD: np.tile(np.arange(1, n_folds + 1), len(sizes)),
-        TRAIN_SCORE: np.repeat(0.95 - 0.05 * np.exp(-sizes / 200), n_folds)
-        + rng.standard_normal(len(sizes) * n_folds) * np.repeat(0.02 * np.exp(-sizes / 300), n_folds),
-        VALIDATION_SCORE: np.repeat(0.65 + 0.25 * (1 - np.exp(-sizes / 400)), n_folds)
-        + rng.standard_normal(len(sizes) * n_folds) * np.repeat(0.04 * np.exp(-sizes / 500) + 0.01, n_folds),
+        TRAIN_SCORE: np.repeat(0.90 + 0.05 * decay, n_folds)
+        + rng.standard_normal(len(sizes) * n_folds) * np.repeat(0.006 + 0.010 * decay, n_folds),
+        VALIDATION_SCORE: np.repeat(0.87 - 0.17 * decay, n_folds)
+        + rng.standard_normal(len(sizes) * n_folds) * np.repeat(0.012 + 0.025 * decay, n_folds),
     }
 )
+df[[TRAIN_SCORE, VALIDATION_SCORE]] = df[[TRAIN_SCORE, VALIDATION_SCORE]].clip(upper=0.995)
 
 # Plot: mean and ±1 std across folds at every training size
 stats = df.groupby(TRAIN_SIZE, sort=True)[[TRAIN_SCORE, VALIDATION_SCORE]].agg(["mean", "std"])
@@ -79,7 +81,7 @@ chart = pygal.XY(
     style=custom_style,
     title="learning-curve-basic · python · pygal · anyplot.ai",
     x_title=TRAIN_SIZE,
-    y_title="Accuracy score",
+    y_title="Accuracy score (mean ± 1 SD)",
     show_dots=True,
     dots_size=9,
     show_x_guides=False,
@@ -98,9 +100,13 @@ chart = pygal.XY(
 
 # Variability across folds: each band is one closed polygon (upper edge, then lower edge reversed), no legend entry
 for column in (TRAIN_SCORE, VALIDATION_SCORE):
-    upper = (means[column] + spreads[column]).round(4).tolist()
-    lower = (means[column] - spreads[column]).round(4).tolist()
-    polygon = list(zip(x_values, upper, strict=True)) + list(zip(x_values[::-1], lower[::-1], strict=True))
+    known = spreads[column].notna()  # a size with a single row has no spread, so no band there
+    if known.sum() < 2:
+        continue
+    xs = np.asarray(x_values)[known.to_numpy()].tolist()
+    upper = (means[column] + spreads[column])[known].round(4).tolist()
+    lower = (means[column] - spreads[column])[known].round(4).tolist()
+    polygon = list(zip(xs, upper, strict=True)) + list(zip(xs[::-1], lower[::-1], strict=True))
     chart.add(
         None,
         polygon,
