@@ -1,12 +1,13 @@
 """ anyplot.ai
 scatter-map-geographic: Scatter Map with Geographic Points
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 70/100 | Updated: 2026-05-18
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
+import math
 import os
 
-import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -15,185 +16,206 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-LAND_COLOR = "#E5E5E5" if THEME == "light" else "#3A3A36"
-OCEAN_COLOR = "#D4E8F2" if THEME == "light" else "#2A3F4D"
-COAST_COLOR = "#999999" if THEME == "light" else "#666666"
-COUNTRY_COLOR = "#CCCCCC" if THEME == "light" else "#555555"
+LAND_COLOR = "#ECE9DD" if THEME == "light" else "#252522"
+BORDER_COLOR = "#CFCBBD" if THEME == "light" else "#3C3C37"
 
-# Data: Global environmental sensor network monitoring air quality
-np.random.seed(42)
+# Imprint sequential marks ramp (starts at the brand green)
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
-# Sensor locations distributed across continents
-# Urban and industrial regions with higher sensor density
-n_points = 85
+# Constants
+SIZE_KEY = [10, 100, 1000]  # reference populations (millions) drawn in the size legend
+MIN_DIAMETER = 3.5  # marker diameter in px for a vanishing population
+DIAMETER_SPAN = 9.5  # extra px for a population of the largest reference value
 
-# North America - Eastern US industrial corridor
-n_na = 25
-na_lat = np.concatenate(
+# Column names, written as the axis and legend titles should read
+COUNTRY = "Country"  # role: label
+LATITUDE = "Capital latitude (°)"  # role: latitude
+LONGITUDE = "Capital longitude (°)"  # role: longitude
+PM25 = "Mean PM2.5 exposure, 2023 (µg/m³)"  # role: value
+POPULATION = "Population (millions)"  # role: size
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sensors.csv")
+# Population-weighted mean PM2.5 exposure and population, 2023 (World Bank, CC BY 4.0),
+# drawn at each country's capital.
+df = pd.DataFrame(
     [
-        np.random.uniform(40, 45, 15),  # Northeast corridor
-        np.random.uniform(32, 38, 10),  # Southeast
-    ]
-)
-na_lon = np.concatenate(
-    [
-        np.random.uniform(-82, -70, 15),  # Northeast
-        np.random.uniform(-85, -75, 10),  # Southeast
-    ]
-)
-
-# Europe - Industrial centers
-n_eu = 20
-eu_lat = np.concatenate(
-    [
-        np.random.uniform(50, 55, 10),  # Central Europe
-        np.random.uniform(45, 50, 10),  # Mediterranean
-    ]
-)
-eu_lon = np.concatenate(
-    [
-        np.random.uniform(5, 15, 10),  # Central Europe
-        np.random.uniform(10, 25, 10),  # Mediterranean
-    ]
-)
-
-# Asia - Rapid development zones
-n_asia = 25
-asia_lat = np.concatenate(
-    [
-        np.random.uniform(30, 40, 12),  # China, India
-        np.random.uniform(10, 20, 8),  # Southeast Asia
-        np.random.uniform(-10, 10, 5),  # Indonesia
-    ]
-)
-asia_lon = np.concatenate(
-    [
-        np.random.uniform(100, 120, 12),  # China, India
-        np.random.uniform(95, 110, 8),  # Southeast Asia
-        np.random.uniform(110, 140, 5),  # Indonesia
-    ]
-)
-
-# Africa - Growing urban centers
-n_africa = 10
-africa_lat = np.random.uniform(-35, 20, n_africa)
-africa_lon = np.random.uniform(-20, 55, n_africa)
-
-# Australia-Pacific
-n_pac = 5
-pac_lat = np.random.uniform(-40, -15, n_pac)
-pac_lon = np.random.uniform(110, 180, n_pac)
-
-# Combine all data
-latitudes = np.concatenate([na_lat, eu_lat, asia_lat, africa_lat, pac_lat])
-longitudes = np.concatenate([na_lon, eu_lon, asia_lon, africa_lon, pac_lon])
-
-# Air quality index (AQI) values scaled 0-500 (higher = worse air)
-aqi_values = np.concatenate(
-    [
-        np.random.uniform(20, 120, n_na),  # North America - moderate
-        np.random.uniform(25, 140, n_eu),  # Europe - moderate to high
-        np.random.uniform(30, 250, n_asia),  # Asia - wide range
-        np.random.uniform(15, 180, n_africa),  # Africa - growing industrial
-        np.random.uniform(20, 80, n_pac),  # Pacific - cleaner
-    ]
+        ("Canada", 45.42, -75.70, 7, 40),
+        ("United States", 38.90, -77.04, 7, 337),
+        ("Mexico", 19.43, -99.13, 17, 130),
+        ("Guatemala", 14.63, -90.51, 30, 18),
+        ("Colombia", 4.71, -74.07, 18, 52),
+        ("Ecuador", -0.18, -78.47, 19, 18),
+        ("Peru", -12.05, -77.04, 31, 34),
+        ("Brazil", -15.79, -47.88, 13, 211),
+        ("Chile", -33.45, -70.67, 23, 20),
+        ("Argentina", -34.60, -58.38, 14, 46),
+        ("Iceland", 64.15, -21.94, 5, 0.4),
+        ("Ireland", 53.35, -6.26, 8, 5),
+        ("United Kingdom", 51.51, -0.13, 9, 69),
+        ("France", 48.86, 2.35, 8, 69),
+        ("Spain", 40.42, -3.70, 10, 48),
+        ("Italy", 41.90, 12.50, 14, 59),
+        ("Germany", 52.52, 13.40, 9, 83),
+        ("Poland", 52.23, 21.01, 17, 37),
+        ("Norway", 59.91, 10.75, 6, 6),
+        ("Finland", 60.17, 24.94, 5, 6),
+        ("Greece", 37.98, 23.73, 14, 10),
+        ("Türkiye", 39.93, 32.86, 26, 85),
+        ("Morocco", 34.02, -6.84, 19, 38),
+        ("Egypt", 30.04, 31.24, 43, 115),
+        ("Senegal", 14.72, -17.47, 42, 18),
+        ("Ghana", 5.60, -0.19, 28, 34),
+        ("Nigeria", 9.08, 7.40, 66, 228),
+        ("Ethiopia", 9.03, 38.74, 24, 129),
+        ("Kenya", -1.29, 36.82, 20, 55),
+        ("South Africa", -25.75, 28.19, 28, 63),
+        ("Saudi Arabia", 24.71, 46.68, 74, 34),
+        ("Pakistan", 33.69, 73.05, 58, 248),
+        ("India", 28.61, 77.21, 54, 1438),
+        ("Bangladesh", 23.81, 90.41, 69, 171),
+        ("China", 39.90, 116.41, 32, 1411),
+        ("Mongolia", 47.89, 106.91, 43, 3),
+        ("South Korea", 37.57, 126.98, 22, 52),
+        ("Japan", 35.68, 139.69, 11, 125),
+        ("Thailand", 13.76, 100.50, 23, 72),
+        ("Vietnam", 21.03, 105.85, 25, 100),
+        ("Philippines", 14.60, 120.98, 22, 115),
+        ("Indonesia", -6.21, 106.85, 21, 281),
+        ("Australia", -35.28, 149.13, 6, 27),
+        ("New Zealand", -41.29, 174.78, 7, 5),
+    ],
+    columns=[COUNTRY, LATITUDE, LONGITUDE, PM25, POPULATION],
 )
 
-# Measurement counts (number of readings per sensor in the last month)
-measurement_counts = np.concatenate(
-    [
-        np.random.uniform(15, 30, n_na),
-        np.random.uniform(20, 30, n_eu),
-        np.random.uniform(10, 30, n_asia),
-        np.random.uniform(8, 25, n_africa),
-        np.random.uniform(12, 28, n_pac),
-    ]
-)
+# Plot
+size_ref = max(df[POPULATION].max(), SIZE_KEY[-1])
 
-# Scale point sizes based on measurement counts
-sizes = (measurement_counts - measurement_counts.min()) / (
-    measurement_counts.max() - measurement_counts.min()
-)
-sizes = sizes * 28 + 6  # Scale to 6-34 range for visibility
 
-# Create hover text
-hover_texts = [
-    f"AQI: {aqi:.0f}<br>Readings: {count:.0f}"
-    for aqi, count in zip(aqi_values, measurement_counts, strict=True)
-]
+def diameter(population):
+    return MIN_DIAMETER + DIAMETER_SPAN * math.sqrt(population / size_ref)
 
-# Create figure with geographic scatter
+
 fig = go.Figure()
 
 fig.add_trace(
     go.Scattergeo(
-        lat=latitudes,
-        lon=longitudes,
+        lat=df[LATITUDE],
+        lon=df[LONGITUDE],
         mode="markers",
         marker={
-            "size": sizes,
-            "color": aqi_values,
-            "colorscale": "Viridis",
+            "size": [diameter(p) for p in df[POPULATION]],
+            "sizemode": "diameter",
+            "color": df[PM25],
+            "colorscale": SEQ_MARKS,
+            "cmin": df[PM25].min(),
+            "cmax": df[PM25].max(),
             "colorbar": {
-                "title": {"text": "AQI", "font": {"size": 20}},
-                "tickfont": {"size": 16},
-                "len": 0.6,
-                "thickness": 25,
-                "x": 1.02,
+                "title": {"text": PM25, "side": "right", "font": {"size": 10, "color": INK}},
+                "tickfont": {"size": 10, "color": INK_SOFT},
+                "orientation": "v",
+                "len": 0.5,
+                "y": 0.93,
+                "yanchor": "top",
+                "thickness": 12,
+                "x": 0.93,
+                "outlinewidth": 0,
             },
-            "line": {"width": 1, "color": INK},
-            "opacity": 0.85,
+            "line": {"width": 0.5, "color": PAGE_BG},
+            "opacity": 1,
         },
-        text=hover_texts,
-        hovertemplate="<b>Lat:</b> %{lat:.2f}°<br><b>Lon:</b> %{lon:.2f}°<br>%{text}<extra></extra>",
+        customdata=df[[COUNTRY, PM25, POPULATION]],
+        hovertemplate=(
+            "<b>%{customdata[0]}</b><br>PM2.5: %{customdata[1]:.0f} µg/m³"
+            "<br>Population: %{customdata[2]:,.1f} million<extra></extra>"
+        ),
+        showlegend=False,
     )
 )
 
-# Layout with geographic projection
+# Size key: circles at the same diameters as the points, on a small hidden axis pair
+fig.add_trace(
+    go.Scatter(
+        x=[0] * len(SIZE_KEY),
+        y=list(range(len(SIZE_KEY) - 1, -1, -1)),
+        mode="markers+text",
+        text=[f"{v:,}" for v in SIZE_KEY],
+        textposition="middle right",
+        textfont={"size": 10, "color": INK_SOFT},
+        marker={
+            "size": [diameter(v) for v in SIZE_KEY],
+            "sizemode": "diameter",
+            "color": "rgba(0,0,0,0)",
+            "line": {"width": 1.2, "color": INK_SOFT},
+        },
+        xaxis="x2",
+        yaxis="y2",
+        hoverinfo="skip",
+        showlegend=False,
+    )
+)
+
 fig.update_layout(
+    autosize=False,
     title={
         "text": "scatter-map-geographic · python · plotly · anyplot.ai",
-        "font": {"size": 28, "color": INK},
+        "font": {"size": 16, "color": INK},
         "x": 0.5,
         "xanchor": "center",
     },
     geo={
+        "domain": {"x": [0.0, 0.88], "y": [0.0, 1.0]},
         "projection_type": "natural earth",
+        "lonaxis": {"range": [-180, 180]},
+        "center": {"lon": 0},
         "showland": True,
         "landcolor": LAND_COLOR,
-        "showocean": True,
-        "oceancolor": OCEAN_COLOR,
+        "showocean": False,
         "showcoastlines": True,
-        "coastlinecolor": COAST_COLOR,
-        "coastlinewidth": 1,
+        "coastlinecolor": BORDER_COLOR,
+        "coastlinewidth": 0.6,
         "showcountries": True,
-        "countrycolor": COUNTRY_COLOR,
-        "countrywidth": 0.5,
-        "showlakes": True,
-        "lakecolor": OCEAN_COLOR,
+        "countrycolor": BORDER_COLOR,
+        "countrywidth": 0.4,
+        "showlakes": False,
+        "showframe": False,
         "bgcolor": PAGE_BG,
     },
+    xaxis2={"domain": [0.895, 0.985], "range": [-0.5, 3.2], "visible": False},
+    yaxis2={"domain": [0.08, 0.3], "range": [-0.6, 2.6], "visible": False},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    margin={"l": 20, "r": 100, "t": 80, "b": 20},
+    margin={"l": 20, "r": 20, "t": 50, "b": 40},
     font={"color": INK},
 )
 
-# Add size legend annotation
 fig.add_annotation(
-    x=1.02,
-    y=0.15,
+    x=0.94,
+    y=0.335,
     xref="paper",
     yref="paper",
-    text="<b>Point Size</b><br>= # Readings",
+    text=f"<b>{POPULATION}</b>",
     showarrow=False,
-    font={"size": 16, "color": INK},
-    align="left",
+    font={"size": 10, "color": INK},
+    xanchor="center",
+    yanchor="bottom",
+)
+fig.add_annotation(
+    x=0.01,
+    y=-0.02,
+    xref="paper",
+    yref="paper",
+    text="Source: World Bank, 2023 (CC BY 4.0). Points at national capitals.",
+    showarrow=False,
+    font={"size": 9, "color": INK_SOFT},
+    xanchor="left",
+    yanchor="top",
 )
 
 # Save as PNG and HTML
 script_dir = os.path.dirname(os.path.abspath(__file__))
-fig.write_image(
-    os.path.join(script_dir, f"plot-{THEME}.png"), width=1600, height=900, scale=3
-)
+fig.write_image(os.path.join(script_dir, f"plot-{THEME}.png"), width=800, height=450, scale=4)
 fig.write_html(os.path.join(script_dir, f"plot-{THEME}.html"), include_plotlyjs="cdn")
