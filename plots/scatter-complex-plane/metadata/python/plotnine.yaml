@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: scatter-complex-plane
 created: '2026-03-04T20:26:38Z'
-updated: '2027-01-01T16:48:36Z'
+updated: '2027-01-01T16:56:59Z'
 generated_by: claude-sonnet
-workflow_run: 53167473845
+workflow_run: 53168587924
 issue: 4427
 language_version: 3.14.11
 library_version: 0.15.9
@@ -12,36 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - 'Every spec element present: axes through the origin, dashed unit circle kept
     circular by coord_fixed, closed arrowheads ending whole at each marker''s edge,
-    a+bi labels at 8 pt, category colors'
+    a+bi labels each beside its own point, category colors'
   - Imprint palette in canonical order with brand green on the roots of unity; chrome,
     label boxes and legend frame fully theme-adaptive
   - Visual hierarchy through scale_size_identity / scale_alpha_identity and a translucent
     halo layer on the roots of unity
   - 'Idiomatic plotnine layering: geom_segment with arrow(), geom_label with matplotlib
-    boxstyle, guide_legend override_aes'
+    boxstyle, guide_legend override_aes with the segment layer kept out of the legend'
   weaknesses:
-  - 'VQ-02, SC-02 (both): the ω2 label box (turned −15°) stretches left from ω2 until
-    it touches the z₂ marker and covers the end of the z₂ vector, so it reads as belonging
-    to either point, and the z₄ label box covers the z₄ vector near x ≈ −1.2 → each
-    box beside its own point and clear of every vector (turn ω2''s label up or right,
-    z₄''s further aside). Likely cause: LABEL_TURN_BY_NAME values for ω2 (−15) and
-    z₄ (−105) with right/center alignment.'
-  - 'VQ-03 (both): every legend key draws a thick colored bar behind the dot, a glyph
-    that matches neither the thin translucent vectors nor the points → a dot like
-    the marks (or dot plus thin line). Likely cause: guide_legend override_aes size=3.5
-    applied to the geom_segment key as well as the point key.'
+  - 'VQ-02 (both): the ω2 label box (turned −30°, above ω2) sits across the z₁+z₂
+    vector near x ≈ −0.2 and over the top arc of the dashed unit circle, hiding about
+    a label-height of both → a box clear of every vector and of the circle (turn ω2''s
+    label further left, about −60° to −80°, into the empty space between the z₂ and
+    z₁+z₂ vectors). Likely cause: LABEL_TURN_BY_NAME[''ω2''] = −30 with center/bottom
+    alignment.'
   - 'Suggestion: the polar form r∠θ beside each rectangular label, which the Notes
     allow, would teach the Euler link.'
+  - 'Suggestion: the real parts use an ASCII hyphen (-1.90) while the imaginary parts
+    use a true minus (−0.87); one glyph for both would read more consistently.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'scatter-complex-plane · python · plotnine · anyplot.ai' at about 84% width; Re(z) / Im(z) axis titles and -2..2 ticks in dark ink; faint grid; axes drawn through the origin; bottom 'Category' legend in an ELEVATED_BG frame. Italic '∣z∣ = 1' at 8 pt just outside the circle at −30°, clear of the dashes.
-      Data: six #009E73 roots of unity with halos on the dashed unit circle, four #C475FD arbitrary points (z₂ now at −1.9+1.1i), one larger #4467A3 sum at (−0.4, 1.7); translucent vectors with whole closed arrowheads ending at each marker's edge. Eleven bold 8 pt a+bi labels in rounded boxes sit beside their points; the ω2 box reaches the z₂ marker and covers the z₂ vector end, the z₄ box covers part of the z₄ vector. Legend keys show a thick bar behind each dot.
+      Chrome: bold dark title 'scatter-complex-plane · python · plotnine · anyplot.ai' at about 84% width; Re(z) / Im(z) axis titles and -2..2 ticks in dark ink; faint grid; axes drawn through the origin; bottom 'Category' legend in an ELEVATED_BG frame with plain dot keys. Italic '∣z∣ = 1' at −30° just outside the circle.
+      Data: six #009E73 roots of unity with halos on the dashed unit circle, four #C475FD arbitrary points, one larger #4467A3 sum at (−0.4, 1.7); translucent vectors with whole closed arrowheads at each marker's edge. Eleven bold 8 pt a+bi labels in rounded boxes, each beside its own point (ω2 above ω2, z₄ below-left of z₄); the ω2 box sits across the z₁+z₂ vector and the circle's top arc.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -51,7 +49,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -59,22 +57,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, the eleven
-          a+bi labels and '∣z∣ = 1' now 8 pt; all readable in both themes
+        comment: Title 12 pt bold, axis titles 10 pt, ticks and legend 8 pt, the eleven
+          bold 8 pt a+bi labels and the italic '∣z∣ = 1' all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: false
-        comment: The ω2 and z₄ label boxes cover the last part of the z₂ and z₄ vectors
-          (defect line); no text collides with text
+        comment: The ω2 label box sits over the z₁+z₂ vector and the top of the unit
+          circle (defect line); no text collides with text
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Markers prominent for 11 points, arrowheads whole at the marker edge;
-          legend keys still draw a thick colored bar behind each dot (defect line)
+        passed: true
+        comment: Markers prominent for 11 points, whole closed arrowheads at the marker
+          edge; legend keys now plain dots matching the points
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -100,9 +98,9 @@ review:
         max: 2
         passed: true
         comment: '#009E73, #C475FD, #4467A3 in canonical Imprint order; #FAF8F1 /
-          #1A1A17 backgrounds, chrome adapts'
+          #1A1A17 backgrounds, chrome adapts in both renders'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -114,11 +112,11 @@ review:
           rounded ELEVATED_BG label boxes, decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Above default: each label aligned (ha/va) to sit on its point''s
-          outward side, a whole arrowhead ending at each marker''s edge'
+        comment: 'Above default: each label aligned (ha/va) on its point''s outward
+          side with per-point turns, whole arrowheads ending at each marker''s edge'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -127,7 +125,7 @@ review:
         comment: 'Above default: size hierarchy makes the sum z₁+z₂ the largest mark;
           roots grouped by halos on the circle'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,28 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Argand diagram: points, vectors from the origin, unit circle'
+        comment: 'Argand diagram: points, vectors from the origin, dashed unit circle'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Axes through origin, dashed circular unit circle, whole arrowheads
-          (C3), a+bi labels, equal aspect, category colors present; C4 partly missed:
-          the ω2 label stretches from ω2 to touch the z₂ marker (defect line)'
+        passed: true
+        comment: Axes through origin with labeled ticks, dashed circular unit circle,
+          arrows with visible heads (C3), a+bi labels each beside its own point (C4),
+          equal aspect, category colors (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their values, ±2.5 symmetric axes with integer ticks, no
-          displacement
+        comment: Points at their values, ±2.5 symmetric axes with integer ticks; vectors
+          end at the marker edge, no mark displaced
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend title and entries readable
+        comment: Title in mandated format; legend title 'Category' and entries readable
+          text
     data_quality:
       score: 15
       max: 15
@@ -166,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Roots of unity on the circle, points in all quadrants, an addition
-          result
+        comment: Roots of unity on the circle, arbitrary points in all quadrants,
+          an addition result
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,7 +180,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: ω_k = (cos 60k°, sin 60k°) computed, ω1 = 0.50+0.87i; z₁+z₂
-          = (1.5−1.9)+(0.6+1.1)i = −0.40+1.70i computed and plotted at (−0.4, 1.7)'
+          = (1.5−1.9)+(0.6+1.1)i = −0.40+1.70i computed and plotted at (−0.4, 1.7).
+          No Check values line in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -191,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script top to bottom, no functions; the LABEL_TURN_BY_NAME sample
-          literals are an adaptability advisory, no CQ-01 deduction
+        comment: Flat script top to bottom, no functions; the LABEL_TURN_BY_NAME literals
+          are an adaptability advisory, no CQ-01 deduction
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -239,7 +239,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2027-01-01T16:44:27Z'
+  rendered_at: '2027-01-01T16:53:27Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,4 +251,3 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready

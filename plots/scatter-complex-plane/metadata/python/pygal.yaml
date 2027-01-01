@@ -2,61 +2,58 @@ library: pygal
 language: python
 specification_id: scatter-complex-plane
 created: '2026-03-04T20:25:25Z'
-updated: '2026-11-28T01:54:07Z'
+updated: '2027-01-01T17:01:46Z'
 generated_by: claude-sonnet
-workflow_run: 46094826869
+workflow_run: 53169092763
 issue: 4427
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - 'Arrowheads drawn inside each vector series by retracing tip-barb-tip with per-point
-    node overrides ({''r'': 0}), so every vector ends in a visible head at its point'
-  - 'Theme handling complete: annotations in INK via value_colors and grid from INK_MUTED,
-    so every label reads in both themes'
-  - 'Mathematically exact data: 3rd roots of unity on the unit circle and z1+z2 computed
-    and plotted at 0.7+2.5i, all labels in rectangular a+bi form'
-  - Computed vector sum set apart with a dashed, heavier stroke and a larger dot
-  - Interactive HTML saved alongside the PNG
+  - One unit is the same pixel length on both axes, so the dashed unit circle is truly
+    circular and the roots of unity sit exactly on it
+  - Vectors about 6 px wide with both barbs of every arrowhead fully visible, the
+    tip ending at the marker's edge, so length reads as magnitude and direction as
+    phase
+  - Each a+bi label sits outward from the origin beside its own point, clear of every
+    vector, arrowhead, the unit circle and the imaginary axis
+  - The computed z1+z2 vector is dashed with the largest dot, setting the result apart
+    from its operands
+  - 'pygal-native construction: per-value {''r'': 0} node overrides let one XY series
+    draw shaft and arrowhead, and an add()-level formatter makes the HTML tooltip
+    read as a complex number'
   weaknesses:
-  - 'SC-02 (both): the plot area is not equal-aspect: about 230 px per unit along
-    x vs about 210 px per unit along y, so the unit circle renders as an ellipse roughly
-    9 % wider than tall → equal pixels per unit on both axes (shrink the x pixel span
-    by ~9 % or grow the y span). Likely cause: the square 2400x2400 canvas with the
-    bottom legend, x_title and margins taking more height than width, leaving a non-square
-    plot area for identical range/xrange.'
-  - 'VQ-02 (both): the omega1 annotation ''-0.5+0.9i'' is crossed by the dashed z1+z2
-    vector and the unit circle, and the omega2 annotation sits on the unit circle''s
-    dashed line → annotations clear of strokes. Likely cause: pygal''s fixed label
-    offset below-right of each dot; choose sample points/label text so no vector passes
-    through a label, or shorten the labels.'
-  - 'VQ-03 (both): vector shafts and arrowhead barbs render only about 2-3 px wide
-    on the 2400 px canvas (barbs about 0.28 units long), and the dashed blue sum vector
-    nearly fades on the dark page → shafts about 5-6 px as the stroke_style widths
-    intend (+3 px). Likely cause: the stroke_style width not taking effect over Style(stroke_width=2.5);
-    raise stroke_width in the Style.'
+  - 'VQ-02 (both): the ω0 label ''ω0=1.0+0.0i'' sits with its glyph bottoms on the
+    real axis line, so the axis touches the text → keep the label box at least about
+    10 px clear of the real axis (about +10 px upward). Likely cause: pygal draws
+    a print_labels text with its baseline near the value''s y, so the box centre used
+    in the axis test (abs(cy) < half_h + pad) sits about half a glyph height above
+    the rendered text; offset the box by the baseline shift.'
   - 'Suggestion: the optional polar form (r∠θ) beside each a+bi label would connect
     the vectors to magnitude and phase.'
+  - 'Suggestion: PLOT_W / PLOT_H are measured for this exact title and legend layout;
+    deriving the ranges from the canvas and margins would keep the circle round on
+    other data.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'scatter-complex-plane · python · pygal · anyplot.ai' in dark ink, axis titles 'Real Axis' / 'Imaginary Axis', ticks -3..3 on both axes, subtle dashed grid, darker zero lines through the origin; bottom legend in two rows (Roots of Unity (3rd), Sample Points, z1+z2 (Vector Sum), Unit Circle, Origin). All readable.
-      Data: three green #009E73 root vectors ending on the dashed ochre unit circle, four lavender #C475FD sample vectors, one dashed blue #4467A3 sum vector to 0.7+2.5i, each with two short arrowhead barbs at the tip; red origin dot; dark a+bi annotations below-right of each point. The unit circle is slightly wider than tall (~230 vs ~210 px per unit). omega1/omega2 labels touched by the circle and the sum vector.
+      Chrome: title 'scatter-complex-plane · python · pygal · anyplot.ai' in dark ink; axis titles 'Real Axis' / 'Imaginary Axis'; integer ticks -4..4 on x and -3..3 on y; subtle dashed grid; darker axis lines through the origin; two-row bottom legend (Roots of Unity (3rd), Sample Points, z1+z2 (Vector Sum), Unit Circle, Origin). All text readable.
+      Data: three green #009E73 root vectors ending on the dashed ochre #BD8233 unit circle, which is circular; four lavender #C475FD sample vectors; one dashed blue #4467A3 sum vector to 0.7+2.5i; two-barb arrowheads whose tips stop at the marker edge; red #AE3030 origin dot on top. Dark a+bi labels sit outward beside each point; the z4 label now ends clear of the imaginary axis and the ω1 label sits clear above the circle; the ω0 label's glyph bottoms sit on the real axis line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink; grid in muted grey, visible; no dark-on-dark text.
-      Data: categorical colors identical to the light render; annotations in light ink, readable; the thin dashed blue sum vector is faint on the dark page.
+      Chrome: title, axis titles, ticks, labels and legend in light ink, all readable; grid muted grey, axis lines light; no dark-on-dark text.
+      Data: categorical colors identical to the light render (green, lavender, blue, ochre circle, red origin); dashed sum vector visible; same label placement, with the same ω0 contact on the real axis.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -64,78 +61,82 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set (title 66, ticks/axis titles/legend 44, annotations
-          36); every text element readable in both themes, annotations drawn in INK
-          via value_colors
+        comment: All sizes set explicitly (title 66, ticks/axis titles/legend 44,
+          annotations 36); every text readable on both pages
       - id: VQ-02
         name: No Overlap
-        score: 4
-        max: 6
-        passed: true
-        comment: omega1 annotation is crossed by the dashed z1+z2 vector and the unit
-          circle; omega2 annotation sits on the unit circle's dashed line (defect
-          line)
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Vector shafts and arrowhead barbs render about 2-3 px wide on the
-          2400 px canvas and the dashed blue sum vector fades in the dark render (defect
-          line); dots well sized
+        comment: 'The omega0 label sits on the real axis line: the line touches the
+          bottoms of its glyphs (defect line); z4 and omega1 labels are now clear
+          of the axis and circle'
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 8 points with 16-22 px markers; 6 px vectors; every two-barb arrowhead
+          fully visible with its tip at the marker edge; dashed sum vector visible
+          on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors, distinct in luminance and hue; no red-green sole
-          signal
+        comment: Green, lavender and blue differ in lightness too; the sum vector
+          is also dashed, so category is not hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas used well, legend at the bottom, nothing cut off
+        comment: Square canvas for an equal-aspect drawing; plot fills the canvas,
+          legend close under the x title, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real Axis / Imaginary Axis are the correct dimensionless labels for
-          an Argand diagram
+        comment: '''Real Axis'' / ''Imaginary Axis'' are the standard Argand axis
+          names; dimensionless quantities, units N/A'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Categories in Imprint order starting #009E73; backgrounds #FAF8F1
-          / #1A1A17; grid from INK_MUTED in both themes'
+        comment: 'Imprint in canonical order: #009E73 roots, #C475FD samples, #4467A3
+          sum, #BD8233 circle, #AE3030 origin; identical across themes; #FAF8F1 /
+          #1A1A17 backgrounds with theme-correct chrome'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline; nothing beyond it
+        comment: 'Beyond the baseline: a line-weight hierarchy chosen for this chart
+          (6 px vectors against a 2.5 px dashed guide circle, origin dot drawn on
+          top) and marker sizes per category'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spine and grid rules met; nothing beyond
+        passed: true
+        comment: Arrowheads end at the marker edge and labels are placed outward from
+          the origin clear of vectors, the unit circle and the imaginary axis
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Chose a dashed, heavier stroke to mark the computed vector sum apart
-          from its operands and a larger dot for it, a hierarchy the Notes do not
-          prescribe
+        comment: 'A chosen hierarchy: the computed z1+z2 vector is dashed and carries
+          the largest dot, setting the result apart from its operands; the Notes prescribe
+          no such emphasis'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,29 +144,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Argand diagram
+        comment: Argand diagram with vectors, unit circle and annotated points
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Arrows, dashed unit circle, axes through origin, a+bi annotations,
-          category colors present; but the plot area is not equal-aspect: about 230
-          px per unit on x vs 210 px per unit on y, so the unit circle is a visible
-          ellipse (C2, defect line)'
+        comment: 'All Notes and C1-C5 met: axes through origin with labelled ticks,
+          dashed circular unit circle, arrows with visible heads, a+bi annotations,
+          categories by color; polar form is optional'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real on x, imaginary on y; every point at its value; symmetric range
-          covers all data
+        comment: Real on x, imaginary on y; every marker at its value (only labels
+          are placed, no mark moves); symmetric range covers all data; integer ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend entries match the series
+        comment: Mandated title; legend keys every category, the unit circle and the
+          origin; the label carrier series is hidden from the legend
     data_quality:
       score: 15
       max: 15
@@ -175,22 +176,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Roots of unity on the circle, arbitrary points in all quadrants,
-          and a vector sum all shown
+        comment: 3rd roots of unity on the circle, arbitrary points in all four quadrants,
+          and a vector sum
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Standard complex-analysis teaching example with conventional omega/z
-          notation
+          notation, as the spec's example asks
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: omega1 = -0.5+0.866i labelled -0.5+0.9i, z1+z2 = (2.5+1.0i)+(-1.8+1.5i)
-          = 0.7+2.5i computed in code and plotted at (0.7, 2.5)'
+        comment: 'Checked: omega1 = -0.5+0.866i labelled -0.5+0.9i and drawn on the
+          circle; z1+z2 = (2.5+1.0i)+(-1.8+1.5i) = 0.7+2.5i computed in the data block
+          and drawn at (0.7, 2.5); omega0 at (1, 0)'
     code_quality:
       score: 10
       max: 10
@@ -200,7 +202,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports -> Data -> Plot -> Save; no functions
+        comment: Flat Imports -> Data -> Plot -> Save; only a formatter lambda passed
+          to add()
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,8 +221,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Arrowheads built from complex arithmetic in a few lines; pygal has
-          no arrow marker, so nothing shorter exists
+        comment: Arrowheads from complex arithmetic; the label search has no available
+          call that computes it
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,37 +230,38 @@ review:
         passed: true
         comment: plot-{THEME}.png via render_to_png and plot-{THEME}.html via render()
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: pygal.XY with per-series stroke settings; default
+        comment: pygal.XY series carry the data; per-series stroke_style and dots_size,
+          range/xrange and explicit x_labels/y_labels pin the scale
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Per-point node overrides ({''r'': 0}) hide the dots on origin and
-          barb points so one series draws shaft and head, a pygal-specific idiom;
-          interactive HTML saved'
+        comment: 'Per-value {''r'': 0} node overrides let one series draw shaft and
+          head; an add()-level formatter makes the HTML tooltip read as a+bi; print_labels
+          carry the annotations'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
-  rendered_at: '2026-11-28T01:50:25Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
+  rendered_at: '2027-01-01T16:58:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
   - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - grid-styling

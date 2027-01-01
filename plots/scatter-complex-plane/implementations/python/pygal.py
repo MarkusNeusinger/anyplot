@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-28
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -25,12 +25,17 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 UNIT_RADIUS = 1.0  # the reference circle of the complex plane
 ARROW_LENGTH = 0.28  # arrowhead barb length in data units (capped at 40% of a short vector)
 ARROW_SPREAD = np.radians(24)  # angle between the shaft and each barb
-VECTOR_DOTS = [20, 16, 22]  # dot size of the tip, per category in order
+VECTOR_DOTS = [20, 16, 22]  # dot radius in px of the tip marker, per category in order
 VECTOR_STROKES = [  # stroke per category in order; a dashed stroke marks a computed result
-    {"width": 5, "linecap": "round", "opacity": 0.88},
-    {"width": 3.5, "linecap": "round", "opacity": 0.75},
-    {"width": 6, "dasharray": "10, 5", "linecap": "round", "opacity": 0.92},
+    {"width": 6, "linecap": "round", "opacity": 0.9},
+    {"width": 6, "linecap": "round", "opacity": 0.85},
+    {"width": 6, "dasharray": "14, 7", "linecap": "round", "opacity": 0.95},
 ]
+# Plot area of this layout in px (measured from the rendered SVG). The square canvas gives a plot
+# area a little wider than tall, so the real axis reaches further to keep one unit equally long.
+PLOT_W, PLOT_H = 2021.2, 1714.0
+LABEL_FS = 36  # px, annotation text
+CHAR_W = 0.65 * LABEL_FS  # glyph width of DejaVu Sans in px, a little generous so boxes are not narrower than the text
 
 # Columns: set these to your table's column names
 REAL = "Real Axis"  # role: real
@@ -54,7 +59,12 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
+df = df.dropna(subset=[REAL, IMAGINARY]).fillna({LABEL: "", CATEGORY: "Other"})  # a vector needs both parts
 extent = np.ceil(max(df[REAL].abs().max(), df[IMAGINARY].abs().max())) + 0.5
+x_extent = extent * PLOT_W / PLOT_H  # same px per unit on both axes
+tick_step = 10 ** np.floor(np.log10(extent / 3))  # about three ticks per side, on a round number
+PYGAL_PAD = 1.04  # pygal widens each range by 4 %
+ppu = PLOT_H / (2 * extent * PYGAL_PAD)  # px per data unit
 
 title = "scatter-complex-plane · python · pygal · anyplot.ai"
 title_fs = max(44, round(66 * 67 / max(len(title), 67)))
@@ -77,7 +87,7 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=36,
     value_label_font_size=36,
-    stroke_width=2.5,
+    stroke_width=6,
     opacity=0.94,
     opacity_hover=1.0,
 )
@@ -104,34 +114,61 @@ chart = pygal.XY(
     margin_right=80,
     margin_top=100,
     range=(-extent, extent),
-    xrange=(-extent, extent),
+    xrange=(-x_extent, x_extent),
+    # whole-number ticks inside the range keep pygal from widening either range to a tick boundary
+    x_labels=(tick_step * np.arange(-int(x_extent / tick_step), int(x_extent / tick_step) + 1)).tolist(),
+    y_labels=(tick_step * np.arange(-int(extent / tick_step), int(extent / tick_step) + 1)).tolist(),
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.axis.x text { transform: translate(0, 26px); }",
+        "inline:.axis.y text { transform: translate(-14px, 0); }",
+        "inline:.serie-3 .line { stroke-width: 2.5px !important; }",  # the unit circle stays a thin guide
+        "inline:.text-overlay text.label { text-anchor: middle; }",  # centered on the computed box
+        "inline:#activate-serie-5 { display: none; }",  # the label carrier is no legend entry
+    ],
+    spacing=40,
     print_values=False,
     print_labels=True,
-    js=[],
 )
 
-# One vector series per category: origin -> tip, then two barbs forming the arrowhead
+# One vector series per category: origin -> arrow tip, two barbs forming the arrowhead, then the
+# marker at the value. The arrowhead tip stops at the marker's edge so the whole head shows.
 no_dot = {"r": 0}
+marker_gaps = []  # marker radius in data units, per row
+obstacles = [(0.0, 0.0)]  # points of marks that a label must keep clear of
+obstacles += [(UNIT_RADIUS * np.cos(t), UNIT_RADIUS * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 400)]
 for i, (category, rows) in enumerate(df.groupby(CATEGORY, sort=False)):
     points = []
-    for re, im, label in zip(rows[REAL], rows[IMAGINARY], rows[LABEL], strict=True):
-        tip = complex(re, im)
-        head = min(ARROW_LENGTH, 0.4 * abs(tip))
-        barbs = [tip - head * np.exp(1j * (np.angle(tip) + sign * ARROW_SPREAD)) for sign in (1, -1)]
+    marker_gap = VECTOR_DOTS[i % len(VECTOR_DOTS)] / ppu
+    for re, im in zip(rows[REAL], rows[IMAGINARY], strict=True):
+        z = complex(re, im)
+        direction = z / abs(z)
+        end = z - direction * marker_gap  # arrowhead tip at the marker's edge
+        head = min(ARROW_LENGTH, 0.4 * abs(end))
+        barbs = [end - head * direction * np.exp(1j * sign * ARROW_SPREAD) for sign in (1, -1)]
         # pygal joins every point of a series into one path (None does not break it), so the
-        # path retraces its own steps: origin, tip, barb, tip, barb, tip, back to the origin
-        tip_point = {"value": (re, im), "label": "", "node": no_dot}
+        # path retraces its own steps: origin, arrow tip, barb, arrow tip, barb, arrow tip, marker
+        end_point = {"value": (end.real, end.imag), "label": "", "node": no_dot}
         points += [
             {"value": (0.0, 0.0), "label": "", "node": no_dot},
-            {"value": (re, im), "label": label},
+            end_point,
             {"value": (barbs[0].real, barbs[0].imag), "label": "", "node": no_dot},
-            tip_point,
+            end_point,
             {"value": (barbs[1].real, barbs[1].imag), "label": "", "node": no_dot},
-            tip_point,
+            end_point,
+            {"value": (re, im), "label": ""},
         ]
+        for a, b in [(0j, end), (end, barbs[0]), (end, barbs[1])]:
+            obstacles += [(p.real, p.imag) for p in a + (b - a) * np.linspace(0, 1, 48)]
+        ring = marker_gap + 0.07  # a label keeps this far from the marker's centre
+        obstacles += [(re + ring * np.cos(t), im + ring * np.sin(t)) for t in np.linspace(0, 6.28, 32)]
+        obstacles.append((re, im))
+        marker_gaps.append(marker_gap)
     chart.add(
         category,
         points,
+        formatter=lambda p: f"{p[0]:.2f}{p[1]:+.2f}i",  # the tooltip reads as a complex number
         stroke=True,
         show_dots=True,
         dots_size=VECTOR_DOTS[i % len(VECTOR_DOTS)],
@@ -149,8 +186,36 @@ chart.add(
     stroke_style={"width": 2.5, "dasharray": "6, 6", "opacity": 0.6},
 )
 
-# Origin: drawn last so it sits on top of all vectors
+# Origin: drawn above all vectors
 chart.add("Origin", [{"value": (0.0, 0.0), "label": ""}], stroke=False, dots_size=20)
+
+# Labels: each one sits outward from the origin beside its own point; where another mark is in the
+# way it turns aside step by step. They ride on invisible dots of a carrier series (no legend entry).
+obstacles = np.array(obstacles)
+boxes = []  # (center x, center y, half width, half height) of the labels placed so far
+label_points = []
+for re, im, text, marker_gap in zip(df[REAL], df[IMAGINARY], df[LABEL], marker_gaps, strict=True):
+    z = complex(re, im)
+    half_w = len(text) * CHAR_W / 2 / ppu
+    half_h = LABEL_FS * 0.55 / ppu
+    turns = [0, 15, -15, 30, -30, 45, -45, 60, -60, 80, -80, 100, -100, 125, -125, 150, -150, 180]
+    for extra, turn in [(e, t) for e in (0.0, 0.1, 0.2, 0.3, 0.45, 0.6) for t in turns]:
+        direction = z / abs(z) * np.exp(1j * np.radians(turn))
+        reach = min(half_w / max(abs(direction.real), 1e-9), half_h / max(abs(direction.imag), 1e-9))
+        center = z + direction * (reach + marker_gap + 0.07 + extra)
+        cx, cy = center.real, center.imag
+        pad = 0.05
+        clear = not (
+            (np.abs(obstacles[:, 0] - cx) < half_w + pad) & (np.abs(obstacles[:, 1] - cy) < half_h + pad)
+        ).any()
+        clear &= not (abs(cx) < half_w + pad or abs(cy) < half_h + pad)  # the two axes
+        clear &= all(abs(cx - bx) > half_w + bw or abs(cy - by) > half_h + bh for bx, by, bw, bh in boxes)
+        clear &= abs(cx) + half_w < x_extent and abs(cy) + half_h < extent
+        if clear:
+            break
+    boxes.append((cx, cy, half_w, half_h))
+    label_points.append({"value": (cx, cy), "label": text, "node": no_dot})
+chart.add("Labels", label_points, stroke=False, show_dots=True)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
