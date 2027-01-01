@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-epidemic: Epidemic Curve (Epi Curve)
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-28
@@ -69,11 +69,12 @@ confirmed_base = np.concatenate(
 confirmed = np.maximum(0, confirmed_base + np.random.normal(0, 8, 120)).astype(int)
 probable = np.maximum(0, confirmed * 0.35 + np.random.normal(0, 3, 120)).astype(int)
 suspect = np.maximum(0, confirmed * 0.20 + np.random.normal(0, 2, 120)).astype(int)
+n_days = 119  # 17 full weeks: every weekly bin covers seven days
 df = pd.DataFrame(
     {
-        ONSET_DATE: np.repeat(dates, 3),
-        CASE_TYPE: ["Confirmed", "Probable", "Suspect"] * 120,
-        CASE_COUNT: np.column_stack([confirmed, probable, suspect]).ravel(),
+        ONSET_DATE: np.repeat(dates[:n_days], 3),
+        CASE_TYPE: ["Confirmed", "Probable", "Suspect"] * n_days,
+        CASE_COUNT: np.column_stack([confirmed, probable, suspect])[:n_days].ravel(),
     }
 )
 events = [(pd.Timestamp("2024-02-20"), "Travel\nRestrictions"), (pd.Timestamp("2024-03-25"), "Vaccination\nCampaign")]
@@ -133,7 +134,7 @@ for side in ("top", "left", "bottom"):
 
 # Intervention markers: dashed line plus a label box to the right of it
 for date, label in interventions.itertuples(index=False):
-    ax.axvline(date, color=INK_MUTED, linewidth=1.4, linestyle="--", alpha=0.85, zorder=5)
+    ax.axvline(date, color=INK, linewidth=1.4, linestyle="--", zorder=5)
     ax.annotate(
         label,
         xy=(mdates.date2num(date), 0.985),
