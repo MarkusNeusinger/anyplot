@@ -69,21 +69,21 @@ terms = [
     (rich(superscript("3"), "T", subscript("2g")), collect(delta_over_b), 2, true),
     (rich(superscript("3"), "T", subscript("1g"), "(F)"), first_root(t1g), 3, true),
     (rich(superscript("3"), "T", subscript("1g"), "(P)"), second_root(t1g), 3, true),
-    (rich(superscript("1"), "E", subscript("g"), "(D)"), first_root(eg), 5, false),
-    (rich(superscript("1"), "T", subscript("2g"), "(D)"), first_root(t2g), 6, false),
-    (rich(superscript("1"), "A", subscript("1g"), "(G)"), first_root(a1g), 7, false),
-    (rich(superscript("1"), "T", subscript("1g")), e_1g .+ 10 .* dq, 8, false),
+    (rich(superscript("1"), "E", subscript("g"), "(D)"), first_root(eg), 4, false),
+    (rich(superscript("1"), "T", subscript("2g"), "(D)"), first_root(t2g), 5, false),
+    (rich(superscript("1"), "A", subscript("1g"), "(G)"), first_root(a1g), 6, false),
+    (rich(superscript("1"), "T", subscript("1g")), e_1g .+ 10 .* dq, 7, false),
 ]
 
 # Upper roots of the same three blocks: symbol, clipped curve, palette position,
 # dash pattern, and the x where the label sits above the curve end
 upper_terms = [
     (rich(superscript("1"), "E", subscript("g"), "(G)"),
-     clip_top(collect(delta_over_b), second_root(eg)), 5, Linestyle([0.0, 0.0, 3.0, 6.0, 6.0]), 31.0),
+     clip_top(collect(delta_over_b), second_root(eg)), 4, Linestyle([0.0, 0.0, 3.0, 6.0, 6.0]), 31.0),
     (rich(superscript("1"), "T", subscript("2g"), "(G)"),
-     clip_top(collect(delta_over_b), second_root(t2g)), 6, Linestyle([0.0, 3.0, 6.0]), 39.0),
+     clip_top(collect(delta_over_b), second_root(t2g)), 5, Linestyle([0.0, 3.0, 6.0]), 39.0),
     (rich(superscript("1"), "A", subscript("1g"), "(S)"),
-     clip_top(collect(delta_over_b), second_root(a1g)), 7, :dash, 21.8),
+     clip_top(collect(delta_over_b), second_root(a1g)), 6, :dash, 21.8),
 ]
 
 # Plot
