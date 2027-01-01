@@ -6,7 +6,7 @@ A chord diagram displays relationships or flows between entities arranged around
 
 ## Applications
 
-- Visualizing flows between places, such as riders between city zones
+- Visualizing flows between places, such as riders between the zones of an invented city
 - Showing trade relationships and import/export volumes between nations
 - Displaying gene interactions or protein-protein interactions in bioinformatics
 - Analyzing communication patterns between departments in an organization
@@ -17,7 +17,7 @@ A chord diagram displays relationships or flows between entities arranged around
 - `target` (categorical) - Destination entity/group name
 - `value` (numeric) - Flow magnitude or connection strength
 - Size: 4-20 entities with 10-100 connections
-- Example: Flows between 6 invented city zones, departments, or depots with bidirectional flow values
+- Example: Flows between 6 invented city zones, departments, or depots with bidirectional flow values; flows between real places or countries carry published figures
 
 ## Notes
 

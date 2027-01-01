@@ -7,7 +7,7 @@ A heatmap wrapped around a circle where the angular axis represents a cyclic var
 ## Applications
 
 - Showing website traffic intensity by hour of day (angular) and day of week (radial)
-- Visualizing bike rentals by time of day and city zone
+- Visualizing bike rentals by time of day and zone of an invented city
 - Displaying energy consumption patterns by month (angular) and year (radial)
 - Analyzing sensor data with daily or weekly cycles across multiple stations or categories
 
