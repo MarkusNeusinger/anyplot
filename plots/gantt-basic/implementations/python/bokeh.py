@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-basic: Basic Gantt Chart
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 84/100 | Updated: 2026-12-25
@@ -138,13 +138,17 @@ for i, cat in enumerate(categories):
         )
     )
 
-# Hover text as large as the task names
+# Hover box in theme colors; the :host variables must sit inside the text's div
 row_style = f"font-size:30pt; color:{INK}; font-family:sans-serif; padding:4px 10px"
+tooltip_css = (
+    f":host {{ --tooltip-color: {ELEVATED_BG}; --tooltip-border: {INK_SOFT}; "
+    f"--tooltip-arrow-color: {INK_SOFT}; --tooltip-arrow-inner-color: {INK_SOFT}; }}"
+)
 p.add_tools(
     HoverTool(
         renderers=bars,
         tooltips=(
-            f'<div style="{row_style}"><b>@{{{TASK}}}</b><br>'
+            f'<div style="{row_style}"><style>{tooltip_css}</style><b>@{{{TASK}}}</b><br>'
             f"{CATEGORY}: @{{{CATEGORY}}}<br>"
             f"@{{{START}}}{{%b %d, %Y}} to @{{{END}}}{{%b %d, %Y}}</div>"
         ),
