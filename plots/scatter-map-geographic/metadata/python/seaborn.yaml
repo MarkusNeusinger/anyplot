@@ -2,90 +2,91 @@ library: seaborn
 language: python
 specification_id: scatter-map-geographic
 created: '2026-01-10T04:04:15Z'
-updated: '2026-05-18T17:53:59Z'
-generated_by: claude-haiku
-workflow_run: 26050331985
+updated: '2027-01-01T22:30:36Z'
+generated_by: claude-sonnet
+workflow_run: 53208639675
 issue: 3617
-language_version: 3.13.13
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-map-geographic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 70
+quality_score: 82
 review:
   strengths:
-  - sns.scatterplot maps hue to region and size to population in one call on a DataFrame
-  - Real city data with correct coordinates and plausible populations
-  - 'Theme-adaptive chrome and land fill: readable in both themes'
+  - sns.scatterplot maps hue to region and size to population in one call on a tidy
+    DataFrame with hue_order and a data-derived palette
+  - Natural Earth 1:50m coastlines put every city on its land, with Japan, the UK,
+    Indonesia and New Zealand present
+  - Six regions on Imprint positions 1-6 in canonical order, identical in both themes
+  - Basemap kept quiet with per-theme land tokens; page-colored marker edges separate
+    stacked cities
+  - Region swatches at the median marker size and size-legend circles computed from
+    the same area mapping as the marks
   weaknesses:
-  - 'VQ-05 (both): the canvas is 4748x2382, not a canonical size → 3200x1800 (-1548
-    x -582). Likely cause: figsize=(16, 9) at dpi=300 with bbox_inches=''tight'' in
-    savefig.'
-  - 'VQ-07, SC-04 (both): North America and Europe are both drawn in #C475FD and Imprint
-    position 5 is skipped, so the two regions cannot be told apart → one Imprint color
-    per region in canonical order. Likely cause: the hand-written region_colors mapping.'
-  - 'SC-04 (both): the region legend shows a raw ''region'' sub-header entry under
-    its ''Region'' title → only the region entries. Likely cause: handles[0:6] includes
-    seaborn''s hue title handle.'
-  - 'VQ-03 (both): the region legend''s swatches are tiny dots far smaller than the
-    city markers they explain → swatches near the median marker size. Likely cause:
-    seaborn''s legend handles reused without markersize.'
-  - 'SC-02 (both): the hand-drawn basemap has no country boundaries and omits Japan,
-    the UK and Indonesia, so Tokyo, London and Jakarta sit in open sea → a basemap
-    of real country outlines. Likely cause: the six coarse WORLD_COASTLINES polygons.'
-  - 'CQ-04 (code): the ''marker_size'' and ''color'' columns are computed but never
-    used, and a sys.path workaround needs noqa E402 comments → delete them. Likely
-    cause: leftovers from an earlier sizing approach.'
+  - 'VQ-01 (both): the Region and Population legend entries are set at 7 pt, below
+    the library prompt''s 8 pt legend reference, and read smaller than the 8 pt tick
+    labels → 8 pt (+1 pt). Likely cause: fontsize=7 in both ax.legend() calls.'
+  - 'SC-02 (both): the basemap fills the Caspian Sea and the Great Lakes as land,
+    so two sizable inland waters the spec''s Notes require are missing → cut them
+    out of the land polygons (holes from Natural Earth 1:50m lakes). Likely cause:
+    LAND_OUTLINES built from the Natural Earth land layer only, without its lakes.'
+  - 'Suggestion: round size-legend values such as 5M, 20M and 35M read faster than
+    the computed 3M / 20M / 37M.'
+  - 'Suggestion: a Robinson-like or Natural Earth projection of the coordinates would
+    suit a world extent better than plate carrée.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 4748x2382.
-      Chrome: title, 'Longitude (°)' / 'Latitude (°)' and degree ticks dark and readable; subtle grid; left and bottom spines.
-      Data: 25 cities on six coarse hand-drawn light-grey land polygons, colored by region (Asia #009E73, North America and Europe both #C475FD, Africa #4467A3, South America #BD8233, Oceania #2ABCCD), sized by population. Tokyo, Jakarta and London sit outside the land shapes. 'Region' legend lower left with a raw 'region' entry and tiny dot swatches; 'Population' legend lower right (5M/20M/35M+).
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: title 'scatter-map-geographic · python · seaborn · anyplot.ai', 'Longitude (°)' / 'Latitude (°)' and degree ticks in dark ink, all readable; grid subtle; left and bottom spines only.
+      Data: 25 cities on Natural Earth coastlines (light grey land #E8E6DB, quieter than the points), colored by region (Asia #009E73, Europe #C475FD, Africa #4467A3, North America #BD8233, South America #AE3030, Oceania #2ABCCD) and sized by population, alpha 0.8 with page-colored edges. Region legend lower left with six entries; 'Population (millions)' size legend at the bottom (3M / 20M / 37M). The Caspian Sea and Great Lakes are filled as land.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, axis titles and ticks; legends on dark elevated fill; no dark-on-dark text.
-      Data: same categorical colors as the light render; dark-grey land quieter than the points.
+      Chrome: light title, axis titles and ticks; legends on dark elevated fill with light text; no dark-on-dark text.
+      Data: categorical colors identical to the light render; dark-grey land (#2A2A26) quieter than the points; size-legend circles light grey and visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: Title 24 pt, axis titles 20 pt, ticks 16 pt at 16x9 in; readable
-          in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, readable in both themes;
+          both legends' entries at 7 pt, below the 8 pt legend reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collides with text or marks; the two legends sit in open
+          ocean
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Region legend swatches are tiny dots far smaller than the markers
-          (defect line)
+        passed: true
+        comment: 25 points at 40-420 pt² with alpha 0.8 and page-colored edges; region
+          swatches at median marker size, size circles visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hues CVD-distinguishable
+        comment: Six distinct Imprint hues, CVD-safe, all clear of the muted land
       - id: VQ-05
         name: Layout & Canvas
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Canvas 4748x2382 is not a canonical size (defect line)
+        passed: true
+        comment: 3200x1800; the equal-aspect world map fills the width, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,35 +95,37 @@ review:
         comment: Longitude (°) / Latitude (°)
       - id: VQ-07
         name: Palette Compliance
-        score: 0
+        score: 2
         max: 2
-        passed: false
-        comment: 'North America and Europe share #C475FD, position 5 skipped (defect
-          line)'
+        passed: true
+        comment: 'Six regions on Imprint positions 1-6 in canonical order, Asia #009E73;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline
+        passed: true
+        comment: Land and coastline tokens tuned per theme so the basemap stays a
+          quiet layer under the points; medium-weight title
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
+        passed: true
+        comment: Page-colored marker edges separate stacked cities (Paris/London,
+          Shanghai/Seoul); legends placed in empty ocean; grid at 0.10 on the map
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; no hierarchy chosen
+        comment: Data displayed; no hierarchy chosen beyond the encodings
     spec_compliance:
-      score: 11
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -130,27 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Geographic scatter by lat/lon
+        comment: Geographic scatter of points by latitude and longitude
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 3
         max: 4
-        passed: false
-        comment: Hand-drawn basemap without country boundaries misses Japan, the UK
-          and Indonesia (defect line)
+        passed: true
+        comment: Real Natural Earth coastlines, color and size legends, alpha; but
+          the Caspian Sea and the Great Lakes are filled as land (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = longitude, y = latitude, no displacement
+        comment: x = longitude, y = latitude, no displacement; all 25 cities on their
+          land
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Raw 'region' entry in the legend and two regions with one color (defect
-          lines)
+        passed: true
+        comment: Correct title; Region key lists exactly the six regions; Population
+          (millions) size key
     data_quality:
       score: 15
       max: 15
@@ -160,21 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Cities on every inhabited continent, populations 3.4M-37.4M
+        comment: Cities on every inhabited continent, populations 3.4M-37.4M show
+          the size range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real, neutral city data
+        comment: Real, neutral city data with published coordinates and populations
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Tokyo 35.7N/139.7E, Sydney 33.9S/151.2E'
+        comment: 'Checked: Tokyo 35.7N/139.7E, Sydney 33.9S/151.2E, Buenos Aires 34.6S/58.4W
+          sit at their places on the axes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -182,13 +188,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script
+        comment: Reads top to bottom; one short marker_size helper above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -197,17 +204,17 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused marker_size/color columns and a sys.path workaround (defect
-          line)
+        passed: true
+        comment: Appropriate; the long coordinate table is the basemap the change
+          request asked for
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
       score: 4
       max: 10
@@ -216,8 +223,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: sns.scatterplot with hue and size; size legend rebuilt by hand
+        passed: true
+        comment: sns.scatterplot with hue, hue_order, palette, size and sizes on a
+          tidy DataFrame; legends rebuilt by hand with Line2D
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -226,24 +234,16 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  last_kept:
-    pr: 19515
-    code: regression
-    note: '#19515 was kept because the review found it worse than the live version
-      here: Longitude ticks no longer readable as exact values: they sit at the meridians''
-      equator positions on the 60°S frame, so edge points read up to ~15-20° off (predecessor''s
-      plain degree axis was exact) (b. Keep these as the live version has them.'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-01T22:26:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - annotations
+  - layer-composition
   patterns:
-  - data-generation
   - explicit-figure
   dataprep: []
   styling:
-  - grid-styling
   - alpha-blending
   - edge-highlighting
