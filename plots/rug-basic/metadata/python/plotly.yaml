@@ -2,43 +2,52 @@ library: plotly
 language: python
 specification_id: rug-basic
 created: '2025-12-23T19:43:17Z'
-updated: '2026-12-04T19:10:53Z'
+updated: '2027-01-01T18:26:38Z'
 generated_by: claude-sonnet
-workflow_run: 47404546087
+workflow_run: 53179530498
 issue: 978
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - 'Rug ticks drawn natively with plotly''s line-ns marker symbol in a go.Scatter
-    trace: one tick per observation at its exact value, consistent height, opacity
-    0.5 so the three clusters read darker'
-  - Rug sits in its own band below the zero baseline, kept clear of the filled KDE
-    it complements; x-only grid chosen for a value-along-x chart
-  - Trimodal server-latency data (cache hit / computed / cold start) shows dense clusters,
-    two wide gaps and isolated edge ticks
+    trace: one tick per observation at its exact value, one consistent height'
+  - Per-point marker opacity 0.5 lets overlapping ticks add up, so the clusters at
+    20 and 60 ms read clearly darker than the isolated ticks at 44 and 120 ms in both
+    themes
+  - 'The KDE complement agrees with the ticks: it dips to zero over the 26-44 ms and
+    77-84 ms gaps, starts at 0 ms and runs out toward zero at both ends'
+  - Rug sits in its own band below the zero baseline, clear of the filled KDE; density
+    axis shows only non-negative round ticks; x-only grid
   - 'Theme tokens threaded through title, axes, ticks, legend and grid; both renders
     readable with identical #009E73 data color'
-  - Custom hovertemplates give the exact response time per tick in the HTML view
+  - Custom hovertemplates give the exact response time per tick and density per x
+    in the HTML view
   weaknesses:
-  - 'Suggestion: hide the -0.002 tick label of the rug band so the density axis shows
-    only non-negative values.'
+  - 'SC-03 (both): the KDE at bw_method=0.03 undersmooths the three normal clusters
+    and draws spurious peaks the data does not have (about five bumps in the single
+    100 ms cold-start cluster, separate humps from lone ticks at 44 and 120 ms) →
+    a bandwidth that keeps one peak per cluster and still dips below a tenth of the
+    peak over the 26-44 ms gap, about bw_method=0.1 (+0.07). Likely cause: stats.gaussian_kde(values,
+    bw_method=0.03).'
+  - 'Suggestion: a slightly heavier tick opacity in the dark render would make isolated
+    ticks stand out more against #1A1A17.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'rug-basic · python · plotly · anyplot.ai' centered in dark ink; axis titles 'Response Time (ms)' and 'Density' dark; soft-grey tick labels, y 0 to 0.014 in 0.002 steps plus -0.002 for the rug band, x 20-120; subtle vertical grid lines only; legend top-right on an elevated box with a line+fill glyph and a tick glyph. All readable.
-      Data: #009E73 KDE line with a 15% fill showing three peaks (~20, ~60, ~100 ms); 150 rug ticks of equal height in a band below the zero line at opacity 0.5, merging into dense bands at the clusters, with gaps around 30-45 and 72-88 ms. No callouts or reference lines.
+      Chrome: title 'rug-basic · python · plotly · anyplot.ai' centered in dark ink; axis titles 'Response Time (ms)' and 'Density' dark; soft-grey ticks, y 0 to 0.06 in 0.02 steps (no negative label), x 0-120; subtle vertical grid only; legend top-right on an elevated box with a line+fill glyph and a tick glyph. All readable.
+      Data: #009E73 KDE line with a 15% fill, starting at 0 ms, tall peak near 19 ms (~0.055), peak near 60 ms (~0.036) and a low wiggly cold-start region 85-115 ms with several small bumps; the curve sits at zero over 28-42 and 77-84 ms and at both ends. 150 rug ticks of equal height in a band below the zero line, per-tick opacity 0.5, so the 20 and 60 ms clusters read visibly darker than lone ticks. No reference lines or callouts.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and tick labels in light tones, legend box on the elevated dark surface with light text; grid subtle; no dark-on-dark.
-      Data: KDE line and rug ticks in the same #009E73 as the light render; the 0.5-opacity ticks read darker on the dark page but remain clearly visible, clusters still read denser.
+      Chrome: title, axis titles and tick labels in light tones, legend on the elevated dark surface with light text, grid subtle; no dark-on-dark.
+      Data: KDE line and ticks in the same #009E73 as the light render; the translucent ticks are dimmer on the dark page but visible, and clusters still read brighter/denser.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,27 +59,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Sizes set (title 16, axis titles 12, ticks and legend 10); readable
-          in both themes
+        comment: Sizes set (title 16, axis titles 12, ticks and legend 10); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data
+        comment: No text collides with text or data; the legend sits in empty space
+          above the 100 ms cluster
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 rug ticks at 20 px line-ns, opacity 0.5, visible on both pages;
-          legend glyphs match the marks
+        comment: 150 line-ns ticks at 20 px, 1.5 px wide, visible on both pages; legend
+          glyphs match the line+fill and the tick
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue green with good contrast; no red-green signal
+        comment: Single-hue green with good contrast in both themes; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -89,8 +100,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Both series #009E73, identical across themes; backgrounds #FAF8F1
-          / #1A1A17'
+        comment: 'Both series #009E73 and identical across themes; backgrounds #FAF8F1
+          / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -107,8 +118,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Rug given its own band below the zero baseline, separated from the
-          density fill; x-only grid chosen for this chart
+        comment: Rug given its own band below the zero baseline, clear of the density
+          fill; x-only grid; density ticks restricted to non-negative round values
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -116,7 +127,7 @@ review:
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -124,28 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Rug with a KDE complement, no callouts or reference lines
+        comment: Rug with a KDE complement; no reference lines, highlights or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Semi-transparent ticks, consistent small height, x-axis placement,
-          KDE complement (C1-C3 met)
+        comment: One tick per observation, consistent small height, x-axis placement,
+          per-tick semi-transparency so clusters read darker, KDE that dips over the
+          gaps and runs to zero at both ends (C1-C4 and the complement Note met)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: x maps response time; ticks at their exact values; round 0.002 y
-          ticks
+        passed: false
+        comment: Ticks at their exact values, axes show all data; but the bw_method=0.03
+          KDE undersmooths and shows spurious peaks the clusters do not have (defect
+          line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the mandated format; legend entries 'Density (KDE)' / 'Observations'
-          match
+          match the marks
     data_quality:
       score: 15
       max: 15
@@ -169,7 +182,8 @@ review:
         max: 4
         passed: true
         comment: Clusters at 20/60/100 ms with 3/6/9 ms spreads, checked in the data
-          code and on the x axis; no Check values in the spec
+          code and on the x axis; the curve starts at 0 ms, never below; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -197,13 +211,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: KDE via scipy gaussian_kde; no hand-rolled algorithm, no fake UI
+        comment: KDE via scipy gaussian_kde; no fake UI; the nice-step tick computation
+          (lines 42-45) has no plotly call that hides the negative rug-band tick on
+          its own
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image plot-{THEME}.png + write_html plot-{THEME}.html
+        comment: write_image plot-{THEME}.png + write_html plot-{THEME}.html, current
+          API
     library_mastery:
       score: 5
       max: 10
@@ -219,17 +236,18 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Plotly's line-ns marker symbol draws the rug ticks natively, plus
-          per-tick hovertemplates
+        comment: Plotly's line-ns marker symbol draws the rug ticks natively, with
+          per-point marker opacity and per-tick hovertemplates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-04T19:07:58Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-d93a541c2a
+  rendered_at: '2027-01-01T18:23:17Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
@@ -238,4 +256,3 @@ impl_tags:
   - kde
   styling:
   - alpha-blending
-  - minimal-chrome
