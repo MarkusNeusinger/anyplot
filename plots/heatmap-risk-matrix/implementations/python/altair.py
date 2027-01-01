@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 88/100 | Updated: 2027-01-01
@@ -103,13 +103,13 @@ cell_counts = cell_key.map(cell_key.value_counts())
 cell_idx = cell_key.groupby(cell_key).cumcount()
 shift = np.where(cell_counts > 1, cell_idx - (cell_counts - 1) / 2, 0)
 items = df.assign(
-    px=df[IMPACT] + shift * 0.14 + np.random.uniform(-0.04, 0.04, len(df)),
-    py=df[LIKELIHOOD] + shift * 0.24 + np.random.uniform(-0.04, 0.04, len(df)),
+    px=df[IMPACT] + shift * 0.3 + np.random.uniform(-0.04, 0.04, len(df)),
+    py=df[LIKELIHOOD] + shift * 0.2 - np.where(cell_counts > 1, 0.08, 0) + np.random.uniform(-0.04, 0.04, len(df)),
 )
 # Labels sit below the marker, clear of the corner score; the upper item of a shared cell labels above
-# In a shared cell both labels move right, away from the corner score and the cell edge
-items["label_x"] = items["px"] + np.where(shift != 0, 0.04, 0)
-items["label_y"] = items["py"] + np.where(shift > 0, 0.25, -0.23)
+# Labels of a shared cell stay near the cell centre, so the long names fit inside the cell
+items["label_x"] = df[IMPACT] + shift * 0.1
+items["label_y"] = items["py"] + np.where(shift > 0, 0.19, -0.19)
 items["score"] = df[LIKELIHOOD] * df[IMPACT]
 
 # Score watermarks sit in the top-left corner of each cell, clear of the markers
