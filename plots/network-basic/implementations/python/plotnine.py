@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-basic: Basic Network Graph
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -57,32 +57,32 @@ TARGET_GROUP = "target_group"  # role: target_group
 # Data: replace this block with your own table, for example df = pd.read_csv("edges.csv")
 # df is the edge list of a small office network: one row per connection, with the department of each end.
 group_of = {
-    **dict.fromkeys(["Alice", "Bob", "Carol", "David", "Eve"], "Engineering"),
-    **dict.fromkeys(["Frank", "Grace", "Henry", "Ivy", "Jack"], "Design"),
-    **dict.fromkeys(["Kate", "Leo", "Mia", "Noah", "Olivia"], "Sales"),
-    **dict.fromkeys(["Paul", "Quinn", "Ryan", "Sara", "Tom"], "Support"),
+    **dict.fromkeys(["Priya", "Tomasz", "Carol", "Ingrid", "Yusuf"], "Engineering"),
+    **dict.fromkeys(["Lucia", "Omar", "Henry", "Mei", "Dmitri"], "Design"),
+    **dict.fromkeys(["Rafael", "Anneke", "Mia", "Sunita", "Kwame"], "Sales"),
+    **dict.fromkeys(["Elena", "Hiro", "Ryan", "Nadia", "Bruno"], "Support"),
 }
 edges = [
-    ("Carol", "Alice"),
-    ("Carol", "Bob"),
-    ("Carol", "David"),
-    ("Carol", "Eve"),
-    ("Alice", "Bob"),
-    ("Henry", "Frank"),
-    ("Henry", "Grace"),
-    ("Henry", "Ivy"),
-    ("Henry", "Jack"),
-    ("Frank", "Grace"),
-    ("Mia", "Kate"),
-    ("Mia", "Leo"),
-    ("Mia", "Noah"),
-    ("Mia", "Olivia"),
-    ("Kate", "Leo"),
-    ("Ryan", "Paul"),
-    ("Ryan", "Quinn"),
-    ("Ryan", "Sara"),
-    ("Ryan", "Tom"),
-    ("Sara", "Tom"),
+    ("Carol", "Priya"),
+    ("Carol", "Tomasz"),
+    ("Carol", "Ingrid"),
+    ("Carol", "Yusuf"),
+    ("Priya", "Tomasz"),
+    ("Henry", "Lucia"),
+    ("Henry", "Omar"),
+    ("Henry", "Mei"),
+    ("Henry", "Dmitri"),
+    ("Lucia", "Omar"),
+    ("Mia", "Rafael"),
+    ("Mia", "Anneke"),
+    ("Mia", "Sunita"),
+    ("Mia", "Kwame"),
+    ("Rafael", "Anneke"),
+    ("Ryan", "Elena"),
+    ("Ryan", "Hiro"),
+    ("Ryan", "Nadia"),
+    ("Ryan", "Bruno"),
+    ("Nadia", "Bruno"),
     ("Carol", "Henry"),
     ("Henry", "Mia"),
     ("Mia", "Ryan"),
@@ -107,7 +107,7 @@ edge_idx = np.array([[index_of[s], index_of[t]] for s, t in zip(df[SOURCE], df[T
 degrees = np.bincount(edge_idx.ravel(), minlength=n)
 
 # Seed each community around its own point on a ring, so the clusters start apart
-groups = nodes[GROUP].unique().tolist()
+groups = list(dict.fromkeys([*df[SOURCE_GROUP], *df[TARGET_GROUP]]))  # order of first appearance in the edge list
 rng = np.random.default_rng(7)
 angles = np.radians(135 - 360 * np.arange(len(groups)) / len(groups))
 centers = {g: 0.85 * np.array([np.cos(a), np.sin(a)]) for g, a in zip(groups, angles, strict=False)}
