@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2027-01-01
+// Quality: 88/100 | Updated: 2027-01-01
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -27,10 +27,10 @@ const table = [
   [18, 8.7,  9.4, 10.1, 10.9, 11.8, 12.7, 13.7, 11.8],
   [21, 9.1,  9.9, 10.6, 11.5, 12.4, 13.4, 14.4, null],
   [24, 9.5, 10.3, 11.1, 12.0, 13.0, 14.0, 15.0, 13.1],
-  [27, 9.8, 10.6, 11.5, 12.5, 13.5, 14.7, 15.8, null],
-  [30, 10.1, 11.0, 11.9, 12.9, 14.0, 15.2, 16.4, null],
-  [33, 10.4, 11.3, 12.3, 13.4, 14.5, 15.8, 17.0, null],
-  [36, 10.7, 11.6, 12.7, 13.9, 15.1, 16.4, 17.7, 15.4],
+  [27, 10.0, 10.7, 11.5, 12.5, 13.5, 14.7, 15.8, null],
+  [30, 10.5, 11.2, 11.9, 12.9, 14.0, 15.2, 16.4, null],
+  [33, 11.0, 11.6, 12.3, 13.4, 14.5, 15.8, 17.0, null],
+  [36, 11.4, 12.0, 12.7, 13.9, 15.1, 16.4, 17.7, 15.4],
 ];
 const data = table.map(([age, ...rest]) => {
   const patient = rest.pop();
@@ -74,7 +74,7 @@ const rightLabel = (lbl, bold) => ({
   overflow: 'allow',
   style: {
     color: bold ? t.ink : t.inkSoft,
-    fontSize: bold ? '13px' : '12px',
+    fontSize: '14px',
     fontWeight: bold ? '700' : 'normal',
     textOutline: 'none',
   },
