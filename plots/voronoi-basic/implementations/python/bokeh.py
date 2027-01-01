@@ -1,7 +1,7 @@
 """ anyplot.ai
 voronoi-basic: Voronoi Diagram for Spatial Partitioning
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-11-22
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 80/100 | Updated: 2027-01-01
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource
+from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.plotting import figure
 from scipy.spatial import Voronoi
 from selenium import webdriver
@@ -21,10 +21,8 @@ from selenium.webdriver.chrome.options import Options
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-BRAND = "#009E73"  # Imprint position 1
 
 # Imprint palette: cells cycle through all eight positions
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -44,12 +42,16 @@ x, y = df[X].to_numpy(), df[Y].to_numpy()
 points = np.column_stack([x, y])
 n_points = len(df)
 
-# Bounding box for clipping: the seeds' extent, padded and snapped outward
-pad = 0.1 * max(np.ptp(x), np.ptp(y))
-x_min, x_max = np.floor(x.min() - pad), np.ceil(x.max() + pad)
-y_min, y_max = np.floor(y.min() - pad), np.ceil(y.max() + pad)
+# Square clipping box around the seeds, so one unit is equally long on both axes:
+# the seeds' larger extent plus padding, rounded up to a round step, centred on the seeds
+side = 1.25 * max(np.ptp(x), np.ptp(y))
+step = 10 ** np.floor(np.log10(side))
+side = np.ceil(round(side / step, 9)) * step
+x_min = np.floor(round((x.min() + x.max() - side) / 2 / step, 9)) * step
+y_min = np.floor(round((y.min() + y.max() - side) / 2 / step, 9)) * step
+x_max, y_max = x_min + side, y_min + side
 
-# Add mirrored points outside boundaries to handle infinite regions properly
+# Mirror the seeds across the four box edges so every original cell is finite and ends at the box
 mirrored = []
 for px, py in points:
     mirrored.append([2 * x_min - px, py])
@@ -61,10 +63,12 @@ all_points = np.vstack([points, mirrored])
 # Compute Voronoi diagram
 vor = Voronoi(all_points)
 
-# Create figure
+# Square canvas; the plot frame is a square that fills it
 p = figure(
-    width=3200,
-    height=1800,
+    width=2400,
+    height=2400,
+    frame_width=2130,
+    frame_height=2130,
     title="voronoi-basic · python · bokeh · anyplot.ai",
     x_axis_label=X,
     y_axis_label=Y,
@@ -72,7 +76,7 @@ p = figure(
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
-    min_border_right=50,
+    min_border_right=90,
     x_range=(x_min, x_max),
     y_range=(y_min, y_max),
 )
@@ -85,74 +89,14 @@ for idx in range(n_points):
     if not region or -1 in region:
         continue
 
-    vertices = [vor.vertices[i] for i in region]
-
-    # Clip polygon to bounding box using Sutherland-Hodgman algorithm
-    polygon = list(vertices)
-    for edge in ["left", "right", "bottom", "top"]:
-        if not polygon:
-            break
-        clipped = []
-        for i in range(len(polygon)):
-            curr = polygon[i]
-            next_v = polygon[(i + 1) % len(polygon)]
-            curr_in = (
-                (curr[0] >= x_min if edge == "left" else True)
-                and (curr[0] <= x_max if edge == "right" else True)
-                and (curr[1] >= y_min if edge == "bottom" else True)
-                and (curr[1] <= y_max if edge == "top" else True)
-            )
-            next_in = (
-                (next_v[0] >= x_min if edge == "left" else True)
-                and (next_v[0] <= x_max if edge == "right" else True)
-                and (next_v[1] >= y_min if edge == "bottom" else True)
-                and (next_v[1] <= y_max if edge == "top" else True)
-            )
-            if curr_in:
-                clipped.append(curr)
-                if not next_in:
-                    x1, y1 = curr
-                    x2, y2 = next_v
-                    dx, dy = x2 - x1, y2 - y1
-                    if edge == "left":
-                        t = (x_min - x1) / dx if dx != 0 else 0
-                        clipped.append([x_min, y1 + t * dy])
-                    elif edge == "right":
-                        t = (x_max - x1) / dx if dx != 0 else 0
-                        clipped.append([x_max, y1 + t * dy])
-                    elif edge == "bottom":
-                        t = (y_min - y1) / dy if dy != 0 else 0
-                        clipped.append([x1 + t * dx, y_min])
-                    elif edge == "top":
-                        t = (y_max - y1) / dy if dy != 0 else 0
-                        clipped.append([x1 + t * dx, y_max])
-            elif next_in:
-                x1, y1 = curr
-                x2, y2 = next_v
-                dx, dy = x2 - x1, y2 - y1
-                if edge == "left":
-                    t = (x_min - x1) / dx if dx != 0 else 0
-                    clipped.append([x_min, y1 + t * dy])
-                elif edge == "right":
-                    t = (x_max - x1) / dx if dx != 0 else 0
-                    clipped.append([x_max, y1 + t * dy])
-                elif edge == "bottom":
-                    t = (y_min - y1) / dy if dy != 0 else 0
-                    clipped.append([x1 + t * dx, y_min])
-                elif edge == "top":
-                    t = (y_max - y1) / dy if dy != 0 else 0
-                    clipped.append([x1 + t * dx, y_max])
-        polygon = clipped
-
-    if len(polygon) >= 3:
-        xs = [v[0] for v in polygon]
-        ys = [v[1] for v in polygon]
-        cell_color = IMPRINT_PALETTE[idx % len(IMPRINT_PALETTE)]
-        p.patch(xs, ys, fill_color=cell_color, fill_alpha=0.5, line_color=INK_SOFT, line_width=2.5)
+    polygon = np.clip(vor.vertices[region], [x_min, y_min], [x_max, y_max])
+    cell_color = IMPRINT_PALETTE[idx % len(IMPRINT_PALETTE)]
+    p.patch(polygon[:, 0], polygon[:, 1], fill_color=cell_color, fill_alpha=0.5, line_color=INK_SOFT, line_width=2.5)
 
 # Draw seed points prominently
 source = ColumnDataSource(df)
-p.scatter(X, Y, source=source, size=26, color=BRAND, line_color=PAGE_BG, line_width=4, alpha=0.95)
+seeds = p.scatter(X, Y, source=source, size=26, fill_color=INK, line_color=PAGE_BG, line_width=5)
+p.add_tools(HoverTool(renderers=[seeds], tooltips=[(X, f"@{{{X}}}{{0.00}}"), (Y, f"@{{{Y}}}{{0.00}}")]))
 
 # Styling
 p.background_fill_color = PAGE_BG
@@ -187,7 +131,7 @@ output_file(f"plot-{THEME}.html")
 save(p)
 
 # Screenshot with headless Chrome
-W, H = 3200, 1800
+W, H = 2400, 2400
 opts = Options()
 for arg in (
     "--headless=new",
@@ -203,6 +147,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
