@@ -93,31 +93,120 @@ for (let field = 0; field <= 40; field += 0.125) {
         quartetT2: -2 * dq - 15 - groundTerm,
         quartetT1F: quartetT1[0] - groundTerm,
         quartetT1P: quartetT1[1] - groundTerm,
-        doubletE: doubletE[0] - groundTerm,
-        doubletT1: doubletT1[0] - groundTerm,
-        doubletT2: doubletT2[0] - groundTerm,
         doubletA1: -2 * dq - 11 + 3 * C - groundTerm,
+        doubletA2: -2 * dq + 9 + 3 * C - groundTerm,
     };
+    doubletE.forEach((root, i) => (energies[`doubletE${i + 1}`] = root - groundTerm));
+    doubletT1.forEach((root, i) => (energies[`doubletT1${i + 1}`] = root - groundTerm));
+    doubletT2.forEach((root, i) => (energies[`doubletT2${i + 1}`] = root - groundTerm));
     for (const [term, energy] of Object.entries(energies)) {
         data.push({ [TERM]: term, [FIELD]: field, [ENERGY]: energy });
     }
 }
 
 // Plot: reads only data and the constants above
-// Imprint palette order; spin-allowed = the ⁴A₂g ground term's multiplicity.
-// labelShift nudges the two labels apart where ²Eg and ²T₁g nearly coincide.
+// One Imprint color per symmetry and multiplicity (both ⁴T₁g share one);
+// spin-allowed = the ⁴A₂g ground term's multiplicity. Roots of one block are
+// told apart by the index or parent term in their label.
+const ENERGY_LIMIT = 90; // the y axis ends here; higher curves leave the top edge
+const LABEL_SIZE = 18;
+const LEADER_GAP = 14; // label distance from the frame on the right
+const TOP_GAP = 6; // label distance above the frame at the top
 const terms = [
-    { key: "quartetA2", symbol: "<sup>4</sup>A<sub>2g</sub>", spinAllowed: true, labelShift: 0 },
-    { key: "quartetT2", symbol: "<sup>4</sup>T<sub>2g</sub>", spinAllowed: true, labelShift: 0 },
-    { key: "quartetT1F", symbol: "<sup>4</sup>T<sub>1g</sub>(F)", spinAllowed: true, labelShift: 0 },
-    { key: "quartetT1P", symbol: "<sup>4</sup>T<sub>1g</sub>(P)", spinAllowed: true, labelShift: 0 },
-    { key: "doubletE", symbol: "<sup>2</sup>E<sub>g</sub>", spinAllowed: false, labelShift: 15 },
-    { key: "doubletT1", symbol: "<sup>2</sup>T<sub>1g</sub>", spinAllowed: false, labelShift: -15 },
-    { key: "doubletT2", symbol: "<sup>2</sup>T<sub>2g</sub>", spinAllowed: false, labelShift: 0 },
-    { key: "doubletA1", symbol: "<sup>2</sup>A<sub>1g</sub>", spinAllowed: false, labelShift: 0 },
-];
+    { key: "quartetA2", color: 0, symbol: "<sup>4</sup>A<sub>2g</sub>", spinAllowed: true },
+    { key: "quartetT2", color: 1, symbol: "<sup>4</sup>T<sub>2g</sub>", spinAllowed: true },
+    { key: "quartetT1F", color: 2, symbol: "<sup>4</sup>T<sub>1g</sub>(F)", spinAllowed: true },
+    { key: "quartetT1P", color: 2, symbol: "<sup>4</sup>T<sub>1g</sub>(P)", spinAllowed: true },
+    ...[1, 2, 3, 4].map((n) => ({ key: `doubletE${n}`, color: 3, symbol: `<sup>2</sup>E<sub>g</sub>(${n})` })),
+    ...[1, 2, 3, 4, 5].map((n) => ({ key: `doubletT1${n}`, color: 4, symbol: `<sup>2</sup>T<sub>1g</sub>(${n})` })),
+    ...[1, 2, 3, 4, 5].map((n) => ({ key: `doubletT2${n}`, color: 5, symbol: `<sup>2</sup>T<sub>2g</sub>(${n})` })),
+    { key: "doubletA1", color: 6, symbol: "<sup>2</sup>A<sub>1g</sub>" },
+    { key: "doubletA2", color: 7, symbol: "<sup>2</sup>A<sub>2g</sub>" },
+].map((term) => ({ spinAllowed: false, ...term }));
 const fieldMax = Math.max(...data.map((d) => d[FIELD]));
-const energyMax = Math.max(...data.map((d) => d[ENERGY]));
+
+// Each curve runs to the right edge, or to the point where it crosses the top
+// edge of the frame; that end point anchors its label.
+const curves = terms
+    .map((term) => {
+        const points = [];
+        let exit = "right";
+        for (const d of data.filter((row) => row[TERM] === term.key)) {
+            if (d[ENERGY] > ENERGY_LIMIT && points.length) {
+                const [x0, y0] = points[points.length - 1];
+                const cross = x0 + ((d[FIELD] - x0) * (ENERGY_LIMIT - y0)) / (d[ENERGY] - y0);
+                points.push([cross, ENERGY_LIMIT]);
+                exit = "top";
+                break;
+            }
+            points.push([d[FIELD], d[ENERGY]]);
+        }
+        return { ...term, points, exit, end: points[points.length - 1] };
+    })
+    .filter((curve) => curve.points.length > 1);
+
+// Labels stand at the curve ends with a thin leader line, spread apart where
+// they crowd: right-edge labels vertically, top-edge labels horizontally.
+function placeLabels() {
+    const chart = this;
+    if (chart.termLabels) chart.termLabels.destroy();
+    const layer = chart.renderer.g("term-labels").attr({ zIndex: 7 }).add();
+    chart.termLabels = layer;
+
+    const { plotLeft, plotTop, plotWidth, plotHeight } = chart;
+    const frameRight = plotLeft + plotWidth;
+    const frameBottom = plotTop + plotHeight;
+    const items = curves.map((curve) => {
+        const text = chart.renderer
+            .text(curve.symbol, 0, 0, true)
+            .css({ color: t.palette[curve.color], fontSize: `${LABEL_SIZE}px`, fontWeight: "600" })
+            .add(layer);
+        const box = text.getBBox();
+        return {
+            curve,
+            text,
+            width: box.width,
+            x: chart.xAxis[0].toPixels(curve.end[0]),
+            y: chart.yAxis[0].toPixels(curve.end[1]),
+        };
+    });
+
+    // Spread centers along one axis so neighbours keep `gap(a, b)` between them.
+    const spread = (list, key, gap, low, high) => {
+        list.sort((a, b) => a[key] - b[key]);
+        list.forEach((item, i) => {
+            item.pos = Math.max(item[key], i ? list[i - 1].pos + gap(list[i - 1], item) : low);
+        });
+        for (let i = list.length - 1; i >= 0; i--) {
+            const limit = i === list.length - 1 ? high : list[i + 1].pos - gap(list[i], list[i + 1]);
+            list[i].pos = Math.min(list[i].pos, limit);
+        }
+    };
+    const right = items.filter((item) => item.curve.exit === "right");
+    const top = items.filter((item) => item.curve.exit === "top");
+    const lineHeight = LABEL_SIZE * 1.3;
+    spread(right, "y", () => lineHeight, plotTop + lineHeight / 2, frameBottom);
+    if (top.length) {
+        const gap = (a, b) => (a.width + b.width) / 2 + 10;
+        spread(top, "x", gap, plotLeft + top[0].width / 2, chart.chartWidth - 8 - top[top.length - 1].width / 2);
+    }
+
+    for (const item of items) {
+        const color = t.palette[item.curve.color];
+        let anchor; // where the leader line meets the label
+        if (item.curve.exit === "right") {
+            anchor = [frameRight + LEADER_GAP - 2, item.pos];
+            item.text.attr({ x: frameRight + LEADER_GAP, y: item.pos + LABEL_SIZE * 0.1 });
+        } else {
+            anchor = [item.pos, plotTop - TOP_GAP + 2];
+            item.text.attr({ x: item.pos - item.width / 2, y: plotTop - TOP_GAP - LABEL_SIZE * 0.25 });
+        }
+        chart.renderer
+            .path(["M", item.x, item.y, "L", anchor[0], anchor[1]])
+            .attr({ stroke: color, "stroke-width": 1.2, opacity: 0.85 })
+            .add(layer);
+    }
+}
 
 Highcharts.chart("container", {
     palette: { colorScheme: t.theme },
@@ -125,9 +214,11 @@ Highcharts.chart("container", {
         type: "line",
         backgroundColor: "transparent",
         animation: false,
-        marginRight: 112, // room for the term labels past the right edge
+        marginRight: 120, // room for the term labels past the right edge
+        marginTop: 120, // title, subtitle and the row of labels above the frame
         spacingBottom: 18,
         style: { fontFamily: "inherit" },
+        events: { render: placeLabels },
     },
     credits: { enabled: false },
     colors: t.palette,
@@ -159,7 +250,7 @@ Highcharts.chart("container", {
     },
     yAxis: {
         min: 0,
-        max: Math.ceil(energyMax / 10) * 10,
+        max: ENERGY_LIMIT,
         tickInterval: 10,
         lineWidth: 0,
         gridLineColor: t.grid,
@@ -186,37 +277,11 @@ Highcharts.chart("container", {
             states: { inactive: { opacity: 1 } },
         },
     },
-    series: terms.map((term, index) => {
-        const curve = data.filter((d) => d[TERM] === term.key).map((d) => [d[FIELD], d[ENERGY]]);
-        const rightEdge = curve[curve.length - 1];
-        return {
-            name: term.symbol,
-            lineWidth: term.spinAllowed ? 4 : 2.2,
-            dashStyle: term.spinAllowed ? "Solid" : "ShortDash",
-            data: [
-                ...curve.slice(0, -1),
-                {
-                    x: rightEdge[0],
-                    y: rightEdge[1],
-                    dataLabels: {
-                        enabled: true,
-                        useHTML: true,
-                        format: "{series.name}",
-                        align: "left",
-                        verticalAlign: "middle",
-                        x: 12,
-                        y: term.labelShift,
-                        crop: false,
-                        overflow: "allow",
-                        style: {
-                            color: t.palette[index],
-                            fontSize: "19px",
-                            fontWeight: "600",
-                            textOutline: "none",
-                        },
-                    },
-                },
-            ],
-        };
-    }),
+    series: curves.map((curve) => ({
+        name: curve.symbol,
+        color: t.palette[curve.color],
+        lineWidth: curve.spinAllowed ? 4 : 2.2,
+        dashStyle: curve.spinAllowed ? "Solid" : "ShortDash",
+        data: curve.points,
+    })),
 });
