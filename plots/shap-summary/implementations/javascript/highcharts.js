@@ -9,6 +9,17 @@ const t = window.ANYPLOT_TOKENS;
 const ROW_HALF = 0.5; // half the height of one feature row, in row units
 const JITTER = 0.62; // total vertical spread of the dots inside a row
 const BAR_BANDS = 60; // thin bands that make up the colorbar
+// Hover shows feature values rescaled linearly from each feature's present
+// min..max onto these real-world ranges [min, max]; the picture is unaffected.
+const DISPLAY_RANGE = {
+  "Living Area (sqft)": [500, 3100],
+  Bathrooms: [1, 4.5],
+  "House Age (years)": [0, 95],
+  "Garage Spaces": [0, 3],
+  "Lot Size (acres)": [0.05, 0.95],
+  "Distance to Downtown (km)": [0.5, 35],
+  "Walk Score": [2, 98],
+};
 
 // Columns: set these to your data's column names
 const FEATURE = "Feature"; // role: feature_names
@@ -85,6 +96,13 @@ function valueColor(ratio) {
   return `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * f)).join(", ")})`;
 }
 
+// Feature value as shown on hover: linear rescale of the row's present range.
+function displayValue(row, v) {
+  const range = DISPLAY_RANGE[row.name];
+  if (!range || row.hi === row.lo) return v;
+  return range[0] + ((v - row.lo) / (row.hi - row.lo)) * (range[1] - range[0]);
+}
+
 // One dot per sample per feature, jittered inside its own row.
 const points = rows.flatMap((row, rowIndex) =>
   row.recs.map((d) => ({
@@ -92,7 +110,10 @@ const points = rows.flatMap((row, rowIndex) =>
     y: rowIndex + (rand() - 0.5) * JITTER,
     // divMarks runs red (0) to blue (1); low feature values are blue, high are red.
     color: valueColor(1 - (d[FEATURE_VALUE] - row.lo) / (row.hi - row.lo)),
-    custom: { feature: row.name, featureValue: d[FEATURE_VALUE] },
+    custom: {
+      feature: row.name,
+      featureValue: displayValue(row, d[FEATURE_VALUE]),
+    },
   })),
 );
 
