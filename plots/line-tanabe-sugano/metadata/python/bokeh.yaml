@@ -2,63 +2,55 @@ library: bokeh
 language: python
 specification_id: line-tanabe-sugano
 created: '2026-10-01T19:38:16Z'
-updated: '2026-12-03T07:22:48Z'
+updated: '2027-01-01T10:06:28Z'
 generated_by: claude-sonnet
-workflow_run: 47056449279
+workflow_run: 53122198746
 issue: 11846
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - Term energies come from the real d⁷ Tanabe-Sugano matrices, stacked as (321, n,
-    n) arrays and diagonalized with one np.linalg.eigvalsh call, so roots within a
-    block are ascending and never cross or swap identity — no hand-fitted splines
-  - Bokeh's MathText/LaTeX support in Label models typesets every term symbol with
-    a true superscript multiplicity and true subscript Mulliken label, color-matched
-    to its curve at the right edge
-  - The high-spin/low-spin crossover is computed with np.interp (Δₒ/B = 21.7, matching
-    the check value) and drawn as a dashed Span at level='underlay', annotated with
-    its value; every curve kinks exactly there
-  - A second Title model added 'above' states the configuration, the C/B ratio and
-    the solid/dashed key, giving a clear two-level title hierarchy in place of a legend
-    box
-  - 'Exact theme adaptation: #FAF8F1 / #1A1A17 backgrounds edge to edge (html and
-    body backgrounds set), chrome tokens flip, all eight Imprint data colors identical
-    in both renders'
-  - 'The ground term ⁴T₁g(F) is drawn as a visible thick #009E73 line along E/B =
-    0 up to the crossover, where ²Eg takes over as the flat low-spin ground term'
+  - All 20 d⁷ terms come from the real Tanabe-Sugano matrices, stacked and diagonalized
+    with one np.linalg.eigvalsh call, so roots of one block stay ascending and every
+    avoided crossing is drawn with both curves
+  - Bokeh MathText Labels typeset every term symbol with a true superscript multiplicity
+    and true subscripts, color-matched to its curve and tied to the curve end by a
+    thin leader
+  - The crossover is computed with np.interp (Δₒ/B = 21.7) and drawn as a dashed Span
+    on the underlay with its value; every curve kinks exactly there
+  - A second Title model 'above' states configuration, C/B and the solid/dashed key,
+    giving a two-level title hierarchy instead of a legend box
+  - HoverTool with line_policy='interp' reports term, Δₒ/B and E/B for every curve
+    in the HTML
+  - 'Exact theme adaptation: #FAF8F1/#1A1A17 edge to edge, chrome tokens flip, all
+    eight Imprint colors identical in both renders'
   weaknesses:
-  - 'SC-02 (both): only the lowest root of each doublet block is drawn (levels[...][:,
-    0] for doublet_e, doublet_t1 and doublet_t2), so the higher ²Eg, ²T₁g and ²T₂g
-    roots that lie inside the plotted 0–72 E/B range — at Δₒ/B = 0 the ²H/²P doublets
-    start at 9B + 3C ≈ 22.9, the ²D pair at about 25.4 and 61.0 and ²F at about 37.9
-    — are missing, and with them the avoided crossings the Notes and the first ''A
-    good version shows'' bullet ask to draw with both curves; the field axis also
-    stops at Δₒ/B = 30 where the Data asks for 0–40 → draw every root of each block
-    that falls inside the E/B range and sample 0–40. Likely cause: the terms tuple
-    picks only column 0 of each doublet eigvalsh result, and np.linspace(0.0, 30.0,
-    321).'
-  - 'Suggestion: a HoverTool reporting the term symbol and E/B at the cursor would
-    give the interactive HTML something the static PNG cannot show.'
-  - 'Suggestion: the optional example-complex marker — a vertical line at a measured
-    Co²⁺ complex''s Δₒ/B with arrows from the ground term to the excited terms — would
-    tie the diagram to a real UV-Vis spectrum.'
+  - 'LM-01 (code): the HoverTool answers on the 20 leader lines as well as the curves,
+    because the leaders carry the same name=…, so hovering a leader reports an E/B
+    that no term has → pass renderers=[…] with only the curve glyphs, as the library
+    prompt asks for helper glyphs. Likely cause: HoverTool(...) without renderers,
+    leader p.line(..., name=_name).'
+  - 'Suggestion: feed each curve through a ColumnDataSource with a term column so
+    the tooltip can show the typeset-free term key from the data rather than the glyph
+    name.'
+  - 'Suggestion: the optional example-complex marker with transition arrows would
+    tie the diagram to a measured Co²⁺ spectrum.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas including the edge pixels; not pure white.
-      Chrome: bold near-black title 'line-tanabe-sugano · python · bokeh · anyplot.ai' top-left (~70% of width); secondary-ink subtitle 'd⁷ octahedral (Co²⁺), C/B = 4.63 · solid: spin-allowed quartets · dashed: spin-forbidden doublets' at 34 pt; axis titles 'Ligand-field strength Δₒ / B' and 'Term energy E / B'; ticks 0–30 and 0–70; light grid at alpha 0.15; L-shaped axis lines. All text dark on light and clearly readable; nothing clipped.
-      Data: eight d⁷ term curves; ground term ⁴T₁g(F) in #009E73 flat at E/B = 0 up to the crossover, then rising to ~8; ⁴T₂g #C475FD, ⁴A₂g #4467A3, ⁴T₁g(P) #BD8233 (starting at 15), all thick solid; doublets ²Eg #AE3030, ²T₁g #2ABCCD, ²T₂g #954477, ²A₁g #99B314 thinner dashed. Grey dashed vertical rule at Δₒ/B = 21.7 annotated 'high-spin → low-spin crossover at Δₒ/B = 21.7'; every curve kinks there. MathJax-typeset term labels at the right edge in each curve's color. Only the lowest root of each doublet block is drawn.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas; not pure white.
+      Chrome: bold near-black title 'line-tanabe-sugano · python · bokeh · anyplot.ai' (~65% of width), secondary-ink subtitle 'd⁷ octahedral (Co²⁺), C/B = 4.63 · solid: spin-allowed quartets · dashed: spin-forbidden doublets'; axis titles 'Ligand-field strength Δₒ / B' and 'Term energy E / B'; ticks 0-40 by 5 and 0-100 by 10; light grid bounded to the data area; grey dashed crossover rule at 21.7 with the note 'high-spin → low-spin crossover at Δₒ/B = 21.7' left of it above the top. All text dark on light, readable, nothing clipped.
+      Data: 20 d⁷ term curves, one color per symmetry block: ⁴T₁g(F)/(P) #009E73 (ground flat at 0 to the crossover, (P) starting at 15), ⁴T₂g #C475FD, ⁴A₂g #4467A3 thick solid; ²Eg(1-4) #BD8233, ²T₁g(1-5) #AE3030, ²T₂g(1-5) #2ABCCD, ²A₁g #954477, ²A₂g #99B314 thinner dashed. Avoided crossings within each doublet block are visible as near-touches. 16 MathJax labels at the right edge and 4 above the top edge (curves cut at E/B = 100), each with a thin leader to its curve end. Every curve kinks at the crossover; ²Eg(1) becomes the flat ground term beyond it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 to the canvas edges; not pure black.
-      Chrome: title and axis titles #F0EFE8, subtitle and ticks #B8B7B0, crossover rule and annotation in light ink tokens, grid subtle. No dark-on-dark text anywhere; brand green ground term clearly visible.
-      Data: categorical colors identical to the light render; line weights, dashes, labels and crossover placed identically. Only chrome flipped.
+      Background: warm near-black #1A1A17 to the edges; not pure black.
+      Chrome: title and axis titles light #F0EFE8, subtitle, ticks and crossover note in the soft/muted light tokens, crossover rule light grey, grid subtle. No dark-on-dark text anywhere.
+      Data: categorical colors identical to the light render; line weights, dashes, labels and leaders in the same places. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -70,83 +62,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50 pt, axis titles 42 pt, ticks, subtitle and term labels 34
-          pt — all at the style-guide sizes and readable in both themes.
+        comment: Title 50 pt, axis titles 42 pt, ticks and subtitle 34 pt, MathJax
+          term labels and crossover note 30 pt; all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or curves; the two near-coincident doublet
-          labels (²T₂g, ²T₁g) are offset ±2 E/B and stay matched to their curves;
-          the crossover annotation sits in empty space left of its rule.
+        comment: 16 right-edge labels and 4 top labels spread to a minimum gap and
+          joined by thin leaders; no text touches text, curves or the crossover note.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Spin-allowed quartets 12 px solid, spin-forbidden doublets 7 px dashed
-          [22,16]; both classes clearly visible in both themes; grid at alpha 0.15
-          stays behind the curves.
+        comment: Quartets 12 px solid, doublets 7 px dashed; every curve and leader
+          visible in both themes; near-coincident doublets are permitted by the spec.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Eight curves, each with a color-matched direct label plus solid/dashed
-          as a second channel; no red-green sole signal.
+        comment: Color per symmetry block plus a direct label and solid/dashed as
+          second channel; no red-green sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400×2400 square canvas, near-square plot area, both axes from 0;
-          title ~70% of width; balanced 42 pt axis titles and 34 pt ticks; label gutter
-          to Δₒ/B = 34.4 used by the term labels; nothing overflows.
+        comment: 2400x2400 canvas, near-square data area 0-40 x 0-100, label gutters
+          right and top used; nothing overflows.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Ligand-field strength Δₒ / B'' and ''Term energy E / B'' — descriptive,
-          in the reduced units the diagram is read in.'
+        comment: '''Ligand-field strength Δₒ / B'' and ''Term energy E / B'' in the
+          reduced units of the diagram.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ground term #009E73, the other seven in Imprint canonical order;
-          backgrounds #FAF8F1 / #1A1A17 edge to edge; data colors identical across
-          renders.'
+        comment: '⁴T₁g block #009E73, the other seven blocks in Imprint order; #FAF8F1/#1A1A17
+          edge to edge; data colors identical across themes.'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above the baseline: a two-level title hierarchy (bold title, secondary-ink
-          subtitle carrying configuration, C/B and the line-style key) and MathJax-typeset
-          term symbols color-matched to their curves instead of a legend box.'
+        passed: false
+        comment: Two-level title hierarchy with the configuration and line-style key
+          in a secondary-ink subtitle; color-matched typeset labels instead of a legend
+          box.
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: 'Refined beyond the spine/grid rules: label nudges for the converging
-          doublets, per-side min_border reservations tuned to the label stack, round
-          line caps, crossover rule placed at level=''underlay'' behind the curves.'
+        passed: false
+        comment: Labels at two stations (right edge and above the top) spread and
+          tied to their curve ends by thin leaders; crossover rule on the underlay;
+          axis and grid bounds trimmed to the data range.
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: true
-        comment: The spin-class emphasis and crossover annotation are what the Notes
-          prescribe; no further focal point chosen by the implementation.
+        passed: false
+        comment: One color per symmetry/multiplicity block makes the roots of each
+          block, and hence the avoided crossings, traceable as families.
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -154,33 +142,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'A Tanabe-Sugano diagram: term energies as continuous functions of
-          Δₒ/B, one curve per term.'
+        comment: 'Tanabe-Sugano diagram: one continuous curve per term against Δₒ/B.'
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Notes met for the drawn curves (computed matrices, flat ground term,
-          spin emphasis, typeset right-edge labels, annotated crossover, C/B in subtitle,
-          square area, light grid), but the higher roots of the doublet blocks inside
-          the plotted range are missing, so the avoided crossings the Notes ask for
-          are not shown, and the field axis stops at 30 instead of 40 (defect line).
+        passed: true
+        comment: 'All Notes and C1-C5 met: matrix diagonalization, flat ground term,
+          all 20 terms with both curves of every avoided crossing, spin emphasis,
+          typeset labels, annotated computed crossover, C/B in subtitle, axes from
+          0, light grid.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = Δₒ/B, y = E/B from the ground term; curves at their computed
-          values with no displacement (the ±2 offsets move two text labels only).
+        comment: Curves at computed values; curves leaving the axis are cut at E/B
+          = 100 by interpolation, not moved; ticks every 5 and 10.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'line-tanabe-sugano · python · bokeh · anyplot.ai';
-          no legend needed — every curve is directly labeled and the solid/dashed
-          key is in the subtitle.
+        comment: Title exact; every curve directly labeled; solid/dashed key in the
+          subtitle.
     data_quality:
       score: 15
       max: 15
@@ -190,26 +175,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Eight term curves over 321 samples covering both spin classes, both
-          regimes either side of the crossover, the ground-term switch from ⁴T₁g(F)
-          to ²Eg and the kink every curve takes there.
+        comment: Full d⁷ set of 20 terms over 0-40, both spin classes, the ground-term
+          switch, avoided crossings in every doublet block, the kink at the crossover.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: d⁷ Co²⁺ octahedral at C/B = 4.63, the textbook configuration with
-          a high-spin/low-spin crossover; neutral scientific content.
+        comment: d⁷ Co²⁺ octahedral at C/B = 4.63, the textbook crossover example.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check values verified: (1) ⁴T₁g(P) starts at E/B = 15 at Δₒ/B =
-          0 in the render and follows from the 2×2 quartet block (-3B, -12B, coupling
-          6B → roots -15B and 0); (2) the crossover is computed with np.interp from
-          the quartet and doublet ground levels and reads 21.7 on the annotation and
-          the axis. Check (3) is for d² and does not apply.'
+        comment: 'Check (1): ⁴T₁g(P) starts at E/B = 15 in the render, following from
+          the 2x2 quartet block (roots -15B and 0). Check (2): crossover computed
+          with np.interp, annotated and drawn at 21.7. Check (3) is for d² and does
+          not apply.'
     code_quality:
       score: 10
       max: 10
@@ -219,14 +201,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat top-to-bottom script: tokens, matrices, one diagonalization
-          loop, one plotting loop, styling, save; no functions or classes.'
+        comment: 'Flat script: tokens, matrices, one diagonalization loop, curve list,
+          label spreading, plot, style, save; no functions or classes.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: linspace plus linear algebra, no random draws.'
+        comment: Deterministic linear algebra.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -238,52 +220,53 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Stacked (321, n, n) matrices diagonalized with one np.linalg.eigvalsh
-          call and np.interp for the crossover; no hand-rolled solver, no dead code.
+        comment: Stacked matrices through one np.linalg.eigvalsh call, np.interp for
+          the crossover and the top cut; no dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Writes plot-{THEME}.html with output_file/save and plot-{THEME}.png
-          through the Selenium screenshot path the library prompt mandates.
+        comment: plot-{THEME}.html via output_file/save and plot-{THEME}.png via the
+          mandated Selenium screenshot.
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: figure() with explicit ranges and borders, a ColumnDataSource per
-          curve, p.line, annotation models via add_layout — the bokeh.plotting idiom;
-          one above default for using the model layer (Span, Label, Title) rather
-          than glyph workarounds.
+        passed: false
+        comment: figure(), p.line and the annotation model layer (Span, Label, Title);
+          raw arrays instead of a ColumnDataSource, and the HoverTool answers on the
+          leader lines too (defect line).
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Bokeh's LaTeX/MathText rendering in Label models typesets the term
-          symbols, and a second Title model added 'above' serves as a subtitle; no
-          HoverTool or other interactivity in the HTML.
+        passed: false
+        comment: A second Title model 'above' as subtitle; the typeset labels and
+          the HoverTool are required by the Notes and the library prompt.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-03T07:18:16Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
+  rendered_at: '2027-01-01T10:01:51Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
+  - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
-  - columndatasource
+  - matrix-construction
+  - explicit-figure
   dataprep:
   - interpolation
   styling:
   - publication-ready
+  - minimal-chrome
