@@ -2,40 +2,43 @@ library: echarts
 language: javascript
 specification_id: silhouette-basic
 created: '2026-09-09T07:39:10Z'
-updated: '2026-12-14T17:42:58Z'
+updated: '2027-01-01T09:28:43Z'
 generated_by: claude-sonnet
-workflow_run: 49349764520
+workflow_run: 53118501514
 issue: 2334
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/silhouette-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/silhouette-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/silhouette-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/silhouette-basic/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'First cluster in brand green #009E73, then canonical Imprint lavender and blue;
-    identical across themes while chrome, the avg line and labels flip correctly'
-  - 'All four Notes features present: per-sample bars sorted within each cluster,
-    distinct cluster colors, dashed vertical avg line, per-cluster avg annotation
+  - 'First cluster in brand green #009E73, then canonical Imprint lavender, blue and
+    ochre; identical across themes while chrome, the avg line and labels flip correctly'
+  - Silhouette scores computed in the code from the points and their k-means labels
+    with s = (b - a) / max(a, b), so averages, bars and the avg line follow real scores
+  - 'All Notes features present: per-sample bars sorted within each cluster, distinct
+    cluster colors with gaps, dashed vertical avg line, per-cluster avg annotation
     beside its block'
-  - X axis fitted to the data (-0.2 to 1) with regular 0.2 ticks, and negative scores
-    visibly extend left of zero
-  - Two-level rich-text cluster labels in the left margin replace y tick labels and
-    keep the bars uncluttered
-  - 'Idiomatic ECharts: per-datum itemStyle colors, barCategoryGap 0% and a series
-    markLine for the average; graphic rich text for annotations'
-  - Data block follows the adaptable-code zones with role constants; seeded LCG keeps
-    it deterministic
+  - Two-level rich-text cluster labels in the left margin replace the y tick labels
+    and keep the bars uncluttered
+  - 'Idiomatic ECharts: one bar series with per-datum itemStyle colors, barCategoryGap
+    0% and a series markLine for the average; an item tooltip naming cluster and score
+    in the HTML'
   weaknesses:
+  - 'Suggestion: the k-means start centres are the point arrays themselves (`centres
+    = [points[0]]`, `centres.push(far.p)`), so updating a centre moves four homes
+    to their cluster means; seeding with copies (`[...points[0]]`) keeps the generated
+    homes intact.'
   - 'Suggestion: the overall avg value could sit at the same 14px regular weight as
     the cluster averages so the two annotation kinds read as one family.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'silhouette-basic · javascript · echarts · anyplot.ai' centered; x axis 'Silhouette coefficient' with ticks -0.2, 0, 0.2 ... 1; subtle vertical grid; y labels hidden, replaced by bold cluster names with 'avg 0.78 / 0.49 / 0.46' in the left margin; 'avg = 0.56' bold above a black dashed vertical line. All readable.
-      Data: three blocks of horizontal bars, longest at the top tapering down, separated by thin gaps: Cluster 0 #009E73, Cluster 1 lavender #C475FD, Cluster 2 blue #4467A3. One negative bar at the bottom of clusters 1 and 2 extends left of zero.
+      Chrome: bold dark title 'Home Energy · silhouette-basic · javascript · echarts · anyplot.ai' centered; x axis 'Silhouette coefficient' with ticks -0.2, 0.0, 0.2 ... 1.0; subtle vertical grid; y labels hidden, replaced by bold 'Cluster 0'..'Cluster 3' with 'avg 0.77 / 0.42 / 0.36 / 0.56' in the left margin; 'avg = 0.54' bold above a dark dashed vertical line. All readable.
+      Data: four blocks of horizontal bars (154 homes), longest at the top tapering down, separated by gaps: Cluster 0 #009E73, Cluster 1 lavender, Cluster 2 blue, Cluster 3 ochre. Three short negative bars at the bottom of Cluster 2 extend left of zero.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -54,49 +57,49 @@ review:
         max: 8
         passed: true
         comment: Title 22px, axis title 16px, ticks and cluster annotations 14px,
-          all explicit; readable in both themes
+          all set explicitly; every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or bars; cluster labels sit in the reserved
-          left margin, the avg label above the plot
+        comment: 'No text collides: cluster labels sit in the reserved left margin,
+          the avg label above the plot top'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: ~170 bars fill each block cleanly; negative bars visible; dashed
-          avg line clear in both themes
+        comment: Thin per-sample bars fill each block cleanly; negative bars visible;
+          the dashed avg line reads clearly in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue are distinct hues, no red-green signal
+        comment: Green, lavender, blue and ochre are distinct hues; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas with balanced margins; nothing clipped
+        comment: Plot fills the landscape canvas with balanced margins; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X axis titled 'Silhouette coefficient' (unitless measure); cluster
+        comment: X axis titled 'Silhouette coefficient' (a unitless measure); cluster
           identity given by direct labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Cluster 0 is #009E73, then canonical Imprint lavender and blue;
-          backgrounds #FAF8F1 / #1A1A17; avg line and text flip with theme'
+        comment: 'Cluster 0 is #009E73, then canonical Imprint positions; backgrounds
+          #FAF8F1 / #1A1A17; avg line and text flip with the theme'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -104,22 +107,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Two-level rich-text cluster labels (bold name over regular avg) replace
-          y tick labels — a typographic hierarchy beyond the baseline
+        comment: 'Two-level rich-text cluster labels (bold name over regular avg)
+          replace the y tick labels: a typographic hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Y ticks and labels hidden, thin gaps between blocks, rounded bar
-          ends; avg value labelled at the top of the line rather than in a legend
+        comment: Y ticks and labels hidden, gaps between blocks, rounded bar ends,
+          avg value set at the top of its line instead of in a legend
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the data and the required annotations, no focal hierarchy
-          chosen beyond the Notes'
+        comment: 'Default: the data and the annotations the Notes ask for, no focal
+          hierarchy chosen beyond them'
     spec_compliance:
       score: 15
       max: 15
@@ -135,22 +138,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Bars per sample sorted within clusters, distinct cluster colors,
-          vertical avg line, per-cluster avg annotation — all present
+        comment: 'All Notes and C1-C5 present: bars sorted within clusters, one color
+          per cluster with gaps, dashed vertical avg line across all clusters, per-cluster
+          avg beside its block'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars at their data values; x axis fitted to the data (-0.2 to 1)
-          with regular 0.2 ticks
+        comment: Bars at their data values from zero; value axis fitted from -0.2
+          to 1 in readable 0.2 steps
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; no legend needed, clusters directly
-          labelled
+        comment: Title in the mandated format; no legend needed, clusters labelled
+          directly
     data_quality:
       score: 15
       max: 15
@@ -160,21 +164,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows tight high cluster, two broader clusters, negative (misclassified)
+        comment: Shows a tight high cluster, looser ones, three negative (misclassified)
           samples and clusters lying short of the average
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris-like flower-measurement clustering, plausible and neutral
+        comment: 'Home energy use by daytime and night-time kWh: a comprehensible,
+          neutral real-world clustering scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores within [-0.35, 0.98]; cluster means 0.78/0.49/0.46 and overall
-          0.56 plausible for iris k-means; no Check values in the spec
+        comment: 'Checked: silhouettes computed from the points and k-means labels
+          with s = (b - a) / max(a, b) (lines 66-76, 0 for a singleton); cluster avgs
+          0.77/0.42/0.36/0.56 match their bars and the overall 0.54; kWh ranges plausible.
+          No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -184,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; only the seeded LCG and Box-Muller helpers in the Data
-          block
+        comment: Flat script top to bottom; only short helpers (LCG, Box-Muller, dist)
+          above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,21 +204,23 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only harness globals
+        comment: No imports; only the harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; k-means and silhouette written out where
+          ECharts has no clustering (allowed by the library prompt); no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract followed, animation disabled
+        comment: Mount-node contract followed, animation disabled, current ECharts
+          6 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -219,27 +228,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Category/value axes with per-datum itemStyle colors, barCategoryGap
-          0% and series markLine for the reference — idiomatic ECharts
+        comment: 'One bar series with per-datum itemStyle colors, barCategoryGap 0%
+          and a series markLine at the average: idiomatic ECharts instead of one series
+          per cluster'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: graphic layer with rich-text styles for the cluster annotations,
+        comment: graphic layer with rich-text styles for the two-level cluster annotations,
           a characteristic ECharts feature
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T17:39:19Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
+  rendered_at: '2027-01-01T09:24:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   - html-export
+  - minimal-chrome
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
-  styling:
-  - grid-styling
+  dataprep:
+  - clustering
+  styling: []
