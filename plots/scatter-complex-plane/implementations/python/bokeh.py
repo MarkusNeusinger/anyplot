@@ -37,6 +37,7 @@ MARKER_EDGE = 2.5  # marker rim width in px
 LABEL_PX = 32  # 24pt point labels in px
 FRAME = 2130  # square plot frame in px, so one unit is equally long on both axes
 STEP = 6  # spacing of the sample points that stand in for lines when placing labels
+EXTENT_PAD = 0.75  # free space around the data extent, in data units, for labels
 PAD = 9  # free space kept around every label, in px
 CHAR_WIDTH = {"i": 0.24, ".": 0.28, "+": 0.6, "−": 0.6, "-": 0.6}  # label glyph widths, in em; digits 0.56
 
@@ -82,7 +83,10 @@ z = df[REAL].to_numpy() + 1j * df[IMAGINARY].to_numpy()
 df["label"] = [fmt_z(re, im) for re, im in zip(df[REAL], df[IMAGINARY], strict=True)]
 df["magnitude"] = np.abs(z)
 df["angle_deg"] = np.degrees(np.angle(z))
-limit = max(df[REAL].abs().max(), df[IMAGINARY].abs().max(), UNIT_RADIUS) * 1.235
+x_min, x_max = min(df[REAL].min(), -UNIT_RADIUS), max(df[REAL].max(), UNIT_RADIUS)  # data extent, unit circle included
+y_min, y_max = min(df[IMAGINARY].min(), -UNIT_RADIUS), max(df[IMAGINARY].max(), UNIT_RADIUS)
+limit = max(x_max - x_min, y_max - y_min) / 2 + EXTENT_PAD  # half-span of both axes: square frame, equal ranges
+x_lo, y_lo = (x_min + x_max) / 2 - limit, (y_min + y_max) / 2 - limit  # ranges centered on the data extent
 px_per_unit = FRAME / (2 * limit)  # the same on both axes: square frame, equal ranges
 
 # Square canvas for the equal-aspect complex plane (2400 x 2400)
@@ -103,8 +107,8 @@ p = figure(
     min_border_top=110,  # room for 50pt title
     min_border_right=W - 180 - FRAME,
 )
-p.x_range = Range1d(-limit, limit)
-p.y_range = Range1d(-limit, limit)
+p.x_range = Range1d(x_lo, x_lo + 2 * limit)
+p.y_range = Range1d(y_lo, y_lo + 2 * limit)
 
 # Unit circle: dashed geometric reference
 theta = np.linspace(0, 2 * np.pi, 300)
@@ -123,17 +127,19 @@ p.add_layout(Span(location=0, dimension="height", line_color=INK_SOFT, line_widt
 
 # Everything a point label must stay clear of, in px from the origin (y up): sample points
 # along the lines, and boxes for the legend and the callout
-half = FRAME / 2
-line_px = np.linspace(-half, half, int(FRAME / STEP))
+fx0, fx1 = x_lo * px_per_unit, (x_lo + 2 * limit) * px_per_unit  # frame edges in px from the origin
+fy0, fy1 = y_lo * px_per_unit, (y_lo + 2 * limit) * px_per_unit
+hline_px = np.linspace(fx0, fx1, int(FRAME / STEP))
+vline_px = np.linspace(fy0, fy1, int(FRAME / STEP))
 circle_px = np.linspace(0, 2 * np.pi, int(2 * np.pi * UNIT_RADIUS * px_per_unit / STEP))
 marker_px = np.column_stack([df[REAL], df[IMAGINARY]]) * px_per_unit
 obstacle_pts = [
-    np.column_stack([line_px, np.zeros_like(line_px)]),
-    np.column_stack([np.zeros_like(line_px), line_px]),
+    np.column_stack([hline_px, np.zeros_like(hline_px)]),
+    np.column_stack([np.zeros_like(vline_px), vline_px]),
     UNIT_RADIUS * px_per_unit * np.column_stack([np.cos(circle_px), np.sin(circle_px)]),
 ]
 obstacle_pts += [np.linspace(0, 1, max(int(np.hypot(*m) / STEP), 2))[:, None] * m for m in marker_px]
-obstacle_boxes = [(-half + 270, half - 200, 540, 400)]  # legend, top-left: (center x, center y, width, height)
+obstacle_boxes = [(fx0 + 270, fy1 - 200, 540, 400)]  # legend, top-left: (center x, center y, width, height)
 
 # Callout for the largest conjugate pair found in df: dotted link plus a label
 upper = df[df[IMAGINARY] > 1e-10]
@@ -233,7 +239,7 @@ for (mx, my), lbl in zip(marker_px, df["label"], strict=True):
     chosen = None
     for k in np.argsort(cost, axis=None):  # nearest and most outward candidate first, the first free one wins
         x, y = cx.flat[k], cy.flat[k]
-        if abs(x) + hw > half - PAD or abs(y) + hh > half - PAD:
+        if x - hw < fx0 + PAD or x + hw > fx1 - PAD or y - hh < fy0 + PAD or y + hh > fy1 - PAD:
             continue  # would leave the frame
         if np.any((np.abs(obstacles[:, 0] - x) < hw) & (np.abs(obstacles[:, 1] - y) < hh)):
             continue  # a line runs through the label
