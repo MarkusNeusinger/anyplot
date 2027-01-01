@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-growth-percentile: Pediatric Growth Chart with Percentile Curves
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 87/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 88/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -38,21 +38,22 @@ const PATIENT_KG  = "Patient weight (kg)"           # role: patient_value
 const WEIGHT      = "Weight (kg)"                   # role: measurement
 
 # Data
-# Smooth approximation of the WHO weight-for-age reference for boys (0–36 months)
-ages = collect(Float64, 0:36)
-median_kg = 3.3 .+ 3.3 .* (1 .- exp.(-ages ./ 4)) .+ 0.287 .* ages .- 0.00203 .* ages .^ 2
-sd = 0.40 .+ 0.40 .* (1 .- exp.(-ages ./ 5)) .+ 0.0185 .* ages
+# Synthetic WHO-style weight-for-age curves for boys (0–36 months), one point every half month:
+# a smooth median plus a log-scale spread, percentile = median * exp(z * spread)
+ages = collect(Float64, 0:0.5:36)
+median_kg = 3.297 .+ 3.317 .* (1 .- exp.(-ages ./ 2.5)) .+ 0.27098 .* ages .- 0.0015965 .* ages .^ 2
+spread = 0.108 .+ 0.04 .* exp.(-ages ./ 2.5) .+ 0.0004 .* ages
 
-# Individual patient: boy tracking near the 75th percentile across well-child visits
+# Individual patient: boy tracking between the 50th and 75th percentile across well-child visits
 patient_ages   = Float64[0, 2, 4, 6, 9, 12, 15, 18, 21, 24, 30, 36]
-patient_weight = [3.5, 5.9, 7.3, 8.3, 9.6, 10.2, 11.0, 11.8, 12.2, 12.9, 13.9, 15.0]
+patient_weight = [3.5, 5.9, 7.3, 8.3, 9.5, 10.2, 11.0, 11.8, 12.2, 12.9, 13.9, 15.0]
 pad = length(ages) - length(patient_ages)
 
 z_scores = [-1.88, -1.28, -0.67, 0.0, 0.67, 1.28, 1.88]  # P3 … P97
 
 df = DataFrame(
     AGE         => ages,
-    [PERCENTILES[i] => median_kg .+ z .* sd for (i, z) in enumerate(z_scores)]...,
+    [PERCENTILES[i] => median_kg .* exp.(z .* spread) for (i, z) in enumerate(z_scores)]...,
     PATIENT_AGE => vcat(patient_ages, fill(missing, pad)),
     PATIENT_KG  => vcat(patient_weight, fill(missing, pad)),
 )
@@ -78,7 +79,7 @@ ax = Axis(
     title              = title_str,
     titlesize          = 20,
     titlecolor         = INK,
-    subtitle           = "Boys weight-for-age — WHO reference (0–36 months)",
+    subtitle           = "Boys weight-for-age — WHO-style synthetic reference (0–36 months)",
     subtitlecolor      = INK_SOFT,
     subtitlesize       = 13,
     xlabel             = AGE,
@@ -99,15 +100,20 @@ ax = Axis(
     leftspinecolor     = INK_SOFT,
     bottomspinecolor   = INK_SOFT,
     xgridvisible       = false,
-    ygridvisible       = true,
-    ygridcolor         = RGBAf(INK.r, INK.g, INK.b, 0.12),
+    ygridvisible       = false,
     xticks             = 0:6:36,
     yticks             = 2:2:20,
 )
 
 # Extend x-axis right to leave room for percentile labels
-xlims!(ax, minimum(skipmissing(df[!, AGE])) - 0.5, age_max + 6.0)
-ylims!(ax, minimum(skipmissing(df[!, first(PERCENTILES)])) - 1.5, maximum(skipmissing(df[!, last(PERCENTILES)])) + 2.0)
+x_lo = minimum(skipmissing(df[!, AGE])) - 0.5
+xlims!(ax, x_lo, age_max + 6.0)
+ylims!(ax, minimum(skipmissing(df[!, first(PERCENTILES)])) - 1.5, max(20.0, maximum(skipmissing(df[!, last(PERCENTILES)])) + 2.0))
+
+# Horizontal grid drawn only under the curves, so none runs through a percentile label
+for yg in 2:2:20
+    lines!(ax, [x_lo, age_max], [yg, yg]; color = RGBAf(INK.r, INK.g, INK.b, 0.12), linewidth = 1)
+end
 
 # Percentile bands — graduated: outer bands darker, inner bands lighter
 # Wider alpha spread so the steps stay distinct on the dark page too
@@ -128,7 +134,7 @@ for (crv, alpha) in [
 end
 
 # Median (P50) — emphasized and labeled in legend
-lines!(ax, x, p50; color = BAND_COLOR, linewidth = 2.5, label = "WHO P50 median")
+lines!(ax, x, p50; color = BAND_COLOR, linewidth = 2.5, label = "P50 median (WHO-style)")
 
 # Patient data — connected scatter
 scatterlines!(

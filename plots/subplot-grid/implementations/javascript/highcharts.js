@@ -1,7 +1,7 @@
 // anyplot.ai
 // subplot-grid: Subplot Grid Layout
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-16
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -23,12 +23,12 @@ function randNormal(mean, sd) {
 // Columns: set these to your data's column names
 const MONTH = "Month"; // role: x
 const VISITS = "Visits (thousands)"; // role: y
-const SIGNUPS = "New signups"; // more columns of the same x/y roles
-const CATEGORY = "Product category"; // more columns of the same x/y roles
-const REVENUE = "Revenue (thousand $)"; // more columns of the same x/y roles
-const PRICE = "Price ($)"; // more columns of the same x/y roles
-const RATING = "Rating (1-5)"; // more columns of the same x/y roles
-const ORDER_VALUE = "Order value ($)"; // more columns of the same x/y roles
+const SIGNUPS = "New signups"; // role: extra
+const CATEGORY = "Product category"; // role: extra
+const REVENUE = "Revenue (thousand $)"; // role: extra
+const PRICE = "Price ($)"; // role: extra
+const RATING = "Rating (1-5)"; // role: extra
+const ORDER_VALUE = "Order value ($)"; // role: extra
 
 // Data: one wide table; every panel fills its own columns on its first rows, the rest stay null
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -121,7 +121,7 @@ panel1.tooltip = {
   shared: true,
   formatter: function () {
     const lines = this.points.map((p) => `${p.series.name}: ${p.y}${p.series.name === "Visits" ? "k" : ""}`);
-    return `<b>${this.x}</b><br/>${lines.join("<br/>")}`;
+    return `<b>${this.points[0].point.category}</b><br/>${lines.join("<br/>")}`;
   },
 };
 panel1.series = [

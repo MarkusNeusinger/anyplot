@@ -2,44 +2,49 @@ library: seaborn
 language: python
 specification_id: hexbin-basic
 created: '2025-12-23T01:30:30Z'
-updated: '2026-11-27T19:33:44Z'
+updated: '2027-01-01T16:33:14Z'
 generated_by: claude-sonnet
-workflow_run: 46056876805
+workflow_run: 53165820963
 issue: 859
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 78
 review:
   strengths:
   - 'Uses imprint_seq with the theme''s fields stops, so the sparsest hexagons stay
     visible on both #FAF8F1 and #1A1A17 while dense cores reach the dark (light) /
     bright (dark) end'
-  - LogNorm with mincnt=1 lets both the ~500-count cores and single-count fringes
-    read on one scale, and the color bar is labeled 'Point count (log scale)'
+  - LogNorm with mincnt=1 lets both the dense cores and the single-count fringes read
+    on one scale, and the color bar is labeled 'Point count (log scale)'
   - 'Strict basic variant: hexagons and color bar only, on a landscape canvas filled
     via plt.tight_layout'
   - 'Clean adaptable structure: column constants with role comments, a Data block
-    ending in a tidy df, and plotting that reads only df'
+    ending in a tidy df, plotting that reads only df'
+  - GRIDSIZE=(35, 12) pairs the column count with the lattice row count so the hexagons
+    come out regular on the landscape canvas (about 0.9 w/h, as the Notes ask)
   weaknesses:
-  - 'Suggestion: an equal-aspect or latitude-corrected axis would keep the hexagons
-    regular on the map and the geography undistorted.'
-  - 'Suggestion: labeling the color bar''s upper end (e.g. 500) would show the peak
-    count directly.'
+  - 'LM-01 (code): the hexagons are drawn by matplotlib''s ax.hexbin (line 76–78)
+    while seaborn only sets the theme (sns.set_theme) and the spines (sns.despine),
+    so the file, not seaborn, draws the data → seaborn''s only hexagonal form is sns.jointplot(kind=''hex''),
+    which adds the marginals this basic variant excludes, and it has no axes-level
+    hexbin call. Likely cause: no seaborn call takes the x/y values.'
+  - 'Suggestion: labeling the color bar''s upper end with the actual peak count would
+    show the densest hexagon''s value directly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, landscape 3200x1800.
-      Chrome: title 'hexbin-basic · python · seaborn · anyplot.ai' in dark ink at top centre; axis titles 'Longitude (°E)' and 'Latitude (°N)'; tick labels in INK_SOFT; subtle grid behind the data; top/right spines removed; vertical color bar right with label 'Point count (log scale)' and ticks 10^0, 10^1, 10^2. All readable.
-      Data: two hexbin clouds — an elongated diagonal Midtown/shopping cloud left and a round airport cloud right — colored by imprint_seq light fields stops from mint #66E2B2 (1 point) through #009E73 and #024582 to aubergine #351E45 (~500). Sparse mint fringe hexagons are clearly visible on the page.
+      Chrome: title 'hexbin-basic · python · seaborn · anyplot.ai' in dark ink at top centre; axis titles 'Longitude (°E)' and 'Latitude (°N)'; INK_SOFT tick labels; subtle grid behind the data; top/right spines removed; vertical color bar on the right labeled 'Point count (log scale)' with ticks 10^0–10^3. All readable.
+      Data: two hexbin clouds of regular, point-topped hexagons (about 0.9 w/h) — an elongated diagonal downtown/shopping cloud on the left and a round airport cloud on the right — colored by imprint_seq light fields stops from mint #66E2B2 (1 point) through #009E73 and #024582 to aubergine #351E45 at the cores. Sparse mint fringe hexagons clearly visible on the page.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks and color-bar label in light ink; grid subtle but visible; color-bar outline light grey. No dark-on-dark text.
-      Data: identical hexagon layout; continuous ramp uses the dark fields stops, olive #404C02 (sparse) through #009E73 to pale blue #CDD9FF (dense cores). Sparse olive hexagons stand out from the page; brand green visible mid-ramp.
+      Data: identical hexagon layout; the continuous ramp uses the dark fields stops, olive #404C02 (sparse) through #009E73 to pale blue #CDD9FF (dense cores). Sparse olive hexagons stand out from the page; brand green visible mid-ramp.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,8 +57,7 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis titles 10 pt, ticks and color-bar ticks 8 pt, all
-          explicitly set; dark ink on light and light ink on dark, readable in both
-          renders
+          explicit; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -65,28 +69,27 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 50,000 points in gridsize-35 hexagons; the sparsest hexagons (light
-          mint on light, olive on dark) stand out from the page
+        comment: 50,000 points binned; sparsest hexagons (mint on light, olive on
+          dark) stand out from the page
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp varies in lightness, CVD-safe; no red-green signal
+        comment: Sequential ramp varies in lightness; CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape filled by the axes and color bar via tight_layout;
-          nothing clipped, balanced labels
+        comment: 3200x1800 filled by axes and color bar via tight_layout; nothing
+          clipped; balanced labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°E) / Latitude (°N) with units; color bar 'Point count
-          (log scale)'
+        comment: Longitude (°E) / Latitude (°N); color bar 'Point count (log scale)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -103,21 +106,20 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, despined axes
-          — nothing beyond it'
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, despined axes;
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met (subtle grid behind data, color-bar outline
-          in INK_SOFT); nothing beyond
+        comment: Spine and grid rules met; nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The data's own two dense cores read clearly; no hierarchy chosen
+        comment: The data's two dense cores read on their own; no hierarchy chosen
           beyond the Notes
     spec_compliance:
       score: 15
@@ -128,29 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Plain hexbin with color bar only — no marginals, points, contours
+        comment: Plain hexbin with color bar only; no points, marginals, contours
           or callouts (C5 met)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Color bar, perceptually uniform sequential map, gridsize set, log
-          color scale; C1-C3 met
+        comment: Color bar, sequential imprint_seq map, gridsize set (35, 12), log
+          color scale; hexagons regular on screen (about 0.9 w/h, Notes bullet and
+          C1 met); C2, C3, C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=longitude, y=latitude; axes fit the cloud; log color-bar ticks
-          10^0-10^2 readable
+        comment: x=longitude, y=latitude; axes fit the cloud; native hexbin counts
+          each point in its hexagon; log ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'hexbin-basic · python · seaborn · anyplot.ai'; color bar keys
-          the only encoding
+        comment: Title 'hexbin-basic · python · seaborn · anyplot.ai'; the color bar
+          keys the only encoding
     data_quality:
       score: 15
       max: 15
@@ -160,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense cores, gradients and sparse fringes with isolated low-count
-          hexagons all visible
+        comment: Dense cores, gradients, sparse fringes and isolated low-count hexagons
+          all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NYC GPS traffic hotspots (Midtown, airport, shopping) — plausible
+        comment: NYC GPS traffic hotspots (downtown, airport, shopping); plausible
           and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Coordinates in the NYC range (−74.03 to −73.84, 40.71 to 40.82);
-          counts 1 to ~500 per hexagon; no Check values in the Notes
+        comment: Coordinates in the NYC range (about −74.03 to −73.84, 40.71 to 40.82);
+          counts 1 to several hundred per hexagon; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -185,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → Data block ending in df → Plot → Save, no functions
+        comment: Imports → constants → Data block ending in df → Plot → Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,27 +214,28 @@ review:
         passed: true
         comment: plot-{THEME}.png, tight_layout, no bbox_inches='tight'
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
         passed: false
-        comment: sns.set_theme rc theming and sns.despine; the hexbin itself is matplotlib's
-          ax.hexbin (seaborn's only hex form, jointplot kind='hex', adds the excluded
-          marginals) — correct, default
+        comment: 'The hexagons are drawn by matplotlib''s ax.hexbin; seaborn only
+          sets the theme and despines (draw-route note: the library is not used),
+          so LM-01 is 0 (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: The file draws the data; no seaborn feature draws a mark
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-27T19:30:10Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2027-01-01T16:29:58Z'
+  drawn_by_file: unused
 impl_tags:
   dependencies: []
   techniques:
