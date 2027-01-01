@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: line-tanabe-sugano
 created: '2026-10-01T20:07:30Z'
-updated: '2027-01-01T10:08:52Z'
+updated: '2027-01-01T10:17:48Z'
 generated_by: claude-sonnet
-workflow_run: 53122715436
+workflow_run: 53123719356
 issue: 11846
 language_version: 1.13.6
 library_version: 0.24.16
@@ -12,46 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-tana
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Every term energy comes from eigvals(Symmetric(...)) of the d⁸ Tanabe-Sugano blocks
-    with the +12Dq ground shift. Both roots of each ¹Eg, ¹T₂g, ¹A₁g and ³T₁g block
-    are drawn, so each avoided crossing appears as two repelling curves. ³T₁g(P) starts
+    with the +12Dq ground shift; both roots of each ¹Eg, ¹T₂g, ¹A₁g and ³T₁g block
+    are drawn, so the avoided crossings appear as repelling pairs, and ³T₁g(P) starts
     at E/B = 15.
-  - Makie rich text (superscript/subscript) typesets every term symbol with a true
-    superscript multiplicity and true subscripts. The symbols sit in a right-hand
-    gutter, and the three upper roots clipped at E/B = 90 are labelled above the plot
-    area with thin INK_SOFT leader lines.
-  - Custom Makie Linestyle dash patterns are phase-offset, so the near-coincident
-    ¹Eg(G) and ¹T₂g(G) dashes interleave and both colours stay visible in both themes.
+  - Makie rich text (superscript/subscript) typesets every term symbol; labels sit
+    in a right gutter, and the three upper roots cut at E/B = 90 are labelled in a
+    band above them with thin INK_SOFT leaders.
+  - Custom Makie Linestyle dash vectors are phase-offset, so the near-coincident ¹Eg(G)
+    and ¹T₂g(G) dashes interleave and both colours stay visible in both themes.
   - Thick solid triplets against thin dashed singlets, the ground term a visible flat
-    line at 0, and chrome fully tokenised and correct in both themes.
+    line at 0, and chrome fully tokenised in both themes.
   weaknesses:
-  - 'VQ-07 (both): the seven symmetry blocks take Imprint positions 1, 2, 3, 5, 6,
-    7, 8. Position 4 (ochre #BD8233) is skipped, which breaks the style guide''s 1→N
-    order → assign the blocks positions 1–7 in order, so ¹Eg takes 4, ¹T₂g 5, ¹A₁g
-    6 and ¹T₁g 7. Likely cause: the hard-coded palette indexes 5, 6, 7, 8 in the terms
-    and upper_terms tuples.'
-  - 'Suggestion: y ticks every 20 are coarse for a chart read with a ruler. Ticks
-    every 10 would make band ratios easier to read.'
-  - 'Suggestion: first_root/second_root could be the built-in broadcasts first.(…)
-    and last.(…).'
+  - 'Suggestion: y ticks every 10 instead of 20 would make reading band ratios off
+    the chart with a ruler easier.'
+  - 'Suggestion: the label x positions (41, 21.8, 31, 39) and axis limits are typed
+    literals; deriving them from the data would let another dⁿ configuration reuse
+    the code.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: bold near-black title 'line-tanabe-sugano · julia · makie · anyplot.ai'. Soft-grey subtitle 'd⁸ (Ni²⁺), octahedral field, C/B = 4.71 · solid = spin-allowed, dashed = spin-forbidden'. Axis titles use a typeset Δo. Ticks run 0–40 by 10 and 0–80 by 20, the y-range extends to ~106 to hold the labels, left and bottom spines only, faint grid. All text is readable and nothing is clipped.
-      Data: eleven curves. Thick solid: ³A₂g green flat at 0, ³T₂g lavender rising to 40, ³T₁g(F) blue to ~51, and ³T₁g(P) in the same blue from 15 to ~84. Thin dashed: ¹Eg(D) red flattening near 17, ¹T₂g(D) cyan to ~57, ¹A₁g(G) plum near 32, ¹T₁g lime to ~61. The upper roots ¹Eg(G) red and ¹T₂g(G) cyan run near-coincident from 21.4 with interleaved dashes to E/B 90 at Δo/B ≈ 36, and ¹A₁g(S) plum runs from 55 to 90 at Δo/B ≈ 22. Their labels sit above the plot area at ~95, tied to the curve ends by thin grey leaders. Typeset labels sit in the right gutter with no collisions. First series is #009E73.
+      Chrome: bold near-black title 'line-tanabe-sugano · julia · makie · anyplot.ai'; soft-grey subtitle 'd⁸ (Ni²⁺), octahedral field, C/B = 4.71 · solid = spin-allowed, dashed = spin-forbidden'. Axis titles with typeset Δo, ticks 0–40 by 10 and 0–80 by 20, y-range to ~106 holding a top label band, left/bottom spines only, faint grid. All text readable, nothing clipped.
+      Data: eleven curves. Thick solid: ³A₂g green #009E73 flat at 0, ³T₂g lavender rising to 40, ³T₁g(F) blue to ~51, ³T₁g(P) blue from 15 to ~84. Thin dashed: ¹Eg(D) ochre flattening near 17, ¹T₂g(D) red to ~57, ¹A₁g(G) cyan flattening near 32, ¹T₁g rose to ~61. Upper roots ¹Eg(G) ochre and ¹T₂g(G) red run near-coincident from 21.4 with interleaved dashes to E/B 90 at Δo/B ≈ 36; ¹A₁g(S) cyan from 55 to 90 at Δo/B ≈ 22; their labels sit at ~95 with thin grey leaders. Right-gutter typeset labels without collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title and axis titles, soft-grey subtitle and ticks, faint grid, light-grey leader lines. No dark-on-dark text.
-      Data: colours, widths and dashes identical to the light render. Green #009E73 is vivid, and the interleaved red and cyan dashes are both visible.
+      Chrome: light title and axis titles, soft-grey subtitle and tick labels, faint grid, light-grey leader lines. No dark-on-dark text.
+      Data: colours, widths and dashes identical to the light render; green #009E73 vivid, interleaved ochre and red dashes both visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,8 +54,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes are set explicitly (title 26, subtitle, axis titles and
-          ticks 20, term labels 22) and are readable in both themes.
+        comment: All sizes set explicitly (title 26, subtitle, axis titles and ticks
+          20, term labels 22); every label readable in both themes, typeset Δo in
+          the x-axis title.
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -74,34 +70,36 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Linewidth 6 solid against 3 dashed. Interleaved dashes keep both
-          upper singlets visible.
+        comment: Linewidth 6 solid triplets against 3 px dashed singlets; phase-offset
+          dashes keep both near-coincident upper singlets visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Colour is never the only signal: direct labels plus solid and dashed
-          line styles.'
+        comment: 'Colour is never the only signal: every curve has a direct label
+          and the spin class is carried by width and dash.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canonical 2400x2400 canvas, good use of space, nothing clipped.
+        comment: Canonical 2400x2400 canvas, square plot area uses the canvas well,
+          nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with a typeset Δo.
+        comment: Descriptive axis titles for the dimensionless reduced quantities
+          Δo/B and E/B.
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Imprint colours with theme-correct backgrounds, but position 4 is
-          skipped (1,2,3,5,6,7,8) instead of 1→7 (defect line).
+        passed: true
+        comment: 'Imprint positions 1–7 in canonical order, one per symmetry/multiplicity
+          block; backgrounds #FAF8F1 / #1A1A17, chrome theme-correct in both renders.'
     design_excellence:
       score: 9
       max: 20
@@ -119,7 +117,8 @@ review:
         max: 6
         passed: true
         comment: 'Raised by one: a dedicated right gutter and a label band above the
-          clipped upper roots, with thin leaders, keep every label off the curves.'
+          clipped upper roots, with thin INK_SOFT leaders, keep every label off the
+          curves.'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,28 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Tanabe-Sugano diagram for d⁸.
+        comment: Tanabe-Sugano diagram for d⁸ (Ni²⁺).
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1: all 11 d⁸ terms, both roots of each same-symmetry block. C2:
-          solid/dashed spin classes. C3: typeset labels. C5: configuration and C/B
-          in the subtitle, axes from 0, square plot area. C4 does not apply (d⁸).'
+        comment: 'C1: all 11 d⁸ terms, ground term flat at 0, both roots of each same-symmetry
+          block. C2: thick solid triplets, thin dashed singlets. C3: rich-text labels
+          with true super/subscripts. C5: configuration and C/B in the subtitle, square
+          plot area, light grid. C4 does not apply to d⁸.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Curves at their computed values. Upper roots are cut at E/B 90 by
+        comment: Curves at their computed values; upper roots are cut at E/B 90 by
           interpolation, not displaced.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct. Direct labels key every curve.
+        comment: Title format correct; direct labels key every curve; the subtitle
+          keys the line styles.
     data_quality:
       score: 15
       max: 15
@@ -179,9 +180,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Check value (1): ³T₁g(P) starts at E/B = 15 at Δo/B = 0, from the
-          2x2 block. Values (2) and (3) do not apply to d⁸. Also checked: singlet
-          starts 5+2C/B ≈ 14.4, 12+2C/B ≈ 21.4 and 22+7C/B ≈ 55.0 in code and render.'
+        comment: 'Check value (1): ³T₁g(P) starts at E/B = 15 at Δo/B = 0 from the
+          2x2 block, read off the render. Values (2) and (3) do not apply to d⁸. Also
+          recomputed the ¹A₁g block in the strong-field basis (t₂g⁶e_g² / t₂g⁴e_g⁴
+          holes, coupling √6(2B+C)): 21.42/54.97 at 0, 31.83 at 40, matching the code''s
+          weak-field block exactly.'
     code_quality:
       score: 10
       max: 10
@@ -191,14 +194,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script. clip_top and the one-liner root accessors are short
-          helpers above first use.
+        comment: Flat script; clip_top and the one-line root accessors are short helpers
+          above first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic.
+        comment: Deterministic, no randomness.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -210,13 +213,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: eigvals(Symmetric(...)) per block, no dead code.
+        comment: eigvals(Symmetric(...)) per symmetry block, no dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2).
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current Makie 0.24
+          API.
     library_mastery:
       score: 5
       max: 10
@@ -226,27 +230,28 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Default: keyword Axis with subtitle, lines!/text!.'
+        comment: 'Default: keyword Axis with subtitle, lines!/text! with rich().'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
         comment: 'Raised by one: custom Makie Linestyle dash vectors, phase-offset
-          so two coincident dashed curves interleave. The rich-text markup is spec-required
-          and earns nothing.'
+          so two near-coincident dashed curves interleave. The rich-text markup is
+          spec-required and earns nothing.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
-  rendered_at: '2027-01-01T10:04:56Z'
+  rendered_at: '2027-01-01T10:13:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   - matrix-construction
   dataprep: []
   styling:
-  - publication-ready
+  - grid-styling
