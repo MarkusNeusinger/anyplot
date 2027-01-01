@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-returns-distribution: Returns Distribution Histogram
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -162,6 +162,10 @@ Highcharts.chart("container", {
   legend: {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
+  },
+  tooltip: {
+    headerFormat: '<span style="font-size:12px">' + RETURN + ": <b>{point.x:.2f}%</b></span><br/>",
+    pointFormat: "{series.name}<br/>Density: <b>{point.y:.3f}</b> per %",
   },
   plotOptions: {
     column: {
