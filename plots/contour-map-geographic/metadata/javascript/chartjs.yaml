@@ -12,39 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/chartjs/plot-dark.html
-quality_score: 75
+quality_score: 67
 review:
   strengths:
-  - Index contours every 1000 m are heavier and carry bold boxed labels, minor 200
-    m lines stay subordinate — a clear line hierarchy
-  - Filled bands blend smoothly under the isolines, so the fill and lines agree
-  - Custom generateLabels legend keys the dashed boundary and summit triangle with
-    glyphs matching the map marks
-  - Deterministic synthetic terrain with closed loops and varying line spacing showing
-    steep and flat slopes
+  - Index contours every 1000 m are heavier and carry bold boxed labels while the
+    200 m lines stay subordinate
+  - Deterministic synthetic terrain with closed loops and varying line spacing
+  - Custom generateLabels legend with glyphs matching the boundary and summit marks
   weaknesses:
   - 'VQ-01, VQ-07 (dark): the legend labels ''Wilderness boundary'' and ''Summit''
     render near-black on the #1A1A17 background and cannot be read → light text from
-    the ink token. Likely cause: generateLabels items without fontColor, so Chart.js
-    falls back to its default dark label color instead of labels.color.'
-  - 'VQ-07 (both): the filled bands and colorbar use the legacy two-stop t.seq ramp
-    (green → blue, same in both themes) instead of the theme''s fields stops of imprint_seq
-    → t.seqFields through rampAt. Likely cause: lerpColor(t.seq[0], t.seq[1], …) and
-    the two-stop colorbar gradient.'
-  - 'Suggestion: label more than one position per index contour so each line can be
-    read where the eye lands.'
-  - 'Suggestion: place colorbar ticks on the contour levels (e.g. every 500 m).'
+    the ink token. Likely cause: generateLabels items without fontColor.'
+  - 'VQ-07 (both): the fill and color bar use the legacy two-stop t.seq ramp (green
+    → blue, identical in both themes) instead of the theme''s t.seqFields stops →
+    rampAt over t.seqFields. Likely cause: lerpColor(t.seq[0], t.seq[1], …) and the
+    two-stop bar gradient.'
+  - 'SC-02 (both): there is no real basemap — the only geographic context is an invented
+    rectangular ''wilderness boundary'', while the Notes ask for real coastlines,
+    borders or terrain at their real coordinates (C1) → draw real outlines of the
+    region. Likely cause: the hand-typed five-point boundary array.'
+  - 'SC-02 (both): at 46.85°N a degree of longitude is drawn as long as a degree of
+    latitude on the square 0.2° × 0.2° window, so the map is stretched sideways by
+    about 1/cos(46.85°) = 1.46× → a lon/lat pixel ratio of about 0.68. Likely cause:
+    equal lon and lat spans on a square chart area.'
+  - 'DQ-02 (both): the real name ''Mount Rainier'' carries invented elevations (a
+    ''foothills'' surface peaking near 3,600 m) and an invented wilderness boundary
+    → real values for the named place, or a field from real data. Likely cause: the
+    synthetic Gaussian PEAKS under a real place name.'
+  - 'LM-01 (code): the filled bands are faked with 18 px scatter points per band and
+    the isolines are painted in an afterDraw plugin rather than handed to Chart.js
+    as line datasets → line datasets with NaN-separated segments for the isolines.
+    Likely cause: the canvas loop in contourPlugin.afterDraw.'
+  - 'Suggestion: place color bar ticks on the contour levels (e.g. every 1000 m) instead
+    of 750/2250/3500.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title with 'Mount Rainier Foothills' prefix, legend (dashed 'Wilderness boundary', triangle 'Summit'), Longitude/Latitude titles, °W/°N ticks, colorbar 'Elevation (m)' 750/2250/3500 — all dark ink, readable.
-      Data: smoothly blended fill from brand green #009E73 (low) to blue #4467A3 (summit) — the legacy two-stop ramp; dark isolines every 200 m, heavier labeled index lines 1000/2000/3000 m; dashed boundary and summit triangle.
+      Chrome: title 'Mount Rainier Foothills · contour-map-geographic · javascript · chartjs · anyplot.ai', legend (dashed 'Wilderness boundary', triangle 'Summit'), 'Longitude'/'Latitude' titles with °W/°N ticks, color bar 'Elevation (m)' with ticks 750/2250/3500 — all dark ink, readable.
+      Data: a smooth green (#009E73) to blue fill over a square lon/lat window, dark isolines every 200 m with heavier boxed-label index lines at 1000/2000/3000 m, a dashed rectangular boundary and a summit triangle; no coastline, border or terrain basemap.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and colorbar text light and readable, but the legend labels 'Wilderness boundary' and 'Summit' render near-black on the dark page and are essentially unreadable (dark-on-dark).
-      Data: same green → blue fill as the light render (the legacy ramp does not change per theme); isolines, boundary and summit flip to light ink.
+      Chrome: title, axis titles, ticks and color bar text light and readable, but the legend labels 'Wilderness boundary' and 'Summit' are near-black on the dark page (dark-on-dark).
+      Data: the same green-to-blue fill as the light render; isolines, boundary and summit flip to light ink.
       Legibility verdict: FAIL (legend text dark-on-dark)
   criteria_checklist:
     visual_quality:
@@ -56,34 +67,32 @@ review:
         score: 0
         max: 8
         passed: false
-        comment: 'Dark render: legend text ''Wilderness boundary'' and ''Summit''
-          renders near-black on #1A1A17 and cannot be read (defect line)'
+        comment: 'Dark render: legend texts ''Wilderness boundary'' and ''Summit''
+          near-black on #1A1A17, unreadable (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; contour labels sit on opaque page-colored boxes
+        comment: No text collisions; index labels on page-colored boxes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Isolines, boundary and summit visible; legend glyphs visible in both
-          themes
+        comment: Isolines, boundary and summit visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential ramp, lightness-ordered, CVD-safe
+        comment: Lightness-ordered ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used; plot, colorbar and legend fit with nothing
-          cut off
+        comment: Square canvas well used
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,35 +104,32 @@ review:
         score: 0
         max: 2
         passed: false
-        comment: Dark-render legend text is wrong-theme chrome, and the bands/colorbar
-          use the legacy two-stop t.seq instead of the fields ramp t.seqFields (defect
-          line)
+        comment: Wrong-theme legend text in dark, and the legacy two-stop t.seq ramp
+          instead of seqFields (defect line)
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Index/minor isoline weight hierarchy and boxed bold index labels
-          go beyond the baseline
+        passed: false
+        comment: Style-guide baseline with an index/minor isoline weight hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Smooth band transitions under the isolines and a line-weight hierarchy
-          give refinement above the default
+        passed: false
+        comment: Boxed index labels; smooth fill under the lines
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Summit triangle gives a focal point within the boundary context
+        passed: false
+        comment: Data displayed; no hierarchy beyond it
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -134,26 +140,25 @@ review:
         comment: Filled + line contour map on lat/lon axes
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 1
         max: 4
-        passed: true
-        comment: Isolines, labels, filled bands matching the lines, colorbar and boundary
-          all present
+        passed: false
+        comment: No real basemap (an invented rectangle instead of real outlines)
+          and the map is stretched sideways (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: lon→x, lat→y; full grid shown; colorbar ticks readable
+        comment: lon→x, lat→y, full grid shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend keys the boundary
-          and summit
+        comment: Title format correct; legend keys boundary and summit
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -161,21 +166,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Closed loops, steep vs flat spacing, lines off the map edge, filled
-          and line contours all shown
+        comment: Closed loops, steep and flat spacing, filled and line contours
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Plausible synthetic foothill terrain near Mount Rainier, neutral
+        passed: false
+        comment: Real place name with invented elevations and an invented boundary
+          (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Range ~700–3600 m with 200 m contours and 1000 m index lines; checked
-          from the code and labels (1000/2000/3000 m)
+        comment: 200 m interval, 1000 m index lines; range ~700–3600 m
     code_quality:
       score: 10
       max: 10
@@ -185,44 +189,42 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; rampAt/seqColor/edgePx are short helpers, plugin is
-          library-sanctioned
+        comment: Top to bottom; helpers and plugin fine
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic, no RNG
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only globals
+        comment: Globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Marching squares is required (Chart.js has no contour computation);
-          nothing a library call replaces
+        comment: Marching squares needed
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract, animation: false'
+        comment: Mount-node contract, animation false
     library_mastery:
-      score: 4
+      score: 3
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Scatter datasets for bands, afterDraw plugin and generateLabels legend;
-          default level
+        passed: false
+        comment: Fill faked with 18 px scatter points per band and isolines painted
+          in afterDraw rather than as datasets (defect line)
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -231,14 +233,15 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d5bdf09d92
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-38eccfd85c
   last_kept:
-    pr: 22855
+    pr: 25883
     code: regression
-    note: '#22855 was kept because the review found it worse than the live version
-      here: Filled band edges now show scalloped 18 px circle bumps that stray off
-      the smooth isolines, where the predecessor''s fill blended smoothly under the
-      lines (every band boundary, most visibly around the. Keep these as the live
+    note: '#25883 was kept because the review found it worse than the live version
+      here: Y-axis title ''Latitude (°N)'' now contradicts the °S tick labels; the
+      predecessor''s ''Latitude'' matched its °N ticks (y-axis, both renders); Empty
+      page bands above the title and below the subtitle; the predecessor filled the
+      square canvas (top and bottom margins, both renders). Keep these as the live
       version has them.'
 impl_tags:
   dependencies: []
