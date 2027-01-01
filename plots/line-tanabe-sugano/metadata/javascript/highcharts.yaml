@@ -2,45 +2,57 @@ library: highcharts
 language: javascript
 specification_id: line-tanabe-sugano
 created: '2026-10-01T19:57:06Z'
-updated: '2026-12-15T00:14:29Z'
+updated: '2027-01-01T15:34:35Z'
 generated_by: claude-sonnet
-workflow_run: 49426064828
+adopted_from: 39b06adc027001417cdb69eae04585a12bb08446 (39b06adc027001417cdb69eae04585a12bb08446)
+workflow_run: 53158121017
 issue: 11846
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - Term energies are genuine Tanabe-Sugano eigenvalues; ⁴T₁g(F)/⁴T₁g(P) keep their
-    avoided crossing
-  - 'Exact at the limits: ⁴T₁g(P) at 15B, the ²G doublets at 17.5B for C/B = 4.5'
-  - 'Highcharts-native direct labelling: per-point dataLabels with useHTML, crop:false
-    and overflow:''allow'' place typeset term symbols in the reserved right gutter'
-  - 'Spin classes read in both themes: lineWidth 4 solid vs 2.2 ShortDash, keyed in
-    the subtitle'
+  - The term energies fall out of a diagonalization of the Tanabe-Sugano strong-field
+    matrices for d³ at C/B = 4.5 (²E 4×4, ²T₁ 5×5, ²T₂ 5×5, ⁴T₁ 2×2), so roots of
+    one symmetry and multiplicity stay avoided crossings by construction; the ⁴T₁g(P)
+    check value of E/B = 15 at Δ_o/B = 0 comes out of the ⁴T₁ block, and the free-ion
+    starts (²G 17.5, ²H/²P 22.5, ²D 24.9 and 60.1, ²F 37.5) match the d³ Racah energies
+  - Every one of the 20 curves is drawn and directly labeled with a true superscript
+    multiplicity and subscript numeral and g through Highcharts' HTML text markup,
+    at the right edge or, for curves that leave the top of the plot, at their exit
+    point, each tied to its curve by a colored leader line
+  - Spin-allowed quartets are 4 px solid and spin-forbidden doublets 2.2 px short-dashed,
+    with the convention stated in the subtitle, so the two classes are easy to tell
+    apart in both themes
+  - Color encodes the symmetry block (all ²Eg roots ochre, all ²T₁g red, all ²T₂g
+    cyan, both ⁴T₁g blue), which makes each avoided-crossing family easy to follow
+    across the dense lower-left region
+  - 'Theme handling is complete: palette.colorScheme pinned to the theme, transparent
+    chart background over the page token, ink/inkSoft/grid tokens on all chrome, identical
+    Imprint colors in both renders'
+  - 'Idiomatic Highcharts: line series carry the data, chart.renderer with xAxis/yAxis.toPixels
+    places the labels in the laid-out plot area, and an HTML tooltip gives Δ_o/B and
+    E/B per term in the HTML view'
   weaknesses:
-  - 'DQ-01 (both): only the lowest root of the ²Eg (4×4), ²T₁g (5×5) and ²T₂g (5×5)
-    blocks becomes a curve and ²A₂g is absent, 8 of the 20 d³ terms, although the
-    higher roots lie in the 0–90 range (e.g. second ²Eg root 22.5 → 63.7) → push every
-    root of each block, and ²A₂g, as its own series with a root index. Likely cause:
-    energies take only doubletE[0], doubletT1[0], doubletT2[0].'
-  - 'Suggestion: the Notes allow an example complex''s Δo/B marker with arrows from
-    the ground term to the excited quartets.'
+  - 'Suggestion: write the ²A₂g offset as 24 + 3·C instead of the constant 37.5, so
+    the straight ²A₂g line stays right if C/B is changed.'
+  - 'Suggestion: a d⁶ or d⁷ configuration, which the spec prefers, would show the
+    high-spin/low-spin crossover line and kink that make the diagram most recognizable.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 on the 2400x2400 square canvas; light grey grid behind the curves.
-      Chrome: bold near-black title 'line-tanabe-sugano · javascript · highcharts · anyplot.ai', grey subtitle 'd³ (Cr³⁺), octahedral · C/B = 4.5 · solid = spin-allowed, dashed = spin-forbidden'; y title 'Term energy E/B' (0–90 by 10), x title 'Ligand-field strength Δo/B' (0–40 by 5). All readable, nothing clipped.
-      Data: eight curves — ⁴A₂g #009E73 flat at 0; ⁴T₂g lavender, ⁴T₁g(F) blue, ⁴T₁g(P) ochre as thick solid lines (⁴T₁g(P) from 15 to ~84); ²Eg red, ²T₁g cyan, ²T₂g plum, ²A₁g lime as thin dashed lines starting at 17.5. Each labelled at the right end in its color with typeset symbols.
+      Background: warm off-white #FAF8F1, square 2400×2400 canvas with a near-square plot area.
+      Chrome: bold dark title "line-tanabe-sugano · javascript · highcharts · anyplot.ai"; soft subtitle "d³ (Cr³⁺), octahedral · C/B = 4.5 · solid = spin-allowed, dashed = spin-forbidden" with true superscripts; x-axis "Ligand-field strength Δo/B" (subscript o), 0–40 in steps of 5; y-axis "Term energy E/B", 0–90 in steps of 10; light grey grid behind the curves. All text readable.
+      Data: 20 term curves. ⁴A₂g is a green (#009E73) solid line flat at E/B = 0; ⁴T₂g a violet solid line rising to 40; ⁴T₁g(F) and ⁴T₁g(P) blue solid lines, the latter starting at 15. Doublets are thin dashed lines colored by symmetry (²Eg ochre, ²T₁g red, ²T₂g cyan, ²A₁g magenta, ²A₂g olive), starting at 17.5, 22.5, 25, 37.5 and 60; ²Eg(1) and ²T₁g(1) flatten near 21–22. Labels with superscript/subscript term symbols at the right edge (14 curves) and above the top edge for six curves that exit at E/B = 90, each with a thin leader line. No label collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; subtle dark grid.
-      Chrome: title, subtitle, axis titles and ticks in light ink; no dark-on-dark text.
-      Data: identical curve and label colors to the light render; all curves clearly visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, subtitle, tick labels and axis titles in light soft ink, grid a subtle dark grey; no dark-on-dark text.
+      Data: curves, line styles, colors and labels identical to the light render (categorical Imprint colors unchanged); green ground-term line clearly visible; the term labels keep their curve colors and stay readable on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,75 +64,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Every font size set (title 24px, subtitle 16px, axis titles 17px,
-          ticks 15px, term labels 19px bold); all text readable in both themes
+        comment: Title 24px, axis titles 17px, ticks 15px, term labels 19px bold;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels in the right gutter never touch; ²T₁g/²Eg labels offset apart;
-          curve crossings permitted
+        comment: Right-edge and top-edge labels are spread apart with leader lines;
+          no text collisions; converging curves are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4 px solid vs 2.2 px dashed lines read cleanly at 8 curves in both
-          themes
+        comment: 4 px solid quartets and 2.2 px dashed doublets both clearly visible;
+          ground term visible along the axis
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors plus dash style and direct labels; no color is the
-          sole signal
+        comment: Line style plus direct labels carry identity; no color-only red/green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square, near-square plot area, reserved right gutter, nothing
-          cut off
+        comment: Square canvas, near-square plot area uses the canvas; margins sized
+          for the labels; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both reduced (dimensionless) quantities named, Δ typeset with subscript
-          o
+        comment: Reduced quantities Δo/B and E/B labeled descriptively with markup
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series ⁴A₂g #009E73, canonical Imprint order per term, correct
-          surfaces in both themes'
+        comment: 'First series #009E73, Imprint positions in canonical order, correct
+          backgrounds, identical data colors across themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Raised: curve-tinted typeset labels replace a legend; subtitle carries
-          configuration, C/B and line-style key'
+        passed: true
+        comment: 'Bold curve-colored term labels with typeset symbols, a soft subtitle
+          that doubles as the line-style key: hierarchy decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: 'Raised: y-axis line dropped, x-axis line in grid tone, reserved
-          label gutter, converging labels separated'
+        passed: true
+        comment: Labels for curves leaving the top placed at their exit points with
+          leader lines, spread to avoid collisions; extra margins chosen for them
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: 'Default: spin-class weighting is what the Notes ask; no hierarchy
-          beyond it'
+        passed: true
+        comment: Color groups the roots of each symmetry block so the avoided-crossing
+          families read as families
     spec_compliance:
       score: 15
       max: 15
@@ -130,52 +141,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A genuine Tanabe-Sugano diagram for one dⁿ configuration
+        comment: Tanabe-Sugano line diagram, E/B vs Δo/B
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Notes bullets met in the plotting code: subtitle config, flat ground
-          term, spin classes, typeset right-edge labels, axes at 0, light grid; the
-          missing roots are a data gap (DQ-01)'
+        comment: Single d³ configuration with C/B in the subtitle, matrix diagonalization,
+          flat visible ground term, spin-allowed solid/thick vs forbidden dashed,
+          every curve labeled with markup, avoided crossings with both roots, axes
+          from 0, light grid; crossover bullet does not apply to d³
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every point at its computed eigenvalue; only labels offset
+        comment: Straight line segments between 321 samples, no spline overshoot;
+          axes from 0, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; direct labels; subtitle decodes line styles
+        comment: Mandated title; direct labels replace a legend; line-style key in
+          the subtitle
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: 'Only the lowest root of the ²Eg, ²T₁g and ²T₂g blocks is drawn and
-          ²A₂g is missing: 8 of the 20 d³ terms, so the doublet avoided crossings
-          lose their partner curves (defect line)'
+        passed: true
+        comment: All 20 d³ terms in range, avoided crossings, flattening ²Eg/²T₁g;
+          no crossover is a permission for d³
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: d³ Cr³⁺ octahedral at C/B = 4.5, a textbook case
+        comment: Cr³⁺ octahedral at the textbook C/B = 4.5
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: check value (1) ⁴T₁g(P) at 15 at Δo/B = 0 from the 2×2
-          block (lines 66-69) and in the render; ²G doublets at 17.5'
+        comment: 'Checked: (1) ⁴T₁g(P) at Δo/B = 0 is 15 from the ⁴T₁ block eigenvalues
+          (0, −15) minus the ground −15, read at 15 on the axis; checks (2) and (3)
+          are for d⁷ and d² and are skipped'
     code_quality:
       score: 10
       max: 10
@@ -185,60 +199,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → Data (short eigensolver helper, sweep loop) → Plot, top
-          to bottom
+        comment: Top to bottom; eigenvalues (math), spread (layout) and label (one
+          repeated drawing step) are short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic computation
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports
+        comment: No imports; Highcharts global only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Jacobi solver needed; no dead code
+        comment: 'Jacobi solver is needed: the core bundle has no linear algebra'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', …), animation off, colorScheme pinned;
-          harness saves PNG and HTML
+        comment: Mount-node contract, animation off, Highcharts 13 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Raised: pure config-object chart, labels as native per-point dataLabels
-          on each curve''s last point'
+        passed: true
+        comment: Line series with dashStyle and lineWidth per term, pinned colorScheme,
+          HTML tooltip; labels placed via chart.renderer with axis toPixels after
+          layout
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: 'Raised: dataLabels with useHTML, crop:false and overflow:''allow''
-          outside the plot area, HTML tooltip, states.inactive.opacity:1'
+        comment: Highcharts SVGRenderer text with useHTML for typeset term symbols
+          and path leader lines positioned from the laid-out axes
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
-  rendered_at: '2026-12-15T00:10:45Z'
-  last_kept:
-    pr: 25629
-    code: no_defect_improvement
-    note: '#25629 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  rendered_at: '2027-01-01T15:30:53Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,5 +260,4 @@ impl_tags:
   - matrix-construction
   dataprep: []
   styling:
-  - publication-ready
   - grid-styling
