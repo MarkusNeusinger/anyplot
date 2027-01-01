@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: flowmap-origin-destination
 created: '2026-09-02T00:38:04Z'
-updated: '2027-01-01T12:27:08Z'
+updated: '2027-01-01T12:35:10Z'
 generated_by: claude-sonnet
-workflow_run: 53137297091
+workflow_run: 53138440843
 issue: 3765
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,12 +12,15 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-o
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/chartjs/plot-dark.html
-quality_score: 86
+quality_score: 89
 review:
   strengths:
   - 'Every flow is a Chart.js line dataset (sampled quadratic Bezier, showLine, borderWidth
     from the volume, alpha 0.5), so the library draws the arcs and the HTML view shows
     route and value on hover, e.g. ''Columbus Hub → Boston: 499 crates/week'''
+  - 'Basemap simplified from Natural Earth 1:50m (coastlines, admin-0 borders, Great
+    Lakes), clipped to the frame and stroked at 30% inkSoft: true to the real map
+    and quieter than the arcs'
   - 'Opposite directions of each hub pair bend to opposite sides and take the origin
     hub''s color, and the caption ''Arc color: shipping hub · arc width: crates per
     week'' says so'
@@ -25,28 +28,20 @@ review:
     samples built from empty datasets with pointStyle ''line'''
   - Each hub is one scatter dataset whose per-point pointStyle/pointRadius arrays
     draw a large rectRot hub and small city circles in the hub's hue
-  - All chrome comes from the theme tokens, so both renders are theme-correct; ticks
-    sit on round 10° / 5° values
+  - All chrome comes from the theme tokens, so both renders are theme-correct
   weaknesses:
-  - 'SC-02 (both): the basemap is a single hand-digitized contiguous-US outline, so
-    inside the frame Mexico (south of about 32°N between -117° and -97°), Cuba, the
-    Canadian strip above 49°N and New Brunswick/Nova Scotia are missing and the Great
-    Lakes are not drawn; that land reads as sea, against the spec''s ''no large landmass
-    is missing'' property (C5) → coastlines and borders of every landmass inside the
-    frame, simplified from real map data. Likely cause: usOutline holds only one US
-    polygon.'
-  - 'Suggestion: a very faint land fill under the outline would separate land from
+  - 'Suggestion: a very faint land fill under the coastlines would separate land from
     sea without competing with the arcs.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: centred bold title 'flowmap-origin-destination · javascript · chartjs · anyplot.ai' with a gray caption 'Arc color: shipping hub · arc width: crates per week · illustrative figures'; top-right legend with three hub diamonds and 100/300/500 crates/week line samples; axis titles 'Longitude (°)' / 'Latitude (°)', ticks -130 … -60 and 20 … 50 on round steps; subtle grid; faint gray contiguous-US outline. All text dark and readable.
-      Data: Memphis Hub #009E73 green, Columbus Hub lavender, Reno Hub blue; 30 curved translucent arcs from hub diamonds to city circles and between hubs (paired trunks bent to opposite sides), width by volume. A note card 'Heaviest: 499 crates/week, Columbus Hub → Boston' sits in free space right of the Northeast cluster, tied to the arc by a short leader; New York and Pittsburgh dots fully visible.
+      Chrome: centred bold title 'flowmap-origin-destination · javascript · chartjs · anyplot.ai' with a gray caption 'Arc color: shipping hub · arc width: crates per week · illustrative figures'; top-right legend with three hub diamonds and 100/300/500 crates/week line samples; axis titles 'Longitude (°)' / 'Latitude (°)', ticks -130 … -60 and 20 … 50; subtle grid; a faint gray Natural Earth basemap with US, Canadian and Mexican coastlines, the 49th-parallel and Mexican borders, the Great Lakes, Florida, Cuba and the Bahamas. All text dark and readable.
+      Data: Memphis Hub #009E73 green, Columbus Hub lavender, Reno Hub blue; 30 curved translucent arcs from hub diamonds to city circles and between hubs (paired trunks bent to opposite sides), width by volume. Note card 'Heaviest: 499 crates/week, Columbus Hub → Boston' sits right of the Northeast cluster, tied to the arc by a short leader. Every city lies on land.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, caption, legend, axis titles and ticks in light ink, all readable; grid and outline muted gray; no dark-on-dark text; note card flips to the dark elevated surface with light text; key line samples in light gray.
+      Chrome: title, caption, legend, axis titles and ticks in light ink, all readable; grid and basemap muted gray and still traceable; no dark-on-dark text; note card on the dark elevated surface with light text; key line samples light gray.
       Data: hub and city colors identical to the light render; translucent arcs read darker on the dark page but remain visible, the thinnest Reno trunk arc faint but traceable.
       Legibility verdict: PASS
   criteria_checklist:
@@ -67,36 +62,35 @@ review:
         max: 6
         passed: true
         comment: No text collides with text or data; the heaviest-corridor note sits
-          in free space right of the Northeast cluster, clear of every dot
+          right of the Northeast cluster clear of every dot and arc
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Arcs 1.5-9 px at alpha 0.5, hub diamonds and city circles prominent;
-          thinnest Reno trunk arc faint on dark but visible; width-key line samples
-          visible in both themes
+          the thinnest Reno trunk arc is faint on dark but traceable; width-key line
+          samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three well-separated Imprint hues; no red-green signal; width carries
+        comment: Three well-separated Imprint hues, no red-green signal; width carries
           magnitude independently of color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills the plot area; the round 20-50 deg / -130 to -60 deg frame
-          leaves a modest band of margin at the bottom and right, within normal map
-          framing
+        comment: Map fills the plot area on round 20-50 deg / -130 to -60 deg limits;
+          no overflow, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude (°) / Latitude (°) with units; subtitle names the arc encodings
+        comment: Longitude (°) / Latitude (°) with units; caption names the arc encodings
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -105,7 +99,7 @@ review:
         comment: 'Imprint positions 1-3 (#009E73 first) identical in both themes;
           #FAF8F1 / #1A1A17 backgrounds; chrome from tokens'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -114,24 +108,24 @@ review:
         max: 8
         passed: true
         comment: Two-tier marker hierarchy (large rectRot hubs vs small city circles)
-          sharing each hub's hue with its arcs; a soft inkSoft caption line under
-          the title; a theme-token note card
+          sharing each hub's hue with its arcs; soft inkSoft caption under the title;
+          theme-token note card
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: Basemap stroked at 30% inkSoft so it stays behind the arcs; note
-          placed in free space with a short leader rather than over the data
+          card placed in free space with a short leader
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: The heaviest corridor is singled out as a focal point, and hub coloring
+        comment: The heaviest corridor is singled out as a focal point and hub coloring
           groups the network into three systems
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,13 +137,13 @@ review:
           points over a basemap'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Arcs, width by flow, alpha 0.5, direction of paired trunks told apart
-          by bend side and origin-hub color (caption), hover tooltips on arcs and
-          markers; but the basemap misses the land outside the US inside its frame
-          (defect line, C5)
+        passed: true
+        comment: Arcs, width by flow, alpha 0.5, paired trunks bent to opposite sides
+          and colored by origin hub (caption), hover tooltips on arcs and markers,
+          and a Natural Earth basemap with coastlines, borders and Great Lakes covering
+          Mexico, Canada and Cuba inside the frame (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -163,7 +157,7 @@ review:
         max: 3
         passed: true
         comment: Title in the mandated format; legend names the three hubs and ties
-          100/300/500 crates/week to widths
+          100/300/500 crates/week to stroke widths
     data_quality:
       score: 15
       max: 15
@@ -187,8 +181,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: city coordinates match their real positions (e.g. Boston
-          -71.06/42.36, Miami -80.19/25.76); 60-500 crates/week per lane is plausible'
+        comment: 'Checked: city coordinates match real positions (Boston -71.06/42.36,
+          Miami -80.19/25.76, Seattle -122.33/47.61); 60-500 crates/week per lane
+          is plausible'
     code_quality:
       score: 10
       max: 10
@@ -217,8 +212,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No dead code, no written-out library computation; Bezier sampling
-          is needed because Chart.js has no curve primitive for points
+        comment: No dead code; the ~90 lines of basemap vertices are data, not a written-out
+          library computation; Bezier sampling is needed because Chart.js has no curve
+          primitive
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,7 +223,7 @@ review:
         comment: 'Mount-node contract respected, animation: false, harness writes
           PNG + HTML'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -241,7 +237,7 @@ review:
           Chart.js'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: Width key built from empty datasets with pointStyle 'line' so the
@@ -250,20 +246,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-38eccfd85c
-  rendered_at: '2027-01-01T12:22:20Z'
+  rendered_at: '2027-01-01T12:31:38Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-plugin
+  - bezier-curves
   - annotations
   - custom-legend
   - hover-tooltips
-  - bezier-curves
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
+  - theme-tokens
