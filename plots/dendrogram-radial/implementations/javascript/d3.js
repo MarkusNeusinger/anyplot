@@ -1,7 +1,7 @@
 // anyplot.ai
 // dendrogram-radial: Radial Dendrogram
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: pending | Updated: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
