@@ -2,48 +2,47 @@ library: chartjs
 language: javascript
 specification_id: maze-circular
 created: '2026-09-02T02:47:11Z'
-updated: '2026-12-15T09:55:20Z'
+updated: '2027-01-01T09:11:01Z'
 generated_by: claude-sonnet
-workflow_run: 49511598308
+workflow_run: 53116611988
 issue: 3804
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/maze-circular/javascript/chartjs/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - Recursive-backtracker spanning tree over every cell guarantees exactly one route
-    from the entry gap to the centre (C3)
+  - Recursive-backtracker spanning tree over every cell plus a single perimeter gap
+    leaves exactly one route from START to GOAL (C3)
   - Sector count doubles every other ring (1/6/6/12/12/24/24), keeping corridors evenly
     wide for pen solving
   - 'Chart.js draws the maze itself: walls are showLine scatter datasets in maze units
     with null points breaking the polyline, the goal a point dataset'
-  - Elevated maze disc with soft drop shadow and hairline rim plus rounded wall caps
-    gives a finished, print-ready look in both themes
-  - Scriptable dataset options plus the plugin afterEvent hook reveal the BFS-solved
-    path on hover in the HTML view
+  - Elevated maze disc with soft shadow and hairline rim plus rounded wall caps gives
+    a finished, print-ready look in both themes
+  - 'Hover reveal in the HTML view via the plugin afterEvent/beforeDatasetDraw hooks:
+    the solution path runs along the ring centre lines and crosses rings radially
+    through the openings, from the entry gap to the goal'
   - Deterministic fixed-seed LCG makes the maze reproducible
   weaknesses:
-  - 'Suggestion: the static ''Hover to trace the solution path'' hint only means something
-    in the HTML view; dropping it from the PNG or a quieter placement would keep the
-    puzzle sheet clean.'
-  - 'Suggestion: a few arc ends meet with tiny kinks near the 3 and 9 o''clock positions;
-    more sample points per arc (arcPoints uses 13) would keep the walls perfectly
-    smooth.'
+  - 'Suggestion: the ''Hover to trace the solution path'' hint only means something
+    in the HTML view; a quieter placement would keep the printed puzzle sheet cleaner.'
+  - 'Suggestion: a few wall ends meet with tiny kinks near the 3 and 9 o''clock positions;
+    joining adjacent arc pieces into one polyline would keep the walls perfectly smooth.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white page (#FAF8F1) with a slightly lighter elevated maze disc carrying a soft drop shadow and hairline rim.
       Chrome: title 'maze-circular · javascript · chartjs · anyplot.ai' in dark ink centred at top; 'Hover to trace the solution path' hint in soft grey at top-left; all readable.
-      Data: seven-ring circular maze with near-black walls of one thickness, radial walls dividing rings into 6/12/24 sectors; green (#009E73) tick through a gap at the lower-left perimeter with a bold green 'START' caption; a large Imprint-blue disc filling the centre cell with 'GOAL' in off-white inside it, clear of every wall.
+      Data: seven-ring circular maze with near-black walls of one thickness, radial walls dividing the rings into 6/12/24 sectors; green (#009E73) tick through a gap at the lower-left perimeter with a bold green 'START' caption; an Imprint-blue disc fills the centre cell with 'GOAL' in off-white inside it, clear of every wall. No solution path in the static picture.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black page (#1A1A17) with a slightly lighter disc, shadow and rim.
       Chrome: title and hint in light ink, clearly readable; no dark-on-dark chrome text.
-      Data: identical maze in light-ink walls; START green and GOAL blue identical to the light render; the GOAL caption inside the disc is page-coloured (dark) on the blue, still legible.
+      Data: identical maze in light-ink walls; START green and GOAL blue identical to the light render; the GOAL caption is page-coloured (dark) on the blue disc, still legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,76 +55,75 @@ review:
         max: 8
         passed: true
         comment: Title, hint and START/GOAL captions explicitly sized and readable
-          in both themes; GOAL sits on the blue disc in page-colour ink (light text
-          in light, dark text in dark), legible in both.
+          in both themes; GOAL sits in page-colour ink on the blue disc, legible in
+          light and dark.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: the GOAL caption now sits inside the goal disc, clear
-          of the ring-1 wall.'
+        comment: No text collides with walls or other text; GOAL caption inside the
+          goal disc, START caption outside the perimeter.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Walls 3 px (6 px at 2x) in one consistent thickness, clearly visible;
-          START tick and GOAL disc prominent in both themes.
+        comment: Walls one consistent 3 px (6 px at 2x) stroke, clearly visible; START
+          tick and GOAL disc prominent in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green entry vs. blue goal, each also labelled in text; no red-green
-          signal; walls in strong ink contrast.
+        comment: Green entry vs blue goal, each also labelled in text; no red-green
+          signal; walls in full ink contrast.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Maze disc centred and fills most of the square canvas; nothing clipped,
-          title and START caption fit with margin.
+        comment: Maze disc centred on the square canvas and fills most of it; nothing
+          clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A - a puzzle has no axes; the title follows the mandated format.
+        comment: N/A - a puzzle has no axes; title in the mandated format.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Entry #009E73 (Imprint 1), goal Imprint blue, identical in both
-          themes; page #FAF8F1 / #1A1A17, walls from the ink token, disc from elevatedBg.'
+          themes; page #FAF8F1 / #1A1A17, walls from the ink token.'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: an elevated maze disc with a soft drop shadow and
-          hairline rim on the page, rounded caps on every wall, bold START/GOAL captions
-          in their marker colours.'
+        passed: false
+        comment: 'Beyond baseline: an elevated maze disc (elevatedBg) with soft drop
+          shadow and hairline rim, rounded wall caps, bold START/GOAL captions in
+          their marker colours.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: true
-        comment: Disc shadow and rim give a finished print-ready edge; the goal disc
-          carries its caption inside a page-coloured halo; START tick angled along
-          its radius through the gap.
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: Start and goal markers are what the Notes ask for; no focal choice
-          beyond them in the static render.
+        comment: Disc rim and shadow give a finished print-ready edge; goal disc with
+          a page-coloured halo; START tick set along its radius through the gap.
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: START/GOAL are what the Notes ask; the implementation adds a hover-reveal
+          of the solution, signposted by a hint, as its own guiding choice.
     spec_compliance:
       score: 15
       max: 15
@@ -135,30 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct circular maze: concentric ring walls, radial walls, passages
-          between rings.'
+        comment: 'Circular maze: concentric ring walls, radial walls, openings between
+          rings.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: rings + sectors + openings, entry gap marked on the perimeter,
-          goal at the centre, one route, consistent wall thickness, black on near-white
-          in light.'
+        comment: 'C1-C4 met: rings, sectors and openings; entry gap marked on the
+          perimeter, goal at the centre; one route; consistent interior walls, near-black
+          on near-white in light.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cell graph maps correctly to radius/angle; sector count doubles every
-          other ring so corridors stay traceable.
+        comment: Cell graph maps to radius/angle; each outer cell carves its own inner
+          wall, so every opening joins exactly two cells.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'maze-circular · javascript · chartjs · anyplot.ai' matches
-          the format; no legend needed (both markers labelled directly).
+        comment: Title 'maze-circular · javascript · chartjs · anyplot.ai'; no legend
+          needed, markers labelled directly.
     data_quality:
       score: 15
       max: 15
@@ -168,8 +166,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 7 rings, 1/6/6/12/12/24/24 sectors, dead ends and long curved corridors
-          - every aspect of the plot type shown.
+        comment: 7 rings with 1/6/6/12/12/24/24 sectors, dead ends and long curved
+          corridors.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,10 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Ring count inside the recommended 5-10, corridors wide enough for
-          pen solving. Checked the generator: an iterative recursive backtracker over
-          every cell carves a spanning tree, so exactly one route joins entry and
-          centre.'
+        comment: 'Ring count inside 5-10; corridors wide enough for pen solving. Checked:
+          recursive backtracker carves a spanning tree over every cell and the perimeter
+          has a single gap, so exactly one route.'
     code_quality:
       score: 10
       max: 10
@@ -213,8 +210,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Appropriate complexity: arcs sampled into polyline points with null
-          gaps; the BFS path feeds a real hover dataset, no fake UI.'
+        comment: Arcs sampled into polyline points with null gaps; BFS path feeds
+          a real hover dataset; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,19 +230,19 @@ review:
         passed: true
         comment: 'Chart.js draws the maze: every wall is a showLine scatter dataset
           in maze units with null points breaking the polyline (spanGaps: false),
-          the goal a point dataset; the plugin only adds the disc and captions.'
+          the goal a point dataset; the plugin adds only the disc and captions.'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Scriptable options (borderColor and pointRadius as functions) and
-          the plugin afterEvent hook with args.changed drive a hover reveal of the
-          solution dataset.
+        passed: false
+        comment: Plugin lifecycle hooks (afterEvent with args.changed, beforeDatasetDraw
+          returning false) reveal the solution dataset on hover; scriptable pointRadius;
+          the path follows the corridors through the openings.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T09:51:26Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-38eccfd85c
+  rendered_at: '2027-01-01T09:06:55Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -254,8 +251,6 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending
