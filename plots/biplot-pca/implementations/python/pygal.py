@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -60,6 +60,9 @@ tips = loadings * loading_scale
 # (pygal sets a label below and right of its point, so upward tips lift theirs a little)
 label_points = tips * (1 + 0.07 * score_extent / np.hypot(tips[:, 0], tips[:, 1]))[:, None]
 label_points[:, 1] += 0.05 * score_extent * (tips[:, 1] > 0)
+# A near-vertical arrow's label would span the PC1 = 0 axis line, so it starts just right of that line
+near_vertical = np.abs(tips[:, 0]) < 0.25 * np.abs(tips[:, 1])
+label_points[near_vertical, 0] = 0.05 * score_extent
 
 # Axis ranges with room around the scores, the arrow tips and their labels. One unit of PC1 must
 # span as many pixels as one unit of PC2 so that arrow lengths and angles can be read: both axes
