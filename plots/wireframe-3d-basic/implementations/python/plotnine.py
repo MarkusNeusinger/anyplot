@@ -1,7 +1,7 @@
 """ anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -38,9 +38,12 @@ BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
 elev = np.radians(30)
 azim = np.radians(45)
 view_dir = np.array([np.cos(elev) * np.cos(azim), np.cos(elev) * np.sin(azim), np.sin(elev)])
-right_axis = np.cross(view_dir, [0.0, 0.0, 1.0])
+# Right-handed system seen from above: screen-right points along (-X, +Y), so the
+# grid point X = +max, Y = -max lands at the left corner and X = -max, Y = +max at
+# the right corner, with X = +max, Y = +max at the front corner.
+right_axis = np.cross([0.0, 0.0, 1.0], view_dir)
 right_axis /= np.linalg.norm(right_axis)
-up_axis = np.cross(right_axis, view_dir)
+up_axis = np.cross(view_dir, right_axis)
 Z_LIFT = 1.8  # visual height exaggeration so the shallow displacement reads clearly
 
 
@@ -115,16 +118,14 @@ mesh_edges = pd.concat(
 # Back-to-front, so nearer (higher-alpha) edges paint over farther ones.
 mesh_edges = mesh_edges.sort_values(DEPTH, ignore_index=True)
 
-# Axis box: three edges meeting at the (x_hi, y_lo) corner. This corner sits off
-# the camera's azimuth-45 view axis (unlike the opposite corner, which projects
-# to dead screen-center and would drag the frame through the densest part of
-# the mesh), so the frame reads as a side reference instead of cutting the data.
+# Axis frame, padded off the mesh: the left front edge is the Y axis (Y rising from
+# the left corner to the front corner), the right front edge is the X axis (X falling
+# from the front corner to the right corner), and the Z axis stands at the right
+# corner, clear of the mesh silhouette.
 pad = 0.1 * span
 fx_hi, fx_lo, fy_hi, fy_lo = x_hi + pad, x_lo - pad, y_hi + pad, y_lo - pad
-# Frame sits outside the mesh: the two floor edges meet at the near corner below
-# the bowl, and the Z axis stands at the right corner, clear of the mesh silhouette.
-corner_end = [(fx_lo, fy_hi, floor_z), (fx_hi, fy_lo, floor_z), (fx_hi, fy_lo, ceil_z)]
-corner_start = [(fx_hi, fy_hi, floor_z), (fx_hi, fy_hi, floor_z), (fx_hi, fy_lo, floor_z)]
+corner_start = [(fx_hi, fy_lo, floor_z), (fx_hi, fy_hi, floor_z), (fx_lo, fy_hi, floor_z)]
+corner_end = [(fx_hi, fy_hi, floor_z), (fx_lo, fy_hi, floor_z), (fx_lo, fy_hi, ceil_z)]
 axis_start = project(*(np.array(corner_start).T))
 axis_end = project(*(np.array(corner_end).T))
 axis_lines = pd.DataFrame({SX: axis_start[0], SY: axis_start[1], SX_END: axis_end[0], SY_END: axis_end[1]})
@@ -145,17 +146,17 @@ ticks = pd.DataFrame(
 # Z ticks sit on the vertical axis line itself; a short leader segment (tick
 # mark) connects each label back to the axis so it reads as part of the Z axis.
 z_ticks_at = np.linspace(z_lo, z_hi, 3)
-z_axis_px, z_axis_py = project(fx_hi, fy_lo, z_ticks_at)
+z_axis_px, z_axis_py = project(fx_lo, fy_hi, z_ticks_at)
 leader = 0.04 * span
 z_ticks = pd.DataFrame({SX: z_axis_px + leader + 0.015 * span, SY: z_axis_py, LABEL: [f"{v:g}" for v in z_ticks_at]})
 z_tick_leaders = pd.DataFrame({SX: z_axis_px, SY: z_axis_py, SX_END: z_axis_px + leader, SY_END: z_axis_py})
 
 axis_label_px, axis_label_py = project(
-    np.array([x_lo - 0.1 * span, fx_hi + 0.3 * span, fx_hi]),
-    np.array([fy_hi + 0.3 * span, y_lo - 0.1 * span, fy_lo]),
+    np.array([fx_hi + 0.3 * span, x_lo - 0.1 * span, fx_lo]),
+    np.array([y_lo - 0.1 * span, fy_hi + 0.3 * span, fy_hi]),
     np.array([floor_z, floor_z, ceil_z + 0.6]),
 )
-axis_labels = pd.DataFrame({SX: axis_label_px, SY: axis_label_py, LABEL: [X, Y, Z]})
+axis_labels = pd.DataFrame({SX: axis_label_px, SY: axis_label_py, LABEL: [Y, X, Z]})
 
 segment = aes(x=SX, y=SY, xend=SX_END, yend=SY_END)
 plot = (
