@@ -53,13 +53,19 @@ const data = (() => {
     [140519380, 140519800],
   ].forEach(([s, e]) => add("genes", s, e, "exon", null, "+", null));
 
-  // Read-depth coverage: one bin per 350 bp, higher over exons than introns
-  const exonCenters = [140500330, 140503860, 140508335, 140513550, 140518095, 140519590];
+  // Read-depth coverage: one bin per 350 bp, 30 to 35 over every exon, about 10 in every intron
+  const exonSpans = [
+    [140500200, 140500460],
+    [140503780, 140503940],
+    [140508160, 140508510],
+    [140513390, 140513710],
+    [140517880, 140518310],
+    [140519380, 140519800],
+  ];
   for (let pos = 140500000; pos < 140521000; pos += 350) {
-    const mid = pos + 175;
-    let depth = 9;
-    for (const center of exonCenters) depth += 26 * Math.exp(-((mid - center) ** 2) / (2 * 900 ** 2));
-    add("coverage", pos, pos + 350, "bin", depth, null, null);
+    const wobble = Math.sin(pos / 230);
+    const inExon = exonSpans.some(([s, e]) => pos < e && pos + 350 > s);
+    add("coverage", pos, pos + 350, "bin", inExon ? 32.5 + 2.5 * wobble : 10 + 0.8 * wobble, null, null);
   }
 
   // Variant calls: SNPs and indels (value = call quality), clustered mostly in coding exons
@@ -160,7 +166,7 @@ tracks.forEach((track) => {
     .attr("x", 6)
     .attr("y", track.y0 + 15)
     .attr("fill", t.inkSoft)
-    .style("font-size", "12px")
+    .style("font-size", "14px")
     .text(track.note);
 });
 
@@ -215,7 +221,9 @@ g.selectAll(".exon")
   .attr("height", exonHeight)
   .attr("fill", geneColor)
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1.5);
+  .attr("stroke-width", 1.5)
+  .append("title")
+  .text((d) => `Exon: ${d3.format(",")(d[START])}–${d3.format(",")(d[END])} bp (${d[END] - d[START]} bp)`);
 
 g.selectAll(".gene-label")
   .data(geneRows)
@@ -224,7 +232,7 @@ g.selectAll(".gene-label")
   .attr("x", (d) => x(d[START]))
   .attr("y", geneY - exonHeight / 2 - 14)
   .attr("fill", t.inkSoft)
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .style("font-style", "italic")
   .text((d) => `${d[LABEL]} (${d[STRAND]} strand)`);
 
@@ -234,8 +242,8 @@ const coverageRows = coverageTrack.rows.filter((d) => d[VALUE] != null).sort((a,
 const yCoverage = d3
   .scaleLinear()
   .domain([0, d3.max(coverageRows, (d) => d[VALUE]) ?? 1])
-  .nice()
-  .range([coverageTrack.baseline, coverageTrack.y0 + 10]);
+  .nice(3)
+  .range([coverageTrack.baseline, coverageTrack.y0 + 30]);
 
 g.append("path")
   .datum(coverageRows)
@@ -292,7 +300,9 @@ g.selectAll(".variant-snp")
   .attr("r", 10)
   .attr("fill", t.palette[2])
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1.5);
+  .attr("stroke-width", 1.5)
+  .append("title")
+  .text((d) => `${d[FEATURE_TYPE]} at ${d3.format(",")(d[START])} bp, quality ${d[VALUE]}`);
 
 g.selectAll(".variant-indel")
   .data(variantRows.filter((d) => d[FEATURE_TYPE] !== snpType))
@@ -302,7 +312,9 @@ g.selectAll(".variant-indel")
   .attr("d", d3.symbol().type(d3.symbolSquare).size(190))
   .attr("fill", t.palette[2])
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1.5);
+  .attr("stroke-width", 1.5)
+  .append("title")
+  .text((d) => `${d[FEATURE_TYPE]} at ${d3.format(",")(d[START])} bp, quality ${d[VALUE]}`);
 
 // Faint quality ticks on the left of the lane, like the coverage track
 for (const scale of [
@@ -310,7 +322,7 @@ for (const scale of [
   yVariant,
 ]) {
   const axis = g.append("g").call(d3.axisLeft(scale).ticks(3).tickSize(-4));
-  axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "12px");
+  axis.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
   axis.selectAll("line").attr("stroke", t.grid);
   axis.select(".domain").remove();
 }
@@ -328,10 +340,11 @@ g.selectAll(".regulatory")
   .attr("y", regulatoryY0)
   .attr("width", (d) => Math.max(2, x(d[END]) - x(d[START])))
   .attr("height", regulatoryHeight)
-  .attr("fill", t.palette[3])
-  .attr("opacity", 0.85)
+  .attr("fill", (d) => (d[FEATURE_TYPE] === "Promoter" ? t.palette[3] : t.palette[4]))
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1);
+  .attr("stroke-width", 1)
+  .append("title")
+  .text((d) => `${d[FEATURE_TYPE]}: ${d3.format(",")(d[START])}–${d3.format(",")(d[END])} bp`);
 
 g.selectAll(".regulatory-label")
   .data(regulatoryTrack.rows)
@@ -341,7 +354,7 @@ g.selectAll(".regulatory-label")
   .attr("y", regulatoryY0 + regulatoryHeight + 18)
   .attr("text-anchor", "middle")
   .attr("fill", t.inkSoft)
-  .style("font-size", "12px")
+  .style("font-size", "14px")
   .text((d) => d[LABEL]);
 
 // Shared x-axis (genomic position)
