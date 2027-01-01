@@ -1,7 +1,7 @@
 """ anyplot.ai
 candlestick-volume: Stock Candlestick Chart with Volume
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-21
+Quality: 82/100 | Updated: 2026-11-21
 """
 
 import os

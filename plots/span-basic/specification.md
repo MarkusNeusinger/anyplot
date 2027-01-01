@@ -6,7 +6,7 @@ A span plot highlights a specific region of interest on a chart using a shaded r
 
 ## Applications
 
-- Marking recession periods or economic events on financial time series charts
+- Marking recession periods on published economic time series
 - Highlighting acceptable/unacceptable value ranges or threshold zones on line plots
 - Indicating maintenance windows, downtime periods, or significant events in operational dashboards
 
@@ -16,7 +16,7 @@ A span plot highlights a specific region of interest on a chart using a shaded r
 - `end` (numeric) - End position of the span region
 - `direction` (categorical) - Either "vertical" (spans x-axis) or "horizontal" (spans y-axis)
 - Size: 1-5 span regions overlaid on existing data
-- Example: A line chart with dates on x-axis showing a shaded vertical span from 2008 to 2009 marking a recession period
+- Example: A line chart of an invented shop's weekly sales with a shaded vertical span marking the weeks of a renovation; a real recession is marked only on published data
 
 ## Notes
 

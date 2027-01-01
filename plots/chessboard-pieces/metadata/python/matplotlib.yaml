@@ -2,56 +2,50 @@ library: matplotlib
 language: python
 specification_id: chessboard-pieces
 created: '2026-01-08T21:54:30Z'
-updated: '2026-11-22T02:26:04Z'
+updated: '2027-01-01T19:11:11Z'
 generated_by: claude-sonnet
-workflow_run: 44975650611
+workflow_run: 53185090830
 issue: 3350
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 83
 review:
   strengths:
-  - 'Correct orientation: dark a1, light h1 corner, white at the bottom, coordinates
-    a-h left to right and 1-8 bottom to top at the rim'
-  - Unicode pieces at 34 pt fill their squares with a clear inset and read on both
-    square colors; white (outline) and black (filled) are told apart at a glance
-  - Theme tokens thread through all chrome (title, coordinates, board frame) while
-    the board colors stay identical in both renders
-  - Canonical 2400x2400 square canvas via figsize=(6, 6), dpi=400 with explicit subplots_adjust
-    instead of bbox_inches='tight'
+  - 'Légal''s mate checked move by move against 1.e4 e5 2.Nf3 d6 3.Bc4 Bg4 4.Nc3 g6
+    5.Nxe5 Bxd1 6.Bxf7+ Ke7 7.Nd5#: all 15 white and 14 black pieces stand on the
+    right squares, and no other square is occupied'
+  - 'White pieces are the solid glyphs filled #FFFFFF with a 1.4 px dark outline from
+    matplotlib''s path_effects.withStroke, so they read as light bodies on tan and
+    brown squares in both themes. Black pieces are solid #1A1A17'
+  - 'Correct orientation: dark a1, light h1, white at the bottom, files a-h below
+    and ranks 1-8 to the left of the board, pieces centered with a clear inset at
+    40 pt'
+  - Theme tokens reach the title, the coordinates and the board frame. The board and
+    piece colors stay the same in both renders, as on a physical board
+  - The board fills the 2400x2400 canvas with tight, balanced margins, and the title
+    sits close above the board
   weaknesses:
-  - 'DQ-03 (both): the position labelled Scholar''s Mate after 4.Qxf7# is not that
-    position: the white king stands on d1 (should be e1, -1 file), the g1 knight is
-    missing, a black knight stands on b8 although it moved to c6 (three black knights
-    on the board), and the f8 bishop is missing → the real position (Ke1, Ng1 added;
-    b8 empty; Bf8 added). Likely cause: the position dict entries d1/b8 and the missing
-    g1/f8 keys.'
-  - 'VQ-05 (both): an empty band of about 170 px (7 % of the canvas height) separates
-    the title from the board''s top edge while the board is pushed down → shrink the
-    gap so the title sits about 40-60 px above the board (-110 px). Likely cause:
-    ax.set_ylim(-0.7, 8.7) leaves 0.7 units of empty space above row 8 (vs 0.3 to
-    the right).'
-  - 'Suggestion: drawing the coordinate letters in INK_SOFT at a lighter weight would
-    quiet the rim and keep the focus on the pieces.'
+  - 'Suggestion: the title at 9 pt could go to about 10.5 pt and still stay within
+    the board width, to balance it against the 13 pt bold coordinates.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around a framed 8x8 board (#F0D9B5 light / #B58863 dark squares, dark INK_SOFT frame)
-      Chrome: title 'chessboard-pieces · python · matplotlib · anyplot.ai' in dark ink at the top; bold dark file letters a-h below and rank numbers 1-8 left of the board; all readable. About 170 px of empty space between the title and the board
-      Data: Unicode pieces in black glyphs: white pieces outlined (square color shows through), black pieces filled; Scholar's-Mate-like position with the white queen on a faint gold-tinted f7; a1 dark, h1 light
+      Background: warm off-white #FAF8F1 around a framed 8x8 board (#F0D9B5 light squares, #B58863 dark squares, dark INK_SOFT frame)
+      Chrome: the title "Légal's Mate · chessboard-pieces · python · matplotlib · anyplot.ai" in dark ink close above the board, about as wide as the board's middle 80 %. Bold dark file letters a-h below and rank numbers 1-8 to the left. All readable
+      Data: Légal's mate. White pieces are white-filled solid glyphs with a thin dark outline (Ke1, Ra1, Rh1, Bc1, Bf7, Nd5, Ne5, pawns a2 b2 c2 d2 e4 f2 g2 h2). Black pieces are solid near-black (Ke7, Qd8, Ra8, Rh8, Bd1, Bf8, Nb8, Ng8, pawns a7 b7 c7 d6 g6 h7). The d5 square has a gold tint. a1 is dark, h1 is light. No categorical data series
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; board and its colors identical to the light render, frame now light grey
-      Chrome: title and coordinates in light ink, clearly readable; no dark-on-dark text
-      Data: piece glyphs, square colors and the f7 tint identical to the light render; only chrome flipped
+      Background: warm near-black #1A1A17. The board, its squares, the pieces and the d5 tint are identical to the light render. The frame is light grey
+      Chrome: the title and the coordinates are in light ink (#F0EFE8) and clearly readable. No dark-on-dark text
+      Data: the piece colors are identical to the light render. White bodies stay white with a dark outline, and black pieces stay solid dark on both square colors. Only the chrome flips
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,49 +53,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, coordinate labels 12 pt bold, pieces 34 pt; all readable
-          in both themes
+        comment: Title 9 pt (the width the change request allows), coordinates 13
+          pt bold, pieces 40 pt. All readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; coordinates sit clear of the board rim
+        comment: No text collisions. Pieces stay inside their squares
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Pieces large, centered, inset from square edges; white (outlined)
-          and black (filled) pieces told apart on both square colors
+        comment: Large, centered pieces with an inset. White bodies and black solids
+          are visible on both square colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Pieces are black outline/fill on tan/brown squares: contrast does
-          not rely on hue'
+        comment: The white/black piece contrast is by lightness, not hue
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, nothing clipped; an empty band of about
-          170 px between title and board top (defect line)
+        comment: The board fills the 2400x2400 canvas. The title sits close above
+          it and nothing is clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title; file letters a-h and rank numbers 1-8 as the only
-          axis text, N/A otherwise
+        comment: Mandated title with a descriptive prefix. Files and ranks are the
+          only axis text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17, chrome flips with the theme; board
-          colors identical in both renders (physical-board colors, no data series)'
+        comment: 'Backgrounds are #FAF8F1 and #1A1A17 and the chrome flips. Board
+          colors are physical-board colors, not a data series'
     design_excellence:
       score: 8
       max: 20
@@ -111,21 +104,20 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: classic board colors and a framed board, nothing
-          beyond'
+        comment: 'Classic board colors and a framed board: the style-guide baseline'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Axis off and a board frame, nothing beyond the baseline
+        comment: 'Axis off and a frame: the baseline, nothing more'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: A faint f7 highlight marks the mating square, but it is an unrequested
-          element and earns no credit
+        comment: The d5 tint marks the mating knight, but it is an unrequested element,
+          so it earns no credit
     spec_compliance:
       score: 15
       max: 15
@@ -135,29 +127,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 8x8 chess board with Unicode pieces placed from a dict
+        comment: 8x8 board with Unicode pieces placed from a square-to-piece dict
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Unicode symbols, white at bottom, light h1 corner, centered pieces
-          with inset, contrast; all C1-C5 met
+        comment: Unicode symbols, white pieces drawn as light bodies over the solid
+          glyph, white at the bottom, light h1, centered with an inset, contrast.
+          C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each piece on the square its dict key names; coordinates match orientation
+        comment: Each piece on the square its dict key names. The coordinates match
+          the orientation
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'chessboard-pieces · python · matplotlib · anyplot.ai' correct;
-          no legend needed (N/A)
+        comment: Title 'Légal's Mate · chessboard-pieces · python · matplotlib · anyplot.ai'
+          is correct. No legend needed (N/A)
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -165,20 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All six piece types of both colors shown on light and dark squares
+        comment: All six piece types of both colors, on light and on dark squares
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Scholar's Mate is a real, neutral teaching position
+        comment: Légal's mate is a real, neutral teaching position
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked the position against 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 4.Qxf7#:
-          four squares wrong (defect line)'
+        passed: true
+        comment: 'Checked all 29 pieces against the moves 1.e4 e5 2.Nf3 d6 3.Bc4 Bg4
+          4.Nc3 g6 5.Nxe5 Bxd1 6.Bxf7+ Ke7 7.Nd5#: every square is correct (one king
+          and at most 16 pieces a side)'
     code_quality:
       score: 10
       max: 10
@@ -188,63 +183,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script with no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, hardcoded position
+        comment: Deterministic, hardcoded position
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, patches, pyplot, pandas all used
+        comment: os, patches, patheffects, pyplot and pandas are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact, no dead code, nothing a shorter form replaces
+        comment: Compact, one symbol table for both colors, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
-          API
+        comment: Saves plot-{THEME}.png at dpi=400. Current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Axes methods, patches.Rectangle, ax.text with zorder layering, set_aspect('equal');
-          default level
+        passed: false
+        comment: Axes methods, patches.Rectangle, ax.text with zorder layering, set_aspect('equal').
+          Default level
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: matplotlib's patheffects.withStroke outlines the white bodies, a
+          library-specific text effect
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
-  rendered_at: '2026-11-22T02:22:37Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-9e27273498
+  rendered_at: '2027-01-01T19:07:37Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
-  - custom-layout
   - annotations
+  - patches
   patterns:
   - explicit-figure
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - edge-highlighting
   - alpha-blending

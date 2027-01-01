@@ -1,7 +1,7 @@
 """ anyplot.ai
 candlestick-volume: Stock Candlestick Chart with Volume
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-21
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -71,12 +71,12 @@ color = alt.Color(
 
 x_axis = alt.Axis(format="%b %d", labelAngle=0, tickCount=8, labelFlush=False)
 tooltip = [
-    alt.Tooltip(date_f, type="temporal", title=DATE, format="%Y-%m-%d"),
+    alt.Tooltip(date_f, type="temporal", title=DATE, format="%b %d, %Y"),
     alt.Tooltip(open_f, type="quantitative", title=OPEN, format="$.2f"),
     alt.Tooltip(high_f, type="quantitative", title=HIGH, format="$.2f"),
     alt.Tooltip(low_f, type="quantitative", title=LOW, format="$.2f"),
     alt.Tooltip(close_f, type="quantitative", title=CLOSE, format="$.2f"),
-    alt.Tooltip(vol_f, type="quantitative", title=VOLUME, format=","),
+    alt.Tooltip(vol_f, type="quantitative", title=VOLUME, format=".3s"),
 ]
 
 # Hover crosshair: one vertical guide at the date nearest the cursor, drawn through both panes
@@ -98,13 +98,7 @@ wicks = (
 bodies = (
     alt.Chart(df)
     .mark_bar(size=6)
-    .encode(
-        x=x_enc,
-        y=alt.Y(open_f, type="quantitative", scale=alt.Scale(zero=False)),
-        y2=alt.Y2(close_f),
-        color=color,
-        tooltip=tooltip,
-    )
+    .encode(x=x_enc, y=alt.Y(open_f, type="quantitative", scale=alt.Scale(zero=False)), y2=alt.Y2(close_f), color=color)
 )
 price_pane = (wicks + bodies).properties(width=620, height=210)
 
@@ -115,7 +109,6 @@ volume_pane = (
         x=alt.X(date_f, type="temporal", title=DATE, axis=x_axis),
         y=alt.Y(vol_f, type="quantitative", title=VOLUME, axis=alt.Axis(format="~s", tickCount=3)),
         color=color,
-        tooltip=tooltip,
     )
     .properties(width=620, height=70)
 )
@@ -123,7 +116,11 @@ volume_pane = (
 guide = (
     alt.Chart(df)
     .mark_rule(color=INK_SOFT, strokeDash=[4, 3], strokeWidth=1)
-    .encode(x=alt.X(date_f, type="temporal"), opacity=alt.condition(nearest, alt.value(0.9), alt.value(0), empty=False))
+    .encode(
+        x=alt.X(date_f, type="temporal"),
+        opacity=alt.condition(nearest, alt.value(0.9), alt.value(0), empty=False),
+        tooltip=tooltip,
+    )
     .add_params(nearest)
 )
 

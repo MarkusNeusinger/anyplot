@@ -1,7 +1,7 @@
 """ anyplot.ai
 candlestick-volume: Stock Candlestick Chart with Volume
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-21
+Quality: 77/100 | Updated: 2026-11-21
 """
 
 import os

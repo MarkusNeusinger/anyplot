@@ -16,7 +16,7 @@ A parallel categories plot visualizes categorical data across multiple dimension
 - `dimension_1` through `dimension_n` (categorical) - Multiple categorical variables for each observation
 - `count` (numeric, optional) - Observation count or weight for aggregated data
 - Size: 3-6 categorical dimensions, each with 2-8 unique values
-- Example: Titanic survival data with class, sex, age group, and survival status
+- Example: Titanic survival data with class, sex, age group, and survival status, with the published counts
 
 ## Notes
 
