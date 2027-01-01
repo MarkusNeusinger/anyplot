@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 mohr-circle: Mohr's Circle for Stress Analysis
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-28
@@ -46,7 +46,7 @@ IMPRINT_PALETTE = [
     "#99B314",  # 8: olive
 ]
 BRAND = IMPRINT_PALETTE[0]  # "#009E73"
-COLOR_PRINCIPAL = IMPRINT_PALETTE[4]  # matte red — semantic: principal stresses at failure threshold
+COLOR_PRINCIPAL = IMPRINT_PALETTE[3]  # ochre — principal stresses and the 2θp arc
 COLOR_SHEAR = IMPRINT_PALETTE[2]  # blue — maximum shear stress
 COLOR_POINTS = IMPRINT_PALETTE[1]  # lavender — input stress points A and B
 
@@ -90,7 +90,7 @@ principal_source = ColumnDataSource(
     pd.DataFrame({SIGMA: [sigma_1, sigma_2], TAU: [0.0, 0.0], POINT: ["σ₁ (Major Principal)", "σ₂ (Minor Principal)"]})
 )
 shear_source = ColumnDataSource(
-    pd.DataFrame({SIGMA: [center, center], TAU: [tau_max, -tau_max], POINT: ["τ_max (Top)", "τ_max (Bottom)"]})
+    pd.DataFrame({SIGMA: [center, center], TAU: [tau_max, -tau_max], POINT: ["τ_max (Top)", "τ_min (Bottom)"]})
 )
 stress_source = ColumnDataSource(
     pd.DataFrame(
@@ -140,7 +140,7 @@ principal_r = p.scatter(
     SIGMA,
     TAU,
     source=principal_source,
-    size=26,
+    size=40,
     color=COLOR_PRINCIPAL,
     marker="diamond",
     line_color=PAGE_BG,
@@ -149,7 +149,7 @@ principal_r = p.scatter(
 
 # Maximum shear stress markers — blue triangles
 shear_r = p.scatter(
-    SIGMA, TAU, source=shear_source, size=26, color=COLOR_SHEAR, marker="triangle", line_color=PAGE_BG, line_width=2
+    SIGMA, TAU, source=shear_source, size=40, color=COLOR_SHEAR, marker="triangle", line_color=PAGE_BG, line_width=2
 )
 
 # Input stress state points A and B — lavender circles
@@ -176,22 +176,22 @@ ann_sz = "30pt"
 
 p.add_layout(
     Label(
-        x=sigma_1,
-        y=offset_lg * 1.4,
+        x=sigma_1 + offset_lg * 1.2,
+        y=offset_lg * 0.5,
         text=f"σ₁ = {sigma_1:.1f} MPa",
         text_font_size=ann_sz,
-        text_color=COLOR_PRINCIPAL,
-        text_align="center",
+        text_color=INK,
+        text_align="left",
     )
 )
 p.add_layout(
     Label(
-        x=sigma_2,
-        y=offset_lg * 1.4,
+        x=sigma_2 - offset_lg * 1.2,
+        y=offset_lg * 0.5,
         text=f"σ₂ = {sigma_2:.1f} MPa",
         text_font_size=ann_sz,
-        text_color=COLOR_PRINCIPAL,
-        text_align="center",
+        text_color=INK,
+        text_align="right",
     )
 )
 p.add_layout(
@@ -200,37 +200,44 @@ p.add_layout(
         y=tau_max + offset_lg * 0.4,
         text=f"τ_max = {tau_max:.1f} MPa",
         text_font_size=ann_sz,
-        text_color=COLOR_SHEAR,
+        text_color=INK,
     )
 )
 p.add_layout(
     Label(
         x=center + offset_lg,
         y=-tau_max - offset_lg * 0.4,
-        text=f"τ_max = {tau_max:.1f} MPa",
+        text=f"τ_min = {-tau_max:.1f} MPa",
         text_font_size=ann_sz,
-        text_color=COLOR_SHEAR,
+        text_color=INK,
         text_baseline="top",
     )
 )
+
+# Labels of A and B sit outside the circle: horizontally on A's side of the center,
+# vertically on the side of the shear stress sign (B mirrors A).
+side_a = 1 if sigma_x >= center else -1
+above_a = tau_xy >= 0
 p.add_layout(
     Label(
-        x=ax_pt[0] + offset_lg,
-        y=ax_pt[1] + offset_lg * 0.5,
+        x=ax_pt[0] + side_a * offset_lg,
+        y=ax_pt[1] + (1 if above_a else -1) * offset_lg * 0.5,
         text=f"A ({sigma_x}, {tau_xy})",
         text_font_size=ann_sz,
-        text_color=COLOR_POINTS,
+        text_color=INK,
+        text_align="left" if side_a > 0 else "right",
+        text_baseline="bottom" if above_a else "top",
     )
 )
 p.add_layout(
     Label(
-        x=bx_pt[0] - offset_lg,
-        y=bx_pt[1] - offset_lg * 0.5,
+        x=bx_pt[0] - side_a * offset_lg,
+        y=bx_pt[1] + (-1 if above_a else 1) * offset_lg * 0.5,
         text=f"B ({sigma_y}, {-tau_xy})",
         text_font_size=ann_sz,
-        text_color=COLOR_POINTS,
-        text_align="right",
-        text_baseline="top",
+        text_color=INK,
+        text_align="right" if side_a > 0 else "left",
+        text_baseline="top" if above_a else "bottom",
     )
 )
 p.add_layout(
@@ -253,7 +260,8 @@ p.add_layout(
         y=label_r * np.sin(arc_mid),
         text=f"2θp = {2 * theta_p_deg:.1f}°",
         text_font_size=ann_sz,
-        text_color=COLOR_PRINCIPAL,
+        text_color=INK,
+        text_baseline="middle",
     )
 )
 
