@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-2d: 2D Histogram Heatmap
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 81/100 | Updated: 2027-01-01
@@ -144,8 +144,15 @@ for j in range(N_BINS):
         else:  # the outline takes the bin's own color, so neighbors meet without a seam
             color = ramp_color(SEQ_FIELDS, counts[i, j] / top_count)
             cell = f"fill:{color};stroke:{color};stroke-width:1"
-        cells.append({"value": 1, "style": cell, "label": f"{int(counts[i, j])} days"})
-    heatmap.add(f"stock bin {j}", cells)
+        cells.append(
+            {
+                "value": 1,
+                "style": cell,
+                "label": f"Days: {int(counts[i, j])}, stocks {x_edges[j]:.2f} to {x_edges[j + 1]:.2f} %, "
+                f"bonds {y_edges[i]:.2f} to {y_edges[i + 1]:.2f} %",
+            }
+        )
+    heatmap.add(None, cells, formatter=lambda _: "")  # the hover box shows the label only
 
 
 def svg_of(chart):
@@ -214,7 +221,17 @@ colorbar = pygal.StackedBar(
     margin_bottom=10,
 )
 for k in range(N_SEG):
-    colorbar.add(f"seg {k}", [{"value": 1, "style": f"fill:{ramp_color(SEQ_FIELDS, (k + 1) / N_SEG)};stroke:none"}])
+    colorbar.add(
+        None,
+        [
+            {
+                "value": 1,
+                "style": f"fill:{ramp_color(SEQ_FIELDS, (k + 1) / N_SEG)};stroke:none",
+                "label": f"about {round((k + 1) / N_SEG * top_count)} days",
+            }
+        ],
+        formatter=lambda _: "",
+    )
 
 
 # Composite: pygal charts placed on one 3200 x 1800 canvas
