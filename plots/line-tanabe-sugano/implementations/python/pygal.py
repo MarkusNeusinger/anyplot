@@ -1,7 +1,7 @@
 """anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-03
+Quality: pending | Updated: 2026-12-03
 """
 
 import os
