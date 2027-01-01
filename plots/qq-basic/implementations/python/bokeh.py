@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 qq-basic: Basic Q-Q Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -87,7 +87,7 @@ p = figure(
 )
 
 # Confidence envelope drawn first so the line and points sit on top of it
-p.varea(
+envelope_renderer = p.varea(
     x="base",
     y1="lower",
     y2="upper",
@@ -98,7 +98,7 @@ p.varea(
 )
 
 # Reference line drawn as a line glyph so it can carry a legend label
-p.line(
+reference_renderer = p.line(
     [x_min, x_max],
     [x_min, x_max],
     line_color=INK_SOFT,
@@ -108,7 +108,7 @@ p.line(
 )
 
 # Q-Q scatter points
-p.scatter(
+points_renderer = p.scatter(
     x="theoretical",
     y="sample",
     source=source,
@@ -120,11 +120,23 @@ p.scatter(
     legend_label="Sample quantiles",
 )
 
-# Hover tooltips
-hover = HoverTool(
-    tooltips=[("Theoretical Q", "@theoretical{0.00}"), ("Sample Q", "@sample{0.00}"), (SAMPLE, "@value{0.0}")]
+# Hover tooltips: one tool per layer, each listing only the fields that layer has
+points_hover = HoverTool(
+    renderers=[points_renderer],
+    tooltips=[("Theoretical Q", "@theoretical{0.00}"), ("Sample Q", "@sample{0.00}"), (SAMPLE, "@value{0.0}")],
 )
-p.add_tools(hover)
+reference_hover = HoverTool(
+    renderers=[reference_renderer], tooltips=[("Normal reference, theoretical Q", "@x{0.00}"), ("Sample Q", "@y{0.00}")]
+)
+envelope_hover = HoverTool(
+    renderers=[envelope_renderer],
+    tooltips=[
+        ("Theoretical Q", "@base{0.00}"),
+        ("95% envelope lower", "@lower{0.00}"),
+        ("95% envelope upper", "@upper{0.00}"),
+    ],
+)
+p.add_tools(points_hover, reference_hover, envelope_hover)
 
 # Theme-adaptive chrome
 p.background_fill_color = PAGE_BG
