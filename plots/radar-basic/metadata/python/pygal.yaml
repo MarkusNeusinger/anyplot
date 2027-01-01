@@ -2,11 +2,11 @@ library: pygal
 language: python
 specification_id: radar-basic
 created: '2025-12-23T18:11:43Z'
-updated: '2026-12-02T13:15:15Z'
+updated: '2027-01-01T08:07:47Z'
 generated_by: claude-sonnet
-workflow_run: 46888570760
+workflow_run: 53110261434
 issue: 744
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/pygal/plot-dark.png
@@ -16,43 +16,46 @@ quality_score: 78
 review:
   strengths:
   - Native pygal.Radar draws all three polygons from chart.add() data on one 0-100
-    range with evenly spaced spokes and closed outlines
+    range with evenly spaced spokes, closed straight-sided outlines and center at
+    0
   - Imprint palette in canonical order with identical data colors across themes and
     theme-adaptive chrome
   - Two-tier ring styling through Style (dotted minor, dashed major via y_labels_major_every=2)
-    keeps the grid lighter than the data
-  - Native SVG tooltips in the HTML output
+    keeps the rings lighter than the data
+  - Native SVG tooltips in the HTML output, with the axis labels excluded from pointer
+    events through pygal's css option so only the data answers the hover
   weaknesses:
-  - 'SC-02 (both): the three outlines are 3 px, dashed 14,6 at 0.9 opacity and cannot
-    be followed through the other series'' fills, which C2 and the Notes require →
-    a solid outline of about 6-9 px. Likely cause: stroke_style width=3 with dasharray
-    ''14,6''.'
-  - 'VQ-03 (both): worst in the dark render, the thin dashed outlines dissolve into
-    three stacked 0.22 fills, so where the polygons overlap the series cannot be told
-    apart → solid, thicker outlines and a lighter fill (about 0.12-0.15). Likely cause:
-    stroke_style width=3/dasharray and opacity=0.22.'
-  - 'SC-02 (both): no title, subtitle or scale title names the kind of number; the
-    0-100 range alone does not (C3) → add a subtitle such as ''competency score from
-    0 to 100''. Likely cause: title holds only the mandated string.'
-  - 'DQ-02 (both): the series are persons labelled ''Employee A-C'', which the spec''s
-    Data asks to avoid → invented products, places or processes with real-sounding
-    names. Likely cause: the EMPLOYEES list and data scenario.'
-  - 'DQ-03 (both): all values lie between 68 and 95 on a 0-100 scale, leaving the
-    inner two thirds of every polygon flat → high and low values that use much of
-    the scale. Likely cause: the literal data values.'
-  - 'Suggestion: a solid stroke instead of the 14,6 dash would give the polygon edges
-    firmer presence over the overlapping fills.'
+  - 'VQ-03 (both): worst in the dark render, the 3 px dashed outlines (14,6 at 0.9
+    opacity) dissolve into three stacked 0.22 fills, so where the polygons overlap
+    the series cannot be told apart → solid outlines of about 6-9 px (+3 to +6 px)
+    and a fill of about 0.12-0.15 (-0.07 to -0.10). Likely cause: stroke_style width=3
+    with dasharray ''14,6'' and Style opacity=0.22.'
+  - 'SC-02 (both): C2 and C4 missed: the dashed outlines cannot be followed all the
+    way around through the other series'' fills (Communication to Creativity side,
+    Leadership corner) → solid, thicker outlines over lighter fills. Likely cause:
+    stroke_style dasharray ''14,6'', width=3, opacity=0.22.'
+  - 'SC-02 (both): C3 missed: no title, subtitle or scale title names the kind of
+    number; the 0-100 ring values alone do not → a descriptive title prefix or subtitle
+    naming the score and scale, such as ''assessment score from 0 to 100''. Likely
+    cause: title holds only the mandated string.'
+  - 'DQ-02 (both): the series are persons labelled ''Employee A — Technical Expert''
+    etc., which the spec''s Data asks to avoid → invented products, places or processes
+    with real-sounding names rated by one survey or test. Likely cause: the EMPLOYEES
+    list and competency scenario.'
+  - 'DQ-03 (both): all values lie between 68 and 95 on a 0-100 scale, so the inner
+    two thirds of every polygon are flat overlap → high and low values that use much
+    of the scale (some around 20-40). Likely cause: the literal data values.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'radar-basic · python · pygal · anyplot.ai' in dark ink; six competency names outside the outer ring, rotated along the spokes; ring values 0-100 on the Technical Skills spoke; faint dotted minor and dashed major rings; legend bottom-left with three employee entries. All text readable.
-      Data: three translucent filled hexagons, Employee A #009E73, Employee B #C475FD, Employee C #4467A3, each with a thin 14,6 dashed outline and small dots; the stacked fills merge into one blue-grey mass where the outlines are hard to follow. Values sit between 68 and 95.
+      Chrome: title 'radar-basic · python · pygal · anyplot.ai' in dark ink at the top; six competency names (Technical Skills, Communication, Creativity, Leadership, Problem Solving, Teamwork) outside the outer ring, rotated along the spokes; ring values 0-100 in steps of 20 on the Technical Skills spoke; faint dotted minor and dashed major hexagonal rings; legend bottom-left with three employee entries. All text readable.
+      Data: three translucent filled hexagons, Employee A #009E73, Employee B #C475FD, Employee C #4467A3, each with a thin 14,6 dashed outline and small corner dots; the stacked fills merge into one blue-grey mass where the outlines are hard to follow. Values sit between 68 and 95.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light ink for title, labels, ring values and legend; rings and spokes visible; no dark-on-dark text.
-      Data: same categorical colors as light; the dashed outlines almost disappear into the darkened overlapping fills.
+      Chrome: light ink for title, spoke names, ring values and legend; rings and spokes visible; no dark-on-dark text.
+      Data: same categorical colors as the light render; the dashed outlines nearly disappear into the darkened overlapping fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,45 +67,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66 px, labels 56 px, legend 44 px; readable in both themes
+        comment: Title 66 px, spoke names and ring values 56 px, legend 44 px; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Ring values on the Technical Skills spoke clear of every outline;
-          legend clear
+        comment: Ring values on the Technical Skills spoke and spoke names clear of
+          outlines and each other
       - id: VQ-03
         name: Element Visibility
         score: 4
         max: 6
         passed: false
-        comment: 3 px dashed outlines at 0.9 opacity vanish into the stacked fills,
-          worst in dark (defect line)
+        comment: 3 px dashed outlines dissolve into three stacked 0.22 fills, worst
+          in dark (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint hues
+        comment: CVD-safe Imprint hues, distinct in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used, legend below
+        comment: Square canvas well used, radar centered, legend below
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Competency names on every spoke
+        comment: Readable attribute names on every spoke
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73/#C475FD/#4467A3 in order, identical across themes'
+        comment: '#009E73, #C475FD, #4467A3 in canonical order, identical across themes;
+          correct backgrounds'
     design_excellence:
       score: 9
       max: 20
@@ -112,14 +117,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; dashed outlines echo the dashed rings rather
+        comment: Style-guide baseline; the dashed outlines echo the dashed rings rather
           than lifting the data
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Two-tier ring rhythm (dotted minor, dashed major every second level)
+        comment: 'Two-tier ring rhythm chosen for this chart: faint dotted minor rings,
+          firmer dashed major rings every second level'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,7 +141,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Native pygal.Radar, three polygons, no added layers
+        comment: Native radar, three straight-sided closed polygons, no added layers
       - id: SC-02
         name: Required Features
         score: 2
@@ -148,13 +154,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Corners at their values on one 0-100 scale
+        comment: Corners at their values on one 0-100 scale, center at 0, rings every
+          20
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; readable legend entries
+        comment: Mandated title; legend entries are reader text
     data_quality:
       score: 12
       max: 15
@@ -164,19 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three crossing profiles with different peaks
+        comment: Three crossing profiles, each with its own peak
       - id: DQ-02
         name: Realistic Context
         score: 3
         max: 5
         passed: false
-        comment: Persons as series, generic 'Employee A-C' labels (defect line)
+        comment: Series are persons labelled Employee A-C, which the spec's Data asks
+          to avoid (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 3
         max: 4
         passed: false
-        comment: All values 68-95 on a 0-100 scale (defect line)
+        comment: All values 68-95 on a 0-100 scale; the spec asks for high and low
+          values that use much of it (defect line)
     code_quality:
       score: 10
       max: 10
@@ -210,7 +219,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, pygal 3 API
+        comment: plot-{THEME}.png and plot-{THEME}.html, pygal 3 API
     library_mastery:
       score: 6
       max: 10
@@ -220,7 +229,9 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: pygal.Radar with Style tokens, legend_at_bottom, legend_box_size
+        comment: pygal.Radar fed by chart.add(), Style tokens, range, legend_at_bottom,
+          legend_box_size; the css option keeps pygal's stylesheets and adds one inline
+          rule
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -230,20 +241,16 @@ review:
           native SVG tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-32b9c6db69
-  rendered_at: '2026-12-02T13:12:11Z'
-  last_kept:
-    pr: 24434
-    code: regression
-    note: '#24434 was kept because the review found it worse than the live version
-      here: data scenario replaced on a -basic spec (data and labels of both renders).
-      Keep these as the live version has them.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
+  rendered_at: '2027-01-01T08:04:28Z'
 impl_tags:
   dependencies: []
   techniques:
+  - legends
   - html-export
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - custom-colormap
