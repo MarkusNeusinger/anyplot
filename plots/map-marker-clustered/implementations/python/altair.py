@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 map-marker-clustered: Clustered Marker Map
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 88/100 | Updated: 2026-12-31
@@ -193,7 +193,7 @@ chart = (
         background=PAGE_BG,
         title=alt.Title(
             text=TITLE,
-            subtitle="500 US store locations · hover a cluster for member spider lines, click to zoom (size = count)",
+            subtitle=f"{len(df)} US store locations · hover a cluster for member spider lines, click to zoom (size = count)",
             fontSize=16,
             subtitleFontSize=12,
             color=INK,
