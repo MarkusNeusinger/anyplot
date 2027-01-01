@@ -1,7 +1,7 @@
 // anyplot.ai
 // learning-curve-basic: Model Learning Curve
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2026-12-18
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -106,7 +106,11 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: { valueSuffix: "%" },
+  tooltip: {
+    headerFormat: `<span style="font-size: 12px">${TRAIN_SIZES}: {point.key} samples</span><br/>`,
+    pointFormat:
+      '<span style="color:{point.color}">●</span> {series.name} (mean over folds): <b>{point.y:.2f}%</b><br/>',
+  },
   plotOptions: {
     series: { animation: false, marker: { enabled: false } },
   },
