@@ -172,8 +172,9 @@ p = figure(
     min_border_right=60,
 )
 
+curve_glyphs = []
 for color, spin_allowed, _, xs, ys, name in curves:
-    p.line(
+    glyph = p.line(
         xs,
         ys,
         line_color=color,
@@ -182,15 +183,19 @@ for color, spin_allowed, _, xs, ys, name in curves:
         line_cap="round",
         name=name,
     )
+    curve_glyphs.append(glyph)
+
+# The lowest right-edge label would be clipped by the frame bottom: lift it so it stays whole
+right_pos[[c[5] for c in right].index("2Eg(1)")] += 1.5
 
 # Term labels at the end of their own curve, each joined to it by a thin leader
 for (color, _, label, xs, ys, _name), place in zip(right, right_pos, strict=True):
-    p.line([xs[-1], label_field - 0.3], [ys[-1], place], line_color=color, line_width=3, name=_name)
+    p.line([xs[-1], label_field - 0.3], [ys[-1], place], line_color=color, line_width=3)
     p.add_layout(
         Label(x=label_field, y=place, text=label, text_color=color, text_font_size="30pt", text_baseline="middle")
     )
 for (color, _, label, xs, ys, _name), place in zip(top, top_pos, strict=True):
-    p.line([xs[-1], place], [ys[-1], label_energy - 0.4], line_color=color, line_width=3, name=_name)
+    p.line([xs[-1], place], [ys[-1], label_energy - 0.4], line_color=color, line_width=3)
     p.add_layout(
         Label(
             x=place,
@@ -222,7 +227,13 @@ p.add_layout(
 )
 
 # Style
-p.add_tools(HoverTool(tooltips=[("Term", "$name"), ("Δₒ/B", "$x{0.0}"), ("E/B", "$y{0.0}")], line_policy="interp"))
+p.add_tools(
+    HoverTool(
+        tooltips=[("Term", "$name"), ("Δₒ/B", "$x{0.0}"), ("E/B", "$y{0.0}")],
+        line_policy="interp",
+        renderers=curve_glyphs,
+    )
+)
 p.add_layout(
     Title(
         text="d⁷ octahedral (Co²⁺), C/B = 4.63 · solid: spin-allowed quartets · dashed: spin-forbidden doublets",
