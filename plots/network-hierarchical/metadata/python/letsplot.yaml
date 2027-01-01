@@ -2,44 +2,41 @@ library: letsplot
 language: python
 specification_id: network-hierarchical
 created: '2026-01-08T22:03:38Z'
-updated: '2026-12-05T03:24:05Z'
+updated: '2027-01-01T10:27:10Z'
 generated_by: claude-sonnet
-workflow_run: 47472301402
+workflow_run: 53124844836
 issue: 3343
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-hierarchical/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Clean top-down tree layout: each level on its own row, parents centered over
     their leaf span, siblings grouped (C1, C2)'
   - Straight, thin, semi-transparent INK_SOFT edges without arrowheads stay below
     the nodes visually and are traceable in both themes (C3)
-  - 'Label placement chosen for a top-down tree: leaf labels below their node and
-    inner-node labels to the right, so no incoming edge crosses any label'
+  - 'Label placement chosen for a top-down tree: leaf labels below their node, inner-node
+    labels to the right, so no incoming edge crosses a label'
   - Node size shrinking with depth makes the CEO the focal point and repeats the level
     reading
-  - 'Imprint palette in canonical order with #009E73 for the root, theme tokens threaded
+  - 'Imprint palette in canonical order with #009E73 for the root; theme tokens threaded
     through title, labels and legend in both renders'
-  - Tidy one-row-per-employee table with column constants and a pure layout computation
-    (count_leaves / assign_layout), easy to swap for real data
+  - 'lets-plot layer_tooltips on the node layer: hover shows the name as title, then
+    the level and ''reports to <manager>'', truncated at 30 characters'
   weaknesses:
   - 'Suggestion: inner-node labels at geom_text size 3.5 are smaller than the leaf
-    labels at size 4, so the higher levels carry the lighter text; matching or raising
-    them would follow the hierarchy.'
-  - 'Suggestion: lets-plot tooltips (layer_tooltips) with name, level and manager
-    would enrich the HTML view.'
-  - 'Suggestion: elbow or curved connectors (geom_curve) could give the org chart
-    a more refined look than straight diagonals.'
+    labels at size 4; matching or raising them would follow the hierarchy.'
+  - 'Suggestion: elbow connectors (one shared trunk per parent) could give the org
+    chart a tidier look than straight diagonals.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes or grid.
-      Chrome: bold dark title 'network-hierarchical · python · letsplot · anyplot.ai' top-left; bold dark node labels — the leaf names below their nodes, the CEO/VP/manager names to the right of their nodes; legend 'Level' at the right with Executive/VP/Manager/Staff in INK_SOFT. All text readable.
-      Data: four-row tree, CEO (#009E73, largest) at top, three VPs (#C475FD), eight managers (#4467A3), eighteen staff (#BD8233, smallest) on the bottom row; thin grey straight edges. No edge crosses a label.
+      Chrome: bold dark title 'network-hierarchical · python · letsplot · anyplot.ai' top-left; bold dark node labels, leaf names below their nodes, CEO/VP/manager names right of their nodes; legend 'Level' at the right with Executive/VP/Manager/Staff in INK_SOFT. All text readable.
+      Data: four-row tree, CEO (#009E73, largest) at top, three VPs (#C475FD), eight managers (#4467A3), eighteen staff (#BD8233, smallest) on the bottom row; thin grey straight edges, no edge crossing a label.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -57,38 +54,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, leaf labels geom_text size 4 (~11 pt), inner labels
-          size 3.5 (~10 pt, the tick reference), legend 12/10 pt; all explicitly set
-          and readable in both themes
+        comment: Title 16 pt, leaf labels geom_text size 4, inner labels size 3.5,
+          legend 12/10 pt; all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Leaf labels below their nodes and inner labels to the right, so no
-          edge crosses a label; no text collisions
+        comment: Leaf labels below their nodes, inner-node labels to the right; no
+          edge crosses a label, no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '30 nodes sized by depth (9 to 4.5), edges 0.6 wide at alpha 0.6:
-          visible, thinner and lighter than the nodes; legend glyphs visible in both
-          themes'
+        comment: 30 nodes sized 9 to 4.5 by depth, edges 0.6 wide at alpha 0.6; legend
+          glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Four Imprint hues with good contrast on both surfaces; level also
-          encoded by row position and size
+          encoded by row position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, tree fills the panel, legend near the plot at the
-          right, nothing clipped
+        comment: 3200x1800 canvas, tree fills the panel, legend beside it, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,7 +97,7 @@ review:
         max: 2
         passed: true
         comment: 'Executive #009E73, then #C475FD, #4467A3, #BD8233 in canonical order;
-          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
+          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -119,15 +114,15 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Label placement decided for this chart: below leaves, to the right
-          of inner nodes, clear of every incoming edge'
+        comment: 'Label placement decided for this chart: leaf labels below, inner-node
+          labels right, clear of every incoming edge'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
         comment: Node size shrinking with depth, chosen by the implementation, makes
-          the CEO the focal point beyond what the Notes ask
+          the CEO the focal point beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -143,8 +138,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1 rows per level, C2 tree layout with siblings grouped, C3 straight
-          edges without arrows, C4 labels beside their nodes and apart: all met'
+        comment: 'C1 rows per level, C2 tree layout with siblings grouped and no axes,
+          C3 straight edges without arrows thinner than nodes, C4 labels beside their
+          own nodes and apart: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -180,8 +176,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: No Check values in the spec; checked 30 nodes and 4 levels in data
-          and render, as the spec example
+        comment: No Check values in the spec; checked 30 nodes across 4 levels in
+          data and render, as the spec example
     code_quality:
       score: 10
       max: 10
@@ -191,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Two recursive layout helpers count_leaves / assign_layout: pure
-          layout computation that hides none of the drawing'
+        comment: 'Two recursive layout helpers (count_leaves / assign_layout): pure
+          layout computation that holds none of the drawing'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,14 +200,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used, including layer_tooltips
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Hand-written tree layout is needed: networkx is not installed and
-          no installed call computes an org-tree layout'
+        comment: 'Hand-written tree layout is needed: no installed call computes an
+          org-tree layout'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,35 +215,38 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html; current lets-plot 4 API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: ggplot grammar with geom_segment/geom_point/geom_text layers and
-          scale_size_identity; nothing beyond the default idioms
+          scale_size_identity; default idioms
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond the HTML export the library prompt mandates
+        comment: layer_tooltips() with a title and two named lines (level, manager)
+          gives a curated lets-plot hover box in the HTML instead of the default bare
+          numbers
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-05T03:20:53Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e7a8e5a653
+  rendered_at: '2027-01-01T10:24:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
-  - annotations
+  - hover-tooltips
   - html-export
+  - annotations
   patterns:
   - data-generation
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
