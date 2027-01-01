@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-epidemic: Epidemic Curve (Epi Curve)
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
@@ -99,11 +99,14 @@ raw_step = max_cumulative / 5
 magnitude = 10 ** np.floor(np.log10(raw_step))
 tick_step = next(m * magnitude for m in (1, 2, 2.5, 5, 10) if m * magnitude >= raw_step)
 tick_values = np.arange(0, max_cumulative + 1, tick_step)
+LOW_LABEL_LIFT = 1.5  # cases/day
 last_day = daily[ONSET_DATE].iloc[-1]
 axis_x = last_day + pd.Timedelta(days=1.5)  # the right axis sits in a gutter beside the last bar
 cumul_ticks = pd.DataFrame(
     {
         "y": tick_values / max_cumulative * max_daily,
+        # the "0" label is lifted so the whole glyph stands above the panel's lower edge
+        "y_label": tick_values / max_cumulative * max_daily + np.where(tick_values == 0, LOW_LABEL_LIFT, 0),
         "x_axis": axis_x,
         "x_label": axis_x + pd.Timedelta(days=1.8),
         "x_end": axis_x + pd.Timedelta(days=0.9),
@@ -141,7 +144,7 @@ plot = (
     )
     + geom_text(
         data=cumul_ticks,
-        mapping=aes(x="x_label", y="y", label="tick_label"),
+        mapping=aes(x="x_label", y="y_label", label="tick_label"),
         ha="left",
         va="center",
         size=8,
