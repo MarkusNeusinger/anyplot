@@ -1,7 +1,7 @@
 // anyplot.ai
 // tree-decision: Decision Tree Visualization with Probabilities
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -60,17 +60,21 @@ const root = d3
   .stratify()
   .id((d) => d[NODE_ID])
   .parentId((d) => (d === rootRow ? null : known.has(d[PARENT_ID]) ? d[PARENT_ID] : rootRow[NODE_ID]))(rows);
-d3.tree()
+// Every terminal gets a row of its own, in the order of the tree, and each parent sits at
+// the mean row of its children, so no two branches can cross. Columns follow the depth.
+d3.cluster()
   .size([ih, iw])
-  .separation((a, b) => (a.parent === b.parent ? 1.3 : 2.2))(root);
+  .separation(() => 1)(root);
+const colW = iw / Math.max(root.height, 1);
 for (const d of root.descendants()) {
-  d.px = margin.left + d.y;
+  d.px = margin.left + d.depth * colW;
   d.py = margin.top + d.x;
 }
 // Pruned terminals that stop short of the deepest live path are stretched to the same
 // right edge, so pruned and live paths both use the full width.
+const isPrunedLeaf = (d) => d.data[NODE_TYPE] === "terminal" && d.data[PRUNED];
 for (const d of root.descendants()) {
-  if (d.data[NODE_TYPE] === "terminal" && d.data[PRUNED]) d.px = margin.left + iw;
+  if (isPrunedLeaf(d)) d.px = margin.left + iw;
 }
 
 // --- Shape geometry -------------------------------------------------------
@@ -87,17 +91,29 @@ const svg = d3.select("#container").append("svg").attr("width", width).attr("hei
 const linkGen = d3.linkHorizontal().x((d) => d.px).y((d) => d.py);
 const linkLayer = svg.append("g");
 
+// A branch to a pruned terminal reaches the terminal's row by the next column of nodes
+// and then runs level along that row, so it stays clear of every branch above it.
+const bendX = (l) => Math.min(l.source.px + colW, l.target.px);
+const linkPath = (l) =>
+  isPrunedLeaf(l.target)
+    ? `${linkGen({ source: l.source, target: { px: bendX(l), py: l.target.py } })}L${l.target.px},${l.target.py}`
+    : linkGen(l);
+const levelRun = (l) => (isPrunedLeaf(l.target) ? l.target.px - bendX(l) : 0);
+// A rejected option is a pruned branch leaving a decision node; the probability branches
+// behind it are only drawn fainter.
+const isRejected = (l) => l.source.data[NODE_TYPE] === "decision" && l.target.data[PRUNED];
+
 linkLayer
   .selectAll("path.branch")
   .data(root.links())
   .join("path")
   .attr("class", "branch")
   .attr("fill", "none")
-  .attr("d", linkGen)
+  .attr("d", linkPath)
   .attr("stroke", (l) => (l.target.data[PRUNED] ? t.inkSoft : t.palette[0]))
   .attr("stroke-width", (l) => (l.target.data[PRUNED] ? 2 : 3))
   .attr("stroke-dasharray", (l) => (l.target.data[PRUNED] ? "6,5" : null))
-  .attr("opacity", (l) => (l.target.data[PRUNED] ? 0.4 : 0.9));
+  .attr("opacity", (l) => (!l.target.data[PRUNED] ? 0.9 : isRejected(l) ? 0.4 : 0.3));
 
 // Branch labels (option name for decision branches, probability for chance branches) sit
 // on the curve at its midpoint; a wide page-bg halo interrupts the link behind the text,
@@ -108,13 +124,17 @@ const pointAt = (i, f) => {
   const path = branchPaths[i];
   return path.getPointAtLength(path.getTotalLength() * f);
 };
+// Curved branches are labelled at the midpoint; branches with a level run are labelled on
+// the run, 60 % of its length before the terminal, and crossed 20 % before it.
+const runFrac = (l, i, back) => (levelRun(l) ? 1 - (back * levelRun(l)) / branchPaths[i].getTotalLength() : 0.5);
+const labelFrac = (l, i) => runFrac(l, i, 0.6);
 linkLayer
   .selectAll("text.branch-label")
   .data(links)
   .join("text")
   .attr("class", "branch-label")
-  .attr("x", (l, i) => pointAt(i, 0.5).x)
-  .attr("y", (l, i) => pointAt(i, 0.5).y + 5)
+  .attr("x", (l, i) => pointAt(i, labelFrac(l, i)).x)
+  .attr("y", (l, i) => pointAt(i, labelFrac(l, i)).y + 5)
   .attr("text-anchor", "middle")
   .attr("paint-order", "stroke")
   .attr("stroke", t.pageBg)
@@ -128,14 +148,14 @@ linkLayer
     return d[PROBABILITY] != null ? `${d[BRANCH_LABEL]} (p=${d[PROBABILITY].toFixed(2)})` : d[BRANCH_LABEL];
   });
 
-// Cross mark on pruned branches, on the curve between the label and the target node
+// Cross mark on the rejected options, on the branch between the label and the target node
 linkLayer
   .selectAll("text.prune-mark")
-  .data(links.map((l, i) => ({ l, i })).filter((o) => o.l.target.data[PRUNED]))
+  .data(links.map((l, i) => ({ l, i })).filter((o) => isRejected(o.l)))
   .join("text")
   .attr("class", "prune-mark")
-  .attr("x", (o) => pointAt(o.i, 0.8).x)
-  .attr("y", (o) => pointAt(o.i, 0.8).y + 6)
+  .attr("x", (o) => pointAt(o.i, levelRun(o.l) ? runFrac(o.l, o.i, 0.2) : 0.8).x)
+  .attr("y", (o) => pointAt(o.i, levelRun(o.l) ? runFrac(o.l, o.i, 0.2) : 0.8).y + 6)
   .attr("text-anchor", "middle")
   .attr("paint-order", "stroke")
   .attr("stroke", t.pageBg)
@@ -153,6 +173,13 @@ const nodeSel = nodeLayer
   .join("g")
   .attr("class", "node")
   .attr("opacity", (d) => (d.data[PRUNED] ? 0.45 : 1));
+
+// Hover text for every node: its name, type and rollback value or payoff
+nodeSel.append("title").text((d) => {
+  const v = d.data[NODE_TYPE] === "terminal" ? `payoff ${fmt(d.data[PAYOFF])}` : `EMV ${fmt(d.data[EMV])}`;
+  const name = d.data[NODE_LABEL] ?? d.data[BRANCH_LABEL];
+  return `${name} (${d.data[NODE_TYPE]}): ${v}${d.data[PRUNED] ? ", rejected" : ""}`;
+});
 
 // Decision nodes: squares (Imprint position 1 — always brand green)
 nodeSel

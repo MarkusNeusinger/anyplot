@@ -2,48 +2,55 @@ library: d3
 language: javascript
 specification_id: tree-decision
 created: '2026-08-26T17:05:47Z'
-updated: '2026-12-13T15:09:11Z'
+updated: '2027-01-01T07:23:44Z'
 generated_by: claude-sonnet
-workflow_run: 49125240775
+workflow_run: 53105510480
 issue: 4569
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - d3.stratify builds the hierarchy from flat node rows and d3.tree with a separation
-    function lays it out left to right, with d3.linkHorizontal branches bound through
-    selection.join
-  - Branch labels and prune crosses are placed on the curves with getPointAtLength
-    and a page-colored paint-order halo, so every label reads cleanly beside its branch
+  - d3.stratify builds the hierarchy from flat node rows and d3.cluster with uniform
+    separation gives every terminal its own row in tree order, so no two branches
+    cross anywhere in the diagram
+  - Branches drawn with d3.linkHorizontal through selection.join; pruned terminals
+    reach their own row by the next column and run level to the aligned right edge,
+    keeping the lower half untangled
+  - Branch labels and prune crosses are placed on the paths with getPointAtLength
+    and a page-colored paint-order halo, so every label reads cleanly beside its own
+    branch
   - All spec shapes (square/circle/right triangle) in distinct Imprint colors, EMV
-    at every decision and chance node, payoff at every terminal
-  - Pruned branches are dashed, faded and cross-marked, leaving the optimal path as
-    the one solid green route
-  - EMV rollback values verified correct; probabilities sum to 1.0 at every chance
-    node
-  - Theme tokens threaded through all text; both renders fully legible
+    below every decision and chance node, payoff beside every terminal, loss payoff
+    in red
+  - Rejected options License, Do Nothing and Hold are dashed, faded and cross-marked,
+    the probability branches behind License only fainter, so the optimal path is the
+    single solid green route
+  - Native SVG <title> hover text on every node gives name, type and EMV/payoff in
+    the HTML view
+  - EMV rollback verified correct; probabilities sum to 1.0 at each chance node; theme
+    tokens threaded through all text, both renders fully legible
   weaknesses:
-  - 'Suggestion: the Do Nothing branch crosses the License subtree''s links; ordering
-    the root''s children so Do Nothing sits between Invest and License would untangle
-    the lower half.'
-  - 'Suggestion: the band between the title and the top terminal is empty; a smaller
-    top margin would give the tree more height.'
+  - 'Suggestion: the faded License chance circle lets its dashed incoming branch show
+    through its translucent fill; drawing the node with an opaque page-colored base
+    under the faded fill would keep the circle clean.'
+  - 'Suggestion: the band between the title and the top terminal is empty; a slightly
+    smaller top margin would give the tree more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Product Launch Decision · tree-decision · javascript · d3 · anyplot.ai' in dark ink, centered, fully visible; node titles (14px), EMV labels, branch labels on their curves with a page-colored halo, payoffs and the bottom legend (14px) all dark and readable. No axes or grid.
-      Data: decision nodes are #009E73 squares, chance nodes lavender circles with an ink stroke, terminals blue right-pointing triangles; optimal path Invest → High Demand → Expand drawn solid green; License subtree, Do Nothing and Hold dashed, faded and cross-marked on the curve; -$2.00M payoff in red. Pruned terminals aligned on the right edge.
+      Background: warm off-white #FAF8F1, not pure white; no axes or grid.
+      Chrome: title 'Product Launch Decision · tree-decision · javascript · d3 · anyplot.ai' in dark ink, centered, fully visible; node titles, EMV labels, branch labels with page-colored halos, payoffs and the bottom legend (Decision, Chance, Terminal, Pruned branch) all dark and readable.
+      Data: decision nodes #009E73 squares, chance nodes lavender circles with ink stroke, terminals blue right-pointing triangles. Optimal path Invest -> High Demand (p=0.60) -> Expand -> Competitor Response drawn solid green; Low Demand (p=0.40) to a red -$2.00M payoff. Hold, License and Do Nothing are dashed, faded and cross-marked; the License subtree's High/Low Demand branches are dashed and fainter without crosses. Every terminal has its own row, pruned terminals aligned on the right edge; Do Nothing runs level below the whole License group to $0.00M; no branches cross.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, node titles, branch labels, EMV and payoff labels and legend all flip to light ink and read clearly; no dark-on-dark text. Halos use the dark page color so they break the links without boxes.
-      Data: green squares, lavender circles, blue triangles and the red loss payoff identical to the light render; pruned nodes composite darker over the dark page from the same opacity.
+      Chrome: title, node titles, branch labels, EMV, payoffs and legend flip to light ink and read clearly; no dark-on-dark text; halos use the dark page color.
+      Data: green squares, lavender circles, blue triangles and red loss payoff identical to the light render; faded pruned nodes composite darker over the dark page from the same opacity.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,21 +64,20 @@ review:
         passed: true
         comment: 'Explicit px sizes at or above the JS references: title 22px-scaled,
           branch labels 16px, EMV 16px, payoffs 17px, node titles and legend 14px;
-          all readable in both themes'
+          readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Branch labels sit on their curves with a page-colored halo, so no
-          link strikes through a label; no text collides with text or nodes in either
-          render
+        comment: No text collides with text, nodes or other branches; each label sits
+          on its own branch with a halo, and no branches cross
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30-32 px node shapes are prominent for a 12-node tree; legend glyphs
+        comment: 30-32 px node shapes prominent for a 12-node tree; legend glyphs
           match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
@@ -79,14 +85,14 @@ review:
         max: 2
         passed: true
         comment: Node types separated by shape as well as color; pruned state carried
-          by dash + cross + fade, not color alone
+          by dash + fade + cross, not color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tree spans the canvas width with legend and title, nothing cut off;
-          the empty band above the tree is a permitted empty region (C6)
+        comment: Tree spans the canvas with title and legend, nothing cut off; empty
+          band above the tree is a permitted empty region (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,10 +105,10 @@ review:
         max: 2
         passed: true
         comment: 'Decision #009E73, chance and terminal in Imprint positions 2-3,
-          loss payoff in the red anchor; #FAF8F1 / #1A1A17 backgrounds, identical
+          loss payoff in the red anchor; #FAF8F1 / #1A1A17 backgrounds; identical
           data colors in both themes'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -114,19 +120,18 @@ review:
           EMV > medium branch labels > semibold node titles, loss payoff in red'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Labels placed at the curve midpoint via getPointAtLength with a halo
-          that breaks the link, cross marks on the curve between label and node, pruned
-          terminals aligned on one right edge; the Do Nothing branch still crosses
-          the License subtree, so not higher
+        comment: 'Beyond the baseline: every terminal on its own row, pruned branches
+          bend to their row by the next column and run level to an aligned right edge,
+          labels and crosses placed on the paths with getPointAtLength halos'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Red negative payoff adds a focal point beyond the Notes; the solid/faded
+        comment: Red negative payoff adds a focal point beyond the Notes; the solid
           optimal path itself is spec-required
     spec_compliance:
       score: 15
@@ -144,16 +149,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: shapes with distinct decision/chance colors, left-to-right
-          layout without axes, every branch labeled beside its curve, EMV at every
-          non-terminal and payoff at every terminal, pruned branches dashed + faded
-          + cross-marked'
+        comment: 'C1-C5 met: shapes with distinct decision/chance colors, left-to-right
+          without axes, every branch labeled beside it, EMV at every non-terminal
+          and payoff at every terminal, rejected options dashed + faded + cross-marked'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Positions from d3.tree (layout-positioned type); all 12 nodes shown
+        comment: Layout-positioned type; all 12 nodes shown at their tree-layout positions
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -177,8 +181,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral product-launch investment with real-sounding option names,
-          $ millions
+        comment: Neutral product-launch investment in $ millions with plausible option
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -197,13 +201,14 @@ review:
         max: 3
         passed: true
         comment: 'Top to bottom: columns, data, stratify/layout, links, labels, nodes,
-          legend, title; only short helpers (node, trianglePath, fmt, pointAt)'
+          legend, title; only short helpers (node, trianglePath, fmt, pointAt, bendX,
+          linkPath, levelRun, runFrac)'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -215,8 +220,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; d3.stratify/d3.tree do the hierarchy layout,
-          no fake UI
+        comment: Appropriate complexity; d3.stratify/d3.cluster do the layout, no
+          fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,30 +238,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3.stratify on flat rows, d3.tree with a separation function, d3.linkHorizontal,
-          selection.join data joins
+        comment: d3.stratify on flat rows, d3.cluster layout, d3.linkHorizontal, selection.join
+          data joins
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: d3.linkHorizontal paths measured with getPointAtLength to place labels
-          and cross marks on the curves; paint-order halo
+        comment: getPointAtLength measuring the link paths to place labels and crosses,
+          paint-order halos, native SVG title hover
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T15:06:02Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-034cba5aa3
+  rendered_at: '2027-01-01T07:19:57Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   - custom-legend
-  - hierarchical-layout
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - hierarchy
+  dataprep: []
   styling:
-  - publication-ready
   - alpha-blending
+  - publication-ready
