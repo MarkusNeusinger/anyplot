@@ -6,7 +6,8 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// Columns: set these to your data's column names
+// Columns: set these to your data's column names.
+// The two bound columns are the 95% limits of the prediction interval.
 const DAY = "Date";  // role: x
 const PREDICTED = "Predicted Active Users";  // role: y
 const LOWER = "Lower Bound";  // role: y_lower
@@ -37,7 +38,7 @@ const data = Array.from({ length: 60 }, (_, i) => {
 });
 
 // Plot
-const BAND = "Prediction Interval";
+const BAND = "95% Prediction Interval";
 const dates = data.map((d) =>
   new Date(d[DAY]).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
 );
@@ -79,7 +80,14 @@ chart.setOption({
     trigger: "axis",
     formatter: (params) => {
       const shown = params.filter((p) => p.seriesName !== LOWER);
-      const lines = shown.map((p) => `${p.marker} ${p.seriesName}: ${p.value.toLocaleString()}`);
+      const lines = shown.map((p) => {
+        const row = data[p.dataIndex];
+        const text =
+          p.seriesName === BAND
+            ? `${row[LOWER].toLocaleString("en-US")} – ${row[UPPER].toLocaleString("en-US")}`
+            : p.value.toLocaleString("en-US");
+        return `${p.marker} ${p.seriesName}: ${text}`;
+      });
       return `${params[0].axisValueLabel}<br/>${lines.join("<br/>")}`;
     },
   },
