@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 roc-curve: ROC Curve with AUC
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-21
@@ -44,6 +44,7 @@ FPR = "False positive rate"  # role: fpr
 TPR = "True positive rate"  # role: tpr
 AUC = "AUC"  # role: auc
 MODEL = "Model"  # role: extra
+STEP = "Operating point"  # role: extra (row position along the curve, drawing order)
 
 # Data: replace this block with your own table, for example df = pd.read_csv("roc_points.csv")
 np.random.seed(42)
@@ -59,8 +60,11 @@ for name, score in scores.items():
     positives = y_true == 1
     fpr = (predicted & ~positives).sum(axis=1) / (~positives).sum()
     tpr = (predicted & positives).sum(axis=1) / positives.sum()
-    # Trapezoidal AUC; thresholds ascend, so FPR descends along the curve
-    frames.append(pd.DataFrame({FPR: fpr, TPR: tpr, AUC: -np.trapezoid(tpr, fpr), MODEL: name}))
+    # Threshold order from strictest (0, 0) to loosest (1, 1): FPR and TPR never fall
+    fpr, tpr = fpr[::-1], tpr[::-1]
+    frames.append(
+        pd.DataFrame({FPR: fpr, TPR: tpr, AUC: np.trapezoid(tpr, fpr), MODEL: name, STEP: np.arange(len(fpr))})
+    )
 df = pd.concat(frames, ignore_index=True)
 
 # Plot: reads only df and the constants above
@@ -71,7 +75,7 @@ labels = {name: f"{name} (AUC = {df.loc[df[MODEL] == name, AUC].iloc[0]:.2f})" f
 label_random = "Random (AUC = 0.50)"
 df_plot = df.copy()
 df_plot[MODEL] = df[MODEL].map(labels)
-df_diagonal = pd.DataFrame({FPR: [0, 1], TPR: [0, 1], MODEL: label_random})
+df_diagonal = pd.DataFrame({FPR: [0, 1], TPR: [0, 1], MODEL: label_random, STEP: [0, 1]})
 df_plot = pd.concat([df_plot, df_diagonal], ignore_index=True)
 
 domain = [*labels.values(), label_random]
@@ -90,6 +94,7 @@ chart = (
         strokeDash=alt.StrokeDash(
             MODEL.translate(ESCAPE), type="nominal", title=None, sort=None, scale=alt.Scale(domain=domain, range=dashes)
         ),
+        order=alt.Order(STEP.translate(ESCAPE), type="quantitative"),
         tooltip=[
             alt.Tooltip(FPR.translate(ESCAPE), type="quantitative", title=FPR, format=".3f"),
             alt.Tooltip(TPR.translate(ESCAPE), type="quantitative", title=TPR, format=".3f"),
@@ -97,8 +102,10 @@ chart = (
         ],
     )
     .properties(
-        width=470,
-        height=470,
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title("roc-curve · python · altair · anyplot.ai", fontSize=18),
     )
