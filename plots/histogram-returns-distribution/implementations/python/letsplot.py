@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-returns-distribution: Returns Distribution Histogram
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -35,6 +35,8 @@ DATE = "Date"  # role: date
 RETURNS = "Daily Returns (%)"  # role: returns
 DENSITY = "Density"  # role: extra
 REGION = "Region"  # role: extra
+HOVER_RETURN = "hover_return"  # role: extra
+HOVER_DENSITY = "hover_density"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("returns.csv")
 np.random.seed(42)
@@ -64,6 +66,8 @@ bins = pd.DataFrame(
         RETURNS: centres,
         DENSITY: counts,
         REGION: np.where((centres < lower_tail) | (centres > upper_tail), tail_label, centre_label),
+        HOVER_RETURN: [f"{v:.2f}" for v in centres],
+        HOVER_DENSITY: [f"{v:.3g}" for v in counts],
     }
 )
 
@@ -71,7 +75,14 @@ bins = pd.DataFrame(
 x_pad = 0.05 * (edges[-1] - edges[0])
 x_grid = np.linspace(edges[0] - x_pad, edges[-1] + x_pad, 200)
 normal_pdf = stats.norm.pdf(x_grid, loc=mean_ret, scale=std_ret)
-curve = pd.DataFrame({RETURNS: x_grid, DENSITY: normal_pdf})
+curve = pd.DataFrame(
+    {
+        RETURNS: x_grid,
+        DENSITY: normal_pdf,
+        HOVER_RETURN: [f"{v:.2f}" for v in x_grid],
+        HOVER_DENSITY: [f"{v:.3g}" for v in normal_pdf],
+    }
+)
 
 stats_text = f"Mean: {mean_ret:.3f}%\nStd Dev: {std_ret:.3f}%\nSkewness: {skewness:.2f}\nKurtosis: {kurtosis:.2f}"
 
@@ -102,9 +113,21 @@ plot = (
         alpha=0.85,
         color=PAGE_BG,
         size=0.5,
-        tooltips=layer_tooltips().line(f"@{{{REGION}}}").line(f"{DENSITY}: @{{{DENSITY}}}"),  # noqa: F405
+        tooltips=layer_tooltips()  # noqa: F405
+        .line(f"@{{{REGION}}}")
+        .line(f"Return bin centre: @{HOVER_RETURN}%")
+        .line(f"Density: @{HOVER_DENSITY}"),
     )
-    + geom_line(data=curve, color=INK, size=1.5, linetype="dashed")  # noqa: F405
+    + geom_line(  # noqa: F405
+        data=curve,
+        color=INK,
+        size=1.5,
+        linetype="dashed",
+        tooltips=layer_tooltips()  # noqa: F405
+        .title("Fitted normal curve")
+        .line(f"Daily return: @{HOVER_RETURN}%")
+        .line(f"Density: @{HOVER_DENSITY}"),
+    )
     + geom_vline(xintercept=lower_tail, color=IMPRINT_PALETTE[1], size=1, linetype="dotted", alpha=0.8)  # noqa: F405
     + geom_vline(xintercept=upper_tail, color=IMPRINT_PALETTE[1], size=1, linetype="dotted", alpha=0.8)  # noqa: F405
     + scale_fill_manual(values={centre_label: IMPRINT_PALETTE[0], tail_label: IMPRINT_PALETTE[1]}, name=REGION)  # noqa: F405
