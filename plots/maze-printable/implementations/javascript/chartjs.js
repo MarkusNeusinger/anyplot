@@ -101,7 +101,9 @@ new Chart(canvas, {
         showLine: false,
         pointStyle: "triangle",
         pointRadius: 16,
+        pointHoverRadius: 16,
         pointBorderWidth: 0,
+        pointHoverBorderWidth: 0,
         backgroundColor: t.palette[0],
         borderColor: t.palette[0],
       },
@@ -111,7 +113,9 @@ new Chart(canvas, {
         showLine: false,
         pointStyle: "rectRot",
         pointRadius: 16,
+        pointHoverRadius: 16,
         pointBorderWidth: 0,
+        pointHoverBorderWidth: 0,
         backgroundColor: t.palette[1],
         borderColor: t.palette[1],
       },
@@ -123,6 +127,11 @@ new Chart(canvas, {
     animation: false,
     layout: { padding: 24 },
     plugins: {
+      tooltip: {
+        filter: (item) => item.dataset.label !== "Walls",
+        displayColors: false,
+        callbacks: { title: () => "", label: (item) => item.dataset.label },
+      },
       title: { display: true, text: title, color: t.ink, font: { size: 22 } },
       legend: {
         display: true,
