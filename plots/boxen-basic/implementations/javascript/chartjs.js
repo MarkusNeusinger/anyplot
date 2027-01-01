@@ -52,6 +52,14 @@ const hexToRgba = (hex, alpha) => {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
+// Opaque shade of a hex color laid over the page color at the given alpha, so a
+// level keeps the look of its translucent swatch without letting boxes shine through
+const mixOnPage = (hex, alpha, pageHex) => {
+  const channel = (h, k) => parseInt(h.slice(k, k + 2), 16);
+  const [r, g, b] = [1, 3, 5].map((k) => Math.round(alpha * channel(hex, k) + (1 - alpha) * channel(pageHex, k)));
+  return `rgb(${r}, ${g}, ${b})`;
+};
+
 // Letter values (Tukey depths) of a sorted sample, from the fourths outward
 const letterValues = (sorted, numLevels) => {
   const n = sorted.length;
@@ -95,13 +103,24 @@ document.getElementById("container").appendChild(canvas);
 // narrower level drawn on top, ending with the median line and outliers ---
 const brand = t.palette[0];
 
+// Chart.js paints the lowest `order` last: wider inner boxes lie in front of
+// the narrower outer ones, the median in front of all boxes, outliers in front of all
+const MEDIAN_ORDER = -1;
+const OUTLIER_ORDER = -2;
+
 const boxDatasets = [];
 for (let level = NUM_LEVELS - 1; level >= 0; level--) {
   boxDatasets.push({
     type: "bar",
     label: `~${perService[0].boxes[level].coverage}% of data`,
-    data: perService.map((svc) => ({ x: svc.catX, y: [svc.boxes[level].lo, svc.boxes[level].hi] })),
-    backgroundColor: hexToRgba(brand, ALPHA[level]),
+    order: level,
+    data: perService.map((svc) => ({
+      x: svc.catX,
+      y: [svc.boxes[level].lo, svc.boxes[level].hi],
+      lo: svc.boxes[level].lo,
+      hi: svc.boxes[level].hi,
+    })),
+    backgroundColor: mixOnPage(brand, ALPHA[level], t.pageBg),
     borderColor: brand,
     borderWidth: 1.5,
     barThickness: THICKNESS[level],
@@ -114,18 +133,19 @@ const medianDataset = {
   label: "Median",
   data: perService.map((svc) => {
     const eps = Math.max(0.4, svc.median * 0.008);
-    return { x: svc.catX, y: [svc.median - eps, svc.median + eps] };
+    return { x: svc.catX, y: [svc.median - eps, svc.median + eps], value: svc.median };
   }),
   backgroundColor: t.ink,
   borderWidth: 0,
   barThickness: THICKNESS[0],
   grouped: false,
-  order: -1, // painted last, so the median line crosses the whole innermost box
+  order: MEDIAN_ORDER,
 };
 
 const outlierDataset = {
   type: "scatter",
   label: "Outliers",
+  order: OUTLIER_ORDER,
   data: perService.flatMap((svc) => svc.outliers),
   backgroundColor: hexToRgba(brand, 0.3),
   borderColor: hexToRgba(brand, 0.6),
@@ -143,7 +163,22 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "point", intersect: true },
     plugins: {
+      tooltip: {
+        // overlapping boxes: show only the one painted in front
+        filter: (item, _i, items) => item.dataset.order === Math.min(...items.map((o) => o.dataset.order)),
+        callbacks: {
+          title: (items) => services[Math.round(items[0].raw.x) - 1],
+          label: (item) => {
+            const raw = item.raw;
+            const round = (v) => Math.round(v);
+            if (item.dataset.type === "scatter") return ["Outlier", `${RESPONSE}: ${round(raw.y)}`];
+            if (raw.value != null) return ["Median", `${RESPONSE}: ${round(raw.value)}`];
+            return [item.dataset.label, `${RESPONSE}: ${round(raw.lo)}–${round(raw.hi)}`];
+          },
+        },
+      },
       title: {
         display: true,
         text: "boxen-basic · javascript · chartjs · anyplot.ai",
@@ -159,7 +194,14 @@ new Chart(canvas, {
       },
       legend: {
         position: "bottom",
-        labels: { color: t.ink, font: { size: 14 }, boxWidth: 16, boxHeight: 16 },
+        // keep the legend in dataset order, whatever the paint order
+        labels: {
+          color: t.ink,
+          font: { size: 14 },
+          boxWidth: 16,
+          boxHeight: 16,
+          sort: (a, b) => a.datasetIndex - b.datasetIndex,
+        },
       },
     },
     scales: {
