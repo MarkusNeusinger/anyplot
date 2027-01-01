@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -167,8 +167,8 @@ stars = (
         opacity=alt.condition(selection, alt.value(0.75), alt.value(0.08)),
         tooltip=[
             alt.Tooltip(STAR_NAME.translate(ESCAPE), title=STAR_NAME),
-            alt.Tooltip(TEMPERATURE.translate(ESCAPE), title=TEMPERATURE),
-            alt.Tooltip(LUMINOSITY.translate(ESCAPE), title=LUMINOSITY),
+            alt.Tooltip(TEMPERATURE.translate(ESCAPE), title=TEMPERATURE, format=",.0f"),
+            alt.Tooltip(LUMINOSITY.translate(ESCAPE), title=LUMINOSITY, format=".3~g"),
             alt.Tooltip(SPECTRAL_TYPE.translate(ESCAPE), title=SPECTRAL_TYPE),
             alt.Tooltip(REGION.translate(ESCAPE), title=REGION),
         ],
