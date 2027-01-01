@@ -2,44 +2,49 @@ library: makie
 language: julia
 specification_id: histogram-overlapping
 created: '2026-08-18T11:01:23Z'
-updated: '2026-12-09T07:55:39Z'
+updated: '2027-01-01T18:58:13Z'
 generated_by: claude-sonnet
-workflow_run: 48254103749
+workflow_run: 53182937766
 issue: 2010
-language_version: 1.13.4
+language_version: 1.13.6
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 83
 review:
   strengths:
-  - Overlapping histograms share one bin_edges range across all groups, so every group's
-    bars cover the same intervals and rise from the same zero baseline
-  - Each bar is outlined in its group color at full opacity over a 0.42 fill, so the
-    rear groups stay traceable through the three-way overlap in both themes
+  - One shared bin_edges range across all groups, so every group's bars cover the
+    same intervals and rise from the same zero baseline
+  - Stepped group-colour outlines edged in the page colour sit above all fills, so
+    each group's bar heights stay readable through the three-way overlap in both themes,
+    including the dim Optimized fill on dark
   - Imprint palette indexed per group in canonical order; theme tokens threaded through
-    every chrome element, readable in both renders
+    every chrome element
   - Column-role constants and a single Data block make the script adaptable; hist!
-    and density! compute the bins and KDE natively
+    computes the bars natively
   weaknesses:
-  - 'Suggestion: drop the KDE overlay and its secondary ''Density'' axis; the spec
-    asks for histograms only, and the second y-scale reads against the count axis
-    without a shared meaning.'
-  - 'Suggestion: a slightly higher fill alpha for the Optimized group would lift its
-    dim navy bars on the dark background.'
+  - 'CQ-04 (code): lines 92-104 count every group''s values into the bins by hand
+    (searchsortedlast, clamp, count) and draw the counts with stairs!, about 7 lines
+    of binning → `stephist!(ax, vals; bins = bin_edges, color = PAGE_BG, linewidth
+    = OUTLINE_WIDTH + 2 * EDGE_WIDTH)` then `stephist!(ax, vals; bins = bin_edges,
+    color = IMPRINT_PALETTE[i], linewidth = OUTLINE_WIDTH)` (Makie). Likely cause:
+    the outline pass rebuilt the histogram instead of using Makie''s step-histogram
+    recipe.'
+  - 'Suggestion: a slightly larger title would balance the wide canvas; at 20 it spans
+    about a third of the width.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'histogram-overlapping · julia · makie · anyplot.ai' centred; 'Response Time (ms)' and 'Number of Trials' in INK, a right 'Density' axis in INK_SOFT; subtle horizontal grid; top spine off; frameless legend top-right titled 'Condition' (Baseline, Added Latency, Optimized). Both y-axes start at 0, the bars sit on the bottom spine. All text readable, nothing clipped.
-      Data: three semi-transparent (0.42) histograms on 30 shared bins, each bar outlined in its group color: green #009E73 Baseline, lavender #C475FD Added Latency, blue #4467A3 Optimized, plus matching KDE outline curves on a linked secondary axis.
+      Chrome: bold dark title 'histogram-overlapping · julia · makie · anyplot.ai' centred; 'Response Time (ms)' and 'Number of Trials' in INK; tick labels in INK_SOFT; subtle horizontal grid; top and right spines off; frameless legend top-right titled 'Condition' (Baseline, Added Latency, Optimized) with outlined swatches. y starts at 0. All text readable, nothing clipped.
+      Data: three semi-transparent (0.42) histograms on 30 shared bins, first series green #009E73 Baseline, lavender #C475FD Added Latency, blue #4467A3 Optimized; each group carries a thick stepped outline in its colour, edged with light page colour, drawn above every fill; thin 2 px strokes part the single bars. No density curve, one y-axis.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: same title, labels, ticks and legend in light INK/INK_SOFT; no dark-on-dark text.
-      Data: identical green/lavender/blue as the light render; the Optimized fill reads as a dim navy but its outline keeps every bar visible; overlap regions blend to grey-violet (permitted).
+      Data: identical green/lavender/blue as the light render; page-coloured (dark) edges around the outlines. The Optimized fill reads as a dim navy, but its blue stepped outline keeps every bar height readable, also where it sits behind the purple and green fills between 252 and 287 ms; overlap regions blend to grey-violet (permitted).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,16 +63,17 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Legend sits in the empty top-right corner; no text collides with
-          text or bars
+        comment: Frameless legend in the empty top-right corner; no text collides
+          with text or bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Each bar carries a 2 px outline in its group color over a 0.42 fill,
-          so every group stays traceable in both themes, including the dim Optimized
-          fill on dark
+        comment: Each group's stepped outline, about 5 px with a page-colour edge
+          on both sides, is drawn above all fills, so every group's bar heights read
+          through the three-way overlap in both themes, the dim Optimized fill on
+          dark included; 2 px strokes part single bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,15 +86,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the axes fill the canvas, x-limits fitted to the bins;
+        comment: 3200x1800; the axes fill the canvas, x-limits fitted to the bins,
           nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Response Time (ms)'', ''Number of Trials'', ''Density'': reader
-          text with units'
+        comment: '''Response Time (ms)'' and ''Number of Trials'': reader text with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -97,7 +103,7 @@ review:
         comment: 'Imprint positions 1-3 in canonical order (#009E73, #C475FD, #4467A3),
           identical in both renders; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -105,20 +111,20 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline; nothing beyond it
+        comment: Style-guide baseline typography and hierarchy; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Bar outlines stroked in each group's own color at full opacity over
-          0.42 fills keep the rear groups' bin boundaries readable through the three-way
-          overlap; frameless titled legend
+        comment: 'Stepped outlines layered above every fill, each edged in the page
+          colour so crossing outlines separate cleanly, with thin 2 px bar strokes
+          below: an outline treatment chosen for this three-way overlap'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
+        passed: false
         comment: Data displayed, no hierarchy or focal point chosen
     spec_compliance:
       score: 15
@@ -129,27 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Overlapping histograms on shared axes, not stacked or dodged
+        comment: Overlapping histograms on one axis, not stacked or dodged
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Semi-transparent fills (0.42), distinct colors, titled legend, one
-          shared bin_edges range for all groups: every Notes bullet and C1-C4 met'
+        comment: 'Semi-transparent fills (0.42), distinct colours, titled legend,
+          one shared bin_edges range: every Notes bullet and C1-C4 met; no density
+          curve, so the scaling bullet does not apply'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both y-axes start at 0 (ylims!(ax; low = 0)), so the bars rise from
-          the bottom spine; marks at their binned values; ticks readable
+        comment: y starts at 0 so bars rise from the spine; outlines and bars at their
+          bin counts; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend 'Condition' names each group
+        comment: Mandated title format; legend 'Condition' names each group with outlined
+          swatches
     data_quality:
       score: 15
       max: 15
@@ -159,13 +167,13 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three groups with partial overlap and different centers and spreads
+        comment: Three groups with partial overlap and different centres and spreads
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'UI response times under Baseline / Added Latency / Optimized conditions:
+        comment: 'Response times under Baseline / Added Latency / Optimized conditions:
           plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
@@ -173,9 +181,9 @@ review:
         max: 4
         passed: true
         comment: 'Means 225-265 ms, SDs 30-42 ms, 220 trials per group: sensible for
-          UI latency; the spec has no Check values'
+          response latency; the spec has no Check values'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -183,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: theme tokens, column constants, one Data block binding
-          df, Plot, Save'
+        comment: 'Flat script: theme tokens, constants, one Data block binding df,
+          Plot, Save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,10 +207,11 @@ review:
         comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Loops over groups; hist! and density! compute bins and KDE natively
+        comment: Lines 92-104 count the bins by hand and draw them with stairs!, which
+          stephist! computes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -210,38 +219,36 @@ review:
         passed: true
         comment: Figure(size=(1600,900)), save plot-$(THEME).png with px_per_unit=2
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: hist! with an explicit shared bins range and per-group label, axislegend
-          with a title, dropmissing over the counted columns
+        comment: hist! with a shared bins range and per-group label, axislegend with
+          a title, dropmissing over the counted columns; outlines hand-built instead
+          of the stephist! recipe
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: true
-        comment: A second Axis layered into the same fig[1,1] GridLayout cell with
-          linkxaxes! and hidexdecorations!, a Makie layout idiom
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T07:52:48Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-088727901d
+  rendered_at: '2027-01-01T18:54:45Z'
 impl_tags:
   dependencies: []
   techniques:
-  - twin-axes
   - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - binning
-  - kde
   styling:
   - alpha-blending
   - edge-highlighting
