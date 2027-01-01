@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
@@ -220,8 +220,10 @@ for ex_start, ex_end in zip(gene_rows[START], gene_rows[END], strict=True):
     )
 arrow_dx = 0.01 * (view_end - view_start)
 for pos in np.linspace(gene_start + 5000, gene_end - 5000, 12):
-    in_exon = ((gene_rows[START] <= pos) & (pos <= gene_rows[END])).any()
-    if not in_exon:
+    tail = pos - STRAND_SIGN.get(gene_strand, 1) * arrow_dx
+    span_lo, span_hi = min(pos, tail), max(pos, tail)
+    touches_exon = ((gene_rows[START] <= span_hi) & (gene_rows[END] >= span_lo)).any()
+    if not touches_exon:
         fig.add_annotation(
             x=pos,
             y=gene_y,
@@ -325,8 +327,9 @@ for i, (reg_start, reg_end, reg_type) in enumerate(zip(reg_rows[START], reg_rows
         )
 
 # Track y-axis labels
-for row, label in [(1, "Genes"), (2, "Coverage"), (4, "Regulatory")]:
+for row, label in [(1, "Genes"), (4, "Regulatory")]:
     fig.update_yaxes(title={"text": f"<b>{label}</b>", "font": {"size": 12, "color": INK}}, row=row, col=1)
+fig.update_yaxes(title={"text": "<b>Coverage</b><br>Read depth (×)", "font": {"size": 12, "color": INK}}, row=2, col=1)
 fig.update_yaxes(title={"text": "<b>Variants</b><br>Quality", "font": {"size": 12, "color": INK}}, row=3, col=1)
 
 # Title fontsize scaled to title character length
