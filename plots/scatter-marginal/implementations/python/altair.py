@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-marginal: Scatter Plot with Marginal Distributions
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-20
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 79/100 | Updated: 2027-01-01
 """
 
 import os
@@ -54,8 +54,8 @@ scatter = (
         x=alt.X(x_field, type="quantitative", title=X_VALUE, scale=alt.Scale(domain=x_domain)),
         y=alt.Y(y_field, type="quantitative", title=Y_VALUE, scale=alt.Scale(domain=y_domain)),
         tooltip=[
-            alt.Tooltip(x_field, type="quantitative", title=X_VALUE),
-            alt.Tooltip(y_field, type="quantitative", title=Y_VALUE),
+            alt.Tooltip(x_field, type="quantitative", title=X_VALUE, format=".2f"),
+            alt.Tooltip(y_field, type="quantitative", title=Y_VALUE, format=".2f"),
         ],
     )
     .properties(width=MAIN_W, height=MAIN_H)
