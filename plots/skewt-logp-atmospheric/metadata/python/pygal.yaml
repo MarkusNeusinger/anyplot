@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: skewt-logp-atmospheric
 created: '2026-01-17T09:27:06Z'
-updated: '2027-01-01T08:27:19Z'
+updated: '2027-01-01T08:35:29Z'
 generated_by: claude-sonnet
-workflow_run: 53112402850
+workflow_run: 53113182347
 issue: 3802
 language_version: 3.14.11
 library_version: 3.1.3
@@ -20,17 +20,13 @@ review:
   - 'Physically computed reference families: dry adiabats from Poisson''s equation,
     moist adiabats integrated from the saturated lapse rate, mixing-ratio lines from
     the inverted Magnus formula'
-  - 'Clear hierarchy: 7 px temperature (solid red) and dewpoint (dashed green) on
+  - 'Clear hierarchy: heavy temperature (solid red) and dewpoint (dashed green) on
     top of thin, distinctly dashed reference families'
   - pygal XY with allow_interruptions draws each reference family as one series, and
     a per-series formatter makes HTML tooltips show the real (unskewed) temperature
-  - Theme tokens threaded through Style and css; both renders fully readable
-  - 'Axis labels no longer answer the pointer in the HTML (.axis pointer-events: none),
-    so only the data shows tooltips'
+  - Theme tokens threaded through Style and css; both renders fully readable, axis
+    labels no longer answer the pointer in the HTML
   weaknesses:
-  - 'VQ-01 (both): the in-plot mixing-ratio labels (1, 2, 4, 8, 16 g/kg) render at
-    34 px, below the 44 px tick-label reference, and read small beside the tick labels
-    → about 44 px (+10 px). Likely cause: LABEL_FS = 34 feeding value_label_font_size.'
   - 'Suggestion: optional wind barbs in a column along the right edge would add the
     diagram''s usual wind information.'
   - 'Suggestion: a sounding with 20 or more levels, the Data section''s typical resolution,
@@ -38,49 +34,48 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot box.
-      Chrome: bold dark title "skewt-logp-atmospheric · python · pygal · anyplot.ai"; y axis "Pressure (hPa)" with ticks 100, 150, 200, 300, 400, 500, 700, 850, 1000 on a log scale, 1000 at the bottom, isobars spreading apart upward; x axis "Temperature at 1000 hPa (°C) — isotherms run diagonally at 45°" with ticks -50 to 40; subtle horizontal isobar guides; six-entry legend in three columns at the bottom. All text dark and readable; the small gray mixing-ratio labels 1, 2, 4, 8, 16 are readable but smaller than the ticks.
-      Data: thin gray isotherms rising at 45° to the right, dense solid ochre dry adiabats, dashed blue moist adiabats, dotted lavender mixing-ratio lines below 400 hPa; temperature as a heavy solid red #AE3030 line with dots, dewpoint as a heavy dashed brand-green #009E73 line, always left of temperature, converging near 850-925 hPa.
+      Chrome: bold dark title 'skewt-logp-atmospheric · python · pygal · anyplot.ai'; y axis 'Pressure (hPa)' with ticks 100, 150, 200, 300, 400, 500, 700, 850, 1000 on a log scale, 1000 at the bottom, isobars spreading apart upward; x axis 'Temperature at 1000 hPa (°C) — isotherms run diagonally at 45°' with ticks -50 to 40; subtle isobar guides; six-entry three-column legend at the bottom. All text dark and readable; the gray mixing-ratio values 1, 2, 4, 8, 16 are printed at tick-label size.
+      Data: thin gray isotherms rising at 45° to the right, dense solid ochre dry adiabats, dashed blue moist adiabats, dotted lavender mixing-ratio lines below 400 hPa; temperature as a heavy solid red #AE3030 line with dots, dewpoint as a heavy dashed brand-green #009E73 line, always left of temperature, converging near 850-925 hPa. No first categorical series (semantic red/green exception).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels and legend text in light ink, all readable; no dark-on-dark text; isobar guides subtle but visible.
+      Chrome: title, axis titles, tick labels, legend text and mixing-ratio values in light ink, all readable; no dark-on-dark text; isobar guides subtle but visible.
       Data: identical red and green profile colors and the same ochre/blue/lavender families (moist adiabats more opaque on the dark surface); isotherms in a lighter gray; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 60, ticks 44, legend 40 and axis titles readable in both themes;
-          the in-plot mixing-ratio labels (1, 2, 4, 8, 16) at 34 px sit below the
-          44 px tick-label reference and read small beside the ticks (defect line)
+        comment: Title 60, ticks 44, legend 40, axis titles and the in-plot mixing-ratio
+          values (44 px) readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; mixing-ratio labels sit clear of the moist adiabats
-          and both profiles; crossing reference lines are permitted (C6)
+        comment: No text collisions; the mixing-ratio values sit clear of the moist
+          adiabats and both profiles; crossing reference lines are permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 11 levels with 9 px dots on 7 px profile lines; thin reference families
-          visible; legend swatches visible in both themes
+        comment: 11 levels with 9 px dots on heavy profile lines; thin reference families
+          visible in both themes; legend swatches visible and matching
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Temperature (red, solid) and dewpoint (green, dashed) differ by dash
-          as well as hue; reference families differ by dash pattern too
+          as well as hue; each reference family has its own dash pattern
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -104,7 +99,7 @@ review:
           brand green #009E73; reference families in Imprint ochre, blue and lavender
           tints; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -112,9 +107,9 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'A deliberate weight hierarchy beyond the baseline: 7 px profiles,
-          2.5 px adiabats, 2 px isotherms, a distinct dash pattern per family, bold
-          title'
+        comment: 'Deliberate weight hierarchy beyond the baseline: heavy profiles
+          over 2.5 px adiabats and 2 px isotherms, a distinct dash pattern per family,
+          bold title'
       - id: DE-02
         name: Visual Refinement
         score: 4
@@ -125,11 +120,11 @@ review:
           placed at the spot farthest from other lines
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: The x title tells the reader to read temperature along the 45° isotherms;
-          otherwise the sounding is displayed without a chosen focal point
+        passed: false
+        comment: The sounding is displayed with the prominence the spec asks for;
+          no focal point chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -146,7 +141,7 @@ review:
         max: 4
         passed: true
         comment: C1 log pressure inverted; C2 isotherms at 45°; C3 dry, moist and
-          mixing-ratio families told apart by color and dash, labels beside their
+          mixing-ratio families told apart by color and dash, values beside their
           own lines; C4 temperature solid, dewpoint dashed, dewpoint left of temperature;
           wind barbs optional and not drawn
       - id: SC-03
@@ -155,7 +150,8 @@ review:
         max: 3
         passed: true
         comment: Every level at its pressure and its temperature along the skewed
-          isotherms; straight segments, no overshoot
+          isotherms; straight segments, no overshoot; log axis ticks at the mandatory
+          levels
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,7 +168,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Moist lower layer, drying aloft, tropopause near 200 hPa, stratospheric
+        comment: Moist boundary layer, drying aloft, tropopause near 200 hPa and stratospheric
           warming to 100 hPa
       - id: DQ-02
         name: Realistic Context
@@ -185,11 +181,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: no layer steeper than a dry adiabat (e.g. 850→700 hPa cools
-          10 K vs 15.6 K dry); mixing-ratio lines from the inverted Magnus formula
-          put 8 g/kg at ~10.4 °C and 16 g/kg at ~21.3 °C at 1000 hPa, so 10 g/kg would
-          fall at ~13.9 °C; moist adiabats integrated from the saturated lapse rate
-          bend more in warm air; SKEW ≈ 42 matches the 45° isotherms in the render'
+        comment: 'Checked: no layer steeper than a dry adiabat (1000→925 hPa cools
+          5 K vs ~6.6 K dry; 850→700 cools 10 K vs ~15.6 K dry); mixing ratio from
+          inverted Magnus puts 8 g/kg at ~10.4 °C and 16 g/kg at ~21.3 °C at 1000
+          hPa, so 10 g/kg falls near 14 °C; moist adiabats integrated from the saturated
+          lapse rate bend more in warm air; SKEW ≈ 42 gives 45° isotherms in the render'
     code_quality:
       score: 10
       max: 10
@@ -199,7 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script, no functions or classes; the adaptability advisories
+          are no CQ-01 deduction
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -243,11 +240,11 @@ review:
         passed: true
         comment: Inline css for per-series stroke widths, hidden x guides and axis
           pointer-events, per-series stroke_style dasharrays, per-series formatter
-          so tooltips show the unskewed temperature, value dicts with print_labels
+          so HTML tooltips show the unskewed temperature, value dicts with print_labels
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
-  rendered_at: '2027-01-01T08:23:46Z'
+  rendered_at: '2027-01-01T08:32:03Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -257,10 +254,9 @@ impl_tags:
   - hover-tooltips
   - html-export
   patterns:
-  - iteration-over-groups
   - matrix-construction
-  dataprep:
-  - interpolation
+  - iteration-over-groups
+  dataprep: []
   styling:
   - alpha-blending
   - grid-styling

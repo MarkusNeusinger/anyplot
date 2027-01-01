@@ -1,7 +1,7 @@
 """ anyplot.ai
 windrose-basic: Wind Rose Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 85/100 | Updated: 2026-12-25
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import math
@@ -151,6 +151,8 @@ chart = pygal.Radar(
         f"inline:.series .line {{ stroke: {PAGE_BG}; stroke-width: 5px; stroke-opacity: 1; }}",
         # A hidden inner range would leave its outer neighbor drawn as a running total from the center
         "inline:.legends .legend { pointer-events: none; }",
+        # Axis labels would answer the pointer with their raw position: only the data answers
+        "inline:.axis { pointer-events: none; }",
     ],
     show_legend=True,
     legend_at_bottom=False,
@@ -180,8 +182,20 @@ chart.y_labels = ring_labels
 
 # Add series from strongest to calmest (drawing order)
 # This creates proper visual stacking with each layer visible
+#
+# pygal hangs its tooltip on dots, so each point of a sector carries an invisible one whose text
+# names the direction and the bin's own share; points in the gap between sectors get none
+own_share = share.to_numpy()[:, point_sector]
 for i in reversed(range(len(SPEED_LABELS))):
-    chart.add(SPEED_LABELS[i], by_point[i].tolist())
+    points = [
+        {
+            "value": float(total),
+            "label": f"{COMPASS[s]}: {own:.1f} % of hours, running total",
+            "node": {"r": 9 if inside else 0, "opacity": 0},
+        }
+        for total, own, s, inside in zip(by_point[i], own_share[i], point_sector, in_sector, strict=True)
+    ]
+    chart.add(SPEED_LABELS[i], points, show_dots=True)
 
 # Save outputs
 chart.render_to_file(f"plot-{THEME}.html")
