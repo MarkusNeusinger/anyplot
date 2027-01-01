@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: sheet-music-melody
 created: '2026-12-31T23:57:18Z'
-updated: '2027-01-01T00:06:16Z'
-generated_by: claude-opus
-workflow_run: 53057631511
+updated: '2027-01-01T00:55:55Z'
+generated_by: claude-sonnet
+workflow_run: 53064799081
 issue: 25062
 language_version: 3.14.11
 library_version: 0.13.2
@@ -15,39 +15,38 @@ preview_html_dark: null
 quality_score: 87
 review:
   strengths:
-  - Note heights come from the letter and octave alone through staff_step(); every
-    check value holds in the code (E4 0, F4 1, G4 2, B4 4, F5 8, D4 -1, C4 -2, A3
-    -4), and in the render C4 sits on one ledger line while D4 hangs below the staff
-    with none
+  - Note heights come from letter and octave alone through staff_step(); every check
+    value holds (E4 0, F4 1, G4 2, B4 4, F5 8, D4 -1, C4 -2, A3 -4), and in the render
+    C4 sits on one ledger line while D4 hangs below the staff with none
   - The note heads are a data-driven sns.scatterplot with a custom tilted-ellipse
     Path marker, hue-mapped to ink or Imprint green per measure; hollow half notes
     are a second scatter layer with a thinner, more tilted hole, and the staff line
     is redrawn through on-line hollow heads
-  - 'Engraving rules are computed, not placed: stems up on the right below the middle
+  - 'Engraving rules are computed from the data: stems up on the right below the middle
     line, eighth pairs in one beat beamed with a shared direction and a clipped slope,
-    ledger lines counted per note, and a thin plus thick final barline'
+    ledger lines counted per note, a thin plus thick final barline'
   - Spacing is weighted by duration**0.6 on top of fixed head and sign room, so longer
     notes take more room without strict proportion, and nothing touches a bar line
   - Returning measures (3 and 5, 4 and 6) are found by comparing measure content in
-    the data and marked in Imprint green, with a compact key naming the count under
-    the title
-  - 'Typography has a clear hierarchy: a bold serif stacked 2/4, the italic soft-ink
-    origin line at the right above the first staff, soft-ink note names in one row
-    under each staff, and small measure numbers at each staff''s start'
+    the data and marked in Imprint green, with a compact key naming the count, now
+    with clear space under the title
+  - 'Typographic hierarchy: bold serif stacked 2/4, italic soft-ink origin line at
+    the right above the first staff, soft-ink note names in one row under each staff,
+    small measure numbers at each staff''s start'
   weaknesses:
-  - 'Suggestion: the ''Measures heard twice or more'' key sits close under the title;
-    a little more air between them would separate the title from the key.'
+  - 'Suggestion: the note names could carry the octave (C4 … C5) for learners, which
+    the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, no axes, ticks or grid.
-      Chrome: title "Alle meine Entchen · sheet-music-melody · python · seaborn · anyplot.ai" in dark ink, centred at about 69 % of the width; below it a key with a green tilted note head, "Measures heard twice or more (4)" in soft ink; "Traditional, Germany" in small italic soft ink at the right above the first staff; measure numbers 1, 5, 8 at the start of each staff; note names (C D E F, G G, A A A A, ...) in one soft-ink row under each staff. All text is readable.
-      Data: three equally wide staves of five dark ink lines with even gaps (measures 1-4, 5-7, 8-10). Each staff opens with a hand-drawn treble clef whose curl circles the G line and which reaches above and below the staff; a bold serif 2/4 stacked on the first staff only; C major, so no key signature. Filled eighth pairs joined by straight beams, quarter notes with up stems on the right, hollow half notes (G4, C4) with the line through the hole, C4 on one ledger line, D4 below the staff without one. Measures 3-6 (the repeated A A A A | G phrase) are drawn in Imprint green #009E73, everything else in ink. Thin bar lines and a thin plus thick final barline.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas; no axes, ticks or grid.
+      Chrome: title "Alle meine Entchen · sheet-music-melody · python · seaborn · anyplot.ai" in dark ink, centred at about 69 % of the width; about one text line of clear space below it sits the key (green tilted note head + "Measures heard twice or more (4)" in soft ink), which no longer touches the title's descenders and stays clear of the first staff; "Traditional, Germany" in small italic soft ink at the right above the first staff; measure numbers 1, 5, 8 at each staff start; note names in one soft-ink row under each staff. All text readable.
+      Data: three equally wide staves of five ink lines with even gaps (measures 1-4, 5-7, 8-10). Each staff opens with a hand-drawn treble clef whose curl circles the G line and which reaches above and below the staff; bold serif 2/4 stacked on the first staff only; C major, no key signature. Filled eighth pairs joined by straight beams (stems up on the right), quarter notes with up stems, hollow half notes G4 and C4 with the line through the hole, C4 on one ledger line, D4 below the staff without one. Measures 3-6 (the repeated A A A A | G phrase) drawn in Imprint green #009E73, everything else ink. Thin bar lines, thin + thick final barline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, key text, origin line, measure numbers and note names flip to light ink (#F0EFE8 / soft #B8B7B0); no dark-on-dark text anywhere.
-      Data: staff lines, clefs, time signature, heads, stems, beams and barlines all in light ink; the green returning measures are the same #009E73 as in the light render; the hollow heads show the dark page through the hole. Layout identical to the light render.
+      Chrome: title, key text, origin line, measure numbers and note names in light ink (#F0EFE8 / soft #B8B7B0); no dark-on-dark text anywhere; same title-key spacing as the light render.
+      Data: staff lines, clefs, time signature, heads, stems, beams and barlines in light ink; the green returning measures are the same #009E73 as in the light render; hollow heads show the dark page through the hole. Layout identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,14 +58,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 11 pt (scaled for the prefixed title), note names, origin,
-          key and measure numbers 8 pt; all readable in both themes
+        comment: Title 12 pt, note names, origin, key and measure numbers 8 pt; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; no head, dot or beam touches a bar line or a neighbour
+        comment: 'No text collides: the key sits about one text line below the title''s
+          descenders; no head, dot or beam touches a bar line or a neighbour'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -120,16 +120,16 @@ review:
         max: 6
         passed: true
         comment: Duration**0.6 spacing with fixed head room, beam slope clipped to
-          +-0.18, the staff line redrawn through on-line hollow heads, ledger lines
-          a little wider than the head
+          +-0.18, staff line redrawn through on-line hollow heads, ledger lines a
+          little wider than the head
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Repeated measures found from the data by content comparison and marked
-          with a counted key; the Notes offer this as an example, so only one point
-          above the default
+          with a counted key; the Notes offer this as an example, so one point above
+          the default
     spec_compliance:
       score: 15
       max: 15
@@ -146,7 +146,8 @@ review:
         max: 4
         passed: true
         comment: Clef per staff, time signature on the first only, stems, beams, ledger
-          lines, bar lines, final double bar, origin line, note names all present
+          lines, bar lines, final thin+thick bar, origin line, note names; every Notes
+          and good-version bullet that applies is met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -170,7 +171,7 @@ review:
         max: 6
         passed: true
         comment: Three note lengths with eighths, a ledger-line note, beams, hollow
-          and filled heads; no rest or accidental is covered by the spec's permission
+          and filled heads; no rest or accidental, covered by the spec's permission
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,8 +185,8 @@ review:
         max: 4
         passed: true
         comment: Checked staff_step against every check value (E4 0, F4 1, G4 2, B4
-          4, F5 8, D4 -1, C4 -2, A3 -4); all measures sum to 2 quarters in the data
-          (2/4); C4 on the first ledger line in the render
+          4, F5 8, D4 -1, C4 -2, A3 -4); every measure sums to 2 quarters (2/4) in
+          the data; C4 on the first ledger line in the render
     code_quality:
       score: 10
       max: 10
@@ -219,7 +220,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800, no bbox_inches
+        comment: Saves plot-{THEME}.png at 3200x1800
     library_mastery:
       score: 4
       max: 10
@@ -235,26 +236,27 @@ review:
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: 'Default: nothing seaborn-specific beyond the scatter with a custom
           Path marker'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2027-01-01T00:02:55Z'
+  rendered_at: '2027-01-01T00:52:46Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - custom-markers
+  - custom-legend
   - layer-composition
-  - legend-customization
+  - annotations
+  - bezier-curves
+  - patches
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
+  - groupby-aggregation
   dataprep:
-  - spline-interpolation
+  - interpolation
   styling:
   - minimal-chrome
-  - custom-typography
