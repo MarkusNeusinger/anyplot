@@ -77,7 +77,14 @@ const series = blocks.map((b, bi) => {
     values[cursor + i] = v;
   });
   cursor += b.scores.length;
-  return { id: `cluster-${bi}`, label: b.cluster, data: values, color: t.palette[bi], stack: "silhouette" };
+  return {
+    id: `cluster-${bi}`,
+    label: b.cluster,
+    data: values,
+    color: t.palette[bi],
+    stack: "silhouette",
+    valueFormatter: (v: number | null) => (v == null ? "" : `silhouette coefficient ${v.toFixed(2)}`),
+  };
 });
 const midCategory = blocks.map((b, bi) => `${bi}-${Math.floor((b.scores.length - 1) / 2)}`);
 
@@ -165,6 +172,7 @@ export default function Chart() {
           },
         ]}
         grid={{ vertical: true }}
+        slotProps={{ tooltip: { trigger: "item" } }}
         hideLegend
       >
         <ChartsReferenceLine
