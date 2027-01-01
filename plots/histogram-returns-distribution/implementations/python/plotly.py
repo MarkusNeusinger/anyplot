@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-returns-distribution: Returns Distribution Histogram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-26
@@ -77,7 +77,7 @@ fig.add_trace(
         marker_line={"color": PAGE_BG, "width": 0.5},
         name="Returns Distribution",
         opacity=0.75,
-        hovertemplate="Return: %{x:.2f}%<br>Density: %{y:.4f}<br>Range: Normal<extra></extra>",
+        hovertemplate="Daily return: %{x:.2f}%<br>Density: %{y:.3g} per %<br>Range: Normal<extra></extra>",
     )
 )
 
@@ -91,12 +91,19 @@ fig.add_trace(
         marker_line={"color": PAGE_BG, "width": 0.5},
         name=f"Tail Region (>±{TAIL_SIGMAS}σ)",
         opacity=0.75,
-        hovertemplate="Return: %{x:.2f}%<br>Density: %{y:.4f}<br>Range: Tail<extra></extra>",
+        hovertemplate="Daily return: %{x:.2f}%<br>Density: %{y:.3g} per %<br>Range: Tail<extra></extra>",
     )
 )
 
 fig.add_trace(
-    go.Scatter(x=x_norm, y=y_norm, mode="lines", line={"color": CURVE, "width": 3}, name="Normal Distribution")
+    go.Scatter(
+        x=x_norm,
+        y=y_norm,
+        mode="lines",
+        line={"color": CURVE, "width": 3},
+        name="Normal Distribution",
+        hovertemplate="Normal fit<br>Daily return: %{x:.2f}%<br>Density: %{y:.2e} per %<extra></extra>",
+    )
 )
 
 fig.add_vline(
