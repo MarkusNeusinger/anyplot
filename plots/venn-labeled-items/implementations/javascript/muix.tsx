@@ -1,7 +1,7 @@
 // anyplot.ai
 // venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
@@ -150,19 +150,28 @@ const series = [
     id: `circle-${name}`,
     type: "scatter",
     color: t.palette[i],
+    label: name,
     markerSize: R,
+    valueFormatter: () => `${rows.filter((d) => d[name]).length} of ${rows.length} ${ITEM.toLowerCase()}s`,
     data: [{ id: name, x: centers[i].x, y: centers[i].y }],
   })),
   {
     id: "names",
     type: "scatter",
     color: t.ink,
+    label: "Trait",
+    valueFormatter: (_, { dataIndex }) => nameBoxes[dataIndex].name,
     data: nameBoxes.map((b) => ({ id: b.name, x: b.x, y: b.y })),
   },
   {
     id: "items",
     type: "scatter",
     color: t.ink,
+    label: ITEM,
+    valueFormatter: (_, { dataIndex }) => {
+      const traits = circles.filter((name) => rows[dataIndex][name]);
+      return `${placed[dataIndex].label}: ${traits.length ? traits.join(" + ") : "no trait"}`;
+    },
     data: placed.map((p) => ({ id: p.label, x: p.x, y: p.y })),
   },
 ];
