@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-sma: Simple Moving Average (SMA) Indicator Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-22
@@ -46,13 +46,20 @@ df[SMA_LONG] = df[CLOSE].rolling(window=200).mean()
 x_labels = [d.strftime("%Y-%m-%d") if i % LABEL_EVERY == 0 else "" for i, d in enumerate(df[DATE])]
 
 
-def to_list(column):
-    return [None if pd.isna(v) else float(v) for v in df[column]]
-
+series = {
+    col: df[col].astype(object).where(df[col].notna(), None).tolist()
+    for col in (CLOSE, SMA_SHORT, SMA_MEDIUM, SMA_LONG)
+}
 
 # Tooltip label on the lowest close (visible in the interactive HTML)
 min_idx = int(df[CLOSE].idxmin())
-close_annotated = [{"value": v, "label": "Lowest close"} if i == min_idx else v for i, v in enumerate(to_list(CLOSE))]
+# Invisible dots carry the hover on the close line; the picture stays unchanged
+close_annotated = [
+    {"value": v, "node": {"r": 9, "opacity": 0}, **({"label": "Lowest close"} if i == min_idx else {})}
+    if v is not None
+    else v
+    for i, v in enumerate(series[CLOSE])
+]
 
 # Style
 custom_style = Style(
@@ -70,15 +77,24 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=36,
     stroke_width=3,
-    opacity=".9",
-    opacity_hover=".95",
+    opacity="1",
+    opacity_hover="1",
 )
 
-# Chart
+# Chart: custom CSS after pygal's own style files (!important beats its rules) sets the line weights and dashes:
+# close solid 10 px, each SMA 6 px dashed, dashes growing with the period
 chart = pygal.Line(
     width=3200,
     height=1800,
     style=custom_style,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.serie-0 .line { stroke-width: 10px !important; stroke-opacity: 1 !important; stroke-dasharray: none !important; }",
+        "inline:.serie-1 .line { stroke-width: 6px !important; stroke-opacity: 1 !important; stroke-dasharray: 24px 10px !important; }",
+        "inline:.serie-2 .line { stroke-width: 6px !important; stroke-opacity: 1 !important; stroke-dasharray: 40px 10px !important; }",
+        "inline:.serie-3 .line { stroke-width: 6px !important; stroke-opacity: 1 !important; stroke-dasharray: 70px 10px !important; }",
+    ],
     title="indicator-sma · python · pygal · anyplot.ai",
     x_title=DATE,
     y_title="Price (USD)",
@@ -94,11 +110,11 @@ chart = pygal.Line(
 )
 chart.x_labels = x_labels
 
-# The close is the heavy solid line; the SMAs are thinner and dashed, longer periods with longer dashes
-chart.add(CLOSE, close_annotated, stroke_style={"width": 5})
-chart.add(SMA_SHORT, to_list(SMA_SHORT), stroke_style={"width": 3, "dasharray": "6, 3"})
-chart.add(SMA_MEDIUM, to_list(SMA_MEDIUM), stroke_style={"width": 3, "dasharray": "12, 4"})
-chart.add(SMA_LONG, to_list(SMA_LONG), stroke_style={"width": 4, "dasharray": "18, 6"})
+# The close is the heavy solid line; the SMAs are thinner and dashed (see LINE_CSS)
+chart.add(CLOSE, close_annotated, show_dots=True)
+chart.add(SMA_SHORT, series[SMA_SHORT])
+chart.add(SMA_MEDIUM, series[SMA_MEDIUM])
+chart.add(SMA_LONG, series[SMA_LONG])
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
