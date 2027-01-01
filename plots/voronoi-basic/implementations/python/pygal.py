@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 voronoi-basic: Voronoi Diagram for Spatial Partitioning
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-22
@@ -132,7 +132,8 @@ for i, poly in enumerate(cells):
     )
 chart.add(
     "Seeds",
-    [{"value": (float(x), float(y)), "label": f"({x:.2f}, {y:.2f})"} for x, y in seeds],
+    [{"value": (float(x), float(y)), "label": f"Seed {i + 1}"} for i, (x, y) in enumerate(seeds)],
+    formatter=lambda p: f"x {p[0]:.2f}, y {p[1]:.2f} (units)",
     stroke=False,
     show_dots=True,
     dots_size=14,
