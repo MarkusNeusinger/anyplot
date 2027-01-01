@@ -124,7 +124,7 @@ p = figure(
     min_border_bottom=60,
     min_border_top=110,
     x_range=(nodes["x"].min() - 0.9, nodes["x"].max() + 0.9),
-    y_range=(nodes["y"].min() - 1.4, nodes["y"].max() + 1.6),
+    y_range=(nodes["y"].min() - 0.5, nodes["y"].max() + 1.6),
 )
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
