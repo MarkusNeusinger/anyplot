@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: map-tile-background
 created: '2026-08-26T08:32:25Z'
-updated: '2027-01-01T19:53:38Z'
+updated: '2027-01-01T20:10:28Z'
 generated_by: claude-sonnet
-workflow_run: 53189785117
+workflow_run: 53192282298
 issue: 3756
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Library draws the data: one Chart.js bubble dataset carries every wind farm at
@@ -28,13 +28,6 @@ review:
   - Every site sits at its real location on land, and the view is computed from the
     data extent and snapped to whole degrees.
   weaknesses:
-  - 'CQ-04 (code): LAND''s last ring (line 19) is a 3,341-point outline of the whole
-    Afro-Eurasian landmass (lon -17.5° to 180°, lat -34.8° to 77.7°N, starting at
-    Stockholm) that never enters the Australian view, about 80 % of the outline points
-    and of the file size, while mainland Australia gets only 384 points → delete that
-    ring and keep only rings inside the data''s view. Likely cause: an unfiltered
-    pick from ne_50m_land; the degenerate border [[148.77,-35.49],[148.77,-35.49]]
-    (line 40) can go too.'
   - 'Suggestion: lock the degree ratio to about cos(28°) so the continent is not stretched
     about 25 % wider than an equirectangular map.'
   - 'Suggestion: the 30 % right-hand padding leaves an empty band of sea east of 155°E;
@@ -43,7 +36,7 @@ review:
     limits on the 5° step would space them evenly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white page #FAF8F1; the plot area is a pale blue-grey sea tint with Australia and Tasmania in a quiet warm land tone, Natural Earth lakes (Eyre, Torrens, Gairdner, Argyle and others) in the water tone, dashed grey state borders, grey coastline; no axis grid; Cape York's tip runs off the top of the data-fitted view.
+      Background: warm off-white page #FAF8F1; plot area a pale blue-grey sea tint with Australia and Tasmania in a quiet warm land tone, Natural Earth lakes (Eyre, Torrens, Gairdner, Argyle and others) in the water tone, dashed grey state borders, grey coastline; no axis grid; Cape York's tip runs off the top of the data-fitted view.
       Chrome: title 'Australian Wind Farms · map-tile-background · javascript · chartjs · anyplot.ai' in dark ink (~41 % of width); 'Longitude (°E)' / 'Latitude (°N)' axis titles; ticks 111°, 120°-160° by 10°, 163° and -14°, -15° to -40° by 5°, -44°; boxed size key 'Capacity (MW)' top-left with 110/280/450 bubbles; 'Outlines: Natural Earth' bottom-left. All readable.
       Data: 10 #009E73 bubbles sized by capacity with page-colored outlines, each labelled to its right, all on land at their real sites; Murra Warra and Macarthur overlap (permitted).
       Legibility verdict: PASS
@@ -64,15 +57,14 @@ review:
         max: 8
         passed: true
         comment: 'Explicit sizes: length-scaled title, 16 px axis titles, 14 px ticks,
-          key and attribution, 13 px site labels; all readable in both themes.'
+          key and credit, 13 px site labels; readable in both themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; Murra Warra and Macarthur bubbles overlap, which
-          the spec permits (C6), and stay distinct by their outlines; Macarthur's
-          label crosses a thin coastline but stays readable.
+        comment: No text collisions; Murra Warra and Macarthur bubbles overlap as
+          the spec permits (C6) and stay distinct by their outlines.
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -92,8 +84,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the map fills the plot area, outlines
-          clipped to the frame, nothing cut off.
+        comment: Canvas gate passed (3200x1800); the map fills the plot area, nothing
+          cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,8 +98,7 @@ review:
         max: 2
         passed: true
         comment: 'Markers #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
-          chrome theme-correct; the blue water tint is a basemap style the spec permits
-          (C6).'
+          water tint is a basemap style C6 permits.'
     design_excellence:
       score: 10
       max: 20
@@ -119,15 +110,14 @@ review:
         passed: false
         comment: 'Raised one for a layered, theme-tuned basemap hierarchy: water tint,
           quiet land tone, lakes, dashed state borders under a stronger coastline,
-          and a boxed key on the elevated surface.'
+          boxed key on the elevated surface.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Raised one for dropping the axis grid so the outlines are the only
-          structure inside the frame, and corner placement that keeps key and attribution
-          apart.
+          structure in the frame, with key and credit in opposite corners.
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -144,24 +134,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Markers layered on a real-outline basemap, the form the Notes ask
-          for where the runtime can't load tiles.
+        comment: Markers on a real-outline basemap, the form the Notes ask for where
+          the runtime can't load tiles.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1 real Natural Earth land, water (sea and lakes) and state borders;
-          C2 markers on top with outlines; C3 view fitted to the data; C4 ''Outlines:
-          Natural Earth'' bottom-left; C5 size key naming Capacity (MW); zoom and
-          pan in the HTML.'
+        comment: 'C1 Natural Earth land, water, lakes and state borders; C2 outlined
+          markers on top; C3 data-fitted view; C4 ''Outlines: Natural Earth'' bottom-left;
+          C5 size key naming Capacity (MW); zoom and pan in the HTML.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: lon->x, lat->y, capacity->radius, every point inside the frame at
-          its coordinates; whole-degree limits keep end ticks true.
+        comment: lon->x, lat->y, capacity->radius; every point inside the frame at
+          its coordinates.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -178,7 +167,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: lat, lon, value and label all shown; clustering is optional and not
+        comment: lat, lon, value and label all shown; clustering optional and not
           needed at 10 points.
       - id: DQ-02
         name: Realistic Context
@@ -192,11 +181,9 @@ review:
         max: 4
         passed: true
         comment: Checked capacities (Hornsdale 315, Coopers Gap 453, Macarthur 420,
-          Boco Rock 113 MW) and that every site now sits at its real location on land
-          (Collgar -31.54/118.45, Musselroe -40.78/148.03); the Notes carry no Check
-          values.
+          Boco Rock 113 MW) and site positions on land; no Check values in the Notes.
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -220,11 +207,10 @@ review:
         comment: No imports; harness globals only.
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: LAND line 19 holds a 3,341-point ring of the Afro-Eurasian landmass
-          that never enters the Australian view (defect line).
+        passed: true
+        comment: Outline constants hold only rings inside the view (about 650 points).
       - id: CQ-05
         name: Output & API
         score: 1
@@ -240,32 +226,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Raised one: the bubble dataset carries the data with native r, and
-          plugin lifecycle hooks project the basemap through scale getPixelForValue,
-          with chart.update(''none'') for zoom and pan.'
+        passed: false
+        comment: 'Raised one: bubble dataset with native r carries the data; plugin
+          lifecycle hooks project the basemap through getPixelForValue; chart.update(''none'')
+          for zoom/pan.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Raised one for the Chart.js plugin API used as a basemap layer under
+        comment: Raised one for the Chart.js plugin API used as a basemap layer beneath
           the dataset, plus tooltip callbacks naming site and MW.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-b1e3579983
-  rendered_at: '2027-01-01T19:48:37Z'
+  rendered_at: '2027-01-01T20:07:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - layer-composition
   - hover-tooltips
-  - html-export
-  patterns: []
-  dataprep:
-  - normalization
+  - manual-ticks
+  patterns:
+  - explicit-figure
+  dataprep: []
   styling:
-  - edge-highlighting
   - minimal-chrome
+  - edge-highlighting
