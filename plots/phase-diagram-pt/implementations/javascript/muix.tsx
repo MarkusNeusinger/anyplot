@@ -1,7 +1,7 @@
 // anyplot.ai
 // phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 90/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-01
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
@@ -81,6 +81,8 @@ const extreme = (list, key, sign) => list.reduce((best, d) => (sign * (d[key] - 
 const CRITICAL_POINT = extreme(rows, TEMPERATURE, 1);
 const TRIPLE_POINT = extreme(rows.filter((d) => d[BOUNDARY] === boundaryNames[0]), PRESSURE, -1);
 const fmt = (v) => v.toLocaleString("en-US", { maximumFractionDigits: 3 });
+// Hover numbers: two decimals, three significant digits below 1
+const round = (v) => (Math.abs(v) < 1 ? Number(v.toPrecision(3)) : Number(v.toFixed(2))).toLocaleString("en-US", { maximumFractionDigits: 20 });
 const TT = TRIPLE_POINT[TEMPERATURE];
 const PT = TRIPLE_POINT[PRESSURE];
 const TC = CRITICAL_POINT[TEMPERATURE];
@@ -190,6 +192,7 @@ export default function Chart() {
           max: xMax,
           position: i === 0 ? "bottom" : "none",
           label: TEMPERATURE,
+          valueFormatter: (v, context) => (context.location === "tooltip" ? `${TEMPERATURE.replace(/ \(.*/, "")}: ${round(v)} ${tUnit}` : String(v)),
           height: 64,
           labelStyle: { fontSize: 16, fill: t.ink },
           tickLabelStyle: { fontSize: 14, fill: t.inkSoft },
@@ -218,6 +221,7 @@ export default function Chart() {
           yAxisId: "pressure",
           data: b.pressure,
           label: b.name,
+          valueFormatter: (v) => (v == null ? "" : `${PRESSURE.replace(/ \(.*/, "")}: ${round(v)} ${pUnit}`),
           color: t.palette[i],
           showMark: false,
           curve: "linear",
