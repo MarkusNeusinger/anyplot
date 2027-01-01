@@ -37,7 +37,8 @@ const zWorld = (z) => z * 0.65 * Math.max(xHi - xLo, yHi - yLo) / 2;
 // Azimuth spin around Z, then elevation tilt; mutable so drag-to-rotate can re-project
 let azimuth = (-35 * Math.PI) / 180;
 let elevation = (26 * Math.PI) / 180;
-const MIN_ELEVATION = (6 * Math.PI) / 180;
+// 0 looks straight down, 90 looks along the ground; tilting stops 20 degrees short of straight down
+const MIN_ELEVATION = (20 * Math.PI) / 180;
 const MAX_ELEVATION = (80 * Math.PI) / 180;
 
 function project(x, y, z, az, el) {
@@ -48,13 +49,6 @@ function project(x, y, z, az, el) {
 
 const originX = margin.left + iw / 2;
 const originY = margin.top + ih / 2;
-
-// x runs along the front-right edge, y along the front-left edge, z up the left corner
-const axisSegments = {
-  x: [[xLo, yHi, zWorld(zMin)], [xHi, yHi, zWorld(zMin)]],
-  y: [[xLo, yLo, zWorld(zMin)], [xLo, yHi, zWorld(zMin)]],
-  z: [[xLo, yLo, zWorld(zMin)], [xLo, yLo, zWorld(zMax)]],
-};
 
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
 const surfaceG = svg.append("g").attr("class", "surface");
@@ -74,6 +68,85 @@ const yTicks = d3.scaleLinear().domain([yLo, yHi]).ticks(5);
 const zTicks = d3.scaleLinear().domain([zMin, zMax]).ticks(5);
 const TICK_FONT = 17;
 const LABEL_FONT = 21;
+const formatTick = (v) => d3.format(".1f")(v).replace(/\.0$/, "");
+const formatZ = d3.format(".1f");
+
+const midpoint = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+// Unit normal of the segment a-b that points away from the given center
+function outward(a, b, center) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy) || 1;
+  let nx = -dy / len;
+  let ny = dx / len;
+  const m = midpoint(a, b);
+  if (nx * (m[0] - center[0]) + ny * (m[1] - center[1]) < 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  return [nx, ny];
+}
+
+// Ground corner nearest the viewer (x and y axes meet there) and the leftmost one (z axis stands there)
+function axisCorners(proj) {
+  const ground = [];
+  for (const x of [xLo, xHi]) {
+    for (const y of [yLo, yHi]) ground.push({ x, y, p: proj(x, y, zWorld(zMin)) });
+  }
+  const front = d3.greatest(ground, (c) => c.p.depth);
+  const left = d3.least(
+    ground.filter((c) => c !== front),
+    (c) => c.p.sx,
+  );
+  return { front, left };
+}
+
+function addText(pos, text, size, fill, anchor = "middle", rotate = false) {
+  const el = axisG
+    .append("text")
+    .attr("x", pos[0])
+    .attr("y", pos[1])
+    .attr("dy", "0.35em")
+    .attr("text-anchor", anchor)
+    .attr("fill", fill)
+    .style("font-size", `${size}px`)
+    .text(text);
+  if (rotate) el.attr("transform", `rotate(-90 ${pos[0]} ${pos[1]})`);
+  return el;
+}
+
+// Tick labels stand out from their axis line along its outward normal; returns their boxes
+function drawTicks(toScreen, worldAt, values, normal, offset) {
+  return values.map((v) => {
+    const p = toScreen(...worldAt(v));
+    const el = addText([p[0] + normal[0] * offset, p[1] + normal[1] * offset], formatTick(v), TICK_FONT, t.inkSoft);
+    return el.node().getBBox();
+  });
+}
+
+// Axis title at the midpoint of its axis line; it moves out along the normal until it clears the tick boxes,
+// stays on the canvas, and stands upright along a steep axis
+function addAxisTitle(line, normal, tickBoxes, text) {
+  const mid = midpoint(...line);
+  const upright = Math.abs(normal[0]) > 0.8;
+  const el = addText(mid, text, LABEL_FONT, t.ink);
+  const box = el.node().getBBox();
+  const hw = (upright ? box.height : box.width) / 2;
+  const hh = (upright ? box.width : box.height) / 2;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const placeAt = (d) => [
+    clamp(mid[0] + normal[0] * d, hw + 8, width - hw - 8),
+    clamp(mid[1] + normal[1] * d, hh + 8, height - hh - 8),
+  ];
+  const clashes = ([cx, cy]) =>
+    tickBoxes.some((b) => cx - hw < b.x + b.width + 4 && b.x - 4 < cx + hw && cy - hh < b.y + b.height + 4 && b.y - 4 < cy + hh);
+  let distance = 68;
+  while (clashes(placeAt(distance)) && distance < 300) distance += 4;
+  const [cx, cy] = placeAt(distance);
+  el.attr("x", cx).attr("y", cy);
+  if (upright) el.attr("transform", `rotate(-90 ${cx} ${cy})`);
+}
 
 // Re-projects and redraws the surface and axis triad for the current view
 function render() {
@@ -93,6 +166,7 @@ function render() {
   const sxCenter = (sxExtent[0] + sxExtent[1]) / 2;
   const syCenter = (syExtent[0] + syExtent[1]) / 2;
   const toScreen = (p) => [originX + (p.sx - sxCenter) * fitScaleX, originY + (p.sy - syCenter) * fitScaleY];
+  const screenAt = (x, y, z) => toScreen(proj(x, y, z));
 
   // One quad per grid cell, painter's algorithm back-to-front
   const quads = [];
@@ -109,27 +183,39 @@ function render() {
       quads.push({
         points: projected.map(toScreen),
         value: d3.mean(cell, (c) => c[2]),
+        at: [d3.mean(cell, (c) => c[0]), d3.mean(cell, (c) => c[1])],
         depth: d3.mean(projected, (p) => p.depth),
       });
     }
   }
   quads.sort((a, b) => a.depth - b.depth);
 
-  surfaceG
+  const facets = surfaceG
     .selectAll("path")
     .data(quads)
-    .join("path")
+    .join((enter) => enter.append("path").call((p) => p.append("title")));
+  facets
     .attr("d", (d) => lineGen(d.points) + "Z")
     .attr("fill", (d) => color(d.value))
     .attr("stroke", t.pageBg)
     .attr("stroke-width", 0.6)
     .attr("stroke-opacity", 0.5);
+  facets
+    .select("title")
+    .text((d) => `${X}: ${formatTick(d.at[0])}\n${Y}: ${formatTick(d.at[1])}\n${Z}: ${formatZ(d.value)}`);
 
-  // Axis triad from the bounding-box corner
+  // x and y axes run along the two ground edges that meet at the front corner, z up the leftmost corner
+  const { front, left } = axisCorners(proj);
+  const zBase = zWorld(zMin);
+  const xFar = front.x === xLo ? xHi : xLo;
+  const yFar = front.y === yLo ? yHi : yLo;
+  const seg = {
+    x: [screenAt(front.x, front.y, zBase), screenAt(xFar, front.y, zBase)],
+    y: [screenAt(front.x, front.y, zBase), screenAt(front.x, yFar, zBase)],
+    z: [screenAt(left.x, left.y, zBase), screenAt(left.x, left.y, zWorld(zMax))],
+  };
   axisG.selectAll("*").remove();
-  const seg = {};
   for (const key of ["x", "y", "z"]) {
-    seg[key] = axisSegments[key].map((pt) => toScreen(proj(...pt)));
     axisG
       .append("line")
       .attr("x1", seg[key][0][0])
@@ -140,78 +226,26 @@ function render() {
       .attr("stroke-width", 1.5);
   }
 
-  // Tick labels sit outward from each axis line (away from the surface's screen center)
   const screenCorners = corners.map(toScreen);
   const boxCenter = [d3.mean(screenCorners, (p) => p[0]), d3.mean(screenCorners, (p) => p[1])];
-  const midpoint = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  // Unit normal of the segment a-b that points away from the box center
-  function outward(a, b) {
-    const dx = b[0] - a[0];
-    const dy = b[1] - a[1];
-    const len = Math.hypot(dx, dy) || 1;
-    let nx = -dy / len;
-    let ny = dx / len;
-    const m = midpoint(a, b);
-    if (nx * (m[0] - boxCenter[0]) + ny * (m[1] - boxCenter[1]) < 0) {
-      nx = -nx;
-      ny = -ny;
-    }
-    return [nx, ny];
-  }
-
-  function drawTicks(worldToPoint, values, normal, offset) {
-    for (const v of values) {
-      const p = toScreen(proj(...worldToPoint(v)));
-      axisG
-        .append("text")
-        .attr("x", p[0] + normal[0] * offset)
-        .attr("y", p[1] + normal[1] * offset)
-        .attr("dy", "0.35em")
-        .attr("text-anchor", "middle")
-        .attr("fill", t.inkSoft)
-        .style("font-size", `${TICK_FONT}px`)
-        .text(d3.format(".1f")(v).replace(/\.0$/, ""));
-    }
-  }
-  const xNormal = outward(...seg.x);
-  const yNormal = outward(...seg.y);
-  // the x tick at xLo shares the front corner with the y tick at yHi, so it is skipped
-  drawTicks((v) => [v, yHi, zWorld(zMin)], xTicks.filter((v) => v > xLo), xNormal, 24);
-  drawTicks((v) => [xLo, v, zWorld(zMin)], yTicks, yNormal, 24);
+  const xNormal = outward(...seg.x, boxCenter);
+  const yNormal = outward(...seg.y, boxCenter);
+  // the x tick at the front corner shares it with the y tick there, so it is skipped
+  const xOthers = xTicks.filter((v) => Math.abs(v - front.x) > 1e-9);
+  const xBoxes = drawTicks(screenAt, (v) => [v, front.y, zBase], xOthers, xNormal, 24);
+  const yBoxes = drawTicks(screenAt, (v) => [front.x, v, zBase], yTicks, yNormal, 24);
 
   // z ticks: placed to the left of the vertical axis
   for (const v of zTicks) {
-    const p = toScreen(proj(xLo, yLo, zWorld(v)));
-    axisG
-      .append("text")
-      .attr("x", p[0] - 12)
-      .attr("y", p[1])
-      .attr("dy", "0.35em")
-      .attr("text-anchor", "end")
-      .attr("fill", t.inkSoft)
-      .style("font-size", `${TICK_FONT}px`)
-      .text(d3.format(".1f")(v));
+    const p = screenAt(left.x, left.y, zWorld(v));
+    addText([p[0] - 12, p[1]], formatZ(v), TICK_FONT, t.inkSoft, "end");
   }
 
   // Axis titles anchored at each axis line's own midpoint, pushed out past its tick labels
-  const xTitle = midpoint(...seg.x);
-  const yTitle = midpoint(...seg.y);
   const zTitle = midpoint(...seg.z);
-  const addTitle = (pos, text, rotate = false) => {
-    const el = axisG
-      .append("text")
-      .attr("x", pos[0])
-      .attr("y", pos[1])
-      .attr("dy", "0.35em")
-      .attr("text-anchor", "middle")
-      .attr("fill", t.ink)
-      .style("font-size", `${LABEL_FONT}px`)
-      .text(text);
-    if (rotate) el.attr("transform", `rotate(-90 ${pos[0]} ${pos[1]})`);
-  };
-  addTitle([xTitle[0] + xNormal[0] * 68, xTitle[1] + xNormal[1] * 68], X);
-  addTitle([yTitle[0] + yNormal[0] * 68, yTitle[1] + yNormal[1] * 68], Y);
-  addTitle([zTitle[0] - 78, zTitle[1]], Z, true);
+  addAxisTitle(seg.x, xNormal, xBoxes, X);
+  addAxisTitle(seg.y, yNormal, yBoxes, Y);
+  addText([zTitle[0] - 78, zTitle[1]], Z, LABEL_FONT, t.ink, "middle", true);
 }
 render();
 
