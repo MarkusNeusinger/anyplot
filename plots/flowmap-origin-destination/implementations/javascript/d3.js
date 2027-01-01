@@ -386,10 +386,10 @@ nodeLayer
 // Each name has its own side and offset (dx, dy from the dot's edge, in px),
 // chosen so it stays clear of the arcs and of the other dots.
 const LABEL_SIDE = {
-  WAS: { anchor: "end", dx: -26, dy: -4 },
+  WAS: { anchor: "start", dx: 14, dy: 26 },
   LON: { anchor: "end", dx: -14, dy: -10 },
   MEX: { anchor: "middle", dx: 0, dy: 30 },
-  PAR: { anchor: "start", dx: 46, dy: 10 },
+  PAR: { anchor: "middle", dx: 0, dy: 34 },
   BER: { anchor: "middle", dx: 0, dy: -18 },
   CAI: { anchor: "start", dx: 16, dy: 6 },
   DEL: { anchor: "middle", dx: 0, dy: -20 },
