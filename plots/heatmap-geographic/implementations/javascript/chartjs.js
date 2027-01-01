@@ -6,7 +6,8 @@
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
-// --- Deterministic PRNG (32-bit LCG, Math.imul avoids float precision loss) -
+// --- Helpers -----------------------------------------------------------------
+// Deterministic PRNG (32-bit LCG, Math.imul avoids float precision loss).
 let seed = 42;
 function rand() {
   seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
@@ -17,73 +18,9 @@ function gaussian() {
   const u2 = rand();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
-
-// --- Data: simulated incident reports across a downtown bounding box -------
-const LON_MIN = -122.52;
-const LON_MAX = -122.38;
-const LAT_MIN = 37.73;
-const LAT_MAX = 37.81;
-
-const hotspots = [
-  { lon: -122.412, lat: 37.784, weight: 0.42, spreadLon: 0.012, spreadLat: 0.01 }, // downtown core
-  { lon: -122.404, lat: 37.792, weight: 0.24, spreadLon: 0.01, spreadLat: 0.008 }, // financial district
-  { lon: -122.431, lat: 37.775, weight: 0.2, spreadLon: 0.014, spreadLat: 0.011 }, // tenderloin
-  { lon: -122.393, lat: 37.778, weight: 0.14, spreadLon: 0.013, spreadLat: 0.01 }, // transit hub
-];
-
-const incidents = [];
-for (let i = 0; i < 900; i++) {
-  const r = rand();
-  let acc = 0;
-  let cluster = hotspots[hotspots.length - 1];
-  for (const h of hotspots) {
-    acc += h.weight;
-    if (r <= acc) {
-      cluster = h;
-      break;
-    }
-  }
-  const lon = cluster.lon + gaussian() * cluster.spreadLon;
-  const lat = cluster.lat + gaussian() * cluster.spreadLat;
-  if (lon < LON_MIN || lon > LON_MAX || lat < LAT_MIN || lat > LAT_MAX) continue;
-  incidents.push({ lon, lat, severity: 0.6 + rand() * 0.4 });
-}
-
-// --- Kernel density estimation on a regular grid ----------------------------
-const COLS = 28;
-const ROWS = 16;
-const bwLon = (LON_MAX - LON_MIN) / 9;
-const bwLat = (LAT_MAX - LAT_MIN) / 9;
-
-const cells = [];
-let maxDensity = 0;
-for (let cy = 0; cy < ROWS; cy++) {
-  for (let cx = 0; cx < COLS; cx++) {
-    const lon = LON_MIN + (cx + 0.5) * ((LON_MAX - LON_MIN) / COLS);
-    const lat = LAT_MIN + (cy + 0.5) * ((LAT_MAX - LAT_MIN) / ROWS);
-    let density = 0;
-    for (const p of incidents) {
-      const dx = (p.lon - lon) / bwLon;
-      const dy = (p.lat - lat) / bwLat;
-      density += p.severity * Math.exp(-0.5 * (dx * dx + dy * dy));
-    }
-    if (density > maxDensity) maxDensity = density;
-    cells.push({ lon, lat, density });
-  }
-}
-
-// Hide near-zero cells so the page background reads through, like a basemap.
-const DENSITY_FLOOR = 0.06;
-const points = cells
-  .map((c) => ({ x: c.lon, y: c.lat, d: c.density / maxDensity }))
-  .filter((c) => c.d > DENSITY_FLOOR);
-
-// --- Imprint sequential colormap (fields stops from the theme tokens) ----------------------
 function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  const ch = (k) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgba(${ch(0)}, ${ch(1)}, ${ch(2)}, ${alpha})`;
 }
 // The color at v (0..1) along the [position, hex] stops, blended linearly in sRGB.
 function rampAt(stops, v) {
@@ -94,74 +31,249 @@ function rampAt(stops, v) {
   const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
   return [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f));
 }
-function densityColor(f, alpha) {
-  const [r, g, b] = rampAt(t.seqFields, f);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+// Opacity rises from zero with the density share and saturates below full.
+const alphaAt = (share) => 0.92 * (1 - Math.exp(-8 * share));
+// Shortest distance from the point (e, n) to a polyline of [e, n] vertices.
+function distanceToLine(e, n, line) {
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const [e0, n0] = line[i - 1];
+    const [e1, n1] = line[i];
+    const len2 = (e1 - e0) ** 2 + (n1 - n0) ** 2;
+    const u = Math.min(1, Math.max(0, ((e - e0) * (e1 - e0) + (n - n0) * (n1 - n0)) / len2));
+    best = Math.min(best, Math.hypot(e - (e0 + u * (e1 - e0)), n - (n0 + u * (n1 - n0))));
+  }
+  return best;
+}
+// Rounds a number for display: two decimals, or three significant digits when small.
+function roundForDisplay(v) {
+  if (v === 0) return "0";
+  return Math.abs(v) >= 0.1 ? String(Math.round(v * 100) / 100) : String(Number(v.toPrecision(3)));
 }
 
-// Radius approximates half the grid spacing so hotspot cells read as a
-// continuous mosaic while sparse cells stay small and let the page bg show.
-// The alpha floor (0.55) keeps low-density edge cells visible against a
-// near-black dark-theme background instead of fading out entirely.
-const CELL_RADIUS = 21;
-const bubbleData = points.map((p) => ({
-  x: p.x,
-  y: p.y,
-  r: CELL_RADIUS * (0.6 + 0.4 * p.d),
-  d: p.d,
-}));
+// --- Constants: the invented town and its map ---------------------------------
+// East/north offsets from the map centre are in kilometres; the map is a local
+// equirectangular projection, so 1 km is the same length east-west and north-south.
+const CENTER_LAT = 42.135;
+const CENTER_LON = -101.9;
+const WIDTH_KM = 13;
+const HEIGHT_KM = 7;
+const KM_PER_DEG_LAT = 111.195;
+const KM_PER_DEG_LON = KM_PER_DEG_LAT * Math.cos((CENTER_LAT * Math.PI) / 180);
+const LON_MIN = CENTER_LON - WIDTH_KM / 2 / KM_PER_DEG_LON;
+const LON_MAX = CENTER_LON + WIDTH_KM / 2 / KM_PER_DEG_LON;
+const LAT_MIN = CENTER_LAT - HEIGHT_KM / 2 / KM_PER_DEG_LAT;
+const LAT_MAX = CENTER_LAT + HEIGHT_KM / 2 / KM_PER_DEG_LAT;
+const lonOf = (east) => CENTER_LON + east / KM_PER_DEG_LON;
+const latOf = (north) => CENTER_LAT + north / KM_PER_DEG_LAT;
 
-// --- Simplified Pacific coastline for basemap context (rough, schematic) ---
-// Ocean Beach runs roughly along -122.51 deg; sketched as a gentle
-// north-south curve at the low-longitude edge of the bounding box, well
-// west of every hotspot so it never competes with the density bubbles.
-const COASTLINE = [
-  { lon: -122.508, lat: LAT_MIN },
-  { lon: -122.512, lat: 37.75 },
-  { lon: -122.509, lat: 37.765 },
-  { lon: -122.513, lat: 37.78 },
-  { lon: -122.51, lat: 37.795 },
-  { lon: -122.507, lat: LAT_MAX },
+const INCIDENTS = 900;
+const SPREAD_KM = 0.5; // spread of each hot spot
+const BANDWIDTH_KM = 0.3; // smoothing of the density layer
+const HOTSPOTS = [
+  { name: "Old Town (42 %)", share: 0.42, east: -3.3, north: 1.2 },
+  { name: "Station Quarter", share: 0.26, east: 1.0, north: 1.5 },
+  { name: "Riverside", share: 0.18, east: -1.2, north: -1.7 },
+  { name: "University Hill", share: 0.14, east: 3.2, north: -1.6 },
 ];
+const RIVER_WIDTH_KM = 0.3;
+const RIVER = Array.from({ length: 131 }, (_, i) => {
+  const east = -WIDTH_KM / 2 + i * 0.1;
+  return [east, -0.6 + 0.6 * Math.sin(east / 2.2)];
+});
+const RING_ROAD = Array.from({ length: 121 }, (_, i) => {
+  const a = (i / 120) * 2 * Math.PI;
+  const r = 1 + 0.05 * Math.sin(3 * a + 0.5);
+  return [-0.2 + 5.0 * r * Math.cos(a), 2.6 * r * Math.sin(a)];
+});
+
+// Columns: set these to your data's column names
+const LATITUDE = "latitude"; // role: y
+const LONGITUDE = "longitude"; // role: x
+const SEVERITY = "severity"; // role: weight
+
+// Data: replace this block with your own records, one object per row
+const data = [];
+let cumulative = 0;
+let placed = 0;
+for (const h of HOTSPOTS) {
+  cumulative += h.share;
+  const target = Math.round(cumulative * INCIDENTS) - placed;
+  for (let k = 0; k < target; ) {
+    const east = h.east + gaussian() * SPREAD_KM;
+    const north = h.north + gaussian() * SPREAD_KM;
+    const inBox = Math.abs(east) <= WIDTH_KM / 2 && Math.abs(north) <= HEIGHT_KM / 2;
+    if (!inBox || distanceToLine(east, north, RIVER) < RIVER_WIDTH_KM / 2) continue;
+    data.push({ [LATITUDE]: latOf(north), [LONGITUDE]: lonOf(east), [SEVERITY]: 0.6 + rand() * 0.4 });
+    k++;
+  }
+  placed += target;
+}
+
+// Plot: reads only data and the constants above
+// --- Kernel density estimate on a fine grid (severity-weighted incidents per km²) ---
+const CELL_KM = 0.04;
+const GRID_W = Math.round(WIDTH_KM / CELL_KM);
+const GRID_H = Math.round(HEIGHT_KM / CELL_KM);
+const field = new Float32Array(GRID_W * GRID_H); // row 0 is the southern edge
+const reach = Math.ceil((4 * BANDWIDTH_KM) / CELL_KM);
+const norm = 1 / (2 * Math.PI * BANDWIDTH_KM ** 2);
+for (const d of data) {
+  const east = (d[LONGITUDE] - CENTER_LON) * KM_PER_DEG_LON;
+  const north = (d[LATITUDE] - CENTER_LAT) * KM_PER_DEG_LAT;
+  const ci = Math.floor((east + WIDTH_KM / 2) / CELL_KM);
+  const cj = Math.floor((north + HEIGHT_KM / 2) / CELL_KM);
+  for (let j = Math.max(0, cj - reach); j <= Math.min(GRID_H - 1, cj + reach); j++) {
+    for (let i = Math.max(0, ci - reach); i <= Math.min(GRID_W - 1, ci + reach); i++) {
+      const dx = (i + 0.5) * CELL_KM - WIDTH_KM / 2 - east;
+      const dy = (j + 0.5) * CELL_KM - HEIGHT_KM / 2 - north;
+      field[j * GRID_W + i] += d[SEVERITY] * norm * Math.exp(-(dx * dx + dy * dy) / (2 * BANDWIDTH_KM ** 2));
+    }
+  }
+}
+let maxDensity = 0;
+for (const v of field) if (v > maxDensity) maxDensity = v;
+
+// The density layer as one smooth image; canvas smoothing keeps it gap-free at any zoom.
+const layer = document.createElement("canvas");
+layer.width = GRID_W;
+layer.height = GRID_H;
+const layerImage = layer.getContext("2d").createImageData(GRID_W, GRID_H);
+for (let j = 0; j < GRID_H; j++) {
+  for (let i = 0; i < GRID_W; i++) {
+    const share = field[j * GRID_W + i] / maxDensity;
+    const [r, g, b] = rampAt(t.seqFields, share);
+    const o = ((GRID_H - 1 - j) * GRID_W + i) * 4;
+    layerImage.data.set([r, g, b, Math.round(255 * alphaAt(share))], o);
+  }
+}
+layer.getContext("2d").putImageData(layerImage, 0, 0);
+
+// Hover targets: a coarse grid of invisible points that carry the local density.
+const HOVER_STEP_KM = 0.25;
+const hoverPoints = [];
+for (let east = -WIDTH_KM / 2 + HOVER_STEP_KM / 2; east < WIDTH_KM / 2; east += HOVER_STEP_KM) {
+  for (let north = -HEIGHT_KM / 2 + HOVER_STEP_KM / 2; north < HEIGHT_KM / 2; north += HOVER_STEP_KM) {
+    const i = Math.min(GRID_W - 1, Math.floor((east + WIDTH_KM / 2) / CELL_KM));
+    const j = Math.min(GRID_H - 1, Math.floor((north + HEIGHT_KM / 2) / CELL_KM));
+    hoverPoints.push({ x: lonOf(east), y: latOf(north), density: field[j * GRID_W + i] });
+  }
+}
+
+// --- Basemap: streets, river and ring road, drawn in map coordinates ---------
+function pathThrough(ctx, x, y, line, close) {
+  line.forEach(([e, n], i) => {
+    const px = x.getPixelForValue(lonOf(e));
+    const py = y.getPixelForValue(latOf(n));
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  if (close) ctx.closePath();
+}
 
 const basemapPlugin = {
   id: "basemap",
   beforeDatasetsDraw(chart) {
-    const {
-      ctx,
-      scales: { x, y },
-      chartArea: ca,
-    } = chart;
-    const coastPx = COASTLINE.map((p) => [x.getPixelForValue(p.lon), y.getPixelForValue(p.lat)]);
-
+    const { ctx, scales: { x, y }, chartArea: ca } = chart;
+    const pxPerKm = (x.getPixelForValue(lonOf(1)) - x.getPixelForValue(lonOf(0)));
     ctx.save();
     ctx.beginPath();
-    coastPx.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
-    ctx.lineTo(ca.left, ca.top);
-    ctx.lineTo(ca.left, ca.bottom);
-    ctx.closePath();
-    ctx.fillStyle = hexToRgba(t.palette[2], 0.1);
-    ctx.fill();
+    ctx.rect(ca.left, ca.top, ca.right - ca.left, ca.bottom - ca.top);
+    ctx.clip();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
 
+    // Street grid, turned 14 degrees; every fourth street is an avenue.
+    const angle = (14 * Math.PI) / 180;
+    for (const turn of [0, Math.PI / 2]) {
+      const dir = [Math.cos(angle + turn), Math.sin(angle + turn)];
+      const nrm = [-dir[1], dir[0]];
+      for (let k = -24; k <= 24; k++) {
+        const s = k * 0.5;
+        const line = [-20, 20].map((u) => [s * nrm[0] + u * dir[0], s * nrm[1] + u * dir[1]]);
+        ctx.beginPath();
+        pathThrough(ctx, x, y, line, false);
+        ctx.strokeStyle = hexToRgba(t.ink, k % 4 === 0 ? 0.14 : 0.06);
+        ctx.lineWidth = k % 4 === 0 ? 1.8 : 1;
+        ctx.stroke();
+      }
+    }
+
+    // River, then the ring road on top of it.
     ctx.beginPath();
-    coastPx.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
-    ctx.strokeStyle = hexToRgba(t.ink, 0.3);
-    ctx.lineWidth = 1.5;
+    pathThrough(ctx, x, y, RIVER, false);
+    ctx.strokeStyle = hexToRgba(t.palette[2], 0.45);
+    ctx.lineWidth = RIVER_WIDTH_KM * pxPerKm;
     ctx.stroke();
-
-    ctx.save();
-    ctx.translate(ca.left + 24, (ca.top + ca.bottom) / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.font = "italic 13px sans-serif";
-    ctx.fillStyle = hexToRgba(t.inkSoft, 0.9);
-    ctx.textAlign = "center";
-    ctx.fillText("Pacific Ocean", 0, 0);
+    ctx.beginPath();
+    pathThrough(ctx, x, y, RING_ROAD, true);
+    ctx.strokeStyle = hexToRgba(t.ink, 0.5);
+    ctx.lineWidth = 0.04 * pxPerKm;
+    ctx.stroke();
     ctx.restore();
+
+    // The density layer, scaled smoothly to the current view.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(ca.left, ca.top, ca.right - ca.left, ca.bottom - ca.top);
+    ctx.clip();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    const left = x.getPixelForValue(LON_MIN);
+    const top = y.getPixelForValue(LAT_MAX);
+    ctx.drawImage(layer, left, top, x.getPixelForValue(LON_MAX) - left, y.getPixelForValue(LAT_MIN) - top);
     ctx.restore();
   },
 };
 
-// --- Density colorbar (replaces a discrete-band legend with a true scale) --
+// Names of the hot spots, the river and the ring road, plus a 1 km scale bar.
+const labelsPlugin = {
+  id: "labels",
+  afterDatasetsDraw(chart) {
+    const { ctx, scales: { x, y }, chartArea: ca } = chart;
+    const pxPerKm = x.getPixelForValue(lonOf(1)) - x.getPixelForValue(lonOf(0));
+    const place = (text, east, north, font, color) => {
+      const px = x.getPixelForValue(lonOf(east));
+      const py = y.getPixelForValue(latOf(north));
+      ctx.font = font;
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = hexToRgba(t.pageBg, 0.85);
+      ctx.strokeText(text, px, py);
+      ctx.fillStyle = color;
+      ctx.fillText(text, px, py);
+    };
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(ca.left, ca.top, ca.right - ca.left, ca.bottom - ca.top);
+    ctx.clip();
+    ctx.lineJoin = "round";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    for (const h of HOTSPOTS) place(h.name, h.east + 0.9, h.north + 0.55, "bold 16px sans-serif", t.ink);
+    place("Orr River", RIVER[3][0], RIVER[3][1] + 0.32, "italic 14px sans-serif", t.inkSoft);
+    place("Ring Road", 5.0, 0.55, "italic 14px sans-serif", t.inkSoft);
+
+    const barLeft = ca.left + 22;
+    const barY = ca.bottom - 26;
+    ctx.strokeStyle = t.ink;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "butt";
+    ctx.beginPath();
+    ctx.moveTo(barLeft, barY);
+    ctx.lineTo(barLeft + pxPerKm, barY);
+    ctx.stroke();
+    ctx.font = "14px sans-serif";
+    ctx.textBaseline = "bottom";
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = hexToRgba(t.pageBg, 0.85);
+    ctx.strokeText("1 km", barLeft, barY - 6);
+    ctx.fillStyle = t.ink;
+    ctx.fillText("1 km", barLeft, barY - 6);
+    ctx.restore();
+  },
+};
+
+// --- Colorbar: the same ramp and opacity as the layer ------------------------
 const colorbarPlugin = {
   id: "colorbar",
   afterDraw(chart) {
@@ -172,7 +284,10 @@ const colorbarPlugin = {
 
     ctx.save();
     const grad = ctx.createLinearGradient(0, ca.bottom, 0, ca.top);
-    for (const [pos, hex] of t.seqFields) grad.addColorStop(pos, hex);
+    for (let k = 0; k <= 40; k++) {
+      const [r, g, b] = rampAt(t.seqFields, k / 40);
+      grad.addColorStop(k / 40, `rgba(${r}, ${g}, ${b}, ${alphaAt(k / 40)})`);
+    }
     ctx.fillStyle = grad;
     ctx.fillRect(barX, ca.top, barW, barH);
     ctx.strokeStyle = t.inkSoft;
@@ -182,27 +297,14 @@ const colorbarPlugin = {
     ctx.fillStyle = t.ink;
     ctx.font = "bold 15px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("Density", barX + barW / 2, ca.top - 14);
+    ctx.fillText("Incident density", barX + barW / 2 + 8, ca.top - 14);
 
-    const TICK_INSET = 10;
-    const ticks = [
-      { f: 1, label: "High" },
-      { f: 0.5, label: "Medium" },
-      { f: 0, label: "Low" },
-    ];
     ctx.font = "13px sans-serif";
     ctx.fillStyle = t.inkSoft;
-    ctx.strokeStyle = t.inkSoft;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    for (const { f, label } of ticks) {
-      const ty = ca.bottom - TICK_INSET - f * (barH - 2 * TICK_INSET);
-      ctx.beginPath();
-      ctx.moveTo(barX + barW, ty);
-      ctx.lineTo(barX + barW + 5, ty);
-      ctx.stroke();
-      ctx.fillText(label, barX + barW + 8, ty);
-    }
+    ctx.fillText("High", barX + barW + 8, ca.top + 8);
+    ctx.fillText("Low", barX + barW + 8, ca.bottom - 8);
     ctx.restore();
   },
 };
@@ -211,46 +313,70 @@ const colorbarPlugin = {
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
+// Axis ticks: hemisphere letters, with enough decimals for the current zoom.
+const degreeTicks = (plus, minus) => (value, index, ticks) => {
+  const step = ticks.length > 1 ? Math.abs(ticks[1].value - ticks[0].value) : 0.01;
+  const decimals = Math.max(2, Math.ceil(-Math.log10(step) - 1e-9));
+  return `${Math.abs(value).toFixed(decimals)}° ${value >= 0 ? plus : minus}`;
+};
+
 // --- Chart -------------------------------------------------------------------
 const chart = new Chart(canvas, {
-  type: "bubble",
+  type: "scatter",
   data: {
     datasets: [
       {
         label: "Incident density",
-        data: bubbleData,
-        backgroundColor: bubbleData.map((p) => densityColor(p.d, 0.5 + 0.4 * p.d)),
-        borderWidth: 0,
+        data: hoverPoints,
+        parsing: false,
+        pointRadius: 0,
+        pointHoverRadius: 7,
+        backgroundColor: "transparent",
+        pointHoverBackgroundColor: "transparent",
+        pointHoverBorderColor: t.ink,
+        pointHoverBorderWidth: 2,
       },
     ],
   },
-  plugins: [basemapPlugin, colorbarPlugin],
+  plugins: [basemapPlugin, labelsPlugin, colorbarPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "nearest", intersect: false },
     layout: { padding: { right: 110, top: 32, bottom: 4 } },
     plugins: {
       title: {
         display: true,
-        text: "heatmap-geographic · javascript · chartjs · anyplot.ai",
+        text: "Incidents in Orrinvale, an invented town · heatmap-geographic · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 22 },
       },
       legend: { display: false },
+      tooltip: {
+        displayColors: false,
+        callbacks: {
+          title: (items) => {
+            const { x, y } = items[0].raw;
+            return `${roundForDisplay(Math.abs(y))}° ${y >= 0 ? "N" : "S"}, ${roundForDisplay(Math.abs(x))}° ${x >= 0 ? "E" : "W"}`;
+          },
+          label: (item) =>
+            `${item.dataset.label}: ${roundForDisplay(item.raw.density)} incidents/km² (severity-weighted)`,
+        },
+      },
     },
     scales: {
       x: {
         min: LON_MIN,
         max: LON_MAX,
-        ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => `${Number(v).toFixed(2)}°` },
+        ticks: { color: t.inkSoft, font: { size: 14 }, includeBounds: false, callback: degreeTicks("E", "W") },
         grid: { color: t.grid },
         title: { display: true, text: "Longitude", color: t.ink, font: { size: 16 } },
       },
       y: {
         min: LAT_MIN,
         max: LAT_MAX,
-        ticks: { color: t.inkSoft, font: { size: 14 }, callback: (v) => `${Number(v).toFixed(2)}°` },
+        ticks: { color: t.inkSoft, font: { size: 14 }, includeBounds: false, callback: degreeTicks("N", "S") },
         grid: { color: t.grid },
         title: { display: true, text: "Latitude", color: t.ink, font: { size: 16 } },
       },
@@ -258,10 +384,34 @@ const chart = new Chart(canvas, {
   },
 });
 
+// Make the plot area exactly WIDTH_KM by HEIGHT_KM in proportion, so 1 km is as long
+// east-west as north-south; the surplus goes into padding, not into a stretched map.
+for (let pass = 0; pass < 3; pass++) {
+  const ca = chart.chartArea;
+  const surplus = ca.right - ca.left - ((ca.bottom - ca.top) * WIDTH_KM) / HEIGHT_KM;
+  if (Math.abs(surplus) < 0.5) break;
+  const padding = chart.options.layout.padding;
+  if (surplus > 0) padding.right += surplus;
+  else padding.top += -surplus * (HEIGHT_KM / WIDTH_KM);
+  chart.update("none");
+}
+
 // --- Zoom & pan (native wheel/drag, no external plugin) ---------------------
-// The spec asks interactive libraries to let users explore density at
-// different scales; chartjs-plugin-zoom isn't installed in this runtime, so
-// wheel-to-zoom and drag-to-pan are wired directly onto the linear scales.
+// The view keeps the map's proportions and never leaves the mapped area.
+function setView(centerLon, centerLat, fraction) {
+  const { x: xScale, y: yScale } = chart.scales;
+  const halfLon = ((LON_MAX - LON_MIN) * fraction) / 2;
+  const halfLat = ((LAT_MAX - LAT_MIN) * fraction) / 2;
+  const cLon = Math.min(LON_MAX - halfLon, Math.max(LON_MIN + halfLon, centerLon));
+  const cLat = Math.min(LAT_MAX - halfLat, Math.max(LAT_MIN + halfLat, centerLat));
+  xScale.options.min = cLon - halfLon;
+  xScale.options.max = cLon + halfLon;
+  yScale.options.min = cLat - halfLat;
+  yScale.options.max = cLat + halfLat;
+  chart.update("none");
+}
+const viewFraction = () => (chart.scales.x.max - chart.scales.x.min) / (LON_MAX - LON_MIN);
+
 canvas.style.cursor = "grab";
 let isPanning = false;
 let lastX = 0;
@@ -277,13 +427,9 @@ canvas.addEventListener("mousemove", (evt) => {
   const { x: xScale, y: yScale } = chart.scales;
   const dLon = xScale.getValueForPixel(lastX) - xScale.getValueForPixel(evt.offsetX);
   const dLat = yScale.getValueForPixel(lastY) - yScale.getValueForPixel(evt.offsetY);
-  xScale.options.min += dLon;
-  xScale.options.max += dLon;
-  yScale.options.min += dLat;
-  yScale.options.max += dLat;
+  setView((xScale.min + xScale.max) / 2 + dLon, (yScale.min + yScale.max) / 2 + dLat, viewFraction());
   lastX = evt.offsetX;
   lastY = evt.offsetY;
-  chart.update("none");
 });
 ["mouseup", "mouseleave"].forEach((evtName) =>
   canvas.addEventListener(evtName, () => {
@@ -296,14 +442,16 @@ canvas.addEventListener(
   (evt) => {
     evt.preventDefault();
     const { x: xScale, y: yScale } = chart.scales;
-    const zoomFactor = evt.deltaY < 0 ? 0.9 : 1.1;
+    const current = viewFraction();
+    const next = Math.min(1, Math.max(0.03, current * (evt.deltaY < 0 ? 0.9 : 1.1)));
     const cursorLon = xScale.getValueForPixel(evt.offsetX);
     const cursorLat = yScale.getValueForPixel(evt.offsetY);
-    xScale.options.min = cursorLon + (xScale.min - cursorLon) * zoomFactor;
-    xScale.options.max = cursorLon + (xScale.max - cursorLon) * zoomFactor;
-    yScale.options.min = cursorLat + (yScale.min - cursorLat) * zoomFactor;
-    yScale.options.max = cursorLat + (yScale.max - cursorLat) * zoomFactor;
-    chart.update("none");
+    const ratio = next / current;
+    setView(
+      cursorLon + ((xScale.min + xScale.max) / 2 - cursorLon) * ratio,
+      cursorLat + ((yScale.min + yScale.max) / 2 - cursorLat) * ratio,
+      next,
+    );
   },
   { passive: false },
 );
