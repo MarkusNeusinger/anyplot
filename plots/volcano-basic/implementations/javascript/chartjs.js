@@ -1,7 +1,7 @@
 // anyplot.ai
 // volcano-basic: Volcano Plot for Statistical Significance
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-26
+// Quality: 84/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const INK_MUTED = window.ANYPLOT_THEME === "dark" ? "#A8A79F" : "#6B6A63";
@@ -244,8 +244,12 @@ new Chart(canvas, {
         borderWidth: 1,
         displayColors: false,
         callbacks: {
-          title: (items) => items[0].raw.name,
-          label: (item) => [`log2 fold change: ${item.raw.x.toFixed(2)}`, `-log10 p: ${item.raw.y.toFixed(2)}`],
+          // the filter can leave no items (pointer nearest a cutoff line), so guard every read
+          title: (items) => (items.length && items[0].raw ? items[0].raw.name : ""),
+          label: (item) =>
+            item.raw
+              ? [`log2 fold change: ${item.raw.x.toFixed(2)}`, `-log10 p: ${item.raw.y.toFixed(2)}`]
+              : "",
         },
       },
     },
