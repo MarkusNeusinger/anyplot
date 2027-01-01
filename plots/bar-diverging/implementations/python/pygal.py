@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-diverging: Diverging Bar Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -22,7 +22,6 @@ from pygal.style import Style
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette: all eight positions; brand green for positive, matte-red semantic anchor for negative
@@ -71,7 +70,7 @@ custom_style = Style(
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
     colors=(POSITIVE_COLOR, NEGATIVE_COLOR),
-    opacity=".92",
+    opacity="1",
     opacity_hover="1",
     title_font_size=60,
     label_font_size=44,
@@ -84,8 +83,8 @@ custom_style = Style(
     stroke_width=2.5,
 )
 
-# Create horizontal bar chart (better for long labels)
-chart = pygal.HorizontalBar(
+# Horizontal stacked bars: each row holds one full-height bar, centered on its category (long labels read best horizontally)
+chart = pygal.HorizontalStackedBar(
     width=3200,
     height=1800,
     style=custom_style,
@@ -103,11 +102,18 @@ chart = pygal.HorizontalBar(
     margin=40,
     spacing=16,
     truncate_label=-1,
+    css=["file://style.css", "file://graph.css", "inline:.rect { stroke-width: 0 !important; }"],
 )
 
+
 # Separate positive and negative series for legend clarity
-chart.add("Satisfied", [v if v >= 0 else None for v in table[SCORE]])
-chart.add("Dissatisfied", [v if v < 0 else None for v in table[SCORE]])
+# A row without a value in a series stacks as 0; its formatter prints nothing, so each row shows one label
+def signed(v):
+    return f"{v:+.0f}" if v else ""
+
+
+chart.add("Satisfied", [v if v >= 0 else None for v in table[SCORE]], formatter=signed)
+chart.add("Dissatisfied", [v if v < 0 else None for v in table[SCORE]], formatter=signed)
 chart.x_labels = table[DEPARTMENT].tolist()
 
 # Save outputs with theme-suffixed filenames
