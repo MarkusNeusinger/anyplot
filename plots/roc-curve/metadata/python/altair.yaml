@@ -12,41 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/roc-curve
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/roc-curve/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/roc-curve/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/roc-curve/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 80
 review:
   strengths:
   - Square 2400x2400 render with a square plot area, so the diagonal runs at 45 degrees
-    as the Notes prefer
   - AUC sits in each legend label, and the random baseline shares the legend through
     a strokeDash scale on the same domain as color
   - Theme tokens threaded through title, axes, grid, legend and view in both renders
-  - Vectorised ROC sweep and trapezoid AUC computed from the data, reproducible with
-    a fixed seed
   - Native .interactive() zoom/pan and formatted tooltips in the HTML output
   weaknesses:
-  - 'SC-03 (both): both curves show saw-tooth spikes that drop below their operating
-    points (e.g. the green curve falls from about 0.68 to 0.58 TPR near FPR 0.02,
-    the purple one from 0.42 to 0.37 near FPR 0.15) because mark_line sorts by FPR
-    and joins the points that share an FPR out of threshold order → draw each curve
-    in threshold order so it rises monotonically. Likely cause: no alt.Order encoding
-    (e.g. an order by threshold column) on mark_line.'
+  - 'SC-03, SC-02 (both): both curves show saw-tooth spikes that drop below their
+    operating points (the green curve falls from about 0.68 to 0.58 TPR near FPR 0.02,
+    the purple one from about 0.42 to 0.37 near FPR 0.15), so the curves do not only
+    rise or run level as C1 asks → draw each curve in threshold order so it rises
+    monotonically. Likely cause: mark_line''s default sort by x joins points that
+    share an FPR out of threshold order; no alt.Order channel.'
+  - 'LM-01 (code): mark_line is left on its default x-sort for a path whose order
+    is the threshold order → an alt.Order channel on a row-position column, the idiomatic
+    way to draw a path in data order. Likely cause: no order= encoding.'
   - 'DQ-02 (both): the models are labelled only ''Strong Model'' and ''Weak Model'',
-    with no domain → name real classifier types for a stated task (e.g. ''Gradient
-    boosting'' and ''Logistic regression'' for churn prediction). Likely cause: the
-    keys of the scores dict.'
-  - 'Suggestion: sklearn.metrics.roc_curve(y_true, score) would give the exact operating
-    points instead of a 200-step grid.'
+    with no task or classifier type → name real classifier types for a stated task
+    (e.g. ''Gradient boosting'' and ''Logistic regression'' for churn prediction).
+    Likely cause: the keys of the scores dict.'
+  - 'CQ-04 (code): lines 56–60 write out the threshold sweep (a 200-step np.linspace
+    grid, boolean prediction matrix, manual FPR/TPR counts) that sklearn.metrics.roc_curve
+    computes, exact operating points included → fpr, tpr, _ = roc_curve(y_true, score).
+    Likely cause: hand-rolled sweep instead of the available call.'
+  - 'Suggestion: sklearn.metrics.roc_auc_score or auc() would state the AUC computation
+    by name.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400x2400 square canvas with a square plot area
-      Chrome: title 'roc-curve · python · altair · anyplot.ai' in dark ink, bold dark axis titles 'False positive rate' / 'True positive rate', INK_SOFT ticks every 0.1 from 0 to 1, subtle grid; legend bottom-right inside the plot on the elevated surface with a soft frame — all readable
-      Data: Strong Model #009E73 hugging the top-left, Weak Model #C475FD in between, dashed grey Random diagonal corner to corner; both curves show saw-tooth spikes where tied-FPR points are joined out of order
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas with a square plot area and a wider empty margin around the chart
+      Chrome: title 'roc-curve · python · altair · anyplot.ai' in dark ink, bold dark axis titles, INK_SOFT ticks every 0.1 from 0 to 1, subtle grid, legend bottom-right on the elevated surface with a soft frame — all readable
+      Data: Strong Model #009E73 near the top-left, Weak Model #C475FD in between, dashed grey Random diagonal; both curves show saw-tooth spikes that drop back down (green from about 0.68 to 0.58 TPR near FPR 0.02, purple from about 0.42 to 0.37 near FPR 0.15)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and axis titles in light ink, tick labels light grey, grid subtle, legend on #242420 with light labels — no dark-on-dark text
-      Data: green and purple identical to the light render; diagonal flips to a light grey dash and stays visible
+      Chrome: light title, axis titles and tick labels, subtle grid, legend on #242420 with light labels — no dark-on-dark text
+      Data: green and purple identical to the light render, same saw-tooth spikes; diagonal in light grey dash, visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,14 +62,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 18, axis titles 14, ticks and legend 12 at scale 4; all readable
-          in both themes
+        comment: Title 18, axis titles 14, ticks and legend 12 at scale 4; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in the empty bottom-right corner
+        comment: No text collisions; the legend sits in the empty bottom-right corner
           below the diagonal
       - id: VQ-03
         name: Element Visibility
@@ -73,20 +77,20 @@ review:
         max: 6
         passed: true
         comment: strokeWidth 4 lines for 200 points per curve; legend line samples
-          at full width and dash pattern visible in both themes
+          and the dash pattern visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple plus a dashed neutral diagonal; style and color both
-          separate the series
+        comment: 'Green vs purple plus a dashed neutral diagonal: color and dash both
+          separate the series'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 canvas, square plot area filling most of it, balanced margins
+        comment: 2400x2400 canvas with a square plot area and balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,7 +103,7 @@ review:
         max: 2
         passed: true
         comment: 'First series #009E73, second #C475FD, diagonal INK_MUTED; backgrounds
-          #FAF8F1/#1A1A17'
+          #FAF8F1 / #1A1A17 in the two renders'
     design_excellence:
       score: 10
       max: 20
@@ -110,23 +114,23 @@ review:
         max: 8
         passed: true
         comment: Legend on the elevated surface token with a soft frame, round stroke
-          joins, sentence-case titles in a clear title > axis title > tick hierarchy
+          joins, a clear title > axis title > tick hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: Legend placed inside the plot in the corner the curves never reach,
-          which keeps the plot area square and wide
+          keeping the plot area square and large
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with the random baseline as the benchmark; no hierarchy
+        comment: Data displayed with the random baseline as benchmark; no hierarchy
           chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -134,21 +138,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: ROC curves with diagonal reference
+        comment: ROC curves with the diagonal reference
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Diagonal (C2), AUC in the legend (C3), 0-1 axes on a square area
-          (C4), two models in color and named (C5)
+        passed: false
+        comment: 'Diagonal, AUC in legend, 0–1 square axes and two named models present;
+          C1 missed: the curves fall back in saw-tooth spikes (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 1
         max: 3
-        passed: true
+        passed: false
         comment: mark_line sorts by FPR, so points sharing an FPR are joined out of
-          threshold order and draw saw-tooth spikes downward (defect line)
+          threshold order and draw downward spikes (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,24 +169,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong and weak model with distinct curves, stair-steps from a finite
-          sample
+        comment: A strong and a weak model with distinct curves and stair-steps from
+          a finite sample
       - id: DQ-02
         name: Realistic Context
         score: 4
         max: 5
-        passed: true
-        comment: Models labelled only Strong Model / Weak Model with no domain (defect
-          line)
+        passed: false
+        comment: Models labelled only 'Strong Model' / 'Weak Model' with no task or
+          classifier type (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: AUC 0.96 and 0.71 computed by the trapezoid rule from the swept rates,
-          consistent with the curves; no Check values in the spec
+        comment: AUC 0.96 and 0.71 computed by the trapezoid rule from the swept rates
+          and consistent with the curves (checked in code and legend); no Check values
+          in the spec
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -190,7 +195,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Linear script Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,37 +210,45 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Vectorised threshold sweep in a few lines, one loop over models
+        passed: false
+        comment: The threshold sweep at lines 56–60 writes out what sklearn.metrics.roc_curve
+          computes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, pad-only canvas step
+        comment: plot-{THEME}.png and .html, pad-only canvas step, current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: One chart with color and strokeDash both scaled on a shared domain,
-          so Vega-Lite merges them into a single legend; configure_* blocks
+        passed: false
+        comment: color and strokeDash on a shared domain merge into one legend, but
+          mark_line is left on its default x-sort where the order channel is the idiom
+          for a path in data order (defect line)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: .interactive() zoom/pan and formatted tooltips in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-18bb9e5e9e
   rendered_at: '2026-11-21T12:35:15Z'
+  last_kept:
+    pr: 26037
+    code: adapt_regression
+    note: '#26037 was kept because its source fails the adaptability check (static
+      fail, smoke pass) that the live version passes (static pass, smoke pass). Keep
+      the code adaptable as the live version is.'
 impl_tags:
   dependencies:
   - pillow

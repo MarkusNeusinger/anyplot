@@ -2,57 +2,50 @@ library: pygal
 language: python
 specification_id: heatmap-polar
 created: '2026-05-13T19:48:57Z'
-updated: '2026-11-22T11:18:28Z'
+updated: '2027-01-01T18:36:08Z'
 generated_by: claude-sonnet
-workflow_run: 45015872724
+workflow_run: 53180371740
 issue: 5244
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/pygal/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
   - Builds a true polar heatmap from pygal Pie in donut mode, one single-series ring
-    per year, with 2017 innermost and equal 30-degree sectors that close seamlessly
+    per year, first year innermost, equal 30-degree sectors that close seamlessly
     at Dec/Jan
-  - imprint_seq green-to-blue ramp applied per cell with a matching color bar; cell
-    colors identical across both themes
-  - 'Theme-adaptive chrome: page-colored cell borders, INK/INK_SOFT text, all readable
+  - imprint_seq fields ramp with each theme's own stops, matched by a gradient color
+    bar with round ticks 50, 100, 150
+  - Year labels sit in the middle of each ring's January cell, on the ring they name
+    and clear of every border
+  - 'Theme-adaptive chrome: page-colored cell borders, INK/INK_SOFT text, readable
     on #FAF8F1 and #1A1A17'
-  - 'Per-slice titles (''Jan 2017: 23k'') become hover tooltips in the HTML output'
-  - 'Clear data story: summer peak and steady growth outward are visible at a glance;
-    adaptable-code data block with column constants'
+  - 'Per-slice titles with an empty value formatter give one-line hover tooltips (''Aug
+    2014: 178k'') in the HTML, on a transparent hit layer above the picture'
   weaknesses:
-  - 'VQ-02 (both): the year labels 2017-2022 are centered on the 12 o''clock Dec/Jan
-    radial seam, so the 5 px border line runs through the middle of each label → place
-    them clear of the seam, for example text-anchor start a few px right of it inside
-    the Jan cells. Likely cause: year label x = CX with text-anchor middle.'
-  - 'DQ-02 (both): the rings are real years 2017-2022 yet tourist arrivals grow 4
-    % every year with no 2020/2021 collapse, which no real resort saw → use a year
-    span without the pandemic (for example 2012-2017) or let 2020-2021 drop. Likely
-    cause: year_list and the uniform 1 + 0.04 * i growth factor.'
-  - 'Suggestion: a midpoint tick on the color bar would make the mid-season greens
-    easier to read off.'
-  - 'Suggestion: a focal cue on the August peak would give the chart a clear entry
-    point.'
+  - 'Suggestion: a slightly larger color bar (wider than about a third of the disc)
+    would balance the large disc.'
+  - 'Suggestion: the thin colored outline the pies leave at the outer rim could take
+    the page color like the inner borders.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold dark title "heatmap-polar · python · pygal · anyplot.ai", INK_SOFT subtitle "Monthly tourist arrivals; rings run from 2017 (inner) to 2022 (outer)", 12 month labels Jan..Dec clockwise from 12 o'clock outside the rim, bold year labels 2017..2022 stacked along the 12 o'clock seam, horizontal color bar at the bottom titled "Visitors (thousand)" with 19 and 195. All text readable.
-      Data: 6 concentric rings x 12 equal sectors around a center hole, colored with imprint_seq (#009E73 green for low winter months to #4467A3 blue for the July/August peak); page-colored borders between cells. The year labels sit on the Dec/Jan seam line.
+      Chrome: bold dark title "heatmap-polar · python · pygal · anyplot.ai", INK_SOFT subtitle "Monthly tourist arrivals; rings run from 2012 (inner) to 2017 (outer)", 12 month labels Jan..Dec clockwise from 12 o'clock outside the rim, bold dark year labels 2012..2017 inside the January cell of each ring, horizontal color bar at the bottom titled "Visitors (thousand)" with ticks 50, 100, 150. All text readable.
+      Data: 6 concentric rings x 12 equal sectors around an open center, colored with the imprint_seq fields ramp (pale mint for the winter months through brand green to deep blue and dark violet for the July/August peak, darkest in the outer 2017 August cell); thin page-colored borders between cells.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, month labels and year labels in light ink, subtitle and color bar text in INK_SOFT; all readable, no dark-on-dark text.
-      Data: cell colors identical to the light render; the cell borders flip to the dark page color.
+      Chrome: title, month labels and year labels in light ink, subtitle and color bar text in INK_SOFT; all readable, no dark-on-dark text (year labels light on the dark olive January cells).
+      Data: the continuous ramp uses the dark fields stops (dark olive for winter through brand green to pale blue for the August peak), as intended; cell borders flip to the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,51 +53,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 60, month labels 46, year labels
-          40 bold, color bar text 38); everything reads in both themes
+        comment: All sizes set explicitly (title 60, month labels 46, color bar text
+          44, year labels 40 bold, subtitle 42); every label reads in both themes,
+          year labels take the ink that contrasts with their January cell
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The year labels sit right on the 12 o'clock radial seam, which runs
-          through the middle of every label (defect line)
+        comment: 'No collisions: year labels sit in the middle of the January cells,
+          clear of the radial seam and ring borders'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 72 cells clearly visible; page-colored borders separate them in both
-          themes
+        comment: 72 cells clearly visible, separated by thin page-colored borders
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp, no red-green signal; text contrast fine
+        comment: Lightness-ordered imprint_seq ramp, no red-green signal; neighbouring
+          cells distinguishable
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square; the disc fills the canvas, title, labels and color
-          bar are balanced, nothing overflows
+        comment: 2400x2400 square; the disc fills the canvas with title, month labels
+          and color bar balanced, nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Color bar titled 'Visitors (thousand)' with units; subtitle explains
+        comment: Color bar titled 'Visitors (thousand)' with its unit; subtitle names
           the ring order
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (#009E73 -> #4467A3) for single-sign data; #FAF8F1 /
-          #1A1A17 backgrounds; cell colors identical across themes'
+        comment: 'imprint_seq fields ramp with each theme''s own stops (mint->green->blue->violet
+          on light, olive->green->pale blue on dark); #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -112,21 +107,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear three-level typographic hierarchy (bold title, INK_SOFT subtitle
-          explaining the ring order, medium month labels) beyond the baseline
+        comment: Three-level typographic hierarchy (bold title, INK_SOFT subtitle
+          that explains the ring order, medium-weight month labels) beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Ring labels stacked along the 12 o'clock seam instead of a separate
-          legend; open center hole keeps the inner ring from collapsing
+        comment: Ring labels embedded in the January cells instead of a separate legend;
+          open center hole keeps the inner ring from collapsing; page-colored borders
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data displayed; no focal point chosen beyond the Notes
+        passed: true
+        comment: Data built so the summer peak and the year-over-year growth read
+          at a glance, the darkest (light) / brightest (dark) cell is the latest August;
+          subtitle orients the reader
     spec_compliance:
       score: 15
       max: 15
@@ -142,16 +139,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 rings labelled, 2017 innermost; C2 Dec meets Jan with no gap,
-          all 12 months labelled in order; C3 sequential map with color bar; C4 equal
-          sectors with subordinate borders
+        comment: C1 rings labelled on the ring they name, 2012 innermost; C2 Dec meets
+          Jan with no gap, 12 months labelled in order; C3 sequential map with color
+          bar; C4 equal sectors, subordinate borders
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Angular = month clockwise from 12 o'clock, radial = year outward,
-          color = visitors
+          color = visitors; color bar labelled at round ticks 50, 100, 150
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -160,7 +157,7 @@ review:
         comment: Title 'heatmap-polar · python · pygal · anyplot.ai'; color bar labelled
           for a reader
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Strong seasonal cycle across the Dec/Jan wrap plus a year-over-year
-          trend outward
+        comment: Strong seasonal cycle across the Dec/Jan wrap plus a growth trend
+          outward
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Resort tourist arrivals is neutral, but 2020 and 2021 grow steadily
-          with no pandemic collapse (defect line)
+        comment: 'Mediterranean resort arrivals 2012-2017 with steady growth: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 19k-195k monthly arrivals is plausible for a coastal resort; no Check
-          values in the spec
+        comment: About 20k-195k monthly arrivals is plausible for a coastal resort;
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -193,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; the color interpolation helper is the library prompt's
-          own pattern; adaptable-code static check and smoke tests pass
+        comment: Flat script; ramp_color is the library prompt's helper, val_to_hex
+          a short helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,8 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Nested single-series Pies is a reasoned answer to pygal lacking a
-          polar heatmap; hand-built color bar is necessary
+        comment: Nested single-series Pies are a reasoned answer to pygal lacking
+          a polar heatmap; hand-built color bar is necessary (pygal has none)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,19 +226,19 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Style objects and Pie(inner_radius=...) used properly, but most of
-          the figure is hand-assembled SVG
+        comment: Style objects and Pie(inner_radius=...) used properly, but labels,
+          borders and color bar are hand-assembled SVG
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Uses pygal Pie''s donut mode per ring with per-slice titles (''Jan
-          2017: 23k'') that become hover tooltips in the HTML'
+        comment: pygal Pie donut mode per ring with per-slice titles and formatter
+          that become one-line hover tooltips (tooltip_font_size scaled per ring)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-2a7b04a927
-  rendered_at: '2026-11-22T11:14:09Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-01T18:32:17Z'
 impl_tags:
   dependencies:
   - cairosvg
@@ -250,12 +247,12 @@ impl_tags:
   - custom-legend
   - html-export
   - hover-tooltips
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - pivot-table
-  - normalization
+  - long-to-wide
   styling:
   - custom-colormap
-  - edge-highlighting
+  - minimal-chrome
