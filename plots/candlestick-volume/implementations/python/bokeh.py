@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 candlestick-volume: Stock Candlestick Chart with Volume
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-21
@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.layouts import column
-from bokeh.models import ColumnDataSource, CrosshairTool, HoverTool, NumeralTickFormatter
+from bokeh.models import ColumnDataSource, CrosshairTool, HoverTool, NumeralTickFormatter, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -75,21 +75,14 @@ p_candle = figure(
     min_border_top=110,
     min_border_bottom=20,
 )
-p_candle.segment(x0=DATE, y0=HIGH, x1=DATE, y1=LOW, source=source, line_color="color", line_width=3)
-p_candle.vbar(
+wicks = p_candle.segment(x0=DATE, y0=HIGH, x1=DATE, y1=LOW, source=source, line_color="color", line_width=3)
+bodies = p_candle.vbar(
     x=DATE, top=CLOSE, bottom=OPEN, width=bar_width, source=source, fill_color="color", line_color="color", line_width=1
 )
-p_candle.add_tools(
-    HoverTool(
-        tooltips=[
-            (DATE, f"@{{{DATE}}}{{%F}}"),
-            ("Open", f"$@{{{OPEN}}}{{0.00}}"),
-            ("High", f"$@{{{HIGH}}}{{0.00}}"),
-            ("Low", f"$@{{{LOW}}}{{0.00}}"),
-            ("Close", f"$@{{{CLOSE}}}{{0.00}}"),
-        ],
-        formatters={f"@{{{DATE}}}": "datetime"},
-    )
+# Invisible full-height hit area per day: pointing at any height of either pane picks that day
+day_width = bar_width
+hit_candle = p_candle.vbar(
+    x=DATE, top=df[HIGH].max(), bottom=df[LOW].min(), width=day_width, source=source, fill_alpha=0, line_alpha=0
 )
 
 p_volume = figure(
@@ -105,13 +98,31 @@ p_volume = figure(
     min_border_bottom=150,
 )
 p_volume.vbar(x=DATE, top=VOLUME, width=bar_width, source=source, fill_color="color", line_color="color")
-p_volume.add_tools(
-    HoverTool(
-        tooltips=[(DATE, f"@{{{DATE}}}{{%F}}"), ("Volume", f"@{{{VOLUME}}}{{0,0}}")],
-        formatters={f"@{{{DATE}}}": "datetime"},
-    )
+hit_volume = p_volume.vbar(
+    x=DATE, top=df[VOLUME].max(), bottom=0, width=day_width, source=source, fill_alpha=0, line_alpha=0
 )
 p_volume.y_range.start = 0
+
+# One tooltip for both panes: the full day, as large as the tick labels, dark text on a white box in both themes
+tooltip_formatters = {f"@{{{DATE}}}": "datetime", f"@{{{VOLUME}}}": "numeral"}
+
+for p, hit in zip((p_candle, p_volume), (hit_candle, hit_volume), strict=True):
+    p.add_tools(
+        HoverTool(
+            renderers=[hit],
+            tooltips=f"""<div style="font-size:30pt; color:#1A1A17; background:#FFFFFF; padding:6px 10px">
+<div><b>Date</b> @{{{DATE}}}{{%b %d, %Y}}</div>
+<div><b>Open</b> @{{{OPEN}}}{{0.00}}</div>
+<div><b>High</b> @{{{HIGH}}}{{0.00}}</div>
+<div><b>Low</b> @{{{LOW}}}{{0.00}}</div>
+<div><b>Close</b> @{{{CLOSE}}}{{0.00}}</div>
+<div><b>Volume</b> @{{{VOLUME}}}{{0.00a}}</div>
+</div>""",
+            formatters=tooltip_formatters,
+            mode="mouse",
+            point_policy="follow_mouse",
+        )
+    )
 p_volume.yaxis.formatter = NumeralTickFormatter(format="0.0a")
 
 # Style: theme-adaptive chrome shared by both panes
@@ -128,7 +139,6 @@ for p in (p_candle, p_volume):
     p.axis.minor_tick_line_color = None
     p.grid.grid_line_color = INK
     p.grid.grid_line_alpha = 0.10
-    p.add_tools(CrosshairTool(dimensions="both", line_color=INK_SOFT, line_alpha=0.5, line_width=2))
 
 p_candle.title.text_font_size = "50pt"
 p_candle.title.text_color = INK
@@ -136,6 +146,16 @@ p_candle.xaxis.visible = False  # the x-axis is shared with the volume pane belo
 p_candle.yaxis.axis_label = "Price (USD)"
 p_volume.yaxis.axis_label = VOLUME
 p_volume.xaxis.axis_label = DATE
+
+# One crosshair tool shared by both panes: a horizontal line in the pane under the pointer, one vertical guide in both
+crosshair = CrosshairTool(
+    overlay=(
+        Span(dimension="width", line_color=INK_SOFT, line_alpha=0.5, line_width=2),
+        Span(dimension="height", line_color=INK_SOFT, line_alpha=0.5, line_width=2),
+    )
+)
+p_candle.add_tools(crosshair)
+p_volume.add_tools(crosshair)
 
 layout = column(p_candle, p_volume)
 
