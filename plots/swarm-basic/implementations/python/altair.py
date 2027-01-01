@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swarm-basic: Basic Swarm Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-02
@@ -104,7 +104,7 @@ swarm = (
         ),
         tooltip=[
             alt.Tooltip(DEPARTMENT.translate(ESCAPE), title=DEPARTMENT),
-            alt.Tooltip(SCORE.translate(ESCAPE), title=SCORE),
+            alt.Tooltip(SCORE.translate(ESCAPE), type="quantitative", title=SCORE, format=".1f"),
         ],
     )
 )
@@ -118,7 +118,7 @@ mean_markers = (
         y=y_enc,
         tooltip=[
             alt.Tooltip(DEPARTMENT.translate(ESCAPE), title=DEPARTMENT),
-            alt.Tooltip(SCORE.translate(ESCAPE), type="quantitative", title="Mean", format=".1f"),
+            alt.Tooltip(SCORE.translate(ESCAPE), type="quantitative", title=f"Mean {SCORE}", format=".1f"),
         ],
     )
 )
