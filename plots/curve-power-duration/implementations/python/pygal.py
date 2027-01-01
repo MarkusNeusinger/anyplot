@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -101,10 +101,16 @@ chart = pygal.XY(
     truncate_legend=-1,
     print_values=False,
     print_labels=True,
+    # pygal's own two style files, then: axis labels no longer answer hover with their raw position
+    css=["file://style.css", "file://graph.css", "inline:.axis { pointer-events: none; }"],
 )
 
 # Empirical mean-maximal curve — Imprint brand green, primary series
-chart.add("Mean-maximal power", list(zip(x_all.tolist(), df[POWER].tolist(), strict=True)))
+chart.add(
+    "Mean-maximal power",
+    list(zip(x_all.tolist(), df[POWER].tolist(), strict=True)),
+    formatter=lambda p: f"{p[1]:.0f} W at {10 ** p[0]:.0f} s",
+)
 
 # CP model overlay — dashed, from the shortest duration where the model holds
 model = df.dropna(subset=[MODEL])
@@ -131,6 +137,7 @@ for seconds, name in REFERENCES.items():
         [(x_ref, y_lo), {"value": (x_ref, y_marker), "label": name}],
         stroke_style={"width": 3, "dasharray": "10, 8"},
         dots_size=6,
+        formatter=lambda p: "",
     )
 
 # Save
