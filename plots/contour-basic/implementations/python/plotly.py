@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-basic: Basic Contour Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-05
@@ -69,6 +69,7 @@ fig.add_trace(
             "borderwidth": 1,
         },
         line={"width": 1.5, "color": INK_SOFT},
+        hovertemplate=(f"{LON}: %{{x:.2f}}<br>{LAT}: %{{y:.2f}}<br>{PRESSURE}: %{{z:.2f}}<extra></extra>"),
     )
 )
 
