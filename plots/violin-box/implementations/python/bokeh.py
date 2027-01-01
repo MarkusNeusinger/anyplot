@@ -1,7 +1,7 @@
 """ anyplot.ai
 violin-box: Violin Plot with Embedded Box Plot
-Library: bokeh 3.10.1 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-09
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -11,8 +11,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, Legend, LegendItem
+from bokeh.models import ColumnDataSource, HoverTool, Legend, LegendItem, Range1d
 from bokeh.plotting import figure
+from scipy.stats import gaussian_kde
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -59,6 +60,10 @@ p = figure(
     x_axis_label=STUDY_METHOD,
     y_axis_label=TEST_SCORE,
     x_range=methods,
+    y_range=Range1d(
+        scores[TEST_SCORE].min() - 0.1 * np.ptp(scores[TEST_SCORE]),
+        scores[TEST_SCORE].max() + 0.1 * np.ptp(scores[TEST_SCORE]),
+    ),
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -99,11 +104,8 @@ violin_width = 0.38
 box_width = 0.08
 cap_width = 0.05
 
-# Track renderers for legend
-violin_renderer = None
-box_renderer = None
-median_renderer = None
 outlier_mask = pd.Series(False, index=scores.index)
+box_renderers = []
 
 # Draw violins with embedded box plots for each category
 for i, method in enumerate(methods):
@@ -112,17 +114,12 @@ for i, method in enumerate(methods):
     n = len(values)
 
     # Compute KDE using Gaussian kernel (Silverman's rule for bandwidth)
-    std = np.std(values)
-    iqr = np.percentile(values, 75) - np.percentile(values, 25)
-    bandwidth = 0.9 * min(std, iqr / 1.34) * n ** (-0.2)
-    bandwidth = max(bandwidth, 0.1)
+    kde = gaussian_kde(values)
+    bandwidth = kde.factor * values.std(ddof=1)
 
     # Tails end one bandwidth past the data range
     y_grid = np.linspace(values.min() - bandwidth, values.max() + bandwidth, 100)
-    density = np.zeros_like(y_grid, dtype=float)
-    for xi in values:
-        density += np.exp(-0.5 * ((y_grid - xi) / bandwidth) ** 2)
-    density /= n * bandwidth * np.sqrt(2 * np.pi)
+    density = kde(y_grid)
 
     # Scale density to violin width
     density_scaled = density / density.max() * violin_width
@@ -132,7 +129,7 @@ for i, method in enumerate(methods):
     xs_right = [(method, float(d)) for d in density_scaled[::-1]]
 
     violin_color = IMPRINT_PALETTE[i]
-    vr = p.patch(
+    p.patch(
         xs_left + xs_right,
         list(y_grid) + list(y_grid[::-1]),
         fill_color=violin_color,
@@ -140,33 +137,47 @@ for i, method in enumerate(methods):
         line_color=violin_color,
         line_width=3,
     )
-    if violin_renderer is None:
-        violin_renderer = vr
 
     # Compute box plot statistics
     q1 = np.percentile(values, 25)
     median = np.percentile(values, 50)
     q3 = np.percentile(values, 75)
     iqr_val = q3 - q1
-    whisker_low = max(values.min(), q1 - 1.5 * iqr_val)
-    whisker_high = min(values.max(), q3 + 1.5 * iqr_val)
+    # Whiskers end at the most extreme measured score within 1.5 IQR of the box
+    whisker_low = values[values >= q1 - 1.5 * iqr_val].min()
+    whisker_high = values[values <= q3 + 1.5 * iqr_val].max()
 
     # Draw box inside violin (IQR from Q1 to Q3)
-    br = p.quad(
-        left=[(method, -box_width)],
-        right=[(method, box_width)],
-        top=[q3],
-        bottom=[q1],
-        fill_color=violin_color,
-        fill_alpha=0.9,
-        line_color=INK,
-        line_width=3,
+    box_sources = ColumnDataSource(
+        {
+            "left": [(method, -box_width)],
+            "right": [(method, box_width)],
+            "top": [q3],
+            "bottom": [q1],
+            "group": [method],
+            "median": [median],
+            "q1": [q1],
+            "q3": [q3],
+            "low": [whisker_low],
+            "high": [whisker_high],
+        }
     )
-    if box_renderer is None:
-        box_renderer = br
+    box_renderers.append(
+        p.quad(
+            left="left",
+            right="right",
+            top="top",
+            bottom="bottom",
+            source=box_sources,
+            fill_color=violin_color,
+            fill_alpha=0.9,
+            line_color=INK,
+            line_width=3,
+        )
+    )
 
     # Draw median line
-    mr = p.segment(
+    p.segment(
         x0=[(method, -box_width * 1.3)],
         y0=[median],
         x1=[(method, box_width * 1.3)],
@@ -174,8 +185,6 @@ for i, method in enumerate(methods):
         line_color=INK,
         line_width=5,
     )
-    if median_renderer is None:
-        median_renderer = mr
 
     # Whiskers (vertical lines from box to whisker limits) with caps
     p.segment(
@@ -214,11 +223,38 @@ if outlier_mask.any():
         marker="circle",
     )
 
-# Create legend
+# Legend: neutral proxy glyphs (no data), so no key reads as belonging to one group
+# (one point far below the fixed y range: clipped from the plot, drawn in the legend)
+proxy_x, proxy_y = [methods[0]], [p.y_range.start - 1000]
+proxy_violin = p.scatter(
+    proxy_x, proxy_y, marker="square", size=40, fill_color=INK_SOFT, fill_alpha=0.6, line_color=INK_SOFT, line_width=3
+)
+proxy_box = p.scatter(
+    proxy_x, proxy_y, marker="square", size=40, fill_color=INK_SOFT, fill_alpha=0.9, line_color=INK, line_width=3
+)
+proxy_median = p.scatter(proxy_x, proxy_y, marker="dash", size=44, line_color=INK, line_width=5)
+
+p.add_tools(
+    HoverTool(
+        renderers=box_renderers,
+        tooltips=[
+            ("Method", "@group"),
+            ("Median", "@median{0.0}"),
+            ("Q1 – Q3", "@q1{0.0} – @q3{0.0}"),
+            ("Whiskers", "@low{0.0} – @high{0.0}"),
+        ],
+    )
+)
+p.add_tools(
+    HoverTool(
+        renderers=[outlier_renderer] if outlier_renderer is not None else [],
+        tooltips=[("Method", f"@{{{STUDY_METHOD}}}"), ("Outlier score", f"@{{{TEST_SCORE}}}{{0.0}}")],
+    )
+)
 legend_items = [
-    LegendItem(label="Distribution (KDE)", renderers=[violin_renderer]),
-    LegendItem(label="IQR (Q1–Q3)", renderers=[box_renderer]),
-    LegendItem(label="Median", renderers=[median_renderer]),
+    LegendItem(label="Distribution (KDE)", renderers=[proxy_violin]),
+    LegendItem(label="IQR (Q1–Q3)", renderers=[proxy_box]),
+    LegendItem(label="Median", renderers=[proxy_median]),
 ]
 if outlier_renderer is not None:
     legend_items.append(LegendItem(label="Outliers", renderers=[outlier_renderer]))
@@ -256,6 +292,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")

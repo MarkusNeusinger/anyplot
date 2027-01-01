@@ -1,7 +1,7 @@
 // anyplot.ai
 // flowmap-origin-destination: Origin-Destination Flow Map
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2027-01-01
+// Quality: 89/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -135,10 +135,11 @@ const maxThroughput = Math.max(...[...ports.values()].map((p) => p.volume));
 
 // Label side per port keeps neighbours (Shanghai/Busan, Rotterdam/Hamburg) apart
 const LABEL_SIDE = {
-  Shanghai: "left",
+  Shanghai: "top",
   Busan: "right",
+  Piraeus: "left",
   Colombo: "bottom",
-  "Jebel Ali": "left",
+  "Jebel Ali": "bottom",
   Mumbai: "top",
   Rotterdam: "left",
   Hamburg: "right",
@@ -216,7 +217,12 @@ const placeArrows = (px) => {
       const g = arcAt(a, b, curveOf(i), s);
       const n = Math.hypot(g.dx, g.dy);
       const half = arrowLen(i) / 2 + 3;
-      const cs = [[g.x, g.y], [g.x + (g.dx / n) * half, g.y + (g.dy / n) * half], [g.x - (g.dx / n) * half, g.y - (g.dy / n) * half]];
+      const [ux, uy] = [g.dx / n, g.dy / n];
+      const wing = arrowLen(i) * 0.42 + 3;
+      const cs = [];
+      for (const along of [-half, -half / 2, 0, half / 2, half]) {
+        for (const side of [-wing, 0, wing]) cs.push([g.x + ux * along - uy * side, g.y + uy * along + ux * side]);
+      }
       if (circles.some((c) => cs.some(([x, y]) => Math.hypot(x - c.xy[0], y - c.xy[1]) < c.r + 5))) continue;
       if (boxes.some((bx) => cs.some(([x, y]) => x > bx[0] - 8 && x < bx[2] + 8 && y > bx[1] - 8 && y < bx[3] + 8))) continue;
       if (placed.some((q) => Math.hypot(q.x - g.x, q.y - g.y) < 36)) continue;
