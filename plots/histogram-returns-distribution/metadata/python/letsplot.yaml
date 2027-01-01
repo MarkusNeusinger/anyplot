@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - One density over all 252 returns (np.histogram(..., density=True)) drawn with
@@ -27,14 +27,14 @@ review:
   - Native lets-plot layer_tooltips() on the bars give per-bin region and density
     in the HTML output
   weaknesses:
-  - 'Suggestion: round the tooltip read-outs with layer_tooltips().format() so the
-    HTML shows the return bin and density at axis precision instead of unrounded numbers.'
+  - 'Suggestion: round the hover read-outs with layer_tooltips().format() so the HTML
+    shows returns and densities at a readable precision instead of unrounded numbers.'
   - 'Suggestion: left-align the four statistics so their values line up in a column.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, landscape 3200x1800
       Chrome: title 'histogram-returns-distribution · python · letsplot · anyplot.ai' top-left in dark ink at about 65 % of the width; axis titles 'Daily Returns (%)' and 'Density'; x ticks -8 to 7 every 1 %, y ticks 0 to 0.35; L-shaped axis lines, subtle horizontal grid; legend 'Region' on an elevated box in the empty upper-left; all text readable
-      Data: 30 contiguous density bars with thin page-colored separators; central bars #009E73 (peak about 0.355 near 0 %), tail bars Imprint purple #C475FD at about 0.008 (-7, -5, -4, -3, +3.2, +3.6, +4.5, +5, +6 %); black dashed normal curve peaking near 0.28; purple dotted lines at -2.82 and +2.89 %; statistics box (Mean 0.038 %, Std Dev 1.426 %, Skewness -0.04, Kurtosis 4.32) at x 3.6-5.7, y 0.21-0.25, clear of bars and curve
+      Data: 30 contiguous density bars with thin page-colored separators; central bars #009E73 (peak about 0.355 near 0 %), tail bars Imprint purple #C475FD at about 0.008 (-7, -5, -4, -3, +3.2, +3.6, +4.5, +5, +6 %); dark dashed normal curve peaking near 0.28; purple dotted lines at -2.82 and +2.89 %; statistics box (Mean 0.038 %, Std Dev 1.426 %, Skewness -0.04, Kurtosis 4.32) at x 3.6-5.7, y 0.21-0.25, clear of bars and curve
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -53,7 +53,7 @@ review:
         max: 8
         passed: true
         comment: Title 16 pt, axis titles 12 pt, ticks and legend 10 pt, statistics
-          label size 5; all readable in both themes
+          label size 5; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -66,21 +66,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bars, single-return tail bars (~0.008), dashed curve and legend swatches
-          visible in both themes
+        comment: Dense central bars, single-return tail bars (~0.008), dashed curve
+          and both legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple is CVD-safe; curve high-contrast in both themes
+        comment: Green vs purple is CVD-safe; curve in ink has high contrast in both
+          themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape well used; balanced axis titles; title ~65 %
-          of width
+        comment: 3200x1800 landscape well used; balanced axis titles; title about
+          65 % of the width; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,21 +105,22 @@ review:
         max: 8
         passed: true
         comment: Statistics box at a compact size on the elevated fill with a thin
-          rounded outline, subordinate to title and axis titles
+          rounded outline, subordinate to title and axis titles; legend on its own
+          elevated panel
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Page-colored bin separators; legend and statistics box each placed
-          in empty regions; panel frame removed
+        comment: Page-colored bin separators keep the contiguous bars legible; vertical
+          grid dropped while the y grid stays for reading density
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Dotted ±2σ boundary lines frame the tail regions so the isolated
-          tail bars read as the focal point
+        comment: Dotted ±2σ boundary lines in the tail color frame the tail regions,
+          so the isolated tail bars read as the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -128,21 +130,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Histogram with fitted normal overlay
+        comment: Histogram with a fitted normal overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1 contiguous equal-width bars, C2 curve on the same density scale,
-          C3 tail coloring at the nearest bin edges, C4 statistics box clear of bars
-          and curve: all met'
+        comment: 'C1 contiguous equal-width bars on a percentage-return axis, C2 fitted
+          curve on the same density scale, C3 tail coloring at the bin edges nearest
+          ±2σ (-2.82 / +2.89 %), C4 statistics box clear of bars and curve: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: One density over all returns; y from 0; bars at their bin centres
+        comment: One density over all returns; y from 0; bars at their bin centres,
+          curve at its computed values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -158,7 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Peaked centre, fat tails, isolated extremes separated by empty bins
+        comment: Peaked centre, fat tails and isolated extremes separated by empty
+          bins
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -206,36 +210,36 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png at scale=4 and plot-{THEME}.html
+        comment: ggsave plot-{THEME}.png at scale=4 and plot-{THEME}.html; current
+          API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: 'Standard grammar: geom_bar(stat=''identity''), geom_line, scale_fill_manual,
+        comment: 'Grammar layering: geom_bar(stat=''identity''), geom_line, scale_fill_manual,
           theme layering, ggsize/ggsave'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with column-referenced lines for per-bin hover in
-          the HTML
+        comment: layer_tooltips() with column-referenced lines on the bars for per-bin
+          region and density in the HTML; values unformatted, curve left on the default
+          tooltip
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
   rendered_at: '2026-12-04T16:07:30Z'
   last_kept:
-    pr: 25389
-    code: criterion_below
-    note: '#25389 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Hover values pre-formatted into two extra string
-      columns (lines 38-39, 69-70, 78-85) where layer_tooltips().format() does it
-      (defect line). Do not score lower than the live version on them.'
+    pr: 25441
+    code: readiness_regression
+    note: '#25441 was kept because the agent chat''s validator refused its source
+      for security:banned-attribute, which it does not refuse the live version for.'
 impl_tags:
   dependencies:
   - scipy
