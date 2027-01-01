@@ -2,56 +2,61 @@ library: makie
 language: julia
 specification_id: heatmap-geographic
 created: '2026-09-02T00:57:44Z'
-updated: '2026-09-02T01:18:54Z'
+updated: '2027-01-01T13:04:05Z'
 generated_by: claude-sonnet
-workflow_run: 33576949527
+workflow_run: 53140479141
 issue: 3638
-language_version: 1.11.9
-library_version: 0.21.9
+language_version: 1.13.6
+library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 85
 review:
   strengths:
-  - Correct KDE geographic heatmap with Silverman bandwidth and acreage weights
-  - Colorbar linked to the heatmap and labelled with what it measures
-  - Theme-adaptive chrome readable in both renders
-  - Reproducible with Random.seed!(42)
+  - Opacity rises from zero to 0.85 at a quarter of the peak inside a per-entry RGBA
+    colormap, so empty land stays clear, the layer fades out without a hard edge,
+    and the outline reads through it in both renders
+  - Density uses ANYPLOT_SEQ_FIELDS with the theme's own stops (mint→green→blue→violet
+    on light, olive→green→pale blue on dark), so low values recede into each page
+  - 'Equal-kilometre map: the axis aspect is set from cos(mid-latitude), so 1 km is
+    as long east-west as north-south, and the nearly square map fills the square canvas'
+  - Gaussian KDE with a fixed 60 km bandwidth, converted to degrees for each axis,
+    keeps the five acre-weighted hot spots separate without breaking them into one
+    dot per point
+  - heatmap! with interpolate = true gives a smooth continuous field, and the colorbar
+    ticks are round values starting at 0
+  - Every ignition lies inside the western-US outline (rejection sampling in the data
+    block) and is drawn at its own coordinates as a faint ink dot, below the layer
+    in the visual hierarchy
+  - Notebook structure with one short geometry helper, column-name constants and a
+    clearly marked data block; seeded with Random.seed!(42)
   weaknesses:
-  - 'VQ-05 (both): the square canvas leaves empty bands of about 350 px above and
-    below the map (2400 px canvas), so the map uses only about 70 % of the height
-    → a canvas shaped to the map (landscape 3200×1800). Likely cause: Figure(resolution
-    = (1200, 1200)) with DataAspect() on a wider-than-tall region.'
-  - 'VQ-07 (both): the density uses a two-stop #009E73→#4467A3 ramp, identical in
-    both themes, instead of the imprint_seq fields stops; the low end stays saturated
-    green and does not recede into either page → ANYPLOT_SEQ_FIELDS with the theme''s
-    stops. Likely cause: cgrad([#009E73, #4467A3]).'
-  - 'SC-03 (both): points outside the box are clamped onto its edges, so displaced
-    marks pile up on the bottom and left frame → keep marks at their coordinates and
-    fit the limits to the data. Likely cause: clamp.(longitudes/latitudes, ...).'
-  - 'CQ-05 (code): Figure(resolution = ...) is the deprecated keyword → size = ....
-    Likely cause: resolution keyword.'
-  - 'Suggestion: an explicit callout of the most severe cluster could sharpen the
-    story.'
+  - 'VQ-06 (both): the colorbar''s tick values (0–40) have no unit; the label ''Weighted
+    ignition density'' does not say that the values are acre-weighted ignitions per
+    10,000 km² → put the unit in the label, e.g. ''Acre-weighted ignitions per 10,000
+    km²''. Likely cause: Colorbar label = "Weighted ignition density", while the code
+    comment on line 102 states the unit.'
+  - 'Suggestion: link the colorbar to the heatmap plot object (Colorbar(fig[1, 2],
+    hm)) so that the colormap and the limits are not given twice.'
   - 'Suggestion: a higher-resolution boundary with state lines would read more like
-    a real basemap.'
+    a real basemap and locate each hot spot more precisely.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around a square 2400x2400 canvas.
-      Chrome: bold dark title with descriptive prefix, dark axis labels "Longitude (°)" / "Latitude (°)", soft-ink ticks, colorbar "Weighted ignition density" on the right. All readable.
-      Data: two-stop green (#009E73) → blue (#4467A3) density field at alpha 0.85 filling the whole box; five blue-tinted hot spots; thin dark western-US outline barely showing through; faint pale raw points, some piled on the bottom frame edge. Large empty bands above and below the map.
+      Background: warm off-white #FAF8F1 on the square 2400x2400 canvas; no grid, with the left and bottom spines in soft ink.
+      Chrome: bold dark title "Wildfire Ignition Density, Western US · heatmap-geographic · julia · makie · anyplot.ai" at the top, about 50 % of the width; dark axis titles "Longitude (°)" / "Latitude (°)"; soft-ink ticks (-125 to -105, 35 to 50); the colorbar on the right is labelled "Weighted ignition density" with ticks 0–40. All readable.
+      Data: a thick dark outline of the western US (Pacific coast, 49° border, eastern edge, Mexican border) fills most of the map. Five translucent KDE hot spots in the imprint_seq fields ramp: pale mint fading into the page, brand green #009E73 bodies, a deep-blue to violet core at the Oregon cluster (about -121.5, 44) and a blue core at central California. The layer fades to fully clear away from the clusters. 1,500 small ink dots at 30 % opacity, all inside the outline. The outline shows through the layer.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: light title, labels and ticks; no dark-on-dark text.
-      Data: the same green→blue ramp as in the light render, the bright green low end does not recede into the dark page; outline in light soft ink; raw points as dark speckles.
+      Chrome: light title, axis titles and tick labels, a light outline; no dark-on-dark text.
+      Data: the same five hot spots in the dark fields stops: an olive halo fading into the page, brand green bodies, and the Oregon core rising to pale blue-lavender #CDD9FF. Ramp-coloured, so the stops flip by design. The points are light ink dots at 30 %; the colorbar fades from the page to pale blue.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -59,70 +64,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; all text readable in both themes
+        comment: Explicit sizes (title scaled to about 16, labels 16, ticks 13, colorbar
+          15/12); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; the points overlap only within the clusters,
+          as expected
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Faint 5 px raw points and the density layer visible in both themes
+        comment: 1,500 points at 4 px and 30 % alpha suit the density; the 2.2 px
+          outline is clear beneath the translucent layer
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green→blue, no red-green signal
+        comment: Sequential ramp with a monotonic lightness change; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: The square map leaves large empty bands above and below it (defect
-          line)
+        passed: true
+        comment: The nearly square equal-km map fills the square canvas, with balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
-        max: 2
-        passed: true
-        comment: Descriptive labels with units
-      - id: VQ-07
-        name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Two-stop #009E73→#4467A3 ramp, the same in both themes, instead
-          of the imprint_seq fields stops; the low end does not recede into the page
-          (defect line)'
+        comment: Axes have units; the colorbar values lack a unit (defect line)
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: ANYPLOT_SEQ_FIELDS with the theme's stops; correct page colours in
+          both renders
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline, nothing beyond
+        passed: true
+        comment: 'Deliberate three-layer hierarchy: a strong ink outline, the translucent
+          field, and the points subdued to 30 % so they do not compete'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Spine and grid rules met, nothing beyond
+        passed: true
+        comment: Grid dropped entirely so the map reads as a map; a 1° pad keeps the
+          outline and points clear of the frame; the colorbar carries the same fade
+          as the layer
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Data displayed, no hierarchy chosen
+        passed: true
+        comment: Acre weighting makes the Oregon and central-California clusters the
+          focal cores, while the lighter clusters recede
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -130,27 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct KDE geographic heatmap
+        comment: KDE geographic density heatmap over a basemap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: KDE layer, sequential ramp with alpha, colorbar, basemap outline
-          all present
+        comment: KDE, a sequential ramp with opacity rising from zero, a labelled
+          colorbar, a coastline/border basemap in an equal-km aspect, and a bandwidth
+          matched to the scale; C1–C5 met; zoom is N/A for a static library
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Points clamped to the bounding box, piling displaced marks on the
-          frame edge (defect line)
+        passed: true
+        comment: Points at their own coordinates; axes fitted to the outline and the
+          points; colorbar ticks are round values from 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; colorbar labelled
+        comment: Correct title format with a descriptive prefix; single layer with
+          a colorbar key
     data_quality:
       score: 15
       max: 15
@@ -160,21 +173,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Five clusters with varying spread and weight
+        comment: Five clusters of differing spread and weight show the hot spots,
+          the gaps between them and a fading tail
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Wildfire ignitions in the western US: plausible, neutral'
+        comment: Wildfire ignitions in the western US, all on land inside the outline;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Plausible coordinates and acreage; no Check values
+        comment: Lognormal acreages around 160–320; a 60 km bandwidth for a regional
+          map; the spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -182,7 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear flow, no functions
+        comment: Top to bottom; inside_polygon is a short pure geometry helper above
+          its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,47 +211,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: CairoMakie, Colors, DataFrames, Random and Statistics are all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Written-out KDE fine (KernelDensity not loadable), vectorised
+        comment: Written-out KDE is allowed (KernelDensity is not loadable) and is
+          vectorised per point
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Figure(resolution=...) is the deprecated keyword; current API is
-          size= (defect line)
+        passed: true
+        comment: Figure(size = ...), saves plot-$(THEME).png
     library_mastery:
       score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: false
-        comment: heatmap!, Colorbar linked to the plot, DataAspect, lines!, scatter!
+        passed: true
+        comment: heatmap!, lines!, scatter! and Colorbar used correctly; the colorbar
+          is given the colormap and limits again instead of being linked to the plot
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: Nothing beyond what the library prompt mandates
+        passed: true
+        comment: 'heatmap! interpolate = true with a per-entry RGBAf colormap sampled
+          from a cgrad: Makie''s own way to get a smooth alpha-faded field'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
-  last_kept:
-    pr: 23014
-    code: regression
-    note: '#23014 was kept because the review found it worse than the live version
-      here: The KDE layer now shows visible square grid steps at the cluster fringes
-      (higher-contrast ramp exposes the 100×100 cells); the predecessor''s layer read
-      as a smooth gradient (C1) (fringes of all five h. Keep these as the live version
-      has them.'
+  rendered_at: '2027-01-01T12:59:25Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -242,10 +254,9 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep:
   - kde
   styling:
-  - custom-colormap
   - alpha-blending
+  - custom-colormap

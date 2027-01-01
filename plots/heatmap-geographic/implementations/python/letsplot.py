@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-27
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import math
@@ -21,13 +21,16 @@ from lets_plot import (
     geom_contourf,
     geom_path,
     geom_point,
+    geom_segment,
     geom_text,
     gggrid,
     ggplot,
     ggsize,
     ggtb,
+    guides,
     labs,
     layer_tooltips,
+    scale_alpha,
     scale_fill_gradientn,
     scale_size,
     theme,
@@ -74,6 +77,7 @@ def ramp_color(stops, t):
 BANDWIDTH = 0.15  # gaussian_kde bandwidth factor
 GRID_SIZE = 80  # KDE grid resolution per axis
 MAP_PAD = 1.0  # degrees of map around the events
+LABEL_ROOM = 1.6  # extra degrees of ocean on the west side for the city names
 CA_COAST = pd.DataFrame(
     {
         "lon": [-124.21, -124.20, -124.10, -124.41, -124.35, -123.78, -123.70, -123.10, -123.05, -122.97]
@@ -86,7 +90,16 @@ CA_COAST = pd.DataFrame(
         + [33.20, 32.85, 32.70, 32.53],
     }
 )
-CITIES = pd.DataFrame({"lon": [-122.42, -118.25], "lat": [39.0, 36.3], "city": ["San Francisco", "Los Angeles"]})
+# Cities at their real positions; each name sits offshore, at the end of a thin leader line
+CITIES = pd.DataFrame(
+    {
+        "lon": [-122.42, -118.25],
+        "lat": [37.77, 34.05],
+        "city": ["San Francisco", "Los Angeles"],
+        "label_lon": [-123.35, -120.35],
+        "label_lat": [37.77, 33.2],
+    }
+)
 
 # Columns: set these to your table's column names
 LATITUDE = "Latitude"  # role: latitude
@@ -119,25 +132,46 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-lon_min, lon_max = df[LONGITUDE].min() - MAP_PAD, df[LONGITUDE].max() + MAP_PAD
+lon_min, lon_max = df[LONGITUDE].min() - MAP_PAD - LABEL_ROOM, df[LONGITUDE].max() + MAP_PAD
 lat_min, lat_max = df[LATITUDE].min() - MAP_PAD, df[LATITUDE].max() + MAP_PAD
-# Widen the shorter range to the longer one so the fixed-aspect map fills the square canvas
-span = max(lon_max - lon_min, lat_max - lat_min)
+# True distances: a degree of longitude is cos(latitude) as long as a degree of latitude, so the
+# y unit is drawn 1 / cos(mid latitude) times the x unit. The ranges are widened so that the
+# panel comes out square, which fills the square canvas.
 lon_mid, lat_mid = (lon_min + lon_max) / 2, (lat_min + lat_max) / 2
+aspect = 1 / math.cos(math.radians(lat_mid))
+span = max(lon_max - lon_min, (lat_max - lat_min) * aspect)  # panel side in degrees of longitude
 lon_min, lon_max = lon_mid - span / 2, lon_mid + span / 2
-lat_min, lat_max = lat_mid - span / 2, lat_mid + span / 2
+lat_min, lat_max = lat_mid - span / aspect / 2, lat_mid + span / aspect / 2
 
 # KDE on a regular grid for the continuous density heatmap
 lon_mesh, lat_mesh = np.meshgrid(np.linspace(lon_min, lon_max, GRID_SIZE), np.linspace(lat_min, lat_max, GRID_SIZE))
 kernel = gaussian_kde(df[[LONGITUDE, LATITUDE]].dropna().to_numpy().T, bw_method=BANDWIDTH)
 density = kernel(np.vstack([lon_mesh.ravel(), lat_mesh.ravel()])).reshape(lon_mesh.shape)
 df_grid = pd.DataFrame({LONGITUDE: lon_mesh.ravel(), LATITUDE: lat_mesh.ravel(), "density": density.ravel()})
+DENSITY_MAX = 0.25  # top of the color bar; the densest cell sits at or below it
 
 plot = (
     ggplot()
-    + geom_contourf(aes(x=LONGITUDE, y=LATITUDE, z="density", fill="..level.."), data=df_grid, bins=12, alpha=0.85)
-    + geom_path(aes(x="lon", y="lat"), data=CA_COAST, color=INK_SOFT, size=1.0)
-    + geom_text(aes(x="lon", y="lat", label="city"), data=CITIES, color=INK, size=5, hjust=0.5, fontface="bold")
+    + geom_contourf(
+        aes(x=LONGITUDE, y=LATITUDE, z="density", fill="..level..", alpha="..level.."),
+        data=df_grid,
+        bins=24,
+        tooltips="none",
+    )
+    + geom_path(aes(x="lon", y="lat"), data=CA_COAST, color=INK_SOFT, size=1.0, tooltips="none")
+    + geom_segment(
+        aes(x="lon", y="lat", xend="label_lon", yend="label_lat"), data=CITIES, color=INK, size=0.4, tooltips="none"
+    )
+    + geom_point(aes(x="lon", y="lat"), data=CITIES, color=INK, fill=PAGE_BG, shape=21, size=4, stroke=1.2)
+    + geom_text(
+        aes(x="label_lon", y="label_lat", label="city"),
+        data=CITIES,
+        color=INK,
+        size=5,
+        hjust=1,
+        nudge_x=-0.1,
+        fontface="bold",
+    )
     + geom_point(
         aes(x=LONGITUDE, y=LATITUDE, size=MAGNITUDE),
         data=df,
@@ -147,21 +181,31 @@ plot = (
         fill=IMPRINT_PALETTE[4],
         stroke=0.5,
         tooltips=layer_tooltips()
-        .line(f"Lat: @{{{LATITUDE}}}{{.2f}}")
-        .line(f"Lon: @{{{LONGITUDE}}}{{.2f}}")
-        .line(f"Magnitude: @{{{MAGNITUDE}}}{{.1f}}"),
+        .format("^x", ".1f")
+        .format("^y", ".1f")
+        .format("^size", ".1f")
+        .line("Lat: ^y")
+        .line("Lon: ^x")
+        .line("Magnitude: ^size"),
     )
-    + scale_fill_gradientn(colors=[ramp_color(SEQ_FIELDS, k / 255) for k in range(256)], name="Event\nDensity")
+    + scale_fill_gradientn(
+        colors=[ramp_color(SEQ_FIELDS, k / 255) for k in range(256)],
+        name="Event\nDensity",
+        limits=[0, DENSITY_MAX],
+        breaks=[0, 0.05, 0.10, 0.15, 0.20, 0.25],
+    )
+    + scale_alpha(range=[0, 0.9], limits=[0, DENSITY_MAX])
+    + guides(alpha="none")
     + scale_size(range=[1, 4], name=MAGNITUDE)
     + labs(
         x=LONGITUDE, y=LATITUDE, title="Seismic Activity Density · heatmap-geographic · python · letsplot · anyplot.ai"
     )
-    + coord_fixed(ratio=1.0, xlim=[lon_min, lon_max], ylim=[lat_min, lat_max])
+    + coord_fixed(ratio=aspect, xlim=[lon_min, lon_max], ylim=[lat_min, lat_max])
     + ggtb()
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         plot_title=element_text(size=11, face="bold", color=INK),
         axis_title=element_text(size=12, color=INK),
         axis_text=element_text(size=10, color=INK_SOFT),
