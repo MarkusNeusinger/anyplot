@@ -2,17 +2,17 @@ library: muix
 language: javascript
 specification_id: venn-labeled-items
 created: '2026-06-25T11:56:02Z'
-updated: '2026-12-12T23:41:45Z'
+updated: '2027-01-01T06:47:41Z'
 generated_by: claude-sonnet
-workflow_run: 49041041707
+workflow_run: 53102033204
 issue: 5364
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/venn-labeled-items/javascript/muix/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - Three equally sized circles on an equilateral-triangle layout with pairwise and
@@ -26,8 +26,11 @@ review:
     in both renders
   - Category names sit outside each circle on the side pointing away from the diagram
     centre, bold uppercase with letter spacing
-  - Every mark is a ScatterChart series datum rendered through the slots.marker slot,
-    so MUI X places each circle, name and item
+  - Every mark is a ScatterChart series datum rendered through slots.marker, so MUI
+    X places each circle, name and item
+  - 'A valueFormatter per series makes the built-in tooltip read ''Chai: Pretentious
+    + Delicious + Affordable'', the trait name, or ''7 of 15 beverages'' instead of
+    px coordinates'
   weaknesses:
   - 'Suggestion: the serif editorial voice of the subtitle could carry into a witty
     descriptive title prefix, as the spec''s Notes allow.'
@@ -37,7 +40,7 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400; no axes, ticks or grid.
       Chrome: bold title "venn-labeled-items · javascript · muix · anyplot.ai" top-left in dark ink, italic serif subtitle "A taxonomy of 15 beverages across 3 traits and 7 zones" in soft ink; PRETENTIOUS above the top circle, DELICIOUS lower-left, AFFORDABLE lower-right in bold letter-spaced uppercase, all outside their circles. All readable.
-      Data: three equal circles, Pretentious #009E73 (first), Delicious #C475FD, Affordable #4467A3, 0.2 fill opacity with solid outlines. 15 dark item labels each inside its zone: Kombucha/Matcha Latte (P), Flat White/Oat Milk Latte/Cold Brew (P∩D), Sparkling Water/Energy Drink (P∩A), Chai (triple), Cappuccino/Espresso (D), Orange Juice/Diner Coffee/Green Tea (D∩A), Herbal Tea/Tap Water (A). No overlaps.
+      Data: three equal circles, Pretentious #009E73 (first), Delicious #C475FD, Affordable #4467A3, 0.2 fill opacity with solid outlines. 15 dark item labels each inside its zone: Kombucha/Matcha Latte (P), Flat White/Oat Milk Latte/Cold Brew (P+D), Sparkling Water/Energy Drink (P+A), Chai (triple), Cappuccino/Espresso (D), Orange Juice/Diner Coffee/Green Tea (D+A), Herbal Tea/Tap Water (A). No overlaps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -56,7 +59,7 @@ review:
         max: 8
         passed: true
         comment: Explicit sizes (title 22, subtitle 20, category names 22, items 16
-          CSS px); all text readable in both themes, item ink picked per zone from
+          CSS px); every text reads in both themes, item ink chosen per zone from
           the blended fill luminance
       - id: VQ-02
         name: No Overlap
@@ -106,7 +109,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: Italic Georgia subtitle against the sans title for the editorial
           voice, bold letter-spaced uppercase category names, item ink adapted to
           each zone's blended fill
@@ -184,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top-level computation; the one component is what the library
-          asks for
+        comment: Linear top-level computation; the one marker component is what the
+          library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,37 +216,40 @@ review:
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
           v9 community API
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: ScatterChart with three data-holding series; hidden axes give a px
-          coordinate system (default)
+        passed: true
+        comment: ScatterChart with data-holding series and per-series valueFormatter,
+          so the built-in tooltip reads in item names and traits; hidden axes give
+          a px coordinate system
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
+        passed: true
         comment: slots.marker turns each scatter datum into its circle, category name
-          or item label, a MUI X slot called per datum
+          or item label, and a valueFormatter written per series makes the ready tooltip
+          name the item and its traits
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T23:38:39Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2495c74f5b
+  rendered_at: '2027-01-01T06:44:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - patches
+  - hover-tooltips
   - html-export
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
-  - publication-ready
+  - alpha-blending
+  - edge-highlighting
