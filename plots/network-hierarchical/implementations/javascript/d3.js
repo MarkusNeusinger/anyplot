@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-hierarchical: Hierarchical Network Graph with Tree Layout
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 82/100 | Updated: 2026-12-13
+// Quality: pending | Updated: 2026-12-13
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
