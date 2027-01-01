@@ -6,9 +6,9 @@ A geographic map visualization showing connection lines (arcs or great circles) 
 
 ## Applications
 
-- Visualizing airline flight routes between airports showing connection frequency or passenger volume
-- Mapping migration flows between countries or regions with line weight indicating population movement
-- Displaying trade routes and shipping connections between ports with intensity showing trade volume
+- Visualizing airline flight routes between airports with their distance or published passenger numbers
+- Mapping the yearly routes of migratory birds between breeding and wintering grounds
+- Displaying shipping connections between ports with their length or published trade volume
 - Showing network infrastructure connections between data centers or communication nodes
 
 ## Data
@@ -20,7 +20,7 @@ A geographic map visualization showing connection lines (arcs or great circles) 
 - `value` (numeric, optional) - Connection weight for line thickness or color intensity
 - `label` (string, optional) - Route name or identifier for tooltips
 - Size: 10-100 connections (too many connections reduce readability)
-- Example: Flight routes between major airports with passenger counts
+- Example: Flight routes between major airports with the distance computed from their coordinates, or with published passenger numbers and their source
 
 ## Notes
 

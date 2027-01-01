@@ -16,7 +16,7 @@ A 100% stacked bar chart displays multiple data series as proportional segments 
 - `component` (categorical) - The different series being compared (creates the proportional segments)
 - `value` (numeric) - Raw values that will be normalized to percentages within each category
 - Size: 3-12 categories with 2-6 components recommended for clear interpretation
-- Example: Market share by quarter, survey responses by question, energy mix by country
+- Example: Time use by weekday, survey responses by question, sales of an invented company by quarter and product line
 
 ## Notes
 
