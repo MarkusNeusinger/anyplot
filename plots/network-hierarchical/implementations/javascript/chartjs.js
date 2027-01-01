@@ -106,7 +106,7 @@ const nodeRadius = (level) => Math.max(8, 24 - 4 * level);
 const nodeDatasets = nodesByLevel.map((levelNodes, level) => ({
   type: "scatter",
   label: LEVEL_NAMES[level] ?? `Level ${level}`,
-  data: levelNodes.map((n) => ({ x: n.x, y: n.y, label: n.label })),
+  data: levelNodes.map((n) => ({ x: n.x, y: n.y, label: n.label, hasReports: n.children.length > 0 })),
   backgroundColor: t.palette[level],
   borderColor: t.pageBg,
   borderWidth: 2.5,
@@ -120,7 +120,7 @@ const nodeDatasets = nodesByLevel.map((levelNodes, level) => ({
 const TITLE = "network-hierarchical · javascript · chartjs · anyplot.ai";
 const TITLE_SIZE = TITLE.length > 67 ? Math.max(15, Math.round(22 * (67 / TITLE.length))) : 22;
 
-// Role titles below each marker
+// Role titles: right of nodes with reports (level with the center), below the leaves
 const nodeLabelPlugin = {
   id: "nodeLabels",
   afterDatasetsDraw(chart) {
@@ -131,9 +131,11 @@ const nodeLabelPlugin = {
         ctx.save();
         ctx.fillStyle = t.ink;
         ctx.font = "600 15px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "top";
-        ctx.fillText(dataset.data[idx].label, point.x, point.y + dataset.pointRadius + 6);
+        const reports = dataset.data[idx].hasReports;
+        ctx.textAlign = reports ? "left" : "center";
+        ctx.textBaseline = reports ? "middle" : "top";
+        if (reports) ctx.fillText(dataset.data[idx].label, point.x + dataset.pointRadius + 8, point.y);
+        else ctx.fillText(dataset.data[idx].label, point.x, point.y + dataset.pointRadius + 6);
         ctx.restore();
       });
     });
@@ -149,7 +151,23 @@ new Chart(canvas, {
     maintainAspectRatio: false,
     animation: false,
     layout: { padding: { top: 10, right: 30, bottom: 10, left: 30 } },
+    interaction: { mode: "nearest", intersect: true },
     plugins: {
+      tooltip: {
+        filter: (item) => item.dataset.isNodeSet === true,
+        backgroundColor: t.elevatedBg,
+        titleColor: t.ink,
+        bodyColor: t.ink,
+        borderColor: t.inkSoft,
+        borderWidth: 1,
+        bodyFont: { size: 15, weight: "600" },
+        padding: 10,
+        displayColors: false,
+        callbacks: {
+          title: () => "",
+          label: (item) => `${item.raw.label}, ${item.dataset.label}`,
+        },
+      },
       title: {
         display: true,
         text: TITLE,
@@ -159,6 +177,7 @@ new Chart(canvas, {
       },
       legend: {
         position: "bottom",
+        onClick: null,
         labels: {
           color: t.ink,
           font: { size: 16 },
