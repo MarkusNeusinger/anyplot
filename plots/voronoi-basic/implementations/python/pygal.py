@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 voronoi-basic: Voronoi Diagram for Spatial Partitioning
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: pending | Updated: 2027-01-01
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
