@@ -6,7 +6,7 @@ An origin-destination flow map visualizes movement or transfer between geographi
 
 ## Applications
 
-- Visualizing how many air passengers travel between countries or regions
+- Visualizing how many air passengers travel between countries or regions, from published counts or between invented places
 - Analyzing trade routes displaying import/export volumes between ports or economic centers
 - Mapping commuter patterns showing daily travel flows between residential areas and employment centers
 - Displaying supply chain logistics illustrating shipment volumes between distribution centers and retail locations

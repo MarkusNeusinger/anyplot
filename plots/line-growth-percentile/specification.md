@@ -19,7 +19,7 @@ A WHO/CDC-style growth chart displaying smooth percentile curves (3rd, 10th, 25t
 - `patient_age` (numeric) - individual patient measurement ages
 - `patient_value` (numeric) - individual patient measurement values
 - Size: percentile reference curves with ~50-100 age points; 5-20 individual patient measurements
-- Example: Weight-for-age reference of an invented clinic for boys aged 0-36 months with an invented patient's weight measurements at well-child visits
+- Example: Simulated weight-for-age curves under the name of an invented clinic for boys aged 0-36 months, or the published WHO or CDC curves under their own name, with an invented patient's weight measurements at well-child visits
 
 ## Notes
 
