@@ -7,7 +7,7 @@ Candlesticks show the price of an instrument over time, and a horizontal histogr
 ## Applications
 
 - Finding price levels of a share with heavy past trading, as possible support or resistance
-- Studying at which prices most of a commodity future, such as wheat or natural gas, changed hands during a season
+- Studying at which prices most of a commodity future changed hands during a season
 - Checking around which rate a cryptocurrency settled after a sharp move
 - Teaching the difference between volume over time and volume by price in a finance course
 
@@ -20,7 +20,7 @@ Candlesticks show the price of an instrument over time, and a horizontal histogr
 - `close` (numeric) - closing price, for example 103.10
 - `volume` (numeric) - units traded on that day, for example 1,800,000 shares
 - Size: 60 to 120 rows, one per trading day, grouped into 20 to 40 price bins
-- Example: an invented share or contract with rising and falling days, a stretch where the price moves sideways and a sharp move through other levels; the price bins, the point of control and the value area are calculated and are not columns
+- Example: a share or contract with an invented name, with rising and falling days, a stretch where the price moves sideways and a sharp move through other levels; the price bins, the point of control and the value area are calculated and are not columns
 
 ## Notes
 

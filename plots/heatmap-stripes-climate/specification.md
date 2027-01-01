@@ -16,7 +16,7 @@ Climate warming stripes (also known as "warming stripes") display temperature an
 - `year` (integer) - calendar year of observation (e.g., 1850-2024)
 - `anomaly` (numeric) - temperature anomaly in degrees Celsius relative to a baseline period
 - Size: 100-175 rows (one per year)
-- Example: Global mean temperature anomalies relative to 1961-1990 baseline from HadCRUT or NASA GISS datasets
+- Example: The published global mean temperature anomalies of NASA GISS or HadCRUT with the baseline period of that dataset, never simulated ones
 
 ## Notes
 
