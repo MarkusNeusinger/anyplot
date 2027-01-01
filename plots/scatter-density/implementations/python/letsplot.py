@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-density: Scatter Plot Colored by Point Density
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-23
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import math
@@ -26,6 +26,7 @@ from lets_plot import (
     ggsize,
     guide_colorbar,
     labs,
+    layer_tooltips,
     scale_color_gradientn,
     theme,
 )
@@ -107,7 +108,16 @@ title = "scatter-density · python · letsplot · anyplot.ai"
 plot = (
     ggplot(points, aes(x=MEASURED, y=ESTIMATED))
     + geom_abline(intercept=0, slope=1, color=INK_SOFT, size=0.6, linetype="dashed")
-    + geom_point(aes(color=DENSITY), size=1.3, shape=16)
+    + geom_point(
+        aes(color=DENSITY),
+        size=1.3,
+        shape=16,
+        tooltips=layer_tooltips()
+        .format("^color", ".3~g")
+        .line(f"{ESTIMATED}|^y")
+        .line(f"{MEASURED}|^x")
+        .line(f"{DENSITY}|^color"),
+    )
     + geom_text(aes(label="label"), data=label_df, angle=45, color=INK_SOFT, size=5.5, hjust=0.5, fontface="italic")
     + scale_color_gradientn(
         colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)],
