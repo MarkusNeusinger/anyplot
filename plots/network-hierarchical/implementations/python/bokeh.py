@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-hierarchical: Hierarchical Network Graph with Tree Layout
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -23,6 +23,9 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+# Hover box stays light with dark text in both themes
+TIP_BG = "#FFFDF6"
+TIP_INK = "#1A1A17"
 
 # Imprint palette (levels use the sequential marks ramp below, since depth is ordered)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -145,6 +148,7 @@ p.segment(
 
 # Nodes: one renderer per level for the legend
 legend_items = []
+node_renderers = []
 for lvl in range(n_levels):
     rows = nodes[nodes["level"] == lvl]
     renderer = p.scatter(
@@ -159,6 +163,7 @@ for lvl in range(n_levels):
     )
     name = f"Level {lvl}: {rows['label'].iloc[0]}" if len(rows) == 1 else f"Level {lvl}"
     legend_items.append(LegendItem(label=name, renderers=[renderer]))
+    node_renderers.append(renderer)
 
 legend = Legend(
     items=legend_items,
@@ -191,7 +196,15 @@ p.add_layout(
         background_fill_alpha=1.0,
     )
 )
-p.add_tools(HoverTool(tooltips=[("Role", "@label"), ("Level", "@level")]))
+TIP_STYLE = f"font-size:28pt; color:{TIP_INK}; background:{TIP_BG}; padding:6px 12px;"
+p.add_tools(
+    HoverTool(
+        renderers=node_renderers,
+        tooltips=(
+            f'<div style="{TIP_STYLE}"><b>Role:</b> @label</div><div style="{TIP_STYLE}"><b>Level:</b> @level</div>'
+        ),
+    )
+)
 
 p.title.text_font_size = "44pt"
 p.title.text_color = INK
