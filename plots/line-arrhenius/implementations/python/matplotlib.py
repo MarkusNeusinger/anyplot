@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -20,7 +20,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint sequential ramp (marks stops) for the continuous temperature encoding
 SEQ_MARKS = (
@@ -73,7 +72,7 @@ se_fit = residual_se * np.sqrt(1 / len(inv_T) + (inv_temp_fit - inv_T.mean()) **
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG, constrained_layout=True)
 ax.set_facecolor(PAGE_BG)
 
-# 95% confidence band
+# Band of the fit ± CI_SIGMAS standard errors
 ax.fill_between(
     inv_temp_fit * 1000,
     ln_k_fit - 2 * se_fit,
@@ -81,7 +80,7 @@ ax.fill_between(
     color=INK_SOFT,
     alpha=0.22,
     zorder=1,
-    label="95% confidence band",
+    label=f"Fit ± {CI_SIGMAS} standard errors",
 )
 
 # Regression line (Imprint blue #4467A3)
@@ -160,7 +159,13 @@ ax.spines["bottom"].set_linewidth(0.7)
 ax.spines["bottom"].set_color(INK_SOFT)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
 ax.xaxis.grid(True, alpha=0.08, linewidth=0.4, color=INK)
-ax.xaxis.set_major_formatter(ticker.FormatStrFormatter("%.1f"))
+x_ticks = ax.get_xticks()
+x_step = np.min(np.diff(x_ticks))
+x_decimals = 0
+while abs(x_step * 10**x_decimals - round(x_step * 10**x_decimals)) > 1e-6 and x_decimals < 6:
+    x_decimals += 1
+ax.set_xticks(x_ticks)
+ax.xaxis.set_major_formatter(ticker.FormatStrFormatter(f"%.{x_decimals}f"))
 
 # Legend
 leg = ax.legend(fontsize=8, framealpha=0.95, edgecolor=INK_SOFT, loc="upper right", fancybox=False)
