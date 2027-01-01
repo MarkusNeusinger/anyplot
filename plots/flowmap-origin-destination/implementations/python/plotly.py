@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-01
@@ -190,7 +190,7 @@ LABEL_POSITIONS = {
     "Santos": "middle left",
     "Cape Town": "bottom left",
     "Sydney": "bottom right",
-    "Panama City": "middle left",
+    "Panama City": "top left",
 }
 
 fig.add_trace(
