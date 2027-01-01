@@ -15,60 +15,47 @@ const MINUTE = "Game Time (minutes)";  // role: game_time
 const WIN_PROB = "Win Probability (Home Team)";  // role: win_probability
 const EVENT = "Event";  // role: event
 
-// Teams and final score (home team first)
-// Synthetic NBA play-by-play win probability, one row per significant game event
-const HOME = "Portland";
-const AWAY = "Houston";
-const FINAL_SCORE = [112, 108];
+// Teams and final score (home team first); invented game
+const HOME = "Norvale";
+const AWAY = "Eastmere";
+const FINAL_SCORE = [104, 99];
 const QUARTERS = 4;
 const EVEN = 0.5;  // even odds: the reference line and the home/away split
+const GAME_END = 48;  // minutes
+const STEP = 0.5;  // one row per half minute
+const SPREAD = 0.95;  // how sharply a lead moves the odds
+const SEED = 20;
 
 // Data
-const data = [
-  { [MINUTE]: 0.0, [WIN_PROB]: 0.500, [EVENT]: null },
-  { [MINUTE]: 1.0, [WIN_PROB]: 0.520, [EVENT]: null },
-  { [MINUTE]: 2.0, [WIN_PROB]: 0.550, [EVENT]: null },
-  { [MINUTE]: 3.5, [WIN_PROB]: 0.540, [EVENT]: null },
-  { [MINUTE]: 5.0, [WIN_PROB]: 0.580, [EVENT]: null },
-  { [MINUTE]: 6.0, [WIN_PROB]: 0.600, [EVENT]: "Portland 9-4 run" },
-  { [MINUTE]: 7.0, [WIN_PROB]: 0.580, [EVENT]: null },
-  { [MINUTE]: 8.5, [WIN_PROB]: 0.620, [EVENT]: null },
-  { [MINUTE]: 10.0, [WIN_PROB]: 0.650, [EVENT]: null },
-  { [MINUTE]: 11.5, [WIN_PROB]: 0.640, [EVENT]: null },
-  { [MINUTE]: 12.0, [WIN_PROB]: 0.630, [EVENT]: null },
-  { [MINUTE]: 13.0, [WIN_PROB]: 0.610, [EVENT]: null },
-  { [MINUTE]: 14.5, [WIN_PROB]: 0.570, [EVENT]: null },
-  { [MINUTE]: 16.0, [WIN_PROB]: 0.530, [EVENT]: null },
-  { [MINUTE]: 17.0, [WIN_PROB]: 0.480, [EVENT]: null },
-  { [MINUTE]: 18.0, [WIN_PROB]: 0.410, [EVENT]: "Houston 10-2 run" },
-  { [MINUTE]: 19.0, [WIN_PROB]: 0.430, [EVENT]: null },
-  { [MINUTE]: 20.0, [WIN_PROB]: 0.450, [EVENT]: null },
-  { [MINUTE]: 21.0, [WIN_PROB]: 0.460, [EVENT]: null },
-  { [MINUTE]: 22.0, [WIN_PROB]: 0.475, [EVENT]: null },
-  { [MINUTE]: 23.0, [WIN_PROB]: 0.460, [EVENT]: null },
-  { [MINUTE]: 24.0, [WIN_PROB]: 0.450, [EVENT]: null },
-  { [MINUTE]: 25.0, [WIN_PROB]: 0.470, [EVENT]: null },
-  { [MINUTE]: 26.5, [WIN_PROB]: 0.510, [EVENT]: null },
-  { [MINUTE]: 28.0, [WIN_PROB]: 0.540, [EVENT]: null },
-  { [MINUTE]: 29.0, [WIN_PROB]: 0.560, [EVENT]: null },
-  { [MINUTE]: 30.0, [WIN_PROB]: 0.575, [EVENT]: null },
-  { [MINUTE]: 31.5, [WIN_PROB]: 0.540, [EVENT]: null },
-  { [MINUTE]: 33.0, [WIN_PROB]: 0.530, [EVENT]: null },
-  { [MINUTE]: 34.5, [WIN_PROB]: 0.565, [EVENT]: null },
-  { [MINUTE]: 36.0, [WIN_PROB]: 0.570, [EVENT]: null },
-  { [MINUTE]: 37.0, [WIN_PROB]: 0.550, [EVENT]: null },
-  { [MINUTE]: 38.5, [WIN_PROB]: 0.520, [EVENT]: null },
-  { [MINUTE]: 39.5, [WIN_PROB]: 0.480, [EVENT]: null },
-  { [MINUTE]: 40.5, [WIN_PROB]: 0.440, [EVENT]: null },
-  { [MINUTE]: 41.0, [WIN_PROB]: 0.390, [EVENT]: "Houston 3PT+foul" },
-  { [MINUTE]: 42.0, [WIN_PROB]: 0.430, [EVENT]: null },
-  { [MINUTE]: 43.0, [WIN_PROB]: 0.500, [EVENT]: null },
-  { [MINUTE]: 44.0, [WIN_PROB]: 0.580, [EVENT]: "Lillard 3-PT" },
-  { [MINUTE]: 45.0, [WIN_PROB]: 0.680, [EVENT]: null },
-  { [MINUTE]: 46.0, [WIN_PROB]: 0.750, [EVENT]: null },
-  { [MINUTE]: 47.0, [WIN_PROB]: 0.820, [EVENT]: null },
-  { [MINUTE]: 48.0, [WIN_PROB]: 0.850, [EVENT]: null },
-];
+// Score margin of the home team at set minutes (the scoring story), between them interpolated
+const leadMinutes = [0, 7, 12, 18, 24, 30, 36, 41, 44, 48];
+const leadValues = [0, 6, 4, -7, -3, 2, -1, -4, 2, 5];
+const leadAt = (minute) => {
+  const k = Math.min(leadMinutes.findIndex((m) => m >= minute), leadMinutes.length - 1);
+  if (k <= 0) return leadValues[0];
+  const f = (minute - leadMinutes[k - 1]) / (leadMinutes[k] - leadMinutes[k - 1]);
+  return leadValues[k - 1] + f * (leadValues[k] - leadValues[k - 1]);
+};
+const keyPlays = new Map([
+  [7, "Norvale 9-2 run (18–12)"],
+  [18, "Eastmere 10-2 run (37–44)"],
+  [41, "Eastmere 3PT+foul (88–92)"],
+  [44, "Norvale 3-PT (97–95)"],
+]);
+let lcg = SEED;
+let wobble = 0;
+const data = d3.range(0, GAME_END / STEP + 1).map((i) => {
+  const minute = i * STEP;
+  lcg = (lcg * 1664525 + 1013904223) % 4294967296;
+  wobble = 0.6 * wobble + 0.5 * (lcg / 4294967296 - 0.5);
+  const lead = leadAt(minute) + (keyPlays.has(minute) || minute === 0 ? 0 : wobble);
+  const left = GAME_END - minute;
+  // home win probability: logistic of the lead over the square root of the time left
+  const prob = left === 0
+    ? (lead > 0 ? 1 : lead < 0 ? 0 : EVEN)
+    : 1 / (1 + Math.exp(-SPREAD * lead / Math.sqrt(left)));
+  return { [MINUTE]: minute, [WIN_PROB]: Math.round(prob * 1000) / 1000, [EVENT]: keyPlays.get(minute) ?? null };
+});
 
 // Plot
 
@@ -85,33 +72,40 @@ const g = svg.append("g")
   .attr("transform", `translate(${margin.left},${margin.top})`);
 
 // Scales
-const gameEnd = d3.max(data, (d) => d[MINUTE]);
+const valid = data.filter((d) => d[MINUTE] != null && d[WIN_PROB] != null);
+const gameEnd = d3.max(valid, (d) => d[MINUTE]);
 const quarterLen = gameEnd / QUARTERS;
 const quarterEdges = d3.range(0, QUARTERS + 1).map((q) => q * quarterLen);
-const rows = data.filter((d) => d[MINUTE] != null && d[WIN_PROB] != null);
-const keyEvents = rows.filter((d) => d[EVENT] != null);
+// Insert a point where the line crosses 50% so both fills meet it exactly there
+const rows = [];
+valid.forEach((d, i) => {
+  const prev = valid[i - 1];
+  if (prev && (prev[WIN_PROB] - EVEN) * (d[WIN_PROB] - EVEN) < 0) {
+    const f = (EVEN - prev[WIN_PROB]) / (d[WIN_PROB] - prev[WIN_PROB]);
+    rows.push({ [MINUTE]: prev[MINUTE] + f * (d[MINUTE] - prev[MINUTE]), [WIN_PROB]: EVEN, [EVENT]: null });
+  }
+  rows.push(d);
+});
+const keyEvents = valid.filter((d) => d[EVENT] != null);
 const x = d3.scaleLinear().domain([0, gameEnd]).range([0, iw]);
 const y = d3.scaleLinear().domain([0, 1]).range([ih, 0]);
 const midY = y(EVEN);
 
-// Area fills (Math.min/max trick splits fill at the 50% baseline)
+// Area fills (min/max splits the fill at the 50% baseline; linear curve like the line)
 const homeArea = d3.area()
   .x(d => x(d[MINUTE]))
   .y0(midY)
-  .y1(d => Math.min(y(d[WIN_PROB]), midY))  // fills above 50% only
-  .curve(d3.curveMonotoneX);
+  .y1(d => Math.min(y(d[WIN_PROB]), midY));  // fills above 50% only
 
 const awayArea = d3.area()
   .x(d => x(d[MINUTE]))
   .y0(midY)
-  .y1(d => Math.max(y(d[WIN_PROB]), midY))  // fills below 50% only
-  .curve(d3.curveMonotoneX);
+  .y1(d => Math.max(y(d[WIN_PROB]), midY));  // fills below 50% only
 
 // Win probability line
 const lineGen = d3.line()
   .x(d => x(d[MINUTE]))
-  .y(d => y(d[WIN_PROB]))
-  .curve(d3.curveMonotoneX);
+  .y(d => y(d[WIN_PROB]));
 
 // Draw areas first (behind line)
 g.append("path").datum(rows)
@@ -223,14 +217,23 @@ keyEvents.forEach(ev => {
     .attr("stroke", t.ink)
     .attr("stroke-width", 1.5);
 
+  // label ends left of its dot, on the side of the line that stays free
   g.append("text")
-    .attr("x", cx)
-    .attr("y", above ? cy - 13 : cy + 24)
-    .attr("text-anchor", "middle")
-    .attr("fill", t.inkSoft)
-    .style("font-size", "12px")
+    .attr("x", cx - 12)
+    .attr("y", above ? cy - 10 : cy + 24)
+    .attr("text-anchor", "end")
+    .attr("fill", t.ink)
+    .style("font-size", "13px")
     .text(ev[EVENT]);
 });
+
+// Hover targets: one invisible dot per row with its time and probability
+g.selectAll("circle.hover").data(valid).join("circle")
+  .attr("class", "hover")
+  .attr("cx", (d) => x(d[MINUTE])).attr("cy", (d) => y(d[WIN_PROB])).attr("r", 7)
+  .attr("fill", "transparent")
+  .append("title")
+  .text((d) => `Minute ${d3.format(".1f")(d[MINUTE])}: ${HOME} win probability ${Math.round(d[WIN_PROB] * 100)}%${d[EVENT] ? " · " + d[EVENT] : ""}`);
 
 // Final score annotation (upper-right corner)
 svg.append("text")
