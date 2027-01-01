@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chord-basic: Basic Chord Diagram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-04
@@ -24,10 +24,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Columns: set these to your table's column names
 SOURCE = "Origin"  # role: source
 TARGET = "Destination"  # role: target
-VALUE = "Flow (million people)"  # role: value
+VALUE = "Flow (million riders)"  # role: value
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
-names = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"]
+names = ["Airport", "Downtown", "University", "Lakeside", "Stadium", "Suburbs"]
 matrix = [
     [0, 5, 8, 3, 2, 1],
     [4, 0, 10, 7, 3, 5],
@@ -82,10 +82,12 @@ for name in entities:
             fill="toself",
             fillcolor=color[name],
             line={"color": PAGE_BG, "width": 0.5},
-            hovertemplate=(
+            text=(
                 f"<b>{name}</b><br>Outgoing: {outgoing[name]:g}M<br>Incoming: {incoming[name]:g}M"
-                f"<br>Total: {totals[name]:g}M<extra></extra>"
+                f"<br>Total: {totals[name]:g}M"
             ),
+            hoveron="fills",
+            hoverinfo="text",
             name=name,
             legendgroup=name,
         )
@@ -115,11 +117,11 @@ for src, tgt, flow in zip(df[SOURCE], df[TARGET], df[VALUE], strict=True):
             fillcolor=color[src],
             opacity=0.5,
             line={"color": color[src], "width": 0.3},
-            hovertemplate=(
-                f"<b>{src} → {tgt}</b><br>Flow: {flow:g}M people<br>Share: {flow / df[VALUE].sum() * 100:.1f}% of total"
-                "<extra></extra>"
+            text=(
+                f"<b>{src} → {tgt}</b><br>Flow: {flow:g}M riders<br>Share: {flow / df[VALUE].sum() * 100:.1f}% of total"
             ),
             hoveron="fills",
+            hoverinfo="text",
             showlegend=False,
         )
     )
@@ -148,7 +150,7 @@ for name in entities:
     )
 
 # Style
-title = "Migration Flows Between Continents · chord-basic · python · plotly · anyplot.ai"
+title = "Metro Rides Between City Zones ·chord-basic · python · plotly · anyplot.ai"
 title_fontsize = max(round(16 * 67 / len(title)) if len(title) > 67 else 16, 11)
 
 fig.update_layout(
@@ -161,8 +163,8 @@ fig.update_layout(
         "y": 0.985,
         "yanchor": "top",
     },
-    xaxis={"visible": False, "range": [-1.42, 1.42]},
-    yaxis={"visible": False, "range": [-1.42, 1.42], "scaleanchor": "x"},
+    xaxis={"visible": False, "range": [-1.52, 1.52]},
+    yaxis={"visible": False, "range": [-1.52, 1.52], "scaleanchor": "x"},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
