@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 candlestick-volume-profile: Candlestick Chart with Volume Profile (Volume by Price)
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Created: 2026-12-24
@@ -185,6 +185,8 @@ chart = pygal.XY(
     spacing=30,
     truncate_label=-1,
     print_values=False,
+    # Axis labels stay silent on hover, so only the data answers the pointer
+    css=["file://style.css", "file://graph.css", "inline:.axis { pointer-events: none; }"],
 )
 
 # Candles: each a wick from low to high and a body from open to close, drawn as closed paths;
