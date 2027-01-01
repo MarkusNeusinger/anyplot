@@ -2,17 +2,17 @@ library: pygal
 language: python
 specification_id: polar-line
 created: '2025-12-30T16:30:04Z'
-updated: '2026-12-03T14:01:09Z'
+updated: '2027-01-01T08:04:45Z'
 generated_by: claude-sonnet
-workflow_run: 47120645940
+workflow_run: 53109880476
 issue: 2692
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-line/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-line/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-line/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-line/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 81
 review:
   strengths:
   - Square 2400x2400 canvas keeps the rings circular, so every point sits at its own
@@ -22,26 +22,26 @@ review:
   - 'Imprint #009E73 / #C475FD on theme-correct backgrounds with readable chrome in
     both renders'
   - Title prefix names the quantity and unit (wind speed, m/s)
-  - pygal.Radar with a full Style object; the HTML output keeps pygal's native hover
-    tooltips
+  - pygal's css list extended with an inline rule so only the data answers the pointer
+    in the HTML; native hover tooltips kept
   weaknesses:
   - 'VQ-02 (both): the radial tick label ''2'' sits on the Calm day line and its 00:00
-    marker (Calm day is 2.1 m/s at 00:00), and ''0'' sits on the spoke hub → keep
-    the radial tick labels clear of the data line by a few px. Likely cause: pygal
-    draws the radial labels along the first (00:00) spoke, where the Calm day value
-    is right at a tick value.'
+    marker (Calm day is 2.1 m/s at 00:00) → keep the radial tick labels clear of the
+    data line by a few px. Likely cause: pygal draws the radial labels along the first
+    (00:00) spoke, where the Calm day value is right at a tick value; the example
+    data puts that value on a tick.'
   - 'VQ-05 (both): the title spans about 92 % of the canvas width with thin side margins
     → under 90 % (about −4 pt). Likely cause: title_font_size=54 with the long descriptive
     prefix.'
-  - 'Suggestion: the hours run counter-clockwise from 00:00; a clockwise order would
-    read like a clock face.'
   - 'Suggestion: the two legend entries leave the right half of the bottom row empty;
     centering them would balance the layout.'
+  - 'Suggestion: the hours run counter-clockwise from 00:00; a clockwise order would
+    read like a clock face.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 2400x2400 square.
-      Chrome: title 'Wind speed (m/s) by hour · polar-line · python · pygal · anyplot.ai' in dark ink across about 92 % of the width; 24 hour labels 00:00-23:00 rotated around the circle (00:00 at top, running counter-clockwise); radial ticks 0-10 along the 00:00 spoke; dashed concentric circles and solid thin spokes in muted ink; legend Breezy day / Calm day at the bottom. All text readable.
-      Data: Breezy day #009E73 and Calm day #C475FD as closed loops with small dots on the line, peaking around 12:00-13:00. The '2' tick label sits on the Calm day line at 00:00.
+      Chrome: title 'Wind speed (m/s) by hour · polar-line · python · pygal · anyplot.ai' in dark ink across about 92 % of the width; 24 hour labels 00:00-23:00 rotated around the circle (00:00 at top, counter-clockwise); radial ticks 0-10 along the 00:00 spoke; dashed concentric circles and thin solid spokes in muted ink; legend Breezy day / Calm day at the bottom left and center. All text readable.
+      Data: Breezy day #009E73 and Calm day #C475FD as closed unfilled loops with small dots on the line, peaking at 12:00-13:00. The '2' radial tick label sits on the Calm day line at its 00:00 marker.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -59,7 +59,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 54, hour/radial labels 40, legend 44 on the 2400 px square:
+        comment: 'Title 54, hour and radial labels 40, legend 44 on the 2400 px square:
           all readable in both themes'
       - id: VQ-02
         name: No Overlap
@@ -73,8 +73,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 px lines and small dots for 24-point series; legend swatches visible
-          in both themes
+        comment: 5 px lines and 7 px dots suit two 24-point series; legend swatches
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,14 +86,15 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: Square 2400x2400 canvas, circular polar area; the title spans about
-          92 % of the width with thin side margins (defect line)
+        comment: Square canvas with a circular polar area; the title spans about 92
+          % of the width with thin side margins (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title prefix names the quantity and unit: wind speed (m/s) by hour'
+        comment: 'Title prefix names the quantity and unit: wind speed (m/s) by hour;
+          hour labels on the angle'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -108,20 +109,20 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: Style tokens, explicit sizes; nothing beyond
+        passed: true
+        comment: 'Style-guide baseline: Style tokens and explicit sizes; nothing beyond
           it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Grid and legend placement at pygal defaults
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed; no chosen focal point
     spec_compliance:
       score: 15
@@ -132,22 +133,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Radar chart drawn as an unfilled polar line plot
+        comment: pygal.Radar drawn unfilled as a polar line plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Lines joined in theta order, small markers on the line, concentric
-          circles and spokes visible in both themes with angle and radius labels,
-          legend for both series (C1-C4)
+        comment: Lines joined in theta order (C1), small markers on the line (C2),
+          concentric circles and spokes visible in both themes with hour and radius
+          labels (C3), legend for both series (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each point at its hour and value on a circular radial scale; straight
-          segments, no smoothing
+        comment: Each point at its hour and value on a shared radial scale from 0;
+          straight segments, no smoothing
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,7 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two series over the full 24-hour cycle, with different sizes of loop
+        comment: Two series over the full 24-hour cycle, closed loops of different
+          sizes
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -213,33 +215,36 @@ review:
         passed: true
         comment: Writes plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: 'pygal.Radar with a Style object and x_labels: the expected idioms,
-          nothing beyond'
+        passed: true
+        comment: pygal.Radar with a Style object and x_labels, plus pygal's css list
+          extended with an inline rule (keeping both file:// entries) so only the
+          data answers the pointer in the HTML
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
-        comment: Nothing beyond the mandated Style theming; native SVG tooltips in
-          the HTML only
+        passed: true
+        comment: Nothing distinctive beyond the mandated Style theming; native SVG
+          tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-03T13:56:49Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
+  rendered_at: '2027-01-01T08:01:14Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
+  - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
