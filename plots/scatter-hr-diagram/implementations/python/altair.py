@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
-Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-30
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
