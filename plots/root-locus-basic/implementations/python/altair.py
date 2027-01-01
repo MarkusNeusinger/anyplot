@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: altair 6.3.0 | Python 3.14.11
-Quality: pending | Updated: 2027-01-01
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
