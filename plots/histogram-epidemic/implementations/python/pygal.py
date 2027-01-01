@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-epidemic: Epidemic Curve (Epi Curve)
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -114,12 +114,10 @@ chart = pygal.StackedBar(
     y_title=CASE_COUNT,
     show_y_guides=True,
     show_x_guides=True,
-    legend_at_bottom=True,
     legend_box_size=28,
-    legend_at_bottom_columns=3,
     margin=60,
     margin_right=80,
-    margin_bottom=110,
+    margin_bottom=60,
     spacing=0,
     truncate_legend=-1,
     truncate_label=-1,
@@ -150,19 +148,12 @@ for i in intervention_idx:
     overlay += (
         f'<line x1="{x:.1f}" y1="70" x2="{x:.1f}" y2="{plot_h:.1f}" stroke="{INK}" stroke-width="5" '
         f'stroke-dasharray="22 14" />'
-        f'<text x="{x:.1f}" y="50" text-anchor="middle" fill="{INK}" font-size="40" '
+        f'<text x="{x:.1f}" y="50" text-anchor="middle" fill="{INK}" font-size="36" '
         f'font-family="Consolas, Liberation Mono, Menlo, Courier, monospace">{event_rows[i]}</text>'
     )
 marker = '<g transform="translate(%s, %s)" class="plot overlay">' % (plot_tag.group(1), plot_tag.group(2))
 svg = svg.replace(
     marker, f'<g transform="translate({plot_tag.group(1)}, {plot_tag.group(2)})">{overlay}</g>' + marker, 1
-)
-
-# Move the legend down so the x-axis title stands clear of it
-svg = re.sub(
-    r'(<g transform="translate\()([\d.]+), ([\d.]+)(\)" class="legends")',
-    lambda m: f"{m.group(1)}{m.group(2)}, {float(m.group(3)) + 45:.1f}{m.group(4)}",
-    svg,
 )
 
 cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png")
