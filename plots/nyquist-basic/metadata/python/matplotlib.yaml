@@ -2,45 +2,41 @@ library: matplotlib
 language: python
 specification_id: nyquist-basic
 created: '2026-03-20T22:47:13Z'
-updated: '2026-12-01T17:19:15Z'
+updated: '2027-01-01T17:40:49Z'
 generated_by: claude-sonnet
-workflow_run: 46700378100
+workflow_run: 53173996906
 issue: 4412
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - 'Stability margins fall out of the computed response and check correct: phase
-    crossover at ω=√17≈4.1 rad/s with G=−0.159 (GM 16.0 dB), gain crossover at ω≈1.3
-    rad/s with PM ≈81° on the 800-point grid'
-  - Both crossovers now carry the frequency where they occur ('at ω=4.1', 'at ω=1.3')
-    beside the margin, so the key-point annotations name their frequencies
+  - 'Stability margins fall out of the computed response and are interpolated at the
+    crossings themselves: GM 16.0 dB at ω=4.1 and PM 80.7° at ω=1.3, both matching
+    the analytic values'
+  - Crossover labels carry both the margin and the frequency where it occurs, next
+    to distinct markers (diamond, square) on the curve
   - Distinct marker shapes (x for the critical point, square and diamond for the crossovers,
     dots for round frequencies) keep every reference apart in both themes
   - Theme tokens threaded through title, axis labels, ticks, legend frame and spines;
     both renders fully readable
   - 'Native matplotlib idioms: patches.Circle for the unit circle, set_aspect(''equal''),
-    annotate with offset points and arrowprops, mathtext subscripts for φm and Gm'
+    annotate with offset points and arrowprops, mathtext for φm and Gm'
   weaknesses:
-  - 'VQ-02 (both): the faint dashed G(−jω) mirror runs through the ''ω=5'' label near
-    (−0.35, 0.18), so a dash crosses its characters → keep the label clear of the
-    mirror by a few points. Likely cause: the ω=5 offset (-15, 14) points up-left
-    onto the mirror''s lower arc.'
-  - 'Suggestion: the φm label now sits about 22 pt above its diamond with no leader;
-    a shorter offset or a thin leader like the Gm one would tie it more tightly to
-    the gain crossover.'
+  - 'Suggestion: the φm label sits about 22 pt above its diamond with no leader; a
+    shorter offset or a thin leader like the Gm one would tie it more tightly to the
+    gain crossover.'
   - 'Suggestion: the ω=2 label sits about 0.3 units from its dot; a shorter offset
     would tie it more clearly to its point.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
       Chrome: title 'nyquist-basic · python · matplotlib · anyplot.ai' in dark ink (~55% of width); axis titles Real / Imaginary in INK; ticks −1.0..2.0 and −1.0..1.0 in INK_SOFT; subtle grid; faint axes through the origin; legend lower left on the elevated fill (G(jω), G(−jω), Critical point (−1, 0)). All readable.
-      Data: G(jω) solid #009E73 from (2, 0) clockwise through the lower half to the origin with four direction arrowheads; faint dashed green mirror G(−jω) above; dotted INK_SOFT unit circle; red x (#AE3030) at (−1, 0); green diamond at the gain crossover labelled 'φm = 81.0° at ω=1.3' in bold green below the loop's centre; red square at the phase crossover (−0.16, 0) with a leader from 'Gm = 16.0 dB at ω=4.1' in bold red, placed down-right inside the unit circle; green dots labelled ω=0.3, 1, 2, 5, 10. The ω=5 label is crossed by the dashed mirror; the Gm leader no longer touches it.
+      Data: G(jω) solid #009E73 from (2, 0) clockwise through the lower half into the origin with four direction arrowheads; faint dashed green mirror G(−jω) above; dotted INK_SOFT unit circle; red x (#AE3030) at (−1, 0); green diamond on the curve at the gain crossover (−0.16, −0.99) labelled 'φm = 80.7° at ω=1.3' in bold green; red square at the phase crossover (−0.16, 0) with a leader from 'Gm = 16.0 dB at ω=4.1' in bold red inside the unit circle; green dots labelled ω=0.3 (below-right of its dot), 1, 2, 5 (just above its dot, clear of the mirror), 10 (below-right of its dot).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -50,7 +46,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,49 +54,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, annotations
-          9 pt, all set explicitly; readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, annotations 9 pt, ticks and legend
+          8 pt, all set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The dashed mirror crosses the 'ω=5' label (defect line); the Gm leader
-          is now clear of it
+        comment: No text collides with text or data; the ω=5 label now sits above
+          its dot clear of the dashed mirror, ω=10 sits clear of the Gm leader
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 pt curve, distinct dots, x, square and diamond; legend glyphs
+        comment: 2.5 pt curve, 6 pt dots, x/square/diamond markers; legend glyphs
           visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green curve and red critical point also differ in marker shape; good
+        comment: Green curve vs red critical point also differ in marker shape; good
           contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 for a 1:1 plot; the drawing fills the canvas with
-          balanced margins
+        comment: Square 2400x2400 for a 1:1 plot; drawing fills the canvas with balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real / Imaginary as the spec asks; dimensionless quantities
+        comment: Real / Imaginary as the spec asks (dimensionless)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73, critical point and gain margin in the semantic red
-          #AE3030; theme-correct backgrounds and chrome'
+        comment: 'Curve #009E73, critical point and gain margin in semantic red #AE3030;
+          #FAF8F1 / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
       score: 11
       max: 20
@@ -110,22 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy chosen beyond the baseline: bold colored mathtext
+        comment: 'Typographic hierarchy beyond the baseline: bold colored mathtext
           margin labels over muted INK_SOFT frequency labels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Distinct marker shapes for crossovers vs frequency dots, origin axes
-          at low alpha, translucent dashed mirror
+        passed: false
+        comment: Distinct marker shapes separate crossovers from round-frequency dots;
+          origin axes at low alpha
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Gain margin in the critical-point red ties the phase crossover to
-          (−1, 0); phase margin in curve green
+        passed: false
+        comment: Gain margin drawn in the critical-point red ties the phase crossover
+          to (−1, 0); phase margin in curve green
     spec_compliance:
       score: 15
       max: 15
@@ -143,7 +139,7 @@ review:
         max: 4
         passed: true
         comment: Critical point, unit circle, four direction arrows, frequency labels
-          incl. the crossovers, 1:1 aspect, Real/Imaginary labels
+          incl. both crossovers with margins, 1:1 aspect, Real/Imaginary labels
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -180,9 +176,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: phase crossover at ω=√17≈4.12 with G=−2/12.6=−0.159 → GM
-          16.0 dB, matches label and square position; gain crossover ω≈1.29, PM ≈80.7°
-          analytic vs 81.0° on the grid; diamond at (−0.16, −0.99) matches G(j1.29)'
+        comment: 'Checked: phase crossover ω=√17≈4.12, |G|=2/12.6=0.159 → GM 16.0
+          dB, matches label and square at (−0.16, 0); gain crossover ω≈1.29, PM =
+          180−(52.2+32.8+14.4)=80.7° analytic, label reads 80.7° interpolated between
+          samples'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions
+        comment: Top to bottom; crossing() and lerp() are short pure helpers above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,14 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: scipy.signal.freqresp computes the response; margins by argmin on
-          the grid; no fake UI
+        comment: scipy.signal.freqresp computes the response; a few-line linear interpolation
+          of the crossings; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at dpi 400, current API
+        comment: plot-{THEME}.png at dpi 400, no bbox_inches trim, current API
     library_mastery:
       score: 6
       max: 10
@@ -228,26 +226,27 @@ review:
         max: 5
         passed: true
         comment: Axes API throughout, patches.Circle, set_aspect('equal'), annotate
-          with textcoords='offset points', subplots_adjust instead of a tight bbox
+          with textcoords='offset points', subplots_adjust inside the fixed canvas
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Mathtext subscripts (φm, Gm) and annotate arrowprops with mutation_scale
+          for the direction arrowheads
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-01T17:15:24Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2027-01-01T17:36:52Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
-  - patches
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
-  - alpha-blending
   - publication-ready
+  - alpha-blending
