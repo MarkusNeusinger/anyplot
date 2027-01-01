@@ -1,7 +1,7 @@
 # anyplot.ai
 # shap-summary: SHAP Summary Plot
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 83/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 86/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Makie
@@ -33,39 +33,56 @@ const SHAP = "SHAP value (impact on model output)"         # role: shap_values
 
 # Data: replace this block with your own table, for example df = CSV.read("shap.csv", DataFrame)
 # Synthetic SHAP output for a customer-churn classifier (TreeExplainer-style).
+# Feature values are in each feature's own unit and range; every SHAP value is
+# a function of its feature value (plus a little noise), centred on zero.
 Random.seed!(42)
-feature_names_raw = [
-    "Contract Type", "Tenure (Months)", "Monthly Charges", "Tech Support Calls",
-    "Internet Service", "Total Charges", "Payment Method", "Dependents",
-    "Paperless Billing", "Senior Citizen",
-]
 n_samples = 220
-# Per-feature effect scale (drives mean |SHAP|) and sign of the value-effect
-# correlation (a high feature value can push the prediction up OR down).
-effect_scale = [0.95, 0.85, 0.78, 0.42, 0.38, 0.34, 0.24, 0.20, 0.16, 0.12]
-direction    = [1, -1, 1, 1, -1, 1, -1, -1, 1, -1]
+centered(x) = x .- mean(x)
 
-feature_values_raw = randn(n_samples, length(feature_names_raw))
-shap_values_raw = similar(feature_values_raw)
-for j in eachindex(feature_names_raw)
-    signal = direction[j] .* feature_values_raw[:, j] .* effect_scale[j]
-    noise = randn(n_samples) .* effect_scale[j] .* 0.35
-    shap_values_raw[:, j] = signal .+ noise
-end
+tenure = round.(1 .+ 71 .* rand(n_samples))
+monthly = clamp.(round.(65 .+ 25 .* randn(n_samples); digits = 2), 20, 120)
+contract = [u < 0.5 ? 1 : (u < 0.8 ? 12 : 24) for u in rand(n_samples)]
+data_use = clamp.(round.(exp.(log(15) .+ 0.7 .* randn(n_samples)); digits = 1), 0.5, 80)
+late = min.(floor.(-0.9 .* log.(rand(n_samples))), 4)
+calls = clamp.(round.(2 .+ 1.5 .* randn(n_samples)), 0, 8)
+total = round.(tenure .* monthly .* (1 .+ 0.03 .* randn(n_samples)); digits = 2)
+dependents = Float64.(rand(n_samples) .< 0.3)
+paperless = Float64.(rand(n_samples) .< 0.6)
+senior = Float64.(rand(n_samples) .< 0.16)
+
+z_data = clamp.((log.(data_use) .- log(15)) ./ 0.7, -2.2, 2.2)
+z_total = (total .- mean(total)) ./ std(total)
+contract_effect = [c == 1 ? 0.5 : (c == 12 ? -0.1 : -0.6) for c in contract]
+noise(scale) = scale .* randn(n_samples)
+
+features = [
+    # name, feature values, SHAP values
+    ("Tenure (Months)", tenure, -1.5 .* (tenure .- 36.5) ./ 35.5 .+ noise(0.12)),
+    ("Monthly Charges (USD)", monthly, 0.55 .* (monthly .- 65) ./ 25 .+ noise(0.15)),
+    ("Contract Length (Months)", contract, centered(contract_effect) .+ noise(0.12)),
+    ("Late Payments", late, 0.4 .* (late .- mean(late)) .+ noise(0.12)),
+    # U-shaped: light and heavy users both push the prediction up
+    ("Data Use (GB per Month)", data_use, 0.3 .* (z_data .^ 2 .- 1) .+ noise(0.1)),
+    ("Tech Support Calls", calls, 0.15 .* (calls .- mean(calls)) .+ noise(0.1)),
+    ("Total Charges (USD)", total, 0.1 .* z_total .+ noise(0.1)),
+    ("Dependents", dependents, -0.3 .* (dependents .- mean(dependents)) .+ noise(0.06)),
+    ("Paperless Billing", paperless, 0.22 .* (paperless .- mean(paperless)) .+ noise(0.05)),
+    ("Senior Citizen", senior, 0.5 .* (senior .- mean(senior)) .+ noise(0.05)),
+]
 
 df = DataFrame(
-    FEATURE => repeat(feature_names_raw; inner = n_samples),
-    FEATURE_VALUE => vec(feature_values_raw),
-    SHAP => vec(shap_values_raw),
+    FEATURE => reduce(vcat, [fill(f[1], n_samples) for f in features]),
+    FEATURE_VALUE => reduce(vcat, [Float64.(f[2]) for f in features]),
+    SHAP => reduce(vcat, [Float64.(f[3]) for f in features]),
 )
 
 # Plot: reads only df and the constants above
 rows = dropmissing(df, [FEATURE, FEATURE_VALUE, SHAP])
 
 # Sort features by mean absolute SHAP value, most important first.
-features = unique(rows[!, FEATURE])
-mean_abs_shap = [mean(abs.(rows[rows[!, FEATURE] .== f, SHAP])) for f in features]
-ranked = features[sortperm(mean_abs_shap, rev = true)]
+names = unique(rows[!, FEATURE])
+mean_abs_shap = [mean(abs.(rows[rows[!, FEATURE] .== f, SHAP])) for f in names]
+ranked = names[sortperm(mean_abs_shap, rev = true)]
 n_features = length(ranked)
 
 # Beeswarm layout per feature: bin the SHAP values, stack same-bin points
@@ -97,6 +114,10 @@ end
 
 max_abs_shap = maximum(abs.(xs)) * 1.15
 
+# x ticks every 0.5, in wider steps when the axis gets longer.
+tick_step = 0.5 * 2.0^max(0, ceil(log2(2 * max_abs_shap / 8)))
+x_ticks = collect(ceil(-max_abs_shap / tick_step) * tick_step:tick_step:floor(max_abs_shap / tick_step) * tick_step)
+
 fig = Figure(
     size = (1600, 900),
     fontsize = 14,
@@ -114,6 +135,7 @@ ax = Axis(
     ylabelsize = 14,
     xlabelcolor = INK,
     ylabelcolor = INK,
+    xticks = x_ticks,
     xticklabelsize = 12,
     xticklabelcolor = INK_SOFT,
     yticklabelsize = 13,
@@ -148,7 +170,6 @@ scatter!(
     markersize = 7,
     strokewidth = 0.5,
     strokecolor = PAGE_BG,
-    alpha = 0.75,
 )
 
 Colorbar(
