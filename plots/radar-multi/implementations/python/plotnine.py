@@ -1,7 +1,7 @@
 """ anyplot.ai
 radar-multi: Multi-Series Radar Chart
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-05
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import math
@@ -48,11 +48,11 @@ SCORE = "Score"  # role: value
 LAPTOP = "Laptop"  # role: series
 
 # Data - reviewer scores (0-100) of four laptop models, one row per laptop and attribute
-categories = ["Price", "Quality", "Durability", "Support", "Features", "Design"]
+categories = ["Value for money", "Quality", "Durability", "Support", "Features", "Design"]
 
 laptops = {
-    "Aero 14": [85, 90, 75, 80, 70, 85],
-    "Titan 16": [70, 75, 90, 65, 85, 70],
+    "Halbren 14": [85, 90, 75, 80, 70, 85],
+    "Drovik 16": [70, 75, 90, 65, 85, 70],
     "Nimbus 13": [95, 60, 70, 90, 75, 60],
     "Forge 15": [60, 80, 85, 75, 90, 80],
 }
@@ -88,8 +88,8 @@ spoke_df["yend"] = 1.05 * r_max * np.cos(spoke_df["angle"])
 spoke_df["lx"] = 1.16 * r_max * np.sin(spoke_df["angle"])
 spoke_df["ly"] = 1.16 * r_max * np.cos(spoke_df["angle"])
 
-# Ring values along the bisector of the first two spokes, clear of every vertex
-label_angle = math.pi / n
+# Ring values along the bisector of the third and fourth spokes (Durability and Support), where no outline crosses a ring value
+label_angle = 2.5 * 2 * math.pi / n
 ring_df = pd.DataFrame({"r": rings, "label": [str(r) for r in rings]})
 ring_df["x"] = ring_df["r"] * math.sin(label_angle)
 ring_df["y"] = ring_df["r"] * math.cos(label_angle)
@@ -107,7 +107,7 @@ plot = (
     + geom_label(
         aes(x="x", y="y", label="label"),
         data=ring_df,
-        size=7,
+        size=8,
         color=INK_SOFT,
         fill=PAGE_BG,
         label_size=0,

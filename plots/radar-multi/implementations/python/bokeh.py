@@ -1,7 +1,7 @@
 """ anyplot.ai
 radar-multi: Multi-Series Radar Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 77/100 | Updated: 2026-11-13
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 81/100 | Updated: 2027-01-01
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, LabelSet, Legend
+from bokeh.models import ColumnDataSource, HoverTool, LabelSet, Legend
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -26,9 +26,6 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette: all eight positions, one per series in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Constants
-GRID_STEP = 20  # value interval between the gridline rings
-
 # Columns: set these to your table's column names
 ATTRIBUTE = "Attribute"  # role: category
 SCORE = "Score"  # role: value
@@ -37,9 +34,9 @@ PRODUCT = "Product"  # role: series
 # Data: replace this block with your own table, for example df = pd.read_csv("products.csv")
 attributes = ["Performance", "Reliability", "Features", "Support", "Price Value", "Ease of Use"]
 scores = {
-    "Product A": [85, 90, 75, 80, 70, 88],
-    "Product B": [70, 75, 95, 85, 80, 72],
-    "Product C": [92, 65, 80, 70, 95, 78],
+    "Quarlo 14": [85, 90, 75, 80, 70, 88],
+    "Tenvik 13": [70, 75, 95, 85, 80, 72],
+    "Osprel 15": [92, 65, 80, 70, 95, 78],
 }
 df = pd.DataFrame(
     {
@@ -114,35 +111,56 @@ p.add_layout(
     )
 )
 
-# Grid value labels along the first spoke
-p.text(
-    x=[gv * np.cos(angles[0]) + top * 0.1 for gv in grid_values],
-    y=[gv * np.sin(angles[0]) + top * 0.1 for gv in grid_values],
-    text=[f"{gv:g}" for gv in grid_values],
-    text_font_size="20pt",
-    text_color=INK_SOFT,
-    text_alpha=0.9,
-)
-
-# One closed polygon per series
-legend_items = []
+# One closed polygon per series: all fills first, so no outline or vertex sits under another fill
+outlines = []
 for idx, product in enumerate(products):
     values = df[df[PRODUCT] == product].set_index(ATTRIBUTE)[SCORE].reindex(categories).to_numpy(dtype=float)
     x_vals = np.append(values * np.cos(angles), values[0] * np.cos(angles[0]))
     y_vals = np.append(values * np.sin(angles), values[0] * np.sin(angles[0]))
-    fill_renderer = p.patch(
-        x_vals,
-        y_vals,
-        fill_color=IMPRINT_PALETTE[idx],
-        fill_alpha=0.25,
-        line_color=IMPRINT_PALETTE[idx],
-        line_width=4,
-        line_alpha=0.9,
+    fill = p.patch(x_vals, y_vals, fill_color=IMPRINT_PALETTE[idx], fill_alpha=0.25, line_color=None)
+    outlines.append((product, fill, x_vals, y_vals))
+
+# Outlines and vertex markers above every fill, at full color
+legend_items = []
+vertex_renderers = []
+for idx, (product, fill, x_vals, y_vals) in enumerate(outlines):
+    line = p.line(x_vals, y_vals, line_color=IMPRINT_PALETTE[idx], line_width=4)
+    vertex_source = ColumnDataSource(
+        {
+            "x": x_vals[:-1],
+            "y": y_vals[:-1],
+            "product": [product] * n_categories,
+            "attribute": categories,
+            "score": df[df[PRODUCT] == product].set_index(ATTRIBUTE)[SCORE].reindex(categories).to_numpy(),
+        }
     )
-    p.scatter(
-        x_vals[:-1], y_vals[:-1], size=22, fill_color=IMPRINT_PALETTE[idx], line_color=PAGE_BG, line_width=3, alpha=0.9
+    vertices = p.scatter(
+        "x", "y", source=vertex_source, size=22, fill_color=IMPRINT_PALETTE[idx], line_color=PAGE_BG, line_width=3
     )
-    legend_items.append((str(product), [fill_renderer]))
+    vertex_renderers.append(vertices)
+    legend_items.append((str(product), [fill, line]))
+
+# Ring values: centered on their own ring, in the gap after the axis at n // 2, on a page-colored patch
+gap = 2 * np.pi / n_categories
+label_angle = angles[n_categories // 2] - gap / 3
+p.text(
+    x=[gv * np.cos(label_angle) for gv in grid_values],
+    y=[gv * np.sin(label_angle) for gv in grid_values],
+    text=[f"{gv:g}" for gv in grid_values],
+    text_font_size="24pt",
+    text_font_style="bold",
+    text_color=INK_SOFT,
+    text_align="center",
+    text_baseline="middle",
+    background_fill_color=PAGE_BG,
+    background_fill_alpha=1.0,
+)
+
+p.add_tools(
+    HoverTool(
+        renderers=vertex_renderers, tooltips=[(PRODUCT, "@product"), (ATTRIBUTE, "@attribute"), (SCORE, "@score")]
+    )
+)
 
 legend = Legend(
     items=legend_items,
@@ -184,6 +202,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
