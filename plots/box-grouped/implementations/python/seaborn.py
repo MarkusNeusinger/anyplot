@@ -1,7 +1,7 @@
 """anyplot.ai
 box-grouped: Grouped Box Plot
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Quality: pending | Updated: 2026-12-03
 """
 
 import os
