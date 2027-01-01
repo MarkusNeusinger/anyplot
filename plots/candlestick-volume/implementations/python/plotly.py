@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 candlestick-volume: Stock Candlestick Chart with Volume
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-21
@@ -9,7 +9,6 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 
 
 # Theme tokens
@@ -59,8 +58,15 @@ df = pd.DataFrame({DATE: dates, OPEN: open_prices, HIGH: high, LOW: low, CLOSE: 
 is_up = df[CLOSE] >= df[OPEN]
 bar_colors = np.where(is_up, COLOR_UP, COLOR_DOWN)
 
-# Price pane ~75% of the height, volume pane ~25%, one shared x-axis
-fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.03, row_heights=[0.75, 0.25])
+# One hover box per day: the date as its header, then the five values
+hover_ohlc = [
+    f"Open {o:.2f}<br>High {h:.2f}<br>Low {lo:.2f}<br>Close {c:.2f}"
+    for o, h, lo, c in zip(df[OPEN], df[HIGH], df[LOW], df[CLOSE], strict=True)
+]
+hover_volume = [f"Volume {v / 1e6:.2f}M" for v in df[VOLUME]]
+
+# Price pane ~75% of the height, volume pane ~25%, both on one x-axis
+fig = go.Figure()
 
 fig.add_trace(
     go.Candlestick(
@@ -71,17 +77,24 @@ fig.add_trace(
         close=df[CLOSE],
         increasing={"line": {"color": COLOR_UP, "width": 1}, "fillcolor": COLOR_UP},
         decreasing={"line": {"color": COLOR_DOWN, "width": 1}, "fillcolor": COLOR_DOWN},
-        name="Price",
+        name="",
+        hovertext=hover_ohlc,
+        hoverinfo="text",
         showlegend=False,
-    ),
-    row=1,
-    col=1,
+    )
 )
 
 fig.add_trace(
-    go.Bar(x=df[DATE], y=df[VOLUME], marker={"color": bar_colors, "line": {"width": 0}}, name=VOLUME, showlegend=False),
-    row=2,
-    col=1,
+    go.Bar(
+        x=df[DATE],
+        y=df[VOLUME],
+        yaxis="y2",
+        marker={"color": bar_colors, "line": {"width": 0}},
+        name="",
+        hovertext=hover_volume,
+        hoverinfo="text",
+        showlegend=False,
+    )
 )
 
 fig.update_layout(
@@ -98,31 +111,55 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
     hovermode="x unified",
-    xaxis_rangeslider_visible=False,
+    hoversubplots="axis",
+    hoverlabel={"bgcolor": PAGE_BG, "bordercolor": INK_SOFT, "font": {"color": INK, "size": 12}},
+    xaxis={"anchor": "y2", "rangeslider": {"visible": False}},
+    yaxis={"domain": [0.2725, 1]},
+    yaxis2={"domain": [0, 0.2425], "anchor": "x"},
     margin={"l": 80, "r": 40, "t": 80, "b": 60},
+    shapes=[
+        # Axis line under the price pane
+        {
+            "type": "line",
+            "xref": "x domain",
+            "yref": "y domain",
+            "x0": 0,
+            "x1": 1,
+            "y0": 0,
+            "y1": 0,
+            "line": {"color": INK_SOFT, "width": 1},
+        }
+    ],
 )
 
-# One vertical crosshair guide running through both panes
+# One vertical guide from the top of the price pane to the foot of the volume pane
 fig.update_xaxes(
     showspikes=True,
     spikemode="across",
-    spikesnap="cursor",
+    spikesnap="data",
     spikecolor=INK_SOFT,
     spikethickness=1,
     spikedash="solid",
+    hoverformat="%b %-d, %Y",
     tickfont={"size": 10, "color": INK_SOFT},
     gridcolor=GRID,
     gridwidth=1,
     linecolor=INK_SOFT,
     zerolinecolor=INK_SOFT,
+    title={"text": DATE, "font": {"size": 12, "color": INK}},
 )
-fig.update_xaxes(title={"text": DATE, "font": {"size": 12, "color": INK}}, row=2, col=1)
 
 fig.update_yaxes(
     tickfont={"size": 10, "color": INK_SOFT}, gridcolor=GRID, gridwidth=1, linecolor=INK_SOFT, zerolinecolor=INK_SOFT
 )
-fig.update_yaxes(title={"text": "Price ($)", "font": {"size": 12, "color": INK}}, tickformat="$.0f", row=1, col=1)
-fig.update_yaxes(title={"text": VOLUME, "font": {"size": 12, "color": INK}}, tickformat=".2s", row=2, col=1)
+fig.update_yaxes(
+    title={"text": "Price ($)", "font": {"size": 12, "color": INK}},
+    tickformat="$.0f",
+    selector={"anchor": "x", "domain": [0.2725, 1]},
+)
+fig.update_yaxes(
+    title={"text": VOLUME, "font": {"size": 12, "color": INK}}, tickformat=".2s", selector={"domain": [0, 0.2425]}
+)
 
 # Save as PNG and HTML
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
