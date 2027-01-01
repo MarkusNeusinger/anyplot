@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-parametric: Parametric Curve Plot
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 87/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 87/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -39,6 +39,14 @@ df = DataFrame(
 all_t = coalesce.(df[!, PARAM], NaN)
 curve_id = 1 .+ cumsum(vcat(false, diff(all_t) .< 0))
 curves = unique(curve_id)
+# Label of a t value: a multiple of π as "kπ", anything else as a plain number
+function t_label(v)
+    k = v / π
+    isapprox(k, 0; atol = 1e-9) && return "t = 0"
+    isapprox(k, round(k); atol = 1e-9) || return "t = $(round(v; digits = 2))"
+    k = round(Int, k)
+    return k == 1 ? "t = π" : "t = $(k)π"
+end
 curve_titles = ["Lissajous Figure · sin(3t), sin(2t)", "Archimedean Spiral · t·cos(t), t·sin(t)"]
 
 fig = Figure(
@@ -104,20 +112,30 @@ for (i, curve) in enumerate(curves)
         strokecolor = INK,
         strokewidth = 1.5)
 
-    # An open curve also gets an end marker and a mid-curve direction label;
-    # a closed curve ends where it starts, so its single marker stands for both.
-    if hypot(x[end] - x[1], y[end] - y[1]) > 1e-6
+    # An open curve also gets an end marker; a closed curve ends where it starts,
+    # so its single marker stands for both and carries both labels.
+    closed = hypot(x[end] - x[1], y[end] - y[1]) <= 1e-6
+    if !closed
         scatter!(ax, [x[end]], [y[end]];
             marker      = :diamond,
             markersize  = 14,
             color       = ANYPLOT_SEQ_MARKS[1.0],
             strokecolor = INK,
             strokewidth = 1.5)
-        mid = length(t) ÷ 2
-        mid_label = replace("t = $(round(t[mid] / π; digits = 1))π →", ".0π" => "π")
-        text!(ax, x[mid], y[mid]; text = mid_label, color = INK_SOFT, fontsize = 13,
-            font = :italic, align = (:left, :bottom), offset = (8, 6))
+        # Mid-curve anchor, right of the curve
+        t_mid = (t[1] + t[end]) / 2
+        mid = argmin(abs.(t .- t_mid))
+        text!(ax, x[mid], y[mid]; text = t_label(t_mid), color = INK, fontsize = 18,
+            align = (:left, :center), offset = (14, 0))
     end
+
+    # True t at the first and last point, in free space beside each marker:
+    # closed curve: start above, end below; open curve: start below, end above
+    side = closed ? 1 : -1
+    text!(ax, x[1], y[1]; text = t_label(t[1]), color = INK, fontsize = 18,
+        align = (:center, closed ? :bottom : :top), offset = (0, side * 16))
+    text!(ax, x[end], y[end]; text = t_label(t[end]), color = INK, fontsize = 18,
+        align = (:center, closed ? :top : :bottom), offset = (0, -side * 16))
 end
 
 # Colorbar — shared direction legend for both panels
