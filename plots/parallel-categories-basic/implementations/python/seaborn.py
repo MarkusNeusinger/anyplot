@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 parallel-categories-basic: Basic Parallel Categories Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-09
@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.colors import to_rgb
 from matplotlib.patches import PathPatch
 from matplotlib.path import Path
 
@@ -21,8 +21,8 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint sequential ramp: passenger class is an ordered category, so its levels take steps of one ramp
-IMPRINT_SEQ = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint palette, in its canonical order: the levels of the first dimension take the first positions
+IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(style="white", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": PAGE_BG, "text.color": INK})
 
@@ -31,20 +31,20 @@ BAR_WIDTH = 0.46  # width of an axis bar, as a share of the spacing between two 
 RIBBON_ALPHA = 0.65 if THEME == "light" else 0.8  # the dark page needs denser ribbons to keep their hue
 
 # Columns: set these to your table's column names; the first one colors the ribbons
-DIMENSIONS = ["Class", "Sex", "Age group", "Embarked", "Outcome"]  # role: dimension_
+DIMENSIONS = ["Route", "Departure", "Sea state", "Visibility", "Whales"]  # role: dimension_
 
-# Data: replace this block with your own table, for example df = pd.read_csv("passengers.csv")
-# Titanic-style passengers: survival chances rise with class, for women and for children.
-np.random.seed(42)
-n_passengers = 500
-passenger_class = np.random.choice(["First", "Second", "Third"], n_passengers, p=[0.25, 0.25, 0.50])
-sex = np.random.choice(["Male", "Female"], n_passengers, p=[0.55, 0.45])
-age_group = np.random.choice(["Child", "Adult", "Senior"], n_passengers, p=[0.15, 0.70, 0.15])
-port = np.random.choice(["Southampton", "Cherbourg", "Queenstown"], n_passengers, p=[0.70, 0.20, 0.10])
-survival_chance = 0.3 + 0.35 * (passenger_class == "First") + 0.15 * (passenger_class == "Second")
-survival_chance = np.minimum(survival_chance + 0.25 * (sex == "Female") + 0.15 * (age_group == "Child"), 0.95)
-outcome = np.where(np.random.random(n_passengers) < survival_chance, "Survived", "Lost")
-df = pd.DataFrame(dict(zip(DIMENSIONS, [passenger_class, sex, age_group, port, outcome], strict=True)))
+# Data: replace this block with your own table, for example df = pd.read_csv("trips.csv")
+# 500 invented whale-watching trips: whales are seen most often at the shelf edge and less in fog.
+rng = np.random.default_rng(42)
+n_trips = 500
+route = rng.choice(["Bay", "Open sea", "Shelf edge"], n_trips, p=[0.35, 0.35, 0.30])
+departure = rng.choice(["Morning", "Midday", "Evening"], n_trips, p=[0.40, 0.35, 0.25])
+sea_state = rng.choice(["Calm", "Moderate", "Rough"], n_trips, p=[0.35, 0.40, 0.25])
+visibility = rng.choice(["Clear", "Hazy", "Foggy"], n_trips, p=[0.45, 0.35, 0.20])
+seen_chance = np.select([route == "Shelf edge", route == "Open sea"], [0.85, 0.66], default=0.50)
+seen_chance = seen_chance + 0.05 * (visibility == "Clear") - 0.10 * (visibility == "Foggy")
+whales = np.where(rng.random(n_trips) < seen_chance, "Seen", "Not seen")
+df = pd.DataFrame(dict(zip(DIMENSIONS, [route, departure, sea_state, visibility, whales], strict=True)))
 
 # Plot: reads only df and the constants above
 data = df[DIMENSIONS].dropna().astype(str)
@@ -64,7 +64,7 @@ above = {dim: counts[dim].cumsum() - counts[dim] for dim in DIMENSIONS}  # obser
 rank = {dim: pd.Series(range(len(orders[dim])), index=orders[dim]) for dim in DIMENSIONS}
 
 levels = orders[color_dim]
-ribbon_colors = dict(zip(levels, IMPRINT_SEQ(np.linspace(0, 1, len(levels))), strict=True))
+ribbon_colors = {level: IMPRINT[i % len(IMPRINT)] for i, level in enumerate(levels)}
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
@@ -112,15 +112,24 @@ for i, (left, right) in enumerate(pairs):
         band = PathPatch(Path(vertices, codes), facecolor=ribbon_colors[level], edgecolor="none", alpha=RIBBON_ALPHA)
         ax.add_patch(band)
 
-# Category labels inside their segments, where no ribbon runs: page-colored on the soft-ink bars,
-# a fixed light ink on the class colors, which are the same in both themes
+# Category labels inside their segments, where no ribbon runs: page-colored on the soft-ink bars; on the
+# ribbon colors, which are the same in both themes, dark ink on light fills and light ink on dark fills
 for i, dim in enumerate(DIMENSIONS):
-    label_color = "#FAF8F1" if dim == color_dim else PAGE_BG
     for cat, y in (total - above[dim] - counts[dim] / 2).items():
+        if dim == color_dim:
+            red, green, blue = to_rgb(ribbon_colors[cat])
+            label_color = "#1A1A17" if 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.42 else "#FAF8F1"
+        else:
+            label_color = PAGE_BG
         ax.text(i, y, cat, ha="center", va="center", fontsize=7.5, color=label_color, zorder=5)
 
 # Style: dimension names head their axes; only segment lengths and ribbon widths carry counts
-ax.set_title("parallel-categories-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=10)
+ax.set_title(
+    "Whale-Watching Trips · parallel-categories-basic · python · seaborn · anyplot.ai",
+    fontsize=12,
+    fontweight="medium",
+    pad=10,
+)
 ax.xaxis.set_ticks_position("top")
 ax.tick_params(axis="x", length=0, labelsize=10, labelcolor=INK, pad=4)
 ax.set_xlabel("")
