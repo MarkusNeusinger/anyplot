@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-feature-importance: Feature Importance Bar Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-20
@@ -94,7 +94,7 @@ custom_style = Style(
     font_family="sans-serif",
     title_font_size=66,
     label_font_size=56,
-    major_label_font_size=44,
+    major_label_font_size=56,
     legend_font_size=44,
     value_font_size=40,
     stroke_width=2.5,
@@ -108,14 +108,22 @@ chart = pygal.HorizontalBar(
     x_title=IMPORTANCE,
     show_legend=False,
     show_y_guides=False,
-    show_x_guides=True,
+    show_x_guides=False,
     print_values=True,
     print_values_position="top",
     value_formatter=lambda x: f"{x:.3f}",
     range=(0, high * 1.15),
     margin=50,
-    spacing=10,
+    spacing=40,
     truncate_label=-1,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # value text starts 20 px after the bar end; tick labels clear of the axis line
+        "inline:.text-overlay text.value { text-anchor: start; }",
+        "inline:.axis .guide.line { stroke: none !important; }",
+        "inline:.axis.x text { transform: translate(0, 15px); }",
+    ],
 )
 chart.x_labels = table[FEATURE].tolist()
 chart.add(IMPORTANCE, bar_data)
