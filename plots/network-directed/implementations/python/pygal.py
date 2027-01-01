@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 network-directed: Directed Network Graph
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-05
@@ -117,7 +117,7 @@ style = Style(
     value_font_size=44,
     value_label_font_size=44,
     value_colors=tuple([INK] * (2 * len(edges) + n_nodes)),
-    tooltip_font_size=36,
+    tooltip_font_size=44,
     stroke_width=4,
     opacity=1,
     opacity_hover=1,
@@ -144,6 +144,12 @@ chart = pygal.XY(
     margin_right=MARGIN_RIGHT,
     style=style,
     explicit_size=True,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # the legend only names the nodes: a click on it must not hide a node and its arrows
+        "inline:.legends { pointer-events: none; }",
+    ],
 )
 
 # Edges as lines that stop at the border of the target node
@@ -216,6 +222,18 @@ for node in nodes:
     placed.append((centres[best], half))
     anchors[node] = (centres[best] - box_from_anchor) / PX + ORIGIN
 
+# Hover text of a node: the modules it imports and the modules that import it, a line left out when empty
+imports = {node: sorted(df.loc[df[SOURCE] == node, TARGET]) for node in nodes}
+imported_by = {node: sorted(df.loc[df[TARGET] == node, SOURCE]) for node in nodes}
+hover = {
+    node: "\n".join(
+        f"{verb} {', '.join(names)}"
+        for verb, names in (("imports", imports[node]), ("imported by", imported_by[node]))
+        if names
+    )
+    for node in nodes
+}
+
 # Nodes as dots; each name is the label of a radius-0 anchor point in the node's own series
 for node in nodes:
     x, y = xy[node]
@@ -225,6 +243,7 @@ for node in nodes:
         [{"value": (float(x), float(y))}, {"value": (float(lx), float(ly)), "label": node, "node": {"r": 0}}],
         stroke=False,
         dots_size=NODE_RADIUS,
+        formatter=lambda _, text=hover[node]: text,
     )
 
 chart.render_to_png(f"plot-{THEME}.png")
