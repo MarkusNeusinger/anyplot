@@ -82,7 +82,7 @@ const rightLabel = (lbl, bold) => ({
 
 // Stacked area bands (fills only — no lines, no labels)
 const bandSeries = [
-  { name: 'base',    data: p3,               fill: PAGE_BG        },
+  { name: 'base',    data: p3,               fill: 'rgba(0,0,0,0)' },  // transparent, so the grid runs unbroken below P3
   { name: 'P3-P10',  data: delta(p10, p3),   fill: bandFill(0.5)  },
   { name: 'P10-P25', data: delta(p25, p10),  fill: bandFill(0.32) },
   { name: 'P25-P50', data: delta(p50, p25),  fill: bandFill(0.14) },
@@ -115,14 +115,14 @@ const curves = [
 
 const curveSeries = curves.map(c => ({
   type: 'spline',
-  name: c.key,
+  name: c.key === 'P50' ? 'Median (P50)' : c.key,
   data: c.vals,   // raw values on the y-axis — not stacked
+  showInLegend: c.key === 'P50',
   color: c.color,
   lineWidth: c.lw,
   marker: { enabled: false },
   animation: false,
-  enableMouseTracking: false,
-  showInLegend: false,
+  enableMouseTracking: c.key === 'P50',
   dataLabels: rightLabel(c.key, c.bold),
 }));
 
@@ -166,8 +166,28 @@ Highcharts.chart('container', {
     },
     series: { animation: false },
   },
-  legend: { enabled: false },
-  tooltip: { enabled: false },
+  legend: {
+    enabled: true,
+    floating: true,
+    layout: 'horizontal',
+    align: 'left',
+    verticalAlign: 'top',
+    x: 90,
+    y: 40,
+    symbolWidth: 48,
+    itemDistance: 40,
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    itemStyle: { color: t.ink, fontSize: '16px', fontWeight: 'normal' },
+    itemHoverStyle: { color: t.ink },
+  },
+  tooltip: {
+    backgroundColor: t.elevatedBg,
+    style: { color: t.ink, fontSize: '14px' },
+    formatter: function () {
+      return `<b>${this.series.name}</b><br/>Age: ${ages[this.point.x ?? this.point.index]} months<br/>Weight: ${this.y} kg`;
+    },
+  },
   series: [
     // Band fills (stacked areaspline) — drawn first so curves overlay on top
     ...bandSeries,
@@ -176,14 +196,14 @@ Highcharts.chart('container', {
     // Individual patient trajectory — Imprint brand green (#009E73) as contrasting series
     {
       type: 'spline',
-      name: 'Patient',
+      name: 'Patient weight',
       data: patientData,
       color: t.palette[0],
       lineWidth: 2.5,
       zIndex: 10,
       animation: false,
-      enableMouseTracking: false,
-      showInLegend: false,
+      enableMouseTracking: true,
+      showInLegend: true,
       marker: {
         enabled: true,
         radius: 6,
