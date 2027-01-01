@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-01
@@ -28,6 +28,7 @@ BAND_COLOR = IMPRINT_PALETTE[2]
 FONT = "Helvetica Neue, Arial, sans-serif"
 BAND_OPACITY = [0.36, 0.22, 0.14, 0.22, 0.36]  # darker near the extremes, lighter near the median
 Z_SCORES = [-1.88, -1.28, -0.67, 0.0, 0.67, 1.28, 1.88]  # standard-normal z of P3 ... P97
+CALLOUT_GAP = 1.2  # kg above the right end of the top curve where the callout text sits
 
 # Columns: set these to your table's column names
 AGE = "Age (months)"  # role: age_months
@@ -39,13 +40,13 @@ PATIENT_VALUE = "Patient weight (kg)"  # role: patient_value
 # Data: WHO-style weight-for-age reference for boys, one row per month, plus one patient's well-child visits.
 # Replace this block with your own table, for example df = pd.read_csv("growth.csv")
 age = np.arange(0, 37)
-median = 3.3 + 7.5 * (1 - np.exp(-0.08 * age)) + 0.12 * age
-spread = 0.35 + 0.03 * age
+median = 3.3 + 4.08 * (1 - np.exp(-0.3146 * age)) + 0.1948 * age  # kg, steep early growth then near-linear
+spread = 0.1144 + 0.0299 * np.exp(-0.975 * age)  # log-scale spread: P97 sits further above P50 than P3 below
 visits = {0: 3.5, 1: 4.6, 2: 5.7, 4: 7.2, 6: 8.3, 9: 9.5, 12: 10.4, 15: 11.2, 18: 12.0, 24: 13.1, 30: 14.3, 36: 15.6}
 
 df = pd.DataFrame({AGE: age})
 for name, z in zip(PERCENTILES, Z_SCORES, strict=True):
-    df[name] = median + z * spread
+    df[name] = median * np.exp(z * spread)
 df[PATIENT_AGE] = df[AGE].where(df[AGE].isin(visits))
 df[PATIENT_VALUE] = df[AGE].map(visits)
 
@@ -54,21 +55,35 @@ ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 age_max = df[AGE].max()
 mid = PERCENTILES[len(PERCENTILES) // 2]
 y_low = min(df[PERCENTILES[0]].min(), df[PATIENT_VALUE].min()) - 0.5
-y_high = max(df[PERCENTILES[-1]].max(), df[PATIENT_VALUE].max()) + 0.5
+y_high = float(np.ceil(max(df[PERCENTILES[-1]].max(), df[PATIENT_VALUE].max()) + CALLOUT_GAP + 0.3))
+y_ticks = np.arange(np.ceil(y_low / 2) * 2, y_high + 1, 2).tolist()
 
-x_enc = alt.X(
-    AGE.translate(ESCAPE),
-    type="quantitative",
-    title=AGE,
-    scale=alt.Scale(domain=[df[AGE].min(), age_max * 1.14], nice=False),
-    axis=alt.Axis(values=np.arange(df[AGE].min(), age_max + 1, 6).tolist(), grid=False),
-)
+x_scale = alt.Scale(domain=[df[AGE].min(), age_max * 1.14], nice=False)
+x_axis = alt.Axis(values=np.arange(df[AGE].min(), age_max + 1, 6).tolist(), grid=False)
+x_enc = alt.X(AGE.translate(ESCAPE), type="quantitative", title=AGE, scale=x_scale, axis=x_axis)
 
 
 def y_enc(field):
     return alt.Y(
-        field.translate(ESCAPE), type="quantitative", title=MEASUREMENT, scale=alt.Scale(domain=[y_low, y_high])
+        field.translate(ESCAPE),
+        type="quantitative",
+        title=MEASUREMENT,
+        scale=alt.Scale(domain=[y_low, y_high]),
+        axis=alt.Axis(values=y_ticks, grid=False),
     )
+
+
+# Horizontal grid drawn as rules that stop at the last age, so none runs through the P3 ... P97 labels
+grid_df = pd.DataFrame({"x_start": df[AGE].min(), "x_end": age_max, "y": y_ticks})
+grid = (
+    alt.Chart(grid_df)
+    .mark_rule(color=INK, opacity=0.15, strokeWidth=1)
+    .encode(
+        x=alt.X("x_start:Q", title=AGE, scale=x_scale, axis=x_axis),
+        x2="x_end:Q",
+        y=alt.Y("y:Q", title=MEASUREMENT, scale=alt.Scale(domain=[y_low, y_high]), axis=alt.Axis(values=y_ticks)),
+    )
+)
 
 
 # Graduated bands between adjacent percentile curves (P25-P75 is one band around the median)
@@ -135,14 +150,23 @@ last = df.dropna(subset=[PATIENT_VALUE]).iloc[-1]
 closest = (df.loc[df[AGE] == last[AGE], PERCENTILES] - last[PATIENT_VALUE]).abs().idxmin(axis=1).iloc[0]
 callout_df = pd.DataFrame({PATIENT_AGE: [last[PATIENT_AGE]], PATIENT_VALUE: [last[PATIENT_VALUE]]})
 callout_df["label"] = f"Patient A · ≈ {closest}"
+callout_df["text_y"] = df[PERCENTILES[-1]].iloc[-1] + CALLOUT_GAP  # above the right end of the top curve
 callout = (
     alt.Chart(callout_df)
-    .mark_text(align="right", dx=-8, dy=-14, fontSize=11, fontWeight="bold", font=FONT)
-    .encode(x=patient_x, y=patient_y, text="label:N", color=alt.value(PATIENT_COLOR))
+    .mark_text(align="right", baseline="bottom", dy=-3, fontSize=11, fontWeight="bold", font=FONT)
+    .encode(x=patient_x, y=alt.Y("text_y:Q", title=MEASUREMENT), text="label:N", color=alt.value(PATIENT_COLOR))
+)
+leader = (
+    alt.Chart(callout_df)
+    .mark_rule(strokeWidth=1)
+    .encode(x=patient_x, y=alt.Y("text_y:Q", title=MEASUREMENT), y2=alt.Y2(PATIENT_VALUE.translate(ESCAPE)))
+    .encode(color=alt.value(PATIENT_COLOR))
 )
 
 chart = (
-    alt.layer(*band_layers, other_lines, median_line, percentile_text, patient_line, patient_points, callout)
+    alt.layer(
+        grid, *band_layers, other_lines, median_line, percentile_text, leader, patient_line, patient_points, callout
+    )
     .properties(
         width=800,
         height=450,
@@ -176,7 +200,6 @@ chart = (
         labelFont=FONT,
         titleFont=FONT,
     )
-    .configure_axisY(grid=True, tickCount=8)
 )
 
 # Save PNG (fit puts the whole chart on 3200 x 1800) and interactive HTML
