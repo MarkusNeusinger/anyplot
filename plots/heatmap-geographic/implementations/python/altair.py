@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-01
@@ -70,13 +70,18 @@ parts = [
     )
     for lat, lon, spread, n, weight in cities
 ]
-n_rural = 200
+towns = [  # (lat, lon): smaller inland towns that add a faint background of trips
+    (45.8, 4.8), (44.8, -0.6), (43.6, 1.4), (50.9, 7.0), (53.6, 10.0), (50.1, 8.7), (51.3, 12.4), (50.1, 19.9),
+    (37.4, -6.0), (45.1, 7.7), (47.4, 8.5), (53.5, -2.2), (52.5, -1.9), (57.7, 12.0), (52.4, 16.9), (47.5, 19.0),
+]  # fmt: skip
+n_per_town = 12
+town_lat, town_lon = np.array(towns).T
 parts.append(
     pd.DataFrame(
         {
-            LATITUDE: rng.uniform(36, 62, n_rural),
-            LONGITUDE: rng.uniform(-10, 25, n_rural),
-            WEIGHT: rng.exponential(0.3, n_rural) * 5,
+            LATITUDE: rng.normal(np.repeat(town_lat, n_per_town), 0.12),
+            LONGITUDE: rng.normal(np.repeat(town_lon, n_per_town), 0.15),
+            WEIGHT: rng.exponential(0.3, len(towns) * n_per_town) * 5,
         }
     )
 )
@@ -100,7 +105,10 @@ density = density / density.max()
 
 lon_grid, lat_grid = np.meshgrid(lon_edges, lat_edges)
 cells = pd.DataFrame({"lon0": lon_grid.ravel(), "lat0": lat_grid.ravel(), DENSITY: density.ravel()})
-cells = cells[cells[DENSITY] >= CUTOFF].assign(lon1=lambda t: t["lon0"] + CELL_DEG, lat1=lambda t: t["lat0"] + CELL_DEG)
+# cells overlap their neighbours by 8 % so antialiasing leaves no hairline seams
+cells = cells[cells[DENSITY] >= CUTOFF].assign(
+    lon1=lambda t: t["lon0"] + CELL_DEG * 1.08, lat1=lambda t: t["lat0"] + CELL_DEG * 1.08
+)
 
 # Mercator projection fitted to the data extent plus one degree (view roughly 650 x 420 px of the 800 x 450 chart)
 lon_lo, lon_hi = df[LONGITUDE].min() - 1, df[LONGITUDE].max() + 1
@@ -140,7 +148,7 @@ density_layer = (
         opacity=alt.Opacity(
             DENSITY.translate(ESCAPE),
             type="quantitative",
-            scale=alt.Scale(domain=[CUTOFF, 1], range=[0, 0.85], clamp=True),
+            scale=alt.Scale(type="sqrt", domain=[CUTOFF, 1], range=[0, 0.85], clamp=True),
             legend=None,
         ),
         tooltip=[
