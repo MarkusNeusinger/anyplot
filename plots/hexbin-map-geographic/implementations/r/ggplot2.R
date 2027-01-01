@@ -32,7 +32,7 @@ LON_RANGE <- c(-74.15, -73.75)  # map window, longitude
 LAT_RANGE <- c(40.60, 40.83)    # map window, latitude
 HEX_BINS  <- 38                 # hexagons across the map width
 LABEL_LON <- -73.915            # annotation text, over open water east of the cells
-LABEL_LAT <- 40.792
+LABEL_LAT <- 40.796
 
 # Land: US Census Bureau cartographic boundary file (2023) county outlines for the five
 # boroughs and the New Jersey counties across the Hudson, with the Census area-water polygons
