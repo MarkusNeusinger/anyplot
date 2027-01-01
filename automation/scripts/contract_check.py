@@ -25,10 +25,12 @@ rule says what the code contains, not what the render shows:
   blue and yellow of the pyplots.ai era, or the variant-D palette
   (``prompts/quality-criteria.md``, VQ-07, lists all but the yellow).
 - ``retired-ramp``: the code holds a stop of a continuous ramp the style
-  guide has since replaced. A regeneration tends to copy its predecessor's
-  ramp, and the advisory ``palette`` rule lets it keep one with any reason,
-  so this rule makes it take the stops of ``prompts/default-style-guide.md``,
-  "Continuous Data".
+  guide has since replaced, or in JavaScript reads one from the render
+  harness's tokens (``t.seq``, ``t.div``, which stay so that old files still
+  render). A regeneration tends to copy its predecessor's ramp, and the
+  advisory ``palette`` rule lets it keep one with any reason, so this rule
+  makes it take the stops of ``prompts/default-style-guide.md``, "Continuous
+  Data".
 - ``colormap``: a named library colormap sits in a colormap position
   (``prompts/default-style-guide.md``, "Continuous Data": only the two
   Imprint colormaps are allowed).
@@ -44,6 +46,21 @@ rule says what the code contains, not what the render shows:
   credit or a label that only names the provider is no tile source. This is
   the one rule something decides on: ``tile-source`` below writes its verdict
   for the regen gate and for the hold on a first implementation.
+- ``small-text``: a font size written as a number sits below 90 % of the
+  library's reference for tick labels and annotations
+  (``prompts/default-style-guide.md``, "Text Sizes"). Advisory, because the
+  rubric judges a size by how it reads in the render. Sizes the library prompt
+  gives itself (ggplot2's base text, pygal's value labels) never count.
+- ``unused-name``: a name bound at the top level is never read, such as a
+  palette or a theme token copied from the template. A column constant with a
+  ``# role:`` comment is exempt, because the Data block convention asks for
+  it, and so is a name whose statement calls anything, which may draw.
+- ``drawing-functions``: in JavaScript, the named functions of the file hold
+  more than 40 lines of its drawing together. Advisory, because CQ-01 of
+  ``prompts/quality-criteria.md`` has no line threshold. What that rule
+  exempts never counts: a muix component or anything that reads the chart's
+  hooks, a Chart.js plugin, an ECharts ``renderItem``, and a function that
+  computes without drawing. Python has its own checker for functions.
 
 Then one rule per setting a library prompt states as mandatory, a hard rule
 or forbidden, where the source shows it (``MANDATES``; each carries the
@@ -140,7 +157,8 @@ every file, regenerations included.
 (``prompts/workflow-prompts/impl-generate-claude.md``, Step 2b). It prints
 plain lines, writes no record and no job summary: one line per broken rule
 with what it found and the prompt's words (for ``data-block``, each part of
-the layout that is missing), ``palette`` marked advisory, and a verdict line.
+the layout that is missing), the ``ADVISORY`` rules marked as such, and a
+verdict line.
 ``--regeneration`` is the session's ``IS_REGENERATION``: on a regeneration
 ``data-block`` is advisory as well: a regeneration in R, Julia and
 JavaScript converts its data code, but the form check of the generator's
@@ -179,6 +197,9 @@ RULES = (
     "colormap",
     "palette",
     "tile-source",
+    "small-text",
+    "unused-name",
+    "drawing-functions",
     "bokeh-page-paint",
     "bokeh-toolbar",
     "pygal-tick-sizes",
@@ -191,8 +212,9 @@ RULES = (
     "animation",
     "data-block",
 )
-# A deviation the owner allows with a good reason: the self-check names it, the generator decides.
-ADVISORY = frozenset({"palette"})
+# The self-check names these and the generator decides: a colour the owner allows with a good reason, a text size the
+# rubric judges by how it reads, and a length the rubric sets no threshold for.
+ADVISORY = frozenset({"palette", "small-text", "drawing-functions"})
 # Enforced on a first generation only. A regeneration in R, Julia or JavaScript converts its data code (the
 # owner's decisions of 2026-12-05, 2026-12-07 and 2026-12-11), but the form check of the generator's Step 3c says
 # how, so the line stays advisory there and points to that check. Python files have no `data-block` rule.
@@ -208,6 +230,12 @@ LEGACY_RE = re.compile(r"#(?:" + "|".join(LEGACY_HEXES) + r")(?:[0-9A-Fa-f]{2})?
 # marks low end. The two-stop ramp before those held only Imprint hues, which stay valid, so no hex marks it.
 RETIRED_RAMP_STOPS = ("002850", "00573D", "007755")
 RETIRED_RAMP_RE = re.compile(r"#(?:" + "|".join(RETIRED_RAMP_STOPS) + r")(?:[0-9A-Fa-f]{2})?\b", re.IGNORECASE)
+# The harness tokens of the ramps before the per-theme ones, each with the tokens that replaced it.
+RETIRED_RAMP_TOKENS = {"seq": "`t.seqFields` or `t.seqMarks`", "div": "`t.divFields` or `t.divMarks`"}
+# A file gives the tokens a name of its own, mostly `t`. One token bound to a name (`ANYPLOT_TOKENS.ink`) is no such name.
+_JS_TOKENS_NAME_RE = re.compile(
+    r"\b(?:const|let|var)\s+(\w+)\s*(?::[^=\n]+)?=[^;\n]*\bANYPLOT_TOKENS\b(?!\s*(?:\??\.|\[))"
+)
 
 # prompts/default-style-guide.md: the eight Imprint hues, the amber anchor, the
 # stops of the continuous ramps, the ink and muted pairs, and the page,
@@ -372,8 +400,8 @@ BASE_REASONS: dict[str, tuple[str, str, str]] = {
         "legacy `#306998` (Python Blue)",
     ),
     "retired-ramp": (
-        "a stop of a continuous ramp the style guide has replaced is in the code; take every stop of that ramp, "
-        "with its positions, from the style guide's table",
+        "a stop of a continuous ramp the style guide has replaced, or a token that holds such a ramp, is in the code; "
+        "take every stop of that ramp, with its positions, from the style guide's table",
         _GENERATE,
         "build `imprint_seq` (single-polarity) or `imprint_div` (diverging) from the `(position, hex)` stops in "
         '`prompts/default-style-guide.md` "Continuous Data".',
@@ -395,6 +423,26 @@ BASE_REASONS: dict[str, tuple[str, str, str]] = {
         "prompts/plot-generator.md",
         "Never load tiles from OpenStreetMap, CARTO, Esri/ArcGIS Online, Stamen/Stadia, Mapbox or Google, also not "
         "through a library's built-in map style",
+    ),
+    "small-text": (
+        "this text is set clearly below the library's reference for tick labels and annotations; raise it to the "
+        "reference, or keep it when it reads easily beside the plot's other text in the full-size render",
+        "prompts/default-style-guide.md",
+        "These sizes are also the review's reference for text legibility (VQ-01), judged in the full-size render: "
+        "text at or above them is never too small.",
+    ),
+    "unused-name": (
+        "these names are bound at the top level and never read; delete them, and keep any other name their line binds",
+        "prompts/plot-generator.md",
+        "Aim for the shortest version that reads as well as the longer one: no duplicated blocks, no dead code",
+    ),
+    "drawing-functions": (
+        "these functions hold a large part of the drawing; hand the data to the library's own series, write the rest "
+        "out where the file calls the function, and keep only short helpers",
+        "prompts/plot-generator.md",
+        "Hiding the chart in a function the file calls itself (`drawChart()`, a `drawPanel()` that holds each panel) "
+        "or in a callback that draws the whole chart (Highcharts' `chart.events.load`), and nesting named functions "
+        "— keep it top-level, top-down (CQ-01).",
     ),
 }
 
@@ -1135,6 +1183,188 @@ def data_block_gaps(language: str, body: str, shape: str | None) -> list[str]:
     return gaps
 
 
+def retired_ramp_tokens(code: str) -> list[str]:
+    """Each token of a replaced ramp that the JavaScript ``code`` reads, with the tokens to take instead."""
+    code = _js_without_strings(code)
+    names = "|".join(["ANYPLOT_TOKENS", *map(re.escape, _JS_TOKENS_NAME_RE.findall(code))])
+    # A spread (`...t.seq`) is a read; `point.t.seq` is another name.
+    read = set(re.findall(rf"(?<![\w$])(?<!(?<!\.\.)\.)(?:window\.)?(?:{names})\??\.(seq|div)(?![\w$])", code))
+    return [f"`t.{token}` → {instead}" for token, instead in RETIRED_RAMP_TOKENS.items() if token in read]
+
+
+class TextSize(NamedTuple):
+    """One way a library's code writes a font size as a number, and the size below which it counts as small."""
+
+    floor: float
+    reference: str
+    pattern: re.Pattern[str]
+
+
+# The number, never as the start of an expression (`8 * scale`, `6 + 2`), and the arguments of a call before it.
+_SIZE = r"(\d+(?:\.\d+)?)(?![\d.]|\s*[*/+-])"
+_ARGS = r"(?:[^()]|\([^()]*\))*?"
+_IS = r"[\"']?\s*[=:]\s*"
+# The theme's base text (`text = element_text(size = 7)`) is the prompts' own 7 pt.
+_ELEMENT_TEXT = rf"(?<![\w.])(?!text\s*=)[\w.]+\s*=\s*element_text\({_ARGS}\bsize\s*=\s*{_SIZE}"
+_TEXT_LAYER = (
+    rf"(?:\bgeom_(?:text|label)\w*\(|\bannotate\(\s*[\"'](?:text|label)[\"']){_ARGS}(?<![\w.])size\s*=\s*{_SIZE}"
+)
+
+
+def _text_sizes(reference: float, unit: str, *patterns: str) -> tuple[TextSize, ...]:
+    return tuple(
+        TextSize(0.9 * reference, f"{reference:g}{unit}", re.compile(pattern, re.IGNORECASE)) for pattern in patterns
+    )
+
+
+# The tick-label size of each library (prompts/default-style-guide.md, "Text Sizes", and prompts/library/*.md), which
+# is also the reference for text without a row of its own. A size just below it is rarely named in a review, so the
+# rule starts at 90 % of it. Only literals count: a size in a name or an expression is not judged.
+_PT_SIZES = _text_sizes(8, "pt", rf"(?:fontsize|labelsize){_IS}{_SIZE}")
+_SCALE_SIZES = _text_sizes(
+    10,
+    "px",
+    rf"(?:fontsize|font_size){_IS}{_SIZE}",
+    rf"font{_IS}(?:dict\(|\{{)[^)}}]*?\bsize{_IS}{_SIZE}",
+    rf"\bmark_text\({_ARGS}(?<!\w)size\s*=\s*{_SIZE}",
+)
+# A number alone is px. Any other unit (`rem`, `em`, `%`, `pt`) is not judged, because its size depends on the page or
+# would have to be converted.
+_CSS_SIZES = _text_sizes(
+    14,
+    "px",
+    rf"(?:fontsize|font-size)[\"']?\s*[,:=]\s*[{{\"'`]?\s*{_SIZE}(?:px\b|(?![a-z%]))",
+    rf"\bfont[\"']?\s*[,:=]\s*[`\"'][^`\"'\n]*?{_SIZE}px",
+)
+TEXT_SIZES: dict[str, tuple[TextSize, ...]] = {
+    "matplotlib": _PT_SIZES,
+    "seaborn": _PT_SIZES,
+    "plotnine": _text_sizes(8, "pt", _ELEMENT_TEXT, _TEXT_LAYER),
+    # geom_text takes mm; 2.5 is the low end its prompt gives for an annotation.
+    "ggplot2": (*_text_sizes(8, "pt", _ELEMENT_TEXT), TextSize(2.5, "2.5mm", re.compile(_TEXT_LAYER))),
+    "letsplot": _text_sizes(10, "px", _ELEMENT_TEXT),
+    "plotly": _SCALE_SIZES,
+    "altair": _SCALE_SIZES,
+    "bokeh": _text_sizes(34, "pt", rf"font_size{_IS}[\"']{_SIZE}pt"),
+    # The value labels have a size of their own in the prompt (36), and a tooltip is not in the picture.
+    "pygal": _text_sizes(44, "", rf"(?<!value_)(?<!tooltip_)font[_-]size{_IS}[\"']?{_SIZE}"),
+    "makie": _text_sizes(12, "px", rf"(?:fontsize|labelsize|titlesize){_IS}{_SIZE}"),
+    "chartjs": (*_CSS_SIZES, *_text_sizes(14, "px", rf"\bfont\s*:\s*\{{[^{{}}]*?\bsize\s*:\s*{_SIZE}")),
+    "d3": _CSS_SIZES,
+    "echarts": _CSS_SIZES,
+    "highcharts": _CSS_SIZES,
+    "muix": _CSS_SIZES,
+}
+
+
+def small_text(library: str, code: str) -> list[str]:
+    """Each literal font size in ``code`` clearly below the library's reference, smallest first, with the reference."""
+    found = {
+        (size, entry.reference)
+        for entry in TEXT_SIZES.get(library, ())
+        for size in map(float, entry.pattern.findall(code))
+        if 0 < size < entry.floor  # a size of 0 hides the text
+    }
+    return [f"{size:g} (reference {reference})" for size, reference in sorted(found)]
+
+
+# A name bound at column 0, and the rest of that line.
+_BINDING_RES: dict[str, re.Pattern[str]] = {
+    "python": re.compile(r"^([A-Za-z_]\w*)[ \t]*(?::[^=\n]+)?=(?!=)[ \t]*(.*)", re.MULTILINE),
+    "r": re.compile(r"^([A-Za-z.][\w.]*)[ \t]*(?:<-|=(?!=))[ \t]*(.*)", re.MULTILINE),
+    "julia": re.compile(r"^(?:const[ \t]+)?([A-Za-z_]\w*)[ \t]*(?:::[^=\n]+)?=(?![=>])[ \t]*(.*)", re.MULTILINE),
+    "javascript": re.compile(
+        r"^(?:const|let|var)[ \t]+([A-Za-z_$][\w$]*)[ \t]*(?::[^=\n]+)?=(?!=)[ \t]*(.*)", re.MULTILINE
+    ),
+}
+# A read of a name, never the same word as an attribute or a field of something else. A spread (`...NAME`) is a read.
+_READS: dict[str, str] = {
+    "python": r"(?<!\w)(?<!(?<!\.\.)\.){}(?!\w)",
+    "r": r"(?<![\w.$@]){}(?![\w.])",
+    "julia": r"(?<!\w)(?<!(?<!\.\.)\.){}(?!\w)",
+    "javascript": r"(?<![\w$])(?<!(?<!\.\.)\.){}(?![\w$])",
+}
+# The rest of a top-level statement after its first line: the lines that are indented or only close a bracket.
+_STATEMENT = r"[^\n]*(?:\n[ \t)\]}][^\n]*)*"
+# A call, with the name it calls. Words that stand before a bracket without calling anything are no calls, and neither
+# are R's vectors and lists.
+_CALL_RE = re.compile(r"(?<![\w$])([A-Za-z_$][\w$.]*)!?\s*\(|[)\]]\s*\(")
+_NO_CALLS = frozenset({"if", "else", "elseif", "for", "in", "of", "is", "isa", "and", "or", "not", "return", "typeof"})
+_R_VALUES = frozenset({"c", "list"})
+
+
+def _calls(language: str, statement: str) -> bool:
+    """Whether ``statement`` calls anything. A JavaScript function on its right only runs when someone calls it."""
+    if language == "javascript" and _JS_FUNCTION_RE.match(statement):
+        return False
+    exempt = _NO_CALLS | _R_VALUES if language == "r" else _NO_CALLS
+    return any(match[1] not in exempt for match in _CALL_RE.finditer(statement))
+
+
+def unused_names(language: str, body: str) -> list[str]:
+    """The top-level names of ``body`` (the file without its header) that are bound to a value and never read.
+
+    A mention in a string counts as a read, because a formula, a query or an f-string reads names there. A statement
+    with a call anywhere in it is never listed: a legend, a colour bar or a chart is often bound to a name nobody
+    reads, and deleting the line would take it out of the picture.
+    """
+    code = strip_comments(language, body)
+    emptied = {"python": _without_strings, "javascript": _js_without_strings}.get(language, str)(code)
+    names = []
+    for binding in _BINDING_RES[language].finditer(emptied):
+        name = binding[1]
+        statement = re.compile(_STATEMENT).match(emptied, binding.start())
+        if name.strip("_") == "" or statement is None or _calls(language, statement[0]):
+            continue
+        if len(re.findall(_READS[language].replace("{}", re.escape(name)), code)) != 1:
+            continue
+        written = re.search(rf"^(?:\w+[ \t]+)?{re.escape(name)}\b{_STATEMENT}", body, re.MULTILINE)
+        if written is None or not re.search(r"(?:#|//)\s*role:", written[0]):
+            names.append(name)
+    return names
+
+
+# A function bound at column 0: `function draw(...)`, or a name with a function or an arrow on its right.
+_JS_FUNCTION_RE = re.compile(
+    r"^(?:(?:async\s+)?function\b\s*\*?\s*([A-Za-z_$][\w$]*)"
+    r"|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*(?:async\s+)?(?:function\b|[A-Za-z_$][\w$]*\s*=>|"
+    r"\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*(?::[^={\n]+)?=>))",
+    re.MULTILINE,
+)
+_JS_DRAWS_RE = re.compile(
+    r"\brenderer\b|\.(?:append|attr|path|rect|circle|text|label|image)\(|\b(?:addSeries|createElementNS)\("
+    r"|\b(?:beginPath|moveTo|lineTo|fillRect|strokeRect|fillText|strokeText|drawImage)\("
+    r"|<(?:svg|g|path|rect|circle|ellipse|line|polygon|text)\b"
+)
+# A component that reads the chart's hooks, and the hooks of a Chart.js plugin.
+_JS_LIBRARY_PART_RE = re.compile(r"\buse[A-Z]\w*\(|\b(?:before|after)[A-Z]\w*\s*[(:]")
+# A function handed to such a hook, or to an ECharts custom series, by its name.
+_JS_HOOK = r"\b(?:renderItem|(?:before|after)[A-Z]\w*)\s*:\s*"
+DRAWING_LINES_MAX = 40
+
+
+def drawing_functions(library: str, code: str) -> list[str]:
+    """The top-level functions of the JavaScript ``code`` that draw, with their lines, once they hold more than
+    ``DRAWING_LINES_MAX`` lines together; else nothing.
+
+    A function ends at the next line that closes its brace at column 0. ``code`` comes without its comments and
+    empty lines, so a line is a line of code.
+    """
+    code = _js_without_strings(code)
+    found = []
+    for match in _JS_FUNCTION_RE.finditer(code):
+        name = match[1] or match[2]
+        text = re.match(r"[^\n]*(?:\n[ \t)][^\n]*)*\n\}", code[match.start() :])
+        if text is None or not _JS_DRAWS_RE.search(text[0]) or _JS_LIBRARY_PART_RE.search(text[0]):
+            continue
+        if (library == "muix" and name[0].isupper()) or re.search(rf"{_JS_HOOK}{re.escape(name)}\b", code):
+            continue
+        found.append((name, text[0].count("\n") + 1))
+    if sum(lines for _, lines in found) <= DRAWING_LINES_MAX:
+        return []
+    return [f"`{name}` {lines} lines" for name, lines in found]
+
+
 def custom_hexes(code: str) -> list[str]:
     """The six-digit hexes of ``code`` outside the style guide's set, upper case, in order of appearance."""
     seen: list[str] = []
@@ -1164,7 +1394,7 @@ def check(
     source: str, *, spec_id: str, language: str, library: str, shape: str | None = None
 ) -> tuple[list[str], dict[str, list[str]]]:
     """The rules ``source`` breaks, in ``RULES`` order, and per rule what it found (the palette rule's hexes,
-    the parts of the Data block that are missing).
+    the small sizes, the unused names, the parts of the Data block that are missing).
 
     ``shape`` is the spec's data shape (``spec_shape``); without it, ``data-block`` is not judged.
     """
@@ -1180,8 +1410,11 @@ def check(
         found.append("save")
     if LEGACY_RE.search(code):
         found.append("legacy-colour")
-    if RETIRED_RAMP_RE.search(code):
+    tokens = retired_ramp_tokens(code) if language == "javascript" else []
+    if tokens or RETIRED_RAMP_RE.search(code):
         found.append("retired-ramp")
+        if tokens:
+            details["retired-ramp"] = tokens
     if any(pattern.search(code) for pattern in COLORMAP_RES[language]):
         found.append("colormap")
     hexes = custom_hexes(code)
@@ -1192,6 +1425,14 @@ def check(
     if tiles:
         found.append("tile-source")
         details["tile-source"] = tiles
+    for key, items in (
+        ("small-text", small_text(library, code)),
+        ("unused-name", [f"`{name}`" for name in unused_names(language, body)]),
+        ("drawing-functions", drawing_functions(library, code) if language == "javascript" else []),
+    ):
+        if items:
+            found.append(key)
+            details[key] = items
     found += [mandate.key for mandate in MANDATES if mandate.library == library and mandate.breaks(code)]
     gaps = data_block_gaps(language, body, shape) if library in DATA_BLOCK_QUOTES else []
     if gaps:
