@@ -1,7 +1,7 @@
 """ anyplot.ai
 bump-basic: Basic Bump Chart
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-27
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -24,19 +24,19 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 DRIVER = "Driver"  # role: entity
-RACE = "Grand Prix"  # role: period
+RACE = "Championship Round"  # role: period
 POSITION = "Championship Position"  # role: rank
 
 # Data: replace this block with your own table, for example df = pd.read_csv("standings.csv")
-races = ["Bahrain", "Jeddah", "Melbourne", "Suzuka", "Shanghai", "Miami", "Imola", "Monaco"]
+races = [f"Round {n}" for n in range(1, 9)]
 rankings = {
-    "Verstappen": [1, 1, 1, 2, 3, 3, 2, 1],
-    "Hamilton": [4, 3, 2, 1, 1, 2, 1, 2],
-    "Norris": [5, 5, 4, 3, 2, 1, 3, 3],
-    "Leclerc": [2, 2, 3, 4, 5, 5, 4, 4],
-    "Sainz": [3, 4, 5, 5, 4, 4, 5, 5],
-    "Piastri": [6, 6, 7, 7, 6, 6, 6, 7],
-    "Russell": [7, 7, 6, 6, 7, 7, 7, 6],
+    "Wetherley": [1, 1, 1, 2, 3, 3, 2, 1],
+    "Ormsdale": [4, 3, 2, 1, 1, 2, 1, 2],
+    "Dunholt": [5, 5, 4, 3, 2, 1, 3, 3],
+    "Okstrand": [2, 2, 3, 4, 5, 5, 4, 4],
+    "Halvane": [3, 4, 5, 5, 4, 4, 5, 5],
+    "Castrano": [6, 6, 7, 7, 6, 6, 6, 7],
+    "Ferroldi": [7, 7, 6, 6, 7, 7, 7, 6],
 }
 df = pd.DataFrame(
     {
@@ -88,7 +88,7 @@ for i, driver in enumerate(table.columns):
 # Rank 1 at the top, whole-number ticks only, room on the right for the labels
 ax.set_ylim(high + 0.7, low - 0.7)
 ax.set_yticks(range(low, high + 1))
-ax.set_xlim(-0.5, len(x) - 1 + 2.2)
+ax.set_xlim(-0.5, len(x) - 1 + 1.5)
 
 # Style
 ax.set_title("bump-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=8)
@@ -102,5 +102,5 @@ ax.spines["right"].set_visible(False)
 ax.spines["left"].set_color(INK_SOFT)
 ax.spines["bottom"].set_color(INK_SOFT)
 
-fig.subplots_adjust(left=0.09, right=0.83, top=0.90, bottom=0.18)
+fig.subplots_adjust(left=0.09, right=0.95, top=0.90, bottom=0.18)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
