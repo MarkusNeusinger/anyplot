@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-returns-distribution: Returns Distribution Histogram
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-04
@@ -75,6 +75,19 @@ curve = pd.DataFrame({RETURNS: x_grid, DENSITY: normal_pdf})
 
 stats_text = f"Mean: {mean_ret:.3f}%\nStd Dev: {std_ret:.3f}%\nSkewness: {skewness:.2f}\nKurtosis: {kurtosis:.2f}"
 
+
+def hover_box(title):
+    """Hover box: a title line, then returns and density formatted by Lets-Plot."""
+    return (
+        layer_tooltips()  # noqa: F405
+        .line(title)
+        .line(f"Return: @{{{RETURNS}}}")
+        .line(f"Density: @{{{DENSITY}}}")
+        .format(RETURNS, "{.2f} %")
+        .format(DENSITY, "{.4f} per %")
+    )
+
+
 anyplot_theme = theme(  # noqa: F405
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
     panel_background=element_rect(fill=PAGE_BG, size=0),  # noqa: F405
@@ -102,9 +115,9 @@ plot = (
         alpha=0.85,
         color=PAGE_BG,
         size=0.5,
-        tooltips=layer_tooltips().line(f"@{{{REGION}}}").line(f"{DENSITY}: @{{{DENSITY}}}"),  # noqa: F405
+        tooltips=hover_box(f"@{{{REGION}}}"),
     )
-    + geom_line(data=curve, color=INK, size=1.5, linetype="dashed")  # noqa: F405
+    + geom_line(data=curve, color=INK, size=1.5, linetype="dashed", tooltips=hover_box("Normal curve"))  # noqa: F405
     + geom_vline(xintercept=lower_tail, color=IMPRINT_PALETTE[1], size=1, linetype="dotted", alpha=0.8)  # noqa: F405
     + geom_vline(xintercept=upper_tail, color=IMPRINT_PALETTE[1], size=1, linetype="dotted", alpha=0.8)  # noqa: F405
     + scale_fill_manual(values={centre_label: IMPRINT_PALETTE[0], tail_label: IMPRINT_PALETTE[1]}, name=REGION)  # noqa: F405
