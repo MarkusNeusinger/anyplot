@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 88/100 | Updated: 2027-01-01
@@ -86,7 +86,7 @@ pad = (depth_max - depth_min) * 0.015
 
 fig = go.Figure()
 
-# Subtle age-period background shading, deepening with each younger period (top -> bottom)
+# Subtle age-period background shading, deepening with each older period (top -> bottom)
 for i, period in periods.iterrows():
     fig.add_shape(
         type="rect",
