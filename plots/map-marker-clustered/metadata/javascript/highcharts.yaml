@@ -2,105 +2,96 @@ library: highcharts
 language: javascript
 specification_id: map-marker-clustered
 created: '2026-09-02T02:45:00Z'
-updated: '2026-09-02T03:00:48Z'
+updated: '2027-01-01T00:50:51Z'
 generated_by: claude-sonnet
-workflow_run: 33583749210
+workflow_run: 53063731543
 issue: 3766
-language_version: 22.23.2
-library_version: 12.6.0
+language_version: 22.24.0
+library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-marker-clustered/javascript/highcharts/plot-dark.html
-quality_score: 76
+quality_score: 87
 review:
   strengths:
-  - Genuine zoom-dependent pixel-grid clustering re-run on afterSetExtremes, so clusters
-    expand when the user zooms in
-  - 'Library-native interactivity: xy drag zoom, click-to-zoom via setExtremes, hover
-    spider lines with chart.renderer.path, tooltip with category breakdown'
-  - 'Cluster radii grow with the count over a wide range (2 to 78), so the big hubs
-    stand out; Imprint palette with Electronics = #009E73'
+  - 'Genuine zoom-dependent clustering: groupStores() merges stores in pixel space
+    at the centroid of their members and is re-run from the axes'' afterSetExtremes
+    event, so clusters expand as the user drag-zooms or clicks a cluster'
+  - 'Real basemap: the 20 Italian regions from ISTAT outlines (Sardinia included)
+    drawn as one null-separated line series, in a theme-tuned translucent ink that
+    stays quieter than the markers'
+  - Counts centered in every cluster in whichever of ink and page tone has the higher
+    WCAG contrast on the fill, with a font size that grows with the radius, legible
+    in both themes
+  - Circle area grows linearly with the count up to the largest cluster (Rome, 129)
+    at 42 px, so the big hubs stand out and no circle or single dot overlaps another
+  - Stores are redrawn until they fall on land, so every single dot sits inside the
+    outline
+  - 'Library-native interactivity: xy drag zoom, point click that calls setExtremes
+    on the cluster''s members, tooltip formatter with the count, most common type
+    and the category breakdown'
   weaknesses:
-  - 'SC-03 (both): separateClusterCircles() pushes touching cluster markers apart
-    in pixel space, moving them off the centroid of their members (Rome split into
-    58/61/4/3 shoved around 12.5°E 41.9°N) → keep each cluster at its centroid and
-    merge groups that would touch. Likely cause: the repulsion loop in separateClusterCircles().'
-  - 'VQ-02 (both): single-store dots overlap cluster circles (a dot on the top edge
-    of the Milan 78 cluster, a blue dot on the green 3 near Rome) → no single marker
-    drawn over a cluster. Likely cause: displaced clusters moved onto neighbouring
-    singletons.'
-  - 'VQ-02 (both): the count labels of the smallest clusters ("2", "3") sit at the
-    top of the circle and cross its ring → center each count on the marker. Likely
-    cause: dataLabels at the default placement; set verticalAlign: "middle", y: 0.'
-  - 'VQ-01 (both): count labels always use the page tone: off-white on green and purple
-    fills in light and near-black on blue in dark read with low contrast → pick the
-    higher-contrast of page and ink per fill. Likely cause: dataLabels color fixed
-    to t.pageBg.'
-  - 'DQ-02 (both): several Bari stores (about 16.8°E 41.95°N, 17.1°E 41.5°N) and a
-    Palermo store (13.0°E 38.6°N) lie in the sea outside the drawn coastline → every
-    store on land. Likely cause: unbounded gaussian jitter around coastal cities.'
-  - 'SC-02 (both): the basemap is a 33-vertex angular outline of the mainland plus
-    an 8-vertex Sicily, with Sardinia missing and no region boundaries (C5) → a real
-    boundary outline of Italy including Sardinia. Likely cause: the hand-typed ITALY_MAINLAND
-    / ITALY_SICILY arrays.'
-  - 'CQ-01 (code): computeClusters() and separateClusterCircles() together hold the
-    creation and placement of every store marker and count label → keep the grid step
-    as a pure layout helper that returns groups, and build the points in a .map passed
-    to setData. Likely cause: layout and point styling written as builder functions.'
-  - 'Suggestion: longitude and latitude degrees are drawn at the same length, so Italy
-    reads about 1.35× too wide; scaling the longitude extent by cos(42°) would give
-    a truer outline.'
+  - 'LM-01 (code): the region basemap is one line series of about 1,600 unsorted vertices
+    with the default cropThreshold of 300, so once the user zooms Highcharts crops
+    it by x range and drops boundary segments in the HTML view → set cropThreshold:
+    Infinity on that series, as the library prompt''s gotcha names. Likely cause:
+    the ''Regions of Italy'' series (line 366) without cropThreshold.'
+  - 'Suggestion: longitude and latitude degrees are drawn at almost the same length,
+    so Italy reads about 1.25× too wide; scaling the longitude extent by cos(42°)
+    would give a truer outline.'
+  - 'Suggestion: the legend entry ''Cluster (larger, bordered, count inside)'' could
+    be shortened to ''Cluster (count inside)''.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title "Store Locations Across Italy · map-marker-clustered · javascript · highcharts · anyplot.ai", grey interaction subtitle, Longitude (°E) / Latitude (°N) axis titles, degree ticks, faint dotted grid, bottom legend with four categories and a cluster glyph. All readable.
-      Data: a crude angular outline of mainland Italy and Sicily (Sardinia missing) in grey; about 35 cluster circles sized by count (78, 61, 58, 52, 42, 40 ...) in dominant category colors with a thin ink ring, plus scattered single-store dots. Electronics is #009E73. Counts in off-white, set high in each circle; small counts cross the ring; off-white reads weakly on green and purple. Rome's hub is split into 58/61/4/3 pushed apart; a dot sits on the top of the Milan 78 cluster and a blue dot on the green 3 near Rome; some Bari and Palermo stores lie in the sea.
-      Legibility verdict: PASS (count contrast weak on green and purple)
+      Chrome: bold dark title "Store Locations Across Italy · map-marker-clustered · javascript · highcharts · anyplot.ai", grey interaction subtitle, "Longitude (°E)" / "Latitude (°N)" axis titles, degree tick labels, faint dotted grid, bottom legend with Electronics, Home & Garden, Clothing, Grocery and a ringed cluster glyph. All readable.
+      Data: grey outlines of the 20 Italian regions including Sardinia and Sicily. Cluster circles sized by count (Rome 129 in blue as the largest, Milan 98 and Turin 55 in green #009E73, Bologna 56 and Venice 21 in purple, Naples 87 and Palermo 58 in ochre, Catania 17, Bari 16/16) with a thin ink ring, counts centered in dark ink on green, purple and ochre and in off-white on blue; smaller clusters (2-11) and single 6 px store dots around them, all on land; no circle or dot overlaps another.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axes, ticks and legend in light ink; translucent grid and outline. No dark-on-dark chrome.
-      Data: identical layout and category colors; counts in near-black, weakest on the blue Clothing clusters.
-      Legibility verdict: PASS (count contrast weak on blue)
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink; dotted grid subtle; region outlines in a translucent light grey. No dark-on-dark text.
+      Data: identical layout and identical category colors to the light render; cluster rings flip to light ink; counts keep the same high-contrast choice (dark on green/purple/ochre, light on blue) and read clearly.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: 'Count labels always in the page tone: off-white on green/purple/ochre
-          in light, near-black on blue in dark read with low contrast (defect line)'
+        passed: true
+        comment: All font sizes set; counts in the higher-contrast of ink and page
+          tone per fill, readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Single-store dots over cluster circles; small-cluster counts cross
-          their ring (defect lines)
+        passed: true
+        comment: Groups whose circles would touch are merged, so no circle or dot
+          overlaps; counts centered
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cluster radii grow with count, 6 px singles; legend glyphs visible
-          in both themes
+        comment: 6 px single dots, cluster radii growing with count to 42 px; legend
+          glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct hue families, no red-green signal
+        comment: Green, purple, blue, ochre; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas, map fills the plot area, nothing cut off
+        comment: Square canvas, Italy fills the plot area, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -112,34 +103,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Electronics #009E73, Imprint order, identical across themes; #FAF8F1
-          / #1A1A17'
+        comment: 'Electronics #009E73, Imprint positions 1-4, identical across themes;
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline plus a subtitle tier; count contrast weak
+        comment: Subtitle tier for the interaction hint, contrast-aware count ink,
+          theme-tuned translucent region outlines
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Dense hubs crowd with circles nearly touching; nothing beyond the
-          baseline
+        comment: A 3 px gap rule keeps every circle clear of its neighbours; dotted
+          grid kept faint under the basemap
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Size hierarchy is what C3 asks for; the split Rome hub dilutes any
-          focal point
+        comment: Count font grows with the radius, so the large hubs read first beyond
+          the size scaling C3 asks for
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,27 +142,27 @@ review:
         comment: Clustered marker map with zoom-dependent reclustering
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C5 missed: the basemap is a crude angular outline of mainland and
-          Sicily, Sardinia missing, no region boundaries (defect line)'
+        passed: true
+        comment: Counts, category colors with dominant-type clusters, click-to-zoom,
+          hover spider lines, region basemap (C1-C5 met)
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: separateClusterCircles() pushes clusters off the centroid of their
-          members (defect line)
+        passed: true
+        comment: Clusters at the centroid of their members; singles at their own coordinates;
+          axes fit Italy
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with descriptive prefix; legend names categories and
-          the cluster glyph
+        comment: Mandated title with a descriptive prefix; legend names the four categories
+          and the cluster glyph
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -178,31 +170,31 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Large and small clusters, singletons, mixed categories
+        comment: Large and small clusters, singles, mixed categories
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Real cities, plausible categories; several Bari and Palermo stores
-          in the sea (defect line)
+        passed: true
+        comment: Store types around ten real Italian cities; every store on land
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: About 655 stores; city coordinates correct
+        comment: Checked city coordinates (Milan 9.19/45.46, Rome 12.5/41.9, Naples
+          14.27/40.85) and 655 stores, within 100-5000
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: computeClusters() and separateClusterCircles() hold the creation
-          and placement of every marker and label (defect line)
+        passed: true
+        comment: groupStores() is a pure layout helper; recluster() is the axes' afterSetExtremes
+          callback building points in a .map for setData; inkOn short
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,51 +212,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clustering not available in the core bundle; no fake UI
+        comment: Clustering is not in the core bundle; compact encoded outlines; no
+          fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation off, credits off
+        comment: Mount-node contract, animation off, credits off, colorScheme pinned
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: Scatter series fed via setData from chart.events.load and afterSetExtremes,
-          per-point options
+        comment: 'Per-point marker and dataLabels options via setData, axis.toPixels
+          for pixel-space grouping, null-separated line basemap; but the 1,600-vertex
+          unsorted line lacks cropThreshold: Infinity (defect line)'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: zooming xy, point click setExtremes, chart.renderer.path spider lines,
+        comment: zooming xy, point click setExtremes drilldown, afterSetExtremes reclustering,
           tooltip formatter
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
-  last_kept:
-    pr: 25069
-    code: regression
-    note: '#25069 was kept because the review found it worse than the live version
-      here: Cluster size no longer singles out the largest groups: clusters from 46
-      to 130 are all drawn at the 34 px cap, where the predecessor''s 2–78 range made
-      the big hubs stand out (C3) (all cluster circles,. Keep these as the live version
-      has them.'
+  rendered_at: '2027-01-01T00:46:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - binning
+  - clustering
   styling:
   - alpha-blending
+  - minimal-chrome
