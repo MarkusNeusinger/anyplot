@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: flowmap-origin-destination
 created: '2026-09-02T00:46:35Z'
-updated: '2026-12-23T02:39:13Z'
+updated: '2027-01-01T12:30:14Z'
 generated_by: claude-sonnet
-workflow_run: 51228978529
+workflow_run: 53137406776
 issue: 3765
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,62 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-o
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/javascript/d3/plot-dark.html
-quality_score: 81
+quality_score: 88
 review:
   strengths:
-  - 'Idiomatic d3-geo pipeline: geoEquirectangular().fitExtent with geoPath and geoGraticule10
-    project cities, graticule and land in one system'
+  - 'Idiomatic d3-geo pipeline: geoEquirectangular().fitExtent, geoPath and geoGraticule10
+    project cities, graticule and Natural Earth land in one system, clipped to a frame
+    around the populated latitudes'
   - 'Direction and magnitude never share a channel: per-arc userSpaceOnUse linearGradient
-    (green origin to blue destination) for direction, stroke width and opacity for
-    volume, both explained in the legend'
-  - Nodes sized by total connected volume with a sqrt scale make Washington, D.C.
-    and London read as hubs at a glance
+    (green origin to blue destination) with fixed-size arrowheads for direction, stroke
+    width for volume, both explained in the legend'
+  - Reverse pairs (Washington/Toronto, Sao Paulo/Buenos Aires, Delhi/Dhaka) bend to
+    opposite sides, so both directions stay readable
+  - Basemap traces the real coastlines quietly at 16% ink, with every city on land
   - Real hover tooltips on arcs and cities in the HTML output showing city names and
     flow values
   - 'Theme tokens threaded through every element: identical data colors, correct chrome
     and backgrounds in both renders'
   weaknesses:
-  - 'VQ-02 (both): the thick Mexico City -> Washington, D.C. arc runs through the
-    ''Washington, D.C.'' label, the Istanbul -> Cairo arc runs through ''Istanbul'',
-    and ''London'' touches the Paris marker → every city label clear of arcs and markers,
-    e.g. a page-colored halo (stroke t.pageBg, paint-order stroke) and a side offset
-    where a label sits on an arc. Likely cause: labels placed at a fixed py + r +
-    18 below the marker with no halo; the getBBox pass only checks label-against-label.'
-  - 'VQ-05 (both): the projection is fit to the whole sphere, so the band south of
-    about 50S (the bottom quarter of the map frame) and north of about 75N hold no
-    land, cities or arcs, and a ~100 px gap sits between subtitle and frame → fit
-    to the populated latitudes (about 60S to 80N) so the map grows by roughly a quarter.
-    Likely cause: fitExtent(..., {type: ''Sphere''}) with margin.top 140.'
-  - 'SC-02 (both): the basemap is five hand-drawn blobs with 7-15 vertices each, neither
-    coastlines nor country boundaries (C5); Sydney sits off the Australia shape →
-    coastline rings that trace the continents closely enough that the cities fall
-    on land. Likely cause: the landmass() control-point lists.'
-  - 'SC-04 (both): the width key''s smallest entry is labelled ''50k/yr'' but drawn
-    at the width of flowExtent[0] = 40 → ''40k/yr'' (-10k). Likely cause: the hardcoded
-    label in widthLegend[0].'
-  - 'DQ-03 (both): Mexico City -> Washington, D.C. at 480k people/yr (and Washington
-    -> London at 210k) is implausible for one metro-to-metro corridor → keep corridors
-    in the tens of thousands (largest about 100-150k). Likely cause: the flow values
-    in the flows array.'
-  - 'Suggestion: label the ten unlabeled cities (Toronto, Sao Paulo, Lagos, Sydney...)
-    in a smaller size so origins and destinations read in the static PNG.'
-  - 'Suggestion: a slightly larger arrowhead would make direction readable without
-    relying on the gradient alone.'
+  - 'DQ-03 (both): the Mexico City -> Washington, D.C. corridor carries 480k people/yr
+    (and Washington -> London 210k), implausible for one metro-to-metro flow even
+    as illustrative figures → keep corridors in the tens of thousands, largest about
+    100-150k (about -330k on the top flow). Likely cause: the flow values in the flows
+    array.'
+  - 'Suggestion: the ''Paris'' label sits closer to the Berlin dot than to its own;
+    a shorter dx would tie it to Paris.'
+  - 'Suggestion: labelling a few more of the ten unnamed cities (Toronto, Sydney,
+    Moscow) in a smaller size would let the static PNG name both ends of more arcs.'
+  - 'Suggestion: the map frame leaves an empty band of about 120 px above it; a smaller
+    margin.top would let the map grow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "flowmap-origin-destination · javascript · d3 · anyplot.ai" centered at the top (~36% of width), soft-ink subtitle "Population movement between major world cities (thousands per year)"; a thin sphere frame with a subtle 10-degree graticule; five grey landmass silhouettes at low opacity; right-side legend (Direction gradient bar "origin → destination", Flow volume width key 50k/260k/480k, city-size key). All text dark and readable.
-      Data: 18 green #009E73 city circles (6-12 px, page-colored outline) and 26 curved Bezier arcs fading from green (origin) to blue #4467A3 (destination), width and opacity scaled by flow; the thick Mexico City → Washington, D.C. arc and the Washington → London arc dominate. Eight cities labelled; the Washington, D.C. and Istanbul labels are crossed by arcs. The bottom quarter of the map (south of ~50S) is empty.
+      Chrome: bold dark title "flowmap-origin-destination · javascript · d3 · anyplot.ai" centered at the top, soft-ink subtitle "Illustrative population movement between major world cities (thousands per year), not published statistics"; a thin frame from about 130W to 180E and 65S to 85N with a subtle 10-degree graticule; Natural Earth land outlines (Americas, Greenland, Europe with Britain, Africa with Madagascar, Asia with Japan, the Philippines and Indonesia, Australia, New Zealand) in light grey at low contrast; right-side legend (Direction gradient bar "origin → destination", Flow volume key 40k/260k/480k, city-size key). All text dark and readable.
+      Data: 18 green #009E73 city circles (6-12 px, page-colored outline), all on land, and 26 curved Bezier arcs fading from green (origin) to blue #4467A3 (destination) with blue arrowheads, 3-10 px wide at 0.7 opacity; the thick Mexico City → Washington, D.C. arc and the Washington → London arc dominate; reverse pairs bow to opposite sides. Eight bold city labels (Washington, D.C., London, Mexico City, Paris, Berlin, Cairo, Delhi, Istanbul), all clear of arcs and dots. About 120 px of empty space between subtitle and frame.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, city labels and legend text all in light ink and clearly readable; graticule and landmasses visible at low contrast; no dark-on-dark text.
-      Data: the same green → blue arc gradient and green city circles as the light render (categorical colors identical); only chrome flipped. Thin arcs are fainter on the dark page but still visible.
+      Chrome: title, subtitle, city labels and legend text in light ink and clearly readable; graticule and land visible at low contrast; no dark-on-dark text.
+      Data: the same green → blue arc gradient, arrowheads and green city circles as the light render (categorical colors identical); only chrome flipped. Arcs remain clearly visible on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -75,23 +62,24 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All sizes set explicitly: title 22 px, subtitle 15 px, legend headings
-          16 px, city labels and legend text 14 px (the d3 prompt''s tick reference);
-          all readable in both themes'
+        comment: 'All sizes set explicitly: title 22 px, subtitle 15 px, bold city
+          labels 15 px, legend headings 16 px and entries 14 px; all readable in both
+          themes'
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: The 'Washington, D.C.' and 'Istanbul' labels are crossed by arcs,
-          and 'London' touches the Paris marker (defect line)
+        passed: true
+        comment: Each of the eight city names has its own side and offset and sits
+          clear of arcs and other dots; arc crossings at hubs are permitted by the
+          spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 26 arcs at 1.5-6 px with 0.45-0.75 opacity, nodes 6-12 px with a
-          page-colored outline; legend glyphs visible in both themes
+        comment: Arcs 3-10 px at 0.7 opacity, nodes 6-12 px with a page-colored outline,
+          14 px arrowheads; legend glyphs visible and matching in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -100,11 +88,11 @@ review:
         comment: Green-to-blue direction gradient is CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Projection fit to the whole sphere leaves the band south of ~50S
-          and north of ~75N empty (defect line)
+        passed: true
+        comment: Frame cut to the populated latitudes, map fills most of the canvas,
+          legend in the right margin; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -117,11 +105,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 first, Imprint blue #4467A3 as the gradient
-          end, identical in both themes; backgrounds #FAF8F1 / #1A1A17 with theme-correct
+        comment: 'Brand green #009E73 first, Imprint blue #4467A3 as gradient end,
+          identical in both themes; backgrounds #FAF8F1 / #1A1A17 with theme-correct
           chrome'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -129,24 +117,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear typographic hierarchy: bold 22 px title, a lighter subtitle
-          with the unit, bold legend headings over soft-ink entries'
+        comment: 'Deliberate hierarchy: bold 22 px title, soft-ink subtitle, bold
+          ink city names against soft-ink legend entries, quiet land at 16% ink'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Quiet 10-degree graticule inside a thin sphere frame, landmasses
-          at 16% ink so the arcs lead; label collisions with arcs keep it from more
+        comment: Land, graticule and arcs clipped to a thin frame, coastlines at low
+          contrast so the arcs lead, per-label offsets chosen so names stay clear
+          of arcs
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: Nodes sized by total connected volume make Washington, D.C. and London
-          read as hubs, a focal point the implementation chose beyond the Notes
+          read as hubs, a focal point beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -155,29 +144,29 @@ review:
         max: 5
         passed: true
         comment: Origin-destination flow map with curved quadratic Bezier arcs over
-          a map
+          a basemap
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Curved arcs (C1), width by flow (C2), translucency (C3), explained
-          direction gradient (C4) and hover tooltips present; the basemap is coarse
-          blobs rather than coastlines or boundaries (C5, defect line)
+        passed: true
+        comment: C1 curved arcs ending on the coordinates, C2 width by flow with key,
+          C3 0.7 opacity, C4 direction gradient explained, C5 Natural Earth coastlines
+          with all cities on land; reverse pairs bent to opposite sides; hover tooltips
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arc ends and nodes sit on the projected city coordinates; all 26
-          flows and 18 cities shown
+        comment: Arc ends and nodes at the projected city coordinates; all 26 flows
+          and 18 cities shown
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; the width key's smallest entry is labelled
-          50k/yr but drawn at the 40k width (defect line)
+        passed: true
+        comment: Title format correct; width key 40k/260k/480k drawn at the matching
+          widths; direction and city-size keys
     data_quality:
       score: 14
       max: 15
@@ -187,20 +176,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hubs, dominant corridors beside thin flows, asymmetric reverse pairs
-          (Sao Paulo/Buenos Aires, Delhi/Dhaka), 40-480 range
+        comment: Hubs, dominant corridors beside thin flows, three reverse pairs,
+          40-480 range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral population movement between real world cities
+        comment: Neutral population movement between real cities, with the figures
+          called illustrative in the subtitle as the spec allows
       - id: DQ-03
         name: Appropriate Scale
         score: 3
         max: 4
         passed: false
-        comment: 'No Check values in the spec; checked the magnitudes: 480k/yr Mexico
+        comment: 'No Check values in the spec; checked magnitudes: 480k/yr Mexico
           City to Washington, D.C. is implausible for one metro corridor (defect line)'
     code_quality:
       score: 10
@@ -211,8 +201,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; only short helpers (landmass, arcPath, overlaps)
-          above first use
+        comment: Top-to-bottom script; only the short arcPath helper above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -230,8 +220,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Complexity proportionate; no fake UI, no hand-rolled replacement
-          for an available call
+        comment: Basemap constants are data; no fake UI, nothing hand-rolled that
+          d3 computes
       - id: CQ-05
         name: Output & API
         score: 1
@@ -240,7 +230,7 @@ review:
         comment: 'Renders into #container from ANYPLOT_SIZE/TOKENS, no animation,
           d3 v7 API'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -248,27 +238,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: d3-geo pipeline (geoEquirectangular().fitExtent, geoPath, geoGraticule10)
-          with scaleLinear/scaleSqrt and selection.join; arcs appended in a forEach
-          rather than a join
+        comment: d3-geo pipeline (geoEquirectangular().fitExtent, geoPath, geoGraticule10),
+          scaleLinear/scaleSqrt, selection.join and d3.line(curveLinearClosed) for
+          the land rings
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: Per-arc linearGradient defs in userSpaceOnUse keyed to each projected
-          flow, and an SVG marker with markerUnits=userSpaceOnUse
+        comment: Per-arc userSpaceOnUse linearGradient defs keyed to each projected
+          flow, SVG marker arrowheads with fixed pixel size, a clipPath frame
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-1833aa32d7
-  rendered_at: '2026-12-23T02:34:41Z'
-  last_kept:
-    pr: 23009
-    code: criterion_below
-    note: '#23009 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: Graticule built by hand from .lines() features
-      and joined path strings where the graticule generator''s own MultiLineString
-      does it (defect line). Do not score lower than the live version on them.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-034cba5aa3
+  rendered_at: '2027-01-01T12:25:31Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -276,11 +259,10 @@ impl_tags:
   - custom-legend
   - hover-tooltips
   - html-export
-  - gradient-fill
+  - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
+  - gradient-fill
