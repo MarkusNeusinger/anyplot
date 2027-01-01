@@ -43,8 +43,14 @@ for (let i = 0; i <= arcSteps; i++) {
   const rad = (deg * Math.PI) / 180;
   arcPoints.push([center + arcRadius * Math.cos(rad), arcRadius * Math.sin(rad)]);
 }
+// Label anchor sits on the arc at its mid-angle; the label opens to the right,
+// inside the circle, in the wedge between the axis and the line to A
 const arcMidRad = ((theta2p / 2) * Math.PI) / 180;
-const arcLabelPos = [center + arcRadius * 3.1 * Math.cos(arcMidRad), arcRadius * 1.6 * Math.sin(arcMidRad)];
+const arcLabelPos = [center + arcRadius * Math.cos(arcMidRad), arcRadius * Math.sin(arcMidRad)];
+
+// Side of the axis that A sits on; A, the angle label and the τ_max
+// callouts follow it, B and C take the opposite side
+const up = tauXY >= 0;
 
 // Equal padding on both axes keeps the circle a true circle: the σ-span
 // (2×radius) and τ-span (2×radius) are identical by construction, and the
@@ -74,6 +80,14 @@ chart.setOption({
     text: "mohr-circle · javascript · echarts · anyplot.ai",
     left: "center",
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
+  },
+  tooltip: {
+    trigger: "item",
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 14 },
+    formatter: (p) =>
+      Array.isArray(p.value) ? `σ = ${p.value[0].toFixed(1)} MPa<br/>τ = ${p.value[1].toFixed(1)} MPa` : "",
   },
   grid: { left: gridLeft, top: gridTop, width: gridSide, height: gridSide },
   xAxis: {
@@ -144,7 +158,8 @@ chart.setOption({
       // "none" because a "none" symbol also suppresses its data-item label
       type: "scatter",
       symbol: "circle",
-      symbolSize: 2,
+      symbolSize: 1,
+      silent: true,
       itemStyle: { color: "transparent" },
       data: [
         {
@@ -152,7 +167,9 @@ chart.setOption({
           label: {
             show: true,
             formatter: `2θp = ${theta2p.toFixed(1)}°`,
-            color: CLR_GEOM,
+            position: "right",
+            distance: 14,
+            color: t.ink,
             fontSize: 14,
             fontWeight: "bold",
           },
@@ -164,16 +181,16 @@ chart.setOption({
       // Stress points A(σx, τxy) and B(σy, −τxy)
       type: "scatter",
       symbolSize: 16,
-      itemStyle: { color: CLR_INPUT, borderColor: t.pageBg, borderWidth: 2 },
+      itemStyle: { color: CLR_INPUT, opacity: 1, borderColor: t.pageBg, borderWidth: 2 },
       data: [
         {
           value: [sigmaX, tauXY],
           label: {
             show: true,
             formatter: `A (${sigmaX}, ${tauXY})`,
-            position: "top",
-            offset: [26, -16],
-            color: CLR_INPUT,
+            position: up ? "top" : "bottom",
+            offset: [26, up ? -16 : 16],
+            color: t.ink,
             fontSize: 15,
             fontWeight: "bold",
           },
@@ -183,9 +200,9 @@ chart.setOption({
           label: {
             show: true,
             formatter: `B (${sigmaY}, ${-tauXY})`,
-            position: "bottom",
-            offset: [-26, 16],
-            color: CLR_INPUT,
+            position: up ? "bottom" : "top",
+            offset: [-26, up ? 16 : -16],
+            color: t.ink,
             fontSize: 15,
             fontWeight: "bold",
           },
@@ -197,7 +214,7 @@ chart.setOption({
       // Principal stresses σ1, σ2 — diamond markers for derived quantities
       type: "scatter",
       symbol: "diamond",
-      itemStyle: { color: CLR_DERIVED, borderColor: t.pageBg, borderWidth: 2 },
+      itemStyle: { color: CLR_DERIVED, opacity: 1, borderColor: t.pageBg, borderWidth: 2 },
       data: [
         {
           value: [sigma2, 0],
@@ -240,7 +257,7 @@ chart.setOption({
       type: "scatter",
       symbol: "diamond",
       symbolSize: 18,
-      itemStyle: { color: CLR_DERIVED, borderColor: t.pageBg, borderWidth: 2 },
+      itemStyle: { color: CLR_DERIVED, opacity: 1, borderColor: t.pageBg, borderWidth: 2 },
       data: [
         {
           value: [center, tauMax],
@@ -276,16 +293,17 @@ chart.setOption({
       type: "scatter",
       symbol: "circle",
       symbolSize: 10,
-      itemStyle: { color: CLR_GEOM, borderColor: t.pageBg, borderWidth: 1.5 },
+      itemStyle: { color: CLR_GEOM, opacity: 1, borderColor: t.pageBg, borderWidth: 1.5 },
       data: [
         {
           value: [center, 0],
           label: {
             show: true,
             formatter: `C (${center.toFixed(0)}, 0)`,
-            position: "bottom",
-            offset: [24, 26],
-            color: CLR_GEOM,
+            position: up ? "bottom" : "top",
+            align: "left",
+            offset: [10, 0],
+            color: t.ink,
             fontSize: 13,
             fontWeight: "bold",
           },
