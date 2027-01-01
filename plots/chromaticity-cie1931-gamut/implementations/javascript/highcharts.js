@@ -1,7 +1,7 @@
 // anyplot.ai
 // chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 85/100 | Created: 2026-12-31
+// Quality: 89/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
@@ -110,7 +110,7 @@ const ys = rows.map((d) => d[CIE_Y]);
 const span = Math.max(...xs, ...ys) - Math.min(0, ...xs, ...ys);
 const xMin = Math.min(0, ...xs) - 0.08 * span;
 const xMax = Math.max(...xs) + 0.07 * span;
-const yMin = Math.min(0, ...ys);
+const yMin = Math.min(0, ...ys) - 0.05;
 const yMax = Math.max(...ys) + 0.07 * span;
 const [mountW, mountH] = [window.ANYPLOT_SIZE.width, window.ANYPLOT_SIZE.height];
 const [marginTop, marginLeft, marginBottom] = [70, 90, 140];
@@ -134,6 +134,12 @@ for (let gx = xMin + step / 2; gx < xMax; gx += step) {
 // wavelength labels point away from the centre of the outline
 const cx = outline.reduce((s, p) => s + p[0], 0) / (outline.length || 1);
 const cy = outline.reduce((s, p) => s + p[1], 0) / (outline.length || 1);
+// labels from 530 to 620 nm sit to the upper right of their mark, 380 nm directly below it, the rest point outward
+const labelOffset = (nm, x, y) => {
+  if (nm >= 530 && nm <= 620) return { x: 18, y: -14 };
+  if (nm === 380) return { x: 0, y: 20 };
+  return { x, y };
+};
 const locusPoints = locus.map((d) => {
   const labelled = LABELLED_NM.includes(d[WAVELENGTH]);
   const [dx, dy] = [d[CIE_X] - cx, d[CIE_Y] - cy];
@@ -141,7 +147,7 @@ const locusPoints = locus.map((d) => {
   return {
     x: d[CIE_X], y: d[CIE_Y], nm: d[WAVELENGTH],
     marker: { enabled: labelled, radius: 3.5, fillColor: t.ink, lineWidth: 0 },
-    dataLabels: { enabled: labelled, x: (24 * dx) / len, y: (-20 * dy) / len },
+    dataLabels: { enabled: labelled, ...labelOffset(d[WAVELENGTH], (24 * dx) / len, (-20 * dy) / len) },
   };
 });
 
@@ -204,9 +210,9 @@ Highcharts.chart("container", {
   series: [
     { type: "scatter", name: "Approximate sRGB fill", data: fill, showInLegend: false, enableMouseTracking: false,
       zIndex: 1, marker: { symbol: "square", lineWidth: 0 } },
-    { type: "line", name: "Spectral locus (labels in nm)", data: locusPoints, color: t.ink, lineWidth: 3.5, zIndex: 2,
+    { type: "line", name: "Spectral locus (labels in nm)", data: locusPoints, color: t.ink, lineWidth: 3.5, zIndex: 3.5,
       dataLabels: { format: "{point.nm}", align: "center", verticalAlign: "middle", crop: false, overflow: "allow",
-                    style: lineStyle },
+                    style: { ...lineStyle, textOutline: "none" } },
       tooltip: { headerFormat: "", pointFormat: "<b>{point.nm} nm</b><br>x {point.x:.4f}, y {point.y:.4f}" } },
     { type: "line", name: "Line of purples", data: outline.length ? [outline[outline.length - 1], outline[0]] : [],
       color: t.inkSoft, lineWidth: 3.5, zIndex: 2, marker: { enabled: false },

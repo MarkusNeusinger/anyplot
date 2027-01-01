@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: chromaticity-cie1931-gamut
 created: '2026-12-31T15:32:33Z'
-updated: '2026-12-31T15:43:26Z'
-generated_by: claude-opus
-workflow_run: 52990239135
+updated: '2027-01-01T03:52:57Z'
+generated_by: claude-sonnet
+workflow_run: 53084006177
 issue: 22912
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,52 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chromatic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chromaticity-cie1931-gamut/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 89
 review:
   strengths:
   - The 65 NBS Monograph 104 locus points are written into the code with their source
     and drawn as one Highcharts line series, labelled every 10 nm from 460 to 620
     nm and only at 380, 640 and 700 nm at the crowded ends
-  - Equal x/y scale is enforced by sizing the plot area from the data ranges (marginRight
-    from plotW), so the horseshoe keeps its true shape
+  - Equal x/y scale is enforced by sizing the plot area from the data ranges, so the
+    horseshoe keeps its true shape
   - The approximate sRGB fill is computed per chromaticity (XYZ to linear sRGB, clipped,
-    normalized, gamma encoded) in cells wholly inside the outline with recursive refinement
-    at the edge, so it ends cleanly at the locus and the page stays plain outside
+    normalized, gamma encoded) in cells wholly inside the outline with recursive edge
+    refinement, ending cleanly at the locus
   - Gamut shares are computed from the file's own locus and triangles with the shoelace
     formula and shown in the legend (sRGB 33.6 %, Rec. 2020 63.6 %), matching the
     spec's check values
+  - Gamut outlines get a page-coloured halo through linkedTo companion series, and
+    the locus line with its marks is drawn above both halos, so curve and outlines
+    stay readable in both themes
   - A Highcharts caption states the fill approximation, the locus source and that
     the samples are invented; per-series tooltips add inspection value in the HTML
-  - Gamut outlines get a page-coloured halo through a linkedTo companion series plus
-    solid vs dashed styles, readable on the saturated fill in both themes
   weaknesses:
-  - 'VQ-03, SC-02 (both): the 9 px page-coloured halo of the Rec. 2020 triangle (zIndex
-    3) is drawn over the spectral locus (zIndex 2) between about 590 and 625 nm, so
-    the curve breaks there and the 600 and 610 nm marks are hidden; their labels stand
-    beside nothing (C6) → draw the locus line and its marks above both halos so the
-    curve is unbroken from 380 to 700 nm. Likely cause: the spectral-locus series
-    zIndex 2 below the gamut halo series zIndex 3.'
-  - 'VQ-02 (both): the wavelength labels 530, 540, 550 and 560 sit on the locus outline
-    and their 3 px page-coloured textOutline cuts gaps into the line → clear the line
-    by at least 4 px, without a halo on it. Likely cause: the fixed 24/20 px label
-    offset from the mark centre and textOutline 3px pageBg in the locus dataLabels.'
   - 'Suggestion: the sample markers could take one distinct Imprint colour each, so
     a reader can match a name to a marker without relying only on the label position.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
-      Chrome: bold dark title "chromaticity-cie1931-gamut · javascript · highcharts · anyplot.ai"; axis titles "CIE x" / "CIE y", tick labels in soft ink; subtle grid; floating legend card top right with the gamut shares (33.6 %, 63.6 %); caption at the bottom naming the fill approximation, the NBS source and that the samples are invented. All readable.
-      Data: horseshoe locus as a thick near-black line with dot marks and nm labels (380, 460-620 every 10 nm, 640, 700) close to the curve; labels 530-560 sit on the outline and their page-coloured outline cuts gaps into it. Grey line of purples; approximate sRGB fill inside, nothing outside. sRGB triangle solid #009E73, Rec. 2020 dashed #C475FD, both with white halos; the Rec. 2020 halo covers the locus between ~590 and 625 nm, hiding the 600 and 610 marks. D65 black diamond, five ochre sample dots with labels.
+      Chrome: bold dark title "chromaticity-cie1931-gamut · javascript · highcharts · anyplot.ai"; axis titles CIE x / CIE y, soft-ink tick labels 0.0-0.7 and 0.0-0.8 with the y axis starting at -0.05 and the x axis line at the plot bottom; subtle grid; floating legend card top right with gamut shares 33.6 % and 63.6 %; two-line caption at the bottom (fill approximation, NBS source, invented samples). All readable.
+      Data: horseshoe locus as a thick near-black line with dot marks and nm labels (380, 460-620 every 10 nm, 640, 700); the line runs unbroken over the red end with the 600 and 610 marks visible; 530-620 labels sit upper right of their marks, clear of the line; 380 directly below its mark, clear of the tick labels. Grey line of purples; approximate sRGB fill inside, plain page outside. sRGB triangle solid #009E73, Rec. 2020 dashed #C475FD, both with white halos and corner dots; D65 black diamond, five ochre sample dots with haloed labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: all text in light ink, dark legend card, subtle grid; no dark-on-dark text.
-      Data: identical fill and categorical colours; locus flips to near-white, halos to the dark page colour; same halo-over-locus break at 590-625 nm and the same label gaps cut into the outline at 530-560 nm.
+      Chrome: title, axis titles, ticks, legend and caption in light ink; dark legend card; subtle grid; no dark-on-dark text.
+      Data: fill and categorical colours identical to light; locus and its marks flip to near-white, halos to the dark page colour; locus unbroken over the Rec. 2020 halo; labels clear of the line.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,54 +56,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, axis titles 17, ticks/legend 15, labels/caption
-          14 px in the 1200 px mount); all text readable in both themes; labels on
-          the fill carry a page-coloured outline
+        comment: All sizes set explicitly (title 22px, axis titles 17px, ticks/legend
+          15px, labels 14px); every label reads in both themes, sample labels carry
+          a page-coloured halo on the saturated fill
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Wavelength labels 530-560 sit on the outline and their halo cuts
-          gaps into it (defect line)
+        passed: true
+        comment: 'No text collisions: 530-620 nm labels sit upper right of their marks
+          without halo, 380 nm below its mark clear of the x tick labels'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Rec. 2020 halo hides the locus between ~590 and 625 nm and the 600/610
-          marks (defect line)
+        passed: true
+        comment: Locus unbroken from 380 to 700 nm above both halos; every labelled
+          mark visible; legend glyphs match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Gamuts told apart by solid vs dashed line as well as colour; page-coloured
-          halos give contrast on the saturated fill
+        comment: Gamuts told apart by solid vs dashed line and halo, not by hue alone;
+          good contrast on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas for an equal-scale drawing; horseshoe fills the plot
-          area, legend in the free upper right, caption at the bottom; nothing cut
-          off
+        comment: Equal-scale square drawing fills the square canvas; legend card sits
+          in the free upper-right corner
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: CIE x / CIE y as the spec asks (dimensionless chromaticity coordinates)
+        comment: CIE x / CIE y, the standard unitless chromaticity coordinates
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First gamut #009E73, second #C475FD, samples #BD8233 in Imprint
-          order; the chromaticity fill is the quantity shown and exempt per spec;
-          backgrounds and chrome theme-correct'
+        comment: 'sRGB gamut #009E73, Rec. 2020 #C475FD, samples #BD8233 in Imprint
+          order; the fill is the quantity shown (permitted by the spec); backgrounds
+          #FAF8F1 / #1A1A17, chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -120,25 +110,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: deliberate weight hierarchy (bold title, ink locus,
-          soft line of purples), legend card that carries each gamut''s computed coverage'
+        comment: 'Beyond baseline: a deliberate caption naming fill approximation,
+          source and invented samples; a typographic hierarchy of ink labels over
+          a saturated fill with halos; legend entries that carry the computed shares'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: halo companion series under the gamut lines, wavelength
-          labels placed outward from the outline''s centroid, locus ink flipping with
-          the theme'
+        comment: 'Beyond baseline: page-coloured halos keep both gamut outlines readable
+          on the fill, labels thinned at the crowded ends, square equal-scale plot
+          area sized from the data'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Legend states each gamut's share of the locus area (33.6 % vs 63.6
-          %), making the coverage comparison the focal message
+        comment: The computed coverage shares (33.6 % / 63.6 %) in the legend give
+          the reader the comparison the chart is about
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,28 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: CIE 1931 chromaticity diagram with gamut triangles, white point and
-          samples
+        comment: CIE 1931 chromaticity diagram with gamut triangles; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C6 missed: the 600 and 610 labels stand beside no visible mark (defect
-          line)'
+        passed: true
+        comment: 'All Notes and good-version bullets met: thinned nm marks, line of
+          purples, clipped sRGB fill ending at the outline, named triangles readable
+          on the fill, labelled D65 and invented samples'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values; equal x/y scale enforced through marginRight;
-          axes 0-0.8 / 0-0.9
+        comment: x/y equal scale, axes 0-0.8 and 0-0.9 as the Notes give; marks at
+          their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries readable and every encoding keyed
+        comment: Title in the mandated format; legend names locus, line of purples,
+          both gamuts, white point and invented samples
     data_quality:
       score: 15
       max: 15
@@ -177,24 +169,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects shown: locus, line of purples, fill, both gamuts, Rec.
-          2020 corners on the locus, D65, five samples'
+        comment: Locus, line of purples, fill, two gamuts, white point and five samples
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real standards (sRGB, Rec. 2020, D65) plus plausible invented LED
-          fixtures, marked as invented as the spec asks
+        comment: Plausible LED fixtures (lobby warm white, pool cyan, amber sign)
+          marked as invented; real standards sRGB/Rec. 2020/D65
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: sRGB 33.6 % and Rec. 2020 63.6 % computed by shoelace from
-          the file''s own locus and triangles (lines 47-50, 155), not hard-coded;
-          Rec. 2020 corners sit on the locus near 630, 532 and 467 nm in the render;
-          the 65 locus rows match the Notes'
+        comment: 'Checked: shoelace shares computed at line 158 from the file''s locus
+          give Rec. 2020 63.6 % and sRGB 33.6 % (legend); Rec. 2020 corners sit on
+          the locus near 630, 532 and 467 nm in the render; locus table matches the
+          spec''s NBS values; D65 at (0.3127, 0.3290)'
     code_quality:
       score: 10
       max: 10
@@ -204,14 +196,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers (colour conversion, ray casting, cell
-          refinement, shoelace) above first use
+        comment: Top to bottom; short pure math helpers (chromaticityColor, inside,
+          cellsInside, area, labelOffset) above first use, none holds the drawing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic, hard-coded data
+        comment: Fully deterministic, hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -223,14 +215,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the core bundle has no colour-conversion
-          or polygon helpers, no fake UI
+        comment: Hand-rolled colour conversion and point-in-polygon are not available
+          in the core bundle; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation off, current Highcharts 13 API'
+        comment: Highcharts.chart('container') with animation off; harness writes
+          png + html
     library_mastery:
       score: 7
       max: 10
@@ -240,41 +233,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Declarative series, linkedTo companion halo series, per-point marker
-          and dataLabel options, findNearestPointBy xy, caption block
+        comment: 'Idiomatic series configuration: linkedTo halo companions, per-point
+          marker/dataLabel config, findNearestPointBy xy, cropThreshold/turboThreshold
+          for the large fill series'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: linkedTo companion series, Highcharts caption, per-series pointFormat
-          tooltips
+        comment: Highcharts-specific linkedTo halo series, caption block and per-series
+          tooltip formats
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
-  rendered_at: '2026-12-31T15:40:18Z'
-  last_kept:
-    pr: 25138
-    code: regression
-    note: '#25138 was kept because the review found it worse than the live version
-      here: The 380 nm label moved down into the x tick-label row between "0.1" and
-      "0.2", where it reads like a tick value, and the 460/470 labels drifted further
-      from their marks (bottom of the locus near 380-4. Keep these as the live version
-      has them.'
+  rendered_at: '2027-01-01T03:49:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
-  dataprep:
-  - color-space-conversion
-  - polygon-area
+  dataprep: []
   styling:
-  - edge-highlighting
   - publication-ready
+  - edge-highlighting
