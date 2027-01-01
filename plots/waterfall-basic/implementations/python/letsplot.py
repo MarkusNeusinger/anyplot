@@ -1,7 +1,7 @@
 """ anyplot.ai
 waterfall-basic: Basic Waterfall Chart
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -40,6 +40,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette, with a semantic exception for the profit/loss convention:
 # green for gains, matte red for losses (both drawn from the Imprint pool),
@@ -64,7 +65,7 @@ df = pd.DataFrame(
             "Operating Costs",
             "Marketing",
             "Taxes",
-            "Net Profit",
+            "Ending Balance",
         ],
         AMOUNT: [*changes, sum(changes)],
     }
@@ -97,6 +98,10 @@ bars["label_y"] = (bars["ymin"] + bars["ymax"]) / 2
 bars["running"] = np.where(is_end, values, running)
 bars["delta_label"] = np.where(is_total, "", [f"{v:+,.0f}" for v in values])
 bars["total_label"] = [f"${v:,.0f}" for v in bars["running"]]
+# A decrease's running total sits centered under the bar, at the level where it ends; a bar that ends
+# too close to zero keeps it above
+is_decrease = ~is_total & (values < 0)
+label_below = is_decrease & (bars["ymin"].to_numpy() > bars["ymax"].max() * 0.12)
 # Delta sits inside a change bar: dark text on the green fill, light text on the red and blue fills
 bars["delta_color"] = np.where(~is_total & (values >= 0), "#1A1A17", "#FAF8F1")
 bars["tooltip_change"] = np.where(is_total, "Starting/ending total", bars["delta_label"])
@@ -121,7 +126,7 @@ plot = (
         mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="color_type"),
         color=INK_SOFT,
         size=0.8,
-        tooltips=layer_tooltips().line("@step").line("Change|@tooltip_change").line("Running total|$@ymax"),
+        tooltips=layer_tooltips().line("@step").line("Change|@tooltip_change").line("Running total|@total_label"),
     )
     # Connector lines between bars
     + geom_segment(
@@ -139,15 +144,25 @@ plot = (
         fontface="bold",
     )
     + scale_color_identity()
-    # Running total above every bar
+    # Running total above each bar, except decreases that end well above zero
     + geom_text(
-        data=bars,
+        data=bars[~label_below],
         mapping=aes(x="x_pos", y="ymax", label="total_label"),
         color=INK,
         size=4,
         fontface="bold",
         nudge_y=label_gap,
         vjust="bottom",
+    )
+    # Running total centered below a decrease bar, at the level where the bar ends
+    + geom_text(
+        data=bars[label_below],
+        mapping=aes(x="x_pos", y="ymin", label="total_label"),
+        color=INK,
+        size=4,
+        fontface="bold",
+        nudge_y=-label_gap,
+        vjust="top",
     )
     # Colors: Imprint palette with a profit/loss semantic exception
     + scale_fill_manual(
@@ -166,7 +181,7 @@ plot = (
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_grid_major_y=element_line(color=INK_SOFT, size=0.4),
+        panel_grid_major_y=element_line(color=GRID, size=0.3),
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
         plot_title=element_text(size=16, color=INK),
