@@ -1,7 +1,7 @@
 """ anyplot.ai
 rug-basic: Basic Rug Plot
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
@@ -20,6 +20,7 @@ from lets_plot import (
     ggplot,
     ggsize,
     labs,
+    scale_x_continuous,
     theme,
     theme_minimal,
 )
@@ -49,12 +50,15 @@ df = pd.DataFrame({RESPONSE_TIME: np.concatenate([cluster1, cluster2, cluster3, 
 # Plot - density curve with rug marks along x-axis
 # lets-plot 4.11.0 has no native geom_rug(); geom_segment draws one vertical
 # tick per observation, as tall as a tenth of the density scale.
+# Response times start at 0; the axis ends at the next round hundred above the data
+x_max = float(np.ceil(df[RESPONSE_TIME].max() / 100) * 100)
 rug = pd.DataFrame({"x": df[RESPONSE_TIME], "y": 0.0, "yend": 0.1 / df[RESPONSE_TIME].std()})
 plot = (
     ggplot(df, aes(x=RESPONSE_TIME))
-    + geom_density(fill=BRAND, alpha=0.25, size=1.5, color=BRAND)
+    + geom_density(trim=False, fill=BRAND, alpha=0.25, size=1.5, color=BRAND)
     + geom_segment(aes(x="x", xend="x", y="y", yend="yend"), data=rug, color=BRAND, alpha=0.55, size=1.0)
     + labs(y="Density", title="rug-basic · python · letsplot · anyplot.ai")
+    + scale_x_continuous(limits=[0, x_max], breaks=list(range(0, int(x_max) + 1, 100)))
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
