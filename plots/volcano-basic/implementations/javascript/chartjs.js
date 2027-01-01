@@ -136,6 +136,14 @@ const annotationLabels = {
     ctx.fillText("1.5-fold down", scales.x.getPixelForValue(-FC_THRESHOLD) - 8, labelY);
     ctx.textAlign = "left";
     ctx.fillText("1.5-fold up", scales.x.getPixelForValue(FC_THRESHOLD) + 8, labelY);
+    // significance cutoff label at the right end of the horizontal line
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(
+      `p = ${Math.pow(10, -PVAL_THRESHOLD).toFixed(2)}`,
+      scales.x.right - 8,
+      scales.y.getPixelForValue(PVAL_THRESHOLD) - 6,
+    );
     ctx.restore();
   },
 };
