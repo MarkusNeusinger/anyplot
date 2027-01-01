@@ -1,7 +1,7 @@
 """ anyplot.ai
 maze-circular: Circular Maze Puzzle
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 83/100 | Updated: 2027-01-01
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -95,8 +95,8 @@ chart = pygal.XY(
     show_y_guides=False,
     show_x_labels=False,
     show_y_labels=False,
-    xrange=(-1.05, 1.31),
-    range=(-1.1, 1.1),
+    xrange=(-0.92, 1.27),
+    range=(-0.95, 0.95),
     explicit_size=True,
     fill=False,
     margin=60,
