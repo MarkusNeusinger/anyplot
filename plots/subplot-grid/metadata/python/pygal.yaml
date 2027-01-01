@@ -260,6 +260,13 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
   rendered_at: '2027-01-01T08:26:36Z'
+  last_kept:
+    pr: 25545
+    code: regression
+    note: '#25545 was kept because the review found it worse than the live version
+      here: Histogram x ticks moved from round values (60, 80 ... 320) to odd bin
+      edges (58, 93, 128 ...), harder to read values off (Daily order volume x axis,
+      both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
