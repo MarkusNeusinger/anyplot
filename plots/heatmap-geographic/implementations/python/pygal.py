@@ -1,10 +1,12 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-01
 """
 
+import math
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -19,8 +21,25 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# imprint_seq, the sequential Imprint colormap: brand green (low) to blue (high)
-SEQ_LOW, SEQ_HIGH = "#009E73", "#4467A3"
+# imprint_seq (fields): the Imprint sequential ramp for colored cells that fill the plot, as (position, hex) stops
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"  # a missing value draws nothing, never the low end
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 # Constants: the basemap, California's outline as (longitude, latitude), offline and simplified;
 # clockwise from the Oregon border at the coast, down the coast, then the Mexican, Arizona and Nevada borders
@@ -145,10 +164,7 @@ for density in fields:  # each field is cut where it crosses zero
 bar_x0, bar_x1 = lon_lo + 0.35, lon_lo + 0.75
 bar_y0, bar_y1 = lat_lo + 0.9, lat_lo + 4.4
 bar_step = (bar_y1 - bar_y0) / (len(LEVELS) + 1)
-level_colors = []
-for t in np.linspace(0, 1, len(LEVELS)):
-    rgb = [round(int(SEQ_LOW[k : k + 2], 16) * (1 - t) + int(SEQ_HIGH[k : k + 2], 16) * t) for k in (1, 3, 5)]
-    level_colors.append(f"#{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}")
+level_colors = [ramp_color(SEQ_FIELDS, t) for t in np.linspace(0, 1, len(LEVELS))]
 layer_colors = [level_colors[0]] * len(SUPPORT_EDGES) + level_colors  # the soft-edge layers share the lowest colour
 
 custom_style = Style(
