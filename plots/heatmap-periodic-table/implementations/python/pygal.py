@@ -1,10 +1,9 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-periodic-table: Periodic Table Property Heatmap
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 78/100 | Updated: 2027-01-01
 """
 
-import math
 import os
 import sys
 from itertools import pairwise
@@ -188,28 +187,23 @@ EN_MAX = df[ELECTRONEGATIVITY].max()  # 3.98  (F)
 # Detached series: lanthanides (57-71) and actinides (89-103) take the two rows below the table
 LANTHANIDES = (57, 71)
 ACTINIDES = (89, 103)
-df["row"] = df[PERIOD]
-df.loc[df[ATOMIC_NUMBER].between(*LANTHANIDES), "row"] = 8
-df.loc[df[ATOMIC_NUMBER].between(*ACTINIDES), "row"] = 9
+df["row"] = df[PERIOD].rank(method="dense").astype(int)  # rank: 1..7 whatever the period numbering
+df[GROUP] = df[GROUP].rank(method="dense").astype(int)
+N_PERIODS = int(df["row"].max())
+df.loc[df[ATOMIC_NUMBER].between(*LANTHANIDES), "row"] = N_PERIODS + 1
+df.loc[df[ATOMIC_NUMBER].between(*ACTINIDES), "row"] = N_PERIODS + 2
 N_COLS = int(df[GROUP].max())
+N_ROWS = N_PERIODS + 2
 
 
 def ramp_color(stops, t):
     """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
-    if not math.isfinite(t):
-        return "none"
     t = min(max(t, 0.0), 1.0)
     (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
     share = (t - p0) / (p1 - p0)
     return "#" + "".join(
         f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
     )
-
-
-def tile_color(en):
-    if pd.isna(en):
-        return GREY_TILE
-    return ramp_color(SEQ_FIELDS, (en - EN_MIN) / (EN_MAX - EN_MIN))
 
 
 def relative_luminance(hex_c):
@@ -226,20 +220,49 @@ def ink_for_tile(hex_c):
     return INK_LIGHT if contrast_light > contrast_dark else INK_DARK
 
 
-# Canvas and layout: landscape 3200x1800
+# Canvas and layout: landscape 3200x1800. A cell is 1 unit tall; the group-number row
+# and the gap above the detached rows are fractions of a unit.
 CANVAS_W = 3200
 CANVAS_H = 1800
-TILE_W = 144  # tile width (px)
-TILE_H = 140  # tile height (px)
-GAP = 7  # gap between tiles (px)
-STRIDE_X = TILE_W + GAP
-STRIDE_Y = TILE_H + GAP
-LEFT = 270  # x of the left edge of column 1
-TOP = 195  # y of the top edge of period 1
-GRID_W = (N_COLS - 1) * STRIDE_X + TILE_W  # width of the 18 columns
-FBLOCK_EXTRA = 39  # extra space between period 7 and the detached rows
+HEADER_UNITS = 0.45  # row of group numbers above period 1
+GAP_UNITS = 0.3  # empty band between period 7 and the detached rows
+TOP_MARGIN = 120  # room for the title
+BOTTOM_MARGIN = 190  # room for the color bar
+UNIT = (CANVAS_H - TOP_MARGIN - BOTTOM_MARGIN) / (N_ROWS - 2 + HEADER_UNITS + GAP_UNITS + 2)
+COL_W = UNIT / 0.88  # bars keep a 6 % margin on each side of their column
+SIDE_MARGIN = (CANVAS_W - N_COLS * COL_W) / 2
+TILE_GAP = 8  # page-colored outline that separates the tiles (px)
 
 TITLE_TEXT = "heatmap-periodic-table · python · pygal · anyplot.ai"
+
+# Grid rows, drawn bottom-up because a stacked bar grows upward: An, Ln, gap, period 7 ... 1, group numbers
+STACK_ORDER = [N_ROWS, N_ROWS - 1, None, *range(N_PERIODS, -1, -1)]
+ROW_LABELS = {N_ROWS: "An", N_ROWS - 1: "Ln", **{p: str(p) for p in range(1, N_PERIODS + 1)}}
+cell_by_position = {
+    (row, col): (sym, an, en)
+    for sym, an, col, row, en in df[[SYMBOL, ATOMIC_NUMBER, GROUP, "row", ELECTRONEGATIVITY]].itertuples(
+        index=False, name=None
+    )
+}
+
+# Gap in group 3 of periods 6 and 7 names the elements of the detached rows
+GAP_LABELS = {(6, 3): f"{LANTHANIDES[0]}–{LANTHANIDES[1]}", (7, 3): f"{ACTINIDES[0]}–{ACTINIDES[1]}"}
+
+
+def cell_datum(row, col):
+    """The pygal datum of one grid cell: unit height, colored by the tile's value."""
+    if row is None:
+        return {"value": GAP_UNITS, "color": "transparent", "formatter": lambda _: ""}
+    if row == 0:
+        return {"value": HEADER_UNITS, "color": "transparent", "formatter": lambda _, g=col: f"Group {g}"}
+    if (row, col) not in cell_by_position:
+        return {"value": 1, "color": "transparent", "formatter": lambda _: ""}
+    sym, an, en = cell_by_position[(row, col)]
+    if pd.isna(en):
+        return {"value": 1, "color": GREY_TILE, "formatter": lambda _, s=sym, a=an: f"{s} ({a}): no value"}
+    color = ramp_color(SEQ_FIELDS, (en - EN_MIN) / (EN_MAX - EN_MIN))
+    return {"value": 1, "color": color, "formatter": lambda _, s=sym, a=an, v=en: f"{s} ({a}): {v:.2f}"}
+
 
 # Pygal Style: carries all theme tokens into the rendering engine
 custom_style = Style(
@@ -250,8 +273,8 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     colors=tuple(IMPRINT_PALETTE),
     title_font_size=60,
-    label_font_size=44,
-    major_label_font_size=44,
+    label_font_size=40,
+    major_label_font_size=40,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
@@ -259,150 +282,106 @@ custom_style = Style(
     opacity_hover="1",
 )
 
-
-def tile_xy(col, row):
-    """Return (x, y) top-left corner for a tile at (col, row), 1-indexed."""
-    x = LEFT + (col - 1) * STRIDE_X
-    y = TOP + (row - 1) * STRIDE_Y + (FBLOCK_EXTRA if row > 7 else 0)
-    return x, y
-
-
-def text_attrs(x, y, fill, size, anchor="middle", extra=""):
-    return {
-        "x": f"{x:.1f}",
-        "y": f"{y:.1f}",
-        "text-anchor": anchor,
-        "fill": fill,
-        "style": f"font-size:{size}px;font-family:{FONT};pointer-events:none;{extra}",
-    }
-
-
-class PeriodicHeatmap(pygal.Bar):
-    """Pygal chart that lays the periodic table out tile by tile."""
-
-    def _plot(self):
-        root = self.svg.root
-
-        # Full-canvas background: covers any chrome pygal draws around the plot
-        self.svg.node(root, "rect", x=0, y=0, width=CANVAS_W, height=CANVAS_H, fill=PAGE_BG)
-
-        # Title
-        n = self.svg.node(root, "text", attrib=text_attrs(CANVAS_W / 2, 78, INK, 60, extra="font-weight:500"))
-        n.text = TITLE_TEXT
-
-        # Group numbers in a row of their own between title and tiles
-        for g in range(1, N_COLS + 1):
-            gx, _ = tile_xy(g, 1)
-            n = self.svg.node(root, "text", attrib=text_attrs(gx + TILE_W / 2, TOP - 35, INK_MUTED, 36))
-            n.text = str(g)
-
-        # Period numbers and the two detached-row labels to the left of the table
-        for label, row in [(str(p), p) for p in range(1, 8)] + [("Ln", 8), ("An", 9)]:
-            _, ty = tile_xy(1, row)
-            extra = "font-style:italic" if row > 7 else ""
-            n = self.svg.node(
-                root, "text", attrib=text_attrs(LEFT - 20, ty + TILE_H / 2 + 13, INK_MUTED, 36, "end", extra)
-            )
-            n.text = label
-
-        # Gap in group 3 of periods 6 and 7 names the elements of the detached rows
-        for row, (first, last) in [(6, LANTHANIDES), (7, ACTINIDES)]:
-            gx, gy = tile_xy(3, row)
-            n = self.svg.node(root, "text", attrib=text_attrs(gx + TILE_W / 2, gy + TILE_H / 2 + 12, INK_SOFT, 34))
-            n.text = f"{first}–{last}"
-
-        # Element tiles, each a hover target that names the element and its value
-        for sym, an, col, en, row in df[[SYMBOL, ATOMIC_NUMBER, GROUP, ELECTRONEGATIVITY, "row"]].itertuples(
-            index=False
-        ):
-            x, y = tile_xy(col, row)
-            fill = tile_color(en)
-            ink = ink_for_tile(fill)
-            value_text = "no value" if pd.isna(en) else f"{en:.2f}"
-
-            tile = self.svg.node(root, "g")
-            self.svg.node(
-                tile,
-                "rect",
-                class_="reactive tooltip-trigger",
-                x=x,
-                y=y,
-                width=TILE_W,
-                height=TILE_H,
-                fill=fill,
-                rx=3,
-                ry=3,
-            )
-            self._tooltip_data(tile, f"{sym} ({an}): {value_text}", x + TILE_W / 2, y + TILE_H / 2)
-            for name in ("label", "x_label", "xlink"):  # the tooltip script reads these siblings
-                self.svg.node(tile, "desc", class_=name)
-
-            n = self.svg.node(tile, "text", attrib=text_attrs(x + 9, y + 31, ink, 30, "start"))
-            n.text = str(an)
-            n = self.svg.node(tile, "text", attrib=text_attrs(x + TILE_W / 2, y + 88, ink, 52, extra="font-weight:700"))
-            n.text = sym
-            if pd.notna(en):
-                n = self.svg.node(tile, "text", attrib=text_attrs(x + TILE_W / 2, y + 131, ink, 33))
-                n.text = value_text
-
-        # Color bar below the table, as wide as the columns
-        cb_x, cb_w, cb_h = LEFT, GRID_W, 24
-        cb_y = 1722
-        defs = self.svg.node(root, "defs")
-        grad = self.svg.node(
-            defs, "linearGradient", attrib={"id": "cbGrad", "x1": "0", "y1": "0", "x2": "1", "y2": "0"}
-        )
-        for pos, color in SEQ_FIELDS:
-            self.svg.node(grad, "stop", attrib={"offset": f"{pos * 100:.1f}%", "stop-color": color})
-
-        n = self.svg.node(root, "text", attrib=text_attrs(cb_x + cb_w / 2, 1705, INK, 40))
-        n.text = ELECTRONEGATIVITY
-        self.svg.node(
-            root,
-            "rect",
-            attrib={"x": str(cb_x), "y": str(cb_y), "width": str(cb_w), "height": str(cb_h), "fill": "url(#cbGrad)"},
-        )
-
-        # Tick labels: exact end values plus every 0.5 between them, kept clear of the ends
-        ticks = [EN_MIN, EN_MAX]
-        ticks += [
-            v
-            for v in (0.5 * k for k in range(1, 20))
-            if EN_MIN + 0.08 * (EN_MAX - EN_MIN) < v < EN_MAX - 0.08 * (EN_MAX - EN_MIN)
-        ]
-        for val in ticks:
-            tx = cb_x + (val - EN_MIN) / (EN_MAX - EN_MIN) * cb_w
-            self.svg.node(
-                root,
-                "line",
-                attrib={
-                    "x1": f"{tx:.1f}",
-                    "y1": f"{cb_y + cb_h}",
-                    "x2": f"{tx:.1f}",
-                    "y2": f"{cb_y + cb_h + 8}",
-                    "stroke": INK_SOFT,
-                    "stroke-width": "2",
-                },
-            )
-            n = self.svg.node(root, "text", attrib=text_attrs(tx, 1785, INK_SOFT, 34))
-            n.text = f"{val:.2f}" if val in (EN_MIN, EN_MAX) else f"{val:.1f}"
-
-
-chart = PeriodicHeatmap(
+chart = pygal.StackedBar(
     width=CANVAS_W,
     height=CANVAS_H,
-    title=None,
+    title=TITLE_TEXT,
     show_legend=False,
     show_x_labels=False,
-    show_y_labels=False,
-    show_x_guides=False,
     show_y_guides=False,
+    show_x_guides=False,
+    rounded_bars=4,
+    range=(0, N_ROWS - 2 + HEADER_UNITS + GAP_UNITS + 2),
+    margin_left=SIDE_MARGIN,
+    margin_right=SIDE_MARGIN,
+    margin_top=0,
+    margin_bottom=BOTTOM_MARGIN,
     style=custom_style,
-    margin=0,
+    print_values=False,
 )
 
-# pygal calls _plot() only for a chart that has a series
-chart.add("EN", [1.0])
+# One series per grid row; every cell a datum, so pygal draws, colors and tool-tips the tiles
+for row in STACK_ORDER:
+    chart.add(ROW_LABELS.get(row, ""), [cell_datum(row, col) for col in range(1, N_COLS + 1)])
+
+# Period numbers and the two detached-row labels at the left, at each row's center
+centers, floor = {}, 0.0
+for row in STACK_ORDER:
+    height = GAP_UNITS if row is None else HEADER_UNITS if row == 0 else 1
+    centers[row] = floor + height / 2
+    floor += height
+chart.y_labels = [{"value": centers[row], "label": label} for row, label in ROW_LABELS.items()]
+
+# Tile text, group numbers and the color bar are small extras on the tree pygal has drawn
+SVG = ""  # pygal's tree has no namespace prefix
+cell_order = [(row, col) for row in STACK_ORDER for col in range(1, N_COLS + 1)]
+BAR_TICKS = [EN_MIN, EN_MAX] + [
+    v
+    for v in (0.5 * k for k in range(1, 20))
+    if EN_MIN + 0.08 * (EN_MAX - EN_MIN) < v < EN_MAX - 0.08 * (EN_MAX - EN_MIN)
+]
+
+
+def add_text(parent, content, x, y, fill, size, anchor="middle", weight="400"):
+    node = parent.makeelement(
+        f"{SVG}text",
+        {
+            "x": f"{x:.1f}",
+            "y": f"{y:.1f}",
+            "fill": fill,
+            "text-anchor": anchor,
+            "style": f"font-size:{size}px;font-family:{FONT};font-weight:{weight};pointer-events:none",
+        },
+    )
+    node.text = content
+    parent.append(node)
+
+
+def annotate(root):
+    overlay = next(g for g in root.iter(f"{SVG}g") if g.get("class") == "plot text-overlay")
+    bars = [g for g in root.iter(f"{SVG}g") if g.get("class") == "bar"]
+    for bar, (row, col) in zip(bars, cell_order, strict=True):
+        rect = bar.find(f"{SVG}rect")
+        x, y, w, h = (float(rect.get(k)) for k in ("x", "y", "width", "height"))
+        fill = bar.get("style").split(";")[0]  # pygal writes "fill: <datum color>; stroke: <datum color>"
+        bar.set("style", f"{fill}; stroke: {PAGE_BG}; stroke-width: {TILE_GAP}")
+        if row == 0:
+            add_text(overlay, str(col), x + w / 2, y + h / 2 + 13, INK_MUTED, 36)
+        elif (row, col) in GAP_LABELS:
+            add_text(overlay, GAP_LABELS[(row, col)], x + w / 2, y + h / 2 + 12, INK_SOFT, 34)
+        elif (row, col) in cell_by_position:
+            sym, an, en = cell_by_position[(row, col)]
+            ink = ink_for_tile(GREY_TILE if pd.isna(en) else ramp_color(SEQ_FIELDS, (en - EN_MIN) / (EN_MAX - EN_MIN)))
+            add_text(overlay, str(an), x + 10, y + 32, ink, 30, "start")
+            add_text(overlay, sym, x + w / 2, y + h * 0.66, ink, 52, weight="700")
+            if pd.notna(en):
+                add_text(overlay, f"{en:.2f}", x + w / 2, y + h - 12, ink, 33)
+
+    # Color bar below the table, as wide as the columns
+    rects = [b.find(f"{SVG}rect") for b in bars]
+    left = min(float(r.get("x")) for r in rects)
+    width = max(float(r.get("x")) + float(r.get("width")) for r in rects) - left
+    top = max(float(r.get("y")) + float(r.get("height")) for r in rects) + 75
+    defs = root.makeelement(f"{SVG}defs", {})
+    grad = defs.makeelement(f"{SVG}linearGradient", {"id": "cbGrad", "x1": "0", "y1": "0", "x2": "1", "y2": "0"})
+    for pos, color in SEQ_FIELDS:
+        grad.append(grad.makeelement(f"{SVG}stop", {"offset": f"{pos * 100:.1f}%", "stop-color": color}))
+    defs.append(grad)
+    root.insert(0, defs)
+    overlay.append(
+        overlay.makeelement(
+            f"{SVG}rect",
+            {"x": f"{left:.1f}", "y": f"{top:.1f}", "width": f"{width:.1f}", "height": "24", "fill": "url(#cbGrad)"},
+        )
+    )
+    add_text(overlay, ELECTRONEGATIVITY, left + width / 2, top - 18, INK, 44)
+    for val in BAR_TICKS:
+        tx = left + (val - EN_MIN) / (EN_MAX - EN_MIN) * width
+        add_text(overlay, f"{val:.2f}" if val in (EN_MIN, EN_MAX) else f"{val:.1f}", tx, top + 72, INK_SOFT, 38)
+    return root
+
+
+chart.add_xml_filter(annotate)
 
 chart.render_to_png(f"plot-{THEME}.png")
 
