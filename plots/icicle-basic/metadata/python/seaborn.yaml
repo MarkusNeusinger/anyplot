@@ -2,11 +2,11 @@ library: seaborn
 language: python
 specification_id: icicle-basic
 created: '2025-12-30T00:03:13Z'
-updated: '2026-11-21T13:28:32Z'
+updated: '2027-01-01T22:45:26Z'
 generated_by: claude-sonnet
-workflow_run: 44908434604
+workflow_run: 53210587696
 issue: 2497
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/icicle-basic/python/seaborn/plot-dark.png
@@ -15,57 +15,56 @@ preview_html_dark: null
 quality_score: 82
 review:
   strengths:
-  - Branch hue from the Imprint palette in canonical order with lighter tints per
-    depth reads both category and hierarchy level, identical in both themes
-  - Labels only where they fit, truncated with an ellipsis, with text color chosen
-    per fill by WCAG contrast — readable on every rectangle in both themes
+  - Branch hue from the Imprint palette in canonical order with lighter white-mixed
+    tints per depth reads category and level at once, identical in both themes
+  - 'Labels fitted by measuring their rendered width: full names, two-word names wrapped
+    onto two lines, and no label where neither form fits'
+  - Text color chosen per fill by WCAG relative luminance, so every label reads in
+    both themes, including white on the Operations blue
   - Exact 3200x1800 canvas via figsize x dpi with subplots_adjust, no bbox_inches
     trimming
-  - 'Clean adaptable layout: column constants, one Data block, a plot section that
-    reads only df'
+  - 'Adaptable layout: column constants, one Data block, a plot section that reads
+    only df and walks the tree in one inline breadth-first pass'
   weaknesses:
-  - 'VQ-01 (both): the level-2 and leaf labels (Platform, Mobile App, Shipping, Rent
-    …) are set at 7 pt, below the style guide''s 8 pt floor for the smallest text
-    → 8 pt (+1 pt), keeping 9 pt or more for the upper rows. Likely cause: fontsize
-    = 9 if level < 2 else 7.'
-  - 'CQ-01 (code): two recursive helper functions total() and depth() (lines 80–90)
-    break the Imports → Data → Plot → Save flow → compute the subtree totals and the
-    level count inline, for example by a reverse level-order pass over the children
-    dict. Likely cause: recursion used for the tree sums.'
-  - 'Suggestion: leaf names such as ''Platform Cloud'' and ''Retail Staff'' are cut
-    to ''Platfor…'' / ''Retai…'' although their rectangles are tall enough for a two-line
-    wrap of the name.'
+  - 'LM-01 (code): the file draws the data: every rectangle and label is a matplotlib
+    Rectangle/ax.text placed by a hand-written layout loop, seaborn only supplies
+    sns.set_theme → seaborn has no plotting call that takes a hierarchy, so no Library
+    Mastery points apply. Likely cause: seaborn has no icicle or partition function.'
+  - 'Suggestion: a slightly looser line spacing in the three-line wrapped leaf labels
+    (Enterprise Staff, Retail Staff) would give them more air inside their narrow
+    rectangles.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title "icicle-basic · python · seaborn · anyplot.ai" in dark ink, centered above the chart at ~44% width; no axes or grid. All text readable.
-      Data: four-row icicle. Top row: gray "Company 8,630" root spanning the width. Row 2: Engineering 3,360 (#009E73), Marketing 1,440 (#C475FD), Operations 1,840 (#4467A3, white text), Sales 1,990 (#BD8233). Rows 3 and 4: the same hues tinted lighter per level (Platform 2,230, Mobile App 1,130, Campaigns 970, Brand 470, Logistics 1,170, Facili… 670, Enterprise 1,120, Retail 870; leaves Platform Staff 1,450, Platfor… 780, Mobile St… 920, Campai… 640, Shipping 710, Ware… 460, Rent 520, Enterpris… 880, Retai… 560, plus six thin unlabeled slivers). Rectangles separated by thin page-colored gaps. Level-2 and leaf labels are smaller (7 pt) than the upper rows.
+      Chrome: title "icicle-basic · python · seaborn · anyplot.ai" in dark ink, 12 pt, centered at ~44% width; no axes or grid. All text readable.
+      Data: four-row icicle. Gray root "Company / Budget (thousand USD): 8,630" spanning the width. Row 2: Engineering 3,360 (#009E73), Marketing 1,440 (#C475FD), Operations 1,840 (#4467A3, white text), Sales 1,990 (#BD8233), bold 9 pt. Rows 3 and 4 in lighter white-mixed tints of the branch hues, 8 pt regular: Platform 2,230, Mobile App 1,130, Campaigns 970, Brand 470, Logistics 1,170, Facilities 670, Enterprise 1,120, Retail 870; leaves Platform Staff 1,450, Platform/Cloud 780 (wrapped), Mobile Staff 920, Shipping 710, Rent 520, Enterprise/Staff 880 and Retail/Staff 560 (wrapped); Campaign Media, Warehousing and six thin slivers unlabeled. First series #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, clearly readable; gaps between rectangles now near-black (page color).
-      Data: fills identical to the light render (gray root, the same four Imprint hues and tints); label text colors unchanged (dark on the fills, white on Operations), all readable against their fills. No dark-on-dark text.
+      Chrome: title in light ink, clearly readable; gaps between rectangles near-black (page color). No dark-on-dark text.
+      Data: fills identical to the light render (gray root, same four Imprint hues and tints); label colors unchanged (dark on fills, white on Operations), all readable against their fills.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, root and level-1 labels readable in both themes; level-2 and
-          leaf labels are set at 7 pt, below the 8 pt style-guide floor (defect line)
+        comment: Title 12 pt, upper-row labels 9 pt bold, the two lower rows 8 pt
+          regular (style-guide floor); per-fill text color keeps every label readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; every label stays inside its rectangle, truncated
-          with an ellipsis where needed
+        comment: No collisions; every label is measured against its rectangle and
+          dropped when it does not fit
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,22 +77,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Branches differ in hue and lightness steps; text color chosen per
-          fill by WCAG contrast
+        comment: Branches differ in hue and in lightness per level; dark or white
+          label text chosen per fill by WCAG contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, chart fills the frame with even margins, title
-          at ~44% width
+        comment: 3200x1800 canvas, the icicle fills the frame with even margins under
+          a compact title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (layout-positioned, axes off as the spec asks); node
-          names are readable labels
+        comment: 'N/A for axes (layout-positioned, no axes by spec); the root label
+          names the value column with its unit, ''Budget (thousand USD): 8,630'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -103,7 +102,7 @@ review:
           #009E73 first), neutral root, white-mixed tints identical in both themes;
           backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -111,24 +110,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised: combines branch hue with a depth tint so both level and
-          category read at once, and a two-tier bold label hierarchy (9 pt upper rows,
-          smaller lower rows)'
+        comment: 'Raised: branch hue combined with a lightness step per depth so category
+          and level read at once, plus a typographic tier (9 pt bold upper rows, 8
+          pt regular lower rows)'
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: 'Raised: page-colored borders that dissolve into the background in
+          each theme, thousands separators, label fitting measured in pixels with
+          a two-line wrap of two-word names instead of truncation'
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Raised: page-colored rectangle borders that dissolve into the background
-          in each theme, thousands-separated values under each name, per-fill contrast
-          text'
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: Hierarchy displayed as the Notes ask; no focal hierarchy chosen beyond
-          that
+        comment: 'Raised by one: the root block carries the total with its unit as
+          an anchor and the tint gradient makes each department read as one family
+          down the rows'
     spec_compliance:
       score: 15
       max: 15
@@ -144,16 +144,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 rows per level, C2 widths proportional with children within parents,
-          C3 color by category consistently, C4 labels only where they fit, C5 no
-          axes/grid/extra layers - all met
+        comment: C1 one row per level with children below parents; C2 widths proportional,
+          children within parents; C3 color by branch applied consistently; C4 full-name
+          labels only where they fit, none on slivers; C5 no axes, grid or extra layers
+          - all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Widths follow summed leaf values (Engineering 1450+780+920+210 =
-          3,360 checked)
+          3,360 checked against the render)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -184,25 +185,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Budget lines 150-1,450 thousand USD, total 8,630; checked that parent
-          totals equal child sums (Sales 880+240+560+310 = 1,990). No Check values
-          in the spec
+        comment: Budget lines 150-1,450 thousand USD, total 8,630; checked Sales 880+240+560+310
+          = 1,990 and Operations 710+460+520+150 = 1,840. No Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Two recursive helper functions total() and depth() (defect line)
+        passed: true
+        comment: Reads top to bottom with no functions; subtree totals and depths
+          from one reverse breadth-first pass
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed data table
+        comment: Fixed data table, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -222,34 +223,37 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches
     library_mastery:
-      score: 4
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: 'Default: seaborn has no icicle; sns.set_theme for chrome plus matplotlib
-          patches is the expected route'
-      - id: LM-02
-        name: Distinctive Features
-        score: 1
+        score: 0
         max: 5
         passed: false
-        comment: Nothing seaborn-specific beyond set_theme
+        comment: 'The file draws the data: matplotlib Rectangle patches; seaborn only
+          sets the theme (defect line)'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: '0: the file draws the data itself, so no Library Mastery points'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
-  rendered_at: '2026-11-21T13:24:37Z'
+  criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-01T22:42:09Z'
+  drawn_by_file: unused
 impl_tags:
   dependencies: []
   techniques:
   - patches
-  - annotations
+  - hierarchical-layout
   patterns:
-  - explicit-figure
-  dataprep: []
+  - iteration-over-groups
+  - tree-traversal
+  dataprep:
+  - hierarchical-aggregation
   styling:
+  - theme-adaptive
   - minimal-chrome
-  - edge-highlighting
