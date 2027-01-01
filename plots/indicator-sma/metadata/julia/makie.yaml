@@ -2,11 +2,11 @@ library: makie
 language: julia
 specification_id: indicator-sma
 created: '2026-09-02T01:48:41Z'
-updated: '2026-12-09T01:11:38Z'
+updated: '2027-01-01T10:43:03Z'
 generated_by: claude-sonnet
-workflow_run: 48201633706
+workflow_run: 53126274815
 issue: 3651
-language_version: 1.13.4
+language_version: 1.13.6
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/julia/makie/plot-dark.png
@@ -16,35 +16,37 @@ quality_score: 85
 review:
   strengths:
   - 'Theme tokens threaded through every Axis attribute: title, labels, ticks, spines
-    and grid flip between #FAF8F1 and #1A1A17 with data colors identical'
-  - 'Imprint positions 1-4 in canonical order with the close in #009E73, and the SMA
-    200 drawn slightly thicker as the slowest line'
-  - NaN warm-up values make each SMA start only where its window is full, so the SMA
-    200 begins in July as the spec describes
-  - Crossover callouts with dotted alpha leader lines, placed clear of every series'
-    local extremum, give the chart a focal point
+    and y-grid flip between #FAF8F1 and #1A1A17, and the data colors are identical
+    in both renders'
+  - 'The close is the dominant series at 4 px (8 px on the 3200 px canvas) in #009E73,
+    with the SMAs in Imprint positions 2-4 at 2-2.5 px, so the price reads first and
+    every SMA stays distinct'
+  - 'NaN warm-up values make each SMA start only where its window is full: SMA 50
+    from mid-March 2024 and SMA 200 from early October 2024, never back-filled'
+  - All five SMA 20 / SMA 50 crossings are marked with direction triangles and dotted
+    leaders, and each two-line label names the periods and is placed beyond the local
+    extremum of every series, clear of the lines
+  - Weekday trading dates with month ticks at the first day of each month (Feb 2024
+    to Feb 2025) give a realistic daily market series
   - 'Adaptable layout: column constants and one DataFrame block that the plot code
-    reads by name'
+    reads by name, and a table without crossings still draws'
   weaknesses:
-  - 'DQ-02 (both): the SMA 20 / SMA 50 crossings are labelled "Golden Cross" and "Death
-    Cross", which the spec defines as the SMA 50 crossing the SMA 200, and the 300
-    "daily closing prices" run on consecutive calendar days with weekends, so a market
-    series spans only Jan to Oct 2024 → label the 20/50 crossings by what they are,
-    or omit the cross terms, and step the dates over business days. Likely cause:
-    the label_text strings and Date(2024, 1, 2) .+ Day.(0:(n - 1)).'
   - 'Suggestion: pass the Date vector straight to lines! and let Makie''s native date
-    axis format the ticks instead of integer offsets plus xtickformat.'
+    axis place the month ticks instead of integer day offsets plus a hand-built xticks
+    tuple.'
+  - 'Suggestion: the dotted leaders could stop a few pixels short of the labels so
+    they read as connectors rather than touching the text.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'indicator-sma · julia · makie · anyplot.ai' top center; 'Date' x-label with Jan/Apr/Jul/Oct 2024 ticks; 'Closing Price ($)' y-label with 140-200 ticks; subtle y-grid only; top/right spines off; frameless top-left legend Close / SMA 20 / SMA 50 / SMA 200. All text readable.
-      Data: close in #009E73, SMA 20 lavender #C475FD, SMA 50 blue #4467A3, SMA 200 ochre #BD8233 starting in July; red down-triangle 'Death Cross' (Feb) and green up-triangle 'Golden Cross' (Apr) with dotted leaders, labels in clear space.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: bold dark title 'indicator-sma · julia · makie · anyplot.ai' top center; 'Date' x-label with month ticks Feb 2024 … Feb 2025 at the first day of each month; 'Closing Price ($)' y-label with 140-200 ticks; subtle y-grid only; top/right spines off; frameless top-left legend Close / SMA 20 / SMA 50 / SMA 200. All text readable.
+      Data: thick #009E73 close line dominates; SMA 20 lavender #C475FD, SMA 50 blue #4467A3 from mid-March, SMA 200 ochre #BD8233 from early October. Five crossing marks: red down-triangles on Mar 29, Jul 9 and Oct 23 labelled 'SMA 20 crosses below SMA 50', green up-triangles on Jun 20 and Sep 9 labelled 'SMA 20 crosses above SMA 50', each with a dotted leader and a bold two-line ink label in clear space.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, labels, ticks, legend text in light ink; grid subtle; no dark-on-dark text anywhere.
-      Data: identical series and callout colors to the light render; triangle outlines flip to light ink; #009E73 reads well.
+      Chrome: title, axis labels, ticks, legend text and callout labels in light ink; grid subtle; no dark-on-dark text anywhere.
+      Data: series and triangle colors identical to the light render; triangle outlines flip to light ink; #009E73 reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,35 +58,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 23, labels 14, ticks 12 (x2 on save); all text readable in
-          both themes
+        comment: Title 23, labels 14, ticks 12, callouts 13 bold (x2 on save); all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or lines; both callout labels sit in clear
-          space
+        comment: All five callout labels sit clear of every line and of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.0-2.5 px lines suit 300 points; legend line samples match the series
-          in both themes
+        comment: 8 px close and 4-5 px SMAs suit 300 points; legend line samples match
+          the series in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender, blue and ochre separate well; no red-green sole
-          signal
+        comment: Green, lavender, blue and ochre separate well; crossing direction
+          also carried by triangle orientation and text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The plot fills the landscape canvas; nothing cut off
+        comment: Plot fills the landscape canvas; nothing cut off; no canvas gate
+          file
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,10 +98,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 in canonical order, #AE3030 semantic for the
-          death cross, #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'Imprint positions 1-4 in canonical order, #AE3030 for downward crossings,
+          #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -107,22 +109,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: bold color-coded callout labels form a second typographic
-          tier under the title; thicker SMA 200 line'
+        comment: 'Beyond baseline: a deliberate line-weight hierarchy (8 px close
+          over 4-5 px SMAs) and a bold two-line callout tier under the title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Dotted alpha leader lines and callout labels placed clear of every
-          line's local extremum
+        comment: Dotted alpha leader lines and labels placed beyond every series'
+          local extremum, month ticks thinned to at most 14
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Crossover callouts chosen by the implementation give the overlay
-          a focal point
+        comment: Crossing callouts (optional in the Notes) give the overlay focal
+          points and tell the momentum story
     spec_compliance:
       score: 15
       max: 15
@@ -139,7 +141,7 @@ review:
         max: 4
         passed: true
         comment: 'Close prominent, distinct SMA colors, period legend, late-starting
-          SMAs, y-grid: all Notes and C1-C5 met'
+          SMAs, y-grid, crossings named by their periods: all Notes and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -155,7 +157,7 @@ review:
         comment: Title format correct; legend gives each period; triangles directly
           labelled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -163,23 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Uptrend, downturn, sideways stretch, crossings and the SMA 200 warm-up
-          all shown
+        comment: Rally, downtrend, sideways stretch with repeated crossings, and the
+          SMA 200 warm-up all shown
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible neutral stock scenario, but the 20/50 crossings carry the
-          50/200 golden/death cross names and the daily series includes weekends (defect
-          line)
+        comment: Plausible neutral stock series on weekday trading dates from Jan
+          2, 2024 to Feb 2025
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Prices 135-200 $ and ~1.3 % daily volatility are realistic; checked
-          SMA warm-ups start at day 20, 50 and 200 (SMA 200 at early Jul)
+        comment: 'Prices 135-200 $ with ~1.3 % daily volatility; checked warm-ups:
+          SMA 50 starts mid-March (row 50) and SMA 200 early October (row 200); crossings
+          read off on Mar 29, Jun 20, Jul 9, Sep 9, Oct 23'
     code_quality:
       score: 10
       max: 10
@@ -207,7 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI; Julia's stdlib has no rolling
+          mean
       - id: CQ-05
         name: Output & API
         score: 1
@@ -223,30 +226,29 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Axis attributes, lines!, axislegend: the default idiomatic level;
-          dates converted to integers with a hand-written xtickformat instead of Makie''s
-          native Date axis'
+        comment: 'Axis attributes, lines!, scatter!, text!, axislegend: the default
+          idiomatic level; dates as integer offsets with a manual xticks tuple rather
+          than Makie''s native Date axis'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: scatter!/text!/lines! annotations are generic; nothing distinctive
-          to Makie
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T01:08:36Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2027-01-01T10:39:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - manual-ticks
+  - time-series
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - rolling-window
-  - time-series
   styling:
-  - publication-ready
+  - minimal-chrome
+  - grid-styling
