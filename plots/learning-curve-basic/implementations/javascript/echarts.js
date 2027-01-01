@@ -119,7 +119,17 @@ chart.setOption({
     top: 56,
     textStyle: { color: t.ink, fontSize: 16 },
   },
-  tooltip: { trigger: "axis" },
+  tooltip: {
+    trigger: "axis",
+    // Points are [size, score] pairs, so the default box prints raw numbers; name and round them.
+    formatter: (params) => {
+      const rows = params.filter((p) => Array.isArray(p.value) && p.value[1] != null);
+      if (rows.length === 0) return "";
+      const size = Math.round(rows[0].value[0]).toLocaleString("en-US");
+      const lines = rows.map((p) => `${p.marker} ${p.seriesName}: <b>${p.value[1].toFixed(2)}</b>`);
+      return [`${TRAIN_SIZES}: <b>${size}</b>`, ...lines].join("<br/>");
+    },
+  },
   grid: { left: 100, right: 60, top: 130, bottom: 90 },
   xAxis: {
     type: "value",
