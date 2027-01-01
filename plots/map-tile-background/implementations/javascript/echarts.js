@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-tile-background: Map with Tile Background
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 88/100 | Updated: 2026-12-31
+// Quality: pending | Updated: 2026-12-31
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
