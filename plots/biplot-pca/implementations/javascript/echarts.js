@@ -118,7 +118,8 @@ const maxAbsScore = Math.max(...scores1.map(Math.abs), ...scores2.map(Math.abs))
 const arrowScale = maxAbsScore * 0.8;
 const axisLimit = Math.ceil(maxAbsScore * 1.15 * 10) / 10;
 
-const circlePoints = Array.from({ length: 145 }, (_, i) => {
+const CIRCLE_NAME = "Correlation circle (r = 1)";
+const circlePoints =Array.from({ length: 145 }, (_, i) => {
   const theta = (i / 144) * 2 * Math.PI;
   return [Math.cos(theta) * arrowScale, Math.sin(theta) * arrowScale];
 });
@@ -147,7 +148,7 @@ const loadingsData = featureNames.map((name, j) => {
       offset:
         j === 0
           ? [88, -20] // above and to the left of the Line A point just right of the tip
-          : [Math.cos(angle) * 14, -Math.sin(angle) * 14],
+          : [Math.cos(angle) * 14, -Math.sin(angle) * 14 - (Math.abs(Math.sin(angle)) <= 0.35 ? 10 : 0)],
       textBorderColor: t.pageBg,
       textBorderWidth: 3,
     },
@@ -181,7 +182,7 @@ chart.setOption({
     // Only the score groups — the loading-vector series already has its own
     // arrow labels on the plot, and its default legend swatch (a plain
     // rectangle) doesn't read as a vector, so it's dropped here.
-    data: groupNames,
+    data: [...groupNames, CIRCLE_NAME],
     textStyle: { color: t.ink, fontSize: 15 },
     itemGap: 28,
     itemWidth: 22,
@@ -227,6 +228,7 @@ chart.setOption({
   },
   series: [
     {
+      name: CIRCLE_NAME,
       type: "line",
       data: circlePoints,
       showSymbol: false,
