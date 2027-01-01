@@ -2,11 +2,11 @@ library: plotly
 language: python
 specification_id: histogram-returns-distribution
 created: '2026-01-16T22:11:33Z'
-updated: '2026-11-26T09:51:05Z'
+updated: '2027-01-01T05:07:14Z'
 generated_by: claude-sonnet
-workflow_run: 45794808810
+workflow_run: 53091524006
 issue: 3751
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-returns-distribution/python/plotly/plot-dark.png
@@ -18,27 +18,28 @@ review:
   - 'All four characteristic properties met: contiguous equal-width bins on a percentage
     axis, a fitted normal curve on the density scale, tails beyond ±2σ in Imprint
     purple at the nearest bin edge, and a statistics box clear of bars and curve'
-  - Theme tokens threaded through every chrome element (title, ticks, legend, stats
-    box, mean line) — both renders fully readable, data colors identical
+  - 'Theme tokens threaded through every chrome element (title, ticks, legend, stats
+    box, mean line): both renders fully readable, data colors identical'
   - Monospace statistics box aligns mean, std dev, skewness and kurtosis in a readable
     column
-  - Per-trace hovertemplate labels each bin as Normal or Tail range in the HTML view
+  - Every trace has a hovertemplate with names, units and rounded numbers, including
+    a Range field that labels each bin Normal or Tail in the HTML view
   weaknesses:
   - 'Suggestion: the inline comment ''# Tail bins (vermillion, separate legend entry)''
-    no longer matches the purple Imprint color it draws with — update the comment.'
+    does not match the purple Imprint color it draws with; update the comment.'
   - 'Suggestion: ''Returns Distribution'' as the central-bars legend label could name
     the range it covers (for example ''Within ±2σ'').'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: centered title 'histogram-returns-distribution · python · plotly · anyplot.ai' in dark ink (~50% width); x title 'Daily returns (%)', y title 'Probability Density'; ticks -15.0%..5.0% and 0..0.25 in INK_SOFT; framed legend top-left; framed monospace statistics box top-right (Mean -0.065%, Std Dev 1.914%, Skewness -1.367, Kurtosis 12.802); 'Mean' label above the dashed mean line. All readable.
-      Data: 40 contiguous green #009E73 bars with thin page-colored edges, tail bins beyond ±2σ in purple #C475FD, blue #4467A3 normal curve, dotted purple ±2σ lines, dashed ink mean line. Tall narrow peak above the curve, long left tail to -16%.
+      Chrome: centered title 'histogram-returns-distribution · python · plotly · anyplot.ai' in dark ink (~50% of the width); x title 'Daily returns (%)', y title 'Probability Density'; ticks -15.0%..5.0% and 0..0.25 in INK_SOFT; framed legend top-left (Returns Distribution, Tail Region (>±2σ), Normal Distribution); framed monospace statistics box top-right (Mean -0.065%, Std Dev 1.914%, Skewness -1.367, Kurtosis 12.802); 'Mean' label above the dashed mean line. All readable.
+      Data: 40 contiguous green #009E73 bars with thin page-colored edges, tail bins beyond ±2σ in purple #C475FD, blue #4467A3 normal curve, dotted purple ±2σ lines, dashed ink mean line. Tall narrow peak above the curve, long left tail to about -16%.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks, legend text, stats box text and 'Mean' label all in light ink on dark/elevated surfaces; no dark-on-dark.
-      Data: identical green, purple and blue as light; mean line flips to light ink; bar edges in page color.
+      Chrome: title, axis titles, ticks, legend text, stats box text and the 'Mean' label all in light ink on the dark page or elevated #242420 boxes; no dark-on-dark.
+      Data: identical green, purple and blue as the light render; the mean line flips to light ink; bar edges in the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,8 +51,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks/legend 10, stats box 12 monospace
-          — all explicitly set; readable in both themes; title ~50% width
+        comment: Title 16, axis titles 12, ticks and legend 10, stats box 12 monospace,
+          all set explicitly at the library prompt's sizes; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -64,28 +65,29 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Contiguous bars with page-colored 0.5 px edges, 3 px curve; tiny
-          tail bars visible in purple (permitted by C5)
+        comment: Contiguous bars with page-colored 0.5 px edges and a 3 px curve;
+          the small tail bars remain visible in purple
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple/blue distinct under CVD; tail distinction also carried
-          by the dotted ±2σ lines
+        comment: Green, purple and blue separate under CVD; the tail boundary is also
+          carried by the dotted ±2σ lines
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, plot fills the canvas, no overflow
+        comment: 3200x1800, balanced pinned margins, plot fills the canvas, nothing
+          overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Daily returns (%)'' and ''Probability Density'' — descriptive
-          with units'
+        comment: '''Daily returns (%)'' and ''Probability Density'', descriptive with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -101,23 +103,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Monospace statistics box with bold header aligns the four values
-          in a column; elevated-surface legend and box matched in framing
+        passed: true
+        comment: Monospace statistics box with a bold header aligns the four values
+          in a column; legend and stats box share elevated-surface framing
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: Page-colored 0.5 px bar edges separate contiguous bins without gaps;
           L-frame and subtle grid are baseline
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Dotted ±2σ boundary lines in the tail color frame where the tail
-          coloring begins, beyond the Notes' coloring request
+        passed: true
+        comment: Dotted ±2σ boundary lines in the tail color mark where the tail coloring
+          begins, beyond the Notes' coloring request
     spec_compliance:
       score: 15
       max: 15
@@ -127,29 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Density histogram with fitted normal overlay
+        comment: Density histogram with a fitted normal overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 contiguous equal-width bars on a % axis ✓; C2 normal curve on
-          density scale ✓; C3 tails beyond ±2σ in distinct color at nearest bin edge
-          ✓; C4 stats box (mean, std, skew, kurtosis) clear of bars and curve ✓; 40
-          bins ✓
+        comment: C1 contiguous equal-width bars on a % axis; C2 fitted normal curve
+          on the density scale; C3 tails beyond ±2σ in a distinct color at the nearest
+          bin edge; C4 stats box (mean, std, skew, kurtosis) clear of bars and curve;
+          40 bins
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x covers all returns (-16% to +9%), y density from 0; round ticks
-          with % suffix
+        comment: x covers all returns (about -16% to +9%), y density from 0; readable
+          ticks with % suffix; bars at their bin centers
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend keys bars, tail bars and curve
+        comment: Mandated title; legend keys central bars, tail bars and the curve
     data_quality:
       score: 15
       max: 15
@@ -159,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Fat tails, negative skew (-1.37) and high kurtosis (12.8) all visible
-          against the normal fit
+        comment: Fat tails, negative skew (-1.37) and high excess kurtosis (12.8)
+          all visible against the normal fit
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -172,9 +174,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Std 1.9%/day, mean -0.07%, extremes -16%/+9% — plausible for a volatile
-          single stock; statistics computed by scipy.stats, not placed; no Check values
-          in spec
+        comment: 'Std 1.9%/day, mean -0.07%, extremes about -16%/+9%: plausible for
+          a volatile single stock; statistics computed with numpy/scipy.stats, not
+          placed; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -184,7 +186,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: constants → Data block → Plot → save'
+        comment: 'Flat script: tokens, constants, Data block, Plot, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,7 +198,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, plotly, scipy.stats all used
+        comment: os, numpy, pandas, plotly.graph_objects and scipy.stats all used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -209,7 +211,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at 800x450 scale 4 plus plot-{THEME}.html
+        comment: plot-{THEME}.png at 800x450 scale 4 plus plot-{THEME}.html; current
+          API
     library_mastery:
       score: 5
       max: 10
@@ -218,20 +221,20 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: go.Figure + add_trace/add_vline/add_annotation; bars built from np.histogram
-          rather than go.Histogram
+        passed: true
+        comment: go.Figure with add_trace, add_vline and add_annotation; bars built
+          from np.histogram into go.Bar rather than go.Histogram (default)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Per-trace hovertemplate with a custom 'Range' field and <extra></extra>;
-          add_vline with built-in annotation_text
+        passed: true
+        comment: add_vline with built-in annotation_text for the mean; per-trace hovertemplate
+          with a custom Range field beyond the mandated format
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-3ee145f960
-  rendered_at: '2026-11-26T09:47:46Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
+  rendered_at: '2027-01-01T05:04:01Z'
 impl_tags:
   dependencies:
   - scipy
@@ -242,10 +245,10 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - binning
-  - time-series
+  - normalization
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling
