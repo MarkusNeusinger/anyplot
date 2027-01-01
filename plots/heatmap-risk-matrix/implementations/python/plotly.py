@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -36,7 +36,7 @@ ZONE_BORDER = [1.0, 1.5, 2.0, 3.0]  # marker outline width per zone: severity en
 # Jitter offsets inside a cell, by number of risks sharing it
 JITTER = {
     1: [(0, 0.15)],
-    2: [(0, 0.29), (0, -0.07)],
+    2: [(0, 0.36), (0, -0.38)],  # the lower risk's name sits above its marker
     3: [(-0.22, 0.16), (0.22, 0.16), (0, -0.18)],
     4: [(-0.20, 0.16), (0.20, 0.16), (-0.20, -0.16), (0.20, -0.16)],
 }
@@ -128,21 +128,28 @@ for risk, lik, imp, cat, n, idx in zip(
     # Names sit under their marker, inside the cell and clear of the score number in the corner
     label = str(risk).replace(" ", "<br>", 1) if len(str(risk)) > 9 else str(risk)  # long names break onto two lines
 
+    fig.add_annotation(
+        x=imp + jx,
+        y=lik + jy,
+        text=f"<b>{label}</b>",
+        showarrow=False,
+        yshift=11 if jy < 0 else -11,  # fixed gap to the marker edge, above for a lower marker
+        xanchor="center",
+        yanchor="bottom" if jy < 0 else "top",
+        font={"size": 10, "color": zone[4], "family": "Arial"},
+    )
     fig.add_trace(
         go.Scatter(
             x=[imp + jx],
             y=[lik + jy],
-            mode="markers+text",
+            mode="markers",
             marker={
-                "size": 18,
+                "size": 14,
                 "color": category_color[cat],
                 "line": {"color": INK, "width": ZONE_BORDER[zone_of(score)]},
                 "symbol": category_symbol[cat],
                 "opacity": 0.88,
             },
-            text=f"<b>{label}</b>",
-            textposition="bottom center",
-            textfont={"size": 10, "color": zone[4], "family": "Arial"},
             name=cat,
             legendgroup=cat,
             showlegend=legend_entry,
