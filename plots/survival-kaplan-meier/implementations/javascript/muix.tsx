@@ -1,7 +1,7 @@
 // anyplot.ai
 // survival-kaplan-meier: Kaplan-Meier Survival Plot
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 import { LineChart } from "@mui/x-charts/LineChart";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -71,6 +71,8 @@ const curves = groups.map((group) => {
   return { group, n: rows.length, points };
 });
 
+const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+
 // Each group contributes 3 series: an invisible base (stacked to the CI lower
 // bound) + a filled delta on top of it (renders as the CI band from lower to
 // upper), then the visible KM step line. Only the step line gets a `label`,
@@ -88,6 +90,7 @@ const series = curves.flatMap(({ group, n, points }, i) => [
     color: t.palette[i],
     showMark: false,
     disableHighlight: true,
+    valueFormatter: () => null, // helper series: no tooltip row
   },
   {
     id: `ci-band-${i}`,
@@ -98,6 +101,7 @@ const series = curves.flatMap(({ group, n, points }, i) => [
     color: t.palette[i],
     showMark: false,
     disableHighlight: true,
+    valueFormatter: () => null, // helper series: no tooltip row
   },
   {
     id: `survival-${i}`,
@@ -107,6 +111,10 @@ const series = curves.flatMap(({ group, n, points }, i) => [
     label: `${group} (n=${n})`,
     shape: "circle" as const,
     showMark: ({ index }: { index: number }) => points[index].censored,
+    valueFormatter: (v: number | null, { dataIndex }: { dataIndex: number }) =>
+      v == null
+        ? null
+        : `${pct(v)} (95% CI ${pct(points[dataIndex].lower)} to ${pct(points[dataIndex].upper)})`,
   },
 ]);
 
@@ -160,6 +168,8 @@ export default function Chart() {
             labelStyle: { fontSize: 16 },
             tickLabelStyle: { fontSize: 14 },
             height: 52,
+            valueFormatter: (v: number, context: { location: string }) =>
+              context.location === "tooltip" ? `${TIME}: ${v.toFixed(1)}` : String(v),
           },
         ]}
         yAxis={[
