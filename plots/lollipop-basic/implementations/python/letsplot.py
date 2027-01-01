@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lollipop-basic: Basic Lollipop Chart
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -76,7 +76,7 @@ plot = (
         stroke=0.8,
         tooltips=layer_tooltips().line(f"@{{{CATEGORY}}}").line(f"Sales|@{VALUE_LABEL}"),
     )
-    + geom_text(mapping=aes(x=X_POS, y=LABEL_Y, label=VALUE_LABEL), color=INK_SOFT, size=4, hjust=0.5)
+    + geom_text(mapping=aes(x=X_POS, y=LABEL_Y, label=VALUE_LABEL), color=INK_SOFT, size=5.5, hjust=0.5)
     + scale_x_continuous(breaks=df[X_POS].tolist(), labels=df[CATEGORY].tolist())
     + scale_y_continuous(limits=[0, y_ceiling])
     + labs(x=CATEGORY, y=VALUE, title="lollipop-basic · python · letsplot · anyplot.ai")
