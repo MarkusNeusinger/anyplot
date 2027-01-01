@@ -2,49 +2,49 @@ library: altair
 language: python
 specification_id: chessboard-pieces
 created: '2026-01-08T22:01:19Z'
-updated: '2026-11-22T02:42:39Z'
+updated: '2027-01-01T19:22:43Z'
 generated_by: claude-sonnet
-workflow_run: 44976837527
+workflow_run: 53186478065
 issue: 3350
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/altair/plot-dark.html
-quality_score: 80
+quality_score: 85
 review:
   strengths:
-  - Classic board colours with hairline separators and a fixed DejaVu Sans glyph font,
-    so all twelve symbols come from one coherent set and the black pawn no longer
-    falls back to a colour emoji
-  - 'Black pieces solid #1A1A1A and white pieces outlined in both themes; only the
-    page and label chrome flips'
-  - Shared nominal file/rank encodings with sort orders give the standard orientation,
-    white at the bottom, a left and 1 at the bottom
-  - Render padded (never cropped) to exactly 2400x2400 with an overshoot guard
+  - 'The Scholar''s Mate setup after 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 is exact: 16 pieces
+    a side, one king and one queen each, every piece on its move-derived square (Bc4,
+    Qh5, Nc6, Nf6, e4/e5 pawns; d1, f1, b8, g8 empty)'
+  - Board in standard orientation with a dark a1 and a light h1, white at the bottom,
+    a-h left to right and 1-8 bottom to top, identical in both themes
+  - White pieces drawn from the solid glyphs as light bodies (#FAFAFA) with a thin
+    dark outline, black pieces solid near-black, so both sides read on light and dark
+    squares alike
+  - One glyph font (DejaVu Sans) for all twelve symbols, pieces centred with a clear
+    inset from the square edges
+  - 'Idiomatic Altair composition: shared sorted nominal file/rank encodings across
+    three layers, an identity color scale (scale=None) for the squares, autosize fit
+    filling the 2400x2400 canvas'
+  - Per-layer tooltips in the HTML name the square and the piece in words ('White
+    knight')
   weaknesses:
-  - 'SC-02 (both): the board colouring is inverted: a1 (bottom left) is the light
-    square #F0D9B5 and h1 (bottom right) the dark #B58863, against the light-square-at-h1
-    rule → a1 dark, h1 light. Likely cause: the parity test `(i + int(r)) % 2 == 1`
-    assigns LIGHT_SQUARE; it should assign DARK_SQUARE (or test `== 0`).'
-  - 'DQ-02 (both): the ''Scholar''s Mate Setup'' is not a reachable position: white
-    has three bishops (c1, f1 and c4), no knight on g1, and the black king stands
-    on e7 while e8 is empty → the f1 bishop removed (it is the one on c4), the g1
-    knight restored and the black king on e8. Likely cause: the `pieces` dictionary.'
-  - 'Suggestion: the board fills about 74 % of the canvas width; a slightly larger
-    view would give the pieces more presence.'
+  - 'Suggestion: the twelve-entry PIECE_SYMBOLS map repeats each glyph for upper and
+    lower case; a six-entry map keyed on the upper-cased code would say the same in
+    half the lines.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around a centred 8x8 board (about 74 % of the 2400x2400 canvas)
-      Chrome: title 'Scholar's Mate Setup · chessboard-pieces · python · altair · anyplot.ai' in dark ink above the board; bold rank numbers 8-1 on the left and file letters a-h below, upright and readable
-      Data: squares in classic #F0D9B5 / #B58863 with hairline separators, but a1 is light and h1 dark (inverted); black pieces solid near-black glyphs, white pieces hollow outlined glyphs, all centred with an inset; position: white Bc4, Qh5, Pe4, three white bishops (c1, f1, c4), no g1 knight; black Pe5, Nf6, Ke7
+      Background: warm off-white #FAF8F1; the 8x8 board fills nearly the whole 2400x2400 canvas below the title
+      Chrome: title 'Scholar's Mate Setup · chessboard-pieces · python · altair · anyplot.ai' in dark bold ink centred above the board (~78 % of the width, expected for the long title); bold rank numbers 8-1 on the left and file letters a-h below in dark ink, all readable; thin INK_SOFT frame and hairline square separators
+      Data: classic #F0D9B5 / #B58863 squares with a1 dark and h1 light; black pieces solid near-black, white pieces solid glyphs filled #FAFAFA with a thin dark outline, centred with an inset. Position: White Ra1 Nb1 Bc1 Ke1 Ng1 Rh1, pawns a2 b2 c2 d2 e4 f2 g2 h2, Bc4, Qh5 (16, d1 empty); Black Ra8 Bc8 Qd8 Ke8 Bf8 Rh8, Nc6, Nf6, pawns a7 b7 c7 d7 e5 f7 g7 h7 (16) - matches 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title and labels in light ink, clearly readable; no dark-on-dark text
-      Data: board and piece colours identical to the light render; only the page and label chrome flips
+      Chrome: title and coordinate labels in light ink #F0EFE8, clearly readable; frame and separators in light INK_SOFT; no dark-on-dark text
+      Data: board and piece colors identical to the light render; only the page and label chrome flips
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,48 +56,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title (14 px x4), bold file/rank labels (15 px x4) set explicitly;
+        comment: Title 14 px and bold 15 px coordinate labels set explicitly (x4 scale);
           readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; every piece sits inside its square
+        comment: No text collisions; every piece inside its square
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Pieces at 40 px fill about 45 % of each square; white outline and
-          black solid glyphs visible on both square colors
+        comment: Pieces at 48 px fill about half of each square; light and dark pieces
+          visible on both square colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: White vs black told apart by solid vs hollow glyph shape, not only
-          by color
+        comment: White and black told apart by light fill plus dark outline versus
+          solid dark, not by hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 canvas, board centred, title about 77 % of the width (expected
-          for the long title)
+        comment: 'autosize fit: board, labels and title fill the 2400x2400 canvas;
+          board centred'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axis titles; file and rank labels a-h / 1-8 as chess notation
+        comment: N/A for axis titles; coordinates a-h / 1-8 in chess notation
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17, theme-adaptive chrome; board keeps
-          the classic square colors (domain semantic, identical in both themes)'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17, theme-adaptive chrome; board and
+          piece colors identical in both themes'
     design_excellence:
       score: 9
       max: 20
@@ -106,15 +106,15 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline with classic board colors, nothing beyond it
+        passed: false
+        comment: Style-guide baseline with classic board colors; nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Hairline INK_SOFT square separators and a deliberately chosen DejaVu
-          Sans glyph font so all twelve symbols come from one coherent set
+        passed: false
+        comment: Hairline INK_SOFT square separators and a board frame, one chosen
+          glyph font so all twelve symbols match
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -122,7 +122,7 @@ review:
         passed: false
         comment: Position displayed; no focal point chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -130,20 +130,20 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct chess board diagram with programmable piece placement
+        comment: Chess board diagram with programmatically placed Unicode pieces
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: 'C1 missed: a1 is a light square and h1 dark, the colouring is inverted
-          (defect line); Unicode symbols, white at bottom, centred pieces present'
+        comment: C1 (a1 dark, h1 light, white at bottom), C3 (light white bodies,
+          solid black), C4 (inset), C5 (a left, 1 bottom) met; symbols centred
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each piece on the square its dictionary key names
+        comment: Every dictionary entry drawn on its keyed square of the fixed grid
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -152,7 +152,7 @@ review:
         comment: Title 'Scholar's Mate Setup · chessboard-pieces · python · altair
           · anyplot.ai' correct; legend N/A
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -160,22 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All six piece types of both colours on the board
+        comment: 'C2 met: pieces stand where 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 puts them;
+          all six piece types of both colors shown'
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
         passed: true
-        comment: 'Titled Scholar''s Mate setup but the position is not one: three
-          white bishops (c1, f1, c4), no knight on g1 and the black king on e7 (defect
-          line)'
+        comment: Scholar's Mate is a real, well-known opening trap; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 32 pieces with plausible counts per side apart from the bishop error
-          carried under DQ-02; board 8x8
+        comment: 'Checked every square against 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6: 16 pieces
+          a side, one king and one queen each; d1, f1, b8, g8 empty'
     code_quality:
       score: 10
       max: 10
@@ -203,8 +202,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Compact: board built in one comprehension, pieces via str accessors
-          and map'
+        comment: 'Compact: board in one comprehension, pieces via str accessors and
+          map'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -213,35 +212,36 @@ review:
         comment: Saves plot-{THEME}.png (padded to 2400x2400) and plot-{THEME}.html;
           current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Nominal sorted encodings shared across layers, identity colour scale
-          (scale=None), alt.layer composition
+        passed: false
+        comment: Shared sorted nominal encodings across alt.layer members, identity
+          color scale (scale=None), autosize fit
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Per-layer tooltips naming the square and the piece in words in the
+          HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-1bf36bc7d5
-  rendered_at: '2026-11-22T02:38:44Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T19:19:33Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
+  - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
-  - matrix-construction
+  patterns: []
   dataprep: []
   styling:
   - minimal-chrome
+  - edge-highlighting
