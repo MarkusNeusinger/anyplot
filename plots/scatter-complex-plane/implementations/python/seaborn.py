@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
 Library: seaborn 0.13.2 | Python 3.14.11
-Quality: 85/100 | Updated: 2027-01-01
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -170,6 +170,7 @@ legend = ax.legend(
     [h for h, _ in keep],
     [lbl for _, lbl in keep],
     fontsize=8,
+    markerscale=0.6,
     loc="lower right",
     framealpha=0.95,
     edgecolor=INK_SOFT,

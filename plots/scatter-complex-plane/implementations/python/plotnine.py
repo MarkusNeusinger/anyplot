@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 84/100 | Updated: 2027-01-01
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
@@ -82,7 +82,7 @@ df["annotation"] = [
 ]
 
 # degrees each label is turned away from the outward direction, keyed by point name
-LABEL_TURN_BY_NAME = {"ω2": -15, "ω4": -20, "z₂": -60, "z₄": -105}
+LABEL_TURN_BY_NAME = {"ω1": -35, "ω2": -30, "ω4": 40, "z₂": -60, "z₄": 55}
 LABEL_TURN = df[LABEL].map(LABEL_TURN_BY_NAME).fillna(0).to_numpy()
 UNIT_LABEL_DEG = -30
 
@@ -164,6 +164,7 @@ plot = (
         size=0.55,
         alpha=0.50,
         arrow=arrow(length=0.09, type="closed"),
+        show_legend=False,
     )
     # Points — main scatter layer with visual hierarchy
     + geom_point(df, aes(x=REAL, y=IMAG, color=CATEGORY, size="pt_size", alpha="pt_alpha"))
