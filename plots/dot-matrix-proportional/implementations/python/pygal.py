@@ -1,7 +1,7 @@
 """ anyplot.ai
 dot-matrix-proportional: Dot Matrix Chart for Proportional Counts
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-05
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 81/100 | Updated: 2027-01-01
 """
 
 import math
@@ -51,6 +51,7 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
+    tooltip_font_size=44,
     stroke_width=2.5,
 )
 
@@ -73,12 +74,23 @@ chart = pygal.XY(
     margin_left=150,
     margin_right=150,
     margin_bottom=70,
+    tooltip_fancy_mode=False,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.tooltip { pointer-events: none; }",  # the box never blocks the dots under it
+        f"inline:.tooltip text {{ fill: {INK}; }}",
+        "inline:.tooltip .value { font-size: 1em; }",  # as large as the legend text
+    ],
 )
 
 start = 0
 for name, count in zip(df[CATEGORY], df[COUNT].fillna(0), strict=True):
     points = [(float(i % cols), float(rows - 1 - i // cols)) for i in range(start, start + int(count))]
-    chart.add(f"{name} ({count})", points)
+    share = 100 * count / total
+    share_text = f"{share:.1f}" if 0 < share < 1 else f"{share:.0f}"
+    hover = f"{name}: {int(count)} of {total} ({share_text}%)"
+    chart.add(f"{name} ({count})", points, formatter=lambda _, text=hover: text)
     start += int(count)
 
 # Save
