@@ -2,43 +2,43 @@ library: letsplot
 language: python
 specification_id: bump-basic
 created: '2025-12-23T09:19:04Z'
-updated: '2026-11-27T21:07:29Z'
+updated: '2027-01-01T04:04:02Z'
 generated_by: claude-sonnet
-workflow_run: 46067288773
+workflow_run: 53085186338
 issue: 982
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - Direct entity labels at each line's end, in the line's color, replace the legend
-    and stay clear of each other in both themes
+  - Direct entity labels right of each line's last point, in the line's color, replace
+    the legend and stay clear of each other in both themes
   - 'Clean basic variant: one equally weighted line per entity with dots at every
-    period, an inverted rank axis with whole-number breaks taken from the data'
+    period, scale_y_reverse with whole-number breaks taken from the data'
   - 'Theme tokens threaded through title, axis text, grid and backgrounds; Imprint
     palette in canonical order with the first entity on #009E73'
-  - layer_tooltips() with a titled entity line and labelled period and rank rows for
-    the interactive HTML output
-  - 'Adaptable code: column constants, period order kept from the data via dict.fromkeys,
-    axis limits and breaks derived from the table'
+  - layer_tooltips() with a titled entity line and labelled quarter and rank rows,
+    and axis_tooltip=element_blank() so the HTML shows only the data tooltip
+  - Periods read as real quarters (Q1'24 to Q2'25) in the data's order via dict.fromkeys;
+    axis limits and breaks derived from the table
   weaknesses:
-  - 'Suggestion: geom_text size 6 (about 17 pt) makes the end labels larger than the
-    12 pt axis titles; size 4.5–5 would balance them.'
+  - 'Suggestion: geom_text size 6 (about 12 px) sits just above the 10 px tick labels;
+    size 5 would sit closer to them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and panel; no panel frame.
-      Chrome: title "bump-basic · python · letsplot · anyplot.ai" top-left in dark ink (~45 % of width); axis titles "Quarter" and "Market rank" in INK; ticks Q1–Q6 and 1–5 in INK_SOFT; subtle horizontal grid at each whole rank only. The x range ends just past the end labels.
-      Data: five lines with dots at every quarter — Northwind #009E73, Brightline #C475FD, Cobalt Systems #4467A3, Meridian Foods #BD8233, Sable Energy #AE3030 — equal weight, rank 1 at top; direct labels in each line's color right of Q6 at ranks 1–5, no collisions.
+      Chrome: title "bump-basic · python · letsplot · anyplot.ai" top-left in dark ink (~45 % of width); axis titles "Quarter" and "Market rank" in INK; x ticks Q1'24, Q2'24, Q3'24, Q4'24, Q1'25, Q2'25 and y ticks 1–5 in INK_SOFT; subtle horizontal grid at each whole rank only; thin axis lines. All readable.
+      Data: five lines with dots at every quarter — Dovemarsh #009E73, Cloverfen #C475FD, Ostrel Systems #4467A3, Tarnwell Foods #BD8233, Quenby Energy #AE3030 — rank 1 at top; direct labels in each line's color right of Q2'25 at ranks 1–5 (Dovemarsh, Tarnwell Foods, Ostrel Systems, Quenby Energy, Cloverfen), no collisions. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light INK / INK_SOFT tokens, all readable; no dark-on-dark text; grid subtle but visible.
-      Data: categorical colors and positions identical to the light render; brand green clearly visible; the blue Cobalt Systems line stays distinguishable; direct labels readable in their line colors.
+      Chrome: title, axis titles and ticks in the light INK / INK_SOFT tokens, all readable; no dark-on-dark text; grid subtle but visible.
+      Data: categorical colors and positions identical to the light render; brand green clearly visible; blue Ostrel Systems line and red Quenby Energy line stay distinguishable; direct labels readable in their line colors.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,8 +50,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 pt, axis titles 12 pt, ticks 10 pt, end labels geom_text
-          size 6; all readable in both themes
+        comment: Title 16, axis titles 12, ticks 10, end labels geom_text size 6 (about
+          12 px); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -79,7 +79,7 @@ review:
         max: 4
         passed: true
         comment: Panel fills the landscape canvas; the x range ends just past the
-          longest end label
+          longest end label; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,23 +94,24 @@ review:
         comment: 'First entity on #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
           backgrounds, theme tokens in both renders'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'The style-guide baseline: Imprint palette, theme tokens, explicit
           font sizes; nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Y-only grid at whole ranks, no ticks, no panel frame; the spine and
-          grid rules met, nothing beyond
+        comment: 'Beyond the spine and grid rules: the legend is dropped for end-of-line
+          labels in the line colors, with the x range widened just enough to hold
+          them'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -166,8 +167,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Quarterly market-rank story with plausible fictional company names
-          (Northwind, Brightline, Cobalt Systems, Meridian Foods, Sable Energy); neutral
+        comment: Quarterly market-rank story with plausible invented company names
+          and real quarters Q1'24–Q2'25; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -219,7 +220,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Idiomatic ggplot grammar with scale_y_reverse and scale_color_manual;
           the default
       - id: LM-02
@@ -227,22 +228,22 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with a titled entity line and labelled period/rank
-          rows for the HTML output
+        comment: layer_tooltips() with a titled entity line and labelled quarter/rank
+          rows, axis tooltips turned off via theme(axis_tooltip=element_blank())
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-aca0a6acca
-  rendered_at: '2026-11-27T21:04:17Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
+  rendered_at: '2027-01-01T04:00:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
-  - layer-composition
   - hover-tooltips
   - html-export
-  patterns: []
+  - layer-composition
+  patterns:
+  - data-generation
   dataprep: []
   styling:
-  - minimal-chrome
   - grid-styling

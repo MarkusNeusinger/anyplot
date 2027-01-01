@@ -92,6 +92,7 @@ Highcharts.chart("container", {
         type: "line",
         backgroundColor: "transparent",
         animation: false,
+        alignTicks: false,
         style: { fontFamily: "inherit" },
         marginLeft: 85,
         marginRight: 40,
@@ -130,6 +131,10 @@ Highcharts.chart("container", {
     yAxis: [
         {
             title: { text: MAG, style: { color: t.inkSoft, fontSize: "16px" } },
+            min: Math.floor((Math.min(...rows.map((d) => d[MAG])) - 5) / 10) * 10,
+            max: Math.ceil((Math.max(...rows.map((d) => d[MAG])) + 5) / 10) * 10,
+            startOnTick: false,
+            endOnTick: false,
             top: "3%",
             height: "43%",
             offset: 0,
