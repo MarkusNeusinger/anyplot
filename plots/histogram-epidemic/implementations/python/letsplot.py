@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-epidemic: Epidemic Curve (Epi Curve)
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-30
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -106,7 +106,7 @@ plot = ggplot(df, aes(x=ONSET_DATE, y=CASE_COUNT, fill=CASE_TYPE)) + geom_bar(
     width=1.0,
     color=PAGE_BG,
     size=0.2,
-    tooltips=layer_tooltips().line(f"@{{{CASE_TYPE}}}|@{{{CASE_COUNT}}} cases"),
+    tooltips=layer_tooltips().title(f"@{{{CASE_TYPE}}}").line(f"@{{{CASE_COUNT}}} cases"),
 )
 for i, event in events.iterrows():
     color = EVENT_COLORS[i % len(EVENT_COLORS)]
