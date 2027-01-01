@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-04
@@ -82,7 +82,7 @@ fig.add_trace(
         line={"color": BRAND, "width": 2.5, "shape": "spline"},
         fill="tozeroy",
         fillcolor=hex_to_rgba(BRAND, fill_alpha),
-        hovertemplate="δ %{x:.2f} ppm<br>Intensity: %{y:.3f}<extra></extra>",
+        hovertemplate="<i>δ</i> %{x:.2f} ppm<br>Intensity: %{y:.3g} a.u.<extra></extra>",
         showlegend=False,
     )
 )
@@ -153,6 +153,7 @@ fig.update_layout(
         "tickfont": {"size": 10, "color": INK_SOFT},
         "range": [x_max, x_min],  # reversed: high ppm on the left
         "dtick": 0.5,
+        "hoverformat": ".2f",  # unified-hover header: shift in ppm
         "showgrid": False,
         "zeroline": False,
         "showline": True,
