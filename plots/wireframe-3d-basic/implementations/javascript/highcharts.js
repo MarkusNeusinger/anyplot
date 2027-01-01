@@ -48,26 +48,17 @@ const project = (x, y, z) => {
   return [xr, yr * sinEl + z * cosEl];
 };
 
-// Height color: interpolate the Imprint marks ramp (t.seqMarks stops)
-const hexToRgb = (hex) => {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-};
-const heightColor = (z) => {
-  const f = (z - zMin) / (zMax - zMin);
-  const hi = t.seqMarks.findIndex(([pos]) => pos >= f);
-  const [p1, c1] = t.seqMarks[Math.max(hi, 1)];
-  const [p0, c0] = t.seqMarks[Math.max(hi, 1) - 1];
-  const k = Math.min(1, Math.max(0, (f - p0) / (p1 - p0)));
-  const a = hexToRgb(c0);
-  const b = hexToRgb(c1);
-  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(", ")})`;
-};
-const mean = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
-
-// Mesh: one line series per grid row and per grid column
+// Mesh: one Imprint green for every line in both directions (palette position 1)
+const MESH_COLOR = t.palette[0];
+// One line series per grid row and per grid column
 const projected = ys.map((y, iy) => xs.map((x, ix) => project(x, y, zGrid[iy][ix])));
-const lineSeries = (points, color) => ({
+// A mesh vertex keeps its data values for the tooltip
+const meshPoint = (iy, ix) => ({
+  x: projected[iy][ix][0],
+  y: projected[iy][ix][1],
+  custom: { vx: xs[ix], vy: ys[iy], vz: zGrid[iy][ix] },
+});
+const lineSeries =(points, color) => ({
   type: "line",
   data: points,
   color,
@@ -77,37 +68,38 @@ const lineSeries = (points, color) => ({
   showInLegend: false,
 });
 const meshSeries = [
-  ...ys.map((_, iy) => lineSeries(projected[iy], heightColor(mean(zGrid[iy])))),
-  ...xs.map((_, ix) => lineSeries(ys.map((_, iy) => projected[iy][ix]), heightColor(mean(zGrid.map((row) => row[ix]))))),
-];
+  ...ys.map((_, iy) => lineSeries(xs.map((_, ix) => meshPoint(iy, ix)), MESH_COLOR)),
+  ...xs.map((_, ix) => lineSeries(ys.map((_, iy) => meshPoint(iy, ix)), MESH_COLOR)),
+].map((s) => ({ ...s, enableMouseTracking: true, states: { hover: { lineWidthPlus: 0 }, inactive: { opacity: 1 } } }));
 
 // Axis frame: an L-shaped X/Y/Z reference resting below the surface
 const floorZ = zMin - (zMax - zMin) * 0.35;
 const topZ = zMax + (zMax - zMin) * 0.2;
-const corner = project(xLo, yLo, floorZ);
-const xEnd = project(xHi, yLo, floorZ);
-const yEnd = project(xLo, yHi, floorZ);
+const corner = project(xLo, yLo, floorZ); // left corner: X and Z axes start here
+const xEnd = project(xHi, yLo, floorZ); // front corner: X axis ends, Y axis starts
+const yEnd = project(xHi, yHi, floorZ); // right corner: Y axis ends
 const zEnd = project(xLo, yLo, topZ);
-const axisFrameSeries = [xEnd, yEnd, zEnd].map((end) => ({
-  ...lineSeries([corner, end], t.inkSoft),
-  lineWidth: 2,
-}));
+const axisFrameSeries = [
+  [corner, xEnd],
+  [xEnd, yEnd],
+  [corner, zEnd],
+].map((ends) => ({ ...lineSeries(ends, t.inkSoft), lineWidth: 2 }));
 
-// Axis ticks and titles as labeled points (core dataLabels). The three axes
-// share one corner, so each axis puts its labels on its own side of it: X
-// below, Y to the lower left, Z to the left, with the Y corner label set
-// left of the corner, clear of the X label below it.
+// Axis ticks and titles as labeled points (core dataLabels). X runs along the
+// lower left edge of the box with its labels below left, Y along the lower
+// right edge with its labels below right, Z up the left corner with its
+// labels to the left.
 const pt = ([x, y]) => ({ x, y });
 const xMid = (xLo + xHi) / 2;
 const yMid = (yLo + yHi) / 2;
 const tickPoints = [
-  ...[xLo, xMid, xHi].map((v) => ({ ...pt(project(v, yLo, floorZ)), name: String(v), dataLabels: { x: 0, y: 18 } })),
-  ...[yLo, yMid, yHi].map((v) => ({ ...pt(project(xLo, v, floorZ)), name: String(v), dataLabels: v === yLo ? { x: -30, y: 6 } : { x: -22, y: 0 } })),
+  ...[xLo, xMid, xHi].map((v) => ({ ...pt(project(v, yLo, floorZ)), name: String(v), dataLabels: { x: -16, y: 18 } })),
+  ...[yLo, yMid, yHi].map((v) => ({ ...pt(project(xHi, v, floorZ)), name: String(v), dataLabels: { x: 16, y: 18 } })),
   ...[zMin, 0, zMax].map((v) => ({ ...pt(project(xLo, yLo, v)), name: v.toFixed(1), dataLabels: { x: -26, y: 0 } })),
 ];
 const titlePoints = [
-  { ...pt(project(xHi + (xHi - xLo) * 0.09, yLo, floorZ)), name: X.toUpperCase() },
-  { ...pt(project(xLo, yHi + (yHi - yLo) * 0.09, floorZ)), name: Y.toUpperCase() },
+  { ...pt(project(xMid, yLo, floorZ)), name: X.toUpperCase(), dataLabels: { x: -44, y: 46 } },
+  { ...pt(project(xHi, yMid, floorZ)), name: Y.toUpperCase(), dataLabels: { x: 44, y: 46 } },
   { ...pt(project(xLo, yLo, topZ + (zMax - zMin) * 0.2)), name: Z.toUpperCase() },
 ];
 const labelSeries = (points, style) => ({
@@ -142,7 +134,11 @@ Highcharts.chart("container", {
   xAxis: { visible: false, min: Math.min(...allX) - padX, max: Math.max(...allX) + padX, startOnTick: false, endOnTick: false },
   yAxis: { visible: false, min: Math.min(...allY) - padY, max: Math.max(...allY) + padY, startOnTick: false, endOnTick: false, title: { text: null } },
   legend: { enabled: false },
-  tooltip: { enabled: false },
+  tooltip: {
+    useHTML: true,
+    followPointer: true,
+    format: "x = {point.custom.vx:.2f}<br>y = {point.custom.vy:.2f}<br>z = {point.custom.vz:.3f}",
+  },
   plotOptions: { series: { animation: false } },
   series: [
     ...meshSeries,
