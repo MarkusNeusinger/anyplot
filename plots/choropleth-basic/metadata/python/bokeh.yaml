@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: choropleth-basic
 created: '2025-12-31T21:33:44Z'
-updated: '2026-12-31T20:35:22Z'
+updated: '2027-01-01T03:31:13Z'
 generated_by: claude-sonnet
-workflow_run: 53032932714
+workflow_run: 53081919565
 issue: 3069
 language_version: 3.14.11
 library_version: 3.10.2
@@ -16,11 +16,11 @@ quality_score: 88
 review:
   strengths:
   - Real Natural Earth outlines projected with a Lambert azimuthal equal-area projection
-    centred on Europe, so country areas compare fairly
+    centred on Europe, so country areas compare fairly; Ukraine drawn with Crimea
   - 'multi_polygons from a ColumnDataSource with the LinearColorMapper transform in
     the field spec: bokeh draws every country from the data'
-  - imprint_seq field stops per theme sampled with ramp_color; the ramp runs light
-    to dark on light and dark to bright on dark
+  - imprint_seq field stops per theme; the ramp runs light to dark on light and dark
+    to bright on dark
   - Kosovo drawn in a theme-adapted gray with a 'No data' legend entry, set off from
     the ramp and from the page in both themes
   - Color-bar title names measure, year and unit, with round 0-80 ticks every 20
@@ -34,13 +34,13 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the 2400x2400 canvas.
       Chrome: centered bold title 'choropleth-basic · python · bokeh · anyplot.ai' in dark ink; no axes or grid; vertical color bar on the right, ticks 0-80 every 20 in soft dark ink, italic title 'Agricultural land, 2022 (% of land area)'; boxed 'No data' legend bottom left. All readable.
-      Data: Europe from Iceland to Ukraine in an equal-area projection, each country filled from the imprint_seq field ramp: Nordic countries pale mint (Norway 3, Sweden/Finland 7), central Europe brand green to teal, United Kingdom, Ukraine and Moldova deep blue-violet. Thin page-colored borders separate neighbours. Kosovo is light gray and matches the legend swatch.
+      Data: Europe from Iceland to Ukraine in an equal-area projection, each country filled from the imprint_seq field ramp: Nordic countries pale mint (Norway 3, Sweden/Finland 7), central Europe brand green to teal, United Kingdom, Ukraine and Moldova deep blue-violet. Crimea is drawn as part of Ukraine in Ukraine's fill with no border between them. Thin page-colored borders separate neighbours. Kosovo light gray, matching the legend swatch.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, color-bar title and ticks in light ink, legend box on an elevated dark fill with light text; no dark-on-dark text.
-      Data: the same outlines with the dark field stops: low shares dark olive receding into the page, middle brand green, high shares (UK, Ukraine, Moldova) pale blue standing out. Borders page-colored. Kosovo mid-gray, distinct from the olive low end and from the page.
+      Data: same outlines with the dark field stops: low shares dark olive, middle brand green, high shares (UK, Ukraine, Moldova) pale blue. Borders page-colored. Kosovo mid-gray, distinct from the olive low end and the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,8 +52,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50 pt, legend 34 pt, color-bar title and ticks 30 pt; all readable
-          in both themes
+        comment: Title 50 pt, No-data legend 34 pt, color-bar title and ticks 30 pt;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -66,15 +66,16 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Every country filled and outlined; small ones (Luxembourg, Cyprus)
-          visible; legend swatch matches the Kosovo fill in both themes
+        comment: Every country filled and outlined, small ones (Luxembourg, Cyprus,
+          Malta-size islands) visible; legend swatch matches the Kosovo fill in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp changes in hue and lightness; neighbours with close values separated
-          by page-colored borders; no red-green signal
+        comment: Ramp changes in hue and lightness; page-colored borders separate
+          close neighbours; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -93,9 +94,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq field stops of each theme (mint to violet on light,
-          olive to pale blue on dark); #FAF8F1 / #1A1A17 backgrounds; chrome flips
-          correctly'
+        comment: 'imprint_seq field stops per theme (mint to violet on light, olive
+          to pale blue on dark); #FAF8F1 / #1A1A17 backgrounds; chrome flips correctly'
     design_excellence:
       score: 11
       max: 20
@@ -104,22 +104,22 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Above baseline: elevated legend box, color bar sized to the map
           height, clear title / key hierarchy on the square canvas'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: 'Above baseline: thin page-colored borders instead of drawn lines,
-          map extent padded by a fixed 120 km, round 0-80 bound so the bar reads in
-          steps of 20'
+        passed: true
+        comment: 'Above baseline: page-colored borders instead of drawn lines, map
+          extent padded by a fixed 120 km, round 0-80 bound so the bar reads in steps
+          of 20'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: 'Default: the data is shown, no focal point chosen beyond the spec'
     spec_compliance:
       score: 15
@@ -130,22 +130,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A choropleth of real country outlines; no unasked layer
+        comment: Choropleth of real country outlines; no unasked layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 outlines in Lambert azimuthal equal-area; C2 sequential ramp with
-          color bar and round ticks; C3 boundaries visible but quieter than fills;
-          C4 Kosovo gray and explained as No data; year in the legend title
+        comment: C1 all outlines including Ukraine with Crimea, in Lambert azimuthal
+          equal-area; C2 sequential ramp with color bar; C3 boundaries quieter than
+          fills; C4 Kosovo gray and explained; year in the legend title
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Fill comes from each country's value through LinearColorMapper; scale
-          from 0 with readable ticks every 20
+        comment: Fill from each country's value through LinearColorMapper; scale from
+          0 with readable ticks every 20
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,16 +169,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Real World Bank WDI agricultural-land shares (CC BY 4.0) named in
-          the code, outlines from Natural Earth; neutral
+        comment: Real World Bank WDI agricultural-land shares 2022 (CC BY 4.0) named
+          in the code, Natural Earth outlines; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked GBR 72, MDA 75, NOR 3, FIN 7, UKR 71, DEU 48 against the
-          source values in the code and their shades on the bar: consistent; 0-80
-          % range fits'
+        comment: 'No Check values in the spec; checked GBR 72, MDA 75, NOR 3, FIN
+          7, UKR 71, DEU 48 in the code against their shades on the bar: consistent;
+          0-80 % range fits'
     code_quality:
       score: 10
       max: 10
@@ -188,8 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; ramp_color is the prescribed ramp helper and
-          laea a short math helper
+        comment: Reads top to bottom; ramp_color is the library prompt's ramp helper
+          and laea a short math helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,8 +207,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; projection is a 7-line closed form no available
-          call replaces
+        comment: Appropriate complexity; projection is a short closed form
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,21 +223,21 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Above default: multi_polygons from a ColumnDataSource with the color
+        passed: true
+        comment: 'Above default: multi_polygons from ColumnDataSources with the color
           transform in the field spec and match_aspect, the bokeh-native way to draw
           geometry'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: 'Above default: per-renderer HoverTools with formatted tooltips (country
-          and value, a separate No data tooltip), ColorBar with BasicTicker and PrintfTickFormatter'
+        passed: true
+        comment: 'Above default: per-renderer HoverTools with formatted tooltips (separate
+          No-data tooltip), ColorBar with BasicTicker and PrintfTickFormatter'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
-  rendered_at: '2026-12-31T20:30:35Z'
+  rendered_at: '2027-01-01T03:27:41Z'
 impl_tags:
   dependencies:
   - selenium
@@ -251,6 +250,6 @@ impl_tags:
   - explicit-figure
   dataprep: []
   styling:
-  - custom-colormap
   - minimal-chrome
+  - custom-colormap
   - edge-highlighting

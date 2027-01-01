@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: choropleth-basic
 created: '2026-09-02T15:42:04Z'
-updated: '2026-12-27T03:04:08Z'
+updated: '2027-01-01T03:31:26Z'
 generated_by: claude-sonnet
-workflow_run: 52046697046
+workflow_run: 53081604961
 issue: 3069
 language_version: 22.24.0
 library_version: 6.1.0
@@ -12,39 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choroplet
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/echarts/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - Real state outlines registered with echarts.registerMap and projected in Albers
-    equal-area through the map series' projection.project hook
-  - imprint_seq fields ramp per theme in a continuous visualMap; gray no-data via
-    visualMap's NaN fallback, distinct from every ramp color
-  - State labels shown only where a state has room, in ink chosen per fill so every
-    label reads in both themes
+  - Real Natural Earth country outlines registered with echarts.registerMap and projected
+    in Equal Earth through the map series' projection.project hook
+  - imprint_div fields ramp per theme, centered on the replacement level 2.1, with
+    a color bar ticked at 1-6 so a value can be read off any color
+  - Published World Bank 2023 fertility rates with the source named; gray only where
+    the source reports nothing, explained by a No data swatch
+  - Translucent ink borders per theme keep near-midpoint neighbors separate in both
+    renders; hover tooltips show country name and value in the HTML
   weaknesses:
-  - 'SC-03 (both): the color bar carries only the end values 13.3% and 56.2%, so a
-    value cannot be read off an intermediate color → round ticks across the range
-    (10/20/30/40/50 %). Likely cause: visualMap text holds only the raw data extremes.'
-  - 'DQ-02 (both): real US states carry renewable shares invented by a seeded trend-plus-noise
-    generator, which the spec forbids on real places → each state''s published value
-    from an openly usable source named in the code, all for the same year. Likely
-    cause: the LCG data block.'
-  - 'DQ-03 (both): RI, DE and WV are shown as no data though sources publish values
-    for them, and every other value is synthetic → published values, and gray only
-    where the source has none. Likely cause: the NO_DATA set and the synthetic value
-    formula.'
-  - 'Suggestion: a descriptive title prefix would tell the story at a glance.'
+  - 'CQ-04 (code): the chart-level tooltip formatter (tooltip.formatter, around line
+    459) never runs because every region''s data item sets its own tooltip.formatter,
+    so the same logic is written twice → keep one of the two. Likely cause: the per-item
+    tooltip added on top of the global one.'
+  - 'Suggestion: the map could grow a little into the empty band between its southern
+    edge and the legend title.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title "choropleth-basic · javascript · echarts · anyplot.ai" centered at top in dark ink; legend title "Renewable electricity share (%)" over a horizontal color bar with only the end values "13.3%" and "56.2%"; all readable.
-      Data: lower-48 US states as simplified real outlines in Albers equal-area, filled by the imprint_seq fields ramp from pale mint (northeast) through green and teal to dark blue/violet (CA, AZ, NM). WV, DE, RI in muted gray #6B6A63. Thin page-colored borders; bold state abbreviations in contrast-chosen ink on states with room.
+      Chrome: title "choropleth-basic · javascript · echarts · anyplot.ai" centered at top in dark ink; legend title "Births per woman, 2023 (replacement level 2.1)" above a horizontal color bar ticked 1-6 with a bold "2.1" marker, and a dark-gray "No data" swatch to its right; all text readable.
+      Data: world without Antarctica in Equal Earth, countries filled by the imprint_div fields ramp: red for low fertility (China, Korea, Europe, the Americas), near page color around 2.1 (North Africa, India, South Africa), blue for high fertility (sub-Saharan Africa, darkest in Chad, Niger, DR Congo, Somalia). Western Sahara, Somaliland, Taiwan, Falklands and small territories in gray #6B6A63. Thin translucent dark-ink borders separate every country, including near-page fills.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend title and end values in light ink; no dark-on-dark text.
-      Data: same map with the dark fields stops, dark olive in the northeast through green to pale blue/lavender in the southwest; no-data states in light gray #A8A79F; near-black borders; labels in contrast-chosen ink.
+      Chrome: title, legend title, ticks, 2.1 marker and No data label in light ink; no dark-on-dark text.
+      Data: same map with the dark fields stops: red through near-black midpoint to blue; near-midpoint countries are dark but outlined by light translucent borders; no-data regions in light gray #A8A79F, distinct from ramp and background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,73 +52,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 22, state labels 14 bold, legend 15/16); label
-          ink picked per fill so every label reads in both themes
+        comment: Explicit sizes (title 22, legend title 17, ticks and No-data label
+          15); all text reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels only on states with room
+        comment: No text collisions; the 2.1 marker label sits clear above the bar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 48 states and the gray no-data states clearly visible; color
-          bar visible in both themes
+        comment: All countries drawn with outlines, tiny islands still visible; color
+          bar and No-data swatch visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields ramp varies in lightness; gray no-data distinct
+        comment: Red-blue diverging ramp is CVD-safe; gray no-data distinct from both
+          poles
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Albers map fills the canvas between title and legend
+        comment: Equal Earth world fills the width its aspect allows between title
+          and legend; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Legend title 'Renewable electricity share (%)' names quantity and
-          unit
+        comment: Legend title 'Births per woman, 2023 (replacement level 2.1)' names
+          measure, unit and year
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: t.seqFields with the theme's fields stops, muted gray no-data, correct
-          backgrounds
+        comment: imprint_div with the theme's fields stops (t.divFields), midpoint
+          on 2.1; muted gray no-data; correct backgrounds in both renders
     design_excellence:
-      score: 9
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: The style-guide baseline, nothing decided beyond it
+        comment: 'Restrained hierarchy: mandated title, a single legend title that
+          carries measure, year and the reference value, bold 2.1 marker on the bar'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Labels suppressed on states too small for them and placed onto land
-          for FL/LA; contrast-chosen label ink
+        comment: Theme-specific translucent ink borders that keep near-page fills
+          (North Africa, Arabia) separated; color bar tick values on an even value
+          scale
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 4
         max: 6
         passed: false
-        comment: West/south gradient shows in the fills; no hierarchy chosen beyond
-          the data
+        comment: 'Diverging scale centered on the replacement level turns the map
+          into below/above replacement at a glance: sub-Saharan Africa blue against
+          a red rest of the world'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -130,28 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: True choropleth with simplified real state outlines, single layer
+        comment: 'True choropleth: filled country areas, single shaded layer, no overlays'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Color legend, Albers equal-area, sequential scale, quiet borders,
-          gray no-data
+        comment: Color legend with measure, unit and year; Equal Earth; diverging
+          around a meaningful center; quiet visible borders; gray no-data explained;
+          C1-C5 met
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Color bar labels only the end values 13.3% and 56.2% (defect line)
+        passed: true
+        comment: Fills map each country's value; color bar ticks at 1-6 plus the 2.1
+          midpoint let a value be read off any color
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; color bar keys the fills
+        comment: Mandated title; color bar and No-data swatch key every fill
     data_quality:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -159,24 +162,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full value range, regional pattern, three no-data states
+        comment: Full range 0.7-6.1, clear regional pattern, no-data regions present
       - id: DQ-02
         name: Realistic Context
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: Real US states carry invented values from a seeded generator, which
-          the spec forbids on real places (defect line)
+        passed: true
+        comment: Real published World Bank fertility rates, neutral demographic topic
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Values are a synthetic trend plus noise, not published figures; RI,
-          DE and WV are marked no data though sources publish values for them (defect
-          line)
+        passed: true
+        comment: 'Checked in code: KOR 0.7, CHN 1.0, USA 1.6, IND 2.0, NER/TCD/COD/SOM
+          6.1, all 2023 WDI SP.DYN.TFRT.IN; gray only for ESH, TWN, FLK, ATF, CYN,
+          SOL, which the source does not report'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -184,13 +186,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helpers only
+        comment: Top to bottom; only short helpers (equalEarth, rampAt, fillAt, xOf)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG
+        comment: Deterministic, no random data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -199,11 +201,11 @@ review:
         comment: Globals only
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Albers formula needed (ECharts ships no projections); outlines inline
-          because the runtime is offline
+        passed: false
+        comment: 'The chart-level tooltip formatter never runs: every map region has
+          a data item with its own tooltip formatter (defect line)'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -211,43 +213,39 @@ review:
         passed: true
         comment: 'Mount-node contract, animation: false, current API'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: false
-        comment: registerMap with a GeoJSON FeatureCollection, map series, continuous
-          visualMap with NaN fallback, per-item label styles
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: ECharts' custom projection hook (projection.project) for Albers
+        comment: registerMap with a GeoJSON FeatureCollection and a map series with
+          per-item styles; the color bar is a graphic rather than visualMap
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: ECharts' custom projection hook (projection.project) renders Equal
+          Earth
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
-  rendered_at: '2026-12-27T03:00:02Z'
-  last_kept:
-    pr: 25111
-    code: regression
-    note: '#25111 was kept because the review found it worse than the live version
-      here: Region boundaries between near-midpoint neighbors and their coastlines
-      fade: page-colored borders on fills that are nearly the page color, so C3 (neighbors
-      of similar shade stay separate) no longer ho. Keep these as the live version
-      has them.'
+  rendered_at: '2027-01-01T03:27:16Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - manual-ticks
+  - custom-legend
   - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep:
   - normalization
   styling:
-  - publication-ready
+  - minimal-chrome
+  - custom-colormap
+  - edge-highlighting
