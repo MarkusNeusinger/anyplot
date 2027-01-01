@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 survival-kaplan-meier: Kaplan-Meier Survival Plot
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 81/100 | Updated: 2027-01-01
@@ -180,6 +180,9 @@ p.legend.label_text_color = INK_SOFT
 p.legend.label_text_font_size = "34pt"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
 
 # Save
 output_file(f"plot-{THEME}.html")
