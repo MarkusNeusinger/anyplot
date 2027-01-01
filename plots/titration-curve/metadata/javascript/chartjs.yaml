@@ -2,51 +2,45 @@ library: chartjs
 language: javascript
 specification_id: titration-curve
 created: '2026-06-24T11:45:37Z'
-updated: '2026-12-15T13:03:49Z'
+updated: '2027-01-01T10:22:18Z'
 generated_by: claude-sonnet
-workflow_run: 49545441406
+workflow_run: 53124350450
 issue: 4407
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/titration-curve/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/titration-curve/javascript/chartjs/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Chart.js draws both curves from {x, y} datasets on a linear x scale, with the
     derivative on a secondary 'y2' axis (yAxisID, grid.drawOnChartArea false) whose
-    title is tinted with its series color
-  - 'Correct chemistry computed, not placed: pH 1.00 at 0 mL, pH 7.0 at the 25 mL
-    equivalence point, pH 12.52 at 50 mL; the equivalence volume is found as the derivative
-    maximum'
-  - The equivalence annotation sits at the pH 7 height it reports, clear of the steep
-    segment and the derivative spike
+    title is tinted in its series color
+  - 'Correct chemistry computed, not placed: pH 1.00 at 0 mL, 7.0 exactly at 25 mL,
+    12.52 at 50 mL; denser 0.1 mL sampling from 21-29 mL makes the jump near-vertical
+    (pH 3.7 to 10.3 within 0.2 mL)'
+  - Equivalence volume found as the derivative maximum; the dashed line passes through
+    the steepest part and the 33 pH/mL spike
+  - Legend shows line samples (boxHeight 0) matching the solid pH and dashed dpH/dV
+    curves, with Chart.js's default click-to-toggle intact
   - Theme-adaptive chrome from ANYPLOT_TOKENS in both renders; Imprint palette[0]/[1]
     identical across themes
-  - Derivative visually subordinate to the pH curve (2px dashed lavender vs 3px solid
-    brand green), peaking exactly on the dashed equivalence line
   weaknesses:
-  - 'DQ-01 (both): with 0.5 mL volume steps the equivalence jump is a visibly slanted
-    straight segment from pH ~3 at 24.5 mL to pH ~11 at 25.5 mL with sharp corners
-    at both ends, not the near-vertical jump C1 asks for → sample 0.1 mL steps around
-    the equivalence volume (e.g. 21-29 mL) with 25 mL exactly on the grid. Likely
-    cause: Array.from({ length: 101 }, (_, i) => i * 0.5) in the Data block.'
-  - 'Suggestion: drawing the equivalence line as a two-point dataset (or a legend
-    entry) would let Chart.js key it alongside the curves instead of the afterDraw
-    hook.'
+  - 'Suggestion: the equivalence line could be a two-point dataset on the x scale
+    so Chart.js draws it instead of the afterDraw hook.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'titration-curve · javascript · chartjs · anyplot.ai' centered at top; legend (pH solid green swatch, dpH/dV (pH/mL) dashed lavender swatch) below it; left axis 'pH' 0-14, x axis 'Volume of NaOH added (mL)' 0-50, right axis 'dpH/dV (pH/mL)' 0-10 with a lavender title; ticks in inkSoft; subtle grey grid. All readable.
-      Data: brand green #009E73 curve from pH 1.0 at 0 mL rising slowly to ~3 at 24.5 mL, then a slanted straight segment to ~11 at 25.5 mL with visible corners at both ends, then a plateau to 12.5 at 50 mL; lavender dashed derivative flat near 0 with a triangular peak of 8 at 25 mL; grey dashed vertical line at 25 mL; bold dark label 'Equiv. point: 25 mL, pH 7.0' at pH 7 starting ~26 mL, clear of both curves. No shaded band.
+      Chrome: bold title 'titration-curve · javascript · chartjs · anyplot.ai' centred at top; legend below it with a solid green line sample 'pH' and a dashed lavender line sample 'dpH/dV (pH/mL)'; left axis 'pH' 0-14, x axis 'Volume of NaOH added (mL)' 0-50, right axis 'dpH/dV (pH/mL)' 0-35 in steps of 5 with a lavender title; ticks in inkSoft; subtle grid. All readable.
+      Data: brand green #009E73 curve from pH 1.0 at 0 mL rising gently to ~3 near 24.5 mL, near-vertical jump at 25 mL to ~10.3, then a plateau curving to 12.5 at 50 mL; one continuous S-curve without corners. Lavender dashed derivative flat near 0 with a narrow spike to ~33 at 25 mL; dark-grey dashed vertical line at 25 mL through the jump; bold dark label 'Equiv. point: 25 mL, pH 7.0' at pH 7 starting ~26 mL, clear of both curves. No shaded band.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, legend and axis titles in light ink; ticks in light inkSoft; right axis title lavender; grid subtle. No dark-on-dark text.
-      Data: green and lavender identical to the light render; dashed line light grey; annotation in light ink at the same position, readable and clear of the curves.
+      Data: green and lavender identical to the light render; dashed equivalence line light grey; annotation in light ink at the same position, readable and clear of the curves.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,24 +53,23 @@ review:
         max: 8
         passed: true
         comment: Title 22px, legend and annotation 16px, axis titles and ticks 14px
-          (CSS, x2 device scale), all set explicitly; readable in both themes via
-          ink/inkSoft tokens.
+          (x2 device scale), all set explicitly; ink/inkSoft tokens keep every text
+          readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: '''Equiv. point: 25 mL, pH 7.0'' starts 32px right of the dashed
-          line at pH 7, clear of the steep pH segment and the derivative spike; no
-          text collisions.'
+          line at pH 7, clear of the jump and the derivative spike; no text collisions.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 101 points drawn as a 3px line without markers; derivative 2px dashed;
-          dashed equivalence line visible in both themes; legend swatches match the
-          lines.
+        comment: 165 points drawn as a 3px line without markers; derivative 2px dashed;
+          legend now shows line samples (solid green, dashed lavender) matching the
+          marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,7 +82,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); the plot fills the canvas with balanced
+        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
           margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
@@ -97,7 +90,7 @@ review:
         max: 2
         passed: true
         comment: '''Volume of NaOH added (mL)'', ''pH'', ''dpH/dV (pH/mL)'': the Notes''
-          wording, with units.'
+          wording with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -114,23 +107,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit font sizes; nothing
-          further raises it.'
+        comment: Style-guide baseline (theme tokens, explicit sizes); nothing further
+          raises it.
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond the spine/grid rules: the right-axis title is tinted in the
-          derivative''s series color, tying the secondary axis to its curve, and the
-          annotation sits at the pH height it reports.'
+        comment: 'Beyond the spine/grid rules: right-axis title tinted in the derivative''s
+          series color, legend line samples echoing each curve''s dash style, annotation
+          placed at the pH height it reports.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The focal point is the equivalence marker the Notes prescribe; no
-          hierarchy chosen beyond the Notes.
+        comment: Focal point is the equivalence marker the Notes prescribe; no hierarchy
+          chosen beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -140,43 +133,42 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Line chart of pH against titrant volume; the derivative overlay is
-          the option the Notes offer.
+        comment: Line chart of pH against titrant volume; derivative overlay is the
+          option the Notes offer.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Dashed equivalence line with volume/pH text (C2), derivative on a
-          labeled secondary axis (C3), axis labels as asked, pH 0-14 (C5); no fill,
-          which C4 allows. The slanted jump is a data-density gap, scored under DQ-01.
+          labelled secondary axis (C3), axis labels as asked, pH 0-14 (C5), no fill
+          for the strong acid/strong base case (C4), near-vertical continuous S-curve
+          (C1).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = volume 0-50 mL, y = pH 0-14, y2 = dpH/dV 0-10; marks at their
-          computed values; tension 0.2 shows no visible overshoot.
+        comment: x = volume 0-50 mL, y = pH 0-14, y2 = dpH/dV 0-35; marks at computed
+          values; tension 0, so no spline overshoot.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend keys both curves; the dashed line is
-          labeled directly by the annotation.
+        comment: Title format correct; legend keys both curves; dashed line labelled
+          directly by the annotation.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Pre-equivalence slope, plateau and derivative peak shown, but with
-          0.5 mL steps the jump runs as a visibly slanted segment from pH 3 at 24.5
-          mL to pH 11 at 25.5 mL with corners at both ends, not near-vertical (C1;
-          defect line).
+        passed: true
+        comment: Slow pre-equivalence rise, near-vertical jump (pH 3.7 at 24.9 mL
+          to 10.3 at 25.1 mL), post-equivalence plateau and derivative peak all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -189,9 +181,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: pH 1.00 at 0 mL, pH 7.0 at 25 mL falls out of netAcid =
-          0, pH 12.52 at 50 mL, derivative peak 8 pH/mL at 25 mL from the central
-          difference over 24.5/25.5 mL.'
+        comment: 'Checked (render and recomputed code): pH 1.00 at 0 mL, 7.0 at 25
+          mL from netAcid = 0, 12.52 at 50 mL; derivative peak 33 pH/mL at 25 mL from
+          the 0.1 mL central difference; 165 points.'
     code_quality:
       score: 10
       max: 10
@@ -220,8 +212,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; Chart.js has no derivative or peak helper,
-          so the central difference is fine.
+        comment: Appropriate complexity; Chart.js has no derivative helper, so the
+          central difference is fine.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -238,32 +230,30 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Chart.js draws both curves from {x,y} datasets on a linear x scale;
-          secondary axis via yAxisID 'y2' with grid.drawOnChartArea false so only
-          one grid shows; borderDash set per dataset.
+        comment: Chart.js draws both curves from {x,y} datasets on a linear scale;
+          secondary axis via yAxisID 'y2' with grid.drawOnChartArea false; borderDash
+          per dataset; legend boxHeight 0 turns the boxes into line samples while
+          keeping the default click-to-toggle.
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: The inline afterDraw plugin paints only a small extra (line, label)
-          beside the library's marks; nothing distinctive beyond that.
+        comment: The afterDraw plugin paints only a small extra (line, label) beside
+          the library's marks; nothing distinctive beyond that.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-38eccfd85c
-  rendered_at: '2026-12-15T13:00:53Z'
-  last_kept:
-    pr: 25582
-    code: no_defect_improvement
-    note: '#25582 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  rendered_at: '2027-01-01T10:18:43Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
   - annotations
-  - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep: []
-  styling: []
+  styling:
+  - publication-ready
+  - grid-styling
