@@ -181,7 +181,7 @@ Colorbar(fig[1, 2];
     label         = "Risk Score  ($(LIKELIHOOD) × Impact)",
     labelsize      = 14,
     labelcolor     = INK,
-    ticklabelsize  = 11,
+    ticklabelsize  = 12,
     ticklabelcolor = INK_SOFT,
     tickcolor      = INK_SOFT,
     ticks          = zone_ticks,
@@ -194,7 +194,7 @@ Legend(fig[2, 1:2], ax;
     tellwidth    = false,
     framevisible = false,
     labelcolor   = INK_SOFT,
-    labelsize    = 11,
+    labelsize    = 12,
 )
 
 rowgap!(fig.layout, 1, 6)
