@@ -2,53 +2,50 @@ library: chartjs
 language: javascript
 specification_id: tree-decision
 created: '2026-08-26T17:03:11Z'
-updated: '2026-12-15T13:08:44Z'
+updated: '2027-01-01T07:24:38Z'
 generated_by: claude-sonnet
-workflow_run: 49546165758
+workflow_run: 53105629822
 issue: 4569
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
   - Decision squares, chance circles and right-rotated triangle terminals drawn as
     Chart.js scatter pointStyles with pointRotation, in distinct Imprint colors
-  - Branch labels offset along each segment's normal so every label sits beside its
-    branch in both themes
-  - Pruned branches dashed, faded and crossed in red; pruned nodes page-mixed so the
-    optimal path stands out as the solid route
-  - EMV under every decision and chance node and payoff beside every terminal; rollback
-    values are arithmetically correct
-  - Terminal payoffs right-aligned into one outcome column with faint dotted leaders
-    for easy comparison
-  - Chrome, legend and footnote text follow theme tokens in both renders
+  - 'Every branch keeps its own line style from parent to triangle: the optimal path
+    is solid throughout, rejected subtrees dashed and faded, with red crosses only
+    on the three rejected options'
+  - Terminal payoffs right-aligned into one outcome column; shallower branches run
+    level along their own row so no two branches cross
+  - EMV labels placed by a clearance search above or below each node, clear of every
+    branch, label and marker
+  - Tooltip filtered to node datasets with a type-and-value label and hover radius
+    kept at the marker size for the HTML view
+  - Chrome, legend and footnote follow theme tokens; both renders fully readable
   weaknesses:
-  - 'VQ-02 (both): the root decision node''s "EMV $197K" label is grazed at its final
-    "K" by the dashed "Don''t Launch" branch leaving the square → clear it by at least
-    4 px (place the EMV text so it does not sit on an outgoing branch, e.g. above
-    or left of the node when a branch leaves downward). Likely cause: ctx.fillText(`EMV
-    ...`, px, py + 22) with textBaseline top for every non-terminal node.'
-  - 'Suggestion: end the Low Demand (40%) branch at a small terminal stub so its edge
-    does not stop in empty space before the dotted leader.'
+  - 'Suggestion: a slightly stronger alpha on the pruned branch labels would keep
+    them easier to read on the dark page while staying clearly fainter than the optimal
+    path.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title "tree-decision · javascript · chartjs · anyplot.ai" in dark ink top centre; legend top-right (green square Decision, lavender circle Chance, blue right triangle Terminal (payoff)); 14 px footnote bottom-left keys the pruned convention. All readable.
-      Data: left-to-right tree: root decision (EMV $197K) -> Launch Full -> chance (EMV $197K; High Demand 60% / Low Demand 40%) -> decision (EMV $395K; Expand chosen, Maintain pruned) -> chance (EMV $395K; Continues 70% / Declines 30%) -> $500K / $150K; -$100K for Low Demand. Launch Regional (EMV $80K, 50/50 -> $120K / $40K) and Don't Launch ($0K) dashed, faded, crossed in red. Payoffs aligned in a right column via faint dotted leaders. Decision nodes #009E73. All branch labels sit beside their segments; nodes are drawn on top of the branches. The root's EMV label is just grazed by the dashed Don't Launch branch.
+      Background: warm off-white #FAF8F1, no axes or grid.
+      Chrome: title "tree-decision · javascript · chartjs · anyplot.ai" top centre in dark ink; legend top right (green square Decision, lavender circle Chance, blue right triangle Terminal (payoff)); footnote bottom left "✕ rejected option · dashed, faded branch = pruned". All readable.
+      Data: left-to-right tree: root decision square (EMV $197K below) -> Launch Full (solid) -> chance circle (EMV $197K above) -> High Demand (60%) -> decision square (EMV $395K) -> Expand -> chance (EMV $395K) -> Continues (70%) $500K / Declines (30%) $150K; Low Demand (40%) runs solid, bends and levels out to -$100K. Launch Regional (crossed, faded chance node EMV $80K, 50/50 -> $120K / $40K), Don't Launch (crossed, $0K) and Maintain (crossed, $300K) dashed and faded all the way to their triangles. Payoffs in one right column; no branches cross; every EMV clear of the lines. Decision nodes #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, legend, footnote in light ink; no dark-on-dark text.
-      Data: node colors identical to light (#009E73, #C475FD, #4467A3); edges and labels in light inkSoft, node borders light; pruned nodes mixed into the dark page; same label placement as light.
+      Chrome: title, legend and footnote in light ink; node borders light; no dark-on-dark text.
+      Data: node fills identical to light (#009E73, #C475FD, #4467A3); branches and labels in light inkSoft, pruned parts faded into the dark page yet still legible; same placement as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,51 +53,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text set explicitly (22/15/14 px) and readable in both themes;
-          footnote at 14 px
+        comment: Title 22 px, branch labels and legend 15 px, values 14 px bold, all
+          set explicitly; readable in both themes, pruned text fainter as the spec
+          asks
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Branch labels now clear their segments; only the root's "EMV $197K"
-          label is grazed by the dashed Don't Launch branch (defect line)
+        comment: 'No text collides: every EMV sits above or below its node clear of
+          the branches (root and first chance node included), branch labels beside
+          their segments'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes painted above the branches; pruned nodes page-mixed so no line
-          shows through; all glyphs visible in both themes
+        comment: Nodes 17-19 px radius drawn above the branches; pruned nodes page-mixed
+          so no line shows through; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue node fills plus three distinct shapes; red cross
-          is never the sole signal (dash + fade carry pruning too)
+        comment: Three hues plus three shapes for node type; pruning carried by dash,
+          fade and cross, never red alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tree spans the canvas from the root at the left to the aligned payoff
-          column at the right; nothing cut off
+        comment: Tree spans from the root at the left to the aligned payoff column
+          at the right; nothing cut off; empty corners are permitted
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: layout-positioned tree with no axes; title, legend and footnote
+        comment: 'N/A: layout-positioned tree without axes; title, legend and footnote
           carry the labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Decision #009E73 (first), chance #C475FD, terminal #4467A3 in canonical
-          Imprint order; Imprint red #AE3030 for prune marks; #FAF8F1 / #1A1A17 backgrounds,
-          chrome theme-correct in both renders'
+        comment: 'Decision #009E73 first, chance #C475FD, terminal #4467A3 in Imprint
+          order; matte red #AE3030 as the semantic rejection mark; #FAF8F1 / #1A1A17
+          pages, chrome theme-correct'
     design_excellence:
       score: 12
       max: 20
@@ -110,23 +109,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold EMV/payoff values over regular-weight branch labels, ink vs
-          inkSoft hierarchy, a deliberate opacity scheme for rejected parts (0.4 text,
-          0.3 page-mixed nodes)
+        comment: 'Beyond baseline: bold ink values over regular inkSoft branch labels,
+          a consistent opacity scheme for the rejected parts (0.4 text, 0.35 lines,
+          0.3 page-mixed nodes)'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Terminal payoffs right-aligned into one outcome column with faint
-          dotted leader lines, a layout decision beyond the style guide
+        comment: 'Beyond baseline: terminals right-aligned into one outcome column,
+          shallower branches bending and running level along their own row so no two
+          branches cross, EMV labels placed by a clearance search'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The aligned outcome column lets the reader compare all payoffs in
-          one glance; the optimal-path emphasis itself is required by the spec
+        comment: The aligned outcome column lets every payoff be compared in one glance;
+          the optimal-path emphasis itself is what the spec asks for
     spec_compliance:
       score: 15
       max: 15
@@ -137,28 +137,30 @@ review:
         max: 5
         passed: true
         comment: 'Correct decision tree: squares, circles, right-pointing triangles,
-          left-to-right'
+          left to right'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets met: shapes, colors, L-to-R,
-          labels beside branches, EMV/payoffs, crossed dashed pruned branches'
+        comment: 'All Notes and C1-C5 met: shapes and distinct colors, left-to-right,
+          option names and probabilities beside branches, EMV at every non-terminal
+          and payoff at every terminal, crosses on the three rejected options with
+          dashed faded subtrees'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'Layout-positioned type: node positions from the tree layout, no
-          axes; payoff column alignment is a layout choice bridged by leaders'
+        comment: 'Layout-positioned type: positions come from the tree layout; no
+          data marks displaced'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the mandated format; legend Decision / Chance / Terminal
-          (payoff) matches the glyphs; footnote keys the pruned encoding
+          (payoff) matches the glyphs; footnote keys cross and dash
     data_quality:
       score: 15
       max: 15
@@ -168,8 +170,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two-stage tree with decision, chance and terminal nodes, pruned branches
-          at two decision levels, a negative payoff, 12 nodes
+        comment: Two-stage tree with all three node types, rejected options at two
+          decision levels, a negative payoff, 12 nodes
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,10 +184,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the rollback: c2 = 0.7*500+0.3*150 = 395, d2 = max(395,300)
-          = 395, c1 = 0.6*395+0.4*(-100) = 197, c3 = 0.5*120+0.5*40 = 80, d0 = max(197,80,0)
-          = 197; all shown EMVs match and each chance node''s probabilities sum to
-          1.0'
+        comment: 'Checked the rollback in the render and the data: c2 = 0.7*500 +
+          0.3*150 = 395, d2 = max(395, 300) = 395, c1 = 0.6*395 + 0.4*(-100) = 197,
+          c3 = 0.5*120 + 0.5*40 = 80, d0 = max(197, 80, 0) = 197; every shown EMV
+          matches, each chance node''s probabilities sum to 1.0, no branch carries
+          a cost'
     code_quality:
       score: 10
       max: 10
@@ -195,14 +198,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom; the recursive layout() is a layout helper and
-          the inline Chart.js plugin paints text, neither deducts
+        comment: Reads top to bottom; the recursive layout() and the short geometry
+          helpers sit above their use, the inline plugin is what Chart.js asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -214,14 +217,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a tree Chart.js has no primitive for
+        comment: The clearance search is sized to its visible effect; no library call
+          replaces it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Canvas mounted into #container, responsive, animation: false, current
-          Chart.js 4 API'
+        comment: 'Canvas mounted into #container, responsive, animation: false, Chart.js
+          4 API'
     library_mastery:
       score: 7
       max: 10
@@ -232,28 +236,27 @@ review:
         max: 5
         passed: true
         comment: Nodes and branches are scatter datasets (showLine for edges, pointStyle
-          per node type); inline plugin only for text
+          per type); tooltip filtered to node datasets with a label callback and pointHoverRadius
+          kept at pointRadius, as the library prompt asks
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Scriptable per-point options (pointBackgroundColor/pointBorderColor
-          read ctx.raw), pointRotation turns the triangle pointStyle right, custom
-          legend generateLabels
+        comment: Scriptable per-point options reading ctx.raw, pointRotation turning
+          the triangle pointStyle right, custom legend generateLabels
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T13:05:10Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7943863565
+  rendered_at: '2027-01-01T07:20:48Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
   - annotations
-  - layer-composition
+  - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:

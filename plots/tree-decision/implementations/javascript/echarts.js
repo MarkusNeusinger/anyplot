@@ -1,7 +1,7 @@
 // anyplot.ai
 // tree-decision: Decision Tree Visualization with Probabilities
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const W = window.ANYPLOT_SIZE.width;
@@ -25,11 +25,11 @@ const NODE_NAME = "name"; // role: extra
 const data = [
   { [NODE_ID]: "d1", [NODE_TYPE]: "decision", [PARENT_ID]: null, [NODE_NAME]: "Launch investment?", [BRANCH]: null, [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 352, [PRUNED]: false },
   { [NODE_ID]: "t_hold", [NODE_TYPE]: "terminal", [PARENT_ID]: "d1", [NODE_NAME]: "Hold — no investment", [BRANCH]: "Don't invest", [PROBABILITY]: null, [PAYOFF]: 0, [EMV]: null, [PRUNED]: true },
-  { [NODE_ID]: "c1", [NODE_TYPE]: "chance", [PARENT_ID]: "d1", [NODE_NAME]: "Market demand", [BRANCH]: "Invest ($200k)", [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 352, [PRUNED]: false },
+  { [NODE_ID]: "c1", [NODE_TYPE]: "chance", [PARENT_ID]: "d1", [NODE_NAME]: "Market demand", [BRANCH]: "Invest", [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 352, [PRUNED]: false },
   { [NODE_ID]: "t_low", [NODE_TYPE]: "terminal", [PARENT_ID]: "c1", [NODE_NAME]: "Low demand", [BRANCH]: "Low demand", [PROBABILITY]: 0.4, [PAYOFF]: -80, [EMV]: null, [PRUNED]: false },
   { [NODE_ID]: "d2", [NODE_TYPE]: "decision", [PARENT_ID]: "c1", [NODE_NAME]: "Expand capacity?", [BRANCH]: "High demand", [PROBABILITY]: 0.6, [PAYOFF]: null, [EMV]: 640, [PRUNED]: false },
   { [NODE_ID]: "t_noexp", [NODE_TYPE]: "terminal", [PARENT_ID]: "d2", [NODE_NAME]: "Hold capacity", [BRANCH]: "Don't expand", [PROBABILITY]: null, [PAYOFF]: 300, [EMV]: null, [PRUNED]: true },
-  { [NODE_ID]: "c2", [NODE_TYPE]: "chance", [PARENT_ID]: "d2", [NODE_NAME]: "Demand sustained?", [BRANCH]: "Expand (+$150k)", [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 640, [PRUNED]: false },
+  { [NODE_ID]: "c2", [NODE_TYPE]: "chance", [PARENT_ID]: "d2", [NODE_NAME]: "Demand sustained?", [BRANCH]: "Expand", [PROBABILITY]: null, [PAYOFF]: null, [EMV]: 640, [PRUNED]: false },
   { [NODE_ID]: "t_decline", [NODE_TYPE]: "terminal", [PARENT_ID]: "c2", [NODE_NAME]: "Demand declines", [BRANCH]: "Declines", [PROBABILITY]: 0.3, [PAYOFF]: 150, [EMV]: null, [PRUNED]: false },
   { [NODE_ID]: "t_sustain", [NODE_TYPE]: "terminal", [PARENT_ID]: "c2", [NODE_NAME]: "Demand sustained", [BRANCH]: "Sustained", [PROBABILITY]: 0.7, [PAYOFF]: 850, [EMV]: null, [PRUNED]: false },
 ];
@@ -67,6 +67,8 @@ const SYMBOL = { decision: "rect", chance: "circle", terminal: "triangle" };
 const SIZE = { decision: 52, chance: 52, terminal: [40, 40] };
 const CATEGORY = { decision: 0, chance: 1, terminal: 2 };
 const CATEGORY_NAMES = ["Decision node", "Chance node", "Terminal node"];
+// Legend glyphs match the node shapes: square, circle, right-pointing triangle
+const LEGEND_ICON = ["rect", "circle", "path://M0,0L10,5L0,10Z"];
 
 const nodes = data.filter((d, i) => data.findIndex((e) => e[NODE_ID] === d[NODE_ID]) === i).map((d) => ({
   id: d[NODE_ID],
@@ -157,8 +159,12 @@ chart.setOption({
     top: 24,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: 500 },
   },
+  tooltip: {
+    trigger: "item",
+    formatter: (p) => (p.dataType === "edge" ? p.data.label.formatter.replace("\n", "<br/>") : p.name),
+  },
   legend: {
-    data: CATEGORY_NAMES,
+    data: CATEGORY_NAMES.map((name, i) => ({ name, icon: LEGEND_ICON[i] })),
     top: 70,
     left: "center",
     textStyle: { color: t.inkSoft, fontSize: 16 },
@@ -194,7 +200,7 @@ chart.setOption({
       style: {
         text: "Dashed, faded, struck-through branches = rejected alternative (not on the optimal path)",
         fill: t.inkSoft,
-        fontSize: 13,
+        fontSize: 14,
       },
     },
   ],

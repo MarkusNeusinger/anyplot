@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 85/100 | Updated: 2027-01-01
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -160,8 +160,8 @@ labels = [
     (TOTAL, IMPRINT_PALETTE[2], ann_x, float(ann_row[TOTAL]) + 0.10),
     (VARIANCE, IMPRINT_PALETTE[1], ann_x, float(ann_row[VARIANCE]) + 0.10),
     (BIAS, IMPRINT_PALETTE[0], ann_x, float(ann_row[BIAS]) - 0.15),
-    # Irreducible label sits at the middle of the x range, clear of the bias label
-    (IRREDUCIBLE, IMPRINT_PALETTE[3], x_min + 0.41 * (x_max - x_min), float(df[IRREDUCIBLE].iloc[0]) + 0.35),
+    # Irreducible label sits below its flat line, where no other curve runs
+    (IRREDUCIBLE, IMPRINT_PALETTE[3], x_min + 0.5 * (x_max - x_min), float(df[IRREDUCIBLE].iloc[0]) - 0.11),
 ]
 text_elements = []
 for text, color, lx, ly in labels:
@@ -170,7 +170,7 @@ for text, color, lx, ly in labels:
     text_elements.append(f'<text x="{px}" y="{py}" style="{ann_style} fill: {color};">{text}</text>')
 
 # Formula annotation near the top of the plot area
-formula_style = f"font-family: Arial, sans-serif; font-size: 34px; fill: {INK_MUTED};"
+formula_style = f"font-family: Arial, sans-serif; font-size: 44px; fill: {INK_MUTED};"
 fx = int(chart_left + 0.5 * (chart_right - chart_left))
 fy = int(chart_bottom - (0.94 * y_max - y_min) / (y_max - y_min) * (chart_bottom - chart_top))
 text_elements.append(
