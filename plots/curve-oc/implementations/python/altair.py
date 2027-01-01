@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-01
@@ -50,7 +50,7 @@ PROBABILITY_ACCEPTANCE = "Probability of Acceptance P(a)"  # role: probability_a
 SAMPLE_PLAN = "Sampling Plan"  # role: sample_plan
 
 # Data: binomial OC curves for three acceptance sampling plans
-plans = [(50, 1, "lenient"), (100, 3, "moderate"), (200, 2, "strict")]
+plans = [(50, 1), (100, 3), (200, 2)]
 p_grid = np.linspace(0, 0.15, 151)
 df = pd.concat(
     [
@@ -58,10 +58,10 @@ df = pd.concat(
             {
                 FRACTION_DEFECTIVE: p_grid,
                 PROBABILITY_ACCEPTANCE: accept_prob(p_grid, n, c),
-                SAMPLE_PLAN: f"n={n}, c={c} ({tag})",
+                SAMPLE_PLAN: f"n={n}, c={c}",
             }
         )
-        for n, c, tag in plans
+        for n, c in plans
     ],
     ignore_index=True,
 )
@@ -83,13 +83,21 @@ risk_plan = plan_order[risk_idx]
 risk_curve = df[df[SAMPLE_PLAN] == risk_plan]
 pa_at_aql = float(np.interp(AQL, risk_curve[FRACTION_DEFECTIVE], risk_curve[PROBABILITY_ACCEPTANCE]))
 pa_at_ltpd = float(np.interp(LTPD, risk_curve[FRACTION_DEFECTIVE], risk_curve[PROBABILITY_ACCEPTANCE]))
+alpha_text = f"α={1 - pa_at_aql:.1%} Producer risk ({risk_plan})"
+beta_text = f"β={pa_at_ltpd:.1%} Consumer risk ({risk_plan})"
 risk = pd.DataFrame(
     {
         "x": [AQL, LTPD],
         "y": [pa_at_aql, pa_at_ltpd],
-        "risk": [f"α={1 - pa_at_aql:.1%} Producer risk", f"β={pa_at_ltpd:.1%} Consumer risk"],
+        "risk": [alpha_text, beta_text],
+        # the consumer label wraps so it fits between the LTPD rule and the right edge
+        "label": [alpha_text, beta_text.replace(" (", "\n(")],
     }
 )
+# Consumer label sits in the free band above the tail curves; a thin leader joins it to its point
+beta_label_x = LTPD + 0.03 * x_max
+beta_label_y = 0.055
+leader = pd.DataFrame({"x": [LTPD], "y": [pa_at_ltpd], "x2": [beta_label_x], "y2": [beta_label_y - 0.005]})
 
 color_scale = alt.Scale(domain=plan_order, range=IMPRINT_PALETTE[: len(plan_order)])
 dash_scale = alt.Scale(domain=plan_order, range=[[1, 0], [8, 4], [2, 2]])
@@ -213,13 +221,18 @@ risk_points = (
 )
 alpha_label = (
     alt.Chart(risk.iloc[:1])
-    .mark_text(fontSize=12, fontWeight="bold", align="left", dx=8, dy=-8, color=INK)
-    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="risk:N")
+    .mark_text(fontSize=12, fontWeight="bold", align="left", baseline="middle", dx=12, dy=-10, color=INK)
+    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="label:N")
+)
+beta_leader = (
+    alt.Chart(leader)
+    .mark_rule(strokeWidth=1, color=INK_SOFT)
+    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), x2="x2:Q", y2="y2:Q")
 )
 beta_label = (
-    alt.Chart(risk.iloc[1:])
-    .mark_text(fontSize=12, fontWeight="bold", align="left", dx=10, dy=-14, color=INK)
-    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="risk:N")
+    alt.Chart(pd.DataFrame({"x": [beta_label_x], "y": [beta_label_y], "label": [risk["label"].iloc[1]]}))
+    .mark_text(fontSize=12, fontWeight="bold", align="left", baseline="bottom", lineHeight=14, color=INK)
+    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="label:N")
 )
 
 # Shaded risk zones (subtle)
@@ -237,6 +250,7 @@ chart = (
         *ref_layers,
         oc_lines,
         hover_points,
+        beta_leader,
         risk_points,
         alpha_label,
         beta_label,
