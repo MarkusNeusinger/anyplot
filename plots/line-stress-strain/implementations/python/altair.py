@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-02
@@ -173,8 +173,8 @@ points = (
         y=y_enc,
         color=alt.Color("Point:N", scale=point_scale, legend=None),
         opacity=alt.condition(nearest, alt.value(1.0), alt.value(0.9)),
+        # The nearest-point overlay reads a nominal tooltip field as undefined, so only numeric fields go here
         tooltip=[
-            alt.Tooltip("Point:N"),
             alt.Tooltip(STRAIN.translate(ESCAPE), title=STRAIN, format=".4f"),
             alt.Tooltip(STRESS.translate(ESCAPE), title=STRESS, format=".1f"),
         ],
