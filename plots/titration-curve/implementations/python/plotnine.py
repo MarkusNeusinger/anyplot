@@ -1,7 +1,7 @@
 """ anyplot.ai
 titration-curve: Acid-Base Titration Curve
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-02
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -25,7 +25,7 @@ from plotnine import (
     geom_blank,
     geom_line,
     geom_point,
-    geom_ribbon,
+    geom_rect,
     geom_text,
     geom_vline,
     ggplot,
@@ -49,8 +49,7 @@ EQUIVALENCE_RED = "#AE3030"  # Imprint position 5, semantic emphasis for the equ
 
 # Constants
 PH_MAX = 14  # the pH scale runs from 0 to 14
-TRANSITION_HALF_WIDTH = 3  # mL either side of the equivalence point that the ribbon covers
-TRANSITION_BAND = 1.2  # pH units the ribbon extends above and below the curve
+TRANSITION_HALF_WIDTH = 1  # mL either side of the equivalence point that the band covers
 
 # Columns: set these to your table's column names
 VOLUME = "Volume of NaOH added (mL)"  # role: volume_ml
@@ -101,14 +100,14 @@ df_deriv = pd.DataFrame({VOLUME: df[VOLUME], VALUE: df[DERIV], PANEL: DERIV_PANE
 df_ph[PANEL] = pd.Categorical(df_ph[PANEL], categories=panels)
 df_deriv[PANEL] = pd.Categorical(df_deriv[PANEL], categories=panels)
 
-# Transition region around the equivalence point, drawn on the pH panel only
-near_eq = df[(df[VOLUME] - eq_volume).abs() <= TRANSITION_HALF_WIDTH]
-df_ribbon = pd.DataFrame(
+# Transition region: an upright band over the full height of the pH panel
+df_band = pd.DataFrame(
     {
-        VOLUME: near_eq[VOLUME],
-        "ymin": (near_eq[PH] - TRANSITION_BAND).clip(0, PH_MAX),
-        "ymax": (near_eq[PH] + TRANSITION_BAND).clip(0, PH_MAX),
-        PANEL: pd.Categorical([PH] * len(near_eq), categories=panels),
+        "xmin": [eq_volume - TRANSITION_HALF_WIDTH],
+        "xmax": [eq_volume + TRANSITION_HALF_WIDTH],
+        "ymin": [0],
+        "ymax": [PH_MAX],
+        PANEL: pd.Categorical([PH], categories=panels),
     }
 )
 
@@ -130,19 +129,19 @@ df_eq = panel_frame(eq_volume, eq_ph, PH)
 df_eq_label = panel_frame(
     eq_volume + 0.04 * vol_max, 0.42 * PH_MAX, PH, f"Equivalence Point\n({eq_volume:.0f} mL, pH {eq_ph:.0f})"
 )
-df_band_label = panel_frame(
-    eq_volume - TRANSITION_HALF_WIDTH - 0.01 * vol_max, 0.70 * PH_MAX, PH, "Steep transition region"
-)
+df_band_label = panel_frame(eq_volume - TRANSITION_HALF_WIDTH - 0.01 * vol_max, 9, PH, "Steep transition region")
 df_peak_label = panel_frame(
-    eq_volume + 0.04 * vol_max, 0.80 * dph_max, DERIV_PANEL, f"Peak dpH/dV = {dph_max:.1f} pH/mL\nat {eq_volume:.0f} mL"
+    eq_volume + 0.04 * vol_max, 0.80 * dph_max, DERIV_PANEL, f"dpH/dV peaks at {eq_volume:.0f} mL"
 )
 
 title = "titration-curve · python · plotnine · anyplot.ai"
 
 plot = (
     ggplot()
-    # Transition region shading around the equivalence point
-    + geom_ribbon(aes(x=VOLUME, ymin="ymin", ymax="ymax"), data=df_ribbon, fill=IMPRINT_PALETTE[0], alpha=0.25)
+    # Transition region: upright band behind the curve
+    + geom_rect(
+        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"), data=df_band, fill=IMPRINT_PALETTE[0], alpha=0.25
+    )
     + geom_blank(aes(x=VOLUME, y=VALUE), data=df_scale)
     # Derivative area fill
     + geom_area(aes(x=VOLUME, y=VALUE), data=df_deriv, fill=IMPRINT_PALETTE[1], alpha=0.18)

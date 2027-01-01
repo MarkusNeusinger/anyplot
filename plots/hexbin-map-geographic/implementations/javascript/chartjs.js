@@ -1,7 +1,7 @@
 // anyplot.ai
 // hexbin-map-geographic: Hexagonal Binning Map
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 89/100 | Updated: 2026-12-31
+// Quality: 91/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -399,32 +399,11 @@ const townLabelPlugin = {
 
 // --- Custom plugin: equal scale on both axes ---------------------------------
 // one degree of latitude spans the same pixels as 1/cos(lat) degrees of longitude, so the
-// plot area is narrowed (or shortened) to that proportion once, after the first layout
-let aspectFixed = false;
-const aspectPlugin = {
-  id: "mapAspect",
-  afterLayout(chart) {
-    if (aspectFixed) return;
-    aspectFixed = true;
-    const { chartArea, scales } = chart;
-    const w = chartArea.right - chartArea.left;
-    const h = chartArea.bottom - chartArea.top;
-    const wanted = (((scales.x.max - scales.x.min) * COS_LAT) / (scales.y.max - scales.y.min)) * h;
-    const pad = chart.options.layout.padding;
-    if (wanted < w) {
-      const side = (w - wanted) / 2;
-      chart.options.layout.padding = { ...pad, left: pad.left + side, right: pad.right + side };
-    } else {
-      const wantedH = (w / (((scales.x.max - scales.x.min) * COS_LAT) / (scales.y.max - scales.y.min)));
-      const side = (h - wantedH) / 2;
-      chart.options.layout.padding = { ...pad, top: pad.top + side, bottom: pad.bottom + side };
-    }
-    chart.update("none");
-  },
-};
+// plot area is narrowed (or shortened) to that proportion once, right after the chart is created
+// (done outside a plugin hook: an update inside a layout hook moves the legend's click boxes)
 
 // --- Chart -------------------------------------------------------------------
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: [
@@ -528,5 +507,23 @@ new Chart(canvas, {
       },
     },
   },
-  plugins: [aspectPlugin, landPlugin, hexSizePlugin, colorbarPlugin, peakLabelPlugin, townLabelPlugin],
+  plugins: [landPlugin, hexSizePlugin, colorbarPlugin, peakLabelPlugin, townLabelPlugin],
 });
+
+// --- Equal scale on both axes ------------------------------------------------
+{
+  const { chartArea, scales } = chart;
+  const w = chartArea.right - chartArea.left;
+  const h = chartArea.bottom - chartArea.top;
+  const wanted = (((scales.x.max - scales.x.min) * COS_LAT) / (scales.y.max - scales.y.min)) * h;
+  const pad = chart.options.layout.padding;
+  if (wanted < w) {
+    const side = (w - wanted) / 2;
+    chart.options.layout.padding = { ...pad, left: pad.left + side, right: pad.right + side };
+  } else {
+    const wantedH = w / (((scales.x.max - scales.x.min) * COS_LAT) / (scales.y.max - scales.y.min));
+    const side = (h - wantedH) / 2;
+    chart.options.layout.padding = { ...pad, top: pad.top + side, bottom: pad.bottom + side };
+  }
+  chart.update("none");
+}
