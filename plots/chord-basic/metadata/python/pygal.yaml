@@ -243,6 +243,15 @@ review:
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-6dc35e3884
   rendered_at: '2027-01-01T23:36:08Z'
   drawn_by_file: file
+  last_kept:
+    pr: 26283
+    code: regression
+    note: '#26283 was kept because the review found it worse than the live version
+      here: The ring is about 14 % smaller (about 1340 px instead of 1560 px diameter),
+      leaving wider empty bands above and below it (ring versus canvas, both renders);
+      Chord opacity no longer scales with flow and the hub disc is gone, so the dominant
+      corridors no longer read first (chords, both renders, most visibly on the dark
+      surface). Keep these as the live version has them.'
 impl_tags:
   dependencies:
   - cairosvg

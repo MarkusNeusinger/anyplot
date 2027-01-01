@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: chord-basic
 created: '2025-12-23T10:01:12Z'
-updated: '2027-01-01T23:42:37Z'
+updated: '2027-01-01T23:50:47Z'
 generated_by: claude-sonnet
-workflow_run: 53216986691
+workflow_run: 53218073553
 issue: 858
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chord-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotly/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - Arcs tile the circle exactly once with length proportional to each zone's total
@@ -28,16 +28,12 @@ review:
   - Direct labels with bold name and total at each arc, anchored by quadrant, replace
     a legend
   weaknesses:
-  - 'SC-04 (both): the title reads ''Metro Rides Between City Zones ·chord-basic ·
-    python · plotly · anyplot.ai'', the separator before the spec id has no space
-    after it → '' · chord-basic'' as in the mandated format. Likely cause: the title
-    string literal on line 153.'
   - 'Suggestion: the blue University chords (#4467A3 at 0.5 opacity) read dim on the
     dark surface; a slightly higher chord opacity in the dark theme would lift them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: dark title 'Metro Rides Between City Zones ·chord-basic · python · plotly · anyplot.ai' centred at top (missing space after the first separator); six bold zone labels with totals (University 68M, Downtown 59M, Airport 36M, Suburbs 23M, Stadium 34M, Lakeside 50M) beside their arcs; no axes, no legend. All text readable.
+      Chrome: dark title 'Metro Rides Between City Zones · chord-basic · python · plotly · anyplot.ai' centred at top; six bold zone labels with totals (University 68M, Downtown 59M, Airport 36M, Suburbs 23M, Stadium 34M, Lakeside 50M) beside their arcs; no axes, no legend. All text readable.
       Data: six solid arcs in Imprint order (Airport #009E73, Downtown #C475FD, University #4467A3, Lakeside #BD8233, Stadium #AE3030, Suburbs #2ABCCD) tiling one circle with small gaps; 30 translucent source-colored chords anchored in slots on both arcs, widths matching flows, crossing in the centre.
       Legibility verdict: PASS
 
@@ -56,8 +52,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, bold entity labels 14 px in INK; all text readable in
-          both themes
+        comment: Title 16 px and bold 14 px entity labels in INK, explicitly sized;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -70,35 +66,36 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Solid arcs, chords at 0.5 opacity stay distinguishable in both themes;
-          the thinnest 1M chords are still visible
+        comment: Solid arcs; chords at 0.5 opacity stay distinguishable in both themes,
+          thinnest 1M chords still visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six Imprint hues, every entity directly labelled, so color is never
+        comment: Six Imprint hues with every entity directly labelled, color is never
           the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; ring centred, the widest label reaches near
-          the side edge, so the ring cannot grow; nothing cut off
+        comment: Square 2400x2400 canvas, ring centred; the Downtown and Lakeside
+          labels reach the side edges, so the ring cannot grow; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes; descriptive title prefix
+        comment: No axes (N/A); descriptive title prefix, totals labelled with unit
+          M
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint positions 1-6 in canonical order, first entity #009E73;
-          #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
+          #FAF8F1 / #1A1A17 backgrounds, chrome flips, data colors identical'
     design_excellence:
       score: 10
       max: 20
@@ -108,15 +105,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Bold name plus regular-weight total in one label gives a two-level
-          label hierarchy beyond the baseline
+        comment: 'Bold name plus regular-weight total in one label: a two-level label
+          hierarchy beyond the baseline; themed hover labels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored hairline edging the arcs, even gaps between arcs, labels
-          anchored by quadrant so none crowds the ring
+        comment: Page-colored hairline edging the arcs, even arc gaps, labels anchored
+          by quadrant so none crowds the ring
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -125,7 +122,7 @@ review:
         comment: Data displayed as the spec asks; no hierarchy chosen beyond the Notes
           (default)
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,7 +131,7 @@ review:
         max: 5
         passed: true
         comment: Chord diagram with only arcs, labels and chords; no excluded layers
-          (C5 met)
+          (C5)
       - id: SC-02
         name: Required Features
         score: 4
@@ -149,16 +146,15 @@ review:
         max: 3
         passed: true
         comment: Each chord takes a slot of flow*unit on its source and target arc
-          via a running cursor; arcs normalised by totals.sum() so they tile the circle
-          once
+          via a running cursor; arcs normalised by totals.sum()
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: 'Title reads ''Metro Rides Between City Zones ·chord-basic · …'':
-          the separator before the spec id lacks its space (defect line); entities
-          directly labelled, no legend needed'
+        passed: true
+        comment: Title 'Metro Rides Between City Zones · chord-basic · python · plotly
+          · anyplot.ai' in the mandated format; entities directly labelled, no legend
+          needed
     data_quality:
       score: 15
       max: 15
@@ -168,22 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 30 directed flows, 6 entities, every pair bidirectional with asymmetric
-          values, flows from 1M to 12M
+        comment: 30 directed flows between 6 entities, every pair bidirectional with
+          asymmetric values, flows 1M-12M
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Metro rides between six invented city zones, the spec's own example
-          scenario; neutral
+        comment: Metro rides between six invented city zones, the spec's own example;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked arc totals against the matrix, computed not typed: University
-          34 out + 34 in = 68M, Downtown 29 + 30 = 59M, matching the labels'
+        comment: 'Checked totals against the matrix, computed not typed: University
+          34 out + 34 in = 68M, Downtown 29 + 30 = 59M, as labelled; no Check values
+          in the spec'
     code_quality:
       score: 10
       max: 10
@@ -229,8 +226,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'go.Scatter fill=''toself'' with trace text + hoverinfo=''text''
-          and hoveron=''fills'': the working plotly idiom for custom shapes (default)'
+        comment: 'go.Scatter fill=''toself'' traces with text + hoverinfo=''text'',
+          scaleanchor for equal aspect: the working plotly idiom (default)'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -241,21 +238,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-d93a541c2a
-  rendered_at: '2027-01-01T23:38:43Z'
+  rendered_at: '2027-01-01T23:47:27Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
   - annotations
   - hover-tooltips
   - html-export
+  - bezier-curves
   patterns:
   - matrix-construction
   - iteration-over-groups
   dataprep:
   - groupby-aggregation
-  - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting

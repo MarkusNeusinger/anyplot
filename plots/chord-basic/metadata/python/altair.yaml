@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: chord-basic
 created: '2025-12-23T10:01:05Z'
-updated: '2027-01-01T23:44:11Z'
+updated: '2027-01-01T23:52:50Z'
 generated_by: claude-sonnet
-workflow_run: 53217103225
+workflow_run: 53218273381
 issue: 858
 language_version: 3.14.11
 library_version: 6.3.0
@@ -15,57 +15,56 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chord-bas
 quality_score: 86
 review:
   strengths:
-  - Every entity is an arc on one ring whose length grows with its total flow; chords
-    anchor on both entities' arcs with width equal to the flow's share at each end
+  - Every entity is an arc on one ring whose length grows with its total flow (Space
+    239k down to Insects 67k); chords anchor on both entities' arcs with end widths
+    equal to the flow's share of each arc
   - Bidirectional pairs are drawn as two separate source-colored chords at 0.55 opacity,
     so crossings stay distinguishable in both themes
+  - Entity labels in bold INK with muted (total) captions beneath read cleanly on
+    both pages, while the arcs carry the entity colors
   - Vega-Lite selection_point on pointerover with alt.condition opacity and a typed
     alt.Tooltip list (From, To, Flow) for the HTML view
-  - 'Theme tokens threaded through title, subtitle and totals; Imprint order with
-    the first entity at #009E73'
+  - Layered alt.Chart composition over shared explicit x/y scales with a domain widened
+    by the view aspect so the circle stays round under autosize fit
   weaknesses:
-  - 'VQ-01 (light): the Insects label (#2ABCCD) and the Minerals label (#C475FD) are
-    set in the entity hue on the #FAF8F1 page and read faint beside the other labels
-    → a darker label tone or the label in INK with the arc carrying the color. Likely
-    cause: label_enc color=alt.Color(''entity:N'', scale=color_scale) on labels_left/labels_right.'
   - 'Suggestion: the ring could grow into the empty band between the subtitle and
     the top of the ring for more presence on the square canvas.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes or frame, 2400x2400.
-      Chrome: title "chord-basic · python · altair · anyplot.ai" bold near-black, centered; subtitle "Visitors between museum halls" in INK_SOFT; totals in muted grey. All readable.
-      Data: six arcs on one ring clockwise from the top: Minerals (lavender), Space (#009E73, first series), Insects (cyan), Rainforest (red), Dinosaurs (ochre), Oceans (blue), arc length matching totals (239k, 228k, 175k, 95k, 90k, 67k). Fifteen translucent source-colored chords cross the interior; bidirectional pairs as two chords. Labels bold in the entity hue; Insects (cyan) and Minerals (lavender) read faint on the page.
-      Legibility verdict: PASS (cyan and lavender labels low-contrast)
+      Background: warm off-white #FAF8F1, no axes or frame, 2400x2400 square.
+      Chrome: title "chord-basic · python · altair · anyplot.ai" bold near-black, centered; subtitle "Visitors between museum halls" in INK_SOFT; entity labels bold near-black INK; totals (239k, 228k, 175k, 95k, 90k, 67k) in muted grey beneath. All readable.
+      Data: six arcs on one ring clockwise from the top: Minerals (lavender), Space (#009E73, first series), Insects (cyan), Rainforest (red), Dinosaurs (ochre), Oceans (blue), arc lengths following totals. Fifteen translucent source-colored chords cross the interior; bidirectional pairs as two chords; the 12k Insects->Space chord is thin but visible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, subtitle and totals light grey; no dark-on-dark text.
-      Data: identical entity colors and geometry to the light render; chords look deeper over the dark page, crossings stay distinct; brand green clearly visible.
+      Chrome: title and entity labels in light ink (#F0EFE8), subtitle and totals light grey; no dark-on-dark text.
+      Data: identical entity colors and geometry to the light render; chords read deeper over the dark page, crossings stay distinct; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: The Insects (#2ABCCD) and Minerals (#C475FD) labels read faint on
-          the light page (defect line); all other text is readable in both themes
+        passed: true
+        comment: All font sizes set; entity labels in INK, totals and subtitle readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; chord crossings are expected (C6)
+        comment: No text collisions; chord crossings in the middle are expected (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arcs, chords and the thinnest 12k chord are visible in both themes
+        comment: Arcs, chords and the thinnest 12k chord visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -102,8 +101,8 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Type hierarchy beyond the baseline: bold entity-colored labels over
-          muted total captions, plus a subtitle'
+        comment: 'Type hierarchy beyond the baseline: bold entity labels over muted
+          total captions, plus a subtitle'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -139,14 +138,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Chord widths at both ends equal the flow's share of each arc; anchored
-          on the correct arcs
+        comment: Chord end widths equal the flow's share of each arc; anchored on
+          the correct arcs
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; colors keyed by direct labels
+        comment: Correct title format; arc colors keyed by direct labels
     data_quality:
       score: 15
       max: 15
@@ -207,7 +206,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and .html with the current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -219,7 +218,7 @@ review:
           via detail/order channels, chords as mark_area with a y2 datum
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
         comment: Vega-Lite selection_point on pointerover driving alt.condition opacity,
@@ -227,19 +226,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
-  rendered_at: '2027-01-01T23:40:47Z'
+  rendered_at: '2027-01-01T23:49:40Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - custom-legend
-  - hover-tooltips
   - layer-composition
+  - bezier-curves
+  - annotations
+  - hover-tooltips
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
