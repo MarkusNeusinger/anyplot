@@ -83,7 +83,7 @@ function lcg(seed) {
     return s / 4294967296;
   };
 }
-const rand = lcg(42);
+const rand = lcg(50);
 
 const nodeCount = nodes.length;
 const area = 4; // layout unfolds inside a [-1, 1] x [-1, 1] square
@@ -175,18 +175,61 @@ const nodeLabelPlugin = {
     ctx.font = "600 16px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
+    const px = (node) => ({ x: scales.x.getPixelForValue(node.x), y: scales.y.getPixelForValue(node.y) });
+    const segHitsRect = (p, q, r) => {
+      // Liang-Barsky clip of segment p-q against rect r
+      let t0 = 0;
+      let t1 = 1;
+      const dx = q.x - p.x;
+      const dy = q.y - p.y;
+      const checks = [[-dx, p.x - r.x0], [dx, r.x1 - p.x], [-dy, p.y - r.y0], [dy, r.y1 - p.y]];
+      for (const [pp, qq] of checks) {
+        if (pp === 0) {
+          if (qq < 0) return false;
+        } else {
+          const tt = qq / pp;
+          if (pp < 0) t0 = Math.max(t0, tt);
+          else t1 = Math.min(t1, tt);
+          if (t0 > t1) return false;
+        }
+      }
+      return true;
+    };
+    const P = nodes.map(px);
+    const placed = [];
     nodes.forEach((node) => {
-      const x = scales.x.getPixelForValue(node.x);
-      const y = scales.y.getPixelForValue(node.y) - nodeRadius(node.id) - 6;
-      const text = node.name;
-      const padX = 5;
-      const { width } = ctx.measureText(text);
-      ctx.fillStyle = t.pageBg;
-      ctx.globalAlpha = 0.82;
-      ctx.fillRect(x - width / 2 - padX, y - 16, width + padX * 2, 20);
-      ctx.globalAlpha = 1;
+      const { x, y } = P[node.id];
+      const r = nodeRadius(node.id);
+      const w = ctx.measureText(node.name).width;
+      const h = 18;
+      const gap = 6;
+      const options = [
+        { align: "center", base: "bottom", x0: x - w / 2, y0: y - r - gap - h, tx: x, ty: y - r - gap },
+        { align: "center", base: "top", x0: x - w / 2, y0: y + r + gap, tx: x, ty: y + r + gap },
+        { align: "left", base: "middle", x0: x + r + gap, y0: y - h / 2, tx: x + r + gap, ty: y },
+        { align: "right", base: "middle", x0: x - r - gap - w, y0: y - h / 2, tx: x - r - gap, ty: y },
+      ].map((o) => ({ ...o, x1: o.x0 + w, y1: o.y0 + h }));
+      const cost = (o) => {
+        let c = 0;
+        edges.forEach(([a, b]) => {
+          if (segHitsRect(P[a], P[b], o)) c += 10;
+        });
+        nodes.forEach((m) => {
+          const q = P[m.id];
+          const rr = nodeRadius(m.id);
+          if (q.x + rr > o.x0 && q.x - rr < o.x1 && q.y + rr > o.y0 && q.y - rr < o.y1) c += 100;
+        });
+        placed.forEach((p) => {
+          if (p.x0 < o.x1 && p.x1 > o.x0 && p.y0 < o.y1 && p.y1 > o.y0) c += 100;
+        });
+        return c;
+      };
+      const best = options.reduce((m, o) => (cost(o) < cost(m) ? o : m));
+      placed.push(best);
+      ctx.textAlign = best.align;
+      ctx.textBaseline = best.base;
       ctx.fillStyle = t.ink;
-      ctx.fillText(text, x, y);
+      ctx.fillText(node.name, best.tx, best.ty);
     });
     ctx.restore();
   },
