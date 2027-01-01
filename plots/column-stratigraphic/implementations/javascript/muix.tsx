@@ -45,7 +45,7 @@ const data = [
     [TOP]: 0,
     [BOTTOM]: 180,
     [LITHOLOGY]: "Sandstone",
-    [FORMATION]: "Horseshoe Canyon Fm",
+    [FORMATION]: "Wheelrut Fm",
     [STAGE_AGE]: "Maastrichtian",
     [PERIOD]: "Cretaceous",
     [PERIOD_SPAN]: "145–66 Ma",
@@ -55,7 +55,7 @@ const data = [
     [TOP]: 180,
     [BOTTOM]: 380,
     [LITHOLOGY]: "Shale",
-    [FORMATION]: "Bearpaw Shale",
+    [FORMATION]: "Otterback Shale",
     [STAGE_AGE]: "Campanian",
     [PERIOD]: "Cretaceous",
     [PERIOD_SPAN]: "145–66 Ma",
@@ -65,7 +65,7 @@ const data = [
     [TOP]: 380,
     [BOTTOM]: 560,
     [LITHOLOGY]: "Sandstone",
-    [FORMATION]: "Belly River Fm",
+    [FORMATION]: "Long Kettle Fm",
     [STAGE_AGE]: "Campanian",
     [PERIOD]: "Cretaceous",
     [PERIOD_SPAN]: "145–66 Ma",
@@ -75,7 +75,7 @@ const data = [
     [TOP]: 560,
     [BOTTOM]: 700,
     [LITHOLOGY]: "Limestone",
-    [FORMATION]: "Rundle Group",
+    [FORMATION]: "Barrowdell Group",
     [STAGE_AGE]: "Mississippian",
     [PERIOD]: "Carboniferous",
     [PERIOD_SPAN]: "359–299 Ma",
@@ -85,7 +85,7 @@ const data = [
     [TOP]: 700,
     [BOTTOM]: 850,
     [LITHOLOGY]: "Dolomite",
-    [FORMATION]: "Palliser Fm",
+    [FORMATION]: "Stoneferry Fm",
     [STAGE_AGE]: "Famennian",
     [PERIOD]: "Devonian",
     [PERIOD_SPAN]: "419–359 Ma",
@@ -95,7 +95,7 @@ const data = [
     [TOP]: 850,
     [BOTTOM]: 980,
     [LITHOLOGY]: "Shale",
-    [FORMATION]: "Ireton Fm",
+    [FORMATION]: "Inkwell Fm",
     [STAGE_AGE]: "Frasnian",
     [PERIOD]: "Devonian",
     [PERIOD_SPAN]: "419–359 Ma",
@@ -105,7 +105,7 @@ const data = [
     [TOP]: 980,
     [BOTTOM]: 1230,
     [LITHOLOGY]: "Limestone",
-    [FORMATION]: "Leduc Reef",
+    [FORMATION]: "Lacework Reef",
     [STAGE_AGE]: "Frasnian",
     [PERIOD]: "Devonian",
     [PERIOD_SPAN]: "419–359 Ma",
@@ -114,8 +114,8 @@ const data = [
   {
     [TOP]: 1230,
     [BOTTOM]: 1400,
-    [LITHOLOGY]: "Siltstone",
-    [FORMATION]: "Beaverhill Lake Gp",
+    [LITHOLOGY]: "Shale",
+    [FORMATION]: "Marshlight Gp",
     [STAGE_AGE]: "Givetian",
     [PERIOD]: "Devonian",
     [PERIOD_SPAN]: "419–359 Ma",
@@ -215,9 +215,8 @@ for (const L of LAYERS) {
   };
 }
 
-function PatternDefs() {
-  return (
-    <defs>
+const PATTERN_DEFS = (
+  <defs>
       {LITHO_NAMES.map((name) => {
         const color = LITHO_COLORS[name];
         const pid = LITHO_IDS[name];
@@ -301,9 +300,8 @@ function PatternDefs() {
           </pattern>
         );
       })}
-    </defs>
-  );
-}
+  </defs>
+);
 
 // Annotations around the bars MUI X draws: period brackets, formation labels,
 // wavy unconformities, legend and title. Positions come from the chart's own scales.
@@ -333,7 +331,7 @@ function Annotations() {
 
   return (
     <g fontFamily={FONT}>
-      <PatternDefs />
+      {PATTERN_DEFS}
 
       {/* Unconformities as wavy contacts */}
       {LAYERS.map((L, i) =>
@@ -460,7 +458,10 @@ export default function Chart() {
         data: [L.thickness],
         stack: "column",
         color: LITHO_COLORS[L.litho],
+        valueFormatter: () =>
+          `${L.litho}, ${L.age}, ${L.top}–${L.bottom}${depthUnitSuffix}, thickness ${L.thickness}${depthUnitSuffix}`,
       }))}
+      slotProps={{ tooltip: { trigger: "item" } }}
       sx={patternFills}
     >
       <Annotations />
