@@ -66,14 +66,14 @@ const crossoverSeries = plans.map((plan, i) => ({
         dataLabels: i === 0 ? {
             enabled: true,
             useHTML: false,
-            align: d[FRACTION] === AQL ? "right" : "left",
-            x: d[FRACTION] === AQL ? -10 : 12,
-            y: d[FRACTION] === AQL ? 26 : -14,
+            align: d[FRACTION] === AQL ? "left" : "right",
+            x: d[FRACTION] === AQL ? 14 : -12,
+            y: d[FRACTION] === AQL ? -6 : 20,
             style: { color: t.ink, fontSize: "13px", fontWeight: "600", textOutline: "none" },
             formatter: function () {
                 return this.x === AQL
-                    ? `α = ${((1 - this.y) * 100).toFixed(1)}%`
-                    : `β = ${(this.y * 100).toFixed(1)}%`;
+                    ? `α = ${((1 - this.y) * 100).toFixed(1)}% (${this.series.name})`
+                    : `β = ${(this.y * 100).toFixed(1)}% (${this.series.name})`;
             },
         } : { enabled: false },
     })),
@@ -139,8 +139,8 @@ Highcharts.chart("container", {
         tickColor: t.inkSoft,
         labels: { style: { color: t.inkSoft, fontSize: "14px" }, formatter: pct },
         plotLines: [
-            { value: 1 - ALPHA, label: `α = ${(ALPHA * 100).toFixed(0)}% (producer's risk)` },
-            { value: BETA, label: `β = ${(BETA * 100).toFixed(0)}% (consumer's risk)` },
+            { value: 1 - ALPHA, label: `Target: ${((1 - ALPHA) * 100).toFixed(0)}% acceptance (${(ALPHA * 100).toFixed(0)}% producer's risk)` },
+            { value: BETA, label: `Target: ${(BETA * 100).toFixed(0)}% acceptance (${(BETA * 100).toFixed(0)}% consumer's risk)` },
         ].map(({ value, label }) => ({
             value,
             color: t.inkSoft,
@@ -160,6 +160,12 @@ Highcharts.chart("container", {
         itemStyle: { color: t.inkSoft, fontSize: "14px", fontWeight: "normal" },
         itemHoverStyle: { color: t.ink },
         title: { text: PLAN, style: { color: t.inkSoft, fontSize: "13px", fontWeight: "normal" } },
+    },
+    tooltip: {
+        formatter: function () {
+            const fmt = (v) => (v * 100).toFixed(2) + "%";
+            return `<b>${this.series.name}</b><br/>${FRACTION}: ${fmt(this.x)}<br/>${ACCEPT}: ${fmt(this.y)}`;
+        },
     },
     plotOptions: {
         series: { animation: false },
