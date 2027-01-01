@@ -1,7 +1,7 @@
 // anyplot.ai
 // alluvial-basic: Basic Alluvial Diagram
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 88/100 | Updated: 2026-12-25
+// Quality: 89/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -144,7 +144,7 @@ const bandSeries = TRANSITIONS.flatMap((flows, i) => {
     const top = xs.map((x) => [x, y0 + (y1 - y0) * smooth((x - (i + HALF)) / (1 - 2 * HALF) < 0 ? 0 : Math.min(1, (x - (i + HALF)) / (1 - 2 * HALF)))]);
     const stack = `band-${i}-${k}`;
     return [
-      { type: "area", stack, name: stack, data: top, color: "transparent", fillOpacity: 0, lineWidth: 0, enableMouseTracking: false, zIndex: 1 },
+      { type: "area", stack, name: stack, data: top, color: "transparent", fillOpacity: 0, lineWidth: 0, enableMouseTracking: false, zIndex: 0 },
       {
         type: "area",
         stack,
@@ -212,12 +212,15 @@ Highcharts.chart("container", {
     borderColor: t.grid,
     style: { color: t.ink },
     formatter() {
-      return `${this.series.name}: <b>${this.point.y} patients</b>`;
+      const patients = this.series.options.custom?.patients ?? this.point.y;
+      return `${this.series.name}: <b>${patients} patients</b>`;
     },
   },
   plotOptions: {
     series: { animation: false, stickyTracking: false, marker: { enabled: false }, states: { inactive: { enabled: false } } },
-    area: { stacking: "normal" },
+    // trackByArea: the whole band answers the pointer, not only its data points;
+    // the hovered band keeps its look (no marker, halo or line).
+    area: { stacking: "normal", trackByArea: true, states: { hover: { enabled: false } } },
     column: {
       stacking: "normal",
       pointWidth: BLOCK_PX,
