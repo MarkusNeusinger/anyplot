@@ -1,7 +1,7 @@
 # anyplot.ai
 # scatter-map-geographic: Scatter Map with Geographic Points
-# Library: makie 0.24.16 | Julia 1.13.5
-# Quality: pending | Updated: 2026-12-26
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 82/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
