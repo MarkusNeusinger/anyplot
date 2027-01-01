@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 audiogram-clinical: Clinical Audiogram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-08
@@ -29,7 +29,7 @@ RULE = "rgba(26,26,23,0.18)" if THEME == "light" else "rgba(240,239,232,0.18)"
 RIGHT_COLOR = "#AE3030"  # Imprint matte red — right ear, circles (O)
 LEFT_COLOR = "#4467A3"  # Imprint blue — left ear, crosses (X)
 
-# Severity bands (upper edge in dB HL), an ordered scale: light tints of imprint_seq, green (normal) to blue (profound)
+# Severity bands (upper edge in dB HL), an ordered scale from normal to profound
 BANDS = [
     ("Normal (−10–25 dB)", 25),
     ("Mild (26–40 dB)", 40),
@@ -75,18 +75,12 @@ y_hi = int(max(BANDS[-1][1], 10 * np.ceil(np.nanmax(levels) / 10)))
 # pygal pads the plot box by 2% of each range; fills and grid run to the padded edges
 pad_x, pad_y = 0.02 * (x_hi - x_lo), 0.02 * (y_hi - y_lo)
 
-# Band tints: imprint_seq steps blended into the page colour, deeper for worse hearing
-seq_start = np.frombuffer(bytes.fromhex("009E73"), dtype=np.uint8).astype(float)
-seq_end = np.frombuffer(bytes.fromhex("4467A3"), dtype=np.uint8).astype(float)
-page = np.frombuffer(bytes.fromhex(PAGE_BG[1:]), dtype=np.uint8).astype(float)
-# A dark page needs a stronger first tint and larger steps to tell adjacent bands apart
-depth = (0.10, 0.32) if THEME == "light" else (0.20, 0.46)
-band_fills = []
-for i in range(len(BANDS)):
-    step = i / (len(BANDS) - 1)
-    strength = depth[0] + depth[1] * (step if THEME == "light" else np.sqrt(step))
-    tint = page + strength * ((1 - step) * seq_start + step * seq_end - page)
-    band_fills.append("#" + "".join(f"{round(c):02X}" for c in tint))
+# Band tints: Imprint green (normal) through ochre to red (profound), faint enough to keep both ears visible
+band_fills = (
+    ["#D4EADE", "#E1E6D5", "#ECDFCA", "#E9D2BF", "#E5C4B7", "#E0B4AF"]
+    if THEME == "light"
+    else ["#162B23", "#272B1D", "#33291A", "#3F2A1C", "#48261E", "#562221"]
+)
 
 # Cross (X) glyphs as two strokes each; the plot area is about square, so this keeps them square
 half_w = 0.07
@@ -136,7 +130,7 @@ custom_style = Style(
     opacity_hover=1,
     stroke_opacity=1,
     stroke_opacity_hover=1,
-    stroke_width=5,
+    stroke_width=8,
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
@@ -146,6 +140,12 @@ custom_style = Style(
     value_label_font_size=LABEL_FS,
     tooltip_font_size=36,
 )
+
+
+def hover_text(point):
+    """Tooltip text for a point on the log2 frequency axis: true frequency and level."""
+    return f"{2 ** point[0]:.0f} Hz, {point[1]:g} dB HL"
+
 
 band_series = [f".serie-{2 + i} .line" for i in range(len(BANDS))]
 chart = pygal.XY(
@@ -171,7 +171,10 @@ chart = pygal.XY(
         "file://graph.css",
         f"inline:{', '.join(band_series)} {{ stroke-width: 0 !important; }}",
         "inline:.serie-8 .line { stroke-width: 2px !important; }",
-        f"inline:.serie-9 .dot, .serie-12 .dot {{ fill: {PAGE_BG} !important; stroke-width: 5px !important; }}",
+        f"inline:.serie-9 .dot, .serie-12 .dot {{ fill: {PAGE_BG} !important; stroke-width: 8px !important; }}",
+        # Left-ear hover targets sit under the crosses and draw nothing; the key answers no hover
+        "inline:.serie-10 .dot { opacity: 0 !important; }",
+        "inline:.serie-12 .dot { pointer-events: none; }",
         "inline:.plot_title { font-weight: bold; }",
     ),
 )
@@ -186,8 +189,8 @@ for name, upper in BANDS[::-1]:
     edge = y_hi + pad_y if upper == BANDS[-1][1] else upper
     chart.add(name, [(x_lo - pad_x, edge), (x_hi + pad_x, edge)], fill=True, show_dots=False)
 chart.add("Grid", grid, show_dots=False, allow_interruptions=True)
-chart.add("Right ear", right_points, dots_size=16)
-chart.add("Left ear", left_points, show_dots=False, stroke_style={"dasharray": "22, 12"})
+chart.add("Right ear", right_points, dots_size=16, formatter=hover_text)
+chart.add("Left ear", left_points, dots_size=20, formatter=hover_text, stroke_style={"dasharray": "22, 12"})
 chart.add("Left ear (X)", crosses, show_dots=False, allow_interruptions=True)
 chart.add("Key O", key_o, stroke=False, dots_size=16)
 chart.add("Key X", key_x_glyph, show_dots=False, allow_interruptions=True)
