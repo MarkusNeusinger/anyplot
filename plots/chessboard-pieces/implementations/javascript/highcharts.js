@@ -58,29 +58,19 @@ const squareSeries = (name, color, wantLight) => ({
   states: { inactive: { enabled: false } },
 });
 
-const pieceSeries = (isWhite) => ({
-  type: "scatter",
-  name: isWhite ? "White pieces" : "Black pieces",
-  data: data
-    .filter((d) => (d[PIECE] === d[PIECE].toUpperCase()) === isWhite)
-    .map((d) => ({
-      x: FILES.indexOf(d[SQUARE][0]) + 0.5,
-      y: Number(d[SQUARE][1]) - 0.5,
-      name: `${isWhite ? "White" : "Black"} ${NAMES[d[PIECE].toLowerCase()]} on ${d[SQUARE]}`,
-      glyph: GLYPHS[d[PIECE].toLowerCase()] + "︎",
-    })),
-  marker: { symbol: "square", radius: cell / 2, fillColor: "transparent", lineWidth: 0,
-            states: { hover: { enabled: false } } },
-  states: { hover: { enabled: false }, inactive: { enabled: false } },
-  dataLabels: {
-    enabled: true, allowOverlap: true, crop: false, overflow: "allow", inside: true,
-    useHTML: false, verticalAlign: "middle", align: "center", y: -Math.round(cell * 0.03),
-    formatter() { return this.point.glyph; },
-    style: {
-      color: isWhite ? WHITE : BLACK, fontSize: `${Math.round(cell * 0.7)}px`, fontWeight: "normal",
-      textOutline: `${Math.max(2, Math.round(cell * 0.03))}px ${isWhite ? BLACK : WHITE}`,
-    },
-  },
+// One piece layer: every point carries its own label colour and contour by side
+const glyphSize = `${Math.round(cell * 0.7)}px`;
+const contourWidth = `${Math.max(2, Math.round(cell * 0.03))}px`;
+const piecePoints = data.map((d) => {
+  const isWhite = d[PIECE] === d[PIECE].toUpperCase();
+  return {
+    x: FILES.indexOf(d[SQUARE][0]) + 0.5,
+    y: Number(d[SQUARE][1]) - 0.5,
+    name: `${isWhite ? "White" : "Black"} ${NAMES[d[PIECE].toLowerCase()]} on ${d[SQUARE]}`,
+    glyph: GLYPHS[d[PIECE].toLowerCase()] + "\uFE0E",
+    dataLabels: { style: { color: isWhite ? WHITE : BLACK, fontSize: glyphSize, fontWeight: "normal",
+                           textOutline: `${contourWidth} ${isWhite ? BLACK : WHITE}` } },
+  };
 });
 
 Highcharts.chart("container", {
@@ -107,7 +97,16 @@ Highcharts.chart("container", {
   series: [
     squareSeries("Light squares", lightSquare, true),
     squareSeries("Dark squares", darkSquare, false),
-    pieceSeries(true),
-    pieceSeries(false),
+    {
+      type: "scatter", name: "Pieces", data: piecePoints,
+      marker: { symbol: "square", radius: cell / 2, fillColor: "transparent", lineWidth: 0,
+                states: { hover: { enabled: false } } },
+      states: { hover: { enabled: false }, inactive: { enabled: false } },
+      dataLabels: {
+        enabled: true, allowOverlap: true, crop: false, overflow: "allow", inside: true,
+        useHTML: false, verticalAlign: "middle", align: "center", y: -Math.round(cell * 0.03),
+        formatter() { return this.point.glyph; },
+      },
+    },
   ],
 });
