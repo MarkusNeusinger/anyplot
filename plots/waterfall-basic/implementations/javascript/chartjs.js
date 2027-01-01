@@ -1,7 +1,7 @@
 // anyplot.ai
 // waterfall-basic: Basic Waterfall Chart
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 84/100 | Updated: 2027-01-01
+// Quality: 85/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -17,8 +17,8 @@ const END_LABEL = "Ending Stock";
 // every other row is a change. The ending total is computed below.
 const data = [
   { [EVENT]: "Starting Stock", [UNITS]: 1200 },
-  { [EVENT]: "Restock A", [UNITS]: 450 },
-  { [EVENT]: "Restock B", [UNITS]: 300 },
+  { [EVENT]: "Supplier Delivery", [UNITS]: 450 },
+  { [EVENT]: "Transfer from DC", [UNITS]: 300 },
   { [EVENT]: "Online Orders", [UNITS]: -520 },
   { [EVENT]: "Retail Orders", [UNITS]: -380 },
   { [EVENT]: "Returns", [UNITS]: 65 },
