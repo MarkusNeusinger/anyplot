@@ -1,7 +1,7 @@
 """anyplot.ai
 chessboard-pieces: Chess Board with Pieces for Position Diagrams
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 80/100 | Updated: 2027-01-01
+Quality: pending | Updated: 2027-01-01
 """
 
 import importlib
