@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-multi: Multi-Line Comparison Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
@@ -62,7 +62,7 @@ other_df = long_df[long_df[PRODUCT_LINE] != series[0]]
 legend_alpha = [1.0] + [0.55] * (len(series) - 1)
 
 # Distinctive lets-plot feature: interactive per-point tooltips surfaced in the saved HTML.
-line_tooltips = layer_tooltips().line("^color").line(f"@{{{MONTH_LABEL}}}|@{{{SALES}}}")
+line_tooltips = layer_tooltips().title("^color").line(f"{MONTH}|@{{{MONTH_LABEL}}}").line(f"{SALES}|@{{{SALES}}}")
 
 plot = (
     ggplot(long_df, aes(x=MONTH, y=SALES, color=PRODUCT_LINE))
