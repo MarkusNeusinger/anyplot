@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-growth-percentile: Pediatric Growth Chart with Percentile Curves
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: pending | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 88/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
