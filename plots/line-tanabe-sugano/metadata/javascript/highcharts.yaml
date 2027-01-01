@@ -53,46 +53,49 @@ review:
         max: 8
         passed: true
         comment: Every font size set (title 24px, subtitle 16px, axis titles 17px,
-          ticks 15px, labels 19px); all text readable in both themes
+          ticks 15px, term labels 19px bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Labels in the right margin never touch; ²T₁g/²Eg labels offset apart;
-          crossings permitted
+        comment: Labels in the right gutter never touch; ²T₁g/²Eg labels offset apart;
+          curve crossings permitted
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4px solid vs 2.2px dashed lines read cleanly at 8 curves in both
+        comment: 4 px solid vs 2.2 px dashed lines read cleanly at 8 curves in both
           themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette plus dash style and direct labels
+        comment: Imprint colors plus dash style and direct labels; no color is the
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square, near-square plot area, nothing cut off
+        comment: 2400x2400 square, near-square plot area, reserved right gutter, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both reduced quantities named
+        comment: Both reduced (dimensionless) quantities named, Δ typeset with subscript
+          o
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series ⁴A₂g #009E73, canonical Imprint order, correct surfaces
-          in both themes'
+        comment: 'First series ⁴A₂g #009E73, canonical Imprint order per term, correct
+          surfaces in both themes'
     design_excellence:
       score: 11
       max: 20
@@ -116,7 +119,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: 'Default: spin-class weighting is what the Notes ask; no focal point
+        comment: 'Default: spin-class weighting is what the Notes ask; no hierarchy
           beyond it'
     spec_compliance:
       score: 15
@@ -134,7 +137,8 @@ review:
         max: 4
         passed: true
         comment: 'Notes bullets met in the plotting code: subtitle config, flat ground
-          term, spin classes, typeset right-edge labels, axes at 0, light grid'
+          term, spin classes, typeset right-edge labels, axes at 0, light grid; the
+          missing roots are a data gap (DQ-01)'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -164,14 +168,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: d³ Cr³⁺ octahedral at C/B = 4.5
+        comment: d³ Cr³⁺ octahedral at C/B = 4.5, a textbook case
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check value (1) verified: ⁴T₁g(P) at 15 at Δo/B = 0 in render and
-          code; ²G doublets at 17.5'
+        comment: 'Checked: check value (1) ⁴T₁g(P) at 15 at Δo/B = 0 from the 2×2
+          block (lines 66-69) and in the render; ²G doublets at 17.5'
     code_quality:
       score: 10
       max: 10
@@ -206,7 +210,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart('container', …), animation off, colorScheme pinned
+        comment: Highcharts.chart('container', …), animation off, colorScheme pinned;
+          harness saves PNG and HTML
     library_mastery:
       score: 7
       max: 10
@@ -230,9 +235,9 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
   rendered_at: '2026-12-15T00:10:45Z'
   last_kept:
-    pr: 25606
+    pr: 25629
     code: no_defect_improvement
-    note: '#25606 was kept because none of its visible changes fixed a defect the
+    note: '#25629 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
