@@ -1,7 +1,7 @@
 # anyplot.ai
 # histogram-overlapping: Overlapping Histograms
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Quality: pending | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -23,6 +23,8 @@ const IMPRINT_PALETTE = [
 # Constants
 const BINS = 30           # histogram intervals shared by every group
 const FILL_ALPHA = 0.42   # semi-transparent fills keep the group behind visible
+const OUTLINE_WIDTH = 2.5 # stepped outline, 5 px in the 3200 px picture
+const EDGE_WIDTH = 1.25   # page-colour edge on each side of the outline, 2.5 px
 
 # Columns: set these to your table's column names
 const RESPONSE_TIME = "Response Time (ms)"  # role: values
@@ -82,40 +84,28 @@ ax = Axis(
 for (i, g) in enumerate(groups)
     vals = rows[rows[!, CONDITION] .== g, RESPONSE_TIME]
     hist!(ax, vals; bins = bin_edges, color = (IMPRINT_PALETTE[i], FILL_ALPHA),
-          strokewidth = 2, strokecolor = IMPRINT_PALETTE[i], label = string(g))
+          strokewidth = 1, strokecolor = IMPRINT_PALETTE[i], label = string(g))
 end
 
-# A linked secondary y-axis overlays smoothed density outlines so each group's
-# shape stays traceable through the dense overlap.
-ax2 = Axis(
-    fig[1, 1];
-    yaxisposition      = :right,
-    backgroundcolor    = :transparent,
-    ylabel             = "Density",
-    ylabelsize         = 14,
-    ylabelcolor        = INK_SOFT,
-    yticklabelsize     = 12,
-    yticklabelcolor    = INK_SOFT,
-    ytickcolor         = INK_SOFT,
-    leftspinevisible   = false,
-    rightspinecolor    = INK_SOFT,
-    topspinevisible    = false,
-    bottomspinevisible = false,
-    xgridvisible       = false,
-    ygridvisible       = false,
-)
-hidexdecorations!(ax2)
-linkxaxes!(ax, ax2)
-xlims!(ax, first(bin_edges) - pad, last(bin_edges) + pad)
-
-for (i, g) in enumerate(groups)
+# Stepped outlines drawn above every fill: all page-colour edges first, then all
+# group-colour lines, so each group's bar heights stay readable through the overlap.
+step_x = [first(bin_edges); collect(bin_edges)]
+step_y = Dict{Any, Vector{Int}}()
+for g in groups
     vals = rows[rows[!, CONDITION] .== g, RESPONSE_TIME]
-    density!(ax2, vals; color = :transparent, strokecolor = IMPRINT_PALETTE[i], strokewidth = 2)
+    idx = clamp.(searchsortedlast.(Ref(bin_edges), vals), 1, BINS)
+    step_y[g] = [0; [count(==(b), idx) for b in 1:BINS]; 0]
+end
+for g in groups
+    stairs!(ax, step_x, step_y[g]; step = :post, color = PAGE_BG, linewidth = OUTLINE_WIDTH + 2 * EDGE_WIDTH)
+end
+for (i, g) in enumerate(groups)
+    stairs!(ax, step_x, step_y[g]; step = :post, color = IMPRINT_PALETTE[i], linewidth = OUTLINE_WIDTH)
 end
 
-# Bars rise from zero: both y axes start at 0 so the baseline sits on the spine.
+xlims!(ax, first(bin_edges) - pad, last(bin_edges) + pad)
+# Bars rise from zero, so the baseline sits on the spine.
 ylims!(ax; low = 0)
-ylims!(ax2; low = 0)
 
 axislegend(ax, CONDITION; position = :rt, labelsize = 12, titlesize = 12, labelcolor = INK_SOFT,
            titlecolor = INK, framevisible = false, backgroundcolor = :transparent)
