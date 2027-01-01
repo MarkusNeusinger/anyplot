@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 phase-diagram: Phase Diagram (State Space Plot)
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-21
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, Span
+from bokeh.models import ColorBar, ColumnDataSource, FixedTicker, HoverTool, LinearColorMapper, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -49,16 +49,18 @@ VELOCITY = "Velocity dx/dt (m/s)"  # role: dx_dt
 
 # Data: damped harmonic oscillator, dv/dt = -omega^2 x - gamma v, from four initial conditions.
 # Replace this block with your own table, for example df = pd.read_csv("trajectories.csv")
-omega, gamma, dt, n_steps = 2.0, 0.3, 0.02, 800
-initial_conditions = [(2.0, 0.0), (-1.5, 2.0), (0.5, -2.5), (2.5, 1.5)]
+omega, gamma, duration, n_steps = 2.0, 0.6, 14.0, 700
+initial_conditions = [(2.0, 0.0), (-1.5, 2.0), (0.5, -2.5), (2.5, 1.0)]
+# Exact underdamped solution: x(t) = e^(-a t) (x0 cos(wd t) + (v0 + a x0) / wd sin(wd t)), a = gamma / 2
+decay = gamma / 2
+omega_d = np.sqrt(omega**2 - decay**2)
+t = np.linspace(0.0, duration, n_steps + 1)
 frames = []
 for k, (x0, v0) in enumerate(initial_conditions, start=1):
-    xs, vs = [x0], [v0]
-    for _ in range(n_steps):
-        a = -(omega**2) * xs[-1] - gamma * vs[-1]
-        xs.append(xs[-1] + vs[-1] * dt)
-        vs.append(vs[-1] + a * dt)
-    frames.append(pd.DataFrame({TRAJECTORY: k, TIME: np.arange(n_steps + 1) * dt, POSITION: xs, VELOCITY: vs}))
+    cos_t, sin_t = np.cos(omega_d * t), np.sin(omega_d * t)
+    xs = np.exp(-decay * t) * (x0 * cos_t + (v0 + decay * x0) / omega_d * sin_t)
+    vs = np.exp(-decay * t) * (v0 * cos_t - (omega**2 * x0 + decay * v0) / omega_d * sin_t)
+    frames.append(pd.DataFrame({TRAJECTORY: k, TIME: t, POSITION: xs, VELOCITY: vs}))
 df = pd.concat(frames, ignore_index=True)
 
 # Plot: reads only df and the constants above
@@ -106,6 +108,7 @@ color_mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=df[TIME].min(), hig
 p.add_layout(Span(location=0, dimension="width", line_color=INK_SOFT, line_dash="dashed", line_width=3, line_alpha=0.6))
 
 # One continuous curve per trajectory, built from short segments colored by time
+lines = []
 for i, (traj, rows) in enumerate(df.groupby(TRAJECTORY, sort=False)):
     segments = ColumnDataSource(
         {
@@ -114,6 +117,7 @@ for i, (traj, rows) in enumerate(df.groupby(TRAJECTORY, sort=False)):
             "x1": rows[POSITION].to_numpy()[1:],
             "y1": rows[VELOCITY].to_numpy()[1:],
             "t": rows[TIME].to_numpy()[:-1],
+            "traj": rows[TRAJECTORY].to_numpy()[:-1],
         }
     )
     line = p.segment(
@@ -125,6 +129,7 @@ for i, (traj, rows) in enumerate(df.groupby(TRAJECTORY, sort=False)):
         line_width=7,
         line_color={"field": "t", "transform": color_mapper},
     )
+    lines.append(line)
 
     first = rows.iloc[0]
     p.scatter(
@@ -148,12 +153,19 @@ p.scatter(
     legend_label="Equilibrium (stable)",
 )
 
-p.add_tools(HoverTool(renderers=[line], tooltips=[("x0", "@x0{0.00}"), ("dx/dt", "@y0{0.00}"), ("t (s)", "@t{0.0}")]))
+p.add_tools(
+    HoverTool(
+        renderers=lines,
+        tooltips=[("Start", "@traj"), (POSITION, "@x0{0.00}"), (VELOCITY, "@y0{0.00}"), (TIME, "@t{0.0}")],
+    )
+)
 
 # Color bar explains the time gradient
 color_bar = ColorBar(
     color_mapper=color_mapper,
+    ticker=FixedTicker(ticks=list(range(0, int(df[TIME].max()) + 1, 2))),
     title=TIME,
+    title_standoff=30,
     title_text_font_size="34pt",
     title_text_color=INK,
     major_label_text_font_size="30pt",
@@ -177,8 +189,8 @@ p.legend.border_line_color = INK_SOFT
 p.legend.border_line_width = 2
 p.legend.padding = 20
 p.legend.spacing = 12
-p.legend.glyph_height = 36
-p.legend.glyph_width = 36
+p.legend.glyph_height = 64
+p.legend.glyph_width = 64
 
 # Output
 output_file(f"plot-{THEME}.html")
@@ -200,6 +212,10 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme colour so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
