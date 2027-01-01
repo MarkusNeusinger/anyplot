@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2027-01-01
+// Quality: 88/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -261,7 +261,7 @@ new Chart(canvas, {
         },
         ticks: {
           color: t.inkSoft,
-          font: { size: 13 },
+          font: { size: 15 },
           callback(val) {
             const v = Math.round(val);
             return v >= 1 && v <= 5 ? IMPACT_LABELS[v] : "";
@@ -274,7 +274,7 @@ new Chart(canvas, {
           display: true,
           text: IMPACT,
           color: t.ink,
-          font: { size: 15, weight: "600" },
+          font: { size: 16, weight: "600" },
           padding: { top: 8 },
         },
       },
@@ -287,7 +287,7 @@ new Chart(canvas, {
         },
         ticks: {
           color: t.inkSoft,
-          font: { size: 13 },
+          font: { size: 15 },
           callback(val) {
             const v = Math.round(val);
             return v >= 1 && v <= 5 ? LIKELIHOOD_LABELS[v] : "";
@@ -299,7 +299,7 @@ new Chart(canvas, {
           display: true,
           text: LIKELIHOOD,
           color: t.ink,
-          font: { size: 15, weight: "600" },
+          font: { size: 16, weight: "600" },
           padding: { bottom: 8 },
         },
       },
