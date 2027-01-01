@@ -2,17 +2,17 @@ library: altair
 language: python
 specification_id: bump-basic
 created: '2025-12-23T09:18:27Z'
-updated: '2026-11-27T20:52:35Z'
+updated: '2027-01-01T04:04:08Z'
 generated_by: claude-sonnet
-workflow_run: 46065910847
+workflow_run: 53085284293
 issue: 982
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - 'Clean basic bump chart: one line per team through its rank at every week, dot
@@ -20,30 +20,27 @@ review:
     a legend'
   - Rank axis reversed with half-rank padding derived from the data and integer ticks
     only, so the rank 1 and rank 6 markers sit clear of the frame
-  - Fit autosize fills the 3200x1800 canvas; text sizes sit above the reference sizes
-    and read well in both themes
+  - Fit autosize fills the 3200x1800 canvas; text sizes read well in both themes
   - Shared alt.X/alt.Y/alt.Color encoding objects reused across the line, point and
     text layers; column constants escaped once for Vega-Lite
+  - Tooltip encoding on the point layer gives team, week and position read-outs in
+    the HTML view
   - Imprint palette in canonical order with theme-adaptive chrome; identical data
     colors in both renders
   weaknesses:
-  - 'DQ-02 (both): real Premier League clubs (Arsenal, Chelsea, Liverpool, Man City,
-    Man United, Tottenham) carry invented league positions → invented club names,
-    or real standings from a stated season. Likely cause: the _teams list in the Data
-    block.'
-  - 'Suggestion: tooltips on the point layer (team, week, position) would add a read-out
-    in the HTML view.'
+  - 'Suggestion: the rank grid lines run through the end labels; stopping the grid
+    at the Week 6 column would let the labels sit on a clean background.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no pure white.
       Chrome: bold dark title 'bump-basic · python · altair · anyplot.ai' centred at top; bold dark axis titles 'League position' and 'Match week'; tick labels 1-6 and Week 1-Week 6 in INK_SOFT; subtle horizontal grid at each rank; left and bottom domain lines only. All readable.
-      Data: six 4 px lines with large filled markers at every week — Arsenal #009E73 (first series), Chelsea #C475FD, Liverpool #4467A3, Man City #BD8233, Man United #AE3030, Tottenham #2ABCCD; rank 1 at top. Bold colored team labels right of Week 6, the longest ('Man United') about 90 px from the right canvas edge.
+      Data: six 4 px lines with large filled markers at every week - Thornmere #009E73 (first series, ends rank 1), Ellerwick #C475FD (rank 3), Gullworth #4467A3 (rank 2), Fenmouth #BD8233 (rank 4), Stonemarsh #AE3030 (rank 5), Brackenby #2ABCCD (flat at rank 6); rank 1 at top. Bold colored team labels right of Week 6, the longest ('Stonemarsh') clear of the right canvas edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, no pure black.
       Chrome: title and axis titles in light ink #F0EFE8, ticks in #B8B7B0, faint but visible grid; no dark-on-dark text.
-      Data: data colors identical to the light render; brand green reads well; the blue Liverpool and red Man United labels are a little lower in contrast but legible.
+      Data: data colors identical to the light render; brand green reads well; the blue Gullworth and red Stonemarsh labels are a little lower in contrast but legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -83,9 +80,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Fit autosize fills the 3200x1800 canvas; the extra right padding
-          keeps 'Man United' about 90 px off the right edge, margins hold only title,
-          ticks and labels
+        comment: Fit autosize fills the 3200x1800 canvas; the longest end label keeps
+          clear of the right edge; margins hold only title, ticks and labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,7 +94,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Arsenal first in #009E73, Imprint canonical order, #FAF8F1 / #1A1A17
+        comment: 'First series in #009E73, Imprint canonical order, #FAF8F1 / #1A1A17
           backgrounds, chrome flips correctly'
     design_excellence:
       score: 10
@@ -108,7 +104,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: 'Above default: bold direct labels in each line''s color at 14 pt
           form a deliberate typographic layer between the 15 pt axis titles and 13
           pt ticks'
@@ -116,15 +112,15 @@ review:
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: 'Above default: x-scale padding gives the labels their own column
-          right of Week 6, half-rank y padding keeps rank 1 and 6 markers clear of
-          the frame, no view border or legend box'
+          right of Week 6, half-rank y padding keeps the rank 1 and 6 markers clear
+          of the frame, no view border or legend box'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: 'Default: data displayed with no focal hierarchy, correct for the
           basic variant'
     spec_compliance:
@@ -160,7 +156,7 @@ review:
         comment: Title 'bump-basic · python · altair · anyplot.ai'; direct labels
           replace the legend and match the line colors
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -168,15 +164,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Overtakes, several crossings, a steady decline (Man United), a flat
-          line (Tottenham), and a lead that swaps back and forth
+        comment: Overtakes, several crossings, a steady decline, a flat line at the
+          bottom, and a lead that swaps back and forth
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Football standings are neutral and comprehensible, but real Premier
-          League clubs carry invented positions (defect line)
+        passed: true
+        comment: Invented football clubs with plausible English place names; neutral
+          and comprehensible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -220,34 +216,39 @@ review:
         comment: Saves plot-{THEME}.png and plot-{THEME}.html; Altair 6 API with the
           mandated canvas block
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: 'Above default: one set of alt.X/alt.Y/alt.Color objects layered
           with alt.layer, ordinal sort from the data, scale padding and explicit Axis
           values instead of manual ticks'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
-        passed: false
-        comment: 'Default: nothing beyond what the library prompt mandates'
+        passed: true
+        comment: 'Slightly above default: Vega-Lite tooltip encoding on the point
+          layer gives team, week and position read-outs in the HTML view'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-11-27T20:49:03Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T04:01:12Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
   - annotations
+  - manual-ticks
+  - hover-tooltips
   - html-export
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
-  styling: []
+  styling:
+  - grid-styling
