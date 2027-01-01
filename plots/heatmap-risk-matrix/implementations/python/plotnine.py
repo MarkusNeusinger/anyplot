@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -19,11 +19,14 @@ from plotnine import (
     element_rect,
     element_text,
     geom_label,
+    geom_point,
     geom_text,
     geom_tile,
     ggplot,
+    guide_legend,
     labs,
-    scale_fill_gradient2,
+    scale_color_identity,
+    scale_fill_manual,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -37,11 +40,10 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: green and ochre anchor the risk ramp, matte red marks the critical zone (traffic-light semantics)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-RAMP_LOW, RAMP_MID, RAMP_HIGH = IMPRINT_PALETTE[0], IMPRINT_PALETTE[3], IMPRINT_PALETTE[4]
+# Imprint palette: traffic-light semantics for the risk levels (green, amber, ochre, matte red), flat and theme-independent
+ZONE_COLORS = {"Low": "#009E73", "Medium": "#DDCC77", "High": "#BD8233", "Critical": "#AE3030"}
+DARK_INK, LIGHT_INK = "#1A1A17", "#FAF8F1"  # score numbers: dark on the three lighter levels, light on red
 
 # Constants
 LIKELIHOOD_TERMS = ["Rare", "Unlikely", "Possible", "Likely", "Almost\nCertain"]  # rating 1 to 5
@@ -79,6 +81,7 @@ df = pd.DataFrame(
 SCORE, ZONE = "Risk score", "Zone"
 SCORE_X, SCORE_Y = "score_x", "score_y"
 LABEL_X, LABEL_Y = "label_x", "label_y"
+SCORE_COLOR, MARKER_Y = "score_color", "marker_y"
 
 # Background grid: every likelihood x impact combination with its score and zone
 grid = pd.MultiIndex.from_product(
@@ -87,12 +90,10 @@ grid = pd.MultiIndex.from_product(
 grid[SCORE] = grid[LIKELIHOOD] * grid[IMPACT]
 grid[ZONE] = pd.cut(grid[SCORE], [0, *ZONE_UPPER_BOUNDS.values()], labels=list(ZONE_UPPER_BOUNDS))
 
-# Critical-zone cells for the emphasis outline
-critical = grid[grid[ZONE] == "Critical"]
-
 # Score number position: top-left corner of each cell
 grid[SCORE_X] = grid[IMPACT] - 0.38
 grid[SCORE_Y] = grid[LIKELIHOOD] + 0.42
+grid[SCORE_COLOR] = grid[ZONE].map(lambda z: LIGHT_INK if z == "Critical" else DARK_INK)
 
 # Risk items sharing a cell sit slightly above and below its centre, never leaving it
 cell = df.groupby([LIKELIHOOD, IMPACT])[RISK]
@@ -102,38 +103,34 @@ offset = pd.Series(-0.05, index=df.index).mask(shared & (slot == 0), 0.16).mask(
 items = df.copy()
 items[LABEL_X] = df[IMPACT].astype(float)
 items[LABEL_Y] = df[LIKELIHOOD] + offset
+items[MARKER_Y] = items[LABEL_Y] + 0.14  # marker point right above its label, still inside the cell
 
-# Zone legend line from the score range each risk level covers in the grid
+# Legend entries from the score range each risk level covers in the grid
 zone_ranges = grid.groupby(ZONE, observed=True)[SCORE].agg(["min", "max"])
-zone_line = "Zones:  " + "  ·  ".join(f"{z} ({r['min']}–{r['max']})" for z, r in zone_ranges.iterrows())
+zone_labels = [f"{z} ({r['min']}–{r['max']})" for z, r in zone_ranges.iterrows()]
 
 title = "heatmap-risk-matrix · python · plotnine · anyplot.ai"
 
 plot = (
     ggplot()
-    # Background heatmap tiles with an Imprint green→ochre→red gradient
-    + geom_tile(data=grid, mapping=aes(x=IMPACT, y=LIKELIHOOD, fill=SCORE), color=INK_SOFT, size=0.8)
-    + scale_fill_gradient2(
-        low=RAMP_LOW,
-        mid=RAMP_MID,
-        high=RAMP_HIGH,
-        midpoint=0.48 * grid[SCORE].max(),
-        limits=(grid[SCORE].min(), grid[SCORE].max()),
-        name="Risk Score",
-        breaks=[grid[SCORE].min(), *range(5, grid[SCORE].max() + 1, 5)],
+    # Flat cell backgrounds by risk level, plain grid lines between all cells
+    + geom_tile(data=grid, mapping=aes(x=IMPACT, y=LIKELIHOOD, fill=ZONE), color=INK_SOFT, size=0.8)
+    + scale_fill_manual(
+        values=ZONE_COLORS, limits=list(ZONE_COLORS), labels=zone_labels, name="Risk Level", guide=guide_legend(nrow=1)
     )
-    # Critical-zone emphasis: thicker matte-red border on the highest-risk cells
-    + geom_tile(data=critical, mapping=aes(x=IMPACT, y=LIKELIHOOD), fill="none", color=RAMP_HIGH, size=1.8)
-    # Risk score numbers in top-left corners (near-opaque so they read on every cell color)
+    # Risk score numbers in top-left corners, ink chosen per cell color
     + geom_text(
         data=grid,
-        mapping=aes(x=SCORE_X, y=SCORE_Y, label=SCORE),
-        color=INK,
-        alpha=0.9,
+        mapping=aes(x=SCORE_X, y=SCORE_Y, label=SCORE, color=SCORE_COLOR),
         size=7,
         fontweight="bold",
         ha="left",
         va="top",
+    )
+    + scale_color_identity()
+    # One marker point per risk, right above its label
+    + geom_point(
+        data=items, mapping=aes(x=LABEL_X, y=MARKER_Y), fill=DARK_INK, color=LIGHT_INK, shape="o", size=2.6, stroke=0.6
     )
     # Risk item labels: theme-adaptive fill and text
     + geom_label(
@@ -149,12 +146,11 @@ plot = (
     )
     + scale_x_continuous(breaks=range(1, len(IMPACT_TERMS) + 1), labels=IMPACT_TERMS, expand=(0, 0.05))
     + scale_y_continuous(breaks=range(1, len(LIKELIHOOD_TERMS) + 1), labels=LIKELIHOOD_TERMS, expand=(0, 0.05))
-    + labs(x=f"{IMPACT} →", y=f"{LIKELIHOOD} →", title=title, subtitle=zone_line)
+    + labs(x=f"{IMPACT} →", y=f"{LIKELIHOOD} →", title=title)
     + theme_minimal()
     + theme(
         figure_size=(6, 6),
         plot_title=element_text(size=12, ha="center", weight="bold", margin={"b": 4}, color=INK),
-        plot_subtitle=element_text(size=8, ha="center", style="italic", margin={"b": 8}, color=INK_MUTED),
         axis_title_x=element_text(size=10, weight="bold", margin={"t": 8}, color=INK),
         axis_title_y=element_text(size=10, weight="bold", margin={"r": 8}, color=INK),
         axis_text_x=element_text(size=8, color=INK_SOFT),
@@ -162,8 +158,8 @@ plot = (
         legend_title=element_text(size=8, weight="bold", color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position="bottom",
-        legend_key_width=120,
-        legend_key_height=14,
+        legend_key_width=18,
+        legend_key_height=18,
         legend_direction="horizontal",
         panel_grid_major=element_blank(),
         panel_grid_minor=element_blank(),
