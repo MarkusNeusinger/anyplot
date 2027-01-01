@@ -172,6 +172,8 @@ new Chart(canvas, {
       },
       legend: {
         position: "bottom",
+        // the legend is a key only: its entries map to no single dataset (neutral spans two)
+        onClick: () => {},
         labels: {
           color: t.ink,
           font: { size: 15 },
@@ -193,6 +195,7 @@ new Chart(canvas, {
         borderColor: t.grid,
         borderWidth: 1,
         callbacks: {
+          title: (items) => rows[items[0].dataIndex][QUESTION],
           label: (ctx) => `${ctx.dataset.label}: ${ctx.dataset.labelValues[ctx.dataIndex]}%`,
         },
       },
