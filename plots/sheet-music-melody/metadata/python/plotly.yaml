@@ -1,0 +1,258 @@
+library: plotly
+language: python
+specification_id: sheet-music-melody
+created: '2027-01-01T00:02:01Z'
+updated: '2027-01-01T00:14:07Z'
+generated_by: claude-opus
+workflow_run: 53057967450
+issue: 25062
+language_version: 3.14.11
+library_version: 7.1.0
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/plotly/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/plotly/plot-dark.png
+preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/plotly/plot-light.html
+preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/plotly/plot-dark.html
+quality_score: 87
+review:
+  strengths:
+  - Pitch heights computed from letter and octave (LETTERS.index + 7*octave - 30),
+    so the check values E4=0, F♯4=1, G4=2, B4=4, D4=-1 fall out of the data; accidentals
+    computed against the key signature and the measure's earlier signs
+  - 'Correct notation details: stems down-left from the middle line and up-right below
+    it, eighth pairs beamed in one shared direction with a gently sloped beam, hollow
+    half heads with the E4 line through their middle, thin bar lines and a thin+thick
+    final bar'
+  - Treble clef drawn as one smooth spline curve whose curl circles the G line and
+    reaches above and below the staff; 4/4 stacked in bold serif on the first staff
+    only
+  - Batches every shape kind into one go.Scatter trace with None-separated segments
+    and fill='toself', and uses scaleanchor for equal x/y staff units
+  - Invisible hover-marker trace with customdata and hovertemplate shows name, length,
+    measure and beat for each note in the HTML; all other traces skip hover
+  - Non-proportional spacing (room grows with sqrt of duration) keeps half-note measures
+    wider without wasting space; four equal staves of four measures fill the landscape
+    canvas
+  - Real, rights-free tune (Drunken Sailor, traditional) written in E Dorian with
+    two sharps, note for note as it is known; note names with ♯ under each staff and
+    muted measure numbers for learners
+  weaknesses:
+  - 'SC-02 (both): the key-signature sharps sit about a third of a space too high
+    — the C♯ glyph''s centre lies near the fourth line instead of in the third space,
+    and the F♯ centre sits slightly above the top line → centre each sharp on its
+    step (C♯ mid third space, F♯ on the top line), about −0.3 staff space. Likely
+    cause: key_y adds no lift correction for ''♯'' (SIGN_LIFT only covers ''♭''),
+    while the DejaVu sharp''s visual centre sits above the text trace''s middle.'
+  - 'Suggestion: BRAND is defined but never used; drop the constant or use it for
+    an optional colour-marked returning phrase with a short key.'
+  - 'Suggestion: the note-name row sits very close to the tips of long down-stems
+    (staff 1 and 4); a slightly lower row would give it more air.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: title "Drunken Sailor · sheet-music-melody · python · plotly · anyplot.ai" centred in dark ink; "Traditional sea shanty, England" small at the right above staff 1; measure numbers 1, 5, 9, 13 muted above each staff; note names (B, E, G, A, D, F♯, C♯) in soft ink under each staff — all readable.
+      Data: four equal five-line staves of four measures each, all notation in ink #1A1A17: treble clef curve circling the G line, two sharps, bold stacked 4/4 on staff 1 only, filled quarter/eighth heads, hollow half heads, beamed eighth pairs, thin bar lines, thin+thick final bar. No categorical colour (notation in ink, as the spec asks).
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, credit, measure numbers and note names in light ink tokens, all clearly readable; no dark-on-dark text.
+      Data: identical layout, notation flipped to light ink #F0EFE8 (the notation is chrome-coloured ink, no palette colours); hollow heads keep the page colour inside.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title 16, note names 10, credit 11, all explicit and readable in
+          both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collisions; heads clear of bar lines and neighbours
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Heads, stems, beams and staff lines clearly visible in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Monochrome ink on page, high contrast
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Four staves fill the 3200x1800 canvas evenly
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (spec forbids them); tune named in the title
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Notation in theme ink as required; backgrounds correct in both themes
+    design_excellence:
+      score: 11
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Typographic hierarchy: bold serif time signature, muted measure
+          numbers, soft note names, small credit'
+      - id: DE-02
+        name: Visual Refinement
+        score: 4
+        max: 6
+        passed: true
+        comment: Sqrt-of-duration spacing, sloped beams, note-name row placed per
+          staff below its lowest note
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Melody displayed clearly; no focal point chosen beyond the Notes
+    spec_compliance:
+      score: 14
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Single-voice treble-clef melody on five-line staves
+      - id: SC-02
+        name: Required Features
+        score: 3
+        max: 4
+        passed: false
+        comment: Key-signature sharps drawn about a third of a space high (C♯ near
+          the fourth line) (defect line); all other Notes and good-version bullets
+          met
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Heights from letter and octave; order by beat
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title format correct with tune prefix; no colour so no key needed
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 16 measures, 60 notes, quarter/eighth/half lengths, beams, note below
+          the staff
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Drunken Sailor, traditional, rights-free, written as known in E Dorian
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: Checked E4=0, F♯4=1, G4=2, B4=4 (middle line), D4=-1 in code and
+          render; every measure sums to 4 from the data (beats accumulated from durations)
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Linear Imports → Data → Plot → Save; one short ellipse helper above
+          first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: All imports used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Complexity matches the notation; no available call replaced
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: plot-{THEME}.png and .html
+    library_mastery:
+      score: 7
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: true
+        comment: None-separated segments batched into few go.Scatter traces, scaleanchor
+          for equal units
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: fill='toself' heads/beams, spline line shape for the clef, customdata
+          + hovertemplate hover layer
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
+  rendered_at: '2027-01-01T00:10:12Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-glyphs
+  - hover-tooltips
+  - html-export
+  - spline-smoothing
+  patterns:
+  - data-generation
+  - explicit-figure
+  - dataset-loop
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - publication-ready

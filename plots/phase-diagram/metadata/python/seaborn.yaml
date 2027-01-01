@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-dia
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 81
 review:
   strengths:
   - sns.lineplot with units=CONDITION, estimator=None and sort=False keeps every trajectory
@@ -24,28 +24,26 @@ review:
     the spirals converge, and is explained in the legend
   - Theme tokens threaded through set_theme rc, title, labels, ticks and the legend
     frame; both renders theme-correct
-  - Tidy df built from column constants; the plotting code reads only df and the constants
   weaknesses:
   - 'DQ-01 (both): the (0.0, 8.0) trajectory lies almost exactly on the (-1.5, -5.0)
-    trajectory, because the (-1.5, -5.0) solution passes through (0, 8) about a quarter
-    period after its start; the violet curve is hidden under the blue one from its
-    start marker to the equilibrium, so it is not traceable on its own (C4) → choose
-    an initial condition that no other trajectory passes through, for example (0.0,
-    -6.0) or (-0.5, 3.0). Likely cause: the initial-condition list in the Data block.'
-  - 'Suggestion: a time-colored gradient (seaborn hue on the time column with an imprint_seq
-    colorbar) for a single trajectory would show the time evolution more strongly
-    than the small arrows.'
+    trajectory, which passes through (0, 8) about a quarter period after its start,
+    so the violet curve is hidden under the blue one from its start marker to the
+    equilibrium and is not traceable on its own (C4) → an initial condition no other
+    trajectory passes through, for example (0.0, 4.6). Likely cause: the initial-condition
+    list in the Data block.'
+  - 'Suggestion: a time-colored gradient with an imprint_seq color bar for one trajectory
+    would show the time evolution more strongly than the small arrows.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on figure and axes.
-      Chrome: title 'phase-diagram · python · seaborn · anyplot.ai' in dark ink, axis labels 'Position (x)' and 'Velocity (dx/dt)', grey tick labels, left and bottom spines only, dashed light-grey zero lines, legend 'Initial condition (x0, v0)' upper right on an elevated cream frame.
-      Data: four inward spirals in #009E73, #C475FD, #4467A3, #BD8233, each with a filled start marker, three small arrowheads per trajectory, a black X equilibrium at the origin. The violet (0, 8) trajectory is almost entirely hidden beneath the blue (-1.5, -5) one.
+      Chrome: title 'phase-diagram · python · seaborn · anyplot.ai' in dark ink, axis labels 'Position (x)' and 'Velocity (dx/dt)', grey tick labels, left and bottom spines only, dashed light-grey zero lines, legend 'Initial condition (x0, v0)' upper right on an elevated cream frame; all readable.
+      Data: four inward spirals in #009E73 (2.0, 0.0), #C475FD (0.0, 8.0), #4467A3 (-1.5, -5.0), #BD8233 (1.0, 4.0), each from a filled start marker to a black X equilibrium at the origin; the violet (0.0, 8.0) run lies almost exactly on the blue (-1.5, -5.0) run from its start marker to the center and is hidden beneath it; three arrowheads per run point rightward above and leftward below dx/dt = 0.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis labels and legend text in light ink, ticks in light grey, legend frame on #242420; no dark-on-dark text.
-      Data: identical trajectory colors to the light render; the equilibrium cross flips to light ink and stays visible.
+      Data: trajectory colors identical to the light render; the equilibrium cross flips to light ink and stays visible at the converging center.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,44 +63,43 @@ review:
         max: 6
         passed: true
         comment: No text collisions; the legend sits in the empty upper-right corner
-          clear of the trajectories; trajectories tangling at the fixed point are
-          permitted (C6)
+          clear of curves and markers; tangling at the fixed point is permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 1.8 px lines, s=110 start markers with a page-colored outline, a
-          140-size equilibrium cross and direction arrows all visible in both renders
+          140-size equilibrium cross and three arrowheads per run, visible in both
+          renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues separate by lightness as well as hue; series also told
-          apart by start markers
+        comment: Imprint hues differ in lightness as well as hue; runs also told apart
+          by their start markers
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, title about 48 % of the width, balanced axis labels,
-          no overflow
+        comment: 3200x1800 canvas, drawing fills it with tight_layout, title about
+          48 % of the width, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: Position (x) and Velocity (dx/dt) name the phase-space axes; the
-          oscillator is dimensionless, so no unit is missing
+          oscillator is dimensionless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First trajectory #009E73, then #C475FD, #4467A3, #BD8233 in canonical
-          Imprint order; #FAF8F1 / #1A1A17 backgrounds; identical data colors in both
-          renders'
+        comment: 'First run #009E73, then #C475FD, #4467A3, #BD8233 in canonical Imprint
+          order; #FAF8F1 / #1A1A17 backgrounds; identical data colors in both renders'
     design_excellence:
       score: 8
       max: 20
@@ -111,7 +108,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
+        passed: true
         comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
@@ -134,41 +131,42 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Phase portrait of x against dx/dt with no unasked layers; the dashed
-          zero lines are axis references
+        comment: Phase portrait of x against dx/dt; the dashed zero lines are axis
+          references
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'Multiple initial conditions, equilibrium marker on dx/dt = 0, direction
-          arrows (rightward above the axis, leftward below), inward spirals: C1, C2,
-          C3 and C5 hold'
+          arrows rightward above and leftward below the axis, inward spirals: C1,
+          C2, C3, C5 hold'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x on the horizontal, dx/dt on the vertical, each trajectory in time
-          order (units=, sort=False); all data within the axes
+        comment: x horizontal, dx/dt vertical, each run in time order (units=, sort=False);
+          all data inside the axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'phase-diagram · python · seaborn · anyplot.ai'; legend titled
-          'Initial condition (x0, v0)' with readable entries and the equilibrium
+          'Initial condition (x0, v0)' with the four starts and the equilibrium
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: Damped spirals, several starts and the fixed point shown, but one
-          of four trajectories is hidden under another (defect line)
+        comment: Damped spirals, several starts and the fixed point shown, but the
+          (0.0, 8.0) run lies almost exactly on the (-1.5, -5.0) run and is hidden
+          under it (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,9 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked the analytic underdamped solution: x(0)=A·sin(phase)=x0
-          and the velocity at t=0 equals v0 (starts sit at (2,0), (0,8), (-1.5,-5),
-          (1,4) on the axes); zeta=0.15, omega=2π give the visible decay over 5 s.
+        comment: 'Checked: the analytic underdamped solution gives x(0)=x0 and v(0)=v0
+          (start markers at (2,0), (0,4.6), (-1.5,-5), (1,4) read off the axes); exp(-zeta*omega*5)=0.009,
+          so under 1 % of the starting amplitude is left, within C2''s twentieth.
           No Check values in the spec'
     code_quality:
       score: 10
@@ -193,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → constants → Data block ending in df → Plot → Save;
+        comment: Imports, tokens, constants, Data block ending in df, Plot, Save;
           no functions or classes
       - id: CQ-02
         name: Reproducibility
@@ -228,10 +226,10 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: sns.lineplot with units=, estimator=None and sort=False draws each
-          trajectory unaggregated in time order from the tidy df; set_theme rc and
-          despine
+          trajectory unaggregated in time order straight from the tidy df, the seaborn
+          idiom for paths
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -240,8 +238,13 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
   rendered_at: '2026-11-21T16:55:06Z'
+  last_kept:
+    pr: 25211
+    code: no_defect_improvement
+    note: '#25211 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:

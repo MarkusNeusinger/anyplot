@@ -1,7 +1,7 @@
 """ anyplot.ai
 phase-diagram: Phase Diagram (State Space Plot)
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-21
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -24,6 +24,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 EQUILIBRIUM = 0.0  # the damped system comes to rest at x = 0, dx/dt = 0
 ARROWS_PER_TRAJECTORY = 4  # direction arrows spread along each curve
+ARROW_MIN_RADIUS = 0.9  # arrows start this far from the origin so that they end beyond 0.8
 
 # Columns: set these to your table's column names
 TRAJECTORY = "Trajectory"  # role: extra
@@ -37,7 +38,7 @@ gamma = 0.15
 omega0 = 1.0
 omega_d = np.sqrt(omega0**2 - gamma**2)
 t = np.linspace(0, 50, 2000)
-starts = [(3.0, 0.0), (3.0, 0.5), (2.5, 2.5), (2.0, 4.0)]  # amplitude and phase
+starts = [(3.0, 0.0), (3.0, 0.5), (2.5, 2.5), (2.5, 5.0)]  # amplitude and phase
 frames = []
 for amplitude, phase in starts:
     envelope = amplitude * np.exp(-gamma * t)
@@ -65,8 +66,14 @@ for i, (name, rows) in enumerate(df.groupby(TRAJECTORY, sort=False)):
     ax.plot(x, v, color=color, linewidth=2.2, alpha=0.85, label=name)
     ax.scatter(x[0], v[0], s=110, color=color, edgecolor=PAGE_BG, linewidth=1.2, zorder=5)
 
-    # Arrows run with time: rightward above dx/dt = 0, leftward below it
-    for idx in np.linspace(len(x) // 20, len(x) - len(x) // 10, ARROWS_PER_TRAJECTORY, dtype=int):
+    # Arrows run with time (rightward above dx/dt = 0, leftward below it), spread over the first
+    # one and a half turns and kept clear of the equilibrium marker
+    # (three sign changes of the velocity are 1.5 turns)
+    crossings = np.append(np.flatnonzero(np.diff(np.sign(v)) != 0), len(x) - 1)
+    first_turns = np.arange(crossings[min(2, len(crossings) - 1)])
+    far = np.hypot(x[first_turns], v[first_turns]) > ARROW_MIN_RADIUS
+    outer = first_turns[far] if far.any() else first_turns
+    for idx in np.linspace(outer[0] + 25, outer[-1] - 25, ARROWS_PER_TRAJECTORY, dtype=int):
         ax.annotate(
             "",
             xy=(x[idx + 10], v[idx + 10]),
