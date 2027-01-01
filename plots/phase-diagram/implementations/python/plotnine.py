@@ -1,7 +1,7 @@
 """ anyplot.ai
 phase-diagram: Phase Diagram (State Space Plot)
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -18,8 +18,12 @@ from plotnine import (
     geom_point,
     geom_vline,
     ggplot,
+    guide_colorbar,
+    guide_legend,
+    guides,
     labs,
-    scale_color_gradient,
+    scale_color_gradientn,
+    scale_shape_manual,
     theme,
     theme_minimal,
 )
@@ -33,9 +37,17 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: position 1 for the start marker, sequential stops for time
+# Imprint palette: position 1 for the start marker, sequential marks ramp for time
 BRAND = "#009E73"
-IMPRINT_SEQ = ["#009E73", "#4467A3"]
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+# Constants
+MARKER = "Marker"  # legend title column, not a data column
+START, EQUILIBRIUM = "Start", "Equilibrium"
 
 # Columns
 X = "Position x"  # role: x
@@ -44,7 +56,7 @@ TIME = "Time (s)"  # role: t
 
 # Data: damped harmonic oscillator, spiral converging to the equilibrium
 omega = 2 * np.pi  # natural frequency
-gamma = 0.15  # damping coefficient
+gamma = 0.5  # damping coefficient
 amplitude = 2.0  # initial displacement
 t = np.linspace(0, 8, 800)
 decay = amplitude * np.exp(-gamma * t)
@@ -53,18 +65,25 @@ df = pd.DataFrame(
 )
 
 # Plot
+# Markers: the start point and the equilibrium at the origin
+start = df.iloc[[0]].copy()
+start[MARKER] = START
+equilibrium = pd.DataFrame({X: [0.0], DX_DT: [0.0], MARKER: [EQUILIBRIUM]})
+
 # Theme-adaptive chrome
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
     panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
     panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
-    panel_border=element_rect(color=INK_SOFT, fill=None, size=0.6),
     axis_title=element_text(color=INK, size=10),
     axis_text=element_text(color=INK_SOFT, size=8),
     axis_line=element_line(color=INK_SOFT, size=0.5),
     plot_title=element_text(color=INK, size=12),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+    legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+    legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+    legend_position="right",
+    legend_box_spacing=0.02,
     legend_text=element_text(color=INK_SOFT, size=8),
     legend_title=element_text(color=INK, size=8),
     figure_size=(8, 4.5),
@@ -75,9 +94,18 @@ plot = (
     + geom_hline(yintercept=0, linetype="dashed", color=INK_MUTED, alpha=0.5, size=0.5)
     + geom_vline(xintercept=0, linetype="dashed", color=INK_MUTED, alpha=0.5, size=0.5)
     + geom_path(size=1.0, alpha=0.9)
-    + geom_point(data=df.iloc[[0]], size=3.5, color=BRAND, show_legend=False)  # start
-    + geom_point(data=df.iloc[[-1]], size=3.5, color=INK_SOFT, shape="s", show_legend=False)  # end
-    + scale_color_gradient(low=IMPRINT_SEQ[0], high=IMPRINT_SEQ[1])
+    + geom_point(aes(x=X, y=DX_DT, shape=MARKER), data=start, size=4, color=BRAND, inherit_aes=False)
+    + geom_point(aes(x=X, y=DX_DT, shape=MARKER), data=equilibrium, size=4, stroke=1.2, color=INK, inherit_aes=False)
+    + scale_color_gradientn(
+        colors=[c for _, c in SEQ_MARKS],
+        values=[p for p, _ in SEQ_MARKS],
+        breaks=np.linspace(df[TIME].min(), df[TIME].max(), 5),
+        limits=(df[TIME].min(), df[TIME].max()),
+    )
+    + scale_shape_manual(values={START: "o", EQUILIBRIUM: "+"}, name="")
+    + guides(
+        shape=guide_legend(title=" ", order=1, override_aes={"color": [BRAND, INK]}), color=guide_colorbar(order=2)
+    )
     + labs(title="phase-diagram · python · plotnine · anyplot.ai")
     + theme_minimal()
     + anyplot_theme
