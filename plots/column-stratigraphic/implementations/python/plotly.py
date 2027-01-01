@@ -1,7 +1,7 @@
 """anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 88/100 | Updated: 2027-01-01
+Quality: pending | Updated: 2027-01-01
 """
 
 import os
