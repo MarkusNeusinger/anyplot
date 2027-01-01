@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-grouped: Grouped Bar Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-05
@@ -64,7 +64,7 @@ anyplot_theme = theme(
 
 # Native tooltips: each bar reports its product line, quarter and revenue
 revenue_tooltips = (
-    layer_tooltips().line(f"@{{{PRODUCT}}}").line(f"{QUARTER}|@{{{QUARTER}}}").line(f"Revenue|$@{{{REVENUE}}} K")
+    layer_tooltips().line(f"@{{{PRODUCT}}}").line(f"{QUARTER}|@{{{QUARTER}}}").line(f"Revenue|@{{{REVENUE}}}")
 )
 
 plot = (
