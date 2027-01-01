@@ -1,7 +1,7 @@
 // anyplot.ai
 // waterfall-basic: Basic Waterfall Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 84/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -79,6 +79,8 @@ new Chart(canvas, {
         padding: { bottom: 24 },
       },
       legend: {
+        // The legend is only a key: its entries carry no datasetIndex to toggle.
+        onClick: () => {},
         labels: {
           color: t.ink,
           font: { size: 16 },
