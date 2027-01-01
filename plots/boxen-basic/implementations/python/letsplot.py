@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 boxen-basic: Basic Boxen Plot (Letter-Value Plot)
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 81/100 | Updated: 2027-01-01
@@ -40,13 +40,15 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette; the quantile levels are ordered, so they take steps of imprint_seq
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-IMPRINT_SEQ = ["#009E73", "#4467A3"]
+# Imprint palette; the quantile levels are ordered, so they take steps of the imprint_seq marks ramp
+IMPRINT_SEQ_STOPS = (
+    [(0, "#009E73"), (0.687, "#024582"), (1, "#351E45")]
+    if THEME == "light"
+    else [(0, "#6F7E20"), (0.21, "#009E73"), (1, "#CDD9FF")]
+)
 
 # Constants
 MAX_LEVELS = 6  # deepest letter value drawn, however large the sample
-MAX_TINT = 0.6  # the deepest level mixes this share of white into its ramp step
 MIN_LEVELS = 2
 BOX_HALF_WIDTH = 0.4  # half width of the quartile box, in category units
 WIDTH_DECAY = 0.85  # each deeper level is this share of the previous width
@@ -111,9 +113,10 @@ for x_pos, group in enumerate(groups):
 # Level names give the share of observations each box spans; colors step along imprint_seq
 # and lighten toward the tails, so neighbouring levels differ in hue and in shade
 level_names = [f"{100 * (1 - 0.5 ** (i + 1)):.4g}%" for i in range(n_levels)]
-start, end = (np.array([int(c[j : j + 2], 16) for j in (1, 3, 5)]) for c in IMPRINT_SEQ)
 steps = np.linspace(0, 1, n_levels) if n_levels > 1 else np.zeros(1)
-level_rgb = [np.round((start + t * (end - start)) * (1 - MAX_TINT * t) + 255 * MAX_TINT * t).astype(int) for t in steps]
+stop_pos = [pos for pos, _ in IMPRINT_SEQ_STOPS]
+stop_rgb = np.array([[int(hex_[j : j + 2], 16) for j in (1, 3, 5)] for _, hex_ in IMPRINT_SEQ_STOPS])
+level_rgb = np.column_stack([np.interp(steps, stop_pos, stop_rgb[:, c]) for c in range(3)]).round().astype(int)
 level_colors = [f"#{r:02X}{g:02X}{b:02X}" for r, g, b in level_rgb]
 
 # Deepest (narrowest, tallest) boxes first, so each wider inner box stays on top
