@@ -94,47 +94,34 @@ for (let i = 0; i + 1 < xs.length; i++) {
 
 // Layout: the plot area is a fixed pixel frame, and the projection is in pixels
 const SIZE = window.ANYPLOT_SIZE;
-const MARGIN = { top: 70, right: 150, bottom: 110, left: 40 };
+const MARGIN = { top: 70, right: 150, bottom: 110, left: 110 };
 const PLOT_W = SIZE.width - MARGIN.left - MARGIN.right;
 const PLOT_H = SIZE.height - MARGIN.top - MARGIN.bottom;
-const SCALE = 0.31 * Math.min(PLOT_W, PLOT_H);
+const SCALE = 0.32 * Math.min(PLOT_W, PLOT_H);
 
 // Oblique orthographic view: rotate about z by az, tilt by el (90° = straight from above).
 // With x to the right, y lies a quarter turn counterclockwise from x when seen from above.
-const view = (az, el) => {
+const projector = (az, el) => {
   const [a, b, ce, se] = [Math.cos(az), Math.sin(az), Math.cos(el), Math.sin(el)];
-  const P = (px, py, pz) => {
+  return (px, py, pz) => {
     const far = px * b + py * a;
     return { x: SCALE * (px * a - py * b), y: SCALE * (pz * ce + far * se), d: far * ce - pz * se };
   };
-  const surface = cells
-    .map((c) => {
-      const q = c.corners.map((p) => P(...p));
-      const mx = q.reduce((s, p) => s + p.x, 0) / 4;
-      const my = q.reduce((s, p) => s + p.y, 0) / 4;
-      return {
-        x: mx,
-        y: my,
-        d: q.reduce((s, p) => s + p.d, 0) / 4,
-        color: c.color,
-        marker: { symbol: "cell", corners: q.map((p) => [p.x - mx, p.y - my]) },
-        gx: c.cx,
-        gy: c.cy,
-        gz: c.cz,
-      };
-    })
-    .sort((p, q) => q.d - p.d);
+};
 
-  // Axes sit on the bottom edges nearest the viewer (x, y) and on the left silhouette corner (z)
+// the unit normal of the segment p0-p1 that points away from the drawing's center
+const outward = (p0, p1) => {
+  const len = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+  let [ox, oy] = [-(p1.y - p0.y) / len, (p1.x - p0.x) / len];
+  if (ox * (p0.x + p1.x) + oy * (p0.y + p1.y) < 0) [ox, oy] = [-ox, -oy];
+  return [ox, oy];
+};
+
+// Axes sit on the bottom edges nearest the viewer (x, y) and on the left silhouette corner (z)
+const axesOf = (P) => {
   const corner = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => ({ sx, sy, ...P(sx, sy, -BOX_Z) }));
   const front = corner.reduce((m, c) => (c.d < m.d ? c : m));
   const left = corner.filter((c) => c !== front).reduce((m, c) => (c.x < m.x ? c : m));
-  const outward = (p0, p1) => {
-    const len = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
-    let [ox, oy] = [-(p1.y - p0.y) / len, (p1.x - p0.x) / len];
-    if (ox * (p0.x + p1.x) + oy * (p0.y + p1.y) < 0) [ox, oy] = [-ox, -oy];
-    return [ox, oy];
-  };
   const xA = [P(-1, front.sy, -BOX_Z), P(1, front.sy, -BOX_Z)];
   const yA = [P(front.sx, -1, -BOX_Z), P(front.sx, 1, -BOX_Z)];
   const [xo, yo] = [outward(...xA), outward(...yA)];
@@ -168,7 +155,32 @@ const view = (az, el) => {
     { ...mid(yA, yo, 62), label: Y },
     { x: zTop.x - 10, y: zTop.y + 34, label: Z },
   ];
-  return { surface, lines, labels, titles };
+  return { lines, labels, titles };
+};
+
+// The surface cells, far ones first so near slopes hide far ones
+const surfaceOf = (P) =>
+  cells
+    .map((c) => {
+      const q = c.corners.map((p) => P(...p));
+      const mx = q.reduce((s, p) => s + p.x, 0) / 4;
+      const my = q.reduce((s, p) => s + p.y, 0) / 4;
+      return {
+        x: mx,
+        y: my,
+        d: q.reduce((s, p) => s + p.d, 0) / 4,
+        color: c.color,
+        marker: { symbol: "cell", corners: q.map((p) => [p.x - mx, p.y - my]) },
+        gx: c.cx,
+        gy: c.cy,
+        gz: c.cz,
+      };
+    })
+    .sort((p, q) => q.d - p.d);
+
+const view = (az, el) => {
+  const P = projector(az, el);
+  return { surface: surfaceOf(P), ...axesOf(P) };
 };
 
 let [az, el] = [(-38 * Math.PI) / 180, (30 * Math.PI) / 180];
