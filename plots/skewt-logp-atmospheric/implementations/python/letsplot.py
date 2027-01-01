@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -31,6 +31,7 @@ from lets_plot import (
     scale_y_reverse,
     theme,
 )
+from scipy.integrate import solve_ivp
 
 
 LetsPlot.setup_html()
@@ -154,24 +155,11 @@ for theta in DRY_ADIABAT_THETAS:
 
 # Moist adiabats: integrate the pseudo-adiabatic lapse rate upward from each 1000 hPa temperature
 for t0 in MOIST_ADIABAT_T0:
-    t_k = t0 + 273.15
-    temps = [t0]
-    for p_from, p_to in zip(p_levels[:-1], p_levels[1:], strict=True):
-        p_mid = 0.5 * (p_from + p_to)
-        k1 = moist_lapse(t_k, p_from)
-        k2 = moist_lapse(t_k + 0.5 * k1 * (p_to - p_from), p_mid)
-        k3 = moist_lapse(t_k + 0.5 * k2 * (p_to - p_from), p_mid)
-        k4 = moist_lapse(t_k + k3 * (p_to - p_from), p_to)
-        t_k += (p_to - p_from) * (k1 + 2 * k2 + 2 * k3 + k4) / 6
-        temps.append(t_k - 273.15)
+    solution = solve_ivp(lambda p, t: moist_lapse(t, p), (p0, p_top), [t0 + 273.15], t_eval=p_levels, rtol=1e-8)
+    temps = solution.y[0] - 273.15
     reference_rows.append(
         pd.DataFrame(
-            {
-                "x": skew(np.array(temps), p_levels),
-                "y": np.log10(p_levels),
-                "group": f"moist{t0}",
-                "series": names["moist"],
-            }
+            {"x": skew(temps, p_levels), "y": np.log10(p_levels), "group": f"moist{t0}", "series": names["moist"]}
         )
     )
 
