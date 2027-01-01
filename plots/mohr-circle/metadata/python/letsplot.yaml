@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: mohr-circle
 created: '2026-02-27T22:07:39Z'
-updated: '2027-01-01T05:27:27Z'
+updated: '2027-01-01T05:34:54Z'
 generated_by: claude-sonnet
-workflow_run: 53093723418
+workflow_run: 53094582149
 issue: 4432
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'All Notes elements computed from the three stress values: σ1 = 99.3, σ2 = −49.3,
@@ -26,10 +26,6 @@ review:
   - Theme tokens threaded through every chrome element; all text readable in both
     renders
   weaknesses:
-  - 'VQ-07 (both): ''Input Point'' is drawn in matte red #AE3030, the anchor reserved
-    for bad / loss / error, although an applied input stress carries no such meaning
-    → the next free Imprint slot, #C475FD (purple). Likely cause: C_INPUT = "#AE3030"
-    (line 51).'
   - 'Suggestion: the seven near-identical geom_text layers could share one layer with
     precomputed label positions in a DataFrame.'
   - 'Suggestion: the legend key cells take a tint slightly different from the legend
@@ -37,18 +33,18 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas.
-      Chrome: bold title 'mohr-circle · python · letsplot · anyplot.ai', italic subtitle with σx, σy, τxy and σ1, σ2, τmax; axis titles 'Normal Stress σ (MPa)' / 'Shear Stress τ (MPa)'; ticks -60..120 and -100..100; subtle grid; left and bottom axis lines only; legend below on an elevated box (Principal Stress, Max Shear, Input Point). All readable.
-      Data: blue #4467A3 circle with faint tint; green #009E73 diamonds at σ1 = 99.3 and σ2 = -49.3; ochre triangles at τmax = 74.3 and −τmax = -74.3; red points A(80, 50) and B(-30, -50) on a dashed diameter through C(25, 0) marked with an x; ochre 2θp = 42.3° arc with its label right of it; dashed reference lines through C.
+      Chrome: bold title 'mohr-circle · python · letsplot · anyplot.ai', italic subtitle with σx, σy, τxy and σ1, σ2, τmax; axis titles 'Normal Stress σ (MPa)' / 'Shear Stress τ (MPa)'; ticks -60..120 and -100..100; subtle grid; left and bottom axis lines; legend below on an elevated box (Principal Stress, Max Shear, Input Point). All readable.
+      Data: blue #4467A3 circle with faint tint; green #009E73 diamonds at σ1 = 99.3 and σ2 = -49.3; ochre triangles at τmax = 74.3 and −τmax = -74.3; lavender #C475FD points A(80, 50) and B(-30, -50) on a dashed diameter through C(25, 0) marked with an x; ochre 2θp = 42.3° arc with its label to its right; dashed reference lines through C. First legend series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 across the whole canvas.
       Chrome: title, subtitle, axis titles and ticks in light ink, grid subtle, legend on #242420; no dark-on-dark text.
-      Data: categorical colors identical to the light render; circle tint slightly stronger. Brand green clearly visible.
+      Data: categorical colors identical to the light render (green, ochre, lavender, blue); circle tint slightly stronger; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,35 +53,36 @@ review:
         max: 8
         passed: true
         comment: Title 16, subtitle 10, axis titles 12, ticks 10, legend 10, annotations
-          geom_text size 5 (~10 px), all set explicitly and readable in both themes
+          geom_text size 5, all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, the circle line, the arc or markers;
+        comment: No text collides with other text, the circle line, the arc or markers;
           2θp label sits right of its arc
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circle 2.0, arc 1.5, diamonds size 10 now match the circles and triangles
-          (size 7); legend glyphs visible in both themes
+        comment: Circle 2.0, arc 1.5, diamonds size 10, circles and triangles size
+          7 are prominent for 7 sparse points; legend glyphs visible and matching
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red and green roles are backed by distinct shapes (circle/diamond/triangle),
-          CVD-safe
+        comment: Three roles separated by both color and shape (diamond / triangle
+          / circle); no red-green pair as sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'Square canvas used: legend below, circle panel fills the width,
-          no empty bands'
+        comment: Square canvas, legend below, fixed-aspect panel fills the width;
+          margins around the circle come from the equal aspect, which the spec permits
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,12 +92,12 @@ review:
           ask'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds correct, first legend series Principal Stress is #009E73,
-          but Input Point takes matte red #AE3030 without a bad/loss meaning (defect
-          line)'
+        passed: true
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; Principal Stress leads in #009E73;
+          the four roles use Imprint slots 1–4 (green, lavender, blue circle, ochre);
+          no red without a bad/loss meaning'
     design_excellence:
       score: 11
       max: 20
@@ -109,23 +106,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Above baseline: role-based color and shape assignment (results/shear/inputs),
-          italic computed-results subtitle, theme-adaptive circle tint'
+        passed: true
+        comment: 'Above baseline: role-based color and shape pairing (results green
+          diamonds, shear ochre triangles, inputs purple circles), italic computed-results
+          subtitle, theme-adaptive circle tint'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: No panel box, legend placed below to free width, labels placed per
-          quadrant clear of the circle line with sign-aware offsets
+        passed: true
+        comment: No panel box, legend below to free width for the fixed-aspect panel,
+          labels placed per quadrant with sign-aware offsets clear of the circle line
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Subtitle states σ1, σ2, τmax at a glance; green results vs red inputs
-          give a hierarchy beyond the Notes
+        passed: true
+        comment: 'Subtitle states σ1, σ2, τmax at a glance and the green principal
+          results lead the legend: a hierarchy beyond the Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -141,17 +139,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Circle, σ1/σ2 on the axis, ±τmax top and bottom, A and B on a diameter,
-          2θp arc at the center, equal aspect, light grid, center reference lines:
-          all present'
+        comment: 'Circle, σ1/σ2 on the axis, ±τmax at top and bottom, A and B on a
+          diameter, 2θp arc at the center, equal aspect, light grid, center reference
+          lines: all Notes and all ''A good version shows'' bullets present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their values (only labels nudged); axes to about ±100 around
-          a ±74 circle, the margin from the 0.25 r reference-line pad and the equal
-          aspect
+        comment: Marks at their values (only text labels nudged); axes about ±100
+          around a ±74 circle from the reference-line pad and the equal aspect
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -183,8 +180,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: C = 25, R = √(55²+50²) = 74.3, σ1 = 99.3, σ2 = −49.3, 2θp
-          = atan2(100,110) = 42.3°, −τmax label reads −74.3; all computed from the
-          three inputs'
+          = atan2(100, 110) = 42.3°, arc ends on the A–B diameter; all computed from
+          the three inputs'
     code_quality:
       score: 10
       max: 10
@@ -229,29 +226,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Mapped color+shape+size with scale_*_manual and shared breaks drive
           one merged, ordered legend; coord_fixed; layered geoms
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: layer_tooltips().title().line() hover cards for every point in the
           HTML output
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
-  rendered_at: '2027-01-01T05:23:35Z'
+  rendered_at: '2027-01-01T05:31:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - hover-tooltips
-  patterns: []
+  - layer-composition
+  - html-export
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling
-  - publication-ready

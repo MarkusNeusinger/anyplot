@@ -1,7 +1,7 @@
 """ anyplot.ai
 mohr-circle: Mohr's Circle for Stress Analysis
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 86/100 | Updated: 2027-01-01
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
@@ -48,7 +48,7 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"  
 
 # Imprint palette — semantic assignments for stress diagram elements
 C_CIRCLE = "#4467A3"  # blue — structural circle outline
-C_INPUT = "#AE3030"  # matte red — applied input stress points (semantic: danger/input)
+C_INPUT = "#C475FD"  # purple — applied input stress points (Imprint position 2)
 C_PRINCIPAL = "#009E73"  # brand green — principal stress results (primary outcome)
 C_SHEAR = "#BD8233"  # ochre — shear stress components
 
