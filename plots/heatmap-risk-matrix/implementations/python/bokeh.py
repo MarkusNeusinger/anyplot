@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -13,15 +13,13 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _here]
 
 import time
-from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, LabelSet, Legend, LegendItem, LinearColorMapper, Range1d
+from bokeh.models import ColumnDataSource, HoverTool, LabelSet, Legend, LegendItem, Range1d
 from bokeh.plotting import figure
-from bokeh.transform import transform
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -38,27 +36,22 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 # Risk-level colors follow the style guide's semantic exception (good -> green, warning -> amber,
-# bad -> red) and stay the same in both themes: the spec asks for green-yellow-orange-red cells.
-RISK_STOPS = [(0.0, "#009E73"), (0.35, "#DDCC77"), (0.65, "#BD8233"), (1.0, "#AE3030")]
-ZONES = [("Low", 1, 4), ("Medium", 5, 9), ("High", 10, 16), ("Critical", 20, 25)]  # risk levels of the spec
+# bad -> red) and stay flat and identical in both themes: the spec asks for green-yellow-orange-red cells.
+ZONES = [
+    ("Low", 1, 4, "#009E73"),
+    ("Medium", 5, 9, "#DDCC77"),
+    ("High", 10, 16, "#BD8233"),
+    ("Critical", 20, 25, "#AE3030"),
+]  # risk levels of the spec
+DARK_INK, LIGHT_INK = "#1A1A17", "#FAF8F1"  # score numbers: dark on green/yellow/orange, light on red
 LIKELIHOOD_LEVELS = ["Rare", "Unlikely", "Possible", "Likely", "Almost Certain"]
 IMPACT_LEVELS = ["Negligible", "Minor", "Moderate", "Major", "Catastrophic"]
 JITTER = {
     1: [(0, 0)],
-    2: [(-0.12, 0.2), (0.12, -0.2)],
-    3: [(-0.18, 0.22), (0.18, 0.22), (0, -0.22)],
-    4: [(-0.18, 0.22), (0.18, 0.22), (-0.18, -0.22), (0.18, -0.22)],
+    2: [(-0.07, 0.2), (0.07, -0.2)],
+    3: [(-0.1, 0.22), (0.1, 0.22), (0, -0.22)],
+    4: [(-0.1, 0.22), (0.1, 0.22), (-0.1, -0.22), (0.1, -0.22)],
 }  # offsets in cell units for risks that share a cell
-
-
-def ramp_color(stops, t):
-    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
-    t = min(max(t, 0.0), 1.0)
-    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
-    share = (t - p0) / (p1 - p0)
-    return "#" + "".join(
-        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
-    )
 
 
 # Columns: set these to your table's column names
@@ -99,15 +92,10 @@ cells = pd.DataFrame(
     [(i + 0.5, j + 0.5, (i + 1) * (j + 1)) for j in range(len(LIKELIHOOD_LEVELS)) for i in range(n_levels)],
     columns=[IMPACT, LIKELIHOOD, SCORE],
 )
-risk_palette = [ramp_color(RISK_STOPS, k / 255) for k in range(256)]
-mapper = LinearColorMapper(palette=risk_palette, low=1, high=max_score)
-# Watermark text: dark on light cells, light on dark cells, picked from each cell's luminance
-cell_hex = [risk_palette[round((s - 1) / (max_score - 1) * 255)] for s in cells[SCORE]]
-cell_lum = [
-    sum(w * int(h[i : i + 2], 16) for w, i in zip((0.2126, 0.7152, 0.0722), (1, 3, 5), strict=True)) for h in cell_hex
-]
-WATERMARK = "watermark"
-cells[WATERMARK] = ["#1A1A17" if lum > 150 else "#FAF8F1" for lum in cell_lum]
+FILL, WATERMARK = "fill", "watermark"
+zone_of = [next(z for z in ZONES if z[1] <= score <= z[2]) for score in cells[SCORE]]
+cells[FILL] = [z[3] for z in zone_of]
+cells[WATERMARK] = [LIGHT_INK if z[0] == "Critical" else DARK_INK for z in zone_of]
 cells["label"] = cells[SCORE].astype(str)
 CORNER_X, CORNER_Y = "corner_x", "corner_y"
 cells[CORNER_X] = cells[IMPACT] - 0.45
@@ -144,7 +132,7 @@ p.rect(
     width=1,
     height=1,
     source=ColumnDataSource(cells),
-    fill_color=transform(SCORE, mapper),
+    fill_color=FILL,
     line_color=PAGE_BG,
     line_width=4,
 )
@@ -160,12 +148,22 @@ p.text(
     text_font_size="30pt",
     text_font_style="bold",
     text_color=WATERMARK,
-    text_alpha=0.85,
+    text_alpha=1.0,
 )
 
 # Risk markers sized by score
+HALO = "halo_size"
+df[HALO] = df[SIZE] + 16
+df[SCORE] = df[LIKELIHOOD] * df[IMPACT]
 risk_source = ColumnDataSource(df)
-p.scatter(x=X_POS, y=Y_POS, source=risk_source, size=SIZE, color=COLOR, line_color=INK, line_width=2.5, alpha=0.95)
+# Page-colored halo under a dark ring keeps each marker's outline visible on every cell color
+p.scatter(x=X_POS, y=Y_POS, source=risk_source, size=HALO, color=LIGHT_INK, line_color=LIGHT_INK)
+markers = p.scatter(x=X_POS, y=Y_POS, source=risk_source, size=SIZE, color=COLOR, line_color=DARK_INK, line_width=3)
+p.add_tools(
+    HoverTool(
+        renderers=[markers], tooltips=[(RISK, f"@{{{RISK}}}"), (CATEGORY, f"@{{{CATEGORY}}}"), (SCORE, f"@{{{SCORE}}}")]
+    )
+)
 p.add_layout(
     LabelSet(
         x=X_POS,
@@ -175,7 +173,7 @@ p.add_layout(
         y_offset=-30,
         text_align="center",
         text_baseline="top",
-        text_font_size="28pt",
+        text_font_size="24pt",
         text_color=INK,
         text_font_style="bold",
         background_fill_color=ELEVATED_BG,
@@ -194,15 +192,8 @@ p.yaxis.major_label_overrides = dict(zip(ticks, LIKELIHOOD_LEVELS, strict=True))
 # Legends: bokeh Legend objects below the plot, one for the risk zones and one for the categories.
 # Dummy glyphs without data carry the keys.
 zone_items = []
-for zone, lo, hi in ZONES:
-    key = p.rect(
-        x=[np.nan],
-        y=[np.nan],
-        width=1,
-        height=1,
-        fill_color=ramp_color(RISK_STOPS, ((lo + hi) / 2 - 1) / (max_score - 1)),
-        line_color=INK_SOFT,
-    )
+for zone, lo, hi, zone_color in ZONES:
+    key = p.rect(x=[np.nan], y=[np.nan], width=1, height=1, fill_color=zone_color, line_color=INK_SOFT)
     zone_items.append(LegendItem(label=f"{zone} ({lo}–{hi})", renderers=[key]))
 cat_items = []
 for cat in categories:
