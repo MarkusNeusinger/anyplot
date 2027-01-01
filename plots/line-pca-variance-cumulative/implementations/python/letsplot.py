@@ -1,7 +1,7 @@
 """anyplot.ai
 line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 88/100 | Updated: 2027-01-01
+Quality: pending | Updated: 2027-01-01
 """
 
 import os
