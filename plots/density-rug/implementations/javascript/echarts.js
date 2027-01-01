@@ -1,7 +1,7 @@
 // anyplot.ai
 // density-rug: Density Plot with Rug Marks
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 88/100 | Updated: 2027-01-01
+// Quality: pending | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
