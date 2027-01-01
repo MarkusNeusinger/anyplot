@@ -150,19 +150,28 @@ const series = [
     id: `circle-${name}`,
     type: "scatter",
     color: t.palette[i],
+    label: name,
     markerSize: R,
+    valueFormatter: () => `${rows.filter((d) => d[name]).length} of ${rows.length} ${ITEM.toLowerCase()}s`,
     data: [{ id: name, x: centers[i].x, y: centers[i].y }],
   })),
   {
     id: "names",
     type: "scatter",
     color: t.ink,
+    label: "Trait",
+    valueFormatter: (_, { dataIndex }) => nameBoxes[dataIndex].name,
     data: nameBoxes.map((b) => ({ id: b.name, x: b.x, y: b.y })),
   },
   {
     id: "items",
     type: "scatter",
     color: t.ink,
+    label: ITEM,
+    valueFormatter: (_, { dataIndex }) => {
+      const traits = circles.filter((name) => rows[dataIndex][name]);
+      return `${placed[dataIndex].label}: ${traits.length ? traits.join(" + ") : "no trait"}`;
+    },
     data: placed.map((p) => ({ id: p.label, x: p.x, y: p.y })),
   },
 ];
