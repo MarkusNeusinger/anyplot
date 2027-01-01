@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chord-basic: Basic Chord Diagram
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
@@ -206,18 +206,17 @@ label_enc = {
     "x": alt.X("x:Q", scale=x_scale, axis=None),
     "y": alt.Y("y:Q", scale=y_scale, axis=None),
     "text": "entity:N",
-    "color": alt.Color("entity:N", scale=color_scale, legend=None),
 }
 
 labels_left = (
     alt.Chart(labels_df[labels_df["align"] == "left"])
-    .mark_text(fontSize=20, fontWeight="bold", align="left")
+    .mark_text(fontSize=20, fontWeight="bold", align="left", color=INK)
     .encode(**label_enc)
 )
 
 labels_right = (
     alt.Chart(labels_df[labels_df["align"] == "right"])
-    .mark_text(fontSize=20, fontWeight="bold", align="right")
+    .mark_text(fontSize=20, fontWeight="bold", align="right", color=INK)
     .encode(**label_enc)
 )
 
@@ -240,9 +239,8 @@ totals_right = (
     .encode(**total_enc)
 )
 
-# Direct color-coded labeling replaces a detached legend: each region name is
-# printed in its own entity color next to its arc (see labels_left/right above),
-# which is the color key — cleaner than a redundant separate legend box.
+# Direct labeling replaces a detached legend: each entity name sits in ink next to
+# its arc, and the arc carries the entity color, so the labels stay legible on both pages.
 
 # Compose all layers
 chart = (
