@@ -17,7 +17,7 @@ A yield curve plots interest rates (yields) of bonds against their maturities, f
 - `yield_pct` (float) - Annualized yield in percent (e.g., 4.25, 3.80)
 - `date` (string) - Date of the yield curve snapshot for multi-curve comparison (e.g., "2024-01-15")
 - Size: 11 maturities per curve, 2-3 curves for comparison, at least one of them inverted
-- Example: U.S. Treasury yield curve data showing a normal curve, a flat curve, and an inverted curve on different dates
+- Example: The published U.S. Treasury par yields of three named days, showing a normal curve, a flat curve, and an inverted curve
 
 ## Notes
 

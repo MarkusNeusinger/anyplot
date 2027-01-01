@@ -17,7 +17,7 @@ A contour map overlays isolines (lines of equal value) onto a geographic basemap
 - `lon` (numeric) - Longitude coordinates forming a regular grid (-180 to 180)
 - `value` (numeric) - Continuous variable at each grid point (elevation, temperature, pressure, etc.)
 - Size: Grid of 20x20 to 100x100 points covering the geographic region of interest
-- Example: Gridded elevation data, weather model output, or interpolated sensor measurements
+- Example: Published elevation data or climate normals interpolated to a grid, or a field computed from the map itself, such as the distance to the nearest coast; never an invented field over a real region
 
 ## Notes
 

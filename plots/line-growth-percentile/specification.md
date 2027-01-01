@@ -19,7 +19,7 @@ A WHO/CDC-style growth chart displaying smooth percentile curves (3rd, 10th, 25t
 - `patient_age` (numeric) - individual patient measurement ages
 - `patient_value` (numeric) - individual patient measurement values
 - Size: percentile reference curves with ~50-100 age points; 5-20 individual patient measurements
-- Example: WHO-style weight-for-age reference for boys aged 0-36 months with an individual patient's weight measurements at well-child visits
+- Example: Weight-for-age reference of an invented clinic for boys aged 0-36 months with an invented patient's weight measurements at well-child visits
 
 ## Notes
 
@@ -29,7 +29,7 @@ A WHO/CDC-style growth chart displaying smooth percentile curves (3rd, 10th, 25t
 - Percentile labels (P3, P10, P25, P50, P75, P90, P97) should appear on the right margin of the chart
 - Individual patient data should be plotted as connected markers overlaid on the percentile bands with a contrasting color
 - X-axis should show age with appropriate units (months or years depending on range)
-- Invented reference data stays close to the published standard it imitates; a picture that names the standard calls such curves WHO-style, CDC-style or synthetic, never WHO or CDC data
+- Invented reference curves stay close to real growth and carry an invented name; WHO or CDC is named only beside its published values
 - For boys' weight in the WHO standards, P3, P50 and P97 are about 2.5, 3.3 and 4.3 kg at birth, 5.1, 6.4 and 7.9 at 3 months, 6.4, 7.9 and 9.7 at 6 months, 7.8, 9.6 and 11.8 at 12 months, 9.8, 12.2 and 15.1 at 24 months, and 11.4, 14.3 and 18.0 at 36 months
 
 ## What a good version looks like

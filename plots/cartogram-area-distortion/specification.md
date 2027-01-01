@@ -6,7 +6,7 @@ A cartogram distorts geographic regions so that their area becomes proportional 
 
 ## Applications
 
-- Visualizing national election results where each state or district is sized by number of voters or electoral votes
+- Comparing harvests or electricity generation across states without large, empty states dominating the map
 - Comparing GDP or economic output across countries, avoiding the visual bias of geographically large but economically small regions
 - Displaying population distribution across administrative regions to highlight urbanization patterns
 
@@ -14,7 +14,7 @@ A cartogram distorts geographic regions so that their area becomes proportional 
 
 - `region` (string) - Name or identifier of the geographic region (e.g., country, state, province)
 - `geometry` (geometry) - Polygon or MultiPolygon boundary of each region (GeoJSON or shapefile format); where boundaries aren't available for the non-contiguous form, a representative Point (centroid) per region
-- `value` (numeric) - The data variable used to scale region area (e.g., population, GDP, votes); for real regions, published values of one year, which the picture or at least the code names; invented values are called invented in the picture
+- `value` (numeric) - The data variable used to scale region area (e.g., population, GDP); for real regions, published values of one year, which the picture or at least the code names; invented values belong to invented regions
 - `label` (string, optional) - Display label or abbreviation for each region
 - Size: 10-250 regions
 - Example: US states sized by population, European countries sized by GDP
