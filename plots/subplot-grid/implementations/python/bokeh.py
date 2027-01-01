@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 subplot-grid: Subplot Grid Layout
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -76,20 +76,23 @@ df = pd.DataFrame(
 PANEL_W, PANEL_H, TITLE_H = 1600, 820, 160
 
 
-def make_panel(title, x_label, y_label):
-    p = figure(
-        width=PANEL_W,
-        height=PANEL_H,
-        title=title,
-        x_axis_label=x_label,
-        y_axis_label=y_label,
-        tools="",
-        toolbar_location=None,
-        min_border_left=210,
-        min_border_bottom=190,
-        min_border_top=100,
-        min_border_right=40,
-    )
+panel_kw = {
+    "width": PANEL_W,
+    "height": PANEL_H,
+    "tools": "",
+    "toolbar_location": None,
+    "min_border_left": 210,
+    "min_border_bottom": 190,
+    "min_border_top": 100,
+    "min_border_right": 40,
+}
+p1 = figure(title="Stock Price Over Time", x_axis_label=DAY, y_axis_label=PRICE, **panel_kw)
+p2 = figure(title="Daily Trading Volume", x_axis_label=DAY, y_axis_label=VOLUME, **panel_kw)
+p3 = figure(title="Risk vs Return Analysis", x_axis_label=RISK, y_axis_label=ASSET_RETURN, **panel_kw)
+p4 = figure(title="Daily Returns Distribution", x_axis_label=DAILY_RETURN, y_axis_label="Frequency", **panel_kw)
+
+# Shared chrome for all four panels
+for p in (p1, p2, p3, p4):
     p.background_fill_color = PAGE_BG
     p.border_fill_color = PAGE_BG
     p.outline_line_color = INK_SOFT
@@ -107,18 +110,14 @@ def make_panel(title, x_label, y_label):
     p.axis.major_tick_line_color = INK_SOFT
     p.grid.grid_line_color = INK
     p.grid.grid_line_alpha = 0.10
-    return p
-
 
 # Panel 1: price line (top-left)
 series = df[[DAY, PRICE]].dropna()
-p1 = make_panel("Stock Price Over Time", DAY, PRICE)
 src_price = ColumnDataSource(series)
 p1.line(DAY, PRICE, source=src_price, line_width=4, color=IMPRINT_PALETTE[0], alpha=0.9)
 p1.scatter(DAY, PRICE, source=src_price, size=12, color=IMPRINT_PALETTE[0], alpha=0.6)
 
 # Panel 2: volume bars (top-right)
-p2 = make_panel("Daily Trading Volume", DAY, VOLUME)
 p2.vbar(
     x=DAY,
     top=VOLUME,
@@ -140,7 +139,6 @@ tiers = [
     ),
     (f"Return below {LOW_RETURN}%", IMPRINT_PALETTE[4], assets[ASSET_RETURN] < LOW_RETURN),
 ]
-p3 = make_panel("Risk vs Return Analysis", RISK, ASSET_RETURN)
 for tier_label, tier_color, tier_mask in tiers:
     p3.scatter(
         RISK,
@@ -165,7 +163,6 @@ p3.legend.padding = 14
 
 # Panel 4: distribution histogram (bottom-right)
 counts, edges = np.histogram(df[DAILY_RETURN].dropna(), bins=HIST_BINS)
-p4 = make_panel("Daily Returns Distribution", DAILY_RETURN, "Frequency")
 p4.quad(
     top=counts,
     bottom=0,
