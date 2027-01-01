@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -61,7 +61,7 @@ STRAND = "strand"  # role: strand
 LABEL = "Feature name"  # role: label
 
 # Data: replace this block with your own table of features, for example df = pd.read_csv("features.csv")
-# BRCA1 gene region on chromosome 17 (minus strand, ~hg38 coordinates)
+# DVKN2: an invented gene on chromosome 17 (minus strand), 23 exons over ~83 kb
 np.random.seed(42)
 exons = [
     (41_196_312, 41_197_819),
@@ -86,7 +86,7 @@ exons = [
     (41_273_218, 41_273_341),
     (41_276_033, 41_276_132),
     (41_277_186, 41_277_468),
-    (41_277_500, 41_279_374),
+    (41_278_200, 41_279_374),
 ]
 cov_pos = np.linspace(41_150_000, 41_310_000, 500).round().astype(int)
 cov_base = np.random.poisson(25, len(cov_pos)).astype(float)
@@ -116,7 +116,7 @@ regulatory = [  # (start, end, type)
     (41_260_000, 41_264_000, "Enhancer"),
     (41_300_000, 41_304_000, "CTCF"),
 ]
-rows = [("chr17", s, e, "Genes", "exon", np.nan, "-", "BRCA1") for s, e in exons]
+rows = [("chr17", s, e, "Genes", "exon", np.nan, "-", "DVKN2") for s, e in exons]
 rows += [
     ("chr17", int(s), int(e), "Coverage", "depth", float(d), ".", "")
     for s, e, d in zip(cov_pos, np.append(cov_pos[1:], cov_pos[-1]), cov_depth, strict=True)
@@ -180,6 +180,19 @@ def track_style(colors):
     )
 
 
+# pygal reads the tooltip box, its legend line and x label from the theme's transparent tokens: fill them explicitly
+TOOLTIP_CSS = (
+    "inline:"
+    f".tooltip rect{{fill:{ELEVATED_BG} !important;stroke:{INK_MUTED} !important;stroke-width:1.5 !important}}"
+    f".tooltip .legend{{fill:{INK_SOFT} !important}}"
+    f".tooltip .label,.tooltip .value,.tooltip .x_label{{fill:{INK} !important}}"
+)
+
+
+def bp_text(norm_x):
+    return f"{round(region_start + norm_x * region_length):,} bp"
+
+
 track_args = {
     "width": int(PLOT_W),
     "height": int(TRACK_H),
@@ -189,6 +202,7 @@ track_args = {
     "show_x_guides": False,
     "show_y_guides": False,
     "margin": 0,
+    "css": ["file://style.css", "file://graph.css", TOOLTIP_CSS],
 }
 
 # Coverage: pygal.XY fill + hermite interpolation
@@ -204,10 +218,8 @@ cov_chart = pygal.XY(
 )
 cov_chart.add(
     "Read Depth",
-    [
-        {"value": (float(nx), float(v)), "label": f"Depth: {v:.0f}x at {p / 1e6:.3f} Mb"}
-        for nx, p, v in zip(cov_norm, cov[START], cov[VALUE], strict=True)
-    ],
+    [{"value": (float(nx), float(v)), "label": f"Depth {v:.0f}x"} for nx, v in zip(cov_norm, cov[VALUE], strict=True)],
+    formatter=lambda point: bp_text(point[0]),
 )
 cov_svg_raw = cov_chart.render(is_unicode=True)
 
@@ -221,9 +233,10 @@ for vtype in var_types:
     var_chart.add(
         vtype,
         [
-            {"value": (float(nx), float(q)), "label": f"{vtype} at {p:,} (Q={q:.0f})"}
-            for nx, p, q in zip(var_norm[pick], var[START][pick], var[VALUE][pick], strict=True)
+            {"value": (float(nx), float(q)), "label": f"Quality {q:.0f}"}
+            for nx, q in zip(var_norm[pick], var[VALUE][pick], strict=True)
         ],
+        formatter=lambda point: bp_text(point[0]),
     )
 var_svg_raw = var_chart.render(is_unicode=True)
 
@@ -238,7 +251,7 @@ for k, rtype in enumerate(reg_types):
     ]
     if k == 0:  # zero-height bars at both ends lock the histogram x-range
         bars += [(0, 0.0, 0.001), (0, 0.999, 1.0)]
-    reg_chart.add(rtype, bars)
+    reg_chart.add(rtype, bars, formatter=lambda bar: f"{bp_text(bar[1])[:-3]}–{bp_text(bar[2])}")
 reg_svg_raw = reg_chart.render(is_unicode=True)
 
 # Viewbox padding for embedding pygal SVGs
@@ -255,7 +268,7 @@ def embed_pygal_svg(raw_svg, track_y):
     return re.sub(
         r"<svg[^>]*>",
         f'<svg id="{svg_id}" class="pygal-chart" '
-        f'x="{MARGIN_LEFT}" y="{track_y:.0f}" '
+        f'x="{MARGIN_LEFT}" y="{track_y:.0f}" overflow="visible" '
         f'width="{PLOT_W}" height="{TRACK_H:.0f}" '
         f'viewBox="{pad_x:.2f} {pad_y:.2f} {vb_w:.2f} {vb_h:.2f}">',
         svg,
