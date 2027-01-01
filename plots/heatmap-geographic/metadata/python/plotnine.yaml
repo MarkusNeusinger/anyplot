@@ -2,54 +2,52 @@ library: plotnine
 language: python
 specification_id: heatmap-geographic
 created: '2026-01-10T08:16:32Z'
-updated: '2026-11-22T14:56:39Z'
+updated: '2027-01-01T12:58:02Z'
 generated_by: claude-sonnet
-workflow_run: 45035019430
+workflow_run: 53140698893
 issue: 3638
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 78
+quality_score: 84
 review:
   strengths:
-  - 'Uses the imprint_seq ramp (#009E73 → #4467A3) through scale_fill_gradient, with
-    a colorbar titled Relative density'
-  - Theme tokens thread through every chrome element and the ocean panel, so both
-    renders read cleanly
-  - Vectorized KDE with scipy gaussian_kde on a regular grid, normalized to a 0–1
-    relative scale; hubs stay separate (Panama vs Gulf of Mexico)
-  - Clean six-zone adaptable layout with named column constants and a seeded generator
+  - Smooth KDE field on a 0.5° grid drawn with geom_raster, so every hub reads as
+    a gradual color transition with no stepped edge in either render
+  - 'Opacity mapped as a second aesthetic (alpha=DENSITY) with scale_alpha_continuous(trans=''sqrt'')
+    and guides(alpha=''none''): empty sea stays clear and each hub fades out softly,
+    as the Notes ask'
+  - 'imprint_seq fields stops per theme passed with their positions to scale_fill_gradientn(values=...):
+    mint to violet on light, olive to pale blue on dark'
+  - Natural Earth coastline basemap with distinct land and ocean tokens locates every
+    hot spot in its sea lane (North Sea, Malacca, East China Sea, Suez, Panama)
+  - Vessel positions filtered to water with a point-in-polygon test, so the data respects
+    the spec's plausible-place rule
+  - Theme tokens thread through all chrome; both renders are fully legible
   weaknesses:
-  - 'VQ-05 (both): the 360°×140° map at coord_fixed(1.0) fills only the middle band,
-    leaving about 20 % of the canvas empty above and below, and the legend title ''Relative
-    density'' ends a few px from the right canvas edge → fill the canvas height and
-    give the legend a right margin. Likely cause: coord_fixed aspect inside the 8×4.5
-    figure with legend_position=''right'' and no plot_margin.'
-  - 'SC-02 (both): hot spots are coarse 3°×2° tiles cut off at the 6 % floor, so each
-    reads as a stepped, hard-edged patch of near-uniform green rather than a gradual
-    transition (C1) → a finer grid (about 360×140) and a fade-out of alpha near the
-    floor instead of a hard cut. Likely cause: GRID_LON=120, GRID_LAT=70 and df_heatmap[DENSITY]
-    > DENSITY_FLOOR.'
-  - 'SC-02 (both): the 6–10-vertex continent outlines put the Shanghai, Suez/Red Sea
-    and Malacca shipping hot spots over land, so the basemap does not locate them
-    (C4) → a coastline basemap with enough vertices that the sea lanes show as water.
-    Likely cause: the hand-typed CONTINENTS dict.'
-  - 'Suggestion: a log or square-root density scale would let the transit background
-    show between the hubs.'
+  - 'VQ-05 (both): the 360°×140° map at coord_fixed(1.0) fills only the middle band
+    of the 3200×1800 canvas, leaving empty page bands above the title and below the
+    x-axis title, each roughly a fifth of the canvas height → let the map reach toward
+    the top and bottom edges, for example a narrower latitude window around the hubs
+    (about −45° to 70°) or a figure shape matched to the map plus legend. Likely cause:
+    coord_fixed(ratio=1.0) with LON_RANGE 360° and LAT_RANGE 140° inside figure_size=(8,
+    4.5).'
+  - 'Suggestion: a 0 tick at the bottom of the colorbar would make the sparse end
+    of the relative scale explicit.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; light-blue ocean panel #D4E8F7.
-      Chrome: bold title 'Global Shipping Traffic · heatmap-geographic · python · plotnine · anyplot.ai' in dark ink; Longitude (°) / Latitude (°) axis titles and ticks in dark grey; colorbar 'Relative density' 0.25–1.00 on an elevated panel, title close to the right edge. All readable.
-      Data: seven green→blue KDE hot spots (North Sea, Suez/Red Sea, Arabian Sea, Malacca, Shanghai, Gulf of Mexico, Panama) as stepped tile patches; dark-grey simplified continent outlines on top. Map occupies the middle band; empty bands above and below.
+      Background: warm off-white #FAF8F1 page; light-blue ocean panel and warm beige land fill with a thin grey Natural Earth coastline.
+      Chrome: bold title 'Global Shipping Traffic · heatmap-geographic · python · plotnine · anyplot.ai' in dark ink; 'Longitude (°)' / 'Latitude (°)' axis titles and grey ticks; colorbar 'Relative density' 0.25–1.00 on an elevated panel. All readable.
+      Data: smooth translucent density field in the imprint_seq fields ramp (mint → #009E73 → deep blue → violet): Shanghai hot spot darkest, then Malacca and the North Sea, lighter Gulf of Mexico, Panama, Suez/Red Sea and Arabian Sea; opacity fades to zero so the open sea stays clear. Map fills a middle band; empty page bands above and below.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; dark navy ocean panel.
-      Chrome: title, axis titles in light ink, ticks in light grey; colorbar on #242420 panel with light labels. No dark-on-dark text.
-      Data: identical green→blue tile colors to the light render; continent outlines flip to light grey.
+      Background: warm near-black #1A1A17 page; dark navy ocean panel and dark warm-grey land with grey coastline.
+      Chrome: title and axis titles in light ink, ticks in light grey; colorbar on the #242420 panel with light labels. No dark-on-dark text.
+      Data: the same density field in the dark fields stops (olive → #009E73 → pale blue); Shanghai glows pale blue, the other hubs green with faint olive fringes. Same layout as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,37 +59,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 11 pt bold, axis titles 10 pt, ticks and legend text 8 pt per
-          the plotnine sizing table; all readable in both themes
+        comment: Title 11 pt bold, axis titles 10 pt, ticks and legend 8 pt per the
+          plotnine table; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; continent outlines cross hot spots without hiding
-          them
+        comment: No text collisions; coastlines sit under the translucent field without
+          hiding it
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Hot spots and 0.4 continent outlines clearly visible on both ocean
-          tokens; colorbar visible
+        comment: Hot spots, coastline and land/sea contrast visible in both themes;
+          colorbar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp differs in lightness as well as hue; no red-green
-          signal
+        comment: Fields ramp changes in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 2
         max: 4
         passed: false
-        comment: Map band leaves about a fifth of the canvas empty above and below,
-          and the legend title runs to within a few pixels of the right edge (defect
-          line)
+        comment: Map fills only the middle band; empty page bands above and below
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,25 +100,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq #009E73 → #4467A3 via scale_fill_gradient; #FAF8F1 /
-          #1A1A17 page backgrounds; chrome flips correctly'
+        comment: 'imprint_seq fields stops per theme with positions; #FAF8F1 / #1A1A17
+          pages; chrome flips correctly'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline plus ocean panel token; nothing beyond it
+        comment: Land/ocean token pair with a fine muted coastline chosen so the field
+          reads on top of the basemap in both themes
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: true
-        comment: 'Grid removed, thin axis lines: the spine and grid rules met, nothing
-          beyond'
+        comment: expand=False frames the map edge to edge in the panel; sqrt alpha
+          lets faint transit traffic show without a hard boundary
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -130,7 +127,7 @@ review:
         passed: true
         comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,19 +138,19 @@ review:
         comment: KDE geographic heatmap over a basemap
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 missed in part: hot spots are coarse 3°×2° tiles cut off at the
-          6 % floor, so they read as stepped, hard-edged patches; C4 missed in part:
-          the 6–10-vertex outlines put the Shanghai, Suez and Malacca shipping hot
-          spots over land (defect lines). C2, C3, C5 met'
+        passed: true
+        comment: 'C1 smooth field, C2 sequential ramp with rising transparency, C3
+          labelled colorbar, C4 coastline basemap locating each hub, C5 hubs separate
+          and not one blob per point: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lon on x, lat on y, coord_fixed(1.0), full -180..180 / -60..80 extent
+        comment: Lon on x, lat on y, coord_fixed(1.0), full extent; raster cells at
+          their grid positions
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,22 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Seven hubs of different size and spread give varied peak intensities
-          plus a sparse transit background
+        comment: Seven hubs of different size and spread plus sparse transit give
+          varied intensities
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Global shipping traffic around real hubs, neutral
+        comment: Global shipping traffic around real hubs, neutral; every vessel filtered
+          onto water
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Hub coordinates plausible (Shanghai 122/31, Malacca 104/2, North
-          Sea 3/52, Panama -79/9); relative density 0–1 sensible. No Check values
-          in the spec
+        comment: Hub coordinates plausible (Shanghai 122.5/31 offshore, Malacca 104/2,
+          North Sea 3/52, Panama -79/9); relative 0–1 scale. No Check values in the
+          spec
     code_quality:
       score: 10
       max: 10
@@ -195,7 +193,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script; on_land is a two-line helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,8 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: KDE via scipy gaussian_kde, vectorized grid frame; no hand-rolled
-          algorithm
+        comment: gaussian_kde and matplotlib Path.contains_points do the computation;
+          coastline data embedded as the change request asked
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,26 +220,27 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at 3200×1800; current plotnine 0.15 API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Layered grammar (geom_tile + geom_polygon + coord_fixed + theme);
-          nothing beyond the library prompt
+        comment: Layered grammar with geom_raster for a regular grid and scale_fill_gradientn(values=...)
+          for positioned stops
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: true
-        comment: Nothing beyond what the library prompt mandates
+        comment: Alpha mapped as its own aesthetic with a sqrt-transformed scale_alpha_continuous
+          and its guide suppressed via guides(alpha='none')
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-bf70a1c05e
-  rendered_at: '2026-11-22T14:53:10Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2027-01-01T12:54:07Z'
 impl_tags:
   dependencies:
   - scipy
@@ -255,5 +254,5 @@ impl_tags:
   - kde
   - normalization
   styling:
-  - alpha-blending
   - custom-colormap
+  - alpha-blending
