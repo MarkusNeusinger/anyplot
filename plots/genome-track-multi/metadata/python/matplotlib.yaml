@@ -2,64 +2,72 @@ library: matplotlib
 language: python
 specification_id: genome-track-multi
 created: '2026-03-06T17:01:25Z'
-updated: '2026-12-05T07:57:28Z'
+updated: '2027-01-01T18:07:30Z'
 generated_by: claude-sonnet
-workflow_run: 47495975839
+workflow_run: 53177244906
 issue: 4422
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 88
 review:
   strengths:
   - Four tracks share one genomic axis with every exon and regulatory element drawn
     from its start to its end, so exons, coverage peaks, variants and regulatory elements
     line up across tracks
   - Gene track shows exon rectangles joined by intron lines, chevrons along each gene
-    and strand glyphs in the gene names (HOXA3 ◀)
+    and strand glyphs in the gene names (TMQB2 ◀)
+  - Every promoter lies directly upstream of its gene's transcription start, including
+    the '-' gene TMQB2's just past its right end
   - SNP and indel differ by color and marker shape, which keeps them apart for color-vision-deficient
     readers
   - 'Full theme adaptation: chrome tokens flip, data colors identical in both renders'
   - 'Idiomatic matplotlib: gridspec height_ratios with sharex, LineCollection for
-    stems and chevrons, broken_barh guide bands, PathEffects halos'
+    stems and chevrons, broken_barh guide bands on the x-axis transform, PathEffects
+    halos'
   weaknesses:
+  - 'VQ-01 (both): the white bold ''E'' letter codes on the cyan #2ABCCD enhancer
+    boxes sit at about 2.2:1 contrast, and the halo drawn in the fill color adds none
+    → ink-colored (#1A1A17) letters or no letter codes, at least 3:1. Likely cause:
+    color="white" with pe.withStroke(foreground=color) in the regulatory text call.'
   - 'Suggestion: place the strand chevrons in the intron gaps only; a few fall under
-    exon rectangles and are hidden.'
+    or against exon rectangles (TMQB2''s third exon, KLRV3''s last exon).'
   - 'Suggestion: plot variant quality on its own 0-100 y scale instead of value/100
     with relabelled ticks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
       Chrome: title 'genome-track-multi · python · matplotlib · anyplot.ai' in dark ink; track labels Genes, Coverage (depth), Variants (quality), Regulatory on the left; y ticks 0/50/100 and x ticks 27.20-27.28 in soft ink; x label 'Genomic Position — chr7 (Mb)'. All readable.
-      Data: four HOXA genes with #009E73 exon rectangles, translucent green intron lines and chevrons, bold gene names with strand arrows (HOXA3 ◀); blue #4467A3 filled coverage from zero peaking over exons; lavender SNP circles and ochre indel diamond lollipops with a legend upper center; red Promoter, cyan Enhancer, rose Insulator rectangles with E/I letter codes and a legend upper right; faint green exon guide bands through all tracks.
-      Legibility verdict: PASS
+      Data: four invented genes NVLK1 ▶, RSPD4 ▶, TMQB2 ◀, KLRV3 ▶ with #009E73 exon rectangles, translucent green intron lines and chevrons; blue #4467A3 filled coverage from zero peaking over exons; lavender SNP circles and ochre indel diamond lollipops with a legend upper center; red Promoter, cyan Enhancer (white 'E' codes), rose Insulator rectangles with a legend upper right; TMQB2's promoter just past its right end, insulator at 27.2385-27.240 Mb; faint green exon guide bands through all tracks.
+      Legibility verdict: PASS (the white 'E' on cyan reads weak)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, track labels and x label in light ink; ticks in light-soft ink; legend frames on #242420 with light text. No dark-on-dark text.
-      Data: categorical colors identical to the light render; brand green exons clearly visible; coverage fill darker but the blue line reads well.
+      Data: categorical colors identical to the light render; brand green exons clearly visible; intron lines and chevrons dimmer but visible; coverage fill darker with the blue line reading well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
+        passed: false
         comment: Title 12 pt, track labels and x label 10 pt, ticks, legends and gene
-          names 8 pt, all set explicitly; readable in both themes
+          names 8 pt, all set explicitly and readable in both themes; only the white
+          'E' codes on the cyan enhancer boxes read weak (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legends sit in reserved headroom above their
+        comment: No text collisions; both legends sit in reserved headroom above their
           marks; gene names clear of the exons
       - id: VQ-03
         name: Element Visibility
@@ -73,22 +81,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: SNP and indel differ by marker shape as well as color; regulatory
-          types carry letter codes; no red-green-only signal
+        comment: SNP and indel differ by marker shape as well as color; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas well used; four tracks span the width, nothing cut
-          off
+        comment: 3200x1800 canvas, four tracks span the width, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Genomic Position — chr7 (Mb)'' with unit; track labels name type
-          and measure'
+        comment: '''Genomic Position — chr7 (Mb)'' with unit; track labels name data
+          type and measure (depth, quality)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -104,14 +111,14 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: strand glyphs in bold gene names with page-colored
-          halos, per-track height ratios, letter codes in wide regulatory boxes'
+        passed: true
+        comment: 'Beyond baseline: bold gene names carrying strand glyphs with page-colored
+          halos, per-track height ratios, legends on elevated frames'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Per-track axis treatment by data type (left spine on value tracks
           only, bottom spine on the axis track only, none on genes); grid only on
           value tracks; legends in reserved headroom
@@ -119,7 +126,7 @@ review:
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Faint exon guide bands through every track tie coverage peaks, variants
           and elements to the exons, a focal link the implementation chose
     spec_compliance:
@@ -137,9 +144,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: four stacked tracks, exon rectangles with
-          intron lines and chevrons, filled coverage from zero, lollipops from baseline,
-          colored regulatory rectangles with legend, left track labels'
+        comment: All Notes bullets and C1-C5 met, including every promoter upstream
+          of its gene's transcription start (TMQB2's just past its right end)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -170,15 +176,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: HOXA cluster on chr7, RNA-seq-like coverage, Phred-like qualities;
-          neutral
+        comment: Invented gene symbols NVLK1, RSPD4, TMQB2, KLRV3 on a chr7 window,
+          RNA-seq-like coverage, Phred-like qualities; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: 80 kb window 27.20-27.28 Mb on the axis, depth 0 to about
-          115, quality 20-100; spec has no Check values'
+          115, quality 20-100; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -188,7 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Linear script Imports → Data → Plot → Save, no functions or classes
+          (one formatter lambda)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,31 +228,32 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: subplots with gridspec height_ratios and sharex, add_patch/add_collection
-          on Axes, broken_barh on the x-axis transform for the guide bands, FuncFormatter,
-          set_axisbelow
+        passed: true
+        comment: subplots with gridspec height_ratios and sharex, add_patch/add_collection,
+          broken_barh on the x-axis transform, FuncFormatter, set_axisbelow
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: LineCollection for the stems and chevrons, PathEffects withStroke
-          halos
+        comment: LineCollection for stems and chevrons, PathEffects withStroke halos
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-05T07:54:35Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2027-01-01T18:03:47Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - custom-legend
-  - layer-composition
   - subplots
+  - layer-composition
+  - custom-legend
+  - annotations
+  - patches
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - rolling-window
   styling:
