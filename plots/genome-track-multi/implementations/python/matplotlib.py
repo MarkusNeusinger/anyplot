@@ -1,7 +1,7 @@
 """ anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 88/100 | Updated: 2027-01-01
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -12,6 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.collections import LineCollection
+from matplotlib.colors import to_rgb
 
 
 # Theme tokens
@@ -264,17 +265,17 @@ for ax, (track_name, rows), kind in zip(axes, tracks, kinds, strict=True):
                 )
             )
             if r_end - r_start > 0.025 * (x_max - x_min):
-                txt = ax.text(
+                ax.text(
                     (r_start + r_end) / 2,
                     0.5,
                     str(r_type)[0],
                     fontsize=8,
                     ha="center",
                     va="center",
-                    color="white",
+                    # ink on light fills (cyan), white on dark fills (red, rose): at least 3:1 either way
+                    color="#1A1A17" if np.dot(to_rgb(color), (0.2126, 0.7152, 0.0722)) > 0.5 else "white",
                     fontweight="bold",
                 )
-                txt.set_path_effects([pe.withStroke(linewidth=2, foreground=color)])
         patches = [mpatches.Patch(color=REGULATORY_COLORS[i], label=t) for i, t in enumerate(element_types)]
         leg = ax.legend(
             handles=patches, fontsize=8, loc="upper right", framealpha=0.9, edgecolor=INK_SOFT, ncol=len(patches)
