@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-map-geographic: Scatter Map with Geographic Points
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -3009,6 +3009,15 @@ LAND = [
     ],
 ]
 
+# Caspian Sea outline (lon, lat), drawn as water above the land because the simplified
+# land outline has no interior ring for it
+CASPIAN = [
+    (46.8, 44.6), (47.5, 45.7), (49.0, 46.4), (51.0, 47.0), (53.0, 46.8), (53.2, 45.3),
+    (51.3, 44.5), (52.8, 42.0), (53.0, 40.5), (53.0, 39.5), (54.0, 37.5), (53.9, 36.9),
+    (51.0, 36.7), (49.5, 37.5), (48.8, 38.4), (49.2, 40.3), (50.3, 40.4), (49.5, 41.0),
+    (48.3, 42.0), (47.5, 43.0), (47.4, 44.0),
+]  # fmt: skip
+
 CITY = "City"  # role: label
 LATITUDE = "Latitude (°)"  # role: latitude
 LONGITUDE = "Longitude (°)"  # role: longitude
@@ -3058,6 +3067,9 @@ continent_color = "#D6CCBE" if THEME == "light" else "#4B4540"
 for outline in LAND:
     ax.add_patch(plt.Polygon(outline, facecolor=continent_color, edgecolor=INK_SOFT, linewidth=0.3, zorder=1))
 
+# Caspian Sea as water
+ax.add_patch(plt.Polygon(CASPIAN, facecolor=PAGE_BG, edgecolor=INK_SOFT, linewidth=0.3, zorder=2))
+
 # Graticule every 30 degrees
 for lat in range(-60, 90, 30):
     ax.axhline(y=lat, color=INK_SOFT, linewidth=0.3, linestyle=":", alpha=0.15, zorder=0)
@@ -3102,6 +3114,7 @@ ax.annotate(
 
 ax.set_xlim(-180, 180)
 ax.set_ylim(-60, 80)
+ax.set_aspect("equal", adjustable="box", anchor="C")
 
 ax.set_xlabel(LONGITUDE, fontsize=10, color=INK)
 ax.set_ylabel(LATITUDE, fontsize=10, color=INK)
