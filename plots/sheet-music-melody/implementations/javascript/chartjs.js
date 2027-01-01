@@ -1,7 +1,7 @@
 // anyplot.ai
 // sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
-// Library: chartjs | JavaScript
-// Quality: pending | Created: 2027-01-01
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 87/100 | Created: 2027-01-01
 const t = window.ANYPLOT_TOKENS;
 
 // Constants: rules of treble-clef notation that hold for any tune
