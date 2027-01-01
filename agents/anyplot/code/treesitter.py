@@ -1224,16 +1224,18 @@ def js_string(source: Source, node: Node) -> str | None:
         text = source.text(node)
         if len(text) < 2 or not text.startswith("`") or not text.endswith("`"):
             return None
-        return _js_unescape(text[1:-1].replace("\r\n", "\n").replace("\r", "\n"))
+        return js_unescape(text[1:-1].replace("\r\n", "\n").replace("\r", "\n"))
     if node.type != "string":
         return None
     text = source.text(node)
     if len(text) < 2 or text[0] not in "\"'" or text[-1] != text[0]:
         return None
-    return _js_unescape(text[1:-1])
+    return js_unescape(text[1:-1])
 
 
-def _js_unescape(body: str) -> str | None:
+def js_unescape(body: str) -> str | None:
+    """What a string's source text between its quotes stands for, its escapes resolved (`js_string`); None for an
+    escape that is not read."""
     out: list[str] = []
     position = 0
     while position < len(body):
