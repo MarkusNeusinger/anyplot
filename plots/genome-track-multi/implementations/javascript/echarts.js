@@ -46,7 +46,7 @@ const data = (() => {
   ];
   const regulatory = [
     ["Promoter", 140700550, 140701000], ["Enhancer", 140708800, 140709400],
-    ["Promoter", 140718000, 140718450], ["Enhancer", 140719200, 140719800],
+    ["Promoter", 140718150, 140718650], ["Enhancer", 140719200, 140719800],
   ];
   const insideExon = (pos) => genes.some((g) => g.exons.some(([s, e]) => pos >= s && pos <= e));
 
@@ -187,11 +187,13 @@ rowsOf(REGULATORY).forEach((r) => {
     shape: { x: xPix(r[START]), y: yIn(REGULATORY, 7), width: xPix(r[END]) - xPix(r[START]), height: yIn(REGULATORY, 3) - yIn(REGULATORY, 7) },
     style: { fill: color },
   });
+  // A label whose right neighbour starts close behind the element is right-aligned to the element's end
+  const crowded = rowsOf(REGULATORY).some((o) => o[START] > r[START] && xPix(o[START]) - xPix(r[START]) < 240);
   graphicEls.push({
     type: "text",
-    x: xPix(r[START]),
+    x: crowded ? xPix(r[END]) : xPix(r[START]),
     y: yIn(REGULATORY, 9.2),
-    style: { text: r[LABEL] ?? r[FEATURE_TYPE], fill: color, fontSize: 14, fontWeight: "bold" },
+    style: { text: r[LABEL] ?? r[FEATURE_TYPE], fill: color, fontSize: 14, fontWeight: "bold", textAlign: crowded ? "right" : "left" },
   });
 });
 
@@ -230,12 +232,19 @@ const niceMax = (v) => {
 const trackMax = (n) => niceMax(Math.max(...rowsOf(n).map((d) => d[VALUE]).filter(num), 1e-9));
 
 const variantTypes = unique(rowsOf(VARIANTS).map((d) => d[FEATURE_TYPE]));
+// Stems are a custom series drawn at the exact x pixel of each variant, so they never shift
+// sideways when another type is toggled off in the legend (bar series would regroup)
+const stemRender = (params, api) => {
+  const top = api.coord([api.value(0), api.value(1)]);
+  const base = api.coord([api.value(0), 0]);
+  return { type: "line", shape: { x1: top[0], y1: base[1], x2: top[0], y2: top[1] }, style: { stroke: api.visual("color"), lineWidth: 3 } };
+};
 const variantSeries = (type, kind) => ({
   name: type,
-  type: kind,
+  type: kind === "bar" ? "custom" : kind,
   xAxisIndex: valueTracks.indexOf(VARIANTS),
   yAxisIndex: valueTracks.indexOf(VARIANTS),
-  ...(kind === "bar" ? { barWidth: 3 } : { symbolSize: (val) => 6 + val[1] * 0.25, legendHoverLink: false }),
+  ...(kind === "bar" ? { renderItem: stemRender, z: 2 } : { symbolSize: (val) => 6 + val[1] * 0.25, legendHoverLink: false, z: 3 }),
   itemStyle: { color: colorFor(VARIANTS, type) },
   data: rowsOf(VARIANTS)
     .filter((d) => d[FEATURE_TYPE] === type)
@@ -265,6 +274,10 @@ chart.setOption({
     left: "center",
     top: 20,
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "normal" },
+  },
+  tooltip: {
+    trigger: "item",
+    formatter: (p) => `${p.seriesName} variant<br/>Position: ${p.value[0].toLocaleString("en-US")}<br/>Quality: ${p.value[1]} Phred`,
   },
   legend: {
     data: variantTypes,
