@@ -1,14 +1,12 @@
 // anyplot.ai
 // biplot-pca: PCA Biplot with Scores and Loading Vectors
-// Library: echarts 6.1.0 | JavaScript 22.23.2
-// Quality: 82/100 | Created: 2026-09-01
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data (in-memory, deterministic) ----------------------------------------
-// Five correlated process-quality measurements from three production lines,
-// generated from two latent factors so PC1/PC2 recover most of the variance.
+// Seeded uniform generator (deterministic sample data)
 function makeLcg(seed) {
   let state = seed % 2147483647;
   if (state <= 0) state += 2147483646;
@@ -17,38 +15,41 @@ function makeLcg(seed) {
     return (state - 1) / 2147483646;
   };
 }
+
+const LINE = "Line"; // role: labels
+const FEATURES = ["Temperature", "Pressure", "Vibration", "Humidity", "Throughput"]; // role: feature_
+const [TEMPERATURE, PRESSURE, VIBRATION, HUMIDITY, THROUGHPUT] = FEATURES;
+
+// Data
+// Five correlated process-quality measurements from three production lines,
+// generated from two latent factors so PC1/PC2 recover most of the variance.
 const rand = makeLcg(42);
-
-function randNormal() {
-  const u1 = rand();
-  const u2 = rand();
-  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-}
-
-const featureNames = ["Temperature", "Pressure", "Vibration", "Humidity", "Throughput"];
-const groups = [
+const randNormal = () => Math.sqrt(-2 * Math.log(rand())) * Math.cos(2 * Math.PI * rand());
+const lines = [
   { name: "Line A", f1: 1.6, f2: 0.0, n: 30 },
   { name: "Line B", f1: -1.1, f2: 1.3, n: 30 },
   { name: "Line C", f1: -0.2, f2: -1.4, n: 30 },
 ];
-
-const rawRows = [];
-const groupOf = [];
-groups.forEach((g) => {
-  for (let i = 0; i < g.n; i++) {
+const data = lines.flatMap((g) =>
+  Array.from({ length: g.n }, () => {
     const f1 = g.f1 + randNormal() * 0.9;
     const f2 = g.f2 + randNormal() * 0.9;
-    rawRows.push([
-      70 + 2.2 * f1 + 0.5 * randNormal(), // Temperature (°C)
-      120 + 1.6 * f1 + 0.6 * f2 + 0.5 * randNormal(), // Pressure (kPa)
-      3 - 1.8 * f1 + 0.4 * randNormal(), // Vibration (mm/s)
-      45 + 1.7 * f2 + 0.5 * randNormal(), // Humidity (%)
-      200 - 1.3 * f2 + 0.5 * f1 + 0.5 * randNormal(), // Throughput (units/hr)
-    ]);
-    groupOf.push(g.name);
-  }
-});
+    return {
+      [LINE]: g.name,
+      [TEMPERATURE]: 70 + 2.2 * f1 + 0.5 * randNormal(), // °C
+      [PRESSURE]: 120 + 1.6 * f1 + 0.6 * f2 + 0.5 * randNormal(), // kPa
+      [VIBRATION]: 6 - 1.8 * f1 + 0.4 * randNormal(), // mm/s
+      [HUMIDITY]: 45 + 1.7 * f2 + 0.5 * randNormal(), // %
+      [THROUGHPUT]: 200 - 1.3 * f2 + 0.5 * f1 + 0.5 * randNormal(), // units/hr
+    };
+  })
+);
 
+// Plot
+const featureNames = FEATURES;
+const groupNames = [...new Set(data.map((d) => d[LINE]))];
+const rawRows = data.map((d) => featureNames.map((f) => d[f]));
+const groupOf = data.map((d) => d[LINE]);
 const nObs = rawRows.length;
 const nFeat = featureNames.length;
 
@@ -93,10 +94,10 @@ let scores2 = z.map((row) => dot(row, pc2.vector));
 let loadings1 = pc1.vector.map((v) => v * Math.sqrt(pc1.value));
 let loadings2 = pc2.vector.map((v) => v * Math.sqrt(pc2.value));
 
-// PCA sign is mathematically arbitrary — orient axes so "Line A" reads on the
-// positive PC1 side and "Line B" on the positive PC2 side.
-const lineAIdx = groupOf.flatMap((g, i) => (g === "Line A" ? [i] : []));
-const lineBIdx = groupOf.flatMap((g, i) => (g === "Line B" ? [i] : []));
+// PCA sign is mathematically arbitrary — orient axes so the first group reads on
+// the positive PC1 side and the second on the positive PC2 side.
+const lineAIdx = groupOf.flatMap((g, i) => (g === groupNames[0] ? [i] : []));
+const lineBIdx = groupOf.flatMap((g, i) => (g === groupNames[groupNames.length > 1 ? 1 : 0] ? [i] : []));
 const meanLineA1 = lineAIdx.reduce((s, i) => s + scores1[i], 0) / lineAIdx.length;
 const meanLineB2 = lineBIdx.reduce((s, i) => s + scores2[i], 0) / lineBIdx.length;
 if (meanLineA1 < 0) {
@@ -139,17 +140,24 @@ const loadingsData = featureNames.map((name, j) => {
       fontSize: 16,
       fontWeight: 600,
       position: "end",
-      distance: [Math.cos(angle) * 34, -Math.sin(angle) * 34],
-      backgroundColor: t.pageBg,
-      padding: [3, 6],
+      // Anchor the text's near corner at the tip so the name extends away from it.
+      align: j === 0 ? "right" : Math.cos(angle) > 0.35 ? "left" : Math.cos(angle) < -0.35 ? "right" : "center",
+      verticalAlign: j === 0 ? "bottom" : Math.sin(angle) > 0.35 ? "bottom" : Math.sin(angle) < -0.35 ? "top" : "middle",
+      distance: 0,
+      offset:
+        j === 0
+          ? [88, -20] // above and to the left of the Line A point just right of the tip
+          : [Math.cos(angle) * 14, -Math.sin(angle) * 14],
+      textBorderColor: t.pageBg,
+      textBorderWidth: 3,
     },
   };
 });
 
-const groupSeries = groups.map((g, gi) => ({
-  name: g.name,
+const groupSeries = groupNames.map((g, gi) => ({
+  name: g,
   type: "scatter",
-  data: scores1.flatMap((x, i) => (groupOf[i] === g.name ? [[x, scores2[i]]] : [])),
+  data: scores1.flatMap((x, i) => (groupOf[i] === g ? [[x, scores2[i]]] : [])),
   symbolSize: 16,
   itemStyle: { color: t.palette[gi], opacity: 0.75, borderColor: t.pageBg, borderWidth: 1.5 },
   z: 5,
@@ -173,13 +181,13 @@ chart.setOption({
     // Only the score groups — the loading-vector series already has its own
     // arrow labels on the plot, and its default legend swatch (a plain
     // rectangle) doesn't read as a vector, so it's dropped here.
-    data: groups.map((g) => g.name),
+    data: groupNames,
     textStyle: { color: t.ink, fontSize: 15 },
     itemGap: 28,
     itemWidth: 22,
     itemHeight: 14,
   },
-  grid: { left: 170, right: 110, top: 190, bottom: 90 },
+  grid: { left: 150, right: 70, top: 128, bottom: 92 },
   xAxis: {
     type: "value",
     min: -axisLimit,
