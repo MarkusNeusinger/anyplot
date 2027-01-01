@@ -51,9 +51,22 @@ freq  = df[!, FREQ]
 mag   = coalesce.(df[!, MAG], NaN)
 phase = coalesce.(df[!, PHASE], NaN)
 
-# Stability margins from the data
+# Stability margins: each crossing is interpolated (in log-frequency) between the two samples around it
+log_f  = log10.(freq)
 pc_idx = findfirst(phase .<= PHASE_REF)
 gc_idx = findfirst(mag .<= 0.0)
+has_pc = !isnothing(pc_idx) && pc_idx > 1 && isfinite(phase[pc_idx - 1])
+has_gc = !isnothing(gc_idx) && gc_idx > 1 && isfinite(mag[gc_idx - 1])
+if has_pc
+    t_pc   = (PHASE_REF - phase[pc_idx - 1]) / (phase[pc_idx] - phase[pc_idx - 1])
+    f_pc   = 10.0^(log_f[pc_idx - 1] + t_pc * (log_f[pc_idx] - log_f[pc_idx - 1]))
+    mag_pc = mag[pc_idx - 1] + t_pc * (mag[pc_idx] - mag[pc_idx - 1])
+end
+if has_gc
+    t_gc     = (0.0 - mag[gc_idx - 1]) / (mag[gc_idx] - mag[gc_idx - 1])
+    f_gc     = 10.0^(log_f[gc_idx - 1] + t_gc * (log_f[gc_idx] - log_f[gc_idx - 1]))
+    phase_gc = phase[gc_idx - 1] + t_gc * (phase[gc_idx] - phase[gc_idx - 1])
+end
 
 fig = Figure(
     size            = (1600, 900),
@@ -116,29 +129,29 @@ lines!(ax_phase, freq, phase; color = IMPRINT_PALETTE[1], linewidth = 2.5)
 hlines!(ax_phase, [PHASE_REF]; color = INK_SOFT, linewidth = 1.2, linestyle = :dash)
 
 # Gain margin: at the phase crossover, from the magnitude curve up to 0 dB (blue)
-if !isnothing(pc_idx)
-    f_pc = freq[pc_idx]
+if has_pc
     vlines!(ax_mag,   [f_pc]; color = IMPRINT_PALETTE[3], linewidth = 1.5, linestyle = :dot)
     vlines!(ax_phase, [f_pc]; color = IMPRINT_PALETTE[3], linewidth = 1.5, linestyle = :dot)
-    lines!(ax_mag, [f_pc, f_pc], [mag[pc_idx], 0.0]; color = IMPRINT_PALETTE[3], linewidth = 4)
-    text!(ax_mag, f_pc * 1.25, mag[pc_idx] / 2;
-        text     = "GM ≈ $(round(-mag[pc_idx]; digits = 1)) dB",
-        color    = IMPRINT_PALETTE[3],
-        fontsize = 13,
+    lines!(ax_mag, [f_pc, f_pc], [mag_pc, 0.0]; color = IMPRINT_PALETTE[3], linewidth = 4)
+    text!(ax_mag, f_pc * 1.25, mag_pc / 2;
+        text     = "GM = $(round(-mag_pc; digits = 1)) dB",
+        color    = INK,
+        font     = :bold,
+        fontsize = 18,
         align    = (:left, :center),
     )
 end
 
 # Phase margin: at the gain crossover, from the phase curve down to -180° (red)
-if !isnothing(gc_idx)
-    f_gc = freq[gc_idx]
+if has_gc
     vlines!(ax_mag,   [f_gc]; color = IMPRINT_PALETTE[5], linewidth = 1.5, linestyle = :dot)
     vlines!(ax_phase, [f_gc]; color = IMPRINT_PALETTE[5], linewidth = 1.5, linestyle = :dot)
-    lines!(ax_phase, [f_gc, f_gc], [phase[gc_idx], PHASE_REF]; color = IMPRINT_PALETTE[5], linewidth = 4)
-    text!(ax_phase, f_gc / 1.25, (phase[gc_idx] + PHASE_REF) / 2;
-        text     = "PM ≈ $(round(phase[gc_idx] - PHASE_REF; digits = 1))°",
-        color    = IMPRINT_PALETTE[5],
-        fontsize = 13,
+    lines!(ax_phase, [f_gc, f_gc], [phase_gc, PHASE_REF]; color = IMPRINT_PALETTE[5], linewidth = 4)
+    text!(ax_phase, f_gc / 1.25, (phase_gc + PHASE_REF) / 2;
+        text     = "PM = $(round(phase_gc - PHASE_REF; digits = 1))°",
+        color    = INK,
+        font     = :bold,
+        fontsize = 18,
         align    = (:right, :center),
     )
 end
