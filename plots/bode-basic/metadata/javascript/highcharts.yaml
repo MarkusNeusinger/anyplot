@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: bode-basic
 created: '2026-06-17T20:19:27Z'
-updated: '2027-01-01T04:00:14Z'
+updated: '2027-01-01T09:21:54Z'
 generated_by: claude-sonnet
-workflow_run: 53084865857
+workflow_run: 53118035629
 issue: 4411
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Single chart with two yAxis panes (top/height) on one logarithmic xAxis, so every
@@ -28,13 +28,14 @@ review:
     their lines, visible in both themes
   - Theme tokens threaded through all chrome with palette colorScheme pinned; brand
     green first; data colors identical in both themes
-  - Tooltip formatter rounds frequency to three significant digits and values to two
-    decimals, with name and unit, in the HTML view
+  - Tooltip formatter tests this.series.yAxis.index, rounds frequency to three significant
+    digits and values to two decimals, and names the right quantity and unit per pane
+    in the HTML view
   weaknesses:
   - 'DQ-01 (both): the transfer function has three real poles (1, 10, 100 Hz), so
-    the response shows no resonance peak, which the spec''s Data example asks for
-    (an underdamped pole pair plus one real pole with a resonance peak) → replace
-    one real pole pair with an underdamped pair (ζ about 0.2–0.3) so the magnitude
+    the response shows no resonance peak, which the spec''s Data example names (an
+    underdamped pole pair plus one real pole with a resonance peak) → replace the
+    two upper real poles with an underdamped pair (ζ about 0.2–0.3) so the magnitude
     shows a peak near its natural frequency. Likely cause: the Data block''s H(s)
     = K / ((s/w1+1)(s/w2+1)(s/w3+1)).'
   - 'Suggestion: use the true minus sign in the y tick labels (labels.formatter) to
@@ -42,8 +43,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 through a transparent chart.
-      Chrome: title 'bode-basic · javascript · highcharts · anyplot.ai' in dark ink, subtitle 'Three-pole system — K = 10, f₁ = 1 Hz, f₂ = 10 Hz, f₃ = 100 Hz', y titles Magnitude (dB) and Phase (°), x title Frequency (Hz), log ticks 0.1…4k, legend Magnitude/Phase top right; all readable, grid subtle.
-      Data: magnitude curve in #009E73 from +20 dB down to about −142 dB on an axis of −150 to +30 dB (ticks 0 to −150), filling the upper pane; phase curve in lavender from 0° to about −270° (axis 0 to −300); dotted 0 dB and −180° references with right-aligned labels; dashed red segment at ~33 Hz from the magnitude curve up to 0 dB labelled 'GM = 21.7 dB'; dashed ochre segment at ~7.8 Hz from the phase curve down to −180° labelled 'PM = 54.9°'.
+      Chrome: title 'bode-basic · javascript · highcharts · anyplot.ai' in dark ink, subtitle 'Three-pole system — K = 10, f₁ = 1 Hz, f₂ = 10 Hz, f₃ = 100 Hz', y titles Magnitude (dB) and Phase (°), x title Frequency (Hz), log ticks 0.1…4k with decade labels, legend Magnitude/Phase top right; all readable, grid subtle.
+      Data: magnitude curve in #009E73 from +20 dB down to about −142 dB (axis ticks 0 to −150), filling the upper pane; phase curve in lavender from 0° to about −270° (axis 0 to −300); dotted 0 dB and −180° references with right-aligned labels; dashed red segment at ~33 Hz from the magnitude curve up to 0 dB labelled 'GM = 21.7 dB'; dashed ochre segment at ~7.8 Hz from the phase curve down to −180° labelled 'PM = 54.9°'. No resonance peak.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -62,7 +63,8 @@ review:
         max: 8
         passed: true
         comment: Title 22px, axis titles 16px, ticks, legend, subtitle, reference
-          and margin labels 14px; all readable in both themes
+          and margin labels 14px (the library prompt's sizes); all readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -82,8 +84,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender curves CVD-distinct and in separate panes; red
-          and ochre margin segments differ by pane and label
+        comment: Green vs lavender curves CVD-distinct and in separate panes; ochre
+          and red margin segments differ by pane and carry text labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -102,8 +104,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Magnitude #009E73 first, Phase second Imprint color, margins Imprint
-          positions 4/5; page #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'Magnitude #009E73 first, Phase the second Imprint color, margins
+          Imprint positions 4/5; page #FAF8F1 / #1A1A17; data colors identical across
+          themes'
     design_excellence:
       score: 10
       max: 20
@@ -153,8 +156,8 @@ review:
         max: 3
         passed: true
         comment: Shared log frequency axis, curves at their computed values; magnitude
-          axis fitted to the data (−150 to +30 dB around a curve from +20 to about
-          −142 dB) with alignTicks off
+          axis fitted to the data (−150 to +30 dB around +20 to about −142 dB) with
+          alignTicks off
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,9 +174,9 @@ review:
         score: 5
         max: 6
         passed: false
-        comment: Rolloff, both crossovers and both margins, phase running past −180°
-          toward −270°; but three real poles give no resonance peak, which the spec's
-          Data example asks for (defect line)
+        comment: Rolloff, both crossovers and margins, phase running past −180° toward
+          −270°; but three real poles give no resonance peak, which the spec's Data
+          example names (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -187,8 +190,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked by solving the transfer function: gain crossover 7.80 Hz,
-          PM 54.9°; phase crossover 33.3 Hz, GM 21.7 dB; the code interpolates between
-          samples in log frequency, matching the printed labels'
+          PM 54.9°; phase crossover 33.3 Hz, GM 21.7 dB; the code interpolates in
+          log frequency between samples and the labels match'
     code_quality:
       score: 10
       max: 10
@@ -224,9 +227,10 @@ review:
         max: 1
         passed: true
         comment: Highcharts.chart('container', …), animation off, palette colorScheme
-          pinned; harness writes PNG/HTML
+          pinned; tooltip tests this.series.yAxis.index, so the hover names the right
+          quantity
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -239,7 +243,7 @@ review:
           dataLabel, tooltip.formatter with name and unit
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: Pane stacking via yAxis top/height inside one chart sharing one logarithmic
@@ -247,16 +251,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
-  rendered_at: '2027-01-01T03:56:59Z'
+  rendered_at: '2027-01-01T09:18:21Z'
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
   - annotations
+  - subplots
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - publication-ready
