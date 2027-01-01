@@ -20,8 +20,8 @@ const STATE = "Population Value (x)";  // role: state
 // Data: logistic map x(n+1) = r * x(n) * (1 - x(n)); replace this block with your own records, one object per row
 const R_MIN = 2.5, R_MAX = 4.0;
 const N_R = 1000;
-const N_SKIP = 200;
-const N_PLOT = 100;
+const N_SKIP = 3000;
+const N_PLOT = 200;
 
 const data = [];
 for (let i = 0; i <= N_R; i++) {
@@ -75,8 +75,11 @@ const labelPlugin = {
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Per-theme alpha: slightly higher in light for better chaos-region visibility
-const dotAlpha = window.ANYPLOT_THEME === "light" ? 0.13 : 0.10;
+// Point size and opacity follow the row count: radius 1 at 40% opacity for the dense
+// sample (about 200,000 rows), larger and stronger for a table with far fewer rows
+const sparsity = Math.max(1, Math.sqrt(200000 / Math.max(data.length, 1)));
+const dotRadius = Math.min(4, sparsity);
+const dotAlpha = Math.min(0.9, 0.4 * sparsity);
 
 // --- Chart ---
 new Chart(canvas, {
@@ -90,8 +93,9 @@ new Chart(canvas, {
         backgroundColor: rgba(t.palette[0], dotAlpha),
         borderColor: "transparent",
         borderWidth: 0,
-        pointRadius: 0.8,
-        pointHoverRadius: 0,
+        pointRadius: dotRadius,
+        pointHoverRadius: dotRadius,
+        pointHitRadius: 6,
       },
     ],
   },
@@ -108,7 +112,13 @@ new Chart(canvas, {
         padding: { top: 12, bottom: 18 },
       },
       legend: { display: false },
-      tooltip: { enabled: false },
+      tooltip: {
+        filter: (item) => item.dataset.label === "Logistic map",
+        callbacks: {
+          title: () => "",
+          label: (item) => `${PARAMETER}: ${item.parsed.x.toFixed(3)}, ${STATE}: ${item.parsed.y.toFixed(3)}`,
+        },
+      },
     },
     scales: {
       x: {
