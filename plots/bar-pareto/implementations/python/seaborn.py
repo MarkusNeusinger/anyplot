@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -20,6 +20,13 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint palette position 1 — dominant bars (≤80%)
 LINE_COLOR = "#AE3030"  # Imprint semantic red — cumulative threshold line
+# Right-axis chrome: red on light; on dark, red text and the reference line fade, so use theme ink
+IS_LIGHT = THEME == "light"
+AXIS2_TITLE = LINE_COLOR if IS_LIGHT else INK
+AXIS2_TEXT = LINE_COLOR if IS_LIGHT else INK_SOFT
+REF_LINE = LINE_COLOR if IS_LIGHT else INK
+REF_ALPHA = 0.55 if IS_LIGHT else 1.0
+NOTE_ALPHA = 0.85 if IS_LIGHT else 1.0
 
 # Apply seaborn theme with explicit RC overrides, then context for font hierarchy
 sns.set_theme(
@@ -127,16 +134,16 @@ for line in ax2.get_lines():
     line.set_markeredgecolor(PAGE_BG)
     line.set_markeredgewidth(1.5)
 
-ax2.set_ylabel("Cumulative %", fontsize=10, color=LINE_COLOR)
+ax2.set_ylabel("Cumulative %", fontsize=10, color=AXIS2_TITLE)
 ax2.set_ylim(0, 110)
-ax2.tick_params(axis="y", labelsize=8, colors=LINE_COLOR)
+ax2.tick_params(axis="y", labelsize=8, colors=AXIS2_TEXT)
 ax2.yaxis.grid(False)
 sns.despine(ax=ax2, top=True, left=True, right=False)
 ax2.spines["right"].set_color(LINE_COLOR)
 
 # 80% reference line
-ax2.axhline(y=THRESHOLD, color=LINE_COLOR, linestyle="--", linewidth=1.2, alpha=0.55)
-ax2.text(len(df) - 0.5, THRESHOLD + 2, f"{THRESHOLD}%", fontsize=8, color=LINE_COLOR, ha="right", va="bottom")
+ax2.axhline(y=THRESHOLD, color=REF_LINE, linestyle="--", linewidth=1.2, alpha=REF_ALPHA)
+ax2.text(len(df) - 0.5, THRESHOLD + 2, f"{THRESHOLD}%", fontsize=8, color=AXIS2_TEXT, ha="right", va="bottom")
 
 # Narrative annotation: 4 categories drive 75% of defects — Pareto insight at crossover
 ax2.text(
@@ -144,10 +151,10 @@ ax2.text(
     THRESHOLD + 10,
     f"top {n_vital} → {cumulative_pct.iloc[n_vital - 1]:.0f}% of defects",
     fontsize=7.5,
-    color=LINE_COLOR,
+    color=AXIS2_TEXT,
     ha="center",
     va="bottom",
-    alpha=0.85,
+    alpha=NOTE_ALPHA,
     style="italic",
 )
 
