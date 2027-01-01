@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chessboard-pieces: Chess Board with Pieces for Position Diagrams
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-22
@@ -16,10 +16,7 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (all eight positions); the board uses fixed traditional chess colors instead
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# Constants
+# Constants (the board uses fixed traditional chess colors instead of the Imprint palette)
 LIGHT_SQUARE = "#F0D9B5"
 DARK_SQUARE = "#B58863"
 WHITE_PIECE = "#FFFDF6"  # fill of white pieces
@@ -33,13 +30,15 @@ SQUARE = "square"  # role: square
 PIECE = "piece"  # role: piece
 
 # Data: replace this block with your own table, for example df = pd.read_csv("position.csv")
-# Position: Scholar's Mate, after 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 4.Qxf7#
+# Position: the smothered mate after 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nd7 5.Qe2 Ngf6 6.Nd6#
+# White: Ke1 Qe2 Ra1 Rh1 Bc1 Bf1 Nd6 Ng1, pawns a2 b2 c2 d4 f2 g2 h2
+# Black: Ke8 Qd8 Ra8 Rh8 Bc8 Bf8 Nd7 Nf6, pawns a7 b7 c6 e7 f7 g7 h7
 df = pd.DataFrame(
     {
-        SQUARE: ["a8", "b8", "c8", "d8", "f8", "g8", "h8", "a7", "b7", "c7", "d7", "f7", "g7", "h7", "e6", "f3"]
-        + ["e4", "c4", "a2", "b2", "c2", "d2", "f2", "g2", "h2", "a1", "b1", "c1", "d1", "e1", "h1"],
-        PIECE: ["r", "n", "b", "q", "r", "n", "k", "p", "p", "p", "p", "Q", "p", "p", "p", "N"]
-        + ["P", "B", "P", "P", "P", "P", "P", "P", "P", "R", "N", "B", "Q", "K", "R"],
+        SQUARE: ["e1", "e2", "a1", "h1", "c1", "f1", "d6", "g1", "a2", "b2", "c2", "d4", "f2", "g2", "h2"]
+        + ["e8", "d8", "a8", "h8", "c8", "f8", "d7", "f6", "a7", "b7", "c6", "e7", "f7", "g7", "h7"],
+        PIECE: ["K", "Q", "R", "R", "B", "B", "N", "N", "P", "P", "P", "P", "P", "P", "P"]
+        + ["k", "q", "r", "r", "b", "b", "n", "n", "p", "p", "p", "p", "p", "p", "p"],
     }
 )
 
@@ -105,7 +104,7 @@ fig.update_layout(
     width=600,
     height=600,
     title={
-        "text": "Scholar's Mate · chessboard-pieces · python · plotly · anyplot.ai",
+        "text": "Smothered Mate ·chessboard-pieces · python · plotly · anyplot.ai",
         "font": {"size": 15, "color": INK},
         "x": 0.5,
         "xanchor": "center",
