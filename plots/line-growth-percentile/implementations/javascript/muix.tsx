@@ -1,13 +1,14 @@
 // anyplot.ai
 // line-growth-percentile: Pediatric Growth Chart with Percentile Curves
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-16
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
 import { LinePlot, MarkPlot } from "@mui/x-charts/LineChart";
+import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -25,7 +26,7 @@ const BANDS: Array<{ loIdx: number; hiIdx: number; opacity: number }> = [
 const X_PAD_SHARE = 0.02;
 const Y_TOP_PAD_SHARE = 0.08;
 const X_TICK_COUNT = 7;
-const Y_TICK_COUNT = 6;
+const Y_TICK_STEP_KG = 2; // doubled for every doubling of the axis range beyond 20 kg
 
 // Columns: set these to your data's column names
 const AGE = "Age (months)"; // role: age_months
@@ -51,15 +52,16 @@ const PATIENT_VISITS: Record<number, number> = {
   36: 15.9,
 };
 
-const data = Array.from({ length: 37 }, (_, ageM) => {
-  const med = 16 - 12.7 * Math.exp(-0.057 * ageM);
-  const cv = 0.128 - (0.013 * ageM) / 36;
+const data = Array.from({ length: 73 }, (_, i) => {
+  const ageM = i / 2;
+  const med = 3.3 + 1.9 * Math.log(1 + ageM / 0.9) + 0.11 * ageM;
+  const spread = 0.108 + 0.036 * Math.exp(-0.5 * ageM) + 0.00037 * ageM;
   return {
     [AGE]: ageM,
     ...Object.fromEntries(
       PERCENTILES.map((col, i) => [
         col,
-        Number((med * (1 + Z_SCORES[i] * cv)).toFixed(2)),
+        Number((med * Math.exp(Z_SCORES[i] * spread)).toFixed(2)),
       ]),
     ),
     [PATIENT_AGE]: ageM in PATIENT_VISITS ? ageM : null,
@@ -106,6 +108,12 @@ const maxRefVal = Math.max(
 );
 const Y_MIN = 0;
 const Y_MAX = maxRefVal * (1 + Y_TOP_PAD_SHARE);
+const yStep =
+  Y_TICK_STEP_KG * 2 ** Math.max(0, Math.ceil(Math.log2(Y_MAX / 20)));
+const yTicks = Array.from(
+  { length: Math.floor(Y_MAX / yStep) + 1 },
+  (_, i) => i * yStep,
+);
 
 const BAND_COLOR = t.palette[2];
 const PATIENT_COLOR = t.palette[0];
@@ -181,7 +189,7 @@ function BandLayer() {
 function PercentileLabels() {
   const xScale = useXScale("age") as (v: number) => number;
   const yScale = useYScale("weight") as (v: number) => number;
-  const rightEdgeX = xScale(rawXMax) + 12;
+  const rightEdgeX = xScale(X_MAX) + 14; // beyond the plot area, clear of the grid lines
   const lastRow = sortedData[sortedData.length - 1];
 
   return (
@@ -196,7 +204,7 @@ function PercentileLabels() {
             fontSize={isMedian ? 16 : 14}
             fontWeight={isMedian ? 700 : 600}
             fontFamily={MONO}
-            fill={isMedian ? t.ink : BAND_COLOR}
+            fill={isMedian ? t.ink : t.inkSoft}
             dominantBaseline="middle"
           >
             {col}
@@ -351,7 +359,7 @@ export default function Chart() {
             min: Y_MIN,
             max: Y_MAX,
             width: 84,
-            tickNumber: Y_TICK_COUNT,
+            tickInterval: yTicks,
             label: MEASUREMENT,
             labelStyle: { fontSize: 16, fontWeight: 600, fill: t.ink },
             tickLabelStyle: {
@@ -393,6 +401,7 @@ export default function Chart() {
         <PercentileLabels />
         <ChartsXAxis axisId="age" />
         <ChartsYAxis axisId="weight" />
+        <ChartsTooltip trigger="item" />
       </ChartsContainer>
     </div>
   );
