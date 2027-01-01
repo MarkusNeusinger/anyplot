@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 83
 review:
   strengths:
   - 'Isobars every 4 hPa with bold, labeled 20 hPa index lines: a meaningful, evenly
@@ -21,35 +21,38 @@ review:
     with closed loops around every low and high
   - 'Theme-adaptive throughout: imprint_div field with the theme''s own stops, contour
     strokes and label plates flipping with the chrome'
-  - Round, evenly stepped geographic ticks (every 10 deg lon, 5 deg lat) and a colorbar
-    with 10 hPa ticks, titled with variable and unit
-  - Coastline basemap covers the whole window, clipped to the grid by the custom series
+  - Coastline basemap covers the whole window including Iceland, the British Isles
+    and the Mediterranean islands
   - Idiomatic ECharts heatmap + visualMap for the field and custom-series renderItem
     groups for labeled isobars
   weaknesses:
   - 'VQ-03 (both): the coastlines (inkSoft, 1.4 px, opacity 0.65) look almost the
     same as the thin 4 hPa isobars (ink, 1.2 px, opacity 0.4), so around Britain,
     Italy and Scandinavia the basemap cannot be told from the isobars → give the basemap
-    a treatment no isobar shares (for example a dashed or clearly different-colored
-    stroke, or a subtle land fill). Likely cause: coastline series style stroke t.inkSoft,
-    lineWidth 1.4, opacity 0.65.'
+    a stroke no isobar shares (for example Imprint #009E73, about 2.5 px). Likely
+    cause: coastline series style stroke t.inkSoft, lineWidth 1.4, opacity 0.65.'
+  - 'SC-02 (both): the hand-typed coastline runs from Jutland (10.5 E, 57.7 N) straight
+    to Norway (8.5 E, 58 N), closing the Skagerrak so Denmark and Norway read as one
+    landmass, and the other outlines are coarse hand-placed polygons → use real simplified
+    outlines (for example Natural Earth) of every landmass in the window, islands
+    included. Likely cause: the hand-typed COASTLINES array.'
   - 'Suggestion: smoother heatmap cells (a finer grid) would remove the faint banding
     visible near 51 deg N.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'Sea-Level Pressure · contour-map-geographic · javascript · echarts · anyplot.ai' centred at top (~63% width); Longitude/Latitude axis titles; round ticks 20°W, 10°W, 0°, 10°E, 20°E and 35°N to 65°N every 5°; colorbar titled 'Sea-level pressure (hPa)' with ticks 990 to 1040 every 10. All dark text, readable.
-      Data: continuous imprint_div pressure field, red Icelandic Low top left and pale-red Mediterranean low, blue Azores High bottom left and continental high right, near-white around 1013 hPa. Thin grey isobars every 4 hPa, bold dark 1000/1020 hPa index isobars with page-colored plates ('1000 hPa', '1020 hPa' x3). Thinner grey angular coastlines of Iceland, the British Isles, Iberia, France, Italy with Sicily/Sardinia/Corsica, the Adriatic, North Africa, the Baltic and Scandinavia; they resemble the thin isobars.
+      Chrome: bold title 'Sea-Level Pressure · contour-map-geographic · javascript · echarts · anyplot.ai' centred at top; Longitude/Latitude axis titles; round ticks 20W-20E every 10 deg and 35N-65N every 5 deg; colorbar titled 'Sea-level pressure (hPa)' with ticks 990-1040 every 10. All dark text, readable.
+      Data: continuous imprint_div pressure field - red Icelandic Low top left, pale-red Mediterranean low, blue Azores High bottom left and continental high right, near-white around 1013 hPa. Thin grey 4 hPa isobars, bold dark 1000/1020 hPa index isobars with page-colored label plates. Thin grey angular hand-typed coastlines of Iceland, the British Isles, Iberia, France, Italy with Sicily/Sardinia/Corsica, North Africa, the Baltic and Scandinavia; Jutland is joined to Norway across the Skagerrak, and the coastlines look like the thin isobars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks and colorbar text flip to light ink; no dark-on-dark text.
-      Data: same field with the dark divFields stops (red and blue poles, near-black centre), as a continuous ramp should; isobars and coastlines flip to light strokes, label plates to dark fill with light text. Same composition as light.
+      Chrome: title, axis titles, ticks and colorbar text in light ink; no dark-on-dark text.
+      Data: same field with the dark divFields stops (red and blue poles, near-black centre); isobars and coastlines flip to light strokes, label plates to dark fill with light text. Same composition as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -67,7 +70,7 @@ review:
         comment: No text collisions; contour label plates sit clear of other text
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 4
         max: 6
         passed: false
         comment: Coastlines (inkSoft 1.4 px, 65%) look like the thin 4 hPa isobars
@@ -78,8 +81,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red/blue diverging ramp, CVD-safe, no red-green signal; neutral centre
-          readable in both themes
+        comment: Red/blue diverging ramp, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -98,7 +100,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div with the theme''s field stops (divFields), centred on
+        comment: 'imprint_div with the theme''s field stops (divFields) centred on
           1013 hPa; #FAF8F1 / #1A1A17 backgrounds and theme-correct chrome'
     design_excellence:
       score: 11
@@ -109,26 +111,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Deliberate two-tier hierarchy: bold 20 hPa index isobars at full
-          ink over thin 4 hPa lines at 40% opacity, page-colored label plates, bold
-          colorbar title'
+        comment: 'Deliberate hierarchy beyond the baseline: bold 20 hPa index isobars
+          over 40%-opacity 4 hPa lines, page-colored label plates, bold two-line colorbar
+          title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Label plates in the page color keep labels legible over the field;
-          tick-free category axes; beyond that the baseline
+        comment: Page-colored label plates keep labels legible over the field; tick-free
+          category axes
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
         comment: Bold labeled index isobars (a synoptic-chart convention the Notes
-          do not prescribe) give a hierarchy that leads to the Icelandic Low / Azores
-          High dipole
+          do not prescribe) lead the eye to the Icelandic Low / Azores High dipole
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,19 +140,20 @@ review:
         comment: Contour lines over a coastline basemap on lat/lon
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
         comment: Smooth labeled isobars, filled field, colorbar with variable and
-          unit, coastline basemap covering the whole window (Iberia to the Baltic,
-          Italy, North Africa, Iceland)
+          unit, coastlines covering the window incl. the islands; but the hand-typed
+          outlines close the Skagerrak, joining Jutland to Norway, so part of the
+          basemap is invented (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Round ticks every 10 deg lon / 5 deg lat; colorbar with ticks every
-          10 hPa; marks at their data values
+        comment: Round ticks every 10 deg lon / 5 deg lat, colorbar ticks every 10
+          hPa; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,14 +178,14 @@ review:
         max: 5
         passed: true
         comment: Plausible, neutral synoptic situation over the North Atlantic and
-          Europe (Icelandic Low, Azores High)
+          Europe
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: field spans about 983-1035 hPa, isobars every 4 hPa with
-          20 hPa index lines, meteorologically standard; the spec has no Check values'
+          20 hPa index lines; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -213,7 +215,7 @@ review:
         max: 2
         passed: true
         comment: ECharts has no contour computation; marching squares and Chaikin
-          smoothing are proportionate
+          are proportionate
       - id: CQ-05
         name: Output & API
         score: 1
@@ -241,8 +243,16 @@ review:
           for labeled isobars, clipped to the cartesian grid
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-567e6a01f7
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
   rendered_at: '2026-12-22T02:55:22Z'
+  last_kept:
+    pr: 25888
+    code: regression
+    note: '#25888 was kept because the review found it worse than the live version
+      here: Great Britain, Ireland, Iceland, Corsica, Sardinia, Sicily and Zealand,
+      all outlined in the predecessor, are gone from the basemap, leaving them as
+      open sea (map area around 10 W-2 E / 50-59 N, 24-13. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:

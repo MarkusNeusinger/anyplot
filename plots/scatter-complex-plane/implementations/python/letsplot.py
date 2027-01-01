@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-26
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -24,7 +24,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Unit circle subtle tint using Imprint brand green
@@ -55,54 +54,99 @@ df = pd.DataFrame(
 all_real = df[REAL].to_numpy()
 all_imag = df[IMAG].to_numpy()
 all_mag = np.hypot(all_real, all_imag)
-all_angle_deg = np.degrees(np.arctan2(all_imag, all_real))
+all_angle = np.arctan2(all_imag, all_real)
 
 df["rect_form"] = [f"{r:.2f}{'+' if i >= 0 else '−'}{abs(i):.2f}i" for r, i in zip(all_real, all_imag, strict=True)]
-df["polar_form"] = [f"r={m:.2f}, θ={a:.0f}°" for m, a in zip(all_mag, all_angle_deg, strict=True)]
+df["polar_form"] = [f"r={m:.2f}, θ={a:.0f}°" for m, a in zip(all_mag, np.degrees(all_angle), strict=True)]
 df["magnitude"] = all_mag
-df["angle_deg"] = all_angle_deg
+df["angle_deg"] = np.degrees(all_angle)
 
-# Radial label placement with iterative repulsion to reduce overlap
-angles = np.arctan2(all_imag, all_real)
-base_offset = 0.5
-label_x = all_real + base_offset * np.cos(angles)
-label_y = all_imag + base_offset * np.sin(angles) + 0.2
+# Square plane: equal half-range on both axes, wide enough for the labels beyond the outermost point
+half_range = np.nanmax(np.abs(np.concatenate([all_real, all_imag]))) + 0.9
+ticks = list(range(-int(half_range), int(half_range) + 1))
 
-min_sep = 0.9
-for _ in range(20):
-    for i in range(len(label_x)):
-        for j in range(i + 1, len(label_x)):
-            dx = label_x[i] - label_x[j]
-            dy = label_y[i] - label_y[j]
-            dist = np.sqrt(dx**2 + dy**2)
-            if dist < min_sep:
-                push = 0.15 * (min_sep - dist) / max(dist, 0.01)
-                label_x[i] += dx * push
-                label_y[i] += dy * push
-                label_x[j] -= dx * push
-                label_y[j] -= dy * push
+# Geometry in data units: one data unit is units_px logical pixels on the ~475 px plane
+units_px = 475 / (2 * half_range)
+ring_r = 8.0 / units_px  # outer radius of a hollow marker
+label_gap = 0.05  # clear space around every label
+name_px, form_px = 10.0, 9.0  # logical text heights of the two label lines
+line_h = 0.5 * (name_px + form_px) / units_px
+label_w = np.maximum(df[LABEL].str.len() * 0.62 * name_px, df["rect_form"].str.len() * 0.56 * form_px) / units_px
+label_h = 1.0 * (name_px + form_px) / units_px
 
-df["label_x"] = label_x
-df["label_y"] = label_y
-
-# Vectors from origin to each point
+# Vectors from origin; each stops at its marker's ring so the arrowhead tip sits on the ring edge
 arrows_df = pd.DataFrame(
     {
         "x_start": np.zeros(len(df)),
         "y_start": np.zeros(len(df)),
-        "x_end": all_real,
-        "y_end": all_imag,
+        "x_end": all_real - ring_r * np.cos(all_angle),
+        "y_end": all_imag - ring_r * np.sin(all_angle),
         CATEGORY: df[CATEGORY],
     }
 )
 
 # Unit circle path
-theta = np.linspace(0, 2 * np.pi, 200)
+theta = np.linspace(0, 2 * np.pi, 400)
 circle_df = pd.DataFrame({"x": np.cos(theta), "y": np.sin(theta)})
 
-# Axis ticks: whole numbers out to the largest coordinate
-tick_max = int(np.ceil(np.nanmax(np.abs(np.concatenate([all_real, all_imag])))))
-ticks = list(range(-tick_max, tick_max + 1))
+
+def clearance(xs, ys, cx, cy, half_w, half_h):
+    """Smallest distance from the points (xs, ys) to the label box centred on (cx, cy)."""
+    return np.hypot(np.maximum(np.abs(xs - cx) - half_w, 0), np.maximum(np.abs(ys - cy) - half_h, 0)).min()
+
+
+# Obstacles a label must stay clear of: vectors, both axes and the dashed circle (sampled points)
+along = np.linspace(0, 1, 120)
+vec_x = (along[:, None] * arrows_df["x_end"].to_numpy()).ravel()
+vec_y = (along[:, None] * arrows_df["y_end"].to_numpy()).ravel()
+axis_s = np.linspace(-half_range, half_range, 900)
+line_x = np.concatenate([vec_x, axis_s, np.zeros_like(axis_s), circle_df["x"]])
+line_y = np.concatenate([vec_y, np.zeros_like(axis_s), axis_s, circle_df["y"]])
+
+# Each label sits beside its own point, outward from the origin, and turns aside where a mark is in the way
+offsets = np.radians(np.arange(-180, 181, 10))
+label_x = np.zeros(len(df))
+label_y = np.zeros(len(df))
+placed = []
+label_w = label_w.to_numpy()
+# Most crowded points first: the ones with a close neighbour have the fewest free spots
+pair_dist = np.hypot(all_real[:, None] - all_real, all_imag[:, None] - all_imag) + np.eye(len(df)) * 1e9
+for i in np.argsort(pair_dist.min(axis=1)):
+    half_w, half_h = label_w[i] / 2, label_h / 2
+    others = np.delete(np.arange(len(df)), i)
+    best = None
+    # Strict rules first; relax the "clearly closest to its own point" ratio and the gap only when nothing fits
+    for ratio, gap in [(0.95, label_gap), (1.2, label_gap), (np.inf, label_gap / 2)]:
+        for off in offsets:
+            ux, uy = np.cos(all_angle[i] + off), np.sin(all_angle[i] + off)
+            for dist in np.arange(0.05, 1.6, 0.02):
+                cx, cy = all_real[i] + dist * ux, all_imag[i] + dist * uy
+                if abs(cx) + half_w > half_range or abs(cy) + half_h > half_range:
+                    continue
+                own = clearance(all_real[i], all_imag[i], cx, cy, half_w, half_h)
+                nearest_other = clearance(all_real[others], all_imag[others], cx, cy, half_w, half_h)
+                if own < ring_r + gap or nearest_other < ring_r + gap or own > ratio * nearest_other:
+                    continue
+                if clearance(line_x, line_y, cx, cy, half_w, half_h) < gap:
+                    continue
+                if any(
+                    abs(cx - px) < half_w + pw + gap and abs(cy - py) < half_h + label_h / 2 + gap
+                    for px, py, pw in placed
+                ):
+                    continue
+                cost = own + 0.02 * abs(off)
+                if best is None or cost < best[0]:
+                    best = (cost, cx, cy)
+        if best is not None:
+            break
+    if best is None:  # no free spot at all: sit straight outward from the point
+        reach = ring_r + label_gap + max(half_w, half_h)
+        best = (0, all_real[i] + reach * np.cos(all_angle[i]), all_imag[i] + reach * np.sin(all_angle[i]))
+    label_x[i], label_y[i] = best[1], best[2]
+    placed.append((best[1], best[2], half_w))
+
+df["label_x"] = label_x
+df["label_y"] = label_y
 
 # Tooltips for HTML interactivity — lets-plot distinctive feature
 point_tooltips = (
@@ -117,7 +161,7 @@ point_tooltips = (
 
 anyplot_theme = theme(  # noqa: F405
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
-    panel_background=element_rect(fill=PAGE_BG),  # noqa: F405
+    panel_background=element_rect(fill=PAGE_BG, size=0),  # noqa: F405
     panel_grid_major=element_line(color=RULE, size=0.25),  # noqa: F405
     panel_grid_minor=element_blank(),  # noqa: F405
     axis_title=element_text(size=12, color=INK),  # noqa: F405
@@ -126,10 +170,11 @@ anyplot_theme = theme(  # noqa: F405
     panel_border=element_blank(),  # noqa: F405
     plot_title=element_text(size=14, color=INK, face="bold"),  # noqa: F405
     plot_subtitle=element_text(size=10, color=INK_SOFT, face="italic"),  # noqa: F405
+    legend_position="bottom",
     legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),  # noqa: F405
     legend_text=element_text(size=10, color=INK_SOFT),  # noqa: F405
     legend_title=element_text(size=11, color=INK),  # noqa: F405
-    plot_margin=[20, 35, 15, 15],
+    plot_margin=[8, 8, 4, 8],
 )
 
 plot = (
@@ -141,6 +186,7 @@ plot = (
         fill=IMPRINT_PALETTE[0],
         alpha=CIRCLE_ALPHA,
         color="rgba(0,0,0,0)",
+        tooltips="none",
     )
     # Dashed unit circle reference
     + geom_path(  # noqa: F405
@@ -149,19 +195,20 @@ plot = (
         color=INK_SOFT,
         size=0.8,
         linetype="dashed",
+        tooltips="none",
     )
     # Real and imaginary axes through origin
     + geom_hline(yintercept=0, color=INK_SOFT, size=0.4)  # noqa: F405
     + geom_vline(xintercept=0, color=INK_SOFT, size=0.4)  # noqa: F405
-    # Vectors from origin (magnitude and phase visualization)
+    # Vectors from origin (magnitude and phase), each ending in a whole arrowhead at its ring
     + geom_segment(  # noqa: F405
         data=arrows_df,
         mapping=aes(  # noqa: F405
             x="x_start", y="y_start", xend="x_end", yend="y_end", color=CATEGORY
         ),
         size=1.0,
-        alpha=0.6,
-        arrow=arrow(length=10, type="open"),  # noqa: F405
+        alpha=0.85,
+        arrow=arrow(length=12, angle=20, type="closed"),  # noqa: F405
     )
     # Points with interactive tooltips
     + geom_point(  # noqa: F405
@@ -174,20 +221,22 @@ plot = (
         stroke=2.0,
         tooltips=point_tooltips,
     )
-    # Bold name labels positioned radially outward
+    # Bold name labels beside their points
     + geom_text(  # noqa: F405
         data=df,
         mapping=aes(x="label_x", y="label_y", label=LABEL, color=CATEGORY),  # noqa: F405
-        size=4,
+        size=5,
         fontface="bold",
+        nudge_y=line_h / 2,
+        show_legend=False,
     )
-    # Rectangular form (a+bi) below name
+    # Rectangular form (a+bi) below the name
     + geom_text(  # noqa: F405
         data=df,
         mapping=aes(x="label_x", y="label_y", label="rect_form"),  # noqa: F405
-        size=3.5,
+        size=4.5,
         color=INK_SOFT,
-        nudge_y=-0.26,
+        nudge_y=-line_h / 2,
     )
     + scale_color_manual(values=IMPRINT_PALETTE)  # noqa: F405
     + coord_fixed()  # noqa: F405
@@ -198,11 +247,16 @@ plot = (
         subtitle="5th roots of unity, arbitrary points, and complex addition on the Argand diagram",
         color=CATEGORY,
     )
-    + scale_x_continuous(breaks=ticks, expand=[0.12, 0.12])  # noqa: F405
-    + scale_y_continuous(breaks=ticks, expand=[0.12, 0.12])  # noqa: F405
-    # Square canvas: 600×600 × scale=4 → 2400×2400 px (equal-aspect complex plane)
-    + ggsize(600, 600)  # noqa: F405
+    + scale_x_continuous(breaks=ticks, limits=[-half_range, half_range], expand=[0, 0])  # noqa: F405
+    + scale_y_continuous(breaks=ticks, limits=[-half_range, half_range], expand=[0, 0])  # noqa: F405
     + anyplot_theme
+)
+
+# Square canvas: 600×600 × scale=4 → 2400×2400 px; the one-panel grid paints the whole canvas in the page color
+plot = (
+    gggrid([plot])  # noqa: F405
+    + ggsize(600, 600)  # noqa: F405
+    + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))  # noqa: F405
 )
 
 # Save PNG (scale=4 → 2400×2400 px) and interactive HTML to current directory
