@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-basic: Basic Bar Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-29
@@ -77,7 +77,7 @@ plot = (
         color=PAGE_BG,
         stat="identity",
         width=0.7,
-        tooltips=layer_tooltips().title(f"@{{{DEPARTMENT}}}").line(f"Revenue|$@{{{REVENUE}}}"),
+        tooltips=layer_tooltips().title(f"@{{{DEPARTMENT}}}").line(f"Revenue|@{{{REVENUE}}}"),
     )
     + geom_text(
         aes(label=REVENUE),
