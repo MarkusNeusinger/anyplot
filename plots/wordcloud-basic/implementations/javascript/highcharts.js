@@ -1,7 +1,7 @@
 // anyplot.ai
 // wordcloud-basic: Basic Word Cloud
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 
 // Only the core `highcharts` bundle is loaded — the `wordcloud` series type
 // lives in modules/wordcloud.js, which is not vendored (see prompts/library/
