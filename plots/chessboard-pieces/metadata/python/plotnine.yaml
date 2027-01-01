@@ -2,50 +2,45 @@ library: plotnine
 language: python
 specification_id: chessboard-pieces
 created: '2026-01-08T21:59:27Z'
-updated: '2026-11-22T02:36:00Z'
+updated: '2027-01-01T19:16:47Z'
 generated_by: claude-sonnet
-workflow_run: 44976354152
+workflow_run: 53185849855
 issue: 3350
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 83
 review:
   strengths:
-  - 'Correct orientation: light square at h1, white at the bottom, a at the left and
+  - 'Correct orientation: dark a1, light h1, white at the bottom, a at the left and
     1 at the bottom'
   - White pieces drawn as white-filled glyphs over a slightly larger black glyph,
-    so they read on light and dark squares in both themes while piece colors stay
-    identical across renders
+    so they read on light and dark squares in both themes with piece colors identical
+    across renders
   - Per-layer data= in plotnine (board tiles, white outline, white fill, black pieces)
     keeps the grammar clean
   - Square names parsed vectorized with df.assign and str accessors instead of loops
-  - Lucena position applies the change request and is a legal, recognizable endgame
   weaknesses:
-  - 'VQ-05 (both): the 11 pt bold title fills about 97 % of the canvas width and runs
-    past the board''s right edge to within ~15 px of the canvas border → under 90
-    % of the width (about -1 pt, or a shorter prefix). Likely cause: plot_title element_text(size=11,
-    weight=''bold'') with the ''Lucena Position · '' prefix.'
-  - 'Suggestion: a thin board border in INK_SOFT would frame the board against the
-    page in the dark render.'
+  - 'Suggestion: a thin INK_SOFT board border would frame the board against the page
+    in the dark render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around the board.
-      Chrome: bold dark title "Lucena Position · chessboard-pieces · python · plotnine · anyplot.ai" spanning almost the full width; bold INK_SOFT file letters a-h below and rank numbers 1-8 left; all readable.
-      Data: 8x8 board in #F0D9B5 / #B58863 with a dark a1 and a light h1. White king d8, white pawn d7, white rook f1 as white glyphs with a black outline; black king g7 and black rook g2 as solid black glyphs. Pieces centered with a clear inset. Board colors are domain colors (no categorical series).
+      Background: warm off-white #FAF8F1 around the board, running to all four canvas edges.
+      Chrome: bold dark title "Lucena Position · chessboard-pieces · python · plotnine · anyplot.ai" centered and within the board width; bold INK_SOFT file letters a-h below and rank numbers 1-8 left; all readable.
+      Data: 8x8 board in #F0D9B5 / #B58863, dark a1, light h1. White king d8, pawn d7, rook f1 as white glyphs with a black outline; black king g7 and rook c2 as solid black glyphs; centered with an even inset. No categorical series (domain board colors).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 around the board.
-      Chrome: title in light #F0EFE8, labels in #B8B7B0; no dark-on-dark text.
-      Data: board and piece colors identical to the light render; only the page and the text flipped.
+      Background: warm near-black #1A1A17 to every edge.
+      Chrome: title in light #F0EFE8, coordinate labels in #B8B7B0; no dark-on-dark text.
+      Data: board and piece colors identical to the light render; only page and text flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -53,71 +48,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 11 pt bold, file/rank labels 12 pt bold, explicitly sized;
-          readable in both themes
+        comment: Title 9.5 pt bold (scaled for the 85-char title), file/rank labels
+          12 pt bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; each piece sits alone in its square
+        comment: No collisions; each piece alone in its square
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Large filled glyphs; white pieces carry a black outline and read
-          on light and dark squares in both themes
+          on light and dark squares
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: White/black pieces separated by luminance, not hue; CVD-safe
+        comment: White vs black pieces separated by luminance, not hue; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 2400x2400 canvas, square board; title fills about 97 % of the width
-          and runs past the board to within ~15 px of the right edge (defect line)
+        comment: 2400x2400, board fills the canvas; title now sits within the board
+          width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Files a-h and ranks 1-8; no axis titles needed for a board
+        comment: Files a-h and ranks 1-8; no axis titles needed for a board (N/A)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Domain board colors and piece colors identical in both renders;
-          backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
+        comment: 'Board/piece colors identical in both renders; page color #FAF8F1
+          / #1A1A17 runs to all four canvas edges'
     design_excellence:
-      score: 10
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Filled glyphs for both sides with a stacked black outline under the
-          white pieces give one consistent silhouette weight across colors
+        passed: false
+        comment: 'Style-guide baseline: traditional board colors, bold coordinates;
+          the stacked light-body glyph is what the spec Notes ask for'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Pieces sized to about 60 % of a square with an even inset; board
-          flush to the coordinate labels via expand=(0, 0)
+        passed: false
+        comment: Board flush to the labels via expand=(0, 0), ticks and grid removed;
+          baseline, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Position displayed and named in the title; no hierarchy beyond that
+        passed: false
+        comment: Position displayed and named in the title; no hierarchy chosen beyond
+          that
     spec_compliance:
       score: 15
       max: 15
@@ -133,15 +129,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 light square at h1, white at bottom; C2 pieces centered on named
-          squares; C3 standard Unicode glyphs, white vs black distinct on both square
-          colors in both themes; C4 inset; C5 a left, 1 bottom
+        comment: C1 dark a1/light h1, white at bottom; C2 Kd8, Pd7, Rf1, kg7, rc2
+          as the Lucena diagram; C3 light/dark glyphs on both square colors; C4 inset;
+          C5 a left, 1 bottom
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Kd8, Pd7, Rf1, kg7, rg2 all on their squares
+        comment: All five pieces on their named squares, centered
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -158,8 +154,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both colors, pieces on both light and dark squares, several piece
-          types
+        comment: Both colors, pieces on light and dark squares, three piece types
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,8 +166,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Legal position: white king on the queening square in front of its
-          7th-rank pawn, rook cutting off the black king; no Check values in the spec'
+        comment: Legal position, one king a side, well under 16 pieces; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -182,7 +177,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear zones, no functions
+        comment: Linear zones, no functions; the checker's GLYPHS note is advisory
+          only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,13 +196,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized square parsing with df.assign; compact
+        comment: Vectorized square parsing with df.assign and str accessors; compact
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png at dpi=400, 6x6 in
+        comment: plot-{THEME}.png at dpi=400, 6x6 in -> 2400x2400
     library_mastery:
       score: 5
       max: 10
@@ -215,9 +211,9 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Per-layer data= with geom_tile + three geom_text layers, scale_fill_manual
-          with named values, coord_fixed
+          with a named dict, coord_fixed(ratio=1)
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -226,13 +222,14 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-63bb674708
-  rendered_at: '2026-11-22T02:32:11Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-8828887121
+  rendered_at: '2027-01-01T19:13:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - manual-ticks
+  - annotations
   patterns: []
   dataprep: []
   styling:
