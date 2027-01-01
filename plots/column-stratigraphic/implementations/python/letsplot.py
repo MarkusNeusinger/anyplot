@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-01
@@ -38,6 +38,7 @@ STIPPLE, DASHES, BRICK, TILTED, CIRCLES = "stipple", "dashes", "brick", "tilted"
 PATTERNS = [STIPPLE, DASHES, BRICK, TILTED, CIRCLES]
 LABEL_X = 1.06  # where the right-hand labels start
 PATTERN_ROWS = 260  # pattern texture grid: units per full section depth, so texture density follows the data's scale
+PEBBLE_PAD = 7.0  # conglomerate rows keep this many pattern units from each layer boundary (pebble radius + wavy line)
 X_LEFT, X_RIGHT = -0.30, 1.46  # horizontal extent of the schematic page (the column spans 0 to 1)
 
 # Columns: set these to your table's column names
@@ -131,8 +132,10 @@ for _, row in layers.iterrows():
         for i in range(n_rows):
             y_top = top + margin + i * (thickness - 2 * margin) / max(n_rows, 1)
             y_bot = top + margin + (i + 1) * (thickness - 2 * margin) / max(n_rows, 1)
-            offset = 0.2 if i % 2 == 0 else 0.0
-            for vx in [0.2 + offset, 0.4 + offset, 0.6 + offset, 0.8 + offset]:
+            # Joints are 0.2 apart; every second course shifts by half a brick (0.1)
+            shift = 0.1 if i % 2 == 0 else 0.0
+            for k in range(1, 6):
+                vx = 0.2 * k - shift
                 if 0.02 < vx < 0.98:
                     pattern_segments.append({"x": vx, "y": y_top, "xend": vx, "yend": y_bot})
 
@@ -162,13 +165,15 @@ for _, row in layers.iterrows():
 
     elif kind == CIRCLES:
         # Circles (larger dots)
-        spacing_y = 4.5 * unit
-        n_rows = max(1, int(thickness / spacing_y))
+        # Rows stay inside the layer, clear of its boundaries and the wavy line on top
+        spacing_y = 7 * unit
+        pad = PEBBLE_PAD * unit
+        n_rows = max(1, int((thickness - 2 * pad) / spacing_y) + 1)
         for i in range(n_rows):
-            y = top + (i + 0.5) * thickness / n_rows
-            offset = 0.08 if i % 2 == 0 else 0.0
-            for x in [0.12 + offset, 0.32 + offset, 0.52 + offset, 0.72 + offset]:
-                if x < 0.95:
+            y = top + thickness / 2 if n_rows == 1 else top + pad + i * (thickness - 2 * pad) / (n_rows - 1)
+            offset = 0.07 if i % 2 == 0 else 0.0
+            for x in [0.10 + offset, 0.27 + offset, 0.44 + offset, 0.61 + offset, 0.78 + offset]:
+                if x < 0.93:
                     pattern_circles.append({"x": x, "y": y})
 
 # Formation labels (right side)
@@ -210,7 +215,7 @@ plot = ggplot() + geom_rect(
     size=1.0,
     tooltips=layer_tooltips()
     .title(f"@{FORMATION}")
-    .line(f"@{LITHOLOGY} | @{AGE}")
+    .line(f"@{LITHOLOGY}, @{AGE}")
     .line(f"Depth: @{TOP}–@{BOTTOM} m")
     .line("Thickness: @thickness m"),
 )
@@ -224,6 +229,7 @@ if pattern_segments:
         size=0.6,
         alpha=0.55,
         show_legend=False,
+        tooltips="none",
     )
 
 if pattern_dots:
@@ -235,6 +241,7 @@ if pattern_dots:
         alpha=0.55,
         shape=16,
         show_legend=False,
+        tooltips="none",
     )
 
 if pattern_circles:
@@ -242,14 +249,15 @@ if pattern_circles:
         aes(x="x", y="y"),
         data=pd.DataFrame(pattern_circles),
         color=PATTERN_INK,
-        size=5.0,
+        size=2.5,
         alpha=0.6,
         shape=1,
         show_legend=False,
+        tooltips="none",
     )
 
 # Unconformity wavy line with label (Imprint matte-red anchor)
-plot = plot + geom_line(aes(x="x", y="y"), data=wavy_df, color=ACCENT, size=2.0, show_legend=False)
+plot = plot + geom_line(aes(x="x", y="y"), data=wavy_df, color=ACCENT, size=2.0, show_legend=False, tooltips="none")
 plot = plot + geom_text(
     aes(x="x", y="y", label="label"),
     data=unconformity_label,
@@ -258,6 +266,7 @@ plot = plot + geom_text(
     fontface="bold",
     hjust=0,
     show_legend=False,
+    tooltips="none",
 )
 
 # Age boundary dashed lines (non-unconformity)
@@ -269,11 +278,17 @@ if boundary_depths:
         color=INK_MUTED,
         size=0.6,
         show_legend=False,
+        tooltips="none",
     )
 
 # Age brackets (left side)
 plot = plot + geom_segment(
-    aes(x="x", y="y", xend="xend", yend="yend"), data=bracket_df, color=INK_SOFT, size=0.6, show_legend=False
+    aes(x="x", y="y", xend="xend", yend="yend"),
+    data=bracket_df,
+    color=INK_SOFT,
+    size=0.6,
+    show_legend=False,
+    tooltips="none",
 )
 
 # Formation labels (right side)
@@ -288,7 +303,7 @@ flavor = flavor_high_contrast_light() if THEME == "light" else flavor_high_contr
 # Scales and theme
 plot = (
     plot
-    + scale_fill_manual(values=lithology_colors, name="Lithology", limits=lithologies)
+    + scale_fill_manual(values=lithology_colors, name="Lithology\u00a0\u00a0\u00a0", limits=lithologies)
     + scale_y_reverse()
     + labs(
         title="column-stratigraphic · python · letsplot · anyplot.ai",
