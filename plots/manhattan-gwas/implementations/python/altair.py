@@ -1,7 +1,7 @@
 """ anyplot.ai
 manhattan-gwas: Manhattan Plot for GWAS
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-03
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -56,18 +56,24 @@ chrom_lengths_mb = {
     "21": 47,
     "22": 51,
 }
+loci_peak = {"2": 9.4, "6": 10.0, "8": 8.6, "15": 9.8, "3": 5.9, "11": 5.8, "19": 6.0}  # lead -log10 p per locus
+locus_width_bp = 1_500_000
+n_neighbors = 150
 frames = []
 for chrom, length in chrom_lengths_mb.items():
     n_snps = length * 20  # ~20 SNPs per Mb
-    positions = np.sort(np.random.randint(1, length * 1_000_000, n_snps))
-    pvalues = np.random.uniform(0.001, 1.0, n_snps)
-    if chrom in ["2", "6", "8", "15"]:  # associated loci
-        hits = np.random.choice(n_snps, np.random.randint(5, 15), replace=False)
-        pvalues[hits] = 10 ** np.random.uniform(-10, -7, len(hits))
-    if chrom in ["3", "11", "19"]:  # suggestive signals
-        hits = np.random.choice(n_snps, np.random.randint(3, 8), replace=False)
-        pvalues[hits] = 10 ** np.random.uniform(-6, -5, len(hits))
-    frames.append(pd.DataFrame({CHROMOSOME: chrom, POSITION: positions, P_VALUE: pvalues}))
+    positions = np.random.randint(1, length * 1_000_000, n_snps)
+    pvalues = np.random.uniform(1e-12, 1.0, n_snps)  # unassociated variants: uniform p
+    if chrom in loci_peak:
+        # lead variant plus neighbors whose height falls with distance, so the column has no gap
+        lead = np.random.randint(locus_width_bp, length * 1_000_000 - locus_width_bp)
+        frac = (np.arange(n_neighbors) + np.random.uniform(0, 1, n_neighbors)) / n_neighbors
+        distance = locus_width_bp * (1 - frac) * np.random.uniform(0.7, 1.0, n_neighbors)
+        side = np.random.choice([-1, 1], n_neighbors)
+        positions = np.concatenate([positions, [lead], (lead + side * distance).astype(int)])
+        pvalues = np.concatenate([pvalues, [10 ** -loci_peak[chrom]], 10 ** -(loci_peak[chrom] * frac)])
+    order = np.argsort(positions)
+    frames.append(pd.DataFrame({CHROMOSOME: chrom, POSITION: positions[order], P_VALUE: pvalues[order]}))
 df = pd.concat(frames, ignore_index=True)
 
 # Plot: reads only df and the constants above
@@ -92,7 +98,7 @@ sug_line = -np.log10(SUGGESTIVE_P)
 
 points = (
     alt.Chart(plot_df)
-    .mark_circle(opacity=0.65)
+    .mark_circle()
     .encode(
         x=alt.X(
             CUMULATIVE.translate(ESCAPE),
@@ -115,6 +121,8 @@ points = (
             scale=alt.Scale(domain=["0", "1"], range=[IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]]),
         ),
         size=alt.condition(alt.datum[NEG_LOG_P] > gw_line, alt.value(34), alt.value(9)),
+        opacity=alt.condition(alt.datum[NEG_LOG_P] > gw_line, alt.value(1.0), alt.value(0.65)),
+        order=alt.Order(NEG_LOG_P.translate(ESCAPE), type="quantitative"),
         tooltip=[
             alt.Tooltip(CHROMOSOME.translate(ESCAPE), type="nominal", title=CHROMOSOME),
             alt.Tooltip(POSITION.translate(ESCAPE), type="quantitative", title=POSITION, format=","),
