@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-04
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from scipy.interpolate import PchipInterpolator
+from matplotlib.lines import Line2D
 
 
 # Theme tokens
@@ -53,16 +53,15 @@ PATIENT_WEIGHT = "Patient weight (kg)"  # role: patient_value
 PERCENTILE = "Percentile"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("growth.csv")
-# WHO weight-for-age reference for boys, 0–36 months, smoothed through the published median anchors
-who_ages = np.array([0, 1, 2, 3, 4, 5, 6, 9, 12, 15, 18, 24, 30, 36])
-who_p50 = np.array([3.3, 4.5, 5.6, 6.4, 7.0, 7.5, 7.9, 9.2, 9.6, 10.3, 11.0, 12.2, 13.3, 14.3])
-ages = np.arange(0, 37, 1)
-median = PchipInterpolator(who_ages, who_p50)(ages)
-spread = 0.4 + 0.028 * ages
+# WHO-style weight-for-age reference for boys, 0–36 months (synthetic, close to the published boys' standard):
+# one smooth median formula (fast early gain that flattens steadily) and one log-scale spread formula
+# whose skew term makes the curves wider above the median than below
+ages = np.arange(0, 36.5, 0.5)
+median = 3.30 + 1.70 * np.log1p(ages / 0.708) + 0.1186 * ages
 z_scores = [-1.8808, -1.2816, -0.6745, 0.0, 0.6745, 1.2816, 1.8808]
 df = pd.DataFrame({AGE: ages})
 for label, z in zip(PERCENTILES, z_scores, strict=True):
-    df[label] = median + z * spread
+    df[label] = median * np.exp(0.115 * z + 0.004 * z**2)
 # Individual patient — boy drifting from the median toward P10 (growth faltering narrative)
 visits = {0: 3.5, 1: 4.4, 2: 5.4, 4: 6.8, 6: 7.6, 9: 8.8, 12: 9.1, 15: 9.7, 18: 10.2, 24: 11.2, 30: 12.0, 36: 12.5}
 df[PATIENT_WEIGHT] = df[AGE].map(visits)
@@ -124,6 +123,7 @@ sns.scatterplot(
     edgecolor=PAGE_BG,
     linewidth=1.5,
     legend=False,
+    clip_on=False,
     ax=ax,
 )
 
@@ -150,9 +150,17 @@ ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.set_xlim(df[AGE].min() - 0.5, age_max + 4)
 ax.set_xticks(np.arange(df[AGE].min(), age_max + 1, 3))
 ax.xaxis.grid(False)
-ax.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
 w_min, w_max = df[[*PERCENTILES, PATIENT_WEIGHT]].min().min(), df[[*PERCENTILES, PATIENT_WEIGHT]].max().max()
 ax.set_ylim(w_min - 0.05 * (w_max - w_min), w_max + 0.05 * (w_max - w_min))
+# Horizontal grid drawn only up to the last age, so no line runs through the P3–P97 labels
+ax.hlines(ax.get_yticks(), df[AGE].min(), age_max, color=INK, alpha=0.15, linewidth=0.6, zorder=0)
+ax.yaxis.grid(False)
+
+# Legend in the empty upper-left corner
+patient_handle = Line2D(
+    [], [], color=IMPRINT_RED, linewidth=2.5, marker="o", markersize=7, markeredgecolor=PAGE_BG, label="Patient (boy)"
+)
+ax.legend(handles=[patient_handle], loc="upper left", fontsize=9, frameon=True, framealpha=1.0)
 
 # Seaborn despine — idiomatic
 sns.despine(ax=ax, top=True, right=True)
