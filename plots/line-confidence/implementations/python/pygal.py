@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-confidence: Line Plot with Confidence Interval
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-21
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -51,14 +51,16 @@ style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,  # grid lines: pygal's default is black, lost on the dark page
+    major_guide_stroke_color=INK_MUTED,
     colors=(IMPRINT_PALETTE[0], IMPRINT_PALETTE[0]),
     opacity=BAND_OPACITY,
     opacity_hover=BAND_OPACITY,
     title_font_size=60,
     label_font_size=52,
-    major_label_font_size=44,
+    major_label_font_size=52,
     legend_font_size=44,
-    stroke_width=2,
+    stroke_width=2,  # band edge; the central line is widened through the CSS below
 )
 
 chart = pygal.XY(
@@ -72,10 +74,14 @@ chart = pygal.XY(
     show_x_guides=True,
     show_y_guides=True,
     legend_at_bottom=True,
+    legend_box_size=44,
     css=[
         "file://style.css",
         "file://graph.css",
-        "inline:.serie-0 .line{stroke-width:2px !important} .serie-1 .line{stroke-width:10px !important}",
+        "inline:.serie-1 .line{stroke-width:10px !important} .serie-1 .dots circle{opacity:0 !important}",
+        # Legend keys: a bar for the line, a filled box for the band, both 44 px wide
+        "inline:.legend rect{width:44px !important;height:12px !important;transform:translate(0,6px)}"
+        f".legend .color-1{{opacity:1 !important;fill:{IMPRINT_PALETTE[0]} !important;fill-opacity:1 !important}}",
     ],
     range=(float(table[LOWER].min() - pad), float(table[UPPER].max() + pad)),
 )
@@ -85,8 +91,16 @@ band = list(zip(x_vals, table[UPPER].astype(float).tolist(), strict=True))
 band += list(zip(reversed(x_vals), reversed(table[LOWER].astype(float).tolist()), strict=True))
 line = list(zip(x_vals, table[USERS].astype(float).tolist(), strict=True))
 
-chart.add("95% confidence interval", band, fill=True, stroke=True, show_dots=False, stroke_style={"width": 1})
-chart.add("Predicted mean", line, fill=False, stroke=True, show_dots=False, stroke_style={"width": 12})
+chart.add("95% confidence interval", band, fill=True, stroke=True, show_dots=False)
+chart.add(
+    "Predicted mean",
+    line,
+    fill=False,
+    stroke=True,
+    show_dots=True,
+    dots_size=14,
+    formatter=lambda v: f"week {v[0]:.1f}: {v[1]:,.0f} users",
+)
 
 # Output
 chart.render_to_png(f"plot-{THEME}.png")
