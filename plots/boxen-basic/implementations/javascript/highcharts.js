@@ -9,11 +9,11 @@ const t = window.ANYPLOT_TOKENS;
 // Constants
 // Letter values: successively narrower boxes covering wider tail coverage.
 const LEVELS = [
-  { depth: 0.25, width: 70, opacity: 1.0, label: "Quartiles (50%)" },
-  { depth: 0.125, width: 58, opacity: 0.85, label: "Eighths (75%)" },
-  { depth: 0.0625, width: 46, opacity: 0.7, label: "Sixteenths (87.5%)" },
-  { depth: 0.03125, width: 34, opacity: 0.57, label: "32nds (93.75%)" },
-  { depth: 0.015625, width: 22, opacity: 0.45, label: "64ths (96.9%)" },
+  { depth: 0.25, width: 70, label: "Quartiles (50%)" },
+  { depth: 0.125, width: 58, label: "Eighths (75%)" },
+  { depth: 0.0625, width: 46, label: "Sixteenths (87.5%)" },
+  { depth: 0.03125, width: 34, label: "32nds (93.75%)" },
+  { depth: 0.015625, width: 22, label: "64ths (96.9%)" },
 ];
 
 // Columns: set these to your data's column names
@@ -63,24 +63,28 @@ const distributions = categories.map((name) =>
 );
 
 const deepest = LEVELS[LEVELS.length - 1];
-// Opaque shade per level: the Imprint green blended over the page, which is
-// what a translucent fill (and its legend swatch) shows against the page
-const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const [pageR, pageG, pageB] = hexToRgb(t.pageBg);
-const [greenR, greenG, greenB] = hexToRgb(t.palette[0]);
-const levelShade = (opacity) =>
-  "#" +
-  [
-    [greenR, pageR],
-    [greenG, pageG],
-    [greenB, pageB],
-  ]
-    .map(([c, p]) =>
-      Math.round(c * opacity + p * (1 - opacity))
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("");
+// Opaque shade per level: ordered steps of the Imprint sequential marks ramp,
+// starting at the brand green for the quartiles and receding toward the tails
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((k) =>
+        Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+};
+const rampStart = t.seqMarks.find(([, hex]) => hex === t.palette[0])[0];
+const levelShade = (levelIndex) =>
+  rampAt(t.seqMarks, rampStart + ((1 - rampStart) * 0.8 * levelIndex) / (LEVELS.length - 1));
 const fmt = (v) => Math.round(v).toLocaleString("en-US");
 
 // One floating-column pair (invisible base + shaded box) per level, stacked per
@@ -116,7 +120,7 @@ LEVELS.forEach((level, levelIndex) => {
     pointPlacement: 0,
     pointWidth: level.width,
     zIndex: LEVELS.length - levelIndex,
-    color: levelShade(level.opacity),
+    color: levelShade(levelIndex),
     borderWidth: 1,
     borderColor: t.pageBg,
     borderRadius: 0,
