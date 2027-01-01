@@ -74,22 +74,6 @@ const bgPlugin = {
   },
 };
 
-// --- Equal-aspect plugin: pad the wider side of the plot area so one unit spans the same pixels on both axes ---
-let squarePasses = 0;
-let sidePad = 0;
-const squarePlugin = {
-  id: "square",
-  afterLayout(chart) {
-    const { left, right, top, bottom } = chart.chartArea;
-    const diff = right - left - (bottom - top);
-    if (squarePasses >= 3 || Math.abs(diff) < 1) return;
-    squarePasses += 1;
-    sidePad = Math.max(0, sidePad + diff / 2);
-    chart.options.layout = { padding: { left: sidePad, right: sidePad } };
-    chart.update();
-  },
-};
-
 // --- Arrows + frequency-label plugin ---
 const nyquistPlugin = {
   id: "nyquist",
@@ -147,8 +131,25 @@ const nyquistPlugin = {
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
+// Legend sample of the critical point: a red cross, drawn at 2x and shown at 24 CSS px so it stays crisp
+const crossSample = new Image();
+{
+  const c = document.createElement("canvas");
+  c.width = c.height = 48;
+  const cx = c.getContext("2d");
+  cx.strokeStyle = "#AE3030";
+  cx.lineWidth = 6;
+  cx.beginPath();
+  cx.moveTo(6, 6); cx.lineTo(42, 42);
+  cx.moveTo(42, 6); cx.lineTo(6, 42);
+  cx.stroke();
+  crossSample.width = crossSample.height = 24;
+  crossSample.onload = () => chart.draw();
+  crossSample.src = c.toDataURL();
+}
+
 // --- Chart ---
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: [
@@ -160,6 +161,7 @@ new Chart(canvas, {
         showLine: true,
         borderWidth: 1.5,
         borderDash: [4, 6],
+        pointStyle: "line",
         pointRadius: 0,
         tension: 0,
       },
@@ -171,6 +173,7 @@ new Chart(canvas, {
         showLine: true,
         borderWidth: 2,
         borderDash: [6, 5],
+        pointStyle: "line",
         pointRadius: 0,
         tension: 0,
       },
@@ -181,6 +184,7 @@ new Chart(canvas, {
         backgroundColor: "transparent",
         showLine: true,
         borderWidth: 2.5,
+        pointStyle: "line",
         pointRadius: 0,
         tension: 0,
       },
@@ -200,6 +204,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "nearest", intersect: false },
     plugins: {
       title: {
         display: true,
@@ -209,9 +214,26 @@ new Chart(canvas, {
         padding: { bottom: 14 },
       },
       legend: {
-        labels: { color: t.ink, font: { size: 14 }, usePointStyle: true },
+        labels: {
+          color: t.ink,
+          font: { size: 14 },
+          usePointStyle: true,
+          pointStyleWidth: 64,
+          boxWidth: 64,
+          boxHeight: 14,
+          // Line samples keep their dash pattern; the critical point's cross stays unstretched
+          generateLabels: (c) =>
+            Chart.defaults.plugins.legend.labels.generateLabels(c).map((item) => {
+              const ds = c.data.datasets[item.datasetIndex];
+              return ds.showLine === false ? { ...item, pointStyle: crossSample } : { ...item, lineDash: ds.borderDash ?? [] };
+            }),
+        },
       },
-      tooltip: { enabled: false },
+      tooltip: {
+        callbacks: {
+          label: (c) => `${c.dataset.label}: ${c.parsed.x.toFixed(3)} ${c.parsed.y < 0 ? "−" : "+"} j${Math.abs(c.parsed.y).toFixed(3)}`,
+        },
+      },
     },
     scales: {
       x: {
@@ -234,5 +256,13 @@ new Chart(canvas, {
       },
     },
   },
-  plugins: [bgPlugin, squarePlugin, nyquistPlugin],
+  plugins: [bgPlugin, nyquistPlugin],
 });
+
+// Equal aspect: pad the wider side of the plot area once, so one unit spans the same pixels on both axes
+{
+  const { left, right, top, bottom } = chart.chartArea;
+  const pad = Math.max(0, (right - left - (bottom - top)) / 2);
+  chart.options.layout = { padding: { left: pad, right: pad } };
+  chart.update("none");
+}
