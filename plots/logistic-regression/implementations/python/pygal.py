@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 logistic-regression: Logistic Regression Curve Plot
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -28,7 +28,7 @@ THRESHOLD = 0.5  # default decision threshold of a binary classifier
 JITTER = 0.025  # half-width of the vertical jitter around 0 and 1
 
 # Columns: set these to your table's column names
-BIOMARKER = "Biomarker Level"  # role: x
+BIOMARKER = "Biomarker Level (ng/mL)"  # role: x
 DISEASE = "Disease (0 = negative, 1 = positive)"  # role: y
 PROBABILITY = "Probability of Disease"  # role: probability
 CI_LOWER = "95% CI lower"  # role: ci_lower
@@ -82,6 +82,8 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=series_colors,
     title_font_size=66,
     label_font_size=44,
