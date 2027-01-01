@@ -12,38 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/audiogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
   - Uses ECharts markArea pairs with insideTopLeft labels to shade and name all six
     severity bands in one declarative block
-  - 'Inverted value axis (inverse: true) with -10 to 120 dB HL and 10 dB split lines
-    reproduces the standard audiogram frame'
+  - 'inverse: true value axis from -10 to 120 dB HL with 10 dB split lines reproduces
+    the standard audiogram frame'
   - Hollow circle and a path:// two-stroke X give the clinical O/X symbols, and the
     legend glyphs match them in both themes
-  - Clinical red/blue semantic exception taken from Imprint and documented in the
-    code; chrome fully theme-adaptive with no dark-on-dark text
-  - Band labels sit in the empty low-frequency corner of each band, clear of both
-    ear traces
+  - Clinical red/blue semantic exception taken from Imprint; chrome fully theme-adaptive
+    with no dark-on-dark text
   weaknesses:
-  - 'Suggestion: the 0 dB HL line is drawn heavier than the other gridlines by the
-    x-axis line sitting on zero; setting axisLine.onZero: false would keep the axis
-    at the bottom and the grid uniform.'
+  - 'VQ-07 (both): the six ordered severity bands are tinted in unrelated categorical
+    hues (green, ochre, amber, purple, red, blue-grey) whose order does not follow
+    severity → ordered steps that deepen with severity, e.g. green over ochre to red
+    as the Notes suggest, with light and dark stops. Likely cause: the fill values
+    in severityBands taken from palette positions rather than a ramp.'
+  - 'Suggestion: the x-axis line sits on 0 dB HL and draws that grid line heavier;
+    axisLine.onZero: false would keep the grid uniform.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; plot area tinted by six low-alpha severity bands (green, ochre, yellow, lavender, red, blue-gray)
-      Chrome: bold dark title 'audiogram-clinical · javascript · echarts · anyplot.ai' centered; y-axis title 'Hearing Level (dB HL)' rotated, x-axis title 'Frequency (Hz)'; y ticks -10 to 120 inverted (0 at top), x ticks 125, 250, 500, 1k, 2k, 4k, 8k evenly spaced; band labels top-left in each band in soft ink; legend at the bottom. All readable.
-      Data: right ear red #AE3030 solid line with hollow circles, left ear blue #4467A3 dashed line with X crosses; 4 kHz notch to 60/65 dB with recovery at 8k; ears overlap at 250 Hz. Semantic clinical exception, no brand-green series.
+      Background: warm off-white #FAF8F1 page; plot area tinted by six low-alpha severity bands in pale green, peach, pale yellow, lavender, pale rose and blue-grey
+      Chrome: bold dark title 'audiogram-clinical · javascript · echarts · anyplot.ai' centered; y-axis title 'Hearing Level (dB HL)', inverted -10..120; x-axis title 'Frequency (Hz)' with ticks 125..8k evenly spaced; band labels top-left in each band; legend at the bottom; horizontal grid only, with the x-axis line drawn across at 0 dB. All text readable.
+      Data: right ear #AE3030 solid line with hollow circles, left ear #4467A3 dashed line with X crosses; 4 kHz notch to 60/65 dB with recovery at 8k; ears coincide at 250 Hz.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; band tints darkened but still distinguishable from one another
-      Chrome: title and axis titles in light ink, ticks and band labels in light soft ink; grid lines subtle but visible; no dark-on-dark text
-      Data: red and blue series identical to the light render; markers and lines clearly visible over every band
+      Background: warm near-black #1A1A17; band tints darkened (green, brown, olive, purple, maroon, blue-grey) and still distinguishable
+      Chrome: title and axis titles in light ink, ticks and band labels in light soft ink; grid subtle; light axis line at 0 dB; no dark-on-dark text
+      Data: red and blue series identical to the light render; markers and lines visible over every band
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -51,73 +53,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, axis names 16, ticks 14, band labels 12 — all explicitly
-          sized and readable in both themes
+        comment: Title 22, axis names 16, ticks 14, band labels 12, all explicit;
+          band labels in inkSoft readable on every tint in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Band labels sit at the left edge of each band, clear of both ear
-          traces; no text collisions in either render
+        comment: Band labels sit in the empty low-frequency corner of each band; O
+          and X overlap only at 250 Hz where both ears share 15 dB (permitted)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 16 px hollow circles, 20 px crosses and 2.5 px lines are prominent
-          for 7 points per ear; legend glyphs match the marks in both themes
+          for 7 points per ear; legend glyphs match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue is paired with O/X shape and solid/dashed line, so no color-only
-          signal
+        comment: Ears separated by shape and dash; neighbouring band tints distinguishable
+          in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, plot area fills it with balanced margins;
-          nothing clipped
+        comment: 2400x2400 square canvas, plot area square-ish and well filled, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Frequency (Hz) and Hearing Level (dB HL), with units
+        comment: Frequency (Hz) and Hearing Level (dB HL) as the spec asks
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Clinical semantic exception: right = Imprint #AE3030, left = Imprint
-          #4467A3; band tints from Imprint hues; #FAF8F1 / #1A1A17 surfaces, theme-adaptive
-          chrome'
+        passed: false
+        comment: Clinical red/blue semantic exception and theme-correct chrome, but
+          the ordered severity bands use unrelated categorical hues (green, ochre,
+          amber, purple, red, blue) not in severity order (defect line)
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Hollow clinical O markers with a two-stroke path X, and a quiet low-alpha
-          band sequence that keeps the traces dominant
+        passed: true
+        comment: Hollow clinical O and two-stroke path X; the band tints are quiet
+          but do not read as a scale
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Band labels set top-left in each band, in the low-frequency region
-          the traces leave empty; vertical split lines dropped so the bands read cleanly
+        passed: true
+        comment: Band labels set top-left in the region the traces leave empty; vertical
+          split lines dropped so the bands read cleanly
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed with the spec's bands; no hierarchy chosen beyond
           the Notes
     spec_compliance:
@@ -129,30 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Clinical audiogram: inverted dB HL axis, octave frequency axis,
+        comment: 'Clinical audiogram: inverted dB HL axis, evenly spaced octave axis,
           O/X symbols, severity bands'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Inverted y with 10 dB grid, octave ticks 125-8k with kHz shorthand,
-          red O solid right / blue X dashed left, six labeled bands, legend, axis
-          titles as specified; C1-C5 all shown
+        comment: Inverted axis, octave ticks, red O solid / blue X dashed, six labeled
+          bands, legend, axis titles; C1-C5 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every threshold at its frequency and dB value; octaves evenly spaced
-          (log-equivalent); -10 to 120 dB HL range
+        comment: Every threshold at its frequency and dB value; -10 to 120 dB HL;
+          octaves evenly spaced (log-equivalent)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend Right Ear (O) / Left Ear (X) maps symbols
-          to ears
+        comment: Mandated title; legend Right Ear (O) / Left Ear (X) maps symbols
+          to ears, band carrier kept out of the legend
     data_quality:
       score: 15
       max: 15
@@ -162,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both ears, seven octave frequencies, slight asymmetry, shared threshold
-          at 250 Hz, traces crossing several bands
+        comment: Both ears, seven octave frequencies, asymmetry, shared threshold
+          at 250 Hz, traces crossing four bands, notch and recovery
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Noise-induced 4 kHz notch with partial 8 kHz recovery — a textbook,
-          neutral clinical pattern
+        comment: Noise-induced 4 kHz notch with 8 kHz recovery, a textbook neutral
+          clinical pattern
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Thresholds 10-65 dB HL on the standard -10 to 120 dB HL range; no
-          Check values in the spec
+        comment: Thresholds 10-65 dB HL on the standard -10 to 120 range; band limits
+          25/40/55/70/90 match the Notes; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -221,20 +222,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'inverse: true value axis, markArea pairs for bands, records mapped
-          into line series — idiomatic option-object ECharts'
+        passed: true
+        comment: inverse value axis, markArea pairs for bands, records mapped into
+          line series
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: markArea with per-area insideTopLeft labels and a path:// custom
-          symbol for the X marker
+          symbol for the X
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
   rendered_at: '2026-12-13T15:54:32Z'
+  last_kept:
+    pr: 25672
+    code: regression
+    note: '#25672 was kept because the review found it worse than the live version
+      here: Vertical grid lines added halfway between the test frequencies, so unlabeled
+      lines appear where no test tone exists and the symbols sit between grid lines
+      (plot grid, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
