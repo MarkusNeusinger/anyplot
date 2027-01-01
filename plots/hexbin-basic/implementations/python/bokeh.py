@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hexbin-basic: Basic Hexbin Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Created: 2026-11-27
@@ -19,7 +19,7 @@ sys.path = [p for p in sys.path if os.path.abspath(p) != _script_dir]
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, ColumnDataSource, LinearColorMapper
+from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, Range1d
 from bokeh.plotting import figure
 from bokeh.transform import transform
 from bokeh.util.hex import hexbin
@@ -80,9 +80,17 @@ hex_size = (df[X].max() - df[X].min()) / 42
 bins = hexbin(df[X].to_numpy(), df[Y].to_numpy(), hex_size)
 source = ColumnDataSource({"q": bins.q, "r": bins.r, "counts": bins.counts})
 
+# Equal scale: 1 km spans the same pixels on both axes, so the hexagons stay regular on screen.
+# The y range reaches past the data so the square frame is filled and every hexagon stays inside.
+y_pad = 0.22 * (df[Y].max() - df[Y].min())
+x_mid = (df[X].max() + df[X].min()) / 2
+
 p = figure(
-    width=3200,
-    height=1800,
+    width=2400,
+    height=2400,
+    y_range=Range1d(df[Y].min() - y_pad, df[Y].max() + y_pad),
+    x_range=Range1d(x_mid - 7, x_mid + 7),
+    match_aspect=True,
     title="hexbin-basic · python · bokeh · anyplot.ai",
     x_axis_label=X,
     y_axis_label=Y,
@@ -94,7 +102,8 @@ p = figure(
 )
 
 mapper = LinearColorMapper(palette=ANYPLOT_SEQ256, low=0, high=float(bins.counts.max()))
-p.hex_tile(q="q", r="r", size=hex_size, line_color=None, source=source, fill_color=transform("counts", mapper))
+hexes = p.hex_tile(q="q", r="r", size=hex_size, line_color=None, source=source, fill_color=transform("counts", mapper))
+p.add_tools(HoverTool(renderers=[hexes], tooltips=[("Count", "@counts readings")]))
 
 color_bar = ColorBar(
     color_mapper=mapper,
@@ -143,7 +152,7 @@ output_file(f"plot-{THEME}.html")
 save(p)
 
 # Screenshot via Selenium headless Chrome
-W, H = 3200, 1800
+W, H = 2400, 2400
 opts = Options()
 for arg in (
     "--headless=new",
