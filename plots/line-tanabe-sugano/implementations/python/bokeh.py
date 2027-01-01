@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-01
@@ -172,25 +172,28 @@ p = figure(
     min_border_right=60,
 )
 
+curve_renderers = []
 for color, spin_allowed, _, xs, ys, name in curves:
-    p.line(
-        xs,
-        ys,
-        line_color=color,
-        line_width=12 if spin_allowed else 7,
-        line_dash="solid" if spin_allowed else [22, 16],
-        line_cap="round",
-        name=name,
+    curve_renderers.append(
+        p.line(
+            xs,
+            ys,
+            line_color=color,
+            line_width=12 if spin_allowed else 7,
+            line_dash="solid" if spin_allowed else [22, 16],
+            line_cap="round",
+            name=name,
+        )
     )
 
 # Term labels at the end of their own curve, each joined to it by a thin leader
 for (color, _, label, xs, ys, _name), place in zip(right, right_pos, strict=True):
-    p.line([xs[-1], label_field - 0.3], [ys[-1], place], line_color=color, line_width=3, name=_name)
+    p.line([xs[-1], label_field - 0.3], [ys[-1], place], line_color=color, line_width=3)
     p.add_layout(
         Label(x=label_field, y=place, text=label, text_color=color, text_font_size="30pt", text_baseline="middle")
     )
 for (color, _, label, xs, ys, _name), place in zip(top, top_pos, strict=True):
-    p.line([xs[-1], place], [ys[-1], label_energy - 0.4], line_color=color, line_width=3, name=_name)
+    p.line([xs[-1], place], [ys[-1], label_energy - 0.4], line_color=color, line_width=3)
     p.add_layout(
         Label(
             x=place,
@@ -222,7 +225,13 @@ p.add_layout(
 )
 
 # Style
-p.add_tools(HoverTool(tooltips=[("Term", "$name"), ("Δₒ/B", "$x{0.0}"), ("E/B", "$y{0.0}")], line_policy="interp"))
+p.add_tools(
+    HoverTool(
+        renderers=curve_renderers,
+        tooltips=[("Term", "$name"), ("Δₒ/B", "$x{0.0}"), ("E/B", "$y{0.0}")],
+        line_policy="interp",
+    )
+)
 p.add_layout(
     Title(
         text="d⁷ octahedral (Co²⁺), C/B = 4.63 · solid: spin-allowed quartets · dashed: spin-forbidden doublets",
