@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-map-geographic: Contour Lines on Geographic Map
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -384,7 +384,7 @@ elev_top = df[ELEVATION].max()
 # The two Cascade Range peaks, north and south of the midlatitude
 lat_split = (lat_lo + lat_hi) / 2 - 0.25
 peaks = []
-for name, mask in (("S. Cascades", lat_grid <= lat_split), ("N. Cascades", lat_grid > lat_split)):
+for name, mask in (("South ridge max", lat_grid <= lat_split), ("North ridge max", lat_grid > lat_split)):
     idx = np.unravel_index(np.nanargmax(np.where(mask, elevation, np.nan)), elevation.shape)
     peaks.append((lons[idx[1]], lats[idx[0]], int(elevation[idx]), name))
 
@@ -529,7 +529,7 @@ for peak_lon, peak_lat, peak_elev, name in peaks:
         Label(
             x=peak_lon + 0.15,
             y=peak_lat + 0.12,
-            text=f"{name}\n~{peak_elev:,} m",
+            text=f"{name}\n{peak_elev:,} m",
             text_font_size="24pt",
             text_color=INK,
             text_font_style="bold",
