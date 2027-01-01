@@ -4,7 +4,6 @@
 #' Quality: 81/100 | Updated: 2026-12-06
 
 library(ggplot2)
-library(dplyr)
 library(scales)
 library(ragg)
 
@@ -72,16 +71,24 @@ anyplot_theme <- theme_minimal(base_size = 8) +
   )
 
 p <- ggplot(df, aes(x = .data[[IMPORTANCE]], y = reorder(.data[[FEATURE]], .data[[IMPORTANCE]]))) +
-  geom_vline(xintercept = 0, color = INK_SOFT, linewidth = 0.5) +
   geom_col(aes(fill = .data[[IMPORTANCE]]), width = 0.7, color = NA) +
+  geom_vline(xintercept = 0, color = INK_SOFT, linewidth = 0.5) +
+  # Page-colored halo under the error bar keeps it legible on every fill
+  geom_errorbar(
+    aes(xmin = .data[[IMPORTANCE]] - .data[[STD]],
+        xmax = .data[[IMPORTANCE]] + .data[[STD]]),
+    orientation = "y",
+    width = 0.36,
+    color = PAGE_BG,
+    linewidth = 1.1
+  ) +
   geom_errorbar(
     aes(xmin = .data[[IMPORTANCE]] - .data[[STD]],
         xmax = .data[[IMPORTANCE]] + .data[[STD]]),
     orientation = "y",
     width = 0.3,
-    color = INK_SOFT,
-    linewidth = 0.5,
-    alpha = 0.7
+    color = INK,
+    linewidth = 0.5
   ) +
   scale_fill_gradientn(
     colours = SEQ_MARKS$colours,
