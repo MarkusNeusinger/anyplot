@@ -494,9 +494,13 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
+          # Only an issue this workflow opened: the repository is public, and a
+          # stranger's issue under the same title is not assigned to the owner,
+          # so a comment there would reach nobody. The label keeps the plot
+          # pipeline's pull requests out of the page; GitHub lists them too.
           # env.ALARM_TITLE inside the jq filter, not string interpolation:
           # the title travels as data and never as jq syntax.
-          num=$(gh issue list --state open --limit 100 --json number,title \
+          num=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&labels=infrastructure&per_page=100" \
             --jq '[.[] | select(.title == env.ALARM_TITLE)] | .[0].number // empty')
           if [ -n "$num" ]; then
             echo "alarm issue #$num is already open — appending this run"
@@ -527,7 +531,11 @@ jobs:
             "" \
             "This issue closes itself on the next green run.")
           echo "opening the alarm issue"
-          gh issue create --title "$ALARM_TITLE" --label bug --label infrastructure --body "$body"
+          # Assigned to the owner, or nobody is told: GitHub mails an issue to
+          # the people it involves and to the repository's watchers, and this
+          # repository has none.
+          gh issue create --title "$ALARM_TITLE" --label bug --label infrastructure \
+            --assignee "$GITHUB_REPOSITORY_OWNER" --body "$body"
 
       - name: Stand the alarm down
         if: success() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
@@ -538,7 +546,8 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          num=$(gh issue list --state open --limit 100 --json number,title \
+          # Only our own, as above: a stranger's issue is not ours to close.
+          num=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&labels=infrastructure&per_page=100" \
             --jq '[.[] | select(.title == env.ALARM_TITLE)] | .[0].number // empty')
           if [ -n "$num" ]; then
             echo "closing alarm issue #$num"

@@ -493,6 +493,17 @@ jobs:
           fi
           echo "OK: a browser writes no machine_read line"
 
+          # The site's own uptime check (infra/monitoring/setup.sh), with the
+          # verdict Cloudflare may give it: hundreds a day, and no reader.
+          curl -fsS -o uptime.html -A "GoogleStackdriverMonitoring-UptimeChecks(https://cloud.google.com/monitoring)" \
+            -H "X-Verified-Bot-Category: Monitoring & Analytics" localhost:8081/index.html
+          grep -qF '<div id="root">' uptime.html \
+            || { echo "::error::/index.html lacks the text the uptime check looks for"; exit 1; }
+          if [ "$(lines | wc -l)" != "$before" ]; then
+            echo "::error::the site's own uptime check wrote a machine_read line"; lines | tail -3; exit 1
+          fi
+          echo "OK: the site's own uptime check writes no machine_read line"
+
           curl -fsS -o /dev/null -A "$PETALBOT" localhost:8081/scatter-basic
           curl -fsS -o /dev/null -A "$GOOGLEBOT" localhost:8081/robots.txt
           # Cloudflare's verdict alone, in a browser's user agent: a category
