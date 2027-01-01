@@ -24,7 +24,7 @@ const IMPRINT_PALETTE = [
 # Period-doubling points of the logistic map (Notes: r ~ 3.0, 3.449, 3.544)
 const BIF_R      = [3.0, 3.449, 3.544]
 const BIF_LABELS = ["Period-2", "Period-4", "Period-8"]
-const BIF_LEVEL  = [0.95, 0.95, 0.95]  # label height as a share of the largest state
+const BIF_LEVEL  = [1.0, 1.0, 1.0]  # label height as a share of the largest state
 
 # Columns: set these to your table's column names
 const PARAMETER = "Growth rate  r"    # role: parameter
@@ -33,8 +33,8 @@ const STATE     = "Population  x"    # role: state
 # Data: replace this block with your own table, for example df = CSV.read("orbits.csv", DataFrame)
 Random.seed!(42)
 n_r    = 2000
-n_warm = 200
-n_keep = 100
+n_warm = 3000
+n_keep = 200
 r_pts  = Float64[]
 x_pts  = Float64[]
 sizehint!(r_pts, n_r * n_keep)
@@ -89,11 +89,13 @@ ax = Axis(
     ygridvisible      = false,
 )
 
-# Density scatter: translucent 1 px points; slightly higher alpha on the dark page
-pt_alpha = THEME == "dark" ? 0.13 : 0.10
+# Density scatter: 2 px points at 40 % opacity for the 400,000-row sample;
+# a table with far fewer rows gets larger, stronger points
+boost    = clamp(sqrt(400_000 / length(param)), 1.0, 4.0)
+pt_alpha = min(1.0, 0.4 * boost)
 scatter!(ax, param, state;
     color       = (IMPRINT_PALETTE[1], pt_alpha),
-    markersize  = 1.0,
+    markersize  = 2.0 * boost,
     strokewidth = 0,
 )
 
@@ -108,7 +110,8 @@ for (r_val, label, level) in zip(BIF_R, BIF_LABELS, BIF_LEVEL)
     )
     text!(ax, label;
         position = (r_val, top * level),
-        align    = (:center, :bottom),
+        align    = (:left, :bottom),
+        offset   = (5, 0),
         fontsize = 12,
         color    = INK_SOFT,
     )
