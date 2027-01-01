@@ -12,34 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlesti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 82
 review:
   strengths:
   - make_subplots with shared_xaxes=True and row_heights=[0.75, 0.25] gives the 75/25
     price/volume split on one date axis
   - Volume bars colored per day from the same is_up mask as the candles, so every
     bar agrees with the candle above it
-  - A single global update_xaxes sets spikes, grid and tick styling for both panes,
-    so the grid is subtle and aligned across panes in both themes
-  - 'Library-native interactivity in the HTML: spikemode=''across'' vertical crosshair
-    plus hovermode=''x unified'' for reading OHLC and volume at one date'
-  - d3 tickformats '$.0f' and '.2s' give clean price and SI volume ticks
+  - d3 tickformats '$.0f' and '.2s' give clean price and SI volume ticks, with 'Price
+    ($)' and 'Volume' as axis titles
+  - Library-native hovermode='x unified' hover in the HTML
   weaknesses:
+  - 'SC-02 (code): the crosshair the Notes ask for covers only the hovered pane: make_subplots(shared_xaxes=True)
+    creates two x-axes (x, x2) and no hoversubplots is set, so the spike line and
+    the unified hover box show either the prices or the volume, never both → one vertical
+    guide through both panes and one box with the date, the four prices and the volume.
+    Likely cause: two subplot x-axes without hoversubplots=''axis'' (one x-axis shared
+    by both traces).'
   - 'Suggestion: xaxis rangebreaks (bounds=[''sat'', ''mon'']) would close the weekend
     gaps; the gaps are permitted by the spec.'
-  - 'Suggestion: the band between the title and the top of the price pane is wide;
-    a smaller top margin or title y would tighten the layout.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 across paper and both plot areas.
-      Chrome: Centered title "candlestick-volume · python · plotly · anyplot.ai" in dark ink; y-axis titles "Price ($)" and "Volume", x-axis title "Date" under the volume pane; ticks $120-$160, 0.0-6.0M, Jan 14 2024 ... Mar 24 in soft ink. Grid lines subtle grey, aligned vertically across both panes. All text readable.
-      Data: 60 business-day candles, green #009E73 up days and matte red #AE3030 down days, filled bodies with thin wicks, downtrend from ~$165 to ~$120 with weekend gaps; volume bars below in the same per-day colors from a zero baseline.
+      Background: Warm off-white #FAF8F1 across paper and both panes.
+      Chrome: Centered title 'candlestick-volume · python · plotly · anyplot.ai' in dark ink; y-axis titles 'Price ($)' and 'Volume', x-axis title 'Date' under the volume pane; ticks $120-$160, 0.0-6.0M and Jan 14 2024 ... Mar 24 in soft ink. Subtle grey grid aligned across both panes. All text readable.
+      Data: 60 business-day candles, green #009E73 up days and matte red #AE3030 down days, filled bodies with thin wicks, a downtrend from about $165 to about $120 with weekend gaps; volume bars in the same per-day colors from a zero baseline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17.
-      Chrome: Title, axis titles in light ink, tick labels in light soft grey; grid lines subtle light lines aligned across both panes. No dark-on-dark text.
-      Data: Identical green/red candles and volume bars to the light render; only chrome flipped. Brand green clearly visible.
+      Chrome: Title and axis titles in light ink, tick labels in light soft grey, subtle light grid aligned across both panes; no dark-on-dark text.
+      Data: Colors identical to the light render; only chrome flipped. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,49 +53,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 16 px, axis titles 12 px, ticks 10 px at scale=4 (library
-          prompt sizes); dark text on #FAF8F1, light text on #1A1A17, all readable'
+        comment: 'Title 16 px, axis titles 12 px, ticks 10 px at scale=4; dark ink
+          on #FAF8F1, light ink on #1A1A17, all readable'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels, axis titles and title well separated
-          in both renders
+        comment: No text collisions in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 60 candles with filled bodies and visible wicks; volume bars clear
-          against both backgrounds
+        comment: 60 filled candles with visible wicks and 60 volume bars, clear against
+          both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint green #009E73 vs matte red #AE3030 under the finance semantic
-          exception; distinct lightness, CVD-optimised palette slots'
+        comment: 'Imprint green #009E73 against matte red #AE3030, distinct in lightness,
+          finance up/down semantic'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; 75/25 pane split; nothing cut off; title ~70% width
-          (expected for the mandated title)
+        comment: 3200x1800 canvas, price pane about 73 % and volume pane about 24
+          % of the plot height, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Price ($), Volume (SI-formatted 2.0M..6.0M), Date: descriptive'
+        comment: 'Price ($), Volume and Date: descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Up = #009E73 (slot 1), down = #AE3030 (semantic loss anchor); backgrounds
-          #FAF8F1 / #1A1A17; chrome tokens threaded in both themes'
+        comment: 'Up #009E73 (position 1), down #AE3030 (semantic loss anchor); backgrounds
+          #FAF8F1 / #1A1A17, chrome tokens in both themes'
     design_excellence:
       score: 8
       max: 20
@@ -110,8 +111,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Subtle grid on both panes as mandated; no refinement beyond the spine/grid
-          rules
+        comment: Subtle grid on both panes as mandated; no refinement beyond the spine
+          and grid rules
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -119,7 +120,7 @@ review:
         passed: false
         comment: Data displayed; no focal point chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -127,29 +128,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Candlestick price pane over volume bar pane - correct type, no unasked
-          layers
+        comment: Candlestick price pane over a volume bar pane; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Shared x-axis, matching up/down colors, 75/25 split, crosshair via
-          spikemode='across' (HTML), subtle aligned grid; C1-C5 all met
+        passed: false
+        comment: 'Shared axis, matching colors, 75/25 split and aligned grid are met,
+          but the crosshair covers only one pane: make_subplots creates x and x2 and
+          no hoversubplots is set, so the spike line and the unified box stay in the
+          hovered pane (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dates on x, OHLC on price axis, volume from zero baseline; marks
-          at their data values
+        comment: Dates on x, OHLC at their values on the price axis, volume from a
+          zero baseline; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'candlestick-volume · python · plotly · anyplot.ai' correct;
-          legend N/A (single series per pane, colors self-explanatory)
+          legend N/A (up/down colors self-explanatory in a candlestick)
     data_quality:
       score: 15
       max: 15
@@ -159,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bullish and bearish candles, varied bodies/wicks, a near-doji, a
-          downtrend with rebounds; volume varies with move size
+        comment: Up and down candles, long and short bodies, a near-doji, a downtrend
+          with rebounds; volume varies with the move size
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -172,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Prices $117-$167, daily ranges ~1-3%, volume 3.6M-6.9M - sensible
-          for a mid-cap stock
+        comment: Prices about $117-$167, daily ranges 1-3 %, volume 3.6M-6.9M; each
+          open is the previous close as the spec's Data asks
     code_quality:
       score: 10
       max: 10
@@ -201,8 +203,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Lean; one global update_xaxes/update_yaxes then per-row titles; nothing
-          a shorter form replaces
+        comment: Lean; one global update_xaxes/update_yaxes, then per-row titles
       - id: CQ-05
         name: Output & API
         score: 1
@@ -211,27 +212,32 @@ review:
         comment: write_image plot-{THEME}.png at 800x450 scale=4 and write_html plot-{THEME}.html;
           current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: make_subplots(shared_xaxes, row_heights), go.Candlestick increasing/decreasing
-          dicts, global update_xaxes/update_yaxes with per-row overrides - idiomatic
+        comment: make_subplots(shared_xaxes, row_heights) and per-row update_yaxes
+          are idiomatic, at the default level
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: hovermode='x unified' hover across both panes and d3 tickformats
-          ('$.0f', '.2s'); the spike crosshair itself is required by the Notes
+        comment: hovermode='x unified' and d3 tickformats '$.0f' and '.2s'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-d93a541c2a
   rendered_at: '2026-11-21T21:52:33Z'
+  last_kept:
+    pr: 26090
+    code: regression
+    note: '#26090 was kept because the review found it worse than the live version
+      here: The y-axis titles ''Price ($)'' and ''Volume'' and the $ price tick format
+      are gone (both y-axes, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

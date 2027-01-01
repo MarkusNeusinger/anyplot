@@ -18,7 +18,7 @@ A scatter plot where data points are connected by lines in temporal order, revea
 - `time` (numeric or datetime) - Temporal ordering variable used to connect points sequentially
 - `label` (string, optional) - Text labels for selected time points (e.g., year annotations)
 - Size: 10-100 points (too many points create visual clutter)
-- Example: Annual unemployment rate vs. inflation rate for a country over 30 years
+- Example: Annual unemployment rate vs. inflation rate over 30 years, with the published figures where the picture names a country
 
 ## Notes
 
