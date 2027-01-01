@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-01
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 90/100 | Updated: 2027-01-01
 """
 
 import os
@@ -58,6 +58,11 @@ table = df.sort_values(COUNT, ascending=False).reset_index(drop=True)
 table[CUMULATIVE] = table[COUNT].cumsum() / table[COUNT].sum() * 100
 table[VITAL] = table[CUMULATIVE].shift(1, fill_value=0) < THRESHOLD
 sort_order = table[CATEGORY].tolist()
+n_vital = int(table[VITAL].sum())
+vital_share = table.loc[table[VITAL], CUMULATIVE].max()
+subtitle_text = (
+    f"Vital few (green): {n_vital} of {len(table)} categories account for {vital_share:.0f}% of all defect occurrences"
+)
 
 # Title with length-scaled fontsize (floor 11, default 16 at 67 chars)
 title_text = "Manufacturing Defect Analysis · bar-pareto · python · altair · anyplot.ai"
@@ -115,7 +120,7 @@ line = (
 threshold_df = pd.DataFrame({"pct": [THRESHOLD], "label": [f"{THRESHOLD}%"], CATEGORY: [sort_order[-1]]})
 rule = (
     alt.Chart(threshold_df)
-    .mark_rule(strokeDash=[8, 6], strokeWidth=1.5, color=INK_MUTED)
+    .mark_rule(strokeDash=[8, 6], strokeWidth=2, color=INK)
     .encode(y=alt.Y("pct:Q", scale=pct_scale))
 )
 rule_label = (
@@ -136,7 +141,7 @@ chart = (
         background=PAGE_BG,
         title=alt.Title(
             text=title_text,
-            subtitle=f"Vital few categories (green) account for {THRESHOLD}% of all defect occurrences",
+            subtitle=subtitle_text,
             fontSize=title_fs,
             subtitleFontSize=10,
             subtitleColor=INK_SOFT,
