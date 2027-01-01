@@ -146,6 +146,7 @@ plot = (
     + scale_color_manual(values=[BRAND])
     + scale_x_continuous(breaks=[1, *range(5, int(components[last]) + 1, 5)])
     + scale_y_continuous(breaks=list(range(0, 101, 10)), limits=[0, y_top])
+    + guides(fill=guide_legend(override_aes={"alpha": bar_alpha}))
     + labs(title=title, x=COMPONENT, y=CUMULATIVE, fill="", color="")
     + theme_minimal()
     + anyplot_chrome

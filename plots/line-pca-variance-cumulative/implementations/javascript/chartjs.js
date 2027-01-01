@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2027-01-01
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -189,7 +189,7 @@ new Chart(canvas, {
       },
       legend: {
         position: "bottom",
-        labels: { color: t.ink, font: { size: 14 }, boxWidth: 22, padding: 18 },
+        labels: { color: t.ink, font: { size: 16 }, boxWidth: 22, padding: 18 },
       },
       tooltip: {
         callbacks: {
@@ -200,7 +200,7 @@ new Chart(canvas, {
     scales: {
       x: {
         title: { display: true, text: "Number of Principal Components", color: t.ink, font: { size: 16 } },
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { display: false },
       },
       y: {
@@ -210,7 +210,7 @@ new Chart(canvas, {
         title: { display: true, text: "Explained Variance (%)", color: t.ink, font: { size: 16 } },
         ticks: {
           color: t.inkSoft,
-          font: { size: 13 },
+          font: { size: 14 },
           stepSize: 20,
           callback: (v) => (v <= 100 ? v : ""),
         },
