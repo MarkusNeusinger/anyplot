@@ -184,6 +184,8 @@ const maxLoadingExtent = Math.max(
 const loadingDisplayScale = (maxScoreExtent * LOADING_SCALE_SHARE) / maxLoadingExtent;
 const loadingVectors = rawLoadings.map((loading, j) => ({
   variable: FEATURES[j],
+  loadingX: loading.x,
+  loadingY: loading.y,
   x: loading.x * loadingDisplayScale,
   y: loading.y * loadingDisplayScale,
 }));
@@ -210,6 +212,10 @@ const series = groups.map((group, groupIdx) => ({
   label: group,
   color: t.palette[groupIdx],
   markerSize: 7,
+  valueFormatter: (point: { x: number; y: number } | null) =>
+    point
+      ? `PC1 score ${point.x.toFixed(2)}, PC2 score ${point.y.toFixed(2)} (standardized units)`
+      : "",
   xAxisId: "pc1",
   yAxisId: "pc2",
   data: data
@@ -237,6 +243,8 @@ function LoadingArrows() {
 
   const rawItems = loadingVectors.map((loading) => ({
     variable: loading.variable,
+    loadingX: loading.loadingX,
+    loadingY: loading.loadingY,
     tipX: xScale(loading.x),
     tipY: yScale(loading.y),
     labelY: yScale(loading.y),
@@ -312,7 +320,11 @@ function LoadingArrows() {
               stroke={t.ink}
               strokeWidth={2.5}
               markerEnd="url(#biplot-arrowhead)"
-            />
+            >
+              <title>
+                {`${loading.variable}: loading on PC1 ${loading.loadingX.toFixed(2)}, on PC2 ${loading.loadingY.toFixed(2)}`}
+              </title>
+            </line>
             <rect
               x={pillX}
               y={loading.labelY - 12}
