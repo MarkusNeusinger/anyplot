@@ -2,52 +2,52 @@ library: bokeh
 language: python
 specification_id: phase-diagram
 created: '2025-12-31T11:10:12Z'
-updated: '2026-11-21T17:06:27Z'
+updated: '2027-01-01T00:30:05Z'
 generated_by: claude-sonnet
-workflow_run: 44927406422
+workflow_run: 53061275035
 issue: 3004
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram/python/bokeh/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - Segment glyphs colored through a LinearColorMapper field transform give each trajectory
-    a continuous imprint_seq time gradient, explained by a native ColorBar titled
-    Time (s)
-  - Start markers in Imprint positions 1-4 with ink outlines, legend entries listing
-    each initial condition
-  - Equilibrium X sits on the dashed dx/dt = 0 axis and stays visible where all spirals
-    converge
+    a continuous time gradient, explained by a native ColorBar with round 0-14 s ticks
+    (FixedTicker)
+  - 'Exact closed-form underdamped solution: every spiral runs into the equilibrium
+    with about 1.4 % of its amplitude left'
+  - HoverTool bound to all four segment renderers, with start number, x, dx/dt and
+    time named like the axes
+  - Legend entries list each initial condition, with glyphs large enough that the
+    circles and the equilibrium x read
   - Theme tokens applied to every chrome element; both renders fully legible
-  - Canvas pinned to 3200x1800 with toolbar_location=None and the CDP viewport override
   weaknesses:
-  - 'VQ-03 (both): legend glyphs are drawn at about 10 px while the start markers
-    on the plot are 34 px, and the equilibrium entry''s ''x'' shrinks to an unreadable
-    blob → legend glyphs closer to the plotted marker size so the x shape reads (about
-    +10 px). Likely cause: scatter legend glyphs are scaled to glyph_height=36 with
-    the marker size not carried over; set a larger legend glyph size or use a LegendItem
-    bound to a size-matched renderer.'
-  - 'LM-01 (code): HoverTool(renderers=[line]) binds hover to the loop variable `line`,
-    so only trajectory 4 responds in the HTML → collect every segment renderer in
-    a list and pass all of them. Likely cause: `line` reassigned in the for-loop before
-    HoverTool is created.'
+  - 'VQ-07 (both): the time gradient uses the legacy two-stop ramp #009E73 -> #4467A3,
+    identical in both themes, instead of the imprint_seq marks stops of each theme
+    (light #009E73 -> #024582 -> #351E45, dark #6F7E20 -> #009E73 -> #CDD9FF) -> sample
+    the theme''s SEQ_MARKS stops. Likely cause: IMPRINT_SEQ256 built with _lerp_hex
+    between two fixed colors instead of ramp_color(SEQ_MARKS, k / 255) from the library
+    prompt.'
+  - 'Suggestion: all four curves share the one time gradient, so the interleaved rings
+    are hard to follow back to their start; a faint per-trajectory cue (e.g. a short
+    first segment in the start marker''s color) would help tracing.'
   - 'Suggestion: a few direction arrows on the outer turn would reinforce the clockwise
     time flow already carried by the gradient.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, canvas 3200x1800, plot area framed by a soft INK_SOFT outline
-      Chrome: bold title "phase-diagram · python · bokeh · anyplot.ai" top-left (~48% width), axis titles "Position x (m)" and "Velocity dx/dt (m/s)" in dark ink, tick labels in INK_SOFT, subtle grid; legend top-right on an elevated panel; vertical ColorBar at the right titled "Time (s)" (0-16) — all readable
-      Data: four damped spirals drawn as continuous lines whose color runs from #009E73 (t=0) to #4467A3 (t=16) (imprint_seq), converging clockwise to the origin; start markers in #009E73, #C475FD, #4467A3, #BD8233 with dark outlines; red #AE3030 X at the origin on a dashed dx/dt=0 line
+      Chrome: bold title "phase-diagram · python · bokeh · anyplot.ai" top-left (~49% width), axis titles "Position x (m)" and "Velocity dx/dt (m/s)" in dark ink, tick labels in INK_SOFT, subtle grid; legend top-right on an elevated panel with five entries (Start 1: (2, 0) ... Start 4: (2.5, 1), Equilibrium (stable)); vertical ColorBar at the right titled "Time (s)" with ticks 0-14 every 2 - all readable
+      Data: four damped spirals as continuous lines colored green #009E73 (t=0) to blue #4467A3 (t=14), turning clockwise into the origin where the turns wind tightly; start markers #009E73, #C475FD, #4467A3, #BD8233 with dark outlines; red #AE3030 X at the origin on a dashed dx/dt = 0 line
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles in light ink, ticks/legend/colorbar labels in light INK_SOFT; no dark-on-dark text; grid subtle but visible
-      Data: identical trajectory gradient, start-marker colors and red equilibrium X as the light render; start markers now outlined in light ink; brand green clearly visible
+      Chrome: title and axis titles in light ink, ticks, legend and color bar labels in light INK_SOFT; no dark-on-dark text; grid subtle but visible
+      Data: identical trajectory gradient, start-marker colors and red equilibrium X as the light render; start markers outlined in light ink; brand green clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,23 +59,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis titles 42pt, ticks 34pt, legend 30pt, colorbar 34/30pt;
-          all readable in both themes
+        comment: Title 50pt, axis titles 42pt, ticks 34pt, legend 30pt, color bar
+          34/30pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; legend sits in the empty top-right corner clear
-          of every trajectory
+          of every curve and start marker
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Curves at line_width 7 and 34px start markers read well in both themes,
-          but legend glyphs are tiny and the equilibrium 'x' glyph reads as a blob
-          (defect line)
+        comment: Curves at line_width 7 and 34 px start markers read well; legend
+          glyphs at glyph 64 show filled circles and a readable x
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,22 +87,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, title ~48% of width, colorbar fits at
-          right; nothing cut off
+        comment: 3200x1800, balanced margins, color bar fits at the right; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Position x (m) and Velocity dx/dt (m/s) with units; colorbar titled
-          Time (s)
+        comment: Position x (m), Velocity dx/dt (m/s) and color bar Time (s), all
+          with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Time gradient is imprint_seq (#009E73 -> #4467A3); start markers
-          Imprint positions 1-4 in order; #FAF8F1 / #1A1A17 backgrounds'
+        passed: false
+        comment: 'Start markers Imprint positions 1-4 in order, correct backgrounds,
+          but the time ramp is the legacy two-stop #009E73->#4467A3 ramp in both themes
+          instead of the theme''s imprint_seq marks stops (defect line)'
     design_excellence:
       score: 11
       max: 20
@@ -112,23 +112,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Start legend entries carry their initial coordinates; elevated legend
-          panel; clear title/label/tick hierarchy beyond baseline
+        passed: false
+        comment: Legend entries carry each initial condition's coordinates on an elevated
+          panel; clear title/label/tick hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Dashed low-alpha dx/dt=0 reference axis and outlined start markers
-          (ink outline) separate starts from curves
+        passed: false
+        comment: Dashed low-alpha dx/dt = 0 reference axis and ink-outlined start
+          markers separate starts from the curves
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Converging spirals lead to a red equilibrium X as focal point; beyond
-          the Notes only modestly
+        passed: false
+        comment: All four spirals lead the eye into the red equilibrium X as the focal
+          point
     spec_compliance:
       score: 15
       max: 15
@@ -138,28 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct phase portrait: x vs dx/dt, damped spirals'
+        comment: 'Correct phase portrait: x against dx/dt, damped spirals'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Continuous curves in time order (C1), inward spirals to equilibrium
-          (C2), time gradient with colorbar running clockwise (C3), four start-marked
-          trajectories (C4), fixed point on dx/dt=0 visible (C5)
+        comment: C1 continuous curves in time order; C2 every spiral runs into the
+          equilibrium (~1.4 % amplitude left); C3 gradient runs clockwise with a color
+          bar; C4 four distinct start-marked trajectories; C5 X on dx/dt = 0 visible
+          at convergence
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x horizontal, dx/dt vertical; all data inside the ranges
+        comment: x horizontal, dx/dt vertical; all data inside the ranges; marks at
+          their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches phase-diagram · python · bokeh · anyplot.ai; legend
-          entries readable
+        comment: Title phase-diagram · python · bokeh · anyplot.ai; legend entries
+          and color bar title readable
     data_quality:
       score: 15
       max: 15
@@ -169,22 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four initial conditions, spiral convergence, fixed point, time evolution
-          all shown
+        comment: Four initial conditions, spiral convergence, fixed point and time
+          evolution all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Damped harmonic oscillator, omega=2, gamma=0.3: physically plausible
+        comment: 'Damped harmonic oscillator (omega 2, gamma 0.6) in m and m/s: physical
           and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Positions up to 2.5 m, velocities to +-4.8 m/s consistent with omega=2;
-          no Check values in the spec
+        comment: Exact underdamped solution; checked end amplitude 1.4-1.5 % of the
+          start for all four starts (< 5 %); velocities up to ~4.1 m/s consistent
+          with omega 2; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -194,62 +197,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; the single _lerp_hex helper is the library prompt's
-          prescribed ramp builder
+        comment: Flat script; the single short _lerp_hex helper sits above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic Euler integration
+        comment: Deterministic closed-form solution
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (FixedTicker included)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Compact integration loop and per-trajectory segment sources; no fake
-          UI
+        comment: Closed-form solution in four vectorised lines; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png with toolbar_location=None
-          and CDP viewport override
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current API
     library_mastery:
-      score: 5
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
-        max: 5
-        passed: true
-        comment: ColumnDataSource, segment glyph with a field transform, Span and
-          ColorBar are idiomatic, but the HoverTool is bound to the last trajectory
-          only (defect line)
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 4
         max: 5
         passed: false
-        comment: LinearColorMapper field transform on segment glyphs plus a native
-          ColorBar
+        comment: ColumnDataSource per trajectory, segment glyph with a field transform,
+          Span, ColorBar with FixedTicker and a HoverTool bound to all four renderers
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: LinearColorMapper field transform on segment glyphs driving a native
+          ColorBar, plus HoverTool over every trajectory in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-21T17:02:25Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
+  rendered_at: '2027-01-01T00:25:45Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - colorbar
+  - manual-ticks
   - hover-tooltips
   - html-export
   - layer-composition

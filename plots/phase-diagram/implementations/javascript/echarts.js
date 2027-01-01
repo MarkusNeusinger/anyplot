@@ -1,7 +1,7 @@
 // anyplot.ai
 // phase-diagram: Phase Diagram (State Space Plot)
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -10,8 +10,8 @@ const t = window.ANYPLOT_TOKENS;
 const OMEGA = 2.2; // natural frequency (rad/s)
 const ZETA = 0.12; // damping ratio (underdamped -> spiral)
 const DT = 0.02;
-const STEPS = 480;
-const LABEL_FRAC = 0.62; // callout candidates sit at this share of each axis bound
+const STEPS = 800; // 16 s
+const LABEL_FRAC = 0.7; // the callout sits at this share of each axis bound, upper right
 
 
 // Columns: set these to your data's column names
@@ -25,7 +25,7 @@ const OMEGA_DT = "Angular velocity dθ/dt (rad/s)"; // role: dx_dt
 // revealing the shared basin of attraction of the damped system.
 const data = [
   ["θ₀ = 2.5 rad, ω₀ = 0", 2.5, 0],
-  ["θ₀ = -1.5 rad, ω₀ = 2.0 rad/s", -1.5, 2.0],
+  ["θ₀ = -2.0 rad, ω₀ = 0.5 rad/s", -2.0, 0.5],
   ["θ₀ = 0.3 rad, ω₀ = -3.0 rad/s", 0.3, -3.0],
 ].flatMap(([name, theta0, omega0]) => {
   const f = (th, om) => [om, -2 * ZETA * OMEGA * om - OMEGA * OMEGA * th];
@@ -54,18 +54,9 @@ const allPoints = trajectories.flatMap((traj) => traj.points);
 const thetaBound = Math.ceil(Math.max(...allPoints.map((p) => Math.abs(p[0]))) * 1.15 * 10) / 10;
 const omegaBound = Math.ceil(Math.max(...allPoints.map((p) => Math.abs(p[1]))) * 1.15 * 10) / 10;
 
-// Pick the quadrant corner farthest from every trajectory point, so the
-// "Equilibrium" callout label never lands on top of the converging spirals.
-const labelCandidates = [
-  [LABEL_FRAC * thetaBound, LABEL_FRAC * omegaBound],
-  [-LABEL_FRAC * thetaBound, LABEL_FRAC * omegaBound],
-  [-LABEL_FRAC * thetaBound, -LABEL_FRAC * omegaBound],
-  [LABEL_FRAC * thetaBound, -LABEL_FRAC * omegaBound],
-];
-const [labelX, labelY] = labelCandidates.reduce((best, candidate) => {
-  const minDist = (pt) => Math.min(...allPoints.map((p) => Math.hypot(p[0] - pt[0], p[1] - pt[1])));
-  return minDist(candidate) > minDist(best) ? candidate : best;
-});
+// Callout in the upper-right corner, clear of the spirals.
+const labelX = LABEL_FRAC * thetaBound;
+const labelY = LABEL_FRAC * omegaBound;
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -77,6 +68,15 @@ chart.setOption({
     text: "phase-diagram · javascript · echarts · anyplot.ai",
     left: "center",
     textStyle: { color: t.ink, fontSize: 22 },
+  },
+  tooltip: {
+    trigger: "axis",
+    axisPointer: { type: "none" },
+    formatter: (params) =>
+      params
+        .filter((p) => Array.isArray(p.value))
+        .map((p) => `${p.seriesName ?? ""}<br/>θ = ${p.value[0].toFixed(2)} rad, dθ/dt = ${p.value[1].toFixed(2)} rad/s`)
+        .join("<br/>"),
   },
   legend: {
     bottom: 10,
@@ -146,8 +146,7 @@ chart.setOption({
       label: { show: false },
       z: 10,
     },
-    // Leader line from the true fixed point to the callout label, placed in
-    // whichever corner sits farthest from the converging trajectories.
+    // Leader line from the true fixed point to the callout label.
     {
       type: "line",
       data: [
@@ -168,9 +167,9 @@ chart.setOption({
       label: {
         show: true,
         formatter: "Equilibrium\n(θ=0, dθ/dt=0)",
-        position: [labelX >= 0 ? 10 : -10, labelY >= 0 ? -10 : 10],
-        align: labelX >= 0 ? "left" : "right",
-        verticalAlign: labelY >= 0 ? "bottom" : "top",
+        position: [-10, -10],
+        align: "right",
+        verticalAlign: "bottom",
         color: t.ink,
         fontSize: 14,
       },
