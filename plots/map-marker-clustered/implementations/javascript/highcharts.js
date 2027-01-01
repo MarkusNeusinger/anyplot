@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-marker-clustered: Clustered Marker Map
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 87/100 | Updated: 2027-01-01
+// Quality: 88/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: square
 
@@ -153,7 +153,9 @@ function radiusOf(count) {
 function groupStores(chart) {
   const xAxis = chart.xAxis[0];
   const yAxis = chart.yAxis[0];
-  let groups = data
+  // A store type whose legend entry is switched off takes its stores out of the grouping.
+  const shown = data.filter((d) => chart.get(`type-${d[STORE_TYPE]}`).visible);
+  let groups = shown
     .map((d) => ({ members: [d], px: xAxis.toPixels(d[LON], true), py: yAxis.toPixels(d[LAT], true) }))
     .filter((g) => g.px >= 0 && g.px <= chart.plotWidth && g.py >= 0 && g.py <= chart.plotHeight);
   let merged = true;
@@ -341,6 +343,12 @@ Highcharts.chart("container", {
   legend: {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
+    events: {
+      // The cluster entry only explains the sign: a click on it changes nothing.
+      itemClick: function (e) {
+        if (!String(e.legendItem.options.id || "").startsWith("type-")) return false;
+      },
+    },
   },
   tooltip: {
     backgroundColor: t.elevatedBg,
@@ -368,6 +376,7 @@ Highcharts.chart("container", {
       data: boundaryPath,
       color: BOUNDARY_COLOR,
       lineWidth: 1.2,
+      cropThreshold: Infinity,
       marker: { enabled: false },
       enableMouseTracking: false,
       showInLegend: false,
@@ -404,9 +413,12 @@ Highcharts.chart("container", {
     },
     ...types.map((type) => ({
       type: "scatter",
+      id: `type-${type}`,
       name: type,
       color: typeColor[type],
       data: [],
+      // The entry grays out or comes back; the stores are then grouped again from the types still shown.
+      events: { hide: recluster, show: recluster },
       enableMouseTracking: false,
       marker: { symbol: "circle", radius: 6 },
       showInLegend: true,

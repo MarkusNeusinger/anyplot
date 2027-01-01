@@ -2,58 +2,59 @@ library: pygal
 language: python
 specification_id: histogram-epidemic
 created: '2026-03-05T18:39:50Z'
-updated: '2026-11-28T02:18:12Z'
+updated: '2027-01-01T08:43:26Z'
 generated_by: claude-sonnet
-workflow_run: 46096864856
+workflow_run: 53113902997
 issue: 4426
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - 'Correct pygal StackedBar epi curve: 90 daily bins stacked Confirmed/Probable/Suspect
-    in Imprint order, first series #009E73, same order in every bar'
-  - Grid guides colored from INK_MUTED, so the event guides and the y grid stay a
-    muted, visible tone in the dark render as well
-  - Tick, major-label and legend fonts all at 44 px, so both axes read at one size
-  - Per-value tooltip dicts carry the date, day total and the intervention name in
-    the interactive HTML
+  - 'Correct pygal StackedBar epi curve: 90 adjacent daily bins (spacing=0) stacked
+    Confirmed/Probable/Suspect in Imprint order, first series #009E73, same order
+    in every bar, named in the bottom legend'
+  - Weekly major date ticks via x_labels_major with show_minor_x_labels=False place
+    every bar and event in time without crowding the axis
+  - Four intervention events as dashed lines in the INK token, in front of the bars,
+    each named above its line, visible in both themes and distinct from the muted
+    dotted grid
+  - Theme tokens threaded through the Style object (page, ink, INK_MUTED grid guides);
+    all text readable in both renders
+  - Per-value dicts with a 'label' give native tooltips with the date, day total and
+    intervention name in the interactive HTML
   - Tidy long table with column constants, pivoted into series, so the code adapts
     to a user's own data
   weaknesses:
-  - 'SC-02 (both): only two date ticks (Jan 15, Apr 13) remain because every intervention
-    tick replaces its date with the event name, so the bars and events cannot be placed
-    in time (C2) → date ticks at a regular interval, e.g. weekly or every two weeks,
-    alongside the event markers. Likely cause: major_idx built from the interventions
-    plus the first and last day only, and the event label replacing the date string.'
-  - 'SC-02 (both): the intervention lines are the ordinary thin dotted x grid guides,
-    drawn behind the bars, so through the waves they are hidden and read as grid rather
-    than events (C4) → event lines distinct from the grid and visible against the
-    bars. Likely cause: show_x_guides at the major labels standing in for event lines.'
-  - 'VQ-05 (both): about the bottom 13% of the canvas (~230 px) is empty below the
-    legend while the plot area is squeezed → reclaim it for the plot (about −150 px).
-    Likely cause: margin_bottom=180 on top of the bottom legend.'
+  - 'CQ-04 (code): lines 161-166 shift the legend by regex-rewriting the rendered
+    SVG''s transform, where the library prompt names a shorter form (an inline CSS
+    rule in css=[...], or the margin/spacing options) → move the legend with an `inline:.legends
+    { transform: translate(0, 45px); }` rule or a larger spacing and drop the regex.
+    Likely cause: post-render re.sub on the ''legends'' group.'
   - 'Suggestion: a cumulative case line on a secondary axis (chart.add(..., secondary=True))
-    would add total-burden context the Notes suggest.'
+    would add the total-burden context the Notes suggest.'
+  - 'Suggestion: reading bar centres back from the rendered SVG by regex (lines 141-146)
+    is fragile against pygal markup changes; the centres could be computed from the
+    plot width and n_bins.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title "Epidemic Curve (Respiratory Outbreak) · histogram-epidemic · python · pygal · anyplot.ai" in dark ink, ~80% width; y-axis title "New Cases (Daily)", x-axis title "Date of Symptom Onset"; y ticks 10-60, x major labels rotated 45°: Jan 15, ▼ Cluster Identified, ▼ Contact Tracing, ▼ Quarantine Order, ▼ Vaccination Drive, ▼ Outbreak Contained, Apr 13, all at 44 px. Dotted muted grid on y and at the major x labels. Legend at the bottom in three columns. About 13% of the canvas empty below the legend.
-      Data: 90 daily stacked bars, Confirmed #009E73 (bottom), Probable #C475FD, Suspect #4467A3; two waves peaking ~39 (early Feb) and ~55 (mid March) with a long thin tail.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: title "Epidemic Curve (Respiratory Outbreak) · histogram-epidemic · python · pygal · anyplot.ai" in dark ink at ~82% width; y-axis title "New Cases (Daily)", ticks 10-70; x-axis title "Date of Symptom Onset" with weekly date ticks Jan 15, Jan 22 ... Apr 08 at 44 px, unrotated; dotted muted grid on both axes; legend at the bottom in three columns (Confirmed, Probable, Suspect), clear of the x-axis title. All text dark and readable.
+      Data: 90 adjacent daily stacked bars, Confirmed #009E73 at the bottom, Probable #C475FD, Suspect #4467A3; two waves peaking ~39 (Feb 03) and ~55 (Mar 10) with a long thin tail. Four dashed near-black event lines in front of the bars at Jan 25, Feb 12, Feb 26 and Mar 17, named "Cluster Identified", "Contact Tracing", "Quarantine Order", "Vaccination Drive" above the lines in the headroom above the bars, clear of bars and of each other.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: all text in light ink and readable, no dark-on-dark; the dotted grid guides in a muted grey stay visible.
-      Data: categorical colors identical to the light render; brand green reads well.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title, axis titles, ticks, legend and event names in light ink, all readable; no dark-on-dark; the dotted grid in a muted grey stays visible.
+      Data: categorical colors identical to the light render; brand green reads well. The event lines flip to light ink and stay visible against the bars.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -61,22 +62,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; ticks, major labels and legend
-          at 44 px
+        comment: All text readable in both themes; ticks, legend at 44 px, event names
+          at 40 px
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; rotated event labels clear the x-axis title and
-          the legend
+        comment: No text collides; event names clear of bars and of each other; axis
+          title clear of the legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 90 stacked daily bars clearly visible in both themes; legend swatches
-          match the bars
+        comment: 90 stacked daily bars clearly visible; event lines visible against
+          the bars in both themes; legend swatches match
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,10 +87,11 @@ review:
           signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Bottom ~13% of the canvas left empty below the legend (defect line)
+        comment: Plot fills the canvas; headroom above the bars carries the event
+          names; no empty band
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,10 +103,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order, #FAF8F1/#1A1A17 pages, guides
-          from INK_MUTED in both themes'
+        comment: 'First series #009E73, Imprint order, #FAF8F1/#1A1A17 pages, grid
+          guides from INK_MUTED in both themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -116,10 +118,11 @@ review:
           nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Grid and spacing at the baseline; no refinement chosen beyond it
+        passed: true
+        comment: Event names placed in reserved headroom above the bars (range x1.4),
+          clear of data and of each other; weekly grid density matches the date ticks
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -128,7 +131,7 @@ review:
         comment: Two waves and the event markers the Notes ask for; no hierarchy chosen
           beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,12 +142,12 @@ review:
         comment: pygal StackedBar with daily bins is a correct epi curve
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: 'C2 missed: only two date ticks place the bars in time; C4 partial:
-          event lines are ordinary dotted grid guides hidden behind the bars (defect
-          lines)'
+        comment: C1 adjacent bars, C2 weekly date ticks, C3 stacked classification
+          with legend, C4 annotated dashed event lines in front of the bars; optional
+          cumulative line not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -167,7 +170,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stacked classifications, two waves, long thin tail, five interventions
+        comment: Stacked classifications, two waves, long thin tail, four interventions
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,7 +186,7 @@ review:
         comment: Peak ~55 daily cases over 90 days is plausible for a community outbreak;
           daily bins match a <3-month outbreak; the spec has no Check values
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -206,10 +209,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Pivot and per-series loop are compact; nothing a shorter form replaces
+        comment: Legend moved by a regex on the rendered SVG where an inline CSS rule
+          does it (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,42 +221,47 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
         comment: Style object, StackedBar, x_labels_major with show_minor_x_labels=False,
-          value_formatter, legend_at_bottom_columns
+          value_formatter, legend_at_bottom_columns; the SVG regex surgery is not
+          idiomatic
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-value dicts with a 'label' give rich native tooltips in the HTML;
-          rounded_bars
+        comment: Per-value dicts with a 'label' give rich native tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
-  rendered_at: '2026-11-28T02:14:53Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
+  rendered_at: '2027-01-01T08:39:45Z'
+  last_kept:
+    pr: 25556
+    code: regression
+    note: '#25556 was kept because the review found it worse than the live version
+      here: Legend moved from a spaced bottom row to pygal''s default left column
+      flush against the left canvas edge (swatches at x=0), narrowing the plot area
+      (legend and plot area, both renders). Keep these as the live version has them.'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - cairosvg
   techniques:
-  - stacked-bars
-  - custom-legend
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
+  - manual-ticks
   patterns:
   - data-generation
-  - long-to-wide-pivot
+  - long-to-wide
   - iteration-over-groups
   dataprep:
-  - pivot-table
   - time-series
   styling:
-  - theme-adaptive
   - grid-styling
