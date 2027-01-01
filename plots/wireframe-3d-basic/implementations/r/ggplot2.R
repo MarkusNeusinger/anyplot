@@ -35,9 +35,12 @@ up_axis <- c(
 )
 
 z_lift <- 3.5  # visual height exaggeration so the shallow ripple reads clearly
-project_x <- function(x, y, z) x * right_axis[1] + y * right_axis[2] + z * z_lift * right_axis[3]
-project_y <- function(x, y, z) x * up_axis[1]    + y * up_axis[2]    + z * z_lift * up_axis[3]
-depth_toward_camera <- function(x, y, z) x * view_dir[1] + y * view_dir[2] + z * z_lift * view_dir[3]
+# The camera's screen is mirrored relative to (x, y, z), so y feeds the camera's
+# first horizontal axis and x the second; this keeps (X, Y, Z) right-handed
+# on screen: Y runs along the left front edge, X along the right front edge.
+project_x <- function(x, y, z) y * right_axis[1] + x * right_axis[2] + z * z_lift * right_axis[3]
+project_y <- function(x, y, z) y * up_axis[1]    + x * up_axis[2]    + z * z_lift * up_axis[3]
+depth_toward_camera <- function(x, y, z) y * view_dir[1] + x * view_dir[2] + z * z_lift * view_dir[3]
 
 # Columns: set these to your table's column names
 X_COL <- "x"  # role: x
@@ -137,6 +140,7 @@ label_gap <- 1.7
 tick_marks <- rbind(
   data.frame(x = x_breaks, y = 6, z = floor_z, xend = x_breaks, yend = 6 + tick_len, zend = floor_z),
   data.frame(x = 6, y = y_breaks, z = floor_z, xend = 6 + tick_len, yend = y_breaks, zend = floor_z)
+# X ticks sit on the right front edge (y = 6), Y ticks on the left front edge (x = 6)
 )
 tick_marks$px    <- project_x(tick_marks$x, tick_marks$y, tick_marks$z)
 tick_marks$py    <- project_y(tick_marks$x, tick_marks$y, tick_marks$z)
@@ -151,17 +155,17 @@ ticks$px <- project_x(ticks$x, ticks$y, ticks$z)
 ticks$py <- project_y(ticks$x, ticks$y, ticks$z)
 
 # Z axis line at the left corner, with short tick marks pointing left
-z_axis <- data.frame(px = project_x(-6, 6, floor_z), py = project_y(-6, 6, floor_z),
-                     pxend = project_x(-6, 6, ceil_z), pyend = project_y(-6, 6, ceil_z))
+z_axis <- data.frame(px = project_x(6, -6, floor_z), py = project_y(6, -6, floor_z),
+                     pxend = project_x(6, -6, ceil_z), pyend = project_y(6, -6, ceil_z))
 z_ticks <- data.frame(label = z_breaks)
-z_ticks$py    <- project_y(-6, 6, z_breaks)
-z_ticks$px    <- project_x(-6, 6, z_breaks)
+z_ticks$py    <- project_y(6, -6, z_breaks)
+z_ticks$px    <- project_x(6, -6, z_breaks)
 z_ticks$pxend <- z_ticks$px - 0.35
 z_ticks$pxlab <- z_ticks$px - 0.95
 
 axis_labels <- data.frame(
-  x     = c(0, 6 + 4.6, -6),
-  y     = c(6 + 4.6, 0, 6),
+  x     = c(0, 6 + 4.6, 6),
+  y     = c(6 + 4.6, 0, -6),
   z     = c(floor_z, floor_z, ceil_z + 0.9),
   label = c("X", "Y", "Z")
 )
