@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-2d: 2D Histogram Heatmap
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 81/100 | Updated: 2027-01-01
@@ -61,9 +61,16 @@ BOND = "Bond market daily return (%)"  # role: y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("returns.csv")
 rng = np.random.default_rng(42)
-sd_stock, sd_bond, rho = 1.2, 0.4, 0.5  # stocks and bonds move together moderately
-cov = [[sd_stock**2, rho * sd_stock * sd_bond], [rho * sd_stock * sd_bond, sd_bond**2]]
-draws = rng.multivariate_normal([0.08, 0.02], cov, 2000)
+n_calm, n_stress = 1650, 550
+
+
+def regime(mean, sd_stock, sd_bond, rho, n):
+    cov = [[sd_stock**2, rho * sd_stock * sd_bond], [rho * sd_stock * sd_bond, sd_bond**2]]
+    return rng.multivariate_normal(mean, cov, n)
+
+
+# calm days: tight and moving together; stress days: wide, stocks fall while bonds rally
+draws = np.vstack([regime([0.10, 0.02], 0.8, 0.25, 0.4, n_calm), regime([-0.9, 0.30], 2.0, 0.60, -0.6, n_stress)])
 df = pd.DataFrame({STOCK: np.clip(draws[:, 0], -5, 5), BOND: np.clip(draws[:, 1], -2, 2)})
 
 # Plot: reads only df and the constants above
