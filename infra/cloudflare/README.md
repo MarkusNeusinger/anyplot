@@ -311,8 +311,10 @@ carries the header itself.
 | Cloud Run startup probe | nothing, and needs nothing: it is a `tcpSocket` check on 8080, not an HTTP probe (verified 2026-09-04). |
 | IndexNow (`indexnow-submit.yml`, and Bing's verification fetch) | nothing, and needs nothing: both go to `https://anyplot.ai/<key>.txt`, i.e. through the edge. |
 
-There are no Cloud Monitoring uptime checks on this project and no Lighthouse CI
-(checked 2026-09-04); if one is added later it joins this table.
+The uptime checks of [`infra/monitoring/`](../monitoring/README.md) aren't in the
+table: they ask `https://anyplot.ai` and `https://api.anyplot.ai`, so they come
+through the edge. There is no Lighthouse CI on this project (checked 2026-09-04).
+If one is added later, it joins this table.
 
 ### Measuring: `/_health`
 
