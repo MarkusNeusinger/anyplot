@@ -2,11 +2,11 @@ library: echarts
 language: javascript
 specification_id: waterfall-basic
 created: '2026-08-04T11:32:49Z'
-updated: '2026-12-14T19:16:35Z'
+updated: '2027-01-01T17:19:40Z'
 generated_by: claude-sonnet
-workflow_run: 49369166277
+workflow_run: 53171411754
 issue: 777
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waterfall-basic/javascript/echarts/plot-dark.png
@@ -18,19 +18,16 @@ review:
   - 'Idiomatic ECharts waterfall: a transparent stacked base series under Total/Increase/Decrease
     bar series, so every bar is a library-drawn mark at its data value'
   - Connectors are markLine coord pairs ([i, level] -> [i+1, level]) on the base series,
-    tracing each running total from one bar to the next without cutting through a
-    bar
+    tracing each running total from one bar to the next without crossing a bar
   - Two-tier rich-text labels ({main|} delta at 16 px over {sub|} running total at
     14 px) give every change bar its delta and running total and every total bar its
     value, readable in both themes
-  - 'Semantic colors: Imprint green #009E73 for increases, matte red #AE3030 for decreases,
-    Imprint blue for the two totals; +/- prefixes keep the encoding readable without
-    color'
-  - Data is internally consistent (850 + 320 + 180 - 95 - 410 - 145 = 700) and the
-    revenue-to-net-profit bridge is realistic and neutral
-  - Data block follows the records-and-role-constants contract; a null value carries
-    the running total and draws nothing; animation disabled and mount-node contract
-    respected
+  - 'Semantic colors: Imprint green #009E73 for increases, red for decreases, Imprint
+    blue for the two totals; +/- prefixes keep the encoding readable without color'
+  - Both totals are balances (Opening Balance $850k, Closing Balance $700k = 850 +
+    320 + 180 - 95 - 410 - 145), so the bridge is consistent as the spec's Notes require
+  - Axis tooltip with a shadow pointer and a formatter that names the step, its delta
+    and the running total in the HTML view
   weaknesses:
   - 'Suggestion: the ''$0k'' bottom tick could read ''$0'' for a cleaner baseline.'
   - 'Suggestion: a true minus sign (U+2212) in the decrease labels would match typographic
@@ -38,8 +35,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white consistent with #FAF8F1, not pure white.
-      Chrome: Centered title "waterfall-basic · javascript · echarts · anyplot.ai" in dark ink; legend Total / Increase / Decrease below it; y-axis title "Amount ($ thousands)" top-left, ticks $0k-$1,500k every $300k; seven x categories Starting Revenue ... Net Profit. All text dark on light and readable; subtle horizontal grid, y-axis line hidden.
-      Data: Starting Revenue ($850k) and Net Profit ($700k) blue total bars from zero; Product Sales (+$320k) and Service Revenue (+$180k) floating green #009E73 bars; Returns & Discounts (-$95k), Operating Costs (-$410k), Taxes (-$145k) floating red bars. Grey dashed connectors at each running total. Each change bar carries a 16 px delta over a 14 px "Total: $Xk" label; totals carry their value. Highest labels end near $1,400k, just below the $1,500k top tick - the plot fills the area.
+      Chrome: Centered title "waterfall-basic · javascript · echarts · anyplot.ai" in dark ink; legend Total / Increase / Decrease below it; y-axis title "Amount ($ thousands)" top-left, ticks $0k-$1,500k every $300k; seven x categories Opening Balance, Product Sales, Service Revenue, Returns & Discounts, Operating Costs, Taxes, Closing Balance. All text dark on light and readable; subtle horizontal grid, y-axis line hidden.
+      Data: Opening Balance ($850k) and Closing Balance ($700k) blue total bars from zero; Product Sales (+$320k) and Service Revenue (+$180k) floating green #009E73 bars; Returns & Discounts (-$95k), Operating Costs (-$410k), Taxes (-$145k) floating red bars. Grey dashed connectors at each running total. Each change bar carries a delta over a smaller "Total: $Xk" label; totals carry their value. Labels clear the connectors.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -96,8 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint green #009E73 for increases, matte red #AE3030 for decreases,
-          Imprint blue for totals; #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
+        comment: 'Imprint green #009E73 for increases, red for decreases, Imprint
+          blue for totals; #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
       score: 10
       max: 20
@@ -114,8 +111,8 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Muted dashed connectors at 0.7 opacity, ticks and y-axis line removed,
-          and the value range fitted tightly above the labels so no empty band remains
+        comment: Muted dashed connectors at 0.7 opacity, axis ticks removed, and the
+          value range fitted just above the labels
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -170,15 +167,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Revenue-to-net-profit bridge with plausible line items, neutral
+        comment: Company cash bridge with plausible line items, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked 850+320+180-95-410-145 = 700 against the Net Profit bar and
-          running totals 1,170 / 1,350 / 1,255 / 845 / 700 on the labels; computed
-          in the loop, not typed
+        comment: Checked 850+320+180-95-410-145 = 700 against the Closing Balance
+          bar and running totals 1,170 / 1,350 / 1,255 / 845 / 700 on the labels;
+          computed in the loop; both totals are balances as the Notes require
     code_quality:
       score: 10
       max: 10
@@ -189,7 +186,7 @@ review:
         max: 3
         passed: true
         comment: 'Top to bottom: role constants, data records, one accumulation loop,
-          one setOption; only an inline fmt helper and the label formatter callback'
+          one setOption; only an inline fmt helper and label/tooltip formatter callbacks'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -224,24 +221,29 @@ review:
         max: 5
         passed: true
         comment: Stacked bar series over a transparent base series plus markLine coord
-          pairs for connectors - the idiomatic ECharts waterfall
+          pairs for connectors - the idiomatic ECharts waterfall; axis tooltip with
+          shadow pointer and named formatter
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: ECharts rich-text label styles ({main|}/{sub|}) and markLine coord-pair
           connectors
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-14T19:13:24Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
+  rendered_at: '2027-01-01T17:16:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
+  - html-export
+  - layer-composition
   patterns: []
   dataprep:
   - cumulative-sum
   styling:
   - publication-ready
+  - grid-styling

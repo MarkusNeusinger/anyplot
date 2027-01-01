@@ -2,44 +2,46 @@ library: chartjs
 language: javascript
 specification_id: line-annotated-events
 created: '2026-09-05T06:32:14Z'
-updated: '2026-12-15T08:57:35Z'
+updated: '2027-01-01T17:22:26Z'
 generated_by: claude-sonnet
-workflow_run: 49501591248
+workflow_run: 53171625313
 issue: 2997
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Inline afterDraw plugin draws dashed event lines and labels with scales.x.getPixelForValue,
-    the native Chart.js extension point since the core bundle has no annotation plugin
-  - Three alternating label rows keep all seven event labels apart, and the dashed
-    lines start below the label band so dashes never cross text
-  - Legend uses usePointStyle with a line sample for the price and a triangle for
-    events, matching the marks they explain
-  - Real weekday trading calendar (252 dates) with a tick callback formatting ISO
-    dates as 'Mon D'
-  - 'Imprint compliance: #009E73 price line, palette[1] lavender event triangles,
-    identical across themes; only chrome flips'
+  - 'Collision-aware label rows: each event name sits directly above its own dashed
+    line, and a second row is used only where names would meet another name or a neighboring
+    line (Q2 Earnings, Analyst Downgrade)'
+  - Page-colored plates under the names and a y maximum computed from the label band
+    keep every gridline out of the letters and the band clear of the price line
+  - 'Tooltip filter and callbacks: hovering an event marker shows its name, date and
+    closing price in the HTML view'
+  - Layout corrected once after construction with chart.update('none'), keeping the
+    legend clickable
+  - 'Plausible fictional scenario: each earnings release falls after the quarter it
+    reports, over a real 252-day weekday trading calendar'
+  - 'Imprint compliance: #009E73 price line, palette[1] event triangles, identical
+    across themes; only chrome flips'
   weaknesses:
-  - 'Suggestion: a subtle connector or tick from each upper-row label down to its
-    dashed line would tie the top-row labels (Product Launch, Supply Chain Disruption,
-    Analyst Downgrade) more tightly to their lines.'
+  - 'Suggestion: a slightly heavier dash or a touch more opacity on the event lines
+    in the dark render would let them hold their own next to the brighter price line.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: dark bold title 'line-annotated-events · javascript · chartjs · anyplot.ai' centered top; legend with a green line sample 'Closing Price (USD)' and a lavender triangle 'Event'; axis titles 'Trading Date' and 'Closing Price (USD)'; y ticks 120-220, x ticks Jan 2 ... Dec 4 in soft ink; subtle horizontal grid, no x-grid. All readable.
-      Data: #009E73 line of 252 daily closes rising from ~148 to ~196; seven grey dashed vertical event lines with lavender triangle markers on the line; bold dark labels (Product Launch, Q1-Q4 Earnings, Supply Chain Disruption, Analyst Downgrade) in three alternating rows above the lines, none overlapping.
+      Chrome: bold dark title 'line-annotated-events · javascript · chartjs · anyplot.ai'; legend with a green line sample 'Closing Price (USD)' and a lavender triangle 'Event'; axis titles 'Trading Date' and 'Closing Price (USD)'; y ticks 120-210, x ticks Jan 2 ... Dec 4 in soft ink; subtle horizontal grid, no x-grid. All readable.
+      Data: #009E73 line of 252 daily closes rising from ~148 to ~196; seven grey dashed event lines (Jan 30, Mar 10, Apr 24, Jul 1, Jul 24, Oct 23, Nov 18) with lavender triangles on the line; bold names directly above their own lines, five in the lower row and 'Q2 Earnings' and 'Analyst Downgrade' one row higher; no gridline crosses a name, no name touches another or the price line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend, axis titles, ticks and event labels in light ink, all readable; no dark-on-dark text. Grid subtle but visible; dashed event lines light grey.
-      Data: green line and lavender triangles identical to the light render; legend glyphs (line sample, triangle) visible; only chrome flipped.
+      Chrome: title, legend, axis titles, ticks and event names in light ink, all readable; no dark-on-dark text; grid subtle but visible, dashed event lines light grey.
+      Data: green line and lavender triangles identical to the light render; only chrome flips; same label layout.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,22 +54,21 @@ review:
         max: 8
         passed: true
         comment: Font sizes set explicitly (title 22, legend/axis titles 16, ticks
-          13-14, bold 15 px event labels); all text readable in both themes
+          13-14, bold 15 px event names); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Three alternating label rows keep the seven event labels clear of
-          each other, the legend and the line
+        comment: Event names sit in two rows clear of each other, of the line and
+          of every gridline; page-colored plates keep any grid out of the letters
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: pointRadius 0 on the 252-point line, radius-9 lavender triangles
-          at the 7 events; legend glyphs are a line sample and a triangle that match
-          the marks, visible in both themes
+        comment: pointRadius 0 on the 252-point line, radius-9 triangles at the 7
+          events; legend line sample and triangle match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -80,8 +81,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas used well; label band reserved above the data, nothing
-          clipped
+        comment: 3200x1800 canvas used well; the y maximum is computed so the label
+          band fits above the price line; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,7 +98,7 @@ review:
         comment: 'Line #009E73, events Imprint position 2; #FAF8F1 / #1A1A17 backgrounds,
           only chrome flips'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -105,15 +106,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold event-label typography set apart from regular axis text forms
-          a distinct annotation tier above the data
+        comment: Bold event names on page-colored plates form a distinct annotation
+          tier above the regular-weight axis text
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Dashed event lines start below the label band so dashes never cross
-          text; x-grid off so event lines are the only vertical guides
+        passed: true
+        comment: Each dashed line runs up to just under its own name; label rows are
+          added only where names would collide; x-grid off so event lines are the
+          only vertical guides
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -136,14 +138,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Dashed vertical lines at event dates, distinct color/style, alternating
-          label heights, key present: all Notes and C1-C5 met'
+        comment: 'Dashed vertical lines at each event date, distinct color/style,
+          names directly above their own lines, the July and Oct-Nov pairs kept apart
+          by a second row, key present: Notes and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = trading date, Y = closing price, full range; markers sit on their
+        comment: X = trading date, Y = closing price, full range; markers on their
           data values; tension 0.15 shows no visible overshoot
       - id: SC-04
         name: Title & Legend
@@ -161,22 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Line, seven unevenly spaced events incl. a mid-year cluster, all
-          labelled
+        comment: Line, seven unevenly spaced events incl. two close pairs, all labelled
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Fictional tech stock with earnings, launch, supply-chain and downgrade
-          events: plausible, neutral'
+        comment: 'Fictional tech stock; each earnings release falls after the quarter
+          it reports (Q4 on Jan 30 ... Q3 on Oct 23): plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Prices ~$136-$199 with realistic daily moves over 252 weekday trading
-          dates; no Check values in the spec
+        comment: Prices ~$136-$199 with realistic daily moves over 252 weekday dates;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -186,8 +188,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-down Data/Plot; inline Chart.js plugin and lcg() are library/harness
-          patterns
+        comment: Top-down Data/Plot; layoutLabels is a layout helper above first use,
+          the inline plugin and lcg() are library/harness patterns
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,15 +207,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Complexity matches the collision-free label layout; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Canvas mounted in #container, animation: false, Chart.js 4 API'
+        comment: 'Canvas mounted in #container, animation: false, layout corrected
+          once after construction with update(''none'') as the library prompt asks'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -221,27 +224,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Inline plugin afterDraw with chartArea and scales.x.getPixelForValue,
-          dataset order, tick callback formatting ISO labels
+        comment: Datasets carry the line and event markers; afterDraw plugin with
+          scales.x.getPixelForValue; one post-construction options fix with chart.update('none');
+          tick callback formatting ISO labels
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: The afterDraw plugin is what any Chart.js version of this spec needs;
-          nothing beyond it
+        comment: Tooltip filter and title/label callbacks give an event hover with
+          its name, date and price under index interaction
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T08:54:42Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-38eccfd85c
+  rendered_at: '2027-01-01T17:18:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-plugin
+  - hover-tooltips
+  - html-export
   - layer-composition
   patterns:
   - data-generation
-  dataprep:
-  - time-series
+  - columns-constants
+  dataprep: []
   styling:
-  - alpha-blending
+  - publication-ready
