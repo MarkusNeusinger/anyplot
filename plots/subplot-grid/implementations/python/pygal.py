@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 subplot-grid: Subplot Grid Layout
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 78/100 | Updated: 2027-01-01
@@ -63,31 +63,40 @@ fig_title = "subplot-grid · python · pygal · anyplot.ai"
 title_size = round(78 * min(1.0, 67 / len(fig_title)))
 
 
-def cell_style():
-    return Style(
-        background=PAGE_BG,
-        plot_background=PAGE_BG,
-        foreground=INK_SOFT,
-        foreground_strong=INK,
-        foreground_subtle=INK_MUTED,
-        colors=IMPRINT_PALETTE,
-        font_family="sans-serif",
-        title_font_size=40,
-        label_font_size=32,
-        major_label_font_size=28,
-        legend_font_size=28,
-        value_font_size=24,
-        stroke_width=4,
-        opacity=0.85,
-        opacity_hover=1.0,
-    )
+cell_style = Style(
+    background=PAGE_BG,
+    plot_background=PAGE_BG,
+    foreground=INK_SOFT,
+    foreground_strong=INK,
+    foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=IMPRINT_PALETTE,
+    font_family="sans-serif",
+    title_font_size=52,
+    label_font_size=44,
+    major_label_font_size=44,
+    legend_font_size=44,
+    value_font_size=36,
+    stroke_width=4,
+    opacity="1",
+    stroke_opacity="1",
+    opacity_hover="1",
+)
+# Labels move off their axis lines; the rules move labels only, so spacing leaves room.
+label_css = [
+    "file://style.css",
+    "file://graph.css",
+    "inline:.axis.x text { transform: translate(0, 26px); }",
+    "inline:.axis.y text { transform: translate(-14px, 0); }",
+]
 
 
-def make_cell(chart_class, title, x_title, y_title):
+def make_cell(chart_class, title, x_title, y_title, margin_left=20, margin_top=20, margin_bottom=20):
     return chart_class(
         width=cell_w,
         height=cell_h,
-        style=cell_style(),
+        style=cell_style,
         title=title,
         x_title=x_title,
         y_title=y_title,
@@ -95,6 +104,11 @@ def make_cell(chart_class, title, x_title, y_title):
         show_y_guides=True,
         show_x_guides=False,
         truncate_label=-1,
+        spacing=40,
+        css=label_css,
+        margin_left=margin_left,
+        margin_top=margin_top,
+        margin_bottom=margin_bottom,
     )
 
 
@@ -107,13 +121,16 @@ line_chart.add("Revenue", monthly.tolist(), formatter=lambda v: f"{v:,.0f} $K")
 
 # Top-right: bar chart of revenue by category
 by_category = df.groupby(CATEGORY)[REVENUE].sum().sort_values(ascending=False)
-bar_chart = make_cell(pygal.Bar, "Revenue by category", CATEGORY, REVENUE)
+bar_chart = make_cell(
+    pygal.Bar, "Revenue by category", CATEGORY, REVENUE, margin_left=50, margin_top=40, margin_bottom=60
+)
 bar_chart.spacing = 20
+bar_chart.y_labels = list(range(0, int(by_category.max()) + 1, 2000))
 bar_chart.x_labels = by_category.index.tolist()
 bar_chart.add("Revenue", by_category.tolist(), formatter=lambda v: f"{v:,.0f} $K")
 
 # Bottom-left: scatter of ad spend against ROI
-scatter_chart = make_cell(pygal.XY, "Ad spend vs return", AD_SPEND, ROI)
+scatter_chart = make_cell(pygal.XY, "Ad spend vs return", AD_SPEND, ROI, margin_left=73)
 scatter_chart.show_x_guides = True
 scatter_chart.stroke = False
 scatter_chart.dots_size = 7
@@ -125,7 +142,8 @@ scatter_chart.add(
 
 # Bottom-right: histogram of daily orders
 counts, edges = np.histogram(df[ORDERS].dropna(), bins=int(np.sqrt(len(df))))
-hist_chart = make_cell(pygal.Histogram, "Daily order volume", ORDERS, "Days")
+hist_chart = make_cell(pygal.Histogram, "Daily order volume", ORDERS, "Days", margin_left=90)
+hist_chart.x_labels = [int(e) for e in edges[::2]]
 hist_chart.add(
     "Days",
     [(int(c), float(lo), float(hi)) for c, lo, hi in zip(counts, edges[:-1], edges[1:], strict=True)],
