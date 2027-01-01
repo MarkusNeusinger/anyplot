@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-epidemic: Epidemic Curve (Epi Curve)
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-28
@@ -17,7 +17,7 @@ from plotnine import (
     element_text,
     geom_col,
     geom_line,
-    geom_point,
+    geom_segment,
     geom_text,
     geom_vline,
     ggplot,
@@ -91,22 +91,27 @@ daily = df.groupby(ONSET_DATE, as_index=False)[CASE_COUNT].sum()
 daily["cumulative"] = daily[CASE_COUNT].cumsum()
 max_daily = daily[CASE_COUNT].max()
 max_cumulative = int(daily["cumulative"].max())
-# plotnine has no secondary axis: the cumulative line is rescaled onto the daily axis and carries its own
-# labeled round totals (ticks on the line itself) so it reads on its own scale
+# plotnine has no secondary axis: the cumulative line is rescaled onto the daily axis and a right-hand axis
+# is drawn by hand in a gutter, with round totals level with the line's heights
 daily["cumulative_scaled"] = daily["cumulative"] / max_cumulative * max_daily
-tick_step = 10 ** (len(str(max_cumulative)) - 1) / 2
-tick_values = np.arange(tick_step, max_cumulative, tick_step)
+# Round totals from 0 on the right-hand axis, with a step that grows with the axis length
+raw_step = max_cumulative / 5
+magnitude = 10 ** np.floor(np.log10(raw_step))
+tick_step = next(m * magnitude for m in (1, 2, 2.5, 5, 10) if m * magnitude >= raw_step)
+tick_values = np.arange(0, max_cumulative + 1, tick_step)
+last_day = daily[ONSET_DATE].iloc[-1]
+axis_x = last_day + pd.Timedelta(days=1.5)  # the right axis sits in a gutter beside the last bar
 cumul_ticks = pd.DataFrame(
     {
-        ONSET_DATE: [daily.loc[(daily["cumulative"] >= v).idxmax(), ONSET_DATE] for v in tick_values],
-        "cumulative_scaled": tick_values / max_cumulative * max_daily,
+        "y": tick_values / max_cumulative * max_daily,
+        "x_axis": axis_x,
+        "x_label": axis_x + pd.Timedelta(days=1.8),
+        "x_end": axis_x + pd.Timedelta(days=0.9),
         "tick_label": [f"{v:,.0f}" for v in tick_values],
     }
 )
-# A label set to the left of its tick would cross an intervention line just before it: set those to the right
-crosses_event = cumul_ticks[ONSET_DATE].apply(lambda d: ((d - events[EVENT_DATE]).dt.days.between(0, 9)).any())
-ticks_left = cumul_ticks[~crosses_event]
-ticks_right = cumul_ticks[crosses_event]
+x_limits = (daily[ONSET_DATE].iloc[0] - pd.Timedelta(days=0.5), last_day + pd.Timedelta(days=14))
+x_breaks = pd.date_range(daily[ONSET_DATE].iloc[0], last_day, freq="14D")
 
 # Waves are split at the middle of the observed period
 wave_split = daily[ONSET_DATE].min() + (daily[ONSET_DATE].max() - daily[ONSET_DATE].min()) / 2
@@ -115,6 +120,7 @@ wave2 = daily[daily[ONSET_DATE] >= wave_split]
 wave1_peak = wave1.loc[wave1[CASE_COUNT].idxmax()]
 wave2_peak = wave2.loc[wave2[CASE_COUNT].idxmax()]
 
+WAVE2_DX, WAVE2_DY = 3, 4  # label offset from the peak, in days and cases/day
 cumul_label = f"Cumulative cases: {max_cumulative:,} →"
 
 title = "histogram-epidemic · python · plotnine · anyplot.ai"
@@ -125,28 +131,34 @@ plot = (
     + geom_line(
         data=daily, mapping=aes(x=ONSET_DATE, y="cumulative_scaled"), color=IMPRINT_PALETTE[3], size=1.5, alpha=0.9
     )
-    + geom_point(data=cumul_ticks, mapping=aes(x=ONSET_DATE, y="cumulative_scaled"), color=IMPRINT_PALETTE[3], size=2.5)
-    + geom_text(
-        data=ticks_left,
-        mapping=aes(x=ONSET_DATE, y="cumulative_scaled", label="tick_label"),
-        ha="right",
-        va="bottom",
-        nudge_x=-1,
-        nudge_y=1.5,
-        size=8,
+    + annotate("segment", x=axis_x, xend=axis_x, y=0, yend=cumul_ticks["y"].max(), color=IMPRINT_PALETTE[3], size=0.7)
+    + geom_segment(
+        data=cumul_ticks,
+        mapping=aes(x="x_axis", xend="x_end", y="y", yend="y"),
         color=IMPRINT_PALETTE[3],
-        fontweight="bold",
+        size=0.7,
+        inherit_aes=False,
     )
     + geom_text(
-        data=ticks_right,
-        mapping=aes(x=ONSET_DATE, y="cumulative_scaled", label="tick_label"),
+        data=cumul_ticks,
+        mapping=aes(x="x_label", y="y", label="tick_label"),
         ha="left",
-        va="bottom",
-        nudge_x=1,
-        nudge_y=1.5,
+        va="center",
         size=8,
         color=IMPRINT_PALETTE[3],
         fontweight="bold",
+        inherit_aes=False,
+    )
+    + annotate(
+        "text",
+        x=axis_x + pd.Timedelta(days=9),
+        y=cumul_ticks["y"].max() / 2,
+        label="Cumulative Cases",
+        angle=270,
+        ha="center",
+        va="center",
+        size=10,
+        color=IMPRINT_PALETTE[3],
     )
     + geom_vline(
         data=events, mapping=aes(xintercept=EVENT_DATE), linetype="dashed", color=INK_SOFT, size=0.5, alpha=0.8
@@ -185,18 +197,27 @@ plot = (
         fontweight="bold",
     )
     + annotate(
+        "segment",
+        x=wave2_peak[ONSET_DATE],
+        xend=wave2_peak[ONSET_DATE] + pd.Timedelta(days=WAVE2_DX - 0.5),
+        y=wave2_peak[CASE_COUNT] + 0.5,
+        yend=wave2_peak[CASE_COUNT] + WAVE2_DY,
+        color=INK,
+        size=0.4,
+    )
+    + annotate(
         "text",
-        x=wave2_peak[ONSET_DATE] + pd.Timedelta(days=18),
-        y=wave2_peak[CASE_COUNT] + 2,
-        label=f"Wave 2 peak\n{wave2_peak[CASE_COUNT]} cases/day",
-        ha="center",
-        va="bottom",
+        x=wave2_peak[ONSET_DATE] + pd.Timedelta(days=WAVE2_DX),
+        y=wave2_peak[CASE_COUNT] + WAVE2_DY,
+        label=f"Wave 2 peak {wave2_peak[CASE_COUNT]} cases/day",
+        ha="left",
+        va="center",
         size=8,
         color=INK,
         fontweight="bold",
     )
     + scale_fill_manual(values=dict(zip(groups, IMPRINT_PALETTE, strict=False)), limits=groups)
-    + scale_x_date(date_breaks="2 weeks", date_labels="%b %d")
+    + scale_x_date(breaks=list(x_breaks), date_labels="%b %d", limits=x_limits, expand=(0, 0))
     + scale_y_continuous(expand=(0, 0, 0.12, 0))
     + labs(title=title)
     + theme_minimal()
