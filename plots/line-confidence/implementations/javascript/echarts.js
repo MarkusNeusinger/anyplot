@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-confidence: Line Plot with Confidence Interval
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -79,7 +79,14 @@ chart.setOption({
     trigger: "axis",
     formatter: (params) => {
       const shown = params.filter((p) => p.seriesName !== LOWER);
-      const lines = shown.map((p) => `${p.marker} ${p.seriesName}: ${p.value.toLocaleString()}`);
+      const lines = shown.map((p) => {
+        if (p.seriesName === BAND) {
+          const row = data[p.dataIndex];
+          const bounds = `${row[LOWER].toLocaleString("en-US")} – ${row[UPPER].toLocaleString("en-US")}`;
+          return `${p.marker} ${p.seriesName}: ${bounds}`;
+        }
+        return `${p.marker} ${p.seriesName}: ${p.value.toLocaleString("en-US")}`;
+      });
       return `${params[0].axisValueLabel}<br/>${lines.join("<br/>")}`;
     },
   },
