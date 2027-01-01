@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-regression-lowess: Scatter Plot with LOWESS Regression
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
@@ -141,6 +141,8 @@ export default function Chart() {
             data: scatterData,
             markerSize: 7,
             color: t.palette[0],
+            valueFormatter: (p: { x: number; y: number } | null) =>
+              p ? `${X}: ${p.x.toFixed(1)}, ${Y}: ${p.y.toFixed(1)}` : "",
           },
           {
             type: "line",
@@ -150,6 +152,7 @@ export default function Chart() {
             color: t.palette[1],
             curve: "linear",
             showMark: false,
+            valueFormatter: (v: number | null) => (v == null ? "" : `${Y}: ${v.toFixed(1)}`),
           },
         ]}
         xAxis={[
