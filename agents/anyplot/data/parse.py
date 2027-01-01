@@ -1905,7 +1905,8 @@ def table_block(
       forecast, `2026-01,41,,,`; the root of a hierarchy, `farm,,`): the header is then the
       record above them, if it names the value columns and no blank line stands between.
       Without this rule the last of these rows became the header, and the real header and
-      the rows above it were left out as notes.
+      the rows above it were left out as notes. The second line of a header in two lines
+      (`_joined_header`) is no such row, also when it names no value column.
     * A first data row that is a header of periods is the header itself (`_period_header`:
       a name first, then years or months of a year running one way, `TIME,2019,,2020`), when
       the next data row is none and the record above names fewer cells than it does (an
@@ -2003,12 +2004,14 @@ def table_block(
         start = first
         rows = rows[1:]
         first = rows[0]
-    else:
+    elif first not in breaks:
         top = start
         while top > 0 and sparse_row(records[top]) and top not in breaks:
             top -= 1
         if top < start and names_the_values(records[top]):
-            start = top
+            # A header in two lines stays one: its second line, which may name no value column, is no sparse row.
+            lines = [(0, list(records[top])), (1, list(records[top + 1]))]
+            start = top + 1 if _joined_header(lines, TableBlock(1, 2, width=width)) else top
     end = last + 1
     while end < len(records) and (
         (sparse_row(records[end]) and end not in breaks) or wide_data_row(records[end]) or short_row(records[end])

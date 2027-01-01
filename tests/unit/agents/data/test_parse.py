@@ -792,12 +792,35 @@ class TestTableAmongOtherLines:
         assert parsed.profile.rows == 3
         assert parsed.context_lines == ["Fox counts 2026"]
 
-    def test_a_blank_line_ends_the_climb_to_the_header(self) -> None:
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Export,Shop,Version\n\nLand,,\nWien,1,2\nGraz,3,4\nLinz,5,6\n",
+            "Export,Shop,Version\nLand,,\n\nWien,1,2\nGraz,3,4\nLinz,5,6\n",
+        ],
+        ids=["above-the-sparse-line", "below-the-sparse-line"],
+    )
+    def test_a_blank_line_ends_the_climb_to_the_header(self, text: str) -> None:
         """A line of names over a blank line belongs to the text above the table, not to its first row."""
-        parsed = parse_dataset("Export,Shop,Version\n\nLand,,\nWien,1,2\nGraz,3,4\nLinz,5,6\n")
+        parsed = parse_dataset(text)
 
         assert list(parsed.column_dtypes)[0] == "Land"
         assert parsed.profile.rows == 3
+
+    @pytest.mark.parametrize(
+        ("sparse", "rows"), [("", 3), ("West,,,,\n", 4)], ids=["full-first-row", "sparse-first-row"]
+    )
+    def test_a_header_in_two_lines_stays_a_header_when_its_second_line_names_no_value_column(
+        self, sparse: str, rows: int
+    ) -> None:
+        """`Region,,,Status,Source` is empty over the value columns, like a first row that lacks its values."""
+        parsed = parse_dataset(
+            f"Region,Sales,Costs,Notes,Notes\nRegion,,,Status,Source\n{sparse}"
+            "North,10,5,ok,local\nSouth,12,6,late,web\nEast,9,4,ok,web\n"
+        )
+
+        assert list(parsed.column_dtypes) == ["Region", "Sales", "Costs", "Notes Status", "Notes Source"]
+        assert parsed.profile.rows == rows
 
     def test_a_plain_table_and_a_text_table_are_unchanged(self) -> None:
         plain = parse_dataset("x,y\n1,2\n3,4\n5,6\n")
