@@ -1,0 +1,257 @@
+library: makie
+language: julia
+specification_id: sheet-music-melody
+created: '2027-01-01T00:31:23Z'
+updated: '2027-01-01T00:42:20Z'
+generated_by: claude-opus
+workflow_run: 53060716266
+issue: 25062
+language_version: 1.13.6
+library_version: 0.24.16
+preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/julia/makie/plot-light.png
+preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/julia/makie/plot-dark.png
+preview_html_light: null
+preview_html_dark: null
+quality_score: 85
+review:
+  strengths:
+  - Every pitch is placed from its letter and octave alone through parse_pitch (E4
+    = 0, G4 = 2 on the G line, B4 = 4 on the middle line, D4 = -1 below the staff
+    without a ledger line), and the F♯ of G major sits on the top line.
+  - 'Stems follow the rule exactly: G4, A4 and D4 up on the right, B4 down on the
+    left; the eighth pairs of measures 8, 9, 11 and 12 are beamed with one shared
+    direction, and stem ends are computed to meet a straight beam.'
+  - The hand-drawn treble clef is one smooth Catmull-Rom stroke with a heavier bowl,
+    as in engraved clefs. Its curl circles the G line, and it reaches above and below
+    the staff.
+  - Notes are spaced by a sqrt-of-duration weight, so half and whole notes take more
+    room without strict proportion, and no head, rest or stem touches a bar line or
+    a neighbor.
+  - Hollow half and whole heads show the staff line through them, because the staff
+    lines are drawn last and the heads' holes are filled with the page colour.
+  - markerspace = :data for the time-signature numbers and the dots, with DataAspect,
+    keeps every sign scaled to the staff, whatever the figure size.
+  - A real, rights-free traditional tune (Old MacDonald Had a Farm), written note
+    for note over 16 measures, with quarter, half, whole and eighth notes and quarter
+    rests. Each measure adds up to 4/4.
+  weaknesses:
+  - 'Suggestion: the returning ''Old MacDonald had a farm, E-I-E-I-O'' phrase (measures
+    1–4, 5–8, 13–16) could be marked in one Imprint colour with a short key, as the
+    spec allows.'
+  - 'Suggestion: the quarter rest''s thin top stroke and hooked tail could be slightly
+    heavier, so it reads as firmly as the note heads.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: bold ink title "Old MacDonald Had a Farm · sheet-music-melody · julia · makie · anyplot.ai" centered at top; small italic soft-ink "Traditional, United States" right-aligned above the first staff; small measure numbers 1, 5, 9, 13 above each staff start. No axes, ticks or grid. All text readable.
+      Data: four equally wide staves of five thin ink lines, evenly stacked, four measures each. Each staff starts with a hand-drawn treble clef whose curl circles the G line, then the one-sharp key signature on the top line; a stacked bold 4/4 appears on the first staff only. Filled quarter heads, hollow tilted half heads, a hollow whole note in the last measure, beamed eighth pairs (D4 D4 in measures 8 and 9, G4 pairs in 11 and 12), drawn quarter rests in measures 4, 8 and 10. Thin bar lines between measures, thin plus thick at the end. All notation in ink #1A1A17.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: title, origin and measure numbers in light ink (#F0EFE8 / soft #B8B7B0), all clearly readable; no dark-on-dark text.
+      Data: identical layout and signs, now drawn in light ink; the hollow heads' holes are filled with the dark page colour, and the staff lines show through them. No categorical colours are used in either render, so nothing else changes between themes.
+      Legibility verdict: PASS
+  criteria_checklist:
+    visual_quality:
+      score: 30
+      max: 30
+      items:
+      - id: VQ-01
+        name: Text Legibility
+        score: 8
+        max: 8
+        passed: true
+        comment: Title, origin and measure numbers have explicit sizes and read clearly
+          in both themes
+      - id: VQ-02
+        name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No sign touches another, a bar line or the signatures
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: Heads, stems, beams, rests and the clef are clearly visible; hollow
+          heads read as hollow in both themes
+      - id: VQ-04
+        name: Color Accessibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Monochrome ink on the page, with strong contrast in both themes
+      - id: VQ-05
+        name: Layout & Canvas
+        score: 4
+        max: 4
+        passed: true
+        comment: Four staves fill the 3200x1800 canvas evenly; nothing is clipped
+      - id: VQ-06
+        name: Axis Labels & Title
+        score: 2
+        max: 2
+        passed: true
+        comment: N/A for axes (the spec asks for none); the title names the tune
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: Theme ink and page tokens; no colour used, which the spec allows
+    design_excellence:
+      score: 10
+      max: 20
+      items:
+      - id: DE-01
+        name: Aesthetic Sophistication
+        score: 5
+        max: 8
+        passed: true
+        comment: 'Engraved-style clef with a heavier bowl, bold stacked time signature,
+          italic soft-ink origin line: a typographic hierarchy beyond the baseline'
+      - id: DE-02
+        name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Staff lines drawn last so they show through the hollow heads; duration-weighted
+          spacing with padding at the bar lines
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Melody shown plainly; no focal point chosen (the returning phrase
+          is not marked)
+    spec_compliance:
+      score: 15
+      max: 15
+      items:
+      - id: SC-01
+        name: Plot Type
+        score: 5
+        max: 5
+        passed: true
+        comment: Single melody on a treble staff, as specified
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Clef on every staff, key signature, 4/4 on the first staff only,
+          stem rules, beams, rests, thin bar lines and a final thin+thick line, origin
+          text and measure numbers: all present'
+      - id: SC-03
+        name: Data Mapping
+        score: 3
+        max: 3
+        passed: true
+        comment: Heights come from letter and octave; x follows beat order with duration
+          weighting
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title '{tune} · sheet-music-melody · julia · makie · anyplot.ai';
+          no colour, so no key is needed
+    data_quality:
+      score: 15
+      max: 15
+      items:
+      - id: DQ-01
+        name: Feature Coverage
+        score: 6
+        max: 6
+        passed: true
+        comment: 16 measures, 62 rows, with quarter, half, whole and eighth notes,
+          beamed pairs and rests
+      - id: DQ-02
+        name: Realistic Context
+        score: 5
+        max: 5
+        passed: true
+        comment: Old MacDonald Had a Farm, traditional US, rights-free, written as
+          it is known
+      - id: DQ-03
+        name: Appropriate Scale
+        score: 4
+        max: 4
+        passed: true
+        comment: 'Checked: E4 = 0 by formula, G4 = 2 on the second line, B4 = 4 on
+          the middle line, D4 = -1 below the staff with no ledger line, F♯ key sign
+          at 8 on the top line; each measure''s durations add up to 4'
+    code_quality:
+      score: 10
+      max: 10
+      items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top to bottom; short helpers parse_pitch, ellipse and smooth above
+          their first use
+      - id: CQ-02
+        name: Reproducibility
+        score: 2
+        max: 2
+        passed: true
+        comment: Deterministic data
+      - id: CQ-03
+        name: Clean Imports
+        score: 2
+        max: 2
+        passed: true
+        comment: CairoMakie, Colors and DataFrames are all used
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Geometry batched into a few plot calls; no available call replaces
+          the notation logic
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Saves plot-$(THEME).png with the current Makie API
+    library_mastery:
+      score: 5
+      max: 10
+      items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 3
+        max: 5
+        passed: true
+        comment: 'Axis with DataAspect, hidedecorations!/hidespines!, poly!/lines!/linesegments!
+          with NaN-separated batches: the default level'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: markerspace = :data on text! and scatter!, so the time signature
+          and dots scale with the staff in data units
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-088727901d
+  rendered_at: '2027-01-01T00:39:06Z'
+impl_tags:
+  dependencies: []
+  techniques:
+  - custom-glyphs
+  - manual-layout
+  - polygon-drawing
+  patterns:
+  - data-generation
+  - explicit-loops
+  dataprep: []
+  styling:
+  - minimal-chrome
+  - publication-ready
