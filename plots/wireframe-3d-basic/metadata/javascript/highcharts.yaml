@@ -12,51 +12,48 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/highcharts/plot-dark.html
-quality_score: 79
+quality_score: 76
 review:
   strengths:
-  - Mesh color ramp interpolates the theme's imprint_seq marks stops (t.seqMarks),
-    so high values stand out in both themes
-  - Grid lines drawn in both x and y directions as core line series, every vertex
-    at its z value
-  - Oblique orthographic projection (elevation 28°, azimuth 40°) reveals the central
-    peak and the surrounding ring
+  - Grid lines in both x and y directions as core line series, every vertex at its
+    z value
+  - Oblique right-handed view (elevation 28°, azimuth 40°) reveals the central peak
+    and the surrounding ring
+  - Height ramp interpolates the theme's imprint_seq marks stops, so lines read in
+    both themes
   - Data block in the adaptable record format with role constants; limits derived
     from the data
-  - Deterministic data and animation disabled at chart and series level
   weaknesses:
-  - 'VQ-02, SC-02 (both): the Y-axis tick labels ''0'' and ''6'' and the ''Y'' axis
-    title are drawn on top of mesh lines, and the Y ''-6'' tick sits in the Z tick
-    column right under ''-1.0'', so it reads as a fourth Z tick → keep every axis
-    label clear of the mesh (C3) and give the Y corner tick its own side of the corner.
-    Likely cause: the Y axis runs from the (xLo, yLo) floor corner behind the surface,
-    so its labels project into the mesh; dataLabels offsets {x: -22} / {x: -30, y:
-    6}.'
+  - 'VQ-02, SC-02 (both): the Y tick labels ''0'' and ''6'' and the ''Y'' axis title
+    are drawn on top of mesh lines, and the Y ''-6'' tick sits in the Z tick column
+    under ''-1.0'', so it reads as a fourth Z tick → keep every axis label clear of
+    the mesh and give the Y corner tick its own side. Likely cause: the Y axis runs
+    from the (xLo, yLo) floor corner behind the surface, so its labels project into
+    the mesh; dataLabels offsets {x: -22} / {x: -30, y: 6}.'
   - 'SC-02 (both): each mesh line takes one color from the mean z of its whole row
-    or column, so the color does not follow z along the line (peak and valley segments
-    of a line share one color) → color per segment from its local z, or one consistent
-    line color (C2). Likely cause: heightColor(mean(zGrid[iy])) per series.'
+    or column, so the color does not follow z along the line → one consistent line
+    color, or color per segment from its local z. Likely cause: heightColor(mean(zGrid[iy]))
+    per series.'
   - 'SC-04 (both): the height-based coloring has no color bar or legend, so a reader
-    cannot tell what the color means → add a color bar (Highcharts colorAxis) for
-    z, or drop the height coloring for one consistent line color. Likely cause: legend
-    disabled and no colorAxis.'
+    cannot tell what the color means → drop the height coloring for one consistent
+    line color, or add a z color bar. Likely cause: legend disabled and no colorAxis.'
   - 'Suggestion: a slightly higher elevation angle would open the bunched lines at
     the front edge of the bowl.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, #FAF8F1, not pure white.
-      Chrome: dark bold title 'wireframe-3d-basic · javascript · highcharts · anyplot.ai' and gray subtitle 'z = sin(√(x² + y²)) ripple surface' centered at top; dark-gray L-shaped axis frame from the bottom-left corner with X, Y and Z axis titles and ticks (-6/0/6 for X and Y, -1.0/0.0/1.0 for Z). All text readable. The Y ticks '0' and '6' and the 'Y' title sit on mesh lines; the Y '-6' sits under the Z '-1.0'.
-      Data: 27x27 wireframe mesh of the ripple surface, central peak inside a raised ring, bowl in front; lines colored on the imprint_seq marks ramp, teal for low rows to dark navy for high rows. No color bar.
+      Chrome: dark bold title 'wireframe-3d-basic · javascript · highcharts · anyplot.ai' and gray subtitle 'z = sin(√(x² + y²)) ripple surface'; dark-gray L-shaped axis frame from the left floor corner: X down-right to the front, Y up-right through the back of the surface, Z up. Ticks -6/0/6 for X and Y, -1.0/0.0/1.0 for Z. All text readable, but the Y ticks '0' and '6' and the 'Y' title sit on mesh lines and the Y '-6' sits in the Z tick column under '-1.0'.
+      Data: 27x27 wireframe mesh of the ripple surface, central peak inside a raised ring, bowl in front; lines colored on the imprint_seq marks ramp (teal to dark navy) by the mean z of each whole row or column. No color bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, #1A1A17, not pure black.
       Chrome: title, subtitle, axis titles and ticks in light ink, axis frame light gray. No dark-on-dark text.
-      Data: same mesh; continuous ramp uses the dark marks stops (green to light teal), so high rows read bright against the page. No categorical colors involved.
+      Data: same mesh; the continuous ramp uses the dark marks stops (green to light teal). Same label-on-mesh placement as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -68,29 +65,30 @@ review:
           both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: Y-axis tick labels '0' and '6' and the 'Y' axis title sit on mesh
-          lines; the Y '-6' tick lands in the Z tick column under '-1.0' (defect line)
+        comment: Y tick labels '0' and '6' and the 'Y' title sit on mesh lines; the
+          Y '-6' tick lands in the Z tick column under '-1.0' (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.3px mesh lines suit the 27x27 grid; lines visible on both backgrounds
+        comment: 1.3px green lines suit the 27x27 grid; visible on both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp, no red-green signal; good contrast
+        comment: Single green line color, strong contrast on both surfaces; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Mesh spans most of the canvas, nothing clipped or overflowing
+        comment: Mesh and axis box fill the canvas; nothing clipped or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -113,14 +111,15 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Style-guide baseline: explicit fonts, theme tokens, nothing beyond'
+        passed: false
+        comment: 'Style-guide baseline: explicit font sizes, theme tokens, formula
+          subtitle; nothing beyond'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: No box, minimal L-frame; baseline refinement only
+        comment: No grid, floor-edge axis frame; baseline refinement only
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -128,7 +127,7 @@ review:
         passed: false
         comment: Surface displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 11
       max: 15
       items:
       - id: SC-01
@@ -136,24 +135,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 3D wireframe mesh; height coloring is the option the Notes
-          allow
+        comment: Correct 3D wireframe mesh, single mesh, no additions
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: Grid lines in both directions and oblique perspective present; C2
-          (color follows z) and C3 (labels clear of mesh lines) missed (defect line)
+        comment: Lines in both directions and oblique right-handed view present; C2
+          (color follows z along the line) and C3 (axis labels clear of mesh lines)
+          missed (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every vertex at its z value; ticks at -6/0/6 and -1/0/1 read off
+        comment: Every vertex at its z value; ticks at -6/0/6 and -1/0/1
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 1
         max: 3
         passed: false
         comment: Title format correct; the height coloring has no color bar or legend
@@ -167,7 +166,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 27x27 grid shows central peak, rings and valleys
+        comment: 27x27 grid shows the central peak, raised ring and bowl
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,8 +178,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Range -6..6 gives about two ripple cycles; z spans -1..1 as sin requires
-          (checked on the Z ticks)
+        comment: Range -6..6 gives about two ripple cycles; Z ticks -1.0/0.0/1.0 match
+          the sin range (checked on the axis and in the data code)
     code_quality:
       score: 10
       max: 10
@@ -190,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; only short helpers (project, heightColor, lineSeries)
-          above first use
+        comment: Top to bottom; only short helpers (project, hexToRgb, heightColor,
+          mean, lineSeries) above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,7 +208,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No dead code, no fake UI; hand projection needed because highcharts-3d
+        comment: No dead code or fake UI; hand projection needed because highcharts-3d
           is not loaded
       - id: CQ-05
         name: Output & API
@@ -226,18 +225,26 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Core line series carry the mesh; default level
+        passed: false
+        comment: Core line series carry the mesh, scatter dataLabels carry the axis
+          labels; default level
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Nothing beyond what the library prompt mandates; tooltip disabled
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
   rendered_at: '2026-12-15T04:22:51Z'
+  last_kept:
+    pr: 25816
+    code: criterion_below
+    note: '#25816 was kept because it scored below the live version''s re-score on
+      these criteria: SC-03 2 < 3: Every vertex at its z value; but the X tick ''-6''
+      at the floor corner sits in the Z tick column and reads as Z = -6 (defect line).
+      Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
