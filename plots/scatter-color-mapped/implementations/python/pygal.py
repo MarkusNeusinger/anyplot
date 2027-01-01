@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 82/100 | Updated: 2027-01-01
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -46,7 +46,7 @@ def ramp_color(stops, t):
 
 
 # Constants
-N_BINS = 8  # pygal has no color bar: the ramp is cut into bins, one legend entry each
+N_BINS = 6  # pygal has no color bar: the ramp is cut into bins, one legend entry each
 
 # Columns: set these to your table's column names
 GRID_X = "Grid X position (m)"  # role: x
@@ -103,7 +103,7 @@ chart = pygal.XY(
     show_x_guides=True,
     show_y_guides=True,
     legend_at_bottom=True,
-    legend_at_bottom_columns=4,
+    legend_at_bottom_columns=3,
     legend_box_size=36,
     truncate_legend=-1,
     # a thin page-colored ring keeps the dots at both ends of the ramp visible on either page
