@@ -36,6 +36,8 @@ BROWSERS = [
     "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0 Mobile Safari/537.36 SogouMobileBrowser/5.38.6",
     "",
 ]
+# How Google's uptime checks introduce themselves, the address behind it included.
+UPTIME_CHECK = "GoogleStackdriverMonitoring-UptimeChecks(https://cloud.google.com/monitoring)"
 
 
 def _map(variable: str) -> tuple[str, list[tuple[str, str]]]:
@@ -105,6 +107,7 @@ def writes_a_line(*, user_agent: str, request_uri: str, category: str = "", upst
             is_bot(user_agent),
             agent,
             evaluate("machine_category", category),
+            evaluate("own_uptime_check", f"{request_uri}|{user_agent}"),
         ]
     )
     return evaluate("log_machine_read", key) == "1"
@@ -371,6 +374,22 @@ class TestWhoWritesTheLine:
 
     def test_a_verdict_alone_makes_a_machine_read(self) -> None:
         assert writes_a_line(user_agent="SomeBot/1.0", request_uri="/box-basic", category="Monitoring & Analytics")
+
+    @pytest.mark.parametrize("category", ["", "Monitoring & Analytics", "Other"])
+    @pytest.mark.parametrize("upstream_status", ["", "502"])
+    def test_our_own_uptime_check_is_no_reader(self, category: str, upstream_status: str) -> None:
+        """Hundreds of probes a day (infra/monitoring/setup.sh), which Cloudflare may verify as a monitor's."""
+        assert not writes_a_line(
+            user_agent=UPTIME_CHECK, request_uri="/index.html", category=category, upstream_status=upstream_status
+        )
+
+    def test_only_the_path_and_the_user_agent_together_leave_it_out(self) -> None:
+        verdict = "Monitoring & Analytics"
+        assert writes_a_line(user_agent=UPTIME_CHECK, request_uri="/box-basic", category=verdict), (
+            "somebody else's uptime check counts"
+        )
+        assert writes_a_line(user_agent="SomeMonitor/1.0", request_uri="/index.html", category=verdict)
+        assert writes_a_line(user_agent="Mozilla/5.0 (compatible; Googlebot/2.1)", request_uri="/index.html")
 
 
 class TestTheLogLine:

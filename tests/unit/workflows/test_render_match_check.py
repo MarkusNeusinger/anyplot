@@ -42,11 +42,11 @@ exit "$(echo "$CODES" | cut -d' ' -f"$n")"
 FAKE_LOGGED = r"""#!/bin/bash
 printf '%s %s\n' "$(basename "$0")" "$*" >> "$LOG"
 """
-# `issue list` prints $OPEN_ISSUE; a body from stdin lands in $LOG.body.
+# The lookup of the open issue prints $OPEN_ISSUE; a body from stdin lands in $LOG.body.
 FAKE_GH = r"""#!/bin/bash
 printf 'gh %s\n' "$*" >> "$LOG"
 case "$2" in
-  list) printf '%s\n' "$OPEN_ISSUE" ;;
+  repos/o/r/issues*) printf '%s\n' "$OPEN_ISSUE" ;;
   create | comment) case "$*" in *"--body-file -"*) cat > "$LOG.body" ;; esac ;;
 esac
 """
@@ -79,6 +79,8 @@ class Runner:
             "RUNNER_TEMP": str(self.temp),
             "REF": "refs/heads/main",
             "RUN_URL": "https://github.com/o/r/actions/runs/1",
+            "GH_REPO": "o/r",
+            "GITHUB_REPOSITORY_OWNER": "o",
             "ALARM_TITLE": _steps()[ALARM]["env"]["ALARM_TITLE"],
             "REPORT_TEXT": "",
             "CODES": "0",
@@ -136,7 +138,8 @@ def test_the_alarm_opens_one_issue_with_the_pairs(runner: Runner) -> None:
     assert runner.run(ALARM).returncode == 0
     create = [call for call in runner.calls() if call.startswith("gh issue create")]
     title = "Live pictures do not match their code"
-    assert create == [f"gh issue create --title {title} --label bug --label infrastructure --body-file -"]
+    # Assigned, or nobody is mailed: the repository has no watchers.
+    assert create == [f"gh issue create --title {title} --label bug --label infrastructure --assignee o --body-file -"]
     body = runner.body()
     assert "https://github.com/o/r/actions/runs/1" in body and "- `bar-basic/python/bokeh`" in body
     assert "This issue closes itself on the next clean run." in body
@@ -175,9 +178,10 @@ def test_only_the_default_branch_touches_the_issue() -> None:
 
 
 @pytest.mark.parametrize("name", [ALARM, CLEAR])
-def test_only_the_open_issue_with_the_alarms_own_title_is_touched(name: str) -> None:
+def test_only_the_workflows_own_open_issue_with_the_alarms_title_is_touched(name: str) -> None:
+    """The repository is public, and a stranger's issue under the title is assigned to nobody."""
     step = _steps()[name]
-    assert "gh issue list --state open " in step["run"]
+    assert "/issues?state=open&creator=github-actions%5Bbot%5D&labels=infrastructure&" in step["run"]
     assert "select(.title == env.ALARM_TITLE)" in step["run"]
     assert {"GH_TOKEN", "GH_REPO"} <= step["env"].keys()
 

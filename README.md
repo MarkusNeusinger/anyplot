@@ -280,9 +280,9 @@ anyplot/
 ├── automation/         # Workflow scripts: sync, labels, the regen gate, the JS render harness
 ├── alembic/            # Database migrations
 ├── tests/              # Unit, integration, and end-to-end tests
-├── infra/              # Cloudflare configuration
+├── infra/              # Cloudflare configuration, uptime checks and alerts
 ├── scripts/            # Maintenance scripts
-├── tools/, changelog.d/  # Changelog tooling and one changelog fragment per pull request
+├── tools/, changelog.d/  # Changelog tooling, the deploy watch, and one changelog fragment per pull request
 ├── agentic/            # Commands and docs for the coding agents that work on this repository
 └── docs/               # Documentation
 ```

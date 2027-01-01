@@ -3,19 +3,22 @@ Tests for api/main.py FastAPI endpoints.
 
 Tests the main API endpoints:
 - Root endpoint (/)
-- Health check (/health)
+- Health check (/health) and readiness (/health/ready)
 - Hello endpoint (/hello/{name})
 """
 
 import asyncio
+import time
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from api.cache import clear_cache, set_cache
 from api.main import app, fastapi_app
+from api.routers import health
 from api.routers.plots import _build_index
 from api.version import APP_VERSION
 from core.constants import LIBRARIES_METADATA
@@ -144,6 +147,52 @@ class TestHealthEndpoint:
 
         data = response.json()
         assert data["version"] == APP_VERSION
+
+
+class TestReadyEndpoint:
+    """Tests for `/health/ready`, which the uptime check asks (infra/monitoring/)."""
+
+    @pytest.fixture
+    def answer(self, client: TestClient):
+        """Ask the route over a session of which only `execute` is decided by the test; `None` is no database."""
+
+        def ask(execute: AsyncMock | None) -> httpx.Response:
+            async def session():
+                yield None if execute is None else MagicMock(execute=execute)
+
+            fastapi_app.dependency_overrides[get_db] = session
+            return client.get("/health/ready")
+
+        yield ask
+        fastapi_app.dependency_overrides.clear()
+
+    def test_ready_means_the_database_answered(self, answer) -> None:
+        execute = AsyncMock()
+        response = answer(execute)
+        assert (response.status_code, response.json()) == (200, {"status": "ready"})
+        execute.assert_awaited_once()
+        # The edge caches this host by rule, and a cached "ready" would outlive the database.
+        assert response.headers["cache-control"] == "private, no-store"
+
+    def test_a_dead_database_is_a_503_that_names_no_host(self, answer, caplog) -> None:
+        response = answer(AsyncMock(side_effect=OSError("connect to 10.1.2.3 as somebody failed")))
+        assert response.status_code == 503
+        assert response.headers["cache-control"] == "private, no-store"
+        for written in (response.text, caplog.text):
+            assert "10.1.2.3" not in written and "somebody" not in written
+        assert "OSError" in caplog.text
+
+    def test_no_database_at_all_is_not_ready(self, answer) -> None:
+        assert answer(None).status_code == 503
+
+    def test_a_database_that_hangs_is_given_up_before_the_check_gives_up(self, answer, monkeypatch) -> None:
+        async def hangs(_statement: object) -> None:
+            await asyncio.sleep(60)
+
+        monkeypatch.setattr(health, "READY_TIMEOUT_S", 0.05)
+        started = time.monotonic()
+        assert answer(AsyncMock(side_effect=hangs)).status_code == 503
+        assert time.monotonic() - started < 10
 
 
 class TestHelloEndpoint:
