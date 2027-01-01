@@ -33,7 +33,8 @@ const PH     = "pH"                         # role: ph
 Random.seed!(42)
 c_acid, v_acid, c_base = 0.1, 25.0, 0.1
 v_eq = c_acid * v_acid / c_base
-volumes = collect(range(0.0, 2 * v_eq; length = 200))
+# 0.5 mL steps, refined to 0.1 mL from 21 to 29 mL around the jump (165 points)
+volumes = vcat((0:42) ./ 2, (211:289) ./ 10, (58:100) ./ 2)
 ph = clamp.([
     v < v_eq - 1e-4 ? -log10((v_eq - v) * c_base / (v_acid + v)) :
     v > v_eq + 1e-4 ? 14.0 + log10((v - v_eq) * c_base / (v_acid + v)) :
@@ -51,7 +52,7 @@ x_min, x_max = extrema(filter(isfinite, vol))
 dph_max = maximum(filter(isfinite, dph))
 eq_idx = argmax(replace(dph, NaN => -Inf))
 eq_volume = vol[eq_idx]
-eq_ph = sum(extrema(filter(isfinite, phs))) / 2  # midpoint of the jump
+eq_ph = phs[eq_idx]  # pH of the curve at the equivalence line
 zone = 0.04 * (x_max - x_min)
 dph_label = "dpH/dV (pH·mL⁻¹)"
 
@@ -126,12 +127,7 @@ ylims!(ax, 0, 14)
 ylims!(ax2, -0.1 * dph_max, 1.1 * dph_max)
 
 # Rapid transition zone highlight (±2 mL around equivalence point)
-poly!(
-    ax,
-    [Point2f(eq_volume - zone, 0), Point2f(eq_volume + zone, 0), Point2f(eq_volume + zone, 14), Point2f(eq_volume - zone, 14)];
-    color       = (IMPRINT_PALETTE[6], 0.15),
-    strokewidth = 0,
-)
+vspan!(ax, eq_volume - zone, eq_volume + zone; color = (IMPRINT_PALETTE[6], 0.15))
 
 # pH=7 reference line — marks neutral point at strong acid/base equivalence
 hlines!(ax, [7.0];
