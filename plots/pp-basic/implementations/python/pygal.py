@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pp-basic: Probability-Probability (P-P) Plot
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -110,15 +110,7 @@ chart = pygal.XY(
 )
 
 # 45-degree reference line (perfect fit), added first so the points sit on top
-chart.add(
-    "Perfect fit (y = x)",
-    [(0, 0), (1, 1)],
-    stroke=True,
-    show_dots=False,
-    stroke_dasharray="16, 10",
-    stroke_style={"linecap": "round"},
-    formatter=lambda x, y: "Reference: y = x",
-)
+chart.add("Perfect fit (y = x)", [(0, 0), (1, 1)], stroke=True, show_dots=False, stroke_style={"linecap": "round"})
 chart.add(
     f"Observations (n = {n})",
     points,
