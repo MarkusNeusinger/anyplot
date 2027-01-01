@@ -1,7 +1,7 @@
 """ anyplot.ai
 bump-basic: Basic Bump Chart
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-27
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -33,15 +33,15 @@ WEEK = "Match week"  # role: period
 POSITION = "League position"  # role: rank
 
 # Data: replace this block with your own table, for example df = pd.read_csv("standings.csv")
-_teams = ["Arsenal", "Chelsea", "Liverpool", "Man City", "Man United", "Tottenham"]
+_teams = ["Thornmere", "Ellerwick", "Gullworth", "Fenmouth", "Stonemarsh", "Brackenby"]
 _weeks = ["Week 1", "Week 2", "Week 3", "Week 4", "Week 5", "Week 6"]
 _ranks = {
-    "Arsenal": [3, 2, 1, 1, 2, 1],
-    "Chelsea": [4, 4, 3, 4, 3, 3],
-    "Liverpool": [1, 1, 2, 3, 1, 2],
-    "Man City": [5, 5, 4, 2, 4, 4],
-    "Man United": [2, 3, 5, 5, 5, 5],
-    "Tottenham": [6, 6, 6, 6, 6, 6],
+    "Thornmere": [3, 2, 1, 1, 2, 1],
+    "Ellerwick": [4, 4, 3, 4, 3, 3],
+    "Gullworth": [1, 1, 2, 3, 1, 2],
+    "Fenmouth": [5, 5, 4, 2, 4, 4],
+    "Stonemarsh": [2, 3, 5, 5, 5, 5],
+    "Brackenby": [6, 6, 6, 6, 6, 6],
 }
 df = pd.DataFrame(
     {
@@ -82,7 +82,20 @@ color_enc = alt.Color(
 )
 
 lines = alt.Chart(df).mark_line(strokeWidth=4).encode(x=x_enc, y=y_enc, color=color_enc)
-points = alt.Chart(df).mark_point(filled=True, size=260, opacity=1).encode(x=x_enc, y=y_enc, color=color_enc)
+points = (
+    alt.Chart(df)
+    .mark_point(filled=True, size=260, opacity=1)
+    .encode(
+        x=x_enc,
+        y=y_enc,
+        color=color_enc,
+        tooltip=[
+            alt.Tooltip(team_field, type="nominal", title=TEAM),
+            alt.Tooltip(week_field, type="ordinal", title=WEEK),
+            alt.Tooltip(pos_field, type="quantitative", title=POSITION),
+        ],
+    )
+)
 
 # Direct labels at the last period replace a legend
 last = df[df[WEEK] == periods[-1]]
