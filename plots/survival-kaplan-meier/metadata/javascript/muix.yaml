@@ -2,17 +2,17 @@ library: muix
 language: javascript
 specification_id: survival-kaplan-meier
 created: '2026-09-09T20:02:10Z'
-updated: '2026-12-12T23:09:05Z'
+updated: '2027-01-01T19:25:03Z'
 generated_by: claude-sonnet
-workflow_run: 49037825722
+workflow_run: 53186690482
 issue: 2441
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - 'Correct Kaplan-Meier product-limit estimate with Greenwood 95% CI computed from
@@ -23,8 +23,10 @@ review:
   - Censoring marks via a per-point showMark callback, so open circles sit exactly
     on the curve at each censoring time, including administrative censoring at 36
     months
+  - 'Native MUI X tooltip written for the shown values: time to one decimal, each
+    group''s survival with its 95% interval, helper band series removed by a null
+    valueFormatter'
   - Subtitle decodes the bands and circles, and legend labels carry n per group
-  - Native MUI X tooltips and legend in the HTML output
   weaknesses:
   - 'Suggestion: the at-risk table or a median survival marker the Notes allow would
     add the reading aids a reliability engineer expects'
@@ -33,13 +35,13 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas.
       Chrome: bold title "survival-kaplan-meier · javascript · muix · anyplot.ai" top-left over a grey subtitle explaining bands and open circles; y axis "Survival probability" 0%-100% in 10% steps, x axis "Time in service (months)" 0-36 with monthly ticks; subtle horizontal grid; legend top-right. All text dark and readable.
-      Data: #009E73 step curve "Standard design (n=50)" falling from 100% to ~34%, lavender #C475FD step curve "Reinforced design (n=50)" falling to ~60%; translucent green and pink CI bands step with each curve and mix to grey-blue where they overlap; open circles mark censored units, including at 36 months.
+      Data: #009E73 step curve "Standard design (n=50)" falling from 100% to 34%, lavender step curve "Reinforced design (n=50)" falling to about 60%; translucent green and pink CI bands step with each curve and mix to grey-blue where they overlap; open circles mark censored units, including at 36 months.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, subtitle, axis titles, tick labels and legend in light ink, clearly readable; grid subtle but visible; no dark-on-dark text.
-      Data: identical green and lavender curves, circles and bands as in the light render; bands read as dark green and dark plum tints, distinguishable from each other and the background.
+      Data: identical green and lavender curves and circles as in the light render; bands read as dark green and dark plum tints, distinguishable from each other and the background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,23 +54,22 @@ review:
         max: 8
         passed: true
         comment: 'Explicit sizes: title 22 px, subtitle 14 px, axis titles 16 px,
-          ticks 14 px, legend 15 px; all text readable in both themes via the theme
-          ink'
+          ticks 14 px, legend 15 px; all text in theme ink and readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; coincident censoring circles (about 3.3, 4.8,
-          16.3 and 19.1 months) touch but stay distinguishable
+          16.3, 19.1 months) touch but stay distinguishable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 3 px step lines, open censoring circles smaller than a step, CI bands
-          at fillOpacity 0.16 visible in both themes; legend glyphs are line plus
-          circle like the marks
+          at fillOpacity 0.16 visible in both themes; legend glyphs line plus circle
+          like the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -81,8 +82,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot spans the canvas, legend sits at the plot's
-          top-right, nothing clipped
+        comment: Canvas gate passed; plot spans the canvas, legend at the plot's top-right,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,10 +96,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First group #009E73, second Imprint position 2 #C475FD; identical
-          data colors across themes; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'First group #009E73, second Imprint position 2; identical data colors
+          across themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -106,23 +107,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Title/subtitle deck: 600-weight title over a secondary-ink line
-          that decodes bands and circles, beyond the baseline'
+        comment: 600-weight title over a secondary-ink subtitle that decodes bands
+          and circles, a deck beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Horizontal-only grid chosen for reading survival levels, percent
-          tick formatter, monthly ticks at the study's resolution, legend aligned
-          to the plot edge
+        comment: Horizontal-only grid chosen for reading survival levels and a percent
+          tick formatter; otherwise the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: true
-        comment: Data chosen so the two designs separate clearly with overlapping
-          early bands; n per group in the legend frames the comparison
+        comment: Data displayed with n per group in the legend; no hierarchy or focal
+          point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -139,15 +139,15 @@ review:
         max: 4
         passed: true
         comment: C1 step from 100% at t=0, C2 stepped translucent 95% CI bands, C3
-          censoring marks on the curve at censoring times, C4 distinct colors + legend;
-          optional extras (median, at-risk table, p-value) not drawn, no deduction
+          censoring circles on the curve at censoring times, C4 distinct colors +
+          legend; optional extras (C5) not drawn, no deduction
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: stepAfter on a linear time axis; marks at their data values; full
-          0-36 month range; 0-100% axis is the survival convention
+          0-36 month range; 0-100% survival axis
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,7 +164,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Events, early dropout censoring and administrative censoring at 36
+        comment: Events, early-dropout censoring and administrative censoring at 36
           months; two groups with separating curves and overlapping bands
       - id: DQ-02
         name: Realistic Context
@@ -178,9 +178,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: both curves start at 100% at t=0, product-limit estimate
-          and Greenwood variance computed from the records (lines 50-72), CI clipped
-          to [0,1]; no Check values in the spec'
+        comment: 'Checked: product-limit estimate and Greenwood variance computed
+          from the records (lines 50-72), recomputed Standard 73.7% (61.4-86.0%) and
+          Reinforced 86.8% (77.0-96.7%) at 9.3 months, final 34.0% and 59.5% as drawn;
+          no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -190,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Module-level Imports -> Data -> Plot; only the mandated component
+        comment: Imports -> Data -> Plot at module level; only the mandated component
           and a seeded LCG
       - id: CQ-02
         name: Reproducibility
@@ -216,8 +217,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Default-exported component, skipAnimation, v9 API (data-series selectors,
-          axis width/height)
+        comment: Default-exported component, skipAnimation, v9 API
     library_mastery:
       score: 7
       max: 10
@@ -227,31 +227,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'curve: ''stepAfter'', stack groups for the CI band, valueFormatter
-          for percent ticks, slotProps.legend placement'
+        comment: curve 'stepAfter', stack groups for the CI band, per-series valueFormatter
+          (helpers return null so they leave the tooltip), slotProps.legend placement
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Per-point showMark callback for censoring marks and v9 .MuiLineChart-area[data-series]
-          sx selectors to knock out the stack base
+        comment: Per-point showMark callback for censoring marks, v9 .MuiLineChart-area[data-series]
+          selectors, and a tooltip written for the shown values (survival with its
+          95% CI via dataIndex, location-aware x-axis formatter)
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T23:06:10Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-7de92615e3
+  rendered_at: '2027-01-01T19:21:42Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - hover-tooltips
+  - layer-composition
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
-  - survival-analysis
-  - confidence-intervals
+  - cumulative-sum
   styling:
   - alpha-blending
+  - publication-ready
   - grid-styling
