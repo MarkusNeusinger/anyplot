@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: heatmap-adjacency
 created: '2026-05-08T07:29:11Z'
-updated: '2027-01-01T16:06:29Z'
+updated: '2027-01-01T16:18:07Z'
 generated_by: claude-sonnet
-workflow_run: 53162163661
+workflow_run: 53163476191
 issue: 5240
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
   - 'StackedBar with one series per row and per-value color dicts: pygal itself draws
@@ -24,10 +24,6 @@ review:
   - Per-cell formatter makes the native hover box show the pair and its strength or
     'no edge'; inline css keeps it in the normal text color and lets the pointer through
   weaknesses:
-  - 'DQ-02 (both): node names AH, BO, CM ... XI run through the alphabet in order
-    (first letters A to X) and read as generated placeholders → initials of a believable
-    roster, not an alphabetical sequence. Likely cause: the hand-typed name lists
-    in the departments dict.'
   - 'Suggestion: department names along the axes at the group boundaries would tell
     the reader which block is which.'
   - 'Suggestion: equal gaps between rows and columns (or none) would give square cells
@@ -35,14 +31,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on a 2400x2400 square canvas.
-      Chrome: title 'heatmap-adjacency · python · pygal · anyplot.ai' in dark ink; axis titles 'Researcher' (left, rotated) and 'Collaborator (initials)'; initials AH-XI as tick labels on both axes; colorbar at the right titled 'Strength' with ticks 0.00-1.00. All text readable.
-      Data: 24x24 matrix of StackedBar cells ordered by department; three dense diagonal blocks in the Imprint sequential light ramp (mint -> green -> blue -> deep plum), sparse mint-green weak cross-department links, absent edges warm grey #DEDBD4; symmetric with an empty diagonal; thin page-colored gutters between columns.
+      Chrome: title 'heatmap-adjacency · python · pygal · anyplot.ai' in dark ink; axis titles 'Researcher' (left, rotated) and 'Collaborator (initials)'; initials MK, JR, SL ... ZM, UL as tick labels on both axes in the same order; colorbar at the right titled 'Strength' with ticks 0.00-1.00. All text readable.
+      Data: 24x24 matrix of StackedBar cells ordered by department; three dense diagonal blocks in the imprint_seq light fields ramp (mint -> brand green -> deep blue -> dark violet), sparse mint-green weak cross-department links, absent edges warm grey #DEDBD4; symmetric with an empty diagonal; thin page-colored gutters between columns.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, tick labels and colorbar labels in light ink, all readable; no dark-on-dark text.
-      Data: same matrix with the dark fields stops of the ramp (olive -> #009E73 -> pale lavender for strong ties), as a continuous ramp should; absent edges dark grey #34342F, distinct from the page and from the weakest cells.
+      Data: same matrix with the dark fields stops of the ramp (olive -> #009E73 -> pale blue for strong ties), as a continuous ramp should; absent edges dark grey #34342F, distinct from the page and from the weakest cells.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,50 +50,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66 px, axis titles and 44 px tick labels explicitly set; all
-          text readable in both themes
+        comment: Title 66 px, tick labels 44 px, colorbar labels 44 px set explicitly;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions in the renders; on the interactive page the hover
-          box lies above the colorbar and lets the pointer through
+        comment: No text collisions; on the HTML page the hover box lies above the
+          colorbar and lets the pointer through
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Every filled cell clearly visible against the absent tone in both
-          themes
+        comment: Every filled cell stands out from the absent tone in both themes;
+          no legend glyphs needed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential ramp with a monotone lightness gradient; absent
-          tone neutral grey, not mistaken for a weak edge
+        comment: Sequential ramp with monotone lightness; neutral absent tone cannot
+          be read as a weak edge
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas; matrix fills it with the colorbar at the
-          right; nothing cut off
+        comment: Square 2400x2400 canvas; matrix and colorbar fill it; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Researcher'' and ''Collaborator (initials)'' describe the axes;
-          colorbar titled ''Strength'''
+        comment: '''Researcher'', ''Collaborator (initials)'' and the colorbar title
+          ''Strength'' describe the encodings'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops per theme; backgrounds #FAF8F1 / #1A1A17;
-          both renders theme-correct'
+        comment: 'imprint_seq fields stops per theme via ramp_color; backgrounds #FAF8F1
+          / #1A1A17; both renders theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -113,8 +109,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Gridless with theme tokens; column gutters without row gutters give
-          vertical stripes; nothing beyond the baseline
+        comment: Gridless with theme tokens; nothing beyond the spine and grid rules
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,23 +133,23 @@ review:
         max: 4
         passed: true
         comment: Ordered by department into diagonal blocks (C2), symmetric (C4),
-          weight colorbar with distinct absent tone (C3), node names as ticks (C5)
+          weight colorbar with distinct absent tone (C3), node names as ticks (C5),
+          same order on rows and columns (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells at their source row and target column; colorbar 0-1 with round
-          ticks 0.00-1.00; the hover box shows each pair's strength or 'no edge'
+        comment: Cells at their source row and target column; colorbar 0-1 with ticks
+          0.00-1.00; hover shows each pair's strength or 'no edge'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; colorbar titled Strength; single ramp
-          needs no legend
+        comment: Title in the mandated format; colorbar titled Strength
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -166,20 +161,19 @@ review:
           diagonal
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Research collaboration network across Genomics/Ecology/Physics is
-          plausible and neutral, but the node names AH, BO, CM ... XI are an alphabetical
-          sequence (first letters A-X in order) and read as generated placeholders
-          (defect line)
+        passed: true
+        comment: Research collaboration network across Genomics, Ecology and Physics
+          with a believable roster of initials (MK, JR, SL ...); plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 24 nodes inside the 20-200 range; within-department weights 0.55-1.0,
-          cross-links 0.1-0.45, read off the colorbar and the data code
+        comment: 24 nodes inside the 20-200 range; within-department weights 0.55-1.0
+          and cross-links 0.1-0.45, read off the colorbar and the data code; no Check
+          values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -208,6 +202,7 @@ review:
         max: 2
         passed: true
         comment: Appropriate complexity; colorbar placed from the rendered geometry
+          since pygal has none
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,19 +231,22 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
-  rendered_at: '2027-01-01T16:02:53Z'
+  rendered_at: '2027-01-01T16:14:55Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - colorbar
-  - hover-tooltips
-  - html-export
   - custom-legend
+  - html-export
+  - hover-tooltips
   patterns:
   - data-generation
-  - iteration-over-groups
   - matrix-construction
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - long-to-wide
+  - normalization
   styling:
   - custom-colormap
+  - minimal-chrome

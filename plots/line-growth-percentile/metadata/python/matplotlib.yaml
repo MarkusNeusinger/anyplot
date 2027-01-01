@@ -12,48 +12,61 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-grow
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 81
 review:
   strengths:
-  - Synthetic reference tracks WHO weight-for-age closely (P50 3.3 / 9.6 / 12.1 /
-    14.4 kg at 0 / 12 / 24 / 36 months), with steep infant growth that flattens
   - Percentile bands graduated by distance from the median, outer curves dashed and
     thinner, P50 thickest with a bold larger label — the median reads first
-  - Right-margin labels P3–P97 sit beside their own curve ends, offset 6 pt via annotate
-    with offset points and annotation_clip=False
+  - Right-margin labels P3–P97 beside their own curve ends via annotate with offset
+    points and annotation_clip=False
   - Patient trajectory in Imprint green with page-colored marker edges stands out
     against the blue bands in both themes
-  - LGA-to-median story stated with two curved arc3 arrows placed in empty space,
-    plus an axvspan infancy shade labelled through get_xaxis_transform
+  - LGA-to-median story stated with two arc3 arrows in open space, plus an axvspan
+    infancy shade labelled through get_xaxis_transform
   weaknesses:
-  - 'VQ-01 (dark): the right-margin percentile labels in #4467A3 on #1A1A17 reach
-    only about 3:1 contrast and read dim beside the light chrome → a lighter blue
-    tint for the labels on the dark page (about 4.5:1). Likely cause: annotate color=BLUE
-    for both themes.'
+  - 'VQ-01 (dark): the right-margin percentile labels in #4467A3 reach only about
+    3:1 contrast on #1A1A17 and read dim beside the light chrome → a light ink such
+    as INK_SOFT (about 4.5:1 or more). Likely cause: annotate color=BLUE in both themes.'
   - 'VQ-03 (dark): the inner bands P25–P50 and P50–P75 (alpha 0.12 of #4467A3) are
     barely distinguishable from the #1A1A17 page, so the band steps nearly vanish
-    in the dark render → higher band alpha on the dark theme (about +0.08 per band).
-    Likely cause: one alpha ramp 0.12–0.30 for both themes.'
+    → a stronger alpha ramp on the dark theme (about +0.08 per band). Likely cause:
+    one alpha ramp 0.12–0.30 for both themes.'
   - 'VQ-05 (both): an empty strip of about 6 % of the canvas height sits between the
-    suptitle and the subtitle → close the gap (top about 0.86–0.88). Likely cause:
-    subplots_adjust(top=0.82) with suptitle y=0.98.'
-  - 'Suggestion: start the y-axis near 2 kg instead of 0 so the curves use the empty
-    bottom strip.'
+    suptitle and the subtitle → close the gap (top about 0.86, suptitle lower). Likely
+    cause: subplots_adjust(top=0.82) with suptitle y=0.98.'
+  - 'VQ-03 (both): the final patient marker at 36 months is cut in half at the right
+    axis edge → the whole marker visible. Likely cause: ax.set_xlim(..., age_end)
+    with the default clip_on=True; clip_on=False on the patient line or a small right
+    x-margin.'
+  - 'SC-02 (both): the subtitle ''WHO Growth Standards'' presents the invented curves
+    as WHO data (C1) → call them WHO-style or synthetic. Likely cause: the ax.set_title
+    text.'
+  - 'SC-02 (both): the patient labelled ''Patient (Boy, LGA)'' and ''High birth weight
+    (LGA)'' weighs 3.7 kg at birth, below the 3.81 kg P90 curve, so the remark disagrees
+    with the drawn curves (C5) → a birth weight above P90 (about 4.1–4.3 kg). Likely
+    cause: visit_z starting at 1.0 SD.'
+  - 'DQ-03 (code): the upper curves sit low in infancy against the Notes'' WHO values
+    — P97 6.83 vs 7.9 kg at 3 months (−1.07), 8.70 vs 9.7 at 6 months (−1.0), 11.14
+    vs 11.8 at 12 months (−0.66); P50 5.88 vs 6.4 at 3 months (−0.52) → curves within
+    about 3 % of the Notes'' values. Likely cause: median exp time constant 5 and
+    linear sd = 0.4 + 0.035·age instead of fitted P3/P97 curves.'
+  - 'Suggestion: start the y-axis near 2 kg so the curves use the empty strip below
+    them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'line-growth-percentile · python · matplotlib · anyplot.ai' in dark ink, muted subtitle 'Weight-for-Age, Boys, 0–36 months • WHO Growth Standards', axis titles 'Age (months)' / 'Weight (kg)', ticks 0–36 by 3 and 0–20 by 2.5, legend 'Patient (Boy, LGA)' upper left — all readable. An empty strip separates title and subtitle.
-      Data: six Imprint-blue (#4467A3) bands, darker at the extremes; seven curves fanning from ~3 kg at birth to 11.3–17.6 kg at 36 months, outer ones dashed, P50 thick solid; right-margin labels P3–P97 beside each curve end, P50 bold. Patient line in #009E73 with 12 markers from above P75 at birth to P50 at 36 months. Annotations 'High birth weight (LGA)' and 'Normalized to P50' with curved arrows in empty space; 'Infancy' shade 0–12 months.
+      Chrome: title 'line-growth-percentile · python · matplotlib · anyplot.ai' in dark ink; a wide empty strip, then the muted subtitle 'Weight-for-Age, Boys, 0–36 months • WHO Growth Standards'; axis titles 'Age (months)' / 'Weight (kg)'; ticks 0–36 by 3, 0–20 by 2.5; legend 'Patient (Boy, LGA)' upper left — all readable.
+      Data: six Imprint-blue (#4467A3) bands, darker at the extremes; seven curves from about 2.5–4.1 kg at birth to 11.3–17.6 kg at 36 months, outer dashed, P50 thick solid; blue right-margin labels P3–P97, P50 bold. Patient line #009E73 with 12 markers from 3.7 kg at birth (below P90) to P50; the final marker is cut in half at the right axis edge. Callouts 'High birth weight (LGA)' and 'Normalized to P50' in open space; 'Infancy' shade 0–12 months.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles, ticks, subtitle, legend and annotations in light ink — no dark-on-dark text. The blue percentile labels are dim (~3:1) but readable.
-      Data: identical blue and green as in the light render; the inner bands are nearly indistinguishable from the page, outer bands faintly visible; patient line and P50 clear.
+      Chrome: title, subtitle, axis titles, ticks, legend and callouts in light ink; the blue percentile labels are dim (about 3:1) but readable.
+      Data: the same blue and green as the light render; the inner bands are nearly indistinguishable from the page.
       Legibility verdict: PASS (percentile labels dim)
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 26
       max: 30
       items:
       - id: VQ-01
@@ -61,43 +74,44 @@ review:
         score: 7
         max: 8
         passed: false
-        comment: 'All sizes explicit (title 12, axis titles 10, ticks/legend/annotations
-          8); the right-margin percentile labels in #4467A3 read dim on the #1A1A17
-          page (defect line).'
+        comment: 'All sizes explicit; the right-margin percentile labels in #4467A3
+          reach only about 3:1 on the #1A1A17 page and read dim beside the light chrome
+          (defect line).'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collides with text or data: both annotations sit in empty
-          space, the right-margin labels are evenly spaced.'
+        comment: No text collides with text or data; both callouts sit in open space
+          without boxes.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 4
         max: 6
         passed: false
-        comment: Patient markers and line prominent; the inner bands (P25–P75, alpha
-          0.12) nearly vanish into the dark page (defect line).
+        comment: The inner bands (alpha 0.12) nearly vanish into the dark page, and
+          the final patient marker at 36 months is cut in half by the right axis limit
+          (defect lines).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green patient against blue reference bands; no red-green signal;
+        comment: Green patient against blue reference bands, no red-green signal,
           annotations in neutral ink.
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: false
-        comment: Canvas gate passed; an empty band of about 6 % of the canvas height
-          between the suptitle and the subtitle (defect line).
+        comment: Canvas gate passed; an empty strip of about 6 % of the canvas height
+          separates the title from the subtitle (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Weight (kg)'' and ''Age (months)'' with units.'
+        comment: '''Age (months)'' and ''Weight (kg)'' with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -115,27 +129,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Raised: a typographic hierarchy chosen beyond the baseline — muted
-          subtitle under the mandated title, a bold larger P50 label, dashed outer
-          versus solid inner curves with stepped widths and alpha.'
+        comment: 'Raised: a typographic hierarchy beyond the baseline — a muted subtitle
+          under the mandated title, a larger bold P50 label, stepped line widths with
+          solid inner and dashed outer curves.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Raised: x minor ticks at monthly steps under 3-month labels, labels
-          offset 6 pt from the curve ends, annotations placed in empty space clear
-          of the bands.'
+        comment: 'Raised by one: monthly minor ticks under 3-month labels, margin
+          labels offset 6 pt from the curve ends, callouts in open space.'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Raised: the implementation chose an LGA patient normalizing toward
-          the median and states the arc with two arrows (''High birth weight (LGA)''
-          → ''Normalized to P50'') plus an infancy phase shade.'
+        comment: 'Raised: the implementation chose an LGA patient drifting to the
+          median and states the arc with two arrows plus an infancy phase shade.'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -143,31 +155,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: WHO-style growth chart with percentile bands and a patient overlay.
+        comment: WHO-style growth chart with percentile bands and a connected patient
+          overlay.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: 'All Notes met: graduated bands (darker outside), thick P50, blue
-          boys convention, P3–P97 labels on the right margin each beside its curve
-          end (C4), connected patient markers in contrasting green, age in months.'
+        passed: false
+        comment: 'Two bullets missed: the subtitle ''WHO Growth Standards'' presents
+          invented curves as WHO data (C1), and the patient labelled LGA / ''High
+          birth weight'' starts at 3.7 kg, below the 3.81 kg P90 curve (C5) (defect
+          lines). Bands, thick P50 and right-margin labels met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Age 0–36 on x, weight on y; all curves and visits at their values;
-          the label spacing pass moves text only and none needs moving here.
+        comment: Age 0–36 on x, weight on y from 0; curves and visits at their values;
+          the label spacing pass moves text only.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; single legend entry 'Patient (Boy, LGA)'; percentile
-          curves directly labelled.
+        comment: Mandated title exact; legend 'Patient (Boy, LGA)'; percentile curves
+          directly labelled.
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -175,23 +189,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Seven curves, six bands fanning with age, 12 irregular visits crossing
-          from above P75 down to P50.
+        comment: Seven curves fanning with age, six bands, 12 irregular visits crossing
+          from above P90 to P50.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: WHO weight-for-age, boys 0–36 months, LGA infant — neutral clinical
-          scenario.
+        comment: Boys' weight-for-age, LGA infant — neutral clinical scenario.
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: 'Checked P50 from the formula: 3.3 kg at birth (WHO 3.3), 9.6 kg
-          at 12 months (WHO 9.6), 12.1 kg at 24 months (WHO 12.2), 14.4 kg at 36 months
-          (WHO 14.3); P3–P97 spread at 36 months 11.3–17.6 kg is plausible.'
+        passed: false
+        comment: 'Checked the Notes values from the formula: P50 3.30 at birth, 5.88
+          at 3 months (Notes 6.4), 7.55 at 6 months (7.9), 9.60 at 12 months; P97
+          4.05 at birth (4.3), 6.83 at 3 months (7.9), 8.70 at 6 months (9.7), 11.14
+          at 12 months (11.8), 17.58 at 36 months (18.0) — the upper curves sit up
+          to about 1.1 kg low in infancy (defect line).'
     code_quality:
       score: 10
       max: 10
@@ -219,8 +234,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Loops over PERCENTILES replace the hand-listed style arrays; no fake
-          UI; nothing a named call replaces.
+        comment: Loops over PERCENTILES drive bands, curves and labels; no fake UI;
+          nothing a named call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -243,12 +258,20 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: 'Raised: axvspan with get_xaxis_transform for the phase label, connectionstyle
-          arc3 arrows, MultipleLocator minor ticks.'
+        comment: 'Raised: axvspan with get_xaxis_transform for the phase label, arc3
+          connection-style arrows, MultipleLocator minor ticks.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
   rendered_at: '2026-12-01T21:33:12Z'
+  last_kept:
+    pr: 25828
+    code: regression
+    note: '#25828 was kept because the review found it worse than the live version
+      here: The ''Normalized to P50'' callout now sits on an opaque page-colored box
+      that hides the P3 curve and the P3–P10 band over about 29–35 months; the predecessor''s
+      callout covered no data (lower right of th. Keep these as the live version has
+      them.'
 impl_tags:
   dependencies: []
   techniques:

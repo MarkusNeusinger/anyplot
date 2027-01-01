@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import base64
@@ -45,8 +45,12 @@ PATIENT_WEIGHT = "Patient weight (kg)"  # role: patient_value
 # Data: WHO-style weight-for-age reference for boys, 0–36 months; replace with your own table,
 # for example df = pd.read_csv("growth.csv") (patient columns are empty where no visit happened)
 age_months = np.linspace(0, 36, 73)
-median_weight = 3.3 + 4.2 * (1 - np.exp(-age_months / 4)) + 0.19 * age_months  # ~9.6 kg at 12, 12.0 at 24, 14.3 at 36
-sd_factor = 0.35 + 0.03 * age_months
+median_weight = (
+    3.3 + 4.08 * (1 - np.exp(-age_months / 3.18)) + 0.195 * age_months
+)  # ~9.6 kg at 12, 12.0 at 24, 14.3 at 36
+sd_factor = (
+    0.106 + 0.04 * np.exp(-age_months / 4) + 0.0004 * age_months
+)  # log-scale spread, so bands are wider above the median
 z_scores = [-1.88, -1.28, -0.67, 0.0, 0.67, 1.28, 1.88]
 visit_ages = [0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36]
 visit_weights = [3.4, 4.3, 5.4, 6.8, 7.8, 9.0, 10.0, 10.8, 11.5, 12.6, 13.8, 14.8]
@@ -54,7 +58,7 @@ visit_at = dict(zip(visit_ages, visit_weights, strict=True))
 df = pd.DataFrame(
     {
         AGE: age_months,
-        **{col: median_weight + z * sd_factor for col, z in zip(PERCENTILES, z_scores, strict=True)},
+        **{col: median_weight * np.exp(z * sd_factor) for col, z in zip(PERCENTILES, z_scores, strict=True)},
         PATIENT_AGE: [a if a in visit_at else np.nan for a in age_months],
         PATIENT_WEIGHT: [visit_at.get(a, np.nan) for a in age_months],
     }
@@ -120,7 +124,7 @@ p.add_tools(hover)
 
 # Legend
 legend = Legend(
-    items=[("Patient (Boy A042)", [r_line, r_pts]), ("WHO Reference Bands (P3–P97)", [renderers[2]])],
+    items=[("Patient (Boy A042)", [r_line, r_pts]), ("WHO-style Reference Bands (P3–P97)", [renderers[2]])],
     location="top_left",
 )
 p.add_layout(legend)
