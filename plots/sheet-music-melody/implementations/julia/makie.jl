@@ -1,7 +1,7 @@
 # anyplot.ai
 # sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
-# Library: Makie.jl | Julia
-# Quality: pending | Created: 2027-01-01
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 85/100 | Created: 2027-01-01
 
 using CairoMakie
 using Colors
