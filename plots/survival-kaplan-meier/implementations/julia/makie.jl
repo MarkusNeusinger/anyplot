@@ -1,7 +1,7 @@
 # anyplot.ai
 # survival-kaplan-meier: Kaplan-Meier Survival Plot
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 87/100 | Updated: 2026-12-08
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 88/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -29,7 +29,8 @@ const IMPRINT_PALETTE = [
 
 # Constants
 const MEDIAN_LEVEL = 0.5  # survival level that defines the median survival time
-const RISK_COLUMNS = 7    # number of time points in the number-at-risk table
+const MAX_TIME_LABELS = 7  # at most this many labeled times on the time axes and in the at-risk table
+const STEP_MULTIPLES = [1, 2, 3, 5, 6, 10]  # round tick steps: these times a power of ten
 const COMPARED     = 2    # the log-rank test compares exactly this many groups
 
 # Kaplan-Meier estimator with Greenwood's formula for the standard error
@@ -141,8 +142,12 @@ if length(groups) == COMPARED
 end
 
 # Number-at-risk table gridpoints
-risk_times = collect(range(0.0, t_end; length = RISK_COLUMNS))
-risk_n     = [[count(>=(t), times[i]) for t in risk_times] for i in eachindex(groups)]
+raw_step   = t_end / (MAX_TIME_LABELS - 1)
+time_step  = first(m * 10.0^floor(log10(raw_step)) for m in STEP_MULTIPLES
+                   if m * 10.0^floor(log10(raw_step)) >= raw_step * (1 - 1e-9))
+risk_times = collect(0.0:time_step:t_end)
+time_pad   = 0.035 * t_end  # room so the counts at both ends stay whole and centred under their ticks
+risk_n    = [[count(>=(t), times[i]) for t in risk_times] for i in eachindex(groups)]
 
 # Title (scaled fontsize — descriptive prefix pushes past the 67-char baseline)
 title_str  = "Subscription Retention · survival-kaplan-meier · julia · makie · anyplot.ai"
@@ -179,7 +184,8 @@ ax = Axis(
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.12),
     xminorgridvisible = false,
     yminorgridvisible = false,
-    limits            = (0.0, t_end, 0.0, 1.05),
+    limits            = (-time_pad, t_end + time_pad, 0.0, 1.05),
+    xticks = (risk_times, [isinteger(t) ? string(Int(t)) : string(round(t; sigdigits = 3)) for t in risk_times]),
 )
 
 # 95% confidence bands (Greenwood's formula) — drawn first, behind the curves
@@ -231,7 +237,10 @@ ng = length(groups)
 ax_risk = Axis(
     fig[2, 1];
     backgroundcolor     = PAGE_BG,
-    limits              = (0.0, t_end, 0.0, Float64(ng)),
+    limits              = (-time_pad, t_end + time_pad, 0.0, Float64(ng)),
+    xticks = (risk_times, [isinteger(t) ? string(Int(t)) : string(round(t; sigdigits = 3)) for t in risk_times]),
+    xgridvisible        = false,
+    ygridvisible        = false,
     xlabel              = TIME,
     xlabelsize          = 14,
     xlabelcolor         = INK,
@@ -251,13 +260,12 @@ Label(fig[2, 1, Top()], "Number at risk";
     fontsize = 12, color = INK_SOFT, halign = :left, padding = (0, 0, 4, 0))
 
 for i in eachindex(groups), (k, t) in enumerate(risk_times)
-    halign = k == 1 ? :left : k == length(risk_times) ? :right : :center
     text!(ax_risk, string(risk_n[i][k]);
-        position = Point2f(t, ng - i + 0.5), align = (halign, :center),
-        color = IMPRINT_PALETTE[i], fontsize = 12)
+        position = Point2f(t, ng - i + 0.5), align = (:center, :center),
+        color = IMPRINT_PALETTE[i], fontsize = 18)  # 1.5 x the tick labels
 end
 
-rowsize!(fig.layout, 2, Relative(0.16))
+rowsize!(fig.layout, 2, Relative(min(0.5, 0.1 + 0.06 * ng)))
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
