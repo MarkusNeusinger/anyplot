@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-color-mapped: Color-Mapped Scatter Plot
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 79/100 | Updated: 2027-01-01
@@ -27,9 +27,9 @@ SEQ_MARKS = (
 )
 
 # Columns: set these to your table's column names
-X_POS = "X Position (units)"  # role: x
-Y_POS = "Y Position (units)"  # role: y
-INTENSITY = "Intensity (a.u.)"  # role: color
+X_POS = "Easting (km)"  # role: x
+Y_POS = "Northing (km)"  # role: y
+INTENSITY = "Surface temperature (°C)"  # role: color
 
 # Data: replace this block with your own table, for example df = pd.read_csv("readings.csv")
 # Simulated temperature readings at spatial locations
