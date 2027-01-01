@@ -12,38 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-tana
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
   - Term energies come from diagonalizing the d³ Tanabe-Sugano blocks with batched
-    np.linalg.eigvalsh (lines 87–96); ⁴T₁g(P) starts at E/B = 15 and the ²G doublets
-    converge at 17.5 as theory requires.
+    np.linalg.eigvalsh; ⁴T₁g(P) starts at E/B = 15 as check value (1) requires.
   - Direct curve labels through pygal's per-point {'value', 'label'} dicts and print_labels
-    replace a legend; per-series lifts keep ²T₁g above and ²Eg below their own curves.
-  - Both branches of a doublet block share a colour and the higher root carries a
-    prime, so the ²T₁g and ²T₂g avoided-crossing pairs read as pairs.
-  - Spin class encoded twice — stroke_style dasharray plus thinner stroke — and the
-    ⁴A₂g ground term is a visible brand-green line along E/B = 0.
+    replace a legend; CSS lifts keep ²T₁g above and ²Eg below their own curves.
+  - Spin class encoded by stroke_style dasharray plus a thinner stroke, and the ⁴A₂g
+    ground term is a visible brand-green line at E/B = 0.
   weaknesses:
-  - 'DQ-01 (both): only 10 of the 20 d³ terms inside the plotted 0–90 range are drawn
-    — ²Eg by its lowest root only, ²T₁g and ²T₂g by their two lowest, ²A₂g (from E/B
-    = 37.5) absent — so the avoided crossings of those blocks lose a curve → draw
-    every root of each block and ²A₂g, ending each curve where it leaves E/B = 90
-    (+10 curves). Likely cause: term_curves picks [:, 0] of doublet_e and [:, 0:2]
-    of doublet_t1/doublet_t2 and has no ²A₂g entry.'
-  - 'Suggestion: the ²T₁g and ²Eg labels inside the plot at Δₒ/B = 30 could move to
-    the right edge with the others for one consistent label column.'
+  - 'DQ-01 (both): only 10 of the 20 d³ terms inside the plotted 0–90 range are drawn:
+    ²Eg by its lowest root only, ²T₁g and ²T₂g by their two lowest, ²A₂g (37.5 + Δₒ/B)
+    absent, so the avoided crossings of those blocks lose a curve → draw every root
+    of each block and ²A₂g, ending each curve where it leaves E/B = 90 (+10 curves).
+    Likely cause: term_curves picks [:, 0] of doublet_e and [:, 0:2] of doublet_t1/doublet_t2
+    and has no ²A₂g entry.'
+  - 'Suggestion: the ²T₁g and ²Eg labels inside the plot at Δₒ/B ≈ 31 could join the
+    right-edge column for one consistent label position.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 over the whole 2400x2400 canvas; near-square plot area, both axes from 0, light grid behind the curves.
-      Chrome: title 'Cr³⁺ d³, C/B = 4.5 · line-tanabe-sugano · python · pygal · anyplot.ai' in near-black at ~70 % of the width; axis titles 'E / B (reduced term energy)' and 'Δₒ / B (reduced ligand-field strength)'; ticks 0–40 step 5 and 0–90 step 10. All readable, nothing clipped.
-      Data: ten curves. Thick solid quartets: ⁴A₂g flat at 0 in #009E73, ⁴T₂g #C475FD, ⁴T₁g(F) #4467A3, ⁴T₁g(P) #BD8233 (15 → 84). Thinner dashed doublets: ²Eg #AE3030, ²T₁g and ²T₁g′ #2ABCCD, ²T₂g and ²T₂g′ #954477, ²A₁g #99B314. Unicode term labels at the right edge; ²T₁g above and ²Eg below their curves at Δₒ/B ≈ 31; the upper part of the plot above E/B ≈ 62 holds only ⁴T₁g(P).
+      Background: warm off-white #FAF8F1 over the 2400x2400 canvas; near-square plot area, both axes from 0, light grid behind the curves.
+      Chrome: title 'Cr³⁺ d³, C/B = 4.5 · line-tanabe-sugano · python · pygal · anyplot.ai' in near-black at ~70 % width; axis titles 'Δₒ / B (reduced ligand-field strength)' and 'E / B (reduced term energy)'; ticks 0–40 step 5 and 0–90 step 10. All readable, nothing clipped.
+      Data: ten curves. Thick solid quartets: ⁴A₂g flat at 0 in #009E73, ⁴T₂g #C475FD, ⁴T₁g(F) #4467A3, ⁴T₁g(P) #BD8233 rising from 15 to 84. Thinner dashed doublets: ²Eg #AE3030, ²T₁g and ²T₁g′ #2ABCCD, ²T₂g and ²T₂g′ #954477, ²A₁g #99B314. Term labels at the right edge, ²T₁g above and ²Eg below their curves at Δₒ/B ≈ 31; above E/B ≈ 62 only ⁴T₁g(P) runs.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: identical layout; title, axis titles, ticks and all ten term labels in light ink — no dark-on-dark text; grid faint but visible.
-      Data: curve colours identical to the light render; only chrome flips. Brand-green ground line clearly visible; dashed doublets legible.
+      Background: warm near-black #1A1A17.
+      Chrome: identical layout; title, axis titles, ticks and all ten labels in light ink, no dark-on-dark text; grid faint but visible.
+      Data: curve colours identical to the light render; brand-green ground line visible; dashed doublets legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,54 +52,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50, ticks and axis titles 44, term labels 46 on the 2400 px
-          canvas; every string readable in both themes, labels re-inked to INK through
-          the inline CSS.
+        comment: Title 50 px, ticks and axis titles 44 px, labels 46 px; readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or with a curve; ²T₁g′/²T₂g′ labels sit
-          close where their branches converge, which the spec permits.
+        comment: No text collisions; ²T₁g′/²T₂g′ labels close where their curves converge,
+          which the spec permits.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Quartets at stroke 11, dashed doublets at stroke 7; all ten curves
-          visible on both surfaces.
+        comment: Quartets at 11 px solid, doublets 7 px dashed; all curves visible
+          on both surfaces.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Curves identified by direct labels and spin class by dash and width,
-          never by colour alone.
+        comment: Curves identified by direct labels, spin class by dash and width.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 with a near-square plot area; labels fit the right margin;
-          nothing cut off.
+        comment: Square canvas with a near-square plot area; labels fit the right
+          margin.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Δₒ / B (reduced ligand-field strength)'' and ''E / B (reduced
-          term energy)''.'
+        comment: Descriptive axis titles for both reduced quantities.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint positions in canonical order (branches
-          of one block share a position); backgrounds #FAF8F1/#1A1A17; data colours
-          identical across themes.'
+        comment: 'First series #009E73, Imprint positions; theme backgrounds correct;
+          data colours identical across themes.'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -110,22 +103,21 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Raised for direct curve labelling in place of a legend and for colouring
-          both branches of a symmetry block alike with a prime on the higher root.
+        comment: Raised one for direct labels in place of a legend with both roots
+          of a block sharing a colour and a prime.
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: false
-        comment: Raised for per-label lifts keeping ²T₁g above and ²Eg below their
-          own curves, pulled in to Δₒ/B = 30 clear of the converged right edge.
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Raised for the block-colour pairing that makes the ²T₁g/²T₁g′ and
-          ²T₂g/²T₂g′ avoided-crossing pairs readable as pairs.
+        comment: Raised one for per-label lifts that keep ²T₁g above and ²Eg below
+          their own curves.
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -135,57 +127,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'A Tanabe-Sugano diagram: term energies as continuous functions of
-          Δₒ/B for one dⁿ configuration.'
+        comment: A Tanabe-Sugano diagram for one dⁿ configuration.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Configuration and C/B in the title, matrices diagonalized, flat ground
-          term drawn, spin classes thick-solid vs thin-dashed, every drawn curve labelled
-          and attributable, light grid, axes from 0; no crossover line, correct for
-          d³.
+        comment: Configuration and C/B in the title, flat ground term drawn, spin
+          classes thick-solid vs thin-dashed, drawn curves labelled, light grid, axes
+          from 0.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 241 samples over 0–40 at their computed values; axes 0–40 and 0–90
-          fit the drawn data.
+        comment: 241 samples at their computed values; axes 0–40 and 0–90 with readable
+          ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with an allowed descriptive prefix; every drawn curve
-          keyed by a direct label.
+        comment: Mandated title with descriptive prefix; every drawn curve keyed by
+          a direct label.
     data_quality:
-      score: 12
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Only 10 of the 20 d³ terms in range are drawn: ²Eg by its lowest
-          root, ²T₁g and ²T₂g by their two lowest, ²A₂g absent, so several avoided
-          crossings lose a curve (defect line).'
+        comment: Only 10 of the 20 d³ terms in range are drawn, so several avoided
+          crossings lose a curve (defect line).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Cr³⁺ d³ at C/B = 4.5, a textbook case, neutral.
+        comment: Cr³⁺ d³ at C/B = 4.5, a textbook case.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Check value (1): the quartet_t1 block at Δₒ/B = 0 gives ⁴T₁g(P)
-          at E/B = 15, read at 15 on the axis. Values (2) and (3) do not apply to
-          d³.'
+        comment: 'Check value (1): ⁴T₁g(P) at E/B = 15 at Δₒ/B = 0, from the diagonalization
+          and on the axis. Values (2) and (3) do not apply to d³.'
     code_quality:
       score: 10
       max: 10
@@ -195,61 +183,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Straight Imports → Data → Plot → Save script, no functions or classes.
+        comment: Straight Imports → Data → Plot → Save, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic.
+        comment: Deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pygal, Style — all used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Batched np.linalg.eigvalsh over all field strengths; matrix tables
-          are input data.
+        comment: Batched np.linalg.eigvalsh; matrix tables as data.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via render_to_png and plot-{THEME}.html via render_to_file;
-          current API.
+        comment: plot-{THEME}.png and plot-{THEME}.html.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: pygal.XY with one Style, xrange/range, explicit x_labels/y_labels,
-          per-point {'value','label'} dicts with print_labels — the high-level path.
+        passed: true
+        comment: Raised for per-point {'value', 'label'} dicts with print_labels,
+          pygal's native way to label a curve.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: pygal's css=[..., 'inline:…'] hook for spin-class stroke widths and
-          label lifts, per-series stroke_style dasharray, native interactive HTML
-          output.
+        comment: Raised for the css 'inline:' hook for stroke widths and label lifts
+          with per-series stroke_style dasharray.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
   rendered_at: '2026-12-03T07:27:44Z'
   last_kept:
-    pr: 25613
-    code: no_defect_improvement
-    note: '#25613 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+    pr: 25631
+    code: regression
+    note: '#25631 was kept because the review found it worse than the live version
+      here: x tick labels lost their values: all nine read ''Δₒ/B …'', so no field
+      strength can be read off the axis (x axis, both renders); spin-allowed and spin-forbidden
+      terms can no longer be told apart: dots over every line erase the doublets''
+      dash and thinner stroke (lost C2 property) (all curves, both renders); plot
+      area narrowed to taller than wide by the wide ''E/B = 90.0'' y tick labels (plot
+      frame, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

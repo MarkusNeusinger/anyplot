@@ -2,17 +2,17 @@ library: d3
 language: javascript
 specification_id: indicator-sma
 created: '2026-09-02T01:54:08Z'
-updated: '2026-12-13T10:49:00Z'
+updated: '2027-01-01T10:42:21Z'
 generated_by: claude-sonnet
-workflow_run: 49099737477
+workflow_run: 53126385395
 issue: 3651
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-sma/javascript/d3/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - The close line is the dominant series (stroke-width 3.5, full opacity) with the
@@ -25,29 +25,28 @@ review:
     ISO-string dates parsed once in the plot code'
   - Grid drawn with the axis-generator idiom (axisLeft with tickSize(-iw) and an empty
     tickFormat), y-only as the Notes ask, with theme tokens for every chrome element
-  - The Death Cross marker (dashed rule, ringed point, label) is computed from the
-    SMA 20 and SMA 50 series and gives the chart a focal point that ties to the spec's
-    crossover application
-  - Clean data block with role constants, a seeded LCG random walk and a rolling-window
-    SMA; deterministic and readable top to bottom
+  - Every SMA 20 / SMA 50 crossing is computed from the data and marked with a ring,
+    a dashed rule and a label that names its periods and direction, as the Notes ask
+    for a pair other than 50/200; labels of close crossings step to different heights
+  - SVG <title> tooltips on transparent point circles give the date and value of every
+    defined point of every series in the HTML view
   weaknesses:
-  - 'Suggestion: compute each SMA value with d3.mean(closes.slice(i - period + 1,
-    i + 1)) instead of the inner summing loop, to lean on d3-array.'
+  - 'CQ-04 (code): the SMA is a hand-written summing loop over the window (lines 45-50)
+    → d3.mean(closes.slice(i - period + 1, i + 1)), which the library prompt''s Computation
+    line names. Likely cause: the sma helper in the Data block.'
   - 'Suggestion: measure the legend labels with getComputedTextLength() instead of
     the key.length * 11 width estimate, so the centered legend stays centered for
     any column names.'
-  - 'Suggestion: a short x-axis title such as "Date" would complete the axis labelling,
-    although the month ticks already make the axis self-explanatory.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white, consistent with #FAF8F1 (not pure white, not dark).
-      Chrome: Bold dark title "indicator-sma · javascript · d3 · anyplot.ai" centered at the top; centered horizontal legend below it (Close, SMA 20, SMA 50, SMA 200) with line swatches; horizontal axis title "Price (USD)" at the top left; y ticks $140–$220 in $20 steps; monthly x ticks Feb 2024–Dec 2024 rotated −30°; subtle y-only gridlines. A "Death Cross" annotation (dashed vertical rule, ringed marker, bold label) sits at early April where SMA 20 drops below SMA 50. All text dark and readable.
-      Data: Close is a thick, fully opaque #009E73 green line and reads as the dominant series; SMA 20 lavender, SMA 50 blue, SMA 200 ochre (Imprint positions 2–4) as thinner overlays. SMA 20 starts late January, SMA 50 mid-March, SMA 200 only in October. SMA 20 hugs the price, SMA 200 is the smoothest.
+      Chrome: Bold dark title "indicator-sma · javascript · d3 · anyplot.ai" centered at the top; centered horizontal legend below it (Close, SMA 20, SMA 50, SMA 200) with line swatches; horizontal axis title "Price (USD)" at the top left; y ticks $140-$220 in $20 steps; monthly x ticks Feb 2024-Dec 2024 rotated -30 degrees; subtle y-only gridlines. Two crossing marks, each a dashed vertical rule, a ringed point where SMA 20 meets SMA 50, and a bold label beside the rule's upper end: "SMA 20 crosses below SMA 50" (early April) and "SMA 20 crosses above SMA 50" (late June). All text dark and readable; the labels sit above the $220 gridline clear of every line.
+      Data: Close is a thick, opaque #009E73 green line and reads as the dominant series; SMA 20 lavender, SMA 50 blue, SMA 200 ochre (Imprint positions 2-4) as thinner overlays. SMA 20 starts late January, SMA 50 mid-March, SMA 200 only in October. SMA 20 hugs the price, SMA 200 is the smoothest.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black, consistent with #1A1A17 (not pure black, not light).
-      Chrome: Title, "Price (USD)" and Death Cross label in light ink; tick and legend text in the softer light grey; gridlines faint but visible; the ring marker flips to light ink. No dark-on-dark text anywhere.
+      Chrome: Title, "Price (USD)" and both crossing labels in light ink; tick and legend text in the softer light grey; gridlines faint but visible; the ring markers flip to light ink. No dark-on-dark text anywhere.
       Data: Same four colors as the light render (green, lavender, blue, ochre), identical positions; only chrome flipped. Brand green stays vivid.
       Legibility verdict: PASS
   criteria_checklist:
@@ -60,14 +59,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set in px (title 26, axis title 16, legend 15, ticks
-          14) and readable in both themes
+        comment: All font sizes set in px (title 26, axis title 16, legend and labels
+          15, ticks 14), within the library prompt's 14-22 px range; readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the Death Cross label sits clear above the lines
+        comment: No text collisions; the crossing labels sit in the empty band above
+          the $220 gridline, clear of every line
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -80,7 +81,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1-4 are CVD-safe; lines also differ in width
+        comment: Imprint positions 1-4 are CVD-safe; the close also differs by width
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -98,8 +99,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Close in #009E73, SMAs in canonical Imprint order, correct theme
-          backgrounds and chrome'
+        comment: 'Close in #009E73, SMAs in canonical Imprint order (lavender, blue,
+          ochre), correct backgrounds and chrome in both themes'
     design_excellence:
       score: 12
       max: 20
@@ -109,22 +110,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Deliberate line-weight and opacity hierarchy between price and SMAs,
-          horizontal axis title at the top left and legend tucked under the title
+        comment: Deliberate line-weight and opacity hierarchy between price and SMAs
+          (3.5 vs 2.5 px, 0.9 opacity) and a horizontal axis title at the top left,
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Centered legend row under the title and a top-left horizontal axis
-          title free the plot area; otherwise the spine and grid baseline
+        comment: Legend row tucked under the title and the axis title moved to the
+          top left free the plot area; otherwise the spine and grid baseline
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: The computed Death Cross marker gives a focal point beyond the Notes;
-          price dominance guides the eye
+        comment: Every SMA 20 / SMA 50 crossing found in the data is marked with a
+          ring, a dashed rule and a label naming its periods and direction, giving
+          two focal points that frame the downturn and the recovery
     spec_compliance:
       score: 15
       max: 15
@@ -134,14 +137,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Price line with SMA 20/50/200 overlays on one axis
+        comment: Price line with SMA 20/50/200 overlays on one axis; crossing marks
+          are an option the Notes offer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Prominent close, distinct SMA colors, legend with periods, late-starting
-          SMAs, y grid; C1-C5 all shown
+          SMAs, y grid; crossing labels name their periods as the Notes ask; C1-C5
+          all shown
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -165,8 +170,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows the warm-up gaps, a crossover, SMAs tracking and lagging a
-          trending and a sideways stretch
+        comment: Shows the warm-up gaps, crossings, SMAs tracking and lagging both
+          a sideways and a trending stretch
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,10 +183,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Prices $150-$220 with daily volatility around 1.4 %; SMA 200 starts
+        comment: Prices $150-$220 with daily volatility about 1.4 %; SMA 200 starts
           at row 200 as computed (no Check values in the spec)
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -189,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; the RNG and SMA helpers live in the Data block, findCrossover
-          is a short top-level helper
+        comment: Top to bottom; the RNG and SMA helpers live in the Data block, the
+          crossing finder is a short top-level helper that draws nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,16 +210,17 @@ review:
         comment: Only the d3 global
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity, no fake UI
+        passed: false
+        comment: The rolling mean is a hand-written summing loop (lines 45-50) that
+          d3.mean computes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, svg sized to ANYPLOT_SIZE, no animation
+        comment: Mount-node contract, one svg sized to ANYPLOT_SIZE, no animation
     library_mastery:
       score: 5
       max: 10
@@ -224,8 +230,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: line generator with .defined() for the null warm-up rows, axis-generator
-          grid via tickSize(-iw), d3.scaleUtc with utcMonth ticks
+        comment: line().defined() leaves the null warm-up rows undrawn, axis-generator
+          grid via tickSize(-iw), d3.scaleUtc with utcMonth.every(1) ticks
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -234,20 +240,18 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-1833aa32d7
-  rendered_at: '2026-12-13T10:45:45Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-034cba5aa3
+  rendered_at: '2027-01-01T10:38:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - hover-tooltips
   - custom-legend
-  - layer-composition
-  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - rolling-window
-  - time-series
   styling:
-  - alpha-blending
+  - grid-styling
