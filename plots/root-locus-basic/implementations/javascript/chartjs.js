@@ -1,7 +1,7 @@
 // anyplot.ai
 // root-locus-basic: Root Locus Plot for Control Systems
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2027-01-01
+// Quality: 87/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -326,28 +326,28 @@ const chart = new Chart(canvas, {
         type: "linear",
         min: X_MIN,
         max: X_MAX,
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         border: { display: false },
         title: {
           display: true,
           text: REAL,
           color: t.ink,
-          font: { size: 15, weight: "500" },
+          font: { size: 16, weight: "500" },
         },
       },
       y: {
         type: "linear",
         min: Y_MIN,
         max: Y_MAX,
-        ticks: { color: t.inkSoft, font: { size: 13 } },
+        ticks: { color: t.inkSoft, font: { size: 14 } },
         grid: { color: t.grid },
         border: { display: false },
         title: {
           display: true,
           text: IMAG,
           color: t.ink,
-          font: { size: 15, weight: "500" },
+          font: { size: 16, weight: "500" },
         },
       },
     },
