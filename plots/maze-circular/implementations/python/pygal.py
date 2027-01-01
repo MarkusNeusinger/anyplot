@@ -1,7 +1,7 @@
 """ anyplot.ai
 maze-circular: Circular Maze Puzzle
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-26
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -74,11 +74,13 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     colors=(WALL_COLOR,),
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
-    value_font_size=36,
+    value_font_size=56,
     stroke_width=10,
+    opacity="1",
+    stroke_opacity="1",
 )
 
 chart = pygal.XY(
@@ -93,11 +95,14 @@ chart = pygal.XY(
     show_y_guides=False,
     show_x_labels=False,
     show_y_labels=False,
-    xrange=(-1.25, 1.25),
-    range=(-1.25, 1.25),
+    xrange=(-1.05, 1.31),
+    range=(-1.1, 1.1),
     explicit_size=True,
     fill=False,
     margin=60,
+    print_values=True,
+    print_values_position="top",
+    formatter=lambda _value, serie: "START" if serie.title == "START" else "",
 )
 
 PTS = 32  # arc sample points per sector — smooth curves at 2400 px canvas
@@ -110,8 +115,11 @@ angles_outer = np.linspace(entry_a2, entry_a1 + 2 * np.pi, PTS * (num_sectors - 
 outer_arc = [(outer_r * np.cos(a), outer_r * np.sin(a)) for a in angles_outer]
 chart.add("", outer_arc, stroke_style=wall_stroke)
 
-# Inner circle (goal area boundary)
-angles_inner = np.linspace(0, 2 * np.pi, PTS * num_sectors + 1)
+# Inner circle (goal area boundary) with one sector-wide opening into ring 0
+goal_sector = num_sectors // 2
+goal_a1 = 2 * np.pi * goal_sector / num_sectors
+goal_a2 = 2 * np.pi * (goal_sector + 1) / num_sectors
+angles_inner = np.linspace(goal_a2, goal_a1 + 2 * np.pi, PTS * (num_sectors - 1) + 1)
 inner_arc = [(inner_r * np.cos(a), inner_r * np.sin(a)) for a in angles_inner]
 chart.add("", inner_arc, stroke_style=wall_stroke)
 
@@ -140,30 +148,50 @@ for ring in range(num_rings):
 
 # Entry arrow (Imprint palette green #009E73) pointing inward — named for pygal interactive HTML tooltips
 mid_angle = (entry_a1 + entry_a2) / 2
-tip_x = (outer_r + 0.03) * np.cos(mid_angle)
-tip_y = (outer_r + 0.03) * np.sin(mid_angle)
-base_x = (outer_r + 0.35) * np.cos(mid_angle)
-base_y = (outer_r + 0.35) * np.sin(mid_angle)
+tip_x = (outer_r + 0.04) * np.cos(mid_angle)
+tip_y = (outer_r + 0.04) * np.sin(mid_angle)
+base_x = (outer_r + 0.24) * np.cos(mid_angle)
+base_y = (outer_r + 0.24) * np.sin(mid_angle)
 entry_stroke = {"width": 20, "linecap": "round", "linejoin": "round", "color": "#009E73"}
-chart.add("Entry →", [(base_x, base_y), (tip_x, tip_y)], stroke_style=entry_stroke)
-wing1_x = tip_x + 0.13 * np.cos(mid_angle + np.pi - 0.45)
-wing1_y = tip_y + 0.13 * np.sin(mid_angle + np.pi - 0.45)
-wing2_x = tip_x + 0.13 * np.cos(mid_angle + np.pi + 0.45)
-wing2_y = tip_y + 0.13 * np.sin(mid_angle + np.pi + 0.45)
+hover_node = {"r": 24, "opacity": 0}  # invisible hover targets: the page answers with the series name
+chart.add(
+    "Entry →",
+    [{"value": (base_x, base_y), "node": hover_node}, {"value": (tip_x, tip_y), "node": hover_node}],
+    show_dots=True,
+    stroke_style=entry_stroke,
+)
+wing1_x = tip_x + 0.1 * np.cos(mid_angle - 0.5)
+wing1_y = tip_y + 0.1 * np.sin(mid_angle - 0.5)
+wing2_x = tip_x + 0.1 * np.cos(mid_angle + 0.5)
+wing2_y = tip_y + 0.1 * np.sin(mid_angle + 0.5)
 chart.add("", [(wing1_x, wing1_y), (tip_x, tip_y), (wing2_x, wing2_y)], stroke_style=entry_stroke)
 
 # Goal star (Imprint palette purple #C475FD) at center — named for pygal interactive HTML tooltips
 star_pts = []
 for i in range(10):
     a_s = i * np.pi / 5 - np.pi / 2
-    r_s = 0.12 if i % 2 == 0 else 0.048
+    r_s = 0.068 if i % 2 == 0 else 0.028
     star_pts.append((r_s * np.cos(a_s), r_s * np.sin(a_s)))
 star_pts.append(star_pts[0])
-chart.add("Goal ★", star_pts, stroke_style={"width": 10, "linecap": "round", "linejoin": "round", "color": "#C475FD"})
+chart.add(
+    "Goal ★",
+    [{"value": p, "node": hover_node} for p in star_pts],
+    show_dots=True,
+    stroke_style={"width": 10, "linecap": "round", "linejoin": "round", "color": "#C475FD"},
+)
 
-# pygal colors series by index, not by stroke_style: walls first, then arrow (2 series) and star
-n_walls = len(chart.raw_series) - 3
-custom_style.colors = (WALL_COLOR,) * n_walls + ("#009E73", "#009E73", "#C475FD")
+# START word beside the arrow's tail: a one-point series whose printed value is the word
+chart.add(
+    "START",
+    [{"value": (base_x + 0.0, base_y + 0.005), "node": {"r": 0}}],
+    show_dots=True,
+    stroke_style={"width": 1, "color": PAGE_BG},
+)
+
+# pygal colors series by index, not by stroke_style: walls first, then arrow (2), star and the START point
+n_walls = len(chart.raw_series) - 4
+custom_style.colors = (WALL_COLOR,) * n_walls + ("#009E73", "#009E73", "#C475FD", PAGE_BG)
+custom_style.value_colors = (INK,) * len(custom_style.colors)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
