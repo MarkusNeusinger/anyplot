@@ -101,8 +101,19 @@ new Chart(canvas, {
         font: { size: 14, style: "italic" },
         padding: { bottom: 16 },
       },
+      tooltip: {
+        callbacks: {
+          title: (items) => `Brick closed ${labels[items[0].dataIndex]}`,
+          label: (item) => {
+            const b = bricks[item.dataIndex];
+            return `${b.direction === 1 ? "Bullish" : "Bearish"}: open $${b.open.toFixed(0)}, close $${b.close.toFixed(0)}`;
+          },
+        },
+      },
       legend: {
         display: true,
+        // The legend is only a key (its entries carry no dataset index): a click does nothing.
+        onClick: () => {},
         labels: {
           color: t.ink,
           font: { size: 16 },
