@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: violin-split
 created: '2026-09-09T21:51:59Z'
-updated: '2027-01-01T06:50:17Z'
+updated: '2027-01-01T06:58:07Z'
 generated_by: claude-sonnet
-workflow_run: 53102293501
+workflow_run: 53103103749
 issue: 1949
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,46 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-sp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-split/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-split/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-split/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Each half is a core Highcharts 'area' series with a per-series threshold at the
-    row's baseline, so the library draws the densities and the two halves meet exactly
-    at the shared center line in every row
-  - Each half is its own group's Gaussian KDE over that group's data range plus one
-    bandwidth, so tails end near the data and the lopsided before/after shapes show
-    the treatment shift
-  - Median diamonds sit inside the half they describe, ringed in the page color, readable
-    on their fill in both themes
-  - Imprint palette and theme chrome correct in both renders; ink and inkSoft text
-    readable everywhere
-  - Per-row baseline plotLines replace y gridlines, with a subtitle carrying the data
-    story under the mandated title
-  - Library-native tooltips use format strings (headerFormat '', {point.x:.1f}) so
-    the HTML hover box names series and score rounded to one decimal
+  - Each half is a core 'area' series with its threshold at the row's baseline, so
+    Highcharts itself draws and fills both half densities meeting on a shared center
+    line without highcharts-more
+  - Each half's KDE is evaluated only over its own data range plus one bandwidth,
+    so tails end near the data (C5)
+  - One 'Median' legend entry covers both median scatter series via linkedTo ':previous',
+    keying the ink diamonds in the PNG
+  - 'Theme threaded through palette.colorScheme and ANYPLOT_TOKENS: chrome flips cleanly,
+    Imprint green/purple identical in both renders'
+  - Subtitle in quieter ink states the scenario under the mandated title
   weaknesses:
-  - 'SC-04 (both): the eight ink diamonds inside the halves have no key or label,
-    so a reader of the PNG cannot tell they mark the medians → give them one legend
-    entry ''Median'' (one scatter series with showInLegend: true, the other linkedTo
-    it). Likely cause: both median scatter series set showInLegend: false (lines 180-188).'
-  - 'DQ-02 (both): the clinics are labelled ''Clinic A''-''Clinic D'', generic placeholders
-    → plausible clinic names (e.g. ''Riverside'', ''Northgate''). Likely cause: the
-    clinic strings in the spec list of the Data block (lines 40-43).'
   - 'Suggestion: an inner quartile bar (Q1-Q3) per half, as the Notes suggest, would
     show spread as well as the median.'
-  - 'Suggestion: the mandated title at about 30 % of the width could be set a little
-    larger for presence.'
+  - 'Suggestion: a slightly larger mandated title (it spans about 30 % of the width)
+    would give the header more presence.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white matching #FAF8F1, not pure white.
-      Chrome: Bold dark title "violin-split · javascript · highcharts · anyplot.ai" centered, soft-grey subtitle "Patient recovery scores before vs. after treatment, by clinic". X axis "Recovery Score" 0-100, ticks every 5, subtle vertical gridlines; row labels Clinic A-D on the left with thin baseline plotLines. Legend "Before treatment" / "After treatment" at the bottom. All text dark on light and readable.
-      Data: Horizontal split violins, one row per clinic: green #009E73 (alpha 0.75) Before half below each baseline, purple #C475FD After half above it, meeting on the baseline. Halves end near their own data (Clinic C After about 42-93; Clinic D Before 0-100). A dark ink diamond ringed in the page color marks each half's median; no legend key for it. After halves sit right of Before halves in every clinic.
+      Chrome: Bold dark title "violin-split · javascript · highcharts · anyplot.ai" centered, soft-grey subtitle "Patient recovery scores before vs. after treatment, by clinic". X axis "Recovery Score" 0-100 with ticks every 5 and subtle vertical gridlines; row labels Riverside, Northgate, Harbor View, Westfield on the left with thin baseline plotLines. Legend at the bottom: "Before treatment", "After treatment", "Median" (diamond). All text dark on light and readable.
+      Data: Horizontal split violins, one row per clinic: green #009E73 (alpha 0.75) Before half below each baseline, purple #C475FD After half above it, meeting on the baseline. Halves end near their own data (Harbor View After about 42-93; Westfield Before 0-100). A dark ink diamond ringed in the page color marks each half's median. After halves sit right of Before halves in every clinic.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black matching #1A1A17, not pure black.
       Chrome: Same title, subtitle, axis title, ticks, row labels and legend in light ink / soft grey; gridlines subtle but visible. No dark-on-dark text.
-      Data: Same #009E73 and #C475FD series as the light render (fills read deeper through the 0.75 alpha on the dark page); median diamonds flip to light ink with a dark ring and stay visible. Shapes and positions identical to the light render.
+      Data: Same #009E73 and #C475FD series as the light render (fills read deeper through the 0.75 alpha on the dark page); median diamonds and their legend glyph flip to light ink with a dark ring and stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,8 +52,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (22/16/14 px per the library prompt); title, subtitle,
-          ticks, axis title, row labels and legend readable in both themes
+        comment: Explicit sizes (22/16/14 px); title, subtitle, axis title, ticks,
+          row labels and legend readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -77,29 +66,30 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All eight halves fully visible at alpha 0.75 with 2 px outlines;
-          legend swatches match the fills; diamonds ringed in the page color stand
-          out on both fills
+        comment: All eight halves visible at fillOpacity 0.75 with 2 px outlines;
+          legend swatches match the fills; page-ringed diamonds stand out on both
+          fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Green vs purple is CVD-safe, and below/above position separates the
-          groups too
+          groups as well
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Violins fill the canvas with balanced margins; nothing cut off
+        comment: Violins fill the landscape canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Recovery Score'' axis title; clinic names as row labels; subtitle
-          states the scenario'
+          names the scenario'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -108,7 +98,7 @@ review:
         comment: 'Before #009E73, After #C475FD (Imprint 1 and 2), identical in both
           renders; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -116,7 +106,7 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: a subtitle carrying the data story in quieter ink
+        comment: 'Beyond baseline: a subtitle carrying the data story in quieter inkSoft
           under the mandated title, a three-level type hierarchy'
       - id: DE-02
         name: Visual Refinement
@@ -124,16 +114,16 @@ review:
         max: 6
         passed: false
         comment: 'Beyond baseline: y gridlines replaced by per-row baseline plotLines
-          that double as center lines; page-colored rings on the median diamonds'
+          that double as the center lines; page-colored rings on the median diamonds'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Horizontal orientation puts all halves on one shared score axis,
-          so the rightward treatment shift reads at once in every row
+        comment: 'Default: data displayed; the medians are the Notes'' suggested markers,
+          no hierarchy chosen beyond the Notes'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -156,17 +146,18 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Score on a shared 0-100 axis fitted to the data; densities at their
-          scores; medians at their computed values
+        comment: Score on a shared 0-100 axis fitted to the data, not forced to a
+          zero baseline of density; densities at their scores; medians at their computed
+          values
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Mandated title; legend names both groups; the median diamonds carry
-          no key (defect line)
+        passed: true
+        comment: Mandated title; legend names both groups and keys the median diamonds
+          with one 'Median' entry
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -175,14 +166,14 @@ review:
         max: 6
         passed: true
         comment: Four clinics with different before/after shapes, spreads and shifts;
-          wide skewed halves (Clinic D) beside narrow ones (Clinic C)
+          wide skewed halves (Westfield) beside narrow ones (Harbor View)
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Patient recovery before vs. after treatment is a real use case named
-          in the spec, but the clinics are labelled Clinic A-D (defect line)
+        passed: true
+        comment: 'Patient recovery before vs. after treatment at named clinics (Riverside,
+          Northgate, Harbor View, Westfield): plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -237,8 +228,8 @@ review:
         max: 5
         passed: true
         comment: Core 'area' series with a per-series threshold at each row's baseline
-          so Highcharts draws and fills every half; palette.colorScheme theming; tooltip
-          pointFormat format strings ({point.x:.1f}) instead of callbacks
+          so Highcharts draws and fills every half; palette.colorScheme theming; linkedTo
+          ':previous' for one median legend key; format-string tooltips
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -249,13 +240,14 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
-  rendered_at: '2027-01-01T06:46:52Z'
+  rendered_at: '2027-01-01T06:54:41Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
+  - custom-legend
   - layer-composition
   - hover-tooltips
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
@@ -265,3 +257,4 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
+  - grid-styling
