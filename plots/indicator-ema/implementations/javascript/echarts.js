@@ -172,7 +172,7 @@ chart.setOption({
       data: goldenCrosses,
       symbol: "triangle",
       symbolSize: 22,
-      itemStyle: { color: t.palette[7] },
+      itemStyle: { color: t.palette[7], opacity: 1 },
       z: 4,
     },
     {
@@ -182,7 +182,7 @@ chart.setOption({
       symbol: "triangle",
       symbolRotate: 180,
       symbolSize: 22,
-      itemStyle: { color: t.palette[4] },
+      itemStyle: { color: t.palette[4], opacity: 1 },
       z: 4,
     },
   ],
