@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 86/100 | Created: 2027-01-01
@@ -302,9 +302,9 @@ for m in measure_ids:
     final = m == measure_ids[-1]
     segs.append(
         {
-            "x": bar_x[m] - (0.45 if final else 0),
+            "x": bar_x[m] - (1.1 if final else 0),
             "y": y0,
-            "xend": bar_x[m] - (0.45 if final else 0),
+            "xend": bar_x[m] - (1.1 if final else 0),
             "yend": y0 + 4,
             "part": FIRST_TIME,
             "w": 0.9,
@@ -312,7 +312,7 @@ for m in measure_ids:
     )
     if final:
         segs.append(
-            {"x": bar_x[m] - 0.12, "y": y0, "xend": bar_x[m] - 0.12, "yend": y0 + 4, "part": FIRST_TIME, "w": 3.2}
+            {"x": bar_x[m] - 0.2, "y": y0, "xend": bar_x[m] - 0.2, "yend": y0 + 4, "part": FIRST_TIME, "w": 2.2}
         )
 
 # Treble clef: one smooth curve whose curl circles the G line, key signature on every staff, meter on the first
