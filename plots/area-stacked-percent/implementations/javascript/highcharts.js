@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-stacked-percent: 100% Stacked Area Chart
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -33,18 +33,18 @@ const quarters = [...new Set(data.map((d) => d[QUARTER]))];
 const classes = [...new Set(data.map((d) => d[ASSET_CLASS]))];
 const lastQuarter = quarters[quarters.length - 1];
 
-// Mark the final quarter of the first class with an anchor point and its exact
-// share (percentage comes from the stacking:"percent" engine via point.percentage).
+// Label the first class at the final quarter with its name and exact share
+// (percentage comes from the stacking:"percent" engine via point.percentage).
+// The label belongs to the point, so it hides and re-computes with the legend.
 const seriesData = classes.map((name, s) =>
   quarters.map((q) => {
     const y = data.find((d) => d[QUARTER] === q && d[ASSET_CLASS] === name)?.[VALUE] ?? null;
     if (s !== 0 || q !== lastQuarter) return y;
     return {
       y,
-      marker: { enabled: true, radius: 5, fillColor: t.palette[0], lineColor: t.ink, lineWidth: 2 },
       dataLabels: {
         enabled: true,
-        format: "{point.percentage:.0f}%",
+        format: "{series.name} {point.percentage:.0f}%",
         align: "right",
         verticalAlign: "middle",
         x: -10,
@@ -62,6 +62,17 @@ Highcharts.chart("container", {
     animation: false,
     spacingRight: 20,
     style: { fontFamily: "inherit" },
+    events: {
+      // Area labels anchor at the layer's top edge; re-center the label in the
+      // layer's thickness (top = 100%, bottom = 100% - share) after every redraw.
+      render() {
+        const p = this.series[0].points[quarters.length - 1];
+        const dl = p && p.dataLabel;
+        if (!dl || !this.series[0].visible) return;
+        const mid = this.yAxis[0].toPixels(100 - p.percentage / 2, true);
+        dl.attr({ y: mid - 11 }); // 11px: offset from the text element's y to its visual center at 16px bold
+      },
+    },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -94,7 +105,11 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: { enabled: false },
+  tooltip: {
+    pointFormat:
+      '<span style="color:{point.color}">●</span> {series.name}: <b>{point.percentage:.1f}%</b> (${point.y}k)<br/>',
+    shared: true,
+  },
   plotOptions: {
     series: { animation: false, marker: { enabled: false } },
     area: {
