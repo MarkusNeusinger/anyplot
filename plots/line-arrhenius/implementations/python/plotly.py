@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-02
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
