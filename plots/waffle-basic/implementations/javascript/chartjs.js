@@ -1,7 +1,7 @@
 // anyplot.ai
 // waffle-basic: Basic Waffle Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: square
 
@@ -38,6 +38,14 @@ exact
   .slice(0, GRID_SIDE * GRID_SIDE - counts.reduce((s, c) => s + c, 0))
   .forEach(([, i]) => counts[i]++);
 
+// A square marker is SQRT2 * radius wide: size it to fill 92 % of a lattice cell.
+const squareRadius = (c) => {
+  const a = c.chart.chartArea;
+  if (!a) return 1;
+  const cell = Math.min(a.right - a.left, a.bottom - a.top) / GRID_SIDE;
+  return (cell * 0.92) / Math.SQRT2;
+};
+
 // Fill row by row, one contiguous block per category (row 0 at the top).
 let next = 0;
 const datasets = data.map((d, i) => {
@@ -52,44 +60,17 @@ const datasets = data.map((d, i) => {
     backgroundColor: t.palette[i],
     borderWidth: 0,
     pointStyle: "rect",
-    // A square marker is SQRT2 * radius wide: size it to fill 92 % of a lattice cell.
-    radius: (c) => {
-      const a = c.chart.chartArea;
-      if (!a) return 1;
-      const cell = Math.min(a.right - a.left, a.bottom - a.top) / GRID_SIDE;
-      return (cell * 0.92) / Math.SQRT2;
-    },
-    hoverRadius: (c) => {
-      const a = c.chart.chartArea;
-      if (!a) return 1;
-      const cell = Math.min(a.right - a.left, a.bottom - a.top) / GRID_SIDE;
-      return (cell * 0.92) / Math.SQRT2;
-    },
+    radius: squareRadius,
+    hoverRadius: squareRadius,
   };
 });
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Keep the lattice square: widen the side padding until the plot area is as wide as it is tall.
-const squareArea = {
-  id: "squareArea",
-  afterLayout(chart) {
-    const a = chart.chartArea;
-    const extra = (a.right - a.left - (a.bottom - a.top)) / 2;
-    const pad = chart.options.layout.padding;
-    if (Math.abs(extra) > 0.5) {
-      pad.left = Math.max(0, pad.left + extra);
-      pad.right = Math.max(0, pad.right + extra);
-      chart.update("none");
-    }
-  },
-};
-
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "scatter",
   data: { datasets },
-  plugins: [squareArea],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -124,3 +105,15 @@ new Chart(canvas, {
     },
   },
 });
+
+// Keep the lattice square: widen the side padding until the plot area is as wide as it is tall.
+// Done here, not in a plugin hook, so Chart.js lays out the legend click boxes only once.
+for (let pass = 0; pass < 5; pass++) {
+  const a = chart.chartArea;
+  const extra = (a.right - a.left - (a.bottom - a.top)) / 2;
+  if (Math.abs(extra) <= 0.5) break;
+  const pad = chart.options.layout.padding;
+  pad.left = Math.max(0, pad.left + extra);
+  pad.right = Math.max(0, pad.right + extra);
+  chart.update("none");
+}

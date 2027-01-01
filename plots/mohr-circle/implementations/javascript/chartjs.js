@@ -68,36 +68,6 @@ const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 // --- Custom plugins ----------------------------------------------------------
-// Chart.js has no per-axis "equal aspect" option. Without one, a stress circle
-// with different sigma/tau extents renders as an ellipse. This plugin measures
-// pixels-per-unit on both axes after layout and expands the tighter axis's
-// range to match, so the circle stays a true circle. Guarded by $aspectDone so
-// the single corrective chart.update() it triggers doesn't recurse.
-const equalAspectPlugin = {
-  id: "equalAspect",
-  afterLayout(chart) {
-    if (chart.$aspectDone) return;
-    const { chartArea, scales } = chart;
-    const xs = scales.x;
-    const ys = scales.y;
-    const pxPerUnitX = chartArea.width / (xs.max - xs.min);
-    const pxPerUnitY = chartArea.height / (ys.max - ys.min);
-    if (pxPerUnitX < pxPerUnitY) {
-      const yCenter = (ys.min + ys.max) / 2;
-      const halfRange = chartArea.height / pxPerUnitX / 2;
-      ys.options.min = yCenter - halfRange;
-      ys.options.max = yCenter + halfRange;
-    } else {
-      const xCenter = (xs.min + xs.max) / 2;
-      const halfRange = chartArea.width / pxPerUnitY / 2;
-      xs.options.min = xCenter - halfRange;
-      xs.options.max = xCenter + halfRange;
-    }
-    chart.$aspectDone = true;
-    chart.update("none");
-  },
-};
-
 // Chart.js core has no chart type for labeled reference points or angle arcs,
 // so this plugin draws the Mohr's-circle-specific reading aids (point labels,
 // the center marker, and the 2*theta_p arc from the reference axis to point A)
@@ -183,7 +153,7 @@ const annotationPlugin = {
 };
 
 // --- Chart ---------------------------------------------------------------
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "scatter",
   data: {
     datasets: [
@@ -315,5 +285,29 @@ new Chart(canvas, {
       },
     },
   },
-  plugins: [equalAspectPlugin, annotationPlugin],
+  plugins: [annotationPlugin],
 });
+
+// Chart.js has no per-axis "equal aspect" option; without one a stress circle
+// with different sigma/tau extents renders as an ellipse. Measure pixels-per-unit
+// on both axes once, widen the tighter axis's range to match, and update once.
+// Done here rather than in a layout hook, because an update inside a layout hook
+// makes Chart.js place the legend click boxes twice.
+{
+  const { chartArea } = chart;
+  const { x: xs, y: ys } = chart.scales;
+  const pxPerUnitX = chartArea.width / (xs.max - xs.min);
+  const pxPerUnitY = chartArea.height / (ys.max - ys.min);
+  if (pxPerUnitX < pxPerUnitY) {
+    const yCenter = (ys.min + ys.max) / 2;
+    const halfRange = chartArea.height / pxPerUnitX / 2;
+    chart.options.scales.y.min = yCenter - halfRange;
+    chart.options.scales.y.max = yCenter + halfRange;
+  } else {
+    const xCenter = (xs.min + xs.max) / 2;
+    const halfRange = chartArea.width / pxPerUnitY / 2;
+    chart.options.scales.x.min = xCenter - halfRange;
+    chart.options.scales.x.max = xCenter + halfRange;
+  }
+  chart.update("none");
+}
