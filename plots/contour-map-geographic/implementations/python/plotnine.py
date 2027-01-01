@@ -1,7 +1,7 @@
 """ anyplot.ai
 contour-map-geographic: Contour Lines on Geographic Map
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 84/100 | Updated: 2027-01-01
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -456,6 +456,11 @@ on_land = np.zeros(len(df), dtype=bool)
 for pts in land.values():
     on_land |= Path(pts).contains_points(points)
 
+# Black Sea and Sea of Marmara (NE of the Dardanelles) have their own, much fresher water: leave them out of the field
+non_med = [(26.2, 40.2), (df[LON].max() + 1, 40.2), (df[LON].max() + 1, df[LAT].max() + 1), (26.2, df[LAT].max() + 1)]
+on_land |= Path(non_med).contains_points(points)
+df_non_med = pd.DataFrame([{"lon": x, "lat": y} for x, y in non_med])
+
 # Isohalines with contourpy (path computation only), over a masked grid
 lons = np.sort(df[LON].unique())
 lats = np.sort(df[LAT].unique())
@@ -521,6 +526,7 @@ plot = (
     + geom_path(
         data=df_iso, mapping=aes("lon", "lat", group="group"), color=INK, size=0.45, alpha=0.9, inherit_aes=False
     )
+    + geom_polygon(data=df_non_med, mapping=aes("lon", "lat"), fill=LAND_FILL, color="none", inherit_aes=False)
     + geom_polygon(
         data=df_land,
         mapping=aes("lon", "lat", group="group"),
