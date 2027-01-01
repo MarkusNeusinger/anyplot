@@ -1,7 +1,7 @@
 """ anyplot.ai
 chromaticity-cie1931-gamut: CIE 1931 Chromaticity Diagram with Color Gamuts
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 88/100 | Created: 2026-12-31
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -35,6 +35,7 @@ ON_FILL_HALO = "#FAF8F1"
 XYZ_TO_SRGB = np.array([[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]])
 LABEL_STEP_NM = 10  # candidate wavelength labels sit on multiples of this
 MIN_LABEL_GAP = 0.03  # chromaticity distance below which a further label would crowd
+LABEL_SIDE = {"Hα nebula": (0, -1)}  # names fixed below their mark, clear of the D65 name beside it
 GAMUT_STYLES = ["-", (0, (5, 2))]
 
 
@@ -159,7 +160,8 @@ for i in [0, len(lnm) - 1, *middle]:
 
 # Gamut triangles: Imprint colour on a dark halo, so the outline holds on any part of the fill
 halo = [pe.Stroke(linewidth=4.2, foreground=ON_FILL_INK), pe.Normal()]
-handles = [Line2D([], [], color=INK_SOFT, linewidth=1.2, label=f"{locus[NAME].iloc[0]} (labels in nm)")]
+handles = [Line2D([], [], color=INK_SOFT, linewidth=1.2)]
+names = [f"{locus[NAME].iloc[0]} (labels in nm)"]
 gamuts = pd.concat(polygon_layers) if polygon_layers else others.iloc[:0]
 edges = []  # gamut corners in pixels, which the sample labels keep clear of
 for i, (gamut, corners) in enumerate(gamuts.groupby(NAME, sort=False)):
@@ -178,17 +180,8 @@ for i, (gamut, corners) in enumerate(gamuts.groupby(NAME, sort=False)):
         zorder=5,
     )
     ax.scatter(gxs, gys, s=28, color=colour, edgecolors=ON_FILL_INK, linewidths=0.8, zorder=6)
-    handles.append(
-        Line2D(
-            [],
-            [],
-            color=colour,
-            linewidth=2.2,
-            linestyle=style,
-            path_effects=halo,
-            label=f"{gamut} ({share:.1%} of the horseshoe area)",
-        )
-    )
+    handles.append(Line2D([], [], color=colour, linewidth=2.2, linestyle=style, path_effects=halo))
+    names.append(f"{gamut} ({share:.1%} of the horseshoe area)")
 
 # Point layers: the first (the white point) as a dark star, the rest as light rings; each mark is named on
 # the side (of eight) where its text keeps the widest gap to the outlines and the other marks
@@ -222,19 +215,26 @@ for j, (layer, rows) in enumerate(point_layers):
         )  # fmt: skip
         extent = label.get_window_extent(renderer)  # the rendered size of this name
         anchor = ax.transData.transform((row[CIE_X], row[CIE_Y]))
-        best = max(
-            directions,
-            key=lambda d: min_distance(text_box(anchor, d, 10 * px_per_pt, extent.width, extent.height), starts, ends),
-        )
+        best = np.array(LABEL_SIDE.get(row[NAME], (0, 0)), dtype=float)
+        if not best.any():
+            best = max(
+                directions,
+                key=lambda d: min_distance(
+                    text_box(anchor, d, 10 * px_per_pt, extent.width, extent.height), starts, ends
+                ),
+            )
         label.xyann = tuple(10 * best)
         label.set_horizontalalignment({1: "left", 0: "center", -1: "right"}[int(np.sign(round(best[0], 3)))])
         label.set_verticalalignment({1: "bottom", 0: "center", -1: "top"}[int(np.sign(round(best[1], 3)))])
-    handles.append(
-        Line2D(
-            [], [], marker=marker, linestyle="none", markersize=11 if lead else 7, color=face, markeredgecolor=edge,
-            markeredgewidth=0.8 if lead else 1.4, label=LAYER_LABELS.get(layer, str(layer)),
-        )
+    # The key sits on the legend box, which can be as dark as the ring: a light backing of the same shape
+    # lets the ring and the fill read as they do on the colour fill
+    backing = Line2D([], [], marker=marker, linestyle="none", markersize=13.5 if lead else 10, color=ON_FILL_HALO)
+    key = Line2D(
+        [], [], marker=marker, linestyle="none", markersize=11 if lead else 7, color=face, markeredgecolor=edge,
+        markeredgewidth=0.8 if lead else 1.4,
     )  # fmt: skip
+    handles.append((backing, key))
+    names.append(LAYER_LABELS.get(layer, str(layer)))
 
 # Style
 title = "chromaticity-cie1931-gamut · python · matplotlib · anyplot.ai"
@@ -254,7 +254,7 @@ for s in ("left", "bottom"):
     ax.spines[s].set_color(INK_SOFT)
 ax.grid(True, alpha=0.12, color=INK, linewidth=0.6, zorder=0)
 ax.set_axisbelow(True)
-leg = ax.legend(handles=handles, loc="upper right", fontsize=7.5, frameon=True, borderpad=0.8, handlelength=2.6)
+leg = ax.legend(handles, names, loc="upper right", fontsize=7.5, frameon=True, borderpad=0.8, handlelength=2.6)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 plt.setp(leg.get_texts(), color=INK_SOFT)
