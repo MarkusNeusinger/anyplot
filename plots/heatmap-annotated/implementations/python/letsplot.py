@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-annotated: Annotated Heatmap
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -34,12 +34,25 @@ ROW = "Row sector"  # role: y
 CORRELATION = "Correlation"  # role: value
 
 # Data: replace this block with your own long table, for example df = pd.read_csv("matrix.csv")
-np.random.seed(42)
+# About 200 simulated weekly returns relative to the market; a few sectors share a cause
 sectors = ["Tech", "Finance", "Healthcare", "Energy", "Consumer", "Industrial", "Materials", "Utilities"]
-base_corr = np.random.uniform(-0.7, 0.85, (len(sectors), len(sectors)))
-corr_matrix = (base_corr + base_corr.T) / 2
-np.fill_diagonal(corr_matrix, 1.0)
-corr_matrix = np.clip(corr_matrix, -1, 1)
+shared = {
+    ("Energy", "Materials"): 0.75,
+    ("Industrial", "Materials"): 0.55,
+    ("Healthcare", "Utilities"): 0.45,
+    ("Tech", "Energy"): -0.6,
+    ("Finance", "Utilities"): -0.6,
+}
+target = np.eye(len(sectors))
+for (first, second), value in shared.items():
+    target[sectors.index(first), sectors.index(second)] = value
+    target[sectors.index(second), sectors.index(first)] = value
+eigenvalues, eigenvectors = np.linalg.eigh(target)
+target = (eigenvectors * np.clip(eigenvalues, 0.02, None)) @ eigenvectors.T  # nearest valid correlation matrix
+scale = np.sqrt(np.diag(target))
+target = target / np.outer(scale, scale)
+returns = np.random.default_rng(2).multivariate_normal(np.zeros(len(sectors)), target, size=200)
+corr_matrix = np.corrcoef(returns, rowvar=False)
 df = pd.DataFrame(
     [
         {COLUMN: col_sector, ROW: row_sector, CORRELATION: corr_matrix[i, j]}
@@ -56,7 +69,7 @@ df[COLUMN] = pd.Categorical(df[COLUMN], categories=x_order, ordered=True)
 df[ROW] = pd.Categorical(df[ROW], categories=y_order, ordered=True)
 
 # Cell text: 2 decimals; white on saturated cells, theme ink near the page-colored midpoint
-df["label"] = df[CORRELATION].map(lambda v: f"{v:.2f}")
+df["label"] = df[CORRELATION].map(lambda v: f"{round(v, 2) + 0.0:.2f}")
 df["text_color"] = np.where(df[CORRELATION].abs() > SATURATED, "white", INK)
 
 # Highlight the strongest off-diagonal pair, both mirrored cells
@@ -68,11 +81,13 @@ highlight = df[
     | ((df[COLUMN].astype(str) == top_y) & (df[ROW].astype(str) == top_x))
 ]
 
+tooltip = layer_tooltips().title(f"@{{{ROW}}} / @{{{COLUMN}}}").line(f"{CORRELATION} (r)|@label").disable_splitting()
+
 plot = (
     ggplot(df, aes(x=COLUMN, y=ROW, fill=CORRELATION))
-    + geom_tile(color=INK_SOFT, size=0.3)
-    + geom_tile(data=highlight, color=INK, size=1.5)
-    + geom_text(aes(label="label", color="text_color"), size=3.5, fontface="bold")
+    + geom_tile(color=INK_SOFT, size=0.3, tooltips=tooltip)
+    + geom_tile(data=highlight, color=INK, size=1.5, tooltips=tooltip)
+    + geom_text(aes(label="label", color="text_color"), size=6.8, fontface="bold")
     + scale_color_identity()
     + scale_fill_gradient2(
         low=IMPRINT_PALETTE[4], mid=PAGE_BG, high=IMPRINT_PALETTE[2], midpoint=0, name=CORRELATION, limits=[-1, 1]
