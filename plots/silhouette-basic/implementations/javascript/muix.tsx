@@ -1,7 +1,7 @@
 // anyplot.ai
 // silhouette-basic: Silhouette Plot
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 import { BarChart } from "@mui/x-charts/BarChart";
@@ -77,7 +77,14 @@ const series = blocks.map((b, bi) => {
     values[cursor + i] = v;
   });
   cursor += b.scores.length;
-  return { id: `cluster-${bi}`, label: b.cluster, data: values, color: t.palette[bi], stack: "silhouette" };
+  return {
+    id: `cluster-${bi}`,
+    label: b.cluster,
+    data: values,
+    color: t.palette[bi],
+    stack: "silhouette",
+    valueFormatter: (v: number | null) => (v == null ? "" : `silhouette coefficient ${v.toFixed(2)}`),
+  };
 });
 const midCategory = blocks.map((b, bi) => `${bi}-${Math.floor((b.scores.length - 1) / 2)}`);
 
@@ -165,6 +172,7 @@ export default function Chart() {
           },
         ]}
         grid={{ vertical: true }}
+        slotProps={{ tooltip: { trigger: "item" } }}
         hideLegend
       >
         <ChartsReferenceLine
