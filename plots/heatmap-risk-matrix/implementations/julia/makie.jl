@@ -22,8 +22,14 @@ const IMPRINT_PALETTE = [
 const ANYPLOT_AMBER = colorant"#DDCC77"  # caution, outside the categorical pool
 
 # Constants
-# Risk colormap (Imprint): green (Low) → amber (caution) → matte red (Critical)
-const RISK_CMAP = cgrad([IMPRINT_PALETTE[1], ANYPLOT_AMBER, IMPRINT_PALETTE[5]], [0.0, 0.16, 1.0])
+# Flat zone colours, identical in both themes: green (Low), amber (Medium), ochre (High), red (Critical)
+const ZONE_COLORS = [IMPRINT_PALETTE[1], ANYPLOT_AMBER, IMPRINT_PALETTE[4], IMPRINT_PALETTE[5]]
+const RISK_CMAP   = cgrad(ZONE_COLORS, categorical = true)
+
+# Text on the cells: dark ink on green, amber and ochre, cream on red (same in both themes)
+const CELL_INK   = colorant"#1A1A17"
+const CELL_CREAM = colorant"#FAF8F1"
+const ZONE_TEXT  = [CELL_INK, CELL_INK, CELL_INK, CELL_CREAM]
 
 # Ordered rating scales, lowest to highest
 const LIKELIHOOD_LABELS = ["Rare", "Unlikely", "Possible", "Likely", "Almost\nCertain"]
@@ -57,6 +63,10 @@ n_lk  = length(LIKELIHOOD_LABELS)
 n_imp = length(IMPACT_LABELS)
 risk_matrix = Float64[i * j for i in 1:n_lk, j in 1:n_imp]  # score = likelihood × impact
 
+# Zone index (1 = Low … 4 = Critical) of a score: the last zone whose range starts at or below it
+zone_of(score) = findlast(z -> score >= z[2], ZONES)
+zone_matrix = Float64[zone_of(s) - 0.5 for s in risk_matrix]  # band centres for the flat colormap
+
 # Jitter: items that share a cell sit on a small circle around the cell centre
 risk_x = float.(df[!, LIKELIHOOD])
 risk_y = float.(df[!, IMPACT])
@@ -72,9 +82,9 @@ end
 
 categories = unique(df[!, CATEGORY])
 
-# Colorbar ticks at the middle of each zone's score range
+# Colorbar: four equal flat bands, each label at the middle of its band
 zone_ticks = (
-    [(lo + hi) / 2 for (_, lo, hi) in ZONES],
+    [k - 0.5 for k in eachindex(ZONES)],
     ["$name ($(lo)–$(hi))" for (name, lo, hi) in ZONES],
 )
 
@@ -117,24 +127,24 @@ ax = Axis(
 )
 
 # Background heatmap
-hm = heatmap!(ax, 1:n_lk, 1:n_imp, risk_matrix;
+hm = heatmap!(ax, 1:n_lk, 1:n_imp, zone_matrix;
     colormap   = RISK_CMAP,
-    colorrange = (minimum(risk_matrix), maximum(risk_matrix)),
+    colorrange = (0, length(ZONES)),
 )
 
-# Cell grid lines
+# Cell grid lines in the page colour
 for k in 0.5:1.0:(max(n_lk, n_imp) + 0.5)
-    hlines!(ax, k; color = (INK_SOFT, 0.6), linewidth = 1.2)
-    vlines!(ax, k; color = (INK_SOFT, 0.6), linewidth = 1.2)
+    hlines!(ax, k; color = PAGE_BG, linewidth = 3)
+    vlines!(ax, k; color = PAGE_BG, linewidth = 3)
 end
 
-# Risk score annotation in each cell
+# Risk score annotation in each cell's top-left corner
 for lk in 1:n_lk, imp in 1:n_imp
-    text!(ax, lk - 0.4, imp + 0.38;
+    text!(ax, lk - 0.44, imp + 0.44;
           text     = string(lk * imp),
           align    = (:left, :top),
-          fontsize = 9,
-          color    = (INK_SOFT, 0.75),
+          fontsize = 16,
+          color    = ZONE_TEXT[zone_of(lk * imp)],
     )
 end
 
@@ -142,22 +152,22 @@ end
 for (c, cat) in enumerate(categories)
     idxs = findall(==(cat), df[!, CATEGORY])
     scatter!(ax, risk_x[idxs], risk_y[idxs];
-        color       = ELEVATED_BG,
+        color       = CELL_CREAM,
         marker      = CATEGORY_MARKERS[mod1(c, length(CATEGORY_MARKERS))],
         markersize  = 20,
-        strokecolor = INK,
+        strokecolor = CELL_INK,
         strokewidth = 1.8,
         label       = cat,
     )
 end
 
-# Risk item labels
+# Risk item labels, coloured against the cell they sit in
 for i in 1:nrow(df)
-    text!(ax, risk_x[i], risk_y[i] + 0.22;
+    text!(ax, risk_x[i], risk_y[i] + 0.14;
           text     = df[i, RISK],
           align    = (:center, :bottom),
-          fontsize = 11,
-          color    = INK,
+          fontsize = 18,
+          color    = ZONE_TEXT[zone_of(df[i, LIKELIHOOD] * df[i, IMPACT])],
     )
 end
 
@@ -165,8 +175,10 @@ xlims!(ax, 0.5, n_lk + 0.5)
 ylims!(ax, 0.5, n_imp + 0.5)
 
 # Colorbar with zone labels at zone midpoints
-Colorbar(fig[1, 2], hm;
-    label          = "Risk Score  ($(LIKELIHOOD) × Impact)",
+Colorbar(fig[1, 2];
+    colormap       = RISK_CMAP,
+    limits         = (0, length(ZONES)),
+    label         = "Risk Score  ($(LIKELIHOOD) × Impact)",
     labelsize      = 14,
     labelcolor     = INK,
     ticklabelsize  = 11,
