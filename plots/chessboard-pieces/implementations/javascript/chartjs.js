@@ -11,7 +11,6 @@ const SQUARE = "square"; // role: square
 const PIECE = "piece"; // role: piece
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
-const WHITE_GLYPH = { K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙" };
 const BLACK_GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 
 // Data: Fool's Mate, the fastest possible checkmate (1. f3 e5  2. g4 Qh4#)
@@ -25,13 +24,13 @@ const data = [
 // Plot: reads only data and the constants above
 // Chess armies keep a fixed black/white identity regardless of page theme,
 // the same way an Imprint data color stays constant across light and dark.
-const WHITE_PIECE = "#F0EFE8";
+const WHITE_PIECE = "#FFFFFF";
 const BLACK_PIECE = "#1A1A17";
 const isLightSquare = (file, rank) => (file + rank) % 2 === 1; // a1 dark, h1 light
-const squareTint = (alpha) => (t.theme === "light" ? `rgba(26,26,23,${alpha})` : `rgba(240,239,232,${alpha})`);
-// h1 stays the light square in both themes: on dark the light squares take the stronger tint
-const LIGHT_SQUARE = squareTint(t.theme === "light" ? 0.05 : 0.2);
-const DARK_SQUARE = squareTint(t.theme === "light" ? 0.2 : 0.05);
+// h1 stays the light square in both themes; the dark theme uses solid mid-greys
+// so both armies stay apart on either square shade
+const LIGHT_SQUARE = t.theme === "light" ? "rgba(26,26,23,0.05)" : "#B8B6AC";
+const DARK_SQUARE = t.theme === "light" ? "rgba(26,26,23,0.2)" : "#85837A";
 const NAMES = { K: "King", Q: "Queen", R: "Rook", B: "Bishop", N: "Knight", P: "Pawn" };
 
 // Each piece is one scatter point at its square's centre, drawn as its glyph.
@@ -48,7 +47,8 @@ const glyphImage = (code, size) => {
   g.lineWidth = size * 0.05;
   g.strokeStyle = isWhite ? BLACK_PIECE : WHITE_PIECE;
   g.fillStyle = isWhite ? WHITE_PIECE : BLACK_PIECE;
-  const glyph = isWhite ? WHITE_GLYPH[code] : BLACK_GLYPH[code];
+  // Both armies use the solid symbol; the fill colour tells them apart
+  const glyph = BLACK_GLYPH[code.toLowerCase()];
   g.strokeText(glyph, size / 2, size * 0.52);
   g.fillText(glyph, size / 2, size * 0.52);
   return img;
