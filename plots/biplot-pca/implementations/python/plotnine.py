@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-01
@@ -101,8 +101,9 @@ df_note = pd.DataFrame(
     }
 )
 
-limit = max(scale_factor * 1.15, np.max(np.abs(scores)) * 1.1)
-x_right = max(limit + 0.45 * scale_factor, lx.max() + 1.3)
+limit_y = max(scale_factor * 1.08, np.max(np.abs(scores[:, 1])) * 1.1, np.max(np.abs(ly)) + 0.4)
+limit_x = max(scale_factor * 1.08, -scores[:, 0].min() * 1.1)
+x_right = max(scale_factor * 1.5, lx.max() + 1.3)
 text_size = 8  # geom_text size is in points here, matching the 8 pt tick labels
 
 
@@ -161,8 +162,8 @@ plot = (
         color=SPECIES,
     )
     + scale_color_manual(values=IMPRINT_PALETTE, limits=groups)
-    + scale_x_continuous(limits=(-limit, x_right))
-    + scale_y_continuous(limits=(-limit, limit))
+    + scale_x_continuous(limits=(-limit_x, x_right))
+    + scale_y_continuous(limits=(-limit_y, limit_y))
     + coord_fixed(ratio=1)
     + theme_minimal()
     + anyplot_theme
