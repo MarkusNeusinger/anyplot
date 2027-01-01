@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-stacked-percent: 100% Stacked Area Chart
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 80/100 | Updated: 2027-01-01
@@ -52,10 +52,10 @@ REVENUE = "Revenue (million USD)"  # role: value
 # Data: replace this block with your own table, for example df = pd.read_csv("market.csv")
 years = list(range(2016, 2024))
 revenue = {
-    "Company D": [10, 10, 10, 9, 9, 9, 9, 8],  # smallest, slight decline
-    "Company C": [15, 16, 15, 16, 15, 14, 13, 12],  # stable small player
-    "Company B": [35, 36, 33, 30, 28, 25, 23, 22],  # declining
-    "Company A": [40, 38, 42, 45, 48, 52, 55, 58],  # growing leader
+    "Dunmere": [10, 10, 10, 9, 9, 9, 9, 8],  # smallest, slight decline
+    "Corvane": [15, 16, 15, 16, 15, 14, 13, 12],  # stable small player
+    "Brightwell": [35, 36, 33, 30, 28, 25, 23, 22],  # declining
+    "Altamira": [40, 38, 42, 45, 48, 52, 55, 58],  # growing leader
 }
 df = pd.DataFrame(
     {
@@ -71,7 +71,7 @@ df[HOVER] = df[COMPANY] + ", " + df[YEAR].astype(str) + ": " + share.astype(str)
 # Plot: reads only df and the constants above
 plot = (
     ggplot(df, aes(x=YEAR, y=REVENUE, fill=COMPANY))
-    + geom_area(position="fill", alpha=0.85, color=PAGE_BG, size=0.4, tooltips=layer_tooltips().line(f"@{{{HOVER}}}"))
+    + geom_area(position="fill", color=PAGE_BG, size=0.4, tooltips=layer_tooltips().line(f"@{{{HOVER}}}"))
     + scale_fill_manual(values=IMPRINT_PALETTE)
     + scale_x_continuous(breaks=sorted(df[YEAR].dropna().unique()), format="d")
     + scale_y_continuous(format=".0%")
@@ -79,7 +79,7 @@ plot = (
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_grid_major=element_line(color=GRID_COLOR, size=0.3),
         panel_grid_minor=element_blank(),
         plot_title=element_text(size=16, color=INK),
