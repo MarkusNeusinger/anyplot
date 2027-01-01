@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-01
@@ -11,12 +11,14 @@ import pandas as pd
 from lets_plot import (
     LetsPlot,
     aes,
+    coord_fixed,
     element_rect,
     element_text,
     geom_curve,
     geom_point,
     geom_polygon,
     geom_text,
+    gggrid,
     ggplot,
     ggsave,
     ggsize,
@@ -28,8 +30,6 @@ from lets_plot import (
     scale_size,
     theme,
     theme_void,
-    xlim,
-    ylim,
 )
 
 
@@ -241,13 +241,18 @@ plot = (
     + scale_size(range=[1, 6], name=LEGEND_TITLE)
     + scale_color_gradientn(colors=FLOW_COLORS, name=LEGEND_TITLE)
     + guides(size=guide_legend(override_aes={"color": INK_SOFT}))
-    + labs(title="flowmap-origin-destination · python · letsplot · anyplot.ai")
+    + labs(
+        title="flowmap-origin-destination · python · letsplot · anyplot.ai",
+        caption="Each arc bends to the left of its direction of travel, from origin to destination",
+    )
     + theme_void()
     + anyplot_theme
-    + ggsize(800, 450)
-    + xlim(-180, 180)
-    + ylim(-60, 85)
+    + theme(
+        legend_position="bottom", legend_box="horizontal", plot_caption=element_text(size=11, color=INK_SOFT, hjust=0.5)
+    )
+    + coord_fixed(ratio=1, xlim=(-180, 180), ylim=(-58, 84))
 )
+plot = gggrid([plot]) + ggsize(800, 450) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
 # Save
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
