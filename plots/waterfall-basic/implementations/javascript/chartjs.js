@@ -79,6 +79,8 @@ new Chart(canvas, {
         padding: { bottom: 24 },
       },
       legend: {
+        // The legend is only a key: its entries carry no datasetIndex to toggle.
+        onClick: () => {},
         labels: {
           color: t.ink,
           font: { size: 16 },
