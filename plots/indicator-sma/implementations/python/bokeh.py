@@ -1,7 +1,7 @@
 """ anyplot.ai
 indicator-sma: Simple Moving Average (SMA) Indicator Chart
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-22
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -29,7 +29,9 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 SMA_PERIODS = [20, 50, 200]  # standard short, medium and long windows for daily data
-SMA_DASHES = ["dashed", "dashdot", "dotted"]  # one dash pattern per SMA
+SMA_DASHES = [[28, 12], [52, 12], []]  # dash and gap in px: SMA 20 short, SMA 50 long, SMA 200 solid
+SMA_WIDTH = 6
+CLOSE_WIDTH = 10
 
 # Columns: set these to your table's column names
 DATE = "Trading date"  # role: date
@@ -62,6 +64,11 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 sma_columns = [SMA_SHORT, SMA_MEDIUM, SMA_LONG]
 source = ColumnDataSource(df)
+# Hover texts prepared here; an SMA whose window is not yet full shows a dash
+source.add(df[DATE].dt.strftime("%Y-%m-%d").tolist(), "tip_date")
+source.add([f"${v:,.2f}" for v in df[CLOSE]], "tip_close")
+for i, column in enumerate(sma_columns):
+    source.add(["–" if pd.isna(v) else f"${v:,.2f}" for v in df[column]], f"tip_sma{i}")
 
 p = figure(
     width=3200,
@@ -78,24 +85,24 @@ p = figure(
     min_border_right=50,
 )
 
-close_line = p.line(x=DATE, y=CLOSE, source=source, line_width=6, color=IMPRINT_PALETTE[0])
+close_line = p.line(x=DATE, y=CLOSE, source=source, line_width=CLOSE_WIDTH, color=IMPRINT_PALETTE[0])
 legend_items = [(CLOSE, [close_line])]
 for i, column in enumerate(sma_columns):
     line = p.line(
-        x=DATE, y=column, source=source, line_width=5, color=IMPRINT_PALETTE[i + 1], alpha=0.95, line_dash=SMA_DASHES[i]
+        x=DATE, y=column, source=source, line_width=SMA_WIDTH, color=IMPRINT_PALETTE[i + 1], line_dash=SMA_DASHES[i]
     )
     legend_items.append((column, [line]))
 
-# HoverTool for exact values on mouseover
+# One hover box per date, attached to the close line only
 hover = HoverTool(
+    renderers=[close_line],
     tooltips=[
-        (DATE, f"@{{{DATE}}}{{%F}}"),
-        (CLOSE, f"@{{{CLOSE}}}{{$0.2f}}"),
-        (SMA_SHORT, f"@{{{SMA_SHORT}}}{{$0.2f}}"),
-        (SMA_MEDIUM, f"@{{{SMA_MEDIUM}}}{{$0.2f}}"),
-        (SMA_LONG, f"@{{{SMA_LONG}}}{{$0.2f}}"),
+        (DATE, "@tip_date"),
+        (CLOSE, "@tip_close"),
+        (SMA_SHORT, "@tip_sma0"),
+        (SMA_MEDIUM, "@tip_sma1"),
+        (SMA_LONG, "@tip_sma2"),
     ],
-    formatters={f"@{{{DATE}}}": "datetime"},
     mode="vline",
 )
 p.add_tools(hover)
@@ -104,7 +111,8 @@ p.add_tools(hover)
 legend = Legend(items=legend_items, location="top_left")
 p.add_layout(legend)
 p.legend.label_text_font_size = "34pt"
-p.legend.glyph_width = 90
+p.legend.glyph_width = 130
+p.legend.glyph_height = 40
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
@@ -153,6 +161,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
