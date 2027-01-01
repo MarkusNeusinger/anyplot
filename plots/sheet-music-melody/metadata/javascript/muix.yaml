@@ -2,7 +2,7 @@ library: muix
 language: javascript
 specification_id: sheet-music-melody
 created: '2027-01-01T00:35:32Z'
-updated: '2027-01-01T00:39:47Z'
+updated: '2027-01-01T00:45:46Z'
 generated_by: claude-opus
 workflow_run: 53062148402
 issue: 25062
@@ -12,58 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sheet-mus
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/javascript/muix/plot-dark.html
-quality_score: 88
+quality_score: 90
 review:
   strengths:
-  - 'Jingle Bells refrain (Pierpont, 1857) written note for note in G major: B B B½
-    | B B B½ | B D G. A | B𝅝, C C C. C | C B B B♪B♪, durations summing to 4/4 in every
-    measure'
-  - 'Pitch heights computed from letter and octave (octave*7 + letter index - 30,
-    E4 = 0): B4 sits on the middle line, G4 on the second line, D5 on the fourth line,
-    A4 and C5 in their spaces'
-  - 'Stem rules applied correctly: stems down on the left for B4/C5/D5, up on the
-    right for G4/A4, 3.5 spaces long; the B4 eighth pairs share one straight beam
-    going down; single eighths carry a flag on the right of the stem, also on down
-    stems'
-  - Dots placed in a space to the right of the head (G4 on a line gets its dot in
-    the space above); hollow half and whole heads, filled quarters and eighths, tilted
-    ellipses one space high
-  - Treble clef drawn as one smooth Bezier stroke whose curl circles the G line and
-    which reaches above and below the staff; F♯ key signature on the top line of every
-    staff; thin bar lines and a thin-thick final barline
-  - 'Composes the MUI X community surface: ChartsContainer with LinePlot (staff, stem,
-    bar, beam segments as null-gapped line series), ScatterPlot with a custom marker
-    slot for note heads and rests, useXScale/useYScale hooks for the clef, signatures
-    and flags'
-  - 'Interactive HTML: ChartsTooltip on item trigger plus per-head <title> show pitch,
-    length, measure and beat'
-  - 'Theme tokens drive all ink: notation reads cleanly on both the cream and the
-    near-black page; origin line and measure numbers in INK_SOFT give a quiet typographic
-    hierarchy'
+  - 'Pitch heights are computed from letter and octave alone (pos = octave*7 + letter
+    index - 30): E4 = 0, B4 = 4 on the middle line, G4 = 2, A4 = 3, C5 = 5 and D5
+    = 6 all sit where expected in both renders'
+  - 'Stem rules are followed throughout: B4, C5 and D5 have stems down on the left,
+    G4 and A4 stems up on the right; the two eighth pairs in measures 6 and 14 share
+    one beam, and the single eighths in measures 3, 5, 11 and 13 carry flags in the
+    correct direction'
+  - Jingle Bells refrain by James Lord Pierpont (1857) is written note for note, and
+    every measure adds up to 4/4; the note lengths are whole, half, dotted quarter,
+    quarter and eighth
+  - 'Idiomatic MUI X composition: ChartsContainer with LinePlot segments for staff,
+    bar, stem and beam lines, and ScatterPlot with custom marker slots for note heads,
+    placed through useXScale/useYScale'
+  - 'The engraving goes beyond the baseline: tilted elliptical heads with an angled
+    hollow for half and whole notes, a serif bold 4/4 stacked inside the staff, the
+    composer credit in italic, a thin-plus-thick final bar line and measure numbers
+    at each staff start'
+  - Each head gets an item tooltip (ChartsTooltip trigger=item with valueFormatter)
+    naming the pitch, length, measure and beat in the HTML view
   weaknesses:
-  - 'VQ-02 (both): the two stacked 4s of the time signature are drawn about 5.6 steps
-    tall each and overlap by about 1.6 steps at the middle line, so their crossbars
-    merge into one dark block and both numbers overrun the staff top and bottom →
-    each number fits its own half of the staff (about 4 steps tall, −1.6 steps), the
-    two not touching. Likely cause: fontSize={5.6 * k} with centers at y0+6 and y0+2
-    in the ''time'' branch of NotationSigns.'
-  - 'Suggestion: the refrain repeats measures 1–4 as 9–12; the spec allows one Imprint
-    color with a short key to mark a returning phrase.'
+  - 'Suggestion: the spec allows a color with a short key for a returning phrase;
+    the written-out repeat (measures 9-12 restating 1-4) could be marked that way
+    to give the sheet a focal point.'
+  - 'Suggestion: the key-signature sharp is drawn fairly small beside the heads; a
+    slightly heavier glyph would match engraved proportions.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
-      Chrome: title "Jingle Bells (refrain) · sheet-music-melody · javascript · muix · anyplot.ai" in bold dark ink, centered, ~56% of the width; "James Lord Pierpont, 1857" small italic serif in INK_SOFT at the right above the first staff; measure numbers 1, 5, 9, 13 small above each staff start. All readable.
-      Data: four equally wide, evenly spaced five-line staves, 4 measures each, all in ink. Each starts with a drawn treble clef (curl around the G line) and an F♯ on the top line; bold stacked 4/4 only on staff 1 (the two 4s touch at the middle line). Filled/hollow tilted heads at correct heights, stems down-left on B4/C5/D5 and up-right on G4/A4, beamed B4 eighth pairs (measures 6, 14) with a shared down beam, flagged single eighths (A4 up-stem, C5 down-stem), dots to the right in spaces, whole notes without stems, thin bar lines and a thin-thick final bar. No categorical color used (ink only).
+      Chrome: bold title "Jingle Bells (refrain) · sheet-music-melody · javascript · muix · anyplot.ai" centered at about 56 % of the width; the composer credit "James Lord Pierpont, 1857" in small italic at the right above the first staff; measure numbers 1, 5, 9 and 13 in soft ink at each staff start. All text is dark and readable.
+      Data: four equally wide, evenly spaced five-line staves, four measures each. Each staff starts with a drawn treble clef whose curl circles the G line, then one sharp on the top line (F#, G major); 4/4 is stacked inside the first staff only. Heads, stems, beams, flags, dots and bar lines are all in dark ink; half and whole notes are hollow, the two eighth pairs are beamed, the single eighths are flagged, and the dotted quarters carry a dot in a space. There are thin bar lines between measures and a thin-plus-thick final bar. The melody needs no ledger lines, accidentals or rests.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, origin and measure numbers in light ink / soft light ink, clearly readable; no dark-on-dark text.
-      Data: identical notation and layout to the light render with all ink flipped to the light ink token; hollow heads show the dark page through their centers correctly. No categorical colors to compare (ink only).
+      Chrome: the title, credit and measure numbers are in light ink and readable; no dark-on-dark text.
+      Data: the notation is identical to the light render and switches to the light ink token; the hollow heads are filled with the dark page color, so they read correctly. There are no categorical colors.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,48 +62,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, origin 15 px, measure numbers 14 px (small by spec),
-          all readable in both themes
+        comment: Title, credit, measure numbers and time signature all readable in
+          both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The two stacked 4s of the time signature merge at the middle line
-          (defect line); no head, dot or sign touches a bar line or neighbor otherwise
+        comment: No head, dot, flag or sign touches a bar line or a neighbor
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heads, stems, beams, flags and dots clearly sized on the staff in
-          both themes
+        comment: Heads, stems, beams and staff lines are clearly visible; no legend
+          is needed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink-only notation at full contrast
+        comment: Ink-only notation with high contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Four staves fill the canvas with even gaps; nothing cut off
+        comment: Four staves fill the canvas with even gaps; nothing is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (spec forbids them); tune named in title, origin given
+        comment: N/A for axes (the spec asks for none); the title names the tune
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Notation in theme ink as the spec asks; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Notation in the theme ink; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -120,24 +110,22 @@ review:
         score: 6
         max: 8
         passed: true
-        comment: 'Engraving-like typography beyond baseline: bold serif time numerals,
-          italic serif origin in INK_SOFT, a hand-drawn calligraphic clef, tilted
-          heads with rotated whole-note hole'
+        comment: Tilted elliptical heads with an angled hollow, serif bold time signature,
+          italic credit in soft ink
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Square-root duration spacing stretched evenly per staff, beam drawn
-          as a thick butt-capped stroke with inset, flags as tapered curves, final
-          bar with real thick stroke
+        comment: Spacing by sqrt(duration) inside each measure, then staves stretched
+          to equal width; even staff gaps
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Notation displayed; no hierarchy chosen beyond the Notes (the returning
-          phrase is not marked)
+        passed: true
+        comment: Measure numbers at each staff start make the written-out repeat easy
+          to follow; no further focal point
     spec_compliance:
       score: 15
       max: 15
@@ -147,27 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single-voice treble-clef sheet music on five-line staves
+        comment: Sheet music on five-line treble staves
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Clef, key signature on every staff, time signature on first only,
-          stems, beams, flags, dots, bar lines, final double bar, hover text all present
+        comment: Clef on every staff, key signature on every staff, time signature
+          on the first only, stem and beam rules, dots, flags, final double bar, title
+          and credit
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Heights from letter/octave, left-to-right by beat, every measure
-          whole on one staff
+        comment: Heights from letter and octave, order from measure and beat, no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + mandated title; no color, so no key needed
+        comment: Correct title format with the tune prefix; no color, so no key is
+          needed
     data_quality:
       score: 15
       max: 15
@@ -177,23 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 16 measures, 50 rows, whole/half/dotted quarter/quarter/eighth lengths,
-          beamed and single eighths; no rest/accidental/ledger line is permitted
+        comment: Whole, half, dotted quarter, quarter, beamed and flagged eighths;
+          no rest, accidental or ledger line, which the spec permits
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Jingle Bells refrain, Pierpont 1857 (d. 1893), public domain, no
-          lyrics
+        comment: Jingle Bells, Pierpont 1857, public domain, written correctly
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: pos formula gives E4=0, G4=2 (second line), B4=4 (middle
-          line), D5=6; render matches. Durations sum to 4 in measures 3 (1+1+1.5+0.5),
-          5, 6, 8, 14, 16'
+        comment: Checked E4=0 from the formula; B4=4 on the middle line, G4=2, D5=6
+          in the render; every measure sums to 4 quarter notes in the data
     code_quality:
       score: 10
       max: 10
@@ -203,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → data → layout → MUI components; NoteHead/RestSign/NotationSigns
-          are marker slot and chart components the library asks for
+        comment: Data, then layout, then muix components; the components are what
+          the library requires
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,15 +209,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Layout logic appropriate for notation; no available call replaces
-          it
+        comment: Appropriate complexity for an engraving layout
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Default-export component, skipAnimation, sized to ANYPLOT_SIZE; harness
-          writes plot-{theme}.png/html
+        comment: Renders into the harness container with skipAnimation; current v9
+          API
     library_mastery:
       score: 7
       max: 10
@@ -240,29 +226,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ChartsContainer composition with LinePlot, ScatterPlot and ChartsTooltip
-          on hidden linear axes
+        comment: 'Composition API: ChartsContainer + LinePlot + ScatterPlot + ChartsTooltip,
+          with scale hooks'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: ScatterPlot marker slot rendering note heads and rests, useXScale/useYScale
-          hooks for custom SVG in data space, item tooltips with valueFormatter
-  verdict: REJECTED
+        comment: ScatterPlot marker slots render custom note heads; valueFormatter
+          feeds the item tooltips
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2495c74f5b
-  rendered_at: '2027-01-01T00:36:08Z'
+  rendered_at: '2027-01-01T00:42:27Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
-  - hover-tooltips
-  - html-export
-  - layer-composition
   - custom-markers
+  - hover-tooltips
+  - layer-composition
   patterns:
-  - explicit-data
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
