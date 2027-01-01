@@ -1,7 +1,7 @@
 // anyplot.ai
 // indicator-macd: MACD Technical Indicator Chart
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 90/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 90/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -163,6 +163,11 @@ Highcharts.chart("container", {
   legend: {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
+  },
+  tooltip: {
+    shared: true,
+    xDateFormat: "%A, %b %e, %Y",
+    valueDecimals: 2,
   },
   plotOptions: {
     series: { animation: false },
