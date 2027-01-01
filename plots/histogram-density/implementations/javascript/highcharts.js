@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-density: Density Histogram
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -129,7 +129,14 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: { valueDecimals: 3 },
+  tooltip: {
+    useHTML: false,
+    formatter() {
+      const x = Highcharts.numberFormat(this.x, 3);
+      const y = Highcharts.numberFormat(this.y, 2);
+      return `${DIAMETER}: <b>${x}</b><br/>${this.series.name}: <b>${y}</b>`;
+    },
+  },
   plotOptions: {
     series: { animation: false },
     column: {

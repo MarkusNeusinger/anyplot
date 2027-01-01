@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: learning-curve-basic
 created: '2026-09-05T06:26:34Z'
-updated: '2026-12-18T22:26:24Z'
+updated: '2027-01-01T05:07:18Z'
 generated_by: claude-sonnet
-workflow_run: 50400481964
+workflow_run: 53091797485
 issue: 2275
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,43 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/learning-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/learning-curve-basic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/learning-curve-basic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/learning-curve-basic/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - 'Data block follows the adaptable-code shape: role constants, one flat record
-    per training size and fold (8 folds x 10 sizes), and the plot computes each curve''s
-    mean and sample SD from the rows, so the means and bands fall out of the data
-    rather than being typed in'
-  - 'Confidence bands use stacked area pairs (transparent base + translucent 2-SD
-    range, per-band stack groups with yAxis.reversedStacks: false) so the core Highcharts
-    bundle draws the band without the unavailable arearange series'
-  - Band fills built with Highcharts.color(...).setOpacity(0.3), the library's own
-    color utility; both bands stay visible in both themes and the overlapping region
-    near 1500 keeps both curves readable
-  - Linear x axis with tickPositions at exactly the evaluated sizes, so spacing is
-    honest for the non-uniform sizes and every tick names a real evaluation point
+  - 'Data block follows the adaptable shape: role constants, one flat record per training
+    size and fold (8 folds x 10 sizes), and the means and sample SDs fall out of the
+    rows rather than being typed in'
+  - 'Bands drawn with stacked area pairs (transparent base + translucent 2-SD range,
+    per-band stack groups with yAxis.reversedStacks: false), so the core Highcharts
+    bundle draws the band itself'
+  - Band fills built with Highcharts.color(...).setOpacity(0.3); both bands stay visible
+    in both themes and their overlap near 1500 keeps both curves readable
+  - 'Linear x axis with tickPositions at exactly the evaluated sizes: honest spacing
+    for the uneven sizes and every tick names a real evaluation point'
   - 'Imprint palette in canonical order (training #009E73, validation lavender), identical
-    across themes, with theme-token chrome readable on both surfaces; markers distinguish
-    the series in the legend as well as color'
-  - Hover tooltips with a % suffix on the two score lines, band series excluded from
-    mouse tracking, add inspection value in the HTML output
+    across themes, theme-token chrome readable on both surfaces'
+  - Hover tooltip names the training set size with its unit in the header and rounds
+    each mean to two decimals with a % suffix; band series are excluded from mouse
+    tracking
   weaknesses:
   - 'Suggestion: the empty 60-65 % strip at the bottom of the y axis could be tightened
-    by letting the axis minimum follow the lowest band edge instead of the typed min:
+    by deriving the axis minimum from the lowest band edge instead of the typed min:
     60.'
-  - 'Suggestion: tooltip.shared with a header naming the training set size would read
-    both scores at one size in a single hover.'
+  - 'Suggestion: tooltip.shared would read both scores at one training set size in
+    a single hover.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: bold dark-ink title "learning-curve-basic · javascript · highcharts · anyplot.ai" centered at top (~37 % width), inkSoft subtitle below it; y-axis title "Accuracy (%)" and ticks 60%-100%; x-axis title "Training Set Size" with ticks at 50, 100, 200, 300, 400, 500, 700, 900, 1200, 1500 on a linear scale; subtle horizontal grid; legend centered at bottom ("Training score" with a down-triangle, "Validation score" with a circle). All text readable.
-      Data: training line in #009E73 with triangle markers from ~99 % down to ~93.8 %, thin green band (±1 SD at 30 % opacity); validation line in Imprint lavender with circle markers from 71 % up to ~91.7 %, wide lavender band narrowing from ~65.5-76.5 % at 50 to ~90.4-93 % at 1500. The two bands meet near 1200-1500 and both stay visible.
+      Background: warm off-white, consistent with #FAF8F1, not pure white.
+      Chrome: semibold dark-ink title "learning-curve-basic · javascript · highcharts · anyplot.ai" centred at top (~37 % width), inkSoft subtitle "Validation accuracy converges toward training accuracy as the fold-to-fold variance narrows"; y-axis title "Accuracy (%)" with ticks 60%-100% every 5 %; x-axis title "Training Set Size" with ticks at 50, 100, 200, 300, 400, 500, 700, 900, 1200, 1500 on a linear scale; subtle horizontal grid; legend centred at the bottom (Training score with a down-triangle, Validation score with a circle). All text readable.
+      Data: training line in #009E73 with triangle markers falling from ~99 % to ~93.8 % inside a thin translucent green ±1 SD band; validation line in Imprint lavender with circle markers rising from 71 % to ~91.7 % inside a lavender band that narrows from ~65.5-76.5 % at 50 to ~90.4-93 % at 1500. The bands nearly meet at 1200-1500; both stay visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, consistent with #1A1A17 — not pure black.
+      Background: warm near-black, consistent with #1A1A17, not pure black.
       Chrome: title in light ink, subtitle, axis titles, ticks and legend in light inkSoft; grid subtle but visible; no dark-on-dark text.
-      Data: identical green and lavender line/marker colors to the light render; bands read as dark green and muted purple translucent fills and are clearly visible against the dark surface.
+      Data: identical green and lavender line and marker colours to the light render; the bands read as dark translucent green and muted purple fills, clearly visible on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,73 +58,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks/legend/subtitle 14px set explicitly;
-          readable in both themes
+        comment: Title 22px, axis titles 16px, ticks/legend/subtitle 14px set explicitly
+          at the library prompt's references; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; band overlap near 1200-1500 is permitted and
-          both curves stay readable
+        comment: No text collisions; the bands' overlap near 1200-1500 is permitted
+          (C6) and both curves stay readable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 10 sparse points per line with radius-5 markers and 3px lines; both
-          bands at 30 % opacity clearly visible in both themes
+          30 % bands clearly visible in both themes; legend glyphs match the lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender plus triangle vs circle markers; no red-green signal
+        comment: Green vs lavender plus down-triangle vs circle markers; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; plot fills the canvas, nothing cut off
+        comment: Canvas gate passed (3200x1800 both); plot fills the canvas, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Accuracy (%)'' and ''Training Set Size'' are reader text with
-          unit'
+          the metric and unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 first, lavender second, identical across themes; theme-correct
-          backgrounds'
+        comment: '#009E73 first, Imprint lavender second, identical across themes;
+          #FAF8F1 / #1A1A17 surfaces, theme-token chrome'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Semibold ink title over an inkSoft subtitle gives a typographic hierarchy
-          beyond the baseline
+        comment: Style-guide baseline typography (semibold ink title, inkSoft subtitle
+          per the library template); nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Tick positions placed exactly at the evaluated sizes on a linear
-          axis, a grid/tick choice made for this chart
+        comment: x ticks placed exactly at the ten evaluated sizes on a linear axis,
+          a tick density chosen for this chart
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Subtitle states the diagnostic takeaway (validation converging as
-          variance narrows), a reading hierarchy chosen beyond the Notes
+        comment: Subtitle states the diagnostic reading (validation converging as
+          the fold spread narrows), a reading order the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -136,29 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Two lines with shaded bands; no reference lines, callouts or extra
-          encodings
+        comment: Two lines with shaded bands; no reference lines, callouts, highlights
+          or extra encodings
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Mean lines, ±1 SD bands, legend, metric-labeled y axis, actual sizes
-          on x — all Notes and C1-C5 met
+          on x; all Notes and C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their mean values, straight segments (no spline), linear
-          x axis spacing honest
+        comment: Marks at their fold means, straight segments (no spline), linear
+          x spacing honest for the uneven sizes; y ticks every 5 %
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Mandated title exact; legend 'Training score' / 'Validation score';
-          bands implied by matching color
+          bands keyed by matching color
     data_quality:
       score: 15
       max: 15
@@ -169,20 +169,20 @@ review:
         max: 6
         passed: true
         comment: Gap between curves, falling training and rising validation score,
-          bands wider at small sizes
+          bands wider at small sizes, all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Random-forest churn classifier, 8-fold CV — plausible and neutral
+        comment: 'Random-forest churn classifier, 8-fold CV: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Accuracy 65-100 %, sizes 50-1500 — sensible; no Check values in the
-          Notes
+        comment: Accuracy 65-100 %, no fold above 100 %, sizes 50-1500; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -199,26 +199,27 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic fixed fold offsets
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only the Highcharts global and tokens
+        comment: Only the Highcharts global and the theme tokens
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Hand-written mean/SD allowed (core bundle has no stats helpers);
-          short
+        comment: Hand-written mean/SD allowed (core bundle has no statistics helpers);
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation disabled, no explicit size
+        comment: Mount-node contract, animation disabled, no explicit size; harness
+          writes plot-{theme}.png/html
     library_mastery:
       score: 6
       max: 10
@@ -227,32 +228,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Highcharts.color().setOpacity for band fills and per-series stack
-          groups with reversedStacks: false — idiomatic core API'
+        passed: true
+        comment: 'Highcharts.color().setOpacity for band fills, per-series stack groups
+          with reversedStacks: false, and tooltip format strings ({point.y:.2f}) that
+          round the hover values'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Stacked transparent-base + range area band, a Highcharts stacking
-          idiom standing in for arearange
+        comment: Stacked transparent-base + range area band, a core-bundle stacking
+          idiom for the band since arearange (highcharts-more) is not available
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-61624e3655
-  rendered_at: '2026-12-18T22:23:17Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
+  rendered_at: '2027-01-01T05:03:41Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
   - groupby-aggregation
+  dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
