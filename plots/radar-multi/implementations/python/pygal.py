@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-multi: Multi-Series Radar Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -38,7 +38,7 @@ table = df.pivot_table(index=SKILL, columns=TEAM, values=SCORE, sort=False)
 
 # The highest overall average becomes the visual "hero" series: a bolder solid
 # stroke and larger dots give the viewer a focal point, while the other series
-# recede behind a thinner dashed outline.
+# keep a thinner solid outline.
 hero_name = table.mean().idxmax()
 
 # Style: theme-adaptive chrome, Imprint palette, sizing tuned for the 2400x2400 canvas
@@ -53,13 +53,22 @@ custom_style = Style(
     major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
     title_font_size=66,
-    label_font_size=48,
-    major_label_font_size=48,
+    label_font_size=44,
+    major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
     opacity=0.25,
     opacity_hover=0.5,
+    stroke_opacity="1",
+    stroke_opacity_hover="1",
 )
+
+# Equal axes: pygal maps the square that holds the polar circle onto the plot view,
+# so the view must be square: the side margins (measured: 123 px each for this
+# title, legend and top margin) leave as much width as the top margin and the
+# legend leave height.
+SIDE_MARGIN = 123
+TOP_MARGIN = 112
 
 # Square canvas for the symmetric radar layout; the legend sits at the bottom
 # so the polar plot area stays centered.
@@ -76,6 +85,9 @@ chart = pygal.Radar(
     inner_radius=0.1,
     range=(0, 100),
     margin=30,
+    margin_left=SIDE_MARGIN,
+    margin_right=SIDE_MARGIN,
+    margin_top=TOP_MARGIN,
     spacing=16,
     # pygal's default stylesheets plus one rule: legend swatches stay opaque so
     # they read like the series' outline and dots
@@ -83,6 +95,9 @@ chart = pygal.Radar(
         "file://style.css",
         "file://graph.css",
         "inline:.legend rect.reactive, .legend .reactive {fill-opacity: 1 !important}",
+        "inline:.series .line.reactive { stroke-width: inherit !important; }",
+        "inline:.axis.y text { transform: translate(0, 22px); }",
+        "inline:.axis { pointer-events: none; }",
     ],
 )
 chart.x_labels = table.index.tolist()
@@ -93,9 +108,7 @@ for team_name in table.columns:
         str(team_name),
         table[team_name].tolist(),
         dots_size=12 if is_hero else 7,
-        stroke_style={"width": 6, "linecap": "round", "linejoin": "round"}
-        if is_hero
-        else {"width": 2.5, "linecap": "round", "linejoin": "round", "dasharray": "12,6"},
+        stroke_style={"width": 10 if is_hero else 6, "linecap": "round", "linejoin": "round"},
     )
 
 # Save
