@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-2d: 2D Histogram Heatmap
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -54,7 +54,10 @@ COMMODITY = "Commodity return (%)"  # role: y
 
 # Data: replace this block with your own table, for example df = pd.read_csv("returns.csv")
 np.random.seed(42)
-sample = np.random.multivariate_normal([0.5, 0.5], [[1, 0.6], [0.6, 1]], 5000)
+# Two market regimes: a calm one with mild co-movement and a stress one where commodities rally as tech falls
+calm = np.random.multivariate_normal([0.6, 0.3], [[0.7, 0.3], [0.3, 0.5]], 3600)
+stress = np.random.multivariate_normal([-1.2, 2.2], [[0.8, -0.4], [-0.4, 0.6]], 1400)
+sample = np.vstack([calm, stress])
 df = pd.DataFrame({TECH: sample[:, 0], COMMODITY: sample[:, 1]})
 
 # Plot: reads only df and the constants above
