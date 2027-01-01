@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
-Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-01
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 90/100 | Updated: 2027-01-01
 """
 
 import os
