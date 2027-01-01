@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 audiogram-clinical: Clinical Audiogram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -9,19 +9,19 @@ import sys
 
 sys.path.pop(0)  # prevent this file (plotnine.py) from shadowing the plotnine library
 
+import math
 import os
 
 import pandas as pd
-from matplotlib.colors import LinearSegmentedColormap, to_hex
 from plotnine import (
     aes,
     element_blank,
-    element_line,
     element_rect,
     element_text,
     geom_line,
     geom_point,
     geom_rect,
+    geom_segment,
     geom_text,
     ggplot,
     guides,
@@ -48,25 +48,25 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Audiogram uses strict clinical color conventions (semantic exception, Imprint members)
 RIGHT_COLOR = "#AE3030"  # Imprint matte red - right ear standard
 LEFT_COLOR = "#4467A3"  # Imprint blue - left ear standard
-ANYPLOT_AMBER = "#DDCC77"  # speech frequency range indicator
 
 # Constants
 OCTAVES = [125, 250, 500, 1000, 2000, 4000, 8000]  # standard audiometric test frequencies
 OCTAVE_LABELS = ["125", "250", "500", "1k", "2k", "4k", "8k"]
-FREQ_LIMITS = (100, 32000)  # headroom right of 8 kHz for the band labels
+FREQ_LIMITS = (100, 16000)  # one octave of headroom right of 8 kHz for the band labels
+LABEL_SPAN = 8000  # gridlines stop here so the band names stand clear of them
 LEVEL_LIMITS = (-10, 120)  # dB HL, standard audiogram range
 SEVERITY = ["Normal", "Mild", "Moderate", "Mod. Severe", "Severe", "Profound"]
 SEVERITY_EDGES = [-10, 25, 40, 55, 70, 90, 120]  # dB HL boundaries of the six bands
 LEVEL_TICKS = list(range(-10, 130, 10))  # gridline every 10 dB
 SPEECH_RANGE = (500, 4000)  # Hz, clinically critical for speech intelligibility
-BAND_ALPHA = 0.22  # severity tints stay light so markers and lines read on top
-# Imprint continuous ramp (marks stops): the ordered severity bands take evenly spaced steps of it
+# Opaque Imprint tints (green, ochre, red) for the ordered severity bands, Normal to Profound
 if THEME == "light":
-    RAMP_STOPS = [(0, "#009E73"), (0.687, "#024582"), (1, "#351E45")]
+    BAND_FILLS = ["#D4EADE", "#E1E6D5", "#ECDFCA", "#E9D2BF", "#E5C4B7", "#E0B4AF"]
 else:
-    RAMP_STOPS = [(0, "#6F7E20"), (0.21, "#009E73"), (1, "#CDD9FF")]
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", RAMP_STOPS)
-BAND_FILLS = [to_hex(imprint_seq(i / (len(SEVERITY) - 1))) for i in range(len(SEVERITY))]
+    BAND_FILLS = ["#162B23", "#272B1D", "#33291A", "#3F2A1C", "#48261E", "#562221"]
+BAND_NAMES = ["Normal", "Mild", "Moderate", "Mod.\nSevere", "Severe", "Profound"]  # two lines where long
+# One octave as wide as 20 dB is high: panel aspect (height / width) from the axis spans
+ASPECT = ((LEVEL_LIMITS[1] - LEVEL_LIMITS[0]) / 20) / math.log2(FREQ_LIMITS[1] / FREQ_LIMITS[0])
 
 # Columns: set these to your table's column names
 FREQUENCY = "Frequency (Hz)"  # role: frequency
@@ -95,12 +95,13 @@ ears = [THRESHOLD_RIGHT, THRESHOLD_LEFT]
 bands = pd.DataFrame(
     {XMIN: FREQ_LIMITS[0], XMAX: FREQ_LIMITS[1], YMIN: SEVERITY_EDGES[:-1], YMAX: SEVERITY_EDGES[1:], BAND: SEVERITY}
 )
-band_labels = pd.DataFrame({LABEL_X: FREQ_LIMITS[1] * 0.94, LABEL_Y: (bands[YMIN] + bands[YMAX]) / 2, LABEL: SEVERITY})
-speech_ref = pd.DataFrame(
-    {XMIN: [SPEECH_RANGE[0]], XMAX: [SPEECH_RANGE[1]], YMIN: [LEVEL_LIMITS[0]], YMAX: [LEVEL_LIMITS[1]]}
-)
+band_labels = pd.DataFrame({LABEL_X: LABEL_SPAN * 1.1, LABEL_Y: (bands[YMIN] + bands[YMAX]) / 2, LABEL: BAND_NAMES})
+# Gridlines drawn above the bands; horizontal ones stop before the band-name strip
+vgrid = pd.DataFrame({XMIN: OCTAVES, XMAX: OCTAVES, YMIN: LEVEL_LIMITS[0], YMAX: LEVEL_LIMITS[1]})
+hgrid = pd.DataFrame({XMIN: FREQ_LIMITS[0], XMAX: LABEL_SPAN, YMIN: LEVEL_TICKS, YMAX: LEVEL_TICKS})
+speech_line = pd.DataFrame({XMIN: [SPEECH_RANGE[0]], XMAX: [SPEECH_RANGE[1]], YMIN: [-3], YMAX: [-3]})
 speech_label = pd.DataFrame(
-    {LABEL_X: [(SPEECH_RANGE[0] * SPEECH_RANGE[1]) ** 0.5], LABEL_Y: [LEVEL_LIMITS[0] + 3], LABEL: ["Speech range"]}
+    {LABEL_X: [(SPEECH_RANGE[0] * SPEECH_RANGE[1]) ** 0.5], LABEL_Y: [LEVEL_LIMITS[0] + 3.5], LABEL: ["Speech range"]}
 )
 
 # Title font scaling
@@ -112,34 +113,43 @@ title_fontsize = max(8, round(12 * ratio))
 plot = (
     ggplot(long, aes(x=FREQUENCY, y=LEVEL))
     # Severity shading (drawn first so data sits on top)
-    + geom_rect(
-        data=bands,
-        mapping=aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=BAND),
-        inherit_aes=False,
-        alpha=BAND_ALPHA,
-    )
+    + geom_rect(data=bands, mapping=aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=BAND), inherit_aes=False)
     + scale_fill_manual(values=dict(zip(SEVERITY, BAND_FILLS)), limits=SEVERITY)
     + guides(fill=False)
-    # Speech frequency range: subtle amber vertical band highlighting clinically important region
-    + geom_rect(
-        data=speech_ref,
-        mapping=aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX),
+    # Gridlines on top of the opaque bands
+    + geom_segment(
+        data=vgrid,
+        mapping=aes(x=XMIN, xend=XMAX, y=YMIN, yend=YMAX),
         inherit_aes=False,
-        fill=ANYPLOT_AMBER,
-        alpha=0.12,
+        color=INK_SOFT,
+        size=0.3,
+        alpha=0.5,
+    )
+    + geom_segment(
+        data=hgrid,
+        mapping=aes(x=XMIN, xend=XMAX, y=YMIN, yend=YMAX),
+        inherit_aes=False,
+        color=INK_SOFT,
+        size=0.3,
+        alpha=0.5,
+    )
+    # Speech frequency range: a thin line under its name, no tint
+    + geom_segment(
+        data=speech_line, mapping=aes(x=XMIN, xend=XMAX, y=YMIN, yend=YMAX), inherit_aes=False, color=INK_SOFT, size=0.7
     )
     # Connecting lines per ear
     + geom_line(aes(color=EAR, linetype=EAR), size=1.0)
     # Threshold markers: O for right, X for left
     + geom_point(aes(color=EAR, shape=EAR), size=4.5, stroke=0.9)
-    # Severity band labels inside plot near right edge
+    # Severity band names in the strip right of 8 kHz
     + geom_text(
         data=band_labels,
         mapping=aes(x=LABEL_X, y=LABEL_Y, label=LABEL),
         inherit_aes=False,
         size=8,
         color=INK_MUTED,
-        ha="right",
+        ha="left",
+        lineheight=0.9,
     )
     # Speech range label near top of band (inverted axis: the lowest dB value is at the top)
     + geom_text(
@@ -172,10 +182,12 @@ plot = (
         legend_key=element_blank(),
         panel_background=element_rect(fill=PAGE_BG, color=None),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_grid_major=element_line(color=INK_SOFT, size=0.3, alpha=0.5),
+        panel_grid_major=element_blank(),
         panel_grid_minor=element_blank(),
         panel_border=element_rect(color=INK_SOFT, fill=None, size=0.5),
-        legend_position="right",
+        legend_position="top",
+        legend_direction="horizontal",
+        aspect_ratio=ASPECT,
     )
 )
 
