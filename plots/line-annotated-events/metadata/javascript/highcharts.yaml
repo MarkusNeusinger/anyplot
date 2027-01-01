@@ -2,11 +2,11 @@ library: highcharts
 language: javascript
 specification_id: line-annotated-events
 created: '2026-09-05T06:44:55Z'
-updated: '2026-12-16T13:11:26Z'
+updated: '2027-01-01T17:23:47Z'
 generated_by: claude-sonnet
-workflow_run: 49803230462
+workflow_run: 53171755402
 issue: 2997
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-annotated-events/javascript/highcharts/plot-dark.png
@@ -15,30 +15,36 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-anno
 quality_score: 86
 review:
   strengths:
-  - Event lines are native xAxis.plotLines with dashStyle, per-type color and built-in
-    labels, so each label sits right beside its own line
-  - Alternating label heights keep all five event labels clear of the data line and
-    of each other in both themes
-  - One scatter series per event type gives the legend a key for both Milestone and
-    Incident, and the Incident type takes the Imprint red anchor
-  - Straight line segments between daily values and thousands separators on every
-    y tick keep the values readable off the axis
+  - Event names in full ink at tick-label size sit in a row above the highest value,
+    each beside its own line, with a placement rule that also handles longer names
+    and close events
+  - Y ticks stop at the highest value, so no gridline runs through the label band,
+    and each dashed event line ends at its own name
+  - One scatter series per event type gives the legend a key for Milestone and Incident,
+    and the Incident type takes the Imprint red anchor
+  - The HTML tooltip on each event dot shows the event name, its date in words and
+    the value under its column name via Highcharts.dateFormat and numberFormat
   - Theme chrome is fully token-driven with palette.colorScheme pinned; both renders
     theme-correct with identical data colors
   - Deterministic fixed-seed LCG data in a realistic, neutral SaaS growth scenario
   weaknesses:
-  - 'Suggestion: vary the onset of some events (gradual ramp vs sudden step) to show
-    more of the plot type''s range.'
+  - 'CQ-01 (code): line 87 `const clash = (s, row, o) => …` is a function defined
+    inside the forEach callback of the label layout (lines 80-97) → define it at the
+    top level above the loop, taking the event as a parameter, so the layout reads
+    without a nested function. Likely cause: the predicate closes over `e`.'
+  - 'Suggestion: read the plot width from the rendered chart (chart.plotWidth) instead
+    of estimating it as the canvas width minus 120 px, so the label rule holds when
+    the axis labels grow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark-ink title 'line-annotated-events · javascript · highcharts · anyplot.ai' centered at top; axis titles 'Date' and 'Daily Active Users', ticks Jan 8 ... Jun 24 and 9,000 ... 15,500 (separators throughout) in ink-soft gray; subtle horizontal grid; bottom legend 'Daily Active Users' (green line), 'Milestone' (lavender dot), 'Incident' (red dot). All readable.
-      Data: #009E73 straight-segment line of 180 daily values rising from ~9.8k to ~15.4k with weekly waves. Five dashed vertical event lines: four lavender #C475FD (v2.0 Launch, Referral Program, Marketing Campaign, Holiday Surge) and one red #AE3030 (Server Outage), each with a ringed dot on the line and a small label at the top at alternating heights. First series is #009E73.
+      Chrome: bold dark-ink title 'line-annotated-events · javascript · highcharts · anyplot.ai' centered at top; axis titles 'Date' and 'Daily Active Users', x ticks Jan 1 ... Jun 17 and y ticks 9,000 ... 15,000 in ink-soft gray; subtle horizontal grid that stops at 15,000; bottom legend 'Daily Active Users' (green line), 'Milestone' (lavender dot), 'Incident' (red dot). All readable.
+      Data: #009E73 line of 180 daily values rising from ~9.8k to ~15.4k with weekly waves, spanning the full x axis. Five dashed vertical event lines, four lavender #C475FD and one red #AE3030 (Server Outage), each with a ringed dot on the line; the names v2.0 Launch, Referral Program, Server Outage, Marketing Campaign and Holiday Surge sit in dark ink at tick size in one row at the top, right of their lines, with no gridline or line through them. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title near-white; axis titles, ticks, legend and event labels light gray; grid subtle dark gray. No dark-on-dark text.
+      Chrome: title and event names near-white; axis titles, ticks and legend light gray; grid subtle dark gray. No dark-on-dark text.
       Data: green line, lavender and red event lines and dots identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
@@ -51,36 +57,39 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 27px, axis titles 16px, ticks/legend
-          14px, event labels 12px); every text readable in both themes
+        comment: Every size set explicitly (title 27px, axis titles 16px, ticks, legend
+          and event names 14px); the event names are in full ink at tick size and
+          read clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Alternating label heights (y 22/42 px) keep all five event labels
-          clear of the line and of each other
+        comment: The five event names sit in one row above the highest value; no gridline,
+          data line or neighboring event line runs through any letters, and no name
+          touches another
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3px line suits 180 daily points; radius-7 event dots with a page-colored
+        comment: A 3px line suits 180 daily points; radius-7 event dots with a page-colored
           ring stand out; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green line vs lavender/red dashed event lines; dashing carries the
-          event signal besides hue
+        comment: Green line against lavender and red dashed event lines; the dash
+          pattern and the light/dark contrast between lavender and red carry the signal
+          beyond hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas; balanced margins, legend close below,
-          nothing cut off
+        comment: The x axis runs exactly over the data range, the plot fills the landscape
+          canvas, and the legend sits close below it; nothing is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,34 +102,35 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; Milestone lavender #C475FD, Incident on the
-          Imprint red anchor (semantic); #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
+        comment: 'First series #009E73; Milestone in Imprint lavender #C475FD, Incident
+          on the Imprint red anchor #AE3030 (semantic); #FAF8F1 and #1A1A17 backgrounds;
+          data colors identical across themes'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, bold title;
-          nothing beyond it'
+        passed: true
+        comment: Event names are typeset as a clean header row in full ink above the
+          data, a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Top spacing tightened (spacingTop 4, title margin 10) and the y axis
-          stopped short of a tick (maxPadding 0.04, endOnTick false) so the labels
-          sit in a band above the data
+        passed: true
+        comment: The y ticks stop at the highest value so the label band stays free
+          of gridlines, each event line ends at its own name, and the x axis is fitted
+          exactly to the data range
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
-        comment: Puts the one negative event type (Incident) on the red anchor against
-          lavender milestones, a focal up/down contrast the spec does not prescribe
+        passed: true
+        comment: The one negative event type (Incident) takes the red anchor against
+          lavender milestones, a focal contrast the spec does not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -136,15 +146,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Dashed vertical lines in a distinct color, a label per event, alternating
-          heights, and a legend key per event type (C1-C5 met)
+        comment: Dashed vertical lines in a distinct color at each event date, a name
+          beside every line, a placement rule that keeps names apart, and a legend
+          key per event type (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x, DAU on y, straight segments between daily values, ticks
-          with thousands separators throughout
+        comment: Date on x, DAU on y, straight segments between daily values, readable
+          ticks with thousands separators; the space above the highest value holds
+          the label row
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -175,19 +187,19 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: DAU ~9.7k to ~15.4k over 180 days, dips at the Server Outage
-          step; spec has no Check values'
+        comment: 'Checked: DAU about 9.7k to 15.4k over 180 days from Jan 1, 2024,
+          with the step down at the Server Outage; the spec has no Check values'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Column constants -> Data block -> Plot, top to bottom; lcgRandom,
-          typeColor and toX are short helpers
+        comment: Top to bottom, but the label-layout loop defines its clash predicate
+          inside the forEach callback (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,7 +217,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: The label placement is the visible content of the chart and no core
+          Highcharts call shifts labels into free rows; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,38 +227,39 @@ review:
         comment: Mount-node contract, animation off, palette.colorScheme pinned to
           t.theme
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: false
-        comment: 'Idiomatic Highcharts: datetime axis, xAxis.plotLines carrying event
-          lines with their own label config, one scatter series per event type for
-          legend keys, axis labels.format for separators'
+        passed: true
+        comment: Correct datetime axis and series usage, but the event lines are null-separated
+          line series and the names a hidden-marker scatter with hand-placed data
+          labels rather than native xAxis.plotLines
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: Highcharts plotLines with built-in label, dashStyle and per-line
-          color
+        passed: true
+        comment: Per-point dataLabels alignment and a tooltip pointFormatter using
+          Highcharts.dateFormat and Highcharts.numberFormat
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-16T13:07:57Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
+  rendered_at: '2027-01-01T17:19:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
-  - html-export
+  - manual-ticks
+  - custom-legend
+  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - time-series
   styling:
-  - edge-highlighting
+  - publication-ready
