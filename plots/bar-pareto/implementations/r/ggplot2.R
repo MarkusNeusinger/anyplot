@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' bar-pareto: Pareto Chart with Cumulative Line
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 86/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2027-01-01
 
 library(ggplot2)
 library(dplyr)
@@ -53,6 +53,14 @@ df <- df |>
 total_count     <- sum(df[[COUNT]], na.rm = TRUE)
 threshold_count <- PARETO_SHARE * total_count
 n_vital         <- which(df$cum_count >= threshold_count)[1]
+vital_pct       <- round(df$cum_count[n_vital] / total_count * 100)
+
+# Headroom above the 100% level so the last marker is drawn whole
+y_max      <- total_count * 1.08
+y_breaks   <- pretty(c(0, total_count), n = 4)
+below_brk  <- y_breaks[y_breaks < threshold_count]
+# Label sits midway between the two gridlines under the threshold
+label_y    <- mean(tail(below_brk, 2))
 
 p <- ggplot(df, aes(x = .data[[CATEGORY]])) +
 
@@ -87,8 +95,8 @@ p <- ggplot(df, aes(x = .data[[CATEGORY]])) +
     annotate(
         "text",
         x     = n_vital + 0.5,
-        y     = threshold_count - total_count * 0.05,
-        label = sprintf("Top %d → %d%% of defects", n_vital, round(PARETO_SHARE * 100)),
+        y     = label_y,
+        label = sprintf("Top %d → %d%% of defects", n_vital, vital_pct),
         color = INK_SOFT,
         size  = 3.1,
         hjust = 0
@@ -97,7 +105,8 @@ p <- ggplot(df, aes(x = .data[[CATEGORY]])) +
     # Dual y-axis: primary = count, secondary = cumulative %
     scale_y_continuous(
         name     = COUNT,
-        limits  = c(0, total_count),
+        limits   = c(0, y_max),
+        breaks   = y_breaks,
         expand   = expansion(mult = c(0, 0)),
         labels   = scales::comma,
         sec.axis = sec_axis(
@@ -123,6 +132,7 @@ p <- ggplot(df, aes(x = .data[[CATEGORY]])) +
             "Cumulative %"  = IMPRINT_PALETTE[3],
             "80% threshold" = ANYPLOT_AMBER
         ),
+        breaks = c("Cumulative %", "80% threshold"),
         guide = guide_legend(
             override.aes = list(
                 linetype  = c("solid", "dashed"),
@@ -170,6 +180,7 @@ p <- ggplot(df, aes(x = .data[[CATEGORY]])) +
         legend.text        = element_text(color = INK_SOFT, size = 8),
         legend.key         = element_rect(fill = NA, color = NA),
         legend.key.size    = unit(1, "lines"),
+        legend.key.width   = unit(3, "lines"),
         legend.box         = "horizontal",
         legend.margin      = margin(t = 2, b = 4, l = 4, r = 4)
     )
