@@ -1,7 +1,7 @@
 // anyplot.ai
 // skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -94,9 +94,9 @@ for (const w of [1, 2, 4, 7, 10, 16, 24, 32]) {
 
 const pressureGridLevels = [1000, 850, 700, 500, 400, 300, 250, 200, 150, 100];
 const WIND_LANE_T = X_MAX + 4;
-const BARB_SHAFT_LEN = 40;
-const BARB_TICK_LEN = 12;
-const BARB_TICK_GAP = 6;
+const BARB_SHAFT_LEN = 56;
+const BARB_TICK_LEN = 14;
+const BARB_TICK_GAP = 9; // spacing between neighbouring feathers and the bare shaft after a flag
 const BARB_COUNT = 8; // wind barbs drawn along the right edge
 
 // Columns: set these to your data's column names
@@ -166,75 +166,21 @@ function makeLineFamilyRenderer(lines, style) {
     };
   };
 }
-function windBarbShapes(anchorX, anchorY, speedKt, directionDeg) {
-  const dirRad = (directionDeg * Math.PI) / 180;
-  const ux = Math.sin(dirRad);
-  const uy = -Math.cos(dirRad);
-  const px = -uy;
-  const py = ux;
-  const tipX = anchorX + ux * BARB_SHAFT_LEN;
-  const tipY = anchorY + uy * BARB_SHAFT_LEN;
-  const stepFrac = BARB_TICK_GAP / BARB_SHAFT_LEN;
-  const tickBase = (step) => {
-    const frac = 1 - step * stepFrac;
-    return [anchorX + ux * BARB_SHAFT_LEN * frac, anchorY + uy * BARB_SHAFT_LEN * frac];
+function makeProfileRenderer(style) {
+  return function renderItem(params, api) {
+    const bottomPixelY = api.coord([0, P_BOTTOM])[1];
+    const [cx, cy] = skewPoint(api, api.value(0), api.value(1), bottomPixelY);
+    // Invisible hover target at this level, so the tooltip can read the sounding
+    const children = [{ type: "circle", shape: { cx, cy, r: 12 }, style: { fill: "rgba(0,0,0,0.01)" } }];
+    if (params.dataIndex === 0) {
+      const points = [];
+      for (let i = 0; i < params.dataInsideLength; i++) {
+        points.push(skewPoint(api, api.value(0, i), api.value(1, i), bottomPixelY));
+      }
+      children.push({ type: "polyline", shape: { points }, style, silent: true });
+    }
+    return { type: "group", children };
   };
-
-  const children = [
-    {
-      type: "line",
-      shape: { x1: anchorX, y1: anchorY, x2: tipX, y2: tipY },
-      style: { stroke: t.ink, lineWidth: 1.5 },
-    },
-  ];
-
-  let speed = Math.round(speedKt / 5) * 5;
-  const pennants = Math.floor(speed / 50);
-  speed -= pennants * 50;
-  const fullBarbs = Math.floor(speed / 10);
-  speed -= fullBarbs * 10;
-  const halfBarb = speed >= 5 ? 1 : 0;
-
-  let step = 0;
-  for (let i = 0; i < pennants; i++) {
-    const [bx, by] = tickBase(step);
-    const [ix, iy] = tickBase(step + 1);
-    children.push({
-      type: "polygon",
-      shape: {
-        points: [
-          [bx, by],
-          [ix, iy],
-          [ix + px * BARB_TICK_LEN, iy + py * BARB_TICK_LEN],
-        ],
-      },
-      style: { fill: t.ink, stroke: "none" },
-    });
-    step += 1;
-  }
-  for (let i = 0; i < fullBarbs; i++) {
-    const [bx, by] = tickBase(step);
-    children.push({
-      type: "line",
-      shape: { x1: bx, y1: by, x2: bx + px * BARB_TICK_LEN, y2: by + py * BARB_TICK_LEN },
-      style: { stroke: t.ink, lineWidth: 1.5 },
-    });
-    step += 1;
-  }
-  if (halfBarb) {
-    const [bx, by] = tickBase(step);
-    children.push({
-      type: "line",
-      shape: {
-        x1: bx,
-        y1: by,
-        x2: bx + (px * BARB_TICK_LEN) / 2,
-        y2: by + (py * BARB_TICK_LEN) / 2,
-      },
-      style: { stroke: t.ink, lineWidth: 1.5 },
-    });
-  }
-  return children;
 }
 
 const chart = echarts.init(document.getElementById("container"));
@@ -265,6 +211,17 @@ chart.setOption({
       { name: "Moist adiabat", icon: "path://M0,0h3v3h-3z M8,0h3v3h-3z M16,0h3v3h-3z", itemStyle: { color: t.palette[3] } },
       { name: "Mixing ratio", icon: "path://M0,0h2v3h-2z M5,0h2v3h-2z M10,0h2v3h-2z M15,0h2v3h-2z M20,0h2v3h-2z", itemStyle: { color: t.palette[4] } },
     ],
+  },
+  tooltip: {
+    trigger: "item",
+    confine: true,
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 14 },
+    formatter: (p) =>
+      !Array.isArray(p.value) || p.value.length < 2 || p.seriesName === "Wind barbs" || p.value[0] == null || !["Temperature", "Dewpoint"].includes(p.seriesName)
+        ? ""
+        : `${p.seriesName}: ${p.value[0]} °C at ${p.value[1]} hPa`,
   },
   grid: { left: 90, right: 170, top: 140, bottom: 90 },
   xAxis: {
@@ -378,8 +335,8 @@ chart.setOption({
       data: mixingRatios.map((_, i) => i),
       renderItem: makeLineFamilyRenderer(mixingRatios, {
         stroke: t.palette[4],
-        lineWidth: 1.5,
-        lineDash: [1, 4],
+        lineWidth: 2,
+        lineDash: [2, 4],
         opacity: 0.85,
         fill: "none",
       }),
@@ -389,32 +346,16 @@ chart.setOption({
       type: "custom",
       coordinateSystem: "cartesian2d",
       clip: true,
-      data: [0],
-      renderItem: (params, api) => {
-        const bottomPixelY = api.coord([0, P_BOTTOM])[1];
-        const points = dewpointPoints.map((pt) => skewPoint(api, pt[0], pt[1], bottomPixelY));
-        return {
-          type: "polyline",
-          shape: { points },
-          style: { stroke: t.palette[1], lineWidth: 3, lineDash: [10, 6], fill: "none" },
-        };
-      },
+      data: dewpointPoints,
+      renderItem: makeProfileRenderer({ stroke: t.palette[1], lineWidth: 3, lineDash: [10, 6], fill: "none" }),
     },
     {
       name: "Temperature",
       type: "custom",
       coordinateSystem: "cartesian2d",
       clip: true,
-      data: [0],
-      renderItem: (params, api) => {
-        const bottomPixelY = api.coord([0, P_BOTTOM])[1];
-        const points = temperaturePoints.map((pt) => skewPoint(api, pt[0], pt[1], bottomPixelY));
-        return {
-          type: "polyline",
-          shape: { points },
-          style: { stroke: t.palette[0], lineWidth: 4, fill: "none" },
-        };
-      },
+      data: temperaturePoints,
+      renderItem: makeProfileRenderer({ stroke: t.palette[0], lineWidth: 4, fill: "none" }),
     },
     {
       name: "Wind barbs",
@@ -424,11 +365,58 @@ chart.setOption({
       renderItem: (params, api) => {
         const row = barbRows[params.dataIndex];
         const anchor = api.coord([WIND_LANE_T, row[PRESSURE]]);
-        return {
-          type: "group",
-          silent: true,
-          children: windBarbShapes(anchor[0], anchor[1], row[WIND_SPEED], row[WIND_DIRECTION]),
+        const dirRad = (row[WIND_DIRECTION] * Math.PI) / 180;
+        const ux = Math.sin(dirRad);
+        const uy = -Math.cos(dirRad);
+        const px = -uy;
+        const py = ux;
+        const [ax, ay] = anchor;
+        const along = (step) => {
+          const frac = 1 - (step * BARB_TICK_GAP) / BARB_SHAFT_LEN;
+          return [ax + ux * BARB_SHAFT_LEN * frac, ay + uy * BARB_SHAFT_LEN * frac];
         };
+        const children = [
+          {
+            type: "line",
+            shape: { x1: ax, y1: ay, x2: ax + ux * BARB_SHAFT_LEN, y2: ay + uy * BARB_SHAFT_LEN },
+            style: { stroke: t.ink, lineWidth: 1.5 },
+          },
+        ];
+        let speed = Math.round(row[WIND_SPEED] / 5) * 5;
+        const flags = Math.floor(speed / 50);
+        speed -= flags * 50;
+        const fullFeathers = Math.floor(speed / 10);
+        const halfFeather = speed % 10 >= 5;
+        let step = 0;
+        for (let i = 0; i < flags; i++) {
+          const [bx, by] = along(step);
+          const [ix, iy] = along(step + 1);
+          children.push({
+            type: "polygon",
+            shape: {
+              points: [
+                [bx, by],
+                [ix, iy],
+                [ix + px * BARB_TICK_LEN, iy + py * BARB_TICK_LEN],
+              ],
+            },
+            style: { fill: t.ink, stroke: "none" },
+          });
+          step += 1;
+        }
+        // Bare shaft after the last flag, as wide as the gap between two feathers
+        if (flags > 0 && (fullFeathers > 0 || halfFeather)) step += 1;
+        for (let i = 0; i < fullFeathers + (halfFeather ? 1 : 0); i++) {
+          const [bx, by] = along(step);
+          const len = i < fullFeathers ? BARB_TICK_LEN : BARB_TICK_LEN / 2;
+          children.push({
+            type: "line",
+            shape: { x1: bx, y1: by, x2: bx + px * len, y2: by + py * len },
+            style: { stroke: t.ink, lineWidth: 1.5 },
+          });
+          step += 1;
+        }
+        return { type: "group", silent: true, children };
       },
     },
   ],
