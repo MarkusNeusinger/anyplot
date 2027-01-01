@@ -181,9 +181,9 @@ Highcharts.chart("container", {
           const s = stats[categories[this.index]];
           return (
             `<b>${categories[this.index]}</b><br/>` +
-            `Max: ${s.whiskerHigh.toFixed(1)}<br/>Q3: ${s.q3.toFixed(1)}<br/>` +
+            `Upper whisker: ${s.whiskerHigh.toFixed(1)}<br/>Q3: ${s.q3.toFixed(1)}<br/>` +
             `Median: ${s.median.toFixed(1)}<br/>Q1: ${s.q1.toFixed(1)}<br/>` +
-            `Min: ${s.whiskerLow.toFixed(1)}`
+            `Lower whisker: ${s.whiskerLow.toFixed(1)}`
           );
         },
       },
