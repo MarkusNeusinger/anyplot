@@ -1,7 +1,7 @@
 """ anyplot.ai
 choropleth-basic: Choropleth Map with Regional Coloring
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 83/100 | Updated: 2026-12-31
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -18,8 +18,10 @@ from plotnine import (
     geom_text,
     ggplot,
     guide_colorbar,
+    guide_legend,
     guides,
     labs,
+    scale_alpha_manual,
     scale_color_identity,
     scale_fill_gradientn,
     theme,
@@ -760,6 +762,20 @@ OUTLINES = {
             "21.98;106.97 21.92;107.35 21.61;107.76 21.66;107.97 21.51"
         ),
     ],
+    "TWN": [
+        (
+            "121.01 22.62;120.95 22.5;120.9 22.38;120.88 22.26;120.88 22.14;120.86 22.03;120.84 "
+            "21.93;120.74 21.96;120.69 22.03;120.68 22.16;120.61 22.31;120.58 22.36;120.48 22.44;120.39"
+            " 22.48;120.32 22.55;120.33 22.54;120.27 22.63;120.23 22.72;120.15 22.97;120.12 23.04;120.08"
+            " 23.09;120.07 23.15;120.09 23.21;120.12 23.31;120.14 23.4;120.13 23.53;120.13 23.65;120.16"
+            " 23.71;120.63 24.48;120.76 24.64;120.84 24.72;120.9 24.81;120.96 24.93;121.04 25.03;121.1 "
+            "25.07;121.37 25.16;121.45 25.25;121.52 25.28;121.59 25.28;121.64 25.23;121.69 25.18;121.73"
+            " 25.15;121.85 25.1;121.91 25.06;121.93 24.97;121.86 24.9;121.82 24.82;121.81 24.75;121.83 "
+            "24.64;121.83 24.53;121.74 24.29;121.64 24.13;121.61 24.05;121.58 23.86;121.53 23.67;121.48"
+            " 23.42;121.4 23.17;121.35 23.07;121.3 22.97;121.16 22.78;121.01 22.62"
+        ),
+        ("118.41 24.52;118.45 24.46;118.43 24.41;118.3 24.44;118.29 24.48;118.34 24.47;118.41 24.52"),
+    ],
 }
 NAMES = {
     "BRN": "Brunei",
@@ -777,6 +793,7 @@ NAMES = {
     "SGP": "Singapore",
     "THA": "Thailand",
     "TLS": "Timor-Leste",
+    "TWN": "Taiwan",
     "VNM": "Vietnam",
 }
 
@@ -802,7 +819,14 @@ FOREST_SHARE = {
 }
 df = pd.DataFrame(
     [
-        {ISO: iso, COUNTRY: NAMES[iso], FOREST: FOREST_SHARE[iso], PART: f"{iso}-{k}", LON: float(lon), LAT: float(lat)}
+        {
+            ISO: iso,
+            COUNTRY: NAMES[iso],
+            FOREST: FOREST_SHARE.get(iso, np.nan),
+            PART: f"{iso}-{k}",
+            LON: float(lon),
+            LAT: float(lat),
+        }
         for iso, parts in OUTLINES.items()
         for k, part in enumerate(parts)
         for lon, lat in (pair.split() for pair in "".join(part).split(";"))
@@ -838,16 +862,17 @@ labels["ink"] = np.where(luma > 140, "#1A1A17", "#F0EFE8")
 
 # Names of countries too small for their label sit on the open sea beside them, in page ink (labels only)
 sea_label_at = {
-    "JPN": (150.0, 38.0),
-    "KOR": (129.0, 29.5),
-    "PRK": (134.5, 41.5),
-    "SGP": (107.0, 3.0),
+    "JPN": (146.6, 38.5),
+    "KOR": (126.6, 31.0),
+    "PRK": (135.0, 40.0),
+    "SGP": (107.75, 3.0),
+    "TWN": (124.9, 23.6),
     "BRN": (117.5, 7.9),
     "TLS": (127.0, -11.8),
     "PHL": (128.5, 14.0),
     "KHM": (104.8, 8.0),
     "VNM": (112.0, 15.0),
-    "MYS": (109.8, 5.4),
+    "MYS": (109.8, 5.5),
     "IDN": (112.0, -11.0),
     "THA": (93.5, 10.5),
     "MMR": (92.5, 17.5),
@@ -859,15 +884,26 @@ for iso, (lon, lat) in sea_label_at.items():
     labels.loc[row, "x"] = r * np.sin(n * lon_r)
     labels.loc[row, "y"] = rho_0 - r * np.cos(n * lon_r)
     labels.loc[row, "ink"] = INK
+labels[COUNTRY] = labels[COUNTRY].replace({"North Korea": "North\nKorea", "South Korea": "South\nKorea"})
+
+# Regions without a value in the source (Taiwan) are drawn in muted gray and named "No data" in the legend
+NODATA = "#6B6A63" if THEME == "light" else "#A8A79F"
+valued = df[df[FOREST].notna()]
+nodata = df[df[FOREST].isna()].assign(key="No data")
 
 plot = (
     ggplot()
-    + geom_polygon(df, aes(x="x", y="y", group=PART, fill=FOREST), color=INK_SOFT, size=0.15)
+    + geom_polygon(valued, aes(x="x", y="y", group=PART, fill=FOREST), color=INK_SOFT, size=0.15)
+    + geom_polygon(nodata, aes(x="x", y="y", group=PART, alpha="key"), fill=NODATA, color=INK_SOFT, size=0.15)
     + geom_text(labels, aes(x="x", y="y", label=COUNTRY, color="ink"), size=7)
     + scale_fill_gradientn(colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS])
     + scale_color_identity()
+    + scale_alpha_manual(values={"No data": 1.0}, name=" ")
     + coord_equal()
-    + guides(fill=guide_colorbar(nbin=100))
+    + guides(
+        fill=guide_colorbar(nbin=100, theme=theme(legend_key_width=120)),
+        alpha=guide_legend(order=2, theme=theme(legend_key_width=30)),
+    )
     + labs(title="choropleth-basic · python · plotnine · anyplot.ai")
     + theme(
         figure_size=(6, 6),
@@ -884,7 +920,6 @@ plot = (
         legend_background=element_rect(fill=ELEVATED_BG, color="none"),
         legend_position="bottom",
         legend_title_position="top",
-        legend_key_width=120,
         legend_key_height=14,
     )
 )

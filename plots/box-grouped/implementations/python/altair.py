@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-grouped: Grouped Box Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-03
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
@@ -112,6 +112,7 @@ chart = (
         background=PAGE_BG,
         title=alt.Title(text="box-grouped · python · altair · anyplot.ai", fontSize=16, anchor="middle"),
     )
+    .configure(tooltipFormat={"numberFormat": ".2~f"})
     .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
         domainColor=INK_SOFT, tickColor=INK_SOFT, gridColor=INK, gridOpacity=0.10, labelColor=INK_SOFT, titleColor=INK
