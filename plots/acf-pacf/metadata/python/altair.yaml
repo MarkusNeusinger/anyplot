@@ -2,11 +2,11 @@ library: altair
 language: python
 specification_id: acf-pacf
 created: '2026-03-14T22:22:53Z'
-updated: '2026-11-30T23:09:48Z'
+updated: '2027-01-01T03:24:39Z'
 generated_by: claude-sonnet
-workflow_run: 46532971062
+workflow_run: 53080358882
 issue: 4663
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/altair/plot-dark.png
@@ -16,15 +16,16 @@ quality_score: 87
 review:
   strengths:
   - Stems drawn from the zero baseline with alt.Y2(datum=0), each ending at its statsmodels
-    acf/pacf value
+    acf/pacf value (lines 53-54, 107-118)
   - 'Semantic color assignment: brand green for significant lags, amber anchor for
     the 12-month seasonal lags, theme-adaptive muted grey for non-significant ones'
   - Subtitle names the seasonal period and the dashed red lines as 95 % bounds with
     their computed value (±0.14)
-  - 'Idiomatic Altair: layered charts, vconcat for the stacked panels, configure_*
+  - 'Idiomatic Altair: layered charts with +, vconcat for the stacked panels, configure_*
     chrome threaded from theme tokens in both renders'
-  - HTML output uses a nearest-point selection_point with an alt.condition opacity
-    fade and tooltips per lag
+  - 'HTML output: a pointerover selection_point with an alt.condition opacity fade
+    per panel, and a complete tooltip (Lag, Correlation, Lag type) on both the stem
+    and the dot layer, so every hover box shows real values'
   - Flat top-to-bottom code with one short helper and a loop over the two panels
   weaknesses:
   - 'VQ-02 (both): the PACF dots at lags 2 and 3 (about -0.48) sit on the bottom axis
@@ -33,21 +34,21 @@ review:
     domain of the PACF y scale with no padding for the size-80 dots.'
   - 'VQ-04 (light): the amber #DDCC77 seasonal stems and dots have about 1.5:1 contrast
     on the #FAF8F1 page, and the PACF lag 12/24 dots read pale on the light CI band
-    → a darker outline (stroke from INK_SOFT) on the amber dots or stems that keep
-    3:1. Likely cause: SEASONAL_COLOR drawn without a stroke on the light page.'
+    → an outline from INK_SOFT on the amber dots so they keep 3:1. Likely cause: SEASONAL_COLOR
+    drawn without a stroke on the light page.'
   - 'Suggestion: drop the x-axis title of the top panel so the two panels read as
     one shared lag axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title "acf-pacf · python · altair · anyplot.ai" with an INK_SOFT subtitle "Seasonal period ≈ 12 months · Amber stems mark seasonal lags · Dashed red lines: 95 % confidence bounds (±1.96/√N = ±0.14)"; y titles "ACF" and "PACF", x titles "Lag (months)" under each panel, ticks 0–34 and −0.5/0/0.5/1.0, all readable. Subtle dashed y grid. Legend "Lag type" (Significant / Seasonal (12-month) / Non-significant) in a padded elevated box to the right, text clear of the frame.
-      Data: ACF (top, lags 0–35) oscillates with period 12, lag 0 at 1.0; PACF (bottom, lags 1–35) large at lags 1–4, moderate to lag 11, then inside the bounds. Stems from zero to each dot. Significant lags #009E73, seasonal lags 12/24 amber #DDCC77 (pale on this page), non-significant dark muted grey. Red dashed bounds at ±0.14 with a faint red band. PACF dots at lags 2 and 3 sit on the bottom axis line.
+      Chrome: bold dark title "acf-pacf · python · altair · anyplot.ai" with an INK_SOFT subtitle naming the 12-month period, the amber seasonal stems and the dashed red 95 % bounds (±1.96/√N = ±0.14). Y titles "ACF" and "PACF", x title "Lag (months)" under each panel, ticks 0–34 and −0.5/0.0/0.5/1.0, all dark and readable. Subtle dashed y grid. Legend "Lag type" (Significant / Seasonal (12-month) / Non-significant) in a padded elevated box at the right.
+      Data: ACF (top, lags 0–35) oscillates with period 12, lag 0 at 1.0; PACF (bottom, lags 1–35) large at lags 1–4, moderate to lag 11, then inside the bounds. Thin stems from zero to a dot per lag. Significant lags #009E73, seasonal lags 12/24 amber #DDCC77 (pale on this page), non-significant dark muted grey. Red dashed bounds at ±0.14 over a faint red band. PACF dots at lags 2 and 3 sit on the bottom axis line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles and ticks in light tokens, all readable; no dark-on-dark text. Legend box in the elevated dark fill with light text, padded.
-      Data: green and amber identical to the light render; non-significant lags in the light muted grey of the dark theme; red dashed bounds visible, slightly darker against the page.
+      Chrome: title, subtitle, axis titles and ticks in the light tokens, all readable; no dark-on-dark text. Legend box in the elevated dark fill with light text.
+      Data: green and amber identical to the light render; non-significant lags in the light muted grey of the dark theme; red dashed bounds visible over a dark-red band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,9 +66,9 @@ review:
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: Legend text now clear of its frame; the PACF dots at lags 2 and 3
-          (about -0.48) sit on the bottom axis line at -0.5 (defect line)
+        passed: false
+        comment: The PACF dots at lags 2 and 3 (about -0.48) sit on the bottom axis
+          line at -0.5 (defect line); no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -79,7 +80,7 @@ review:
         name: Color Accessibility
         score: 1
         max: 2
-        passed: true
+        passed: false
         comment: 'Amber #DDCC77 seasonal stems have about 1.5:1 contrast on the light
           page and read pale (defect line)'
       - id: VQ-05
@@ -100,8 +101,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Main class #009E73, amber anchor and theme-adaptive muted grey,
-          #AE3030 bounds; backgrounds #FAF8F1 / #1A1A17, chrome correct in both'
+        comment: 'Main class #009E73, amber anchor, theme-adaptive muted grey, #AE3030
+          bounds; backgrounds #FAF8F1 / #1A1A17, chrome correct in both'
     design_excellence:
       score: 12
       max: 20
@@ -111,23 +112,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Explanatory subtitle that names the period and the bounds, and a
-          three-class semantic color assignment chosen for this chart
+        comment: 'Raised one: explanatory subtitle naming the period and the computed
+          bound, and a three-class semantic color assignment chosen for this chart'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Faint CI band behind the dashed bounds, low-contrast zero rule, y-only
-          dashed grid at 0.12 opacity, padded legend
+        comment: 'Raised one: faint CI band behind the dashed bounds and a low-contrast
+          zero rule beyond the grid rules'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Significant lags in green against muted non-significant ones, seasonal
-          lags 12/24 picked out in amber: the 12-month structure and the PACF cut-off
-          read at a glance'
+        comment: 'Raised two: significant lags in green against muted non-significant
+          ones and seasonal lags 12/24 in amber make the 12-month structure and the
+          PACF cut-off read at a glance'
     spec_compliance:
       score: 15
       max: 15
@@ -144,8 +145,8 @@ review:
         max: 4
         passed: true
         comment: C1 ACF top / PACF bottom on aligned lag axes; C2 stems from zero
-          to each value; C3 dashed bounds at the same distance above and below zero
-          across all lags; C4 ACF from lag 0 = 1.0, PACF from lag 1; 35 lags
+          to each value; C3 dashed bounds symmetric across all lags in both themes;
+          C4 ACF from lag 0 = 1.0, PACF from lag 1; 35 lags
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -159,7 +160,7 @@ review:
         max: 3
         passed: true
         comment: Title format correct; legend keys the three lag classes; subtitle
-          names the dashed red lines as 95 % bounds
+          names the dashed red lines
     data_quality:
       score: 15
       max: 15
@@ -170,7 +171,7 @@ review:
         max: 6
         passed: true
         comment: Oscillating ACF with seasonal peaks, PACF cut-off, significant and
-          non-significant lags on both panels
+          non-significant lags in both panels
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -230,19 +231,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered charts with +, vconcat for the stacked panels, alt.Y2(datum=0)
-          for the stem baseline, configure_* chrome
+        comment: 'Raised one: layered charts with +, vconcat, alt.Y2(datum=0) for
+          the stem baseline, configure_* chrome, and a tooltip on every data layer
+          as the library prompt asks'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Vega-Lite selection_point(nearest, pointerover) with alt.condition
-          opacity fade per panel in the HTML
+        comment: 'Raised two: Vega-Lite selection_point on pointerover with an alt.condition
+          opacity fade per panel in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-11-30T23:05:57Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T03:21:02Z'
 impl_tags:
   dependencies:
   - statsmodels
@@ -254,8 +256,10 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - time-series
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling
