@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 89/100 | Updated: 2027-01-01
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -55,6 +55,11 @@ def round_ticks(top):
 def hover(point):
     """Hover text of an (strain, stress) point: strain to four decimals, stress in whole MPa."""
     return f"{point[0]:.4f}, {point[1]:.0f} MPa"
+
+
+def hoverable(points):
+    """Points with an invisible dot each, so a line series answers hover on the page and the picture stays the same."""
+    return [{"value": (x, y), "node": {"r": 9, "opacity": 0}} for x, y in points]
 
 
 def no_hover(point):
@@ -154,7 +159,7 @@ custom_style = Style(
     colors=SERIES_COLORS,
     value_colors=(INK,) * len(SERIES_COLORS),  # the region labels print in ink on the page
     title_font_size=title_font_size,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=40,
     value_font_size=36,  # pygal also offsets a printed label by this many pixels from its point
@@ -191,28 +196,39 @@ chart.x_labels = [round(v, 2) for v in np.linspace(0, 0.30, 7)]
 
 # Curve, split into the three labeled mechanical regions
 chart.add(
-    "Elastic", list(zip(elastic[STRAIN], elastic[STRESS], strict=True)), stroke_style={"width": 5}, formatter=hover
-)
-chart.add(
-    "Plastic (Strain Hardening)",
-    list(zip(plastic[STRAIN], plastic[STRESS], strict=True)),
+    "Elastic",
+    hoverable(zip(elastic[STRAIN], elastic[STRESS], strict=True)),
+    show_dots=True,
     stroke_style={"width": 5},
     formatter=hover,
 )
 chart.add(
-    "Necking", list(zip(necking[STRAIN], necking[STRESS], strict=True)), stroke_style={"width": 5}, formatter=hover
+    "Plastic (Strain Hardening)",
+    hoverable(zip(plastic[STRAIN], plastic[STRESS], strict=True)),
+    show_dots=True,
+    stroke_style={"width": 5},
+    formatter=hover,
+)
+chart.add(
+    "Necking",
+    hoverable(zip(necking[STRAIN], necking[STRESS], strict=True)),
+    show_dots=True,
+    stroke_style={"width": 5},
+    formatter=hover,
 )
 
 # 0.2% offset construction: elastic-modulus tangent + its 0.002-strain-shifted twin
 chart.add(
     f"Elastic Modulus (E ≈ {modulus / 1000:.0f} GPa)",
-    [(tangent_strain[0], 0), (tangent_strain[1], construction_cap)],
+    hoverable([(tangent_strain[0], 0), (tangent_strain[1], construction_cap)]),
+    show_dots=True,
     stroke_style={"width": 4, "dasharray": "18, 14"},
     formatter=hover,
 )
 chart.add(
     "0.2% Offset Line",
-    [(offset_strain[0], 0), (offset_strain[1], construction_cap)],
+    hoverable([(offset_strain[0], 0), (offset_strain[1], construction_cap)]),
+    show_dots=True,
     stroke_style={"width": 4, "dasharray": "18, 14"},
     formatter=hover,
 )
