@@ -69,6 +69,7 @@ const clusters = [...new Set(data.map((d) => d[CLUSTER]))];
 const values = data.map((d) => d[SILHOUETTE]).filter((v) => v != null);
 const barValues = [];
 const barColors = [];
+const barClusters = [];
 const clusterBounds = [];
 clusters.forEach((cluster, clusterIndex) => {
   const members = data
@@ -78,13 +79,15 @@ clusters.forEach((cluster, clusterIndex) => {
   members.forEach((d) => {
     barValues.push(d[SILHOUETTE]);
     barColors.push(t.palette[clusterIndex]);
+    barClusters.push(cluster);
   });
   const avg = members.reduce((sum, d) => sum + d[SILHOUETTE], 0) / members.length;
   clusterBounds.push({ cluster, clusterIndex, startIndex, endIndex: barValues.length - 1, avg });
   if (clusterIndex < clusters.length - 1) {
     for (let g = 0; g < GAP_ROWS; g++) {
-      barValues.push(0);
+      barValues.push(null);
       barColors.push("transparent");
+      barClusters.push(null);
     }
   }
 });
@@ -102,7 +105,7 @@ const silhouetteAnnotations = {
     ctx.save();
 
     const avgX = scales.x.getPixelForValue(overallAvg);
-    ctx.strokeStyle = t.amber;
+    ctx.strokeStyle = t.ink;
     ctx.lineWidth = 2;
     ctx.setLineDash([8, 5]);
     ctx.beginPath();
@@ -111,13 +114,12 @@ const silhouetteAnnotations = {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    const avgLabel = `avg ${overallAvg.toFixed(2)}`;
-    ctx.font = "600 14px sans-serif";
+    const avgLabel = `Overall avg ${overallAvg.toFixed(2)}`;
+    ctx.font = "600 15px sans-serif";
     ctx.fillStyle = t.ink;
     ctx.textBaseline = "alphabetic";
-    const nearRightEdge = avgX > chartArea.right - 100;
-    ctx.textAlign = nearRightEdge ? "right" : "left";
-    ctx.fillText(avgLabel, nearRightEdge ? avgX - 8 : avgX + 8, chartArea.top + 16);
+    ctx.textAlign = "center";
+    ctx.fillText(avgLabel, avgX, chartArea.top - 8);
 
     ctx.font = "600 15px sans-serif";
     ctx.textBaseline = "middle";
@@ -159,9 +161,18 @@ new Chart(canvas, {
         text: "silhouette-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
         font: { size: 25 },
+        padding: { top: 10, bottom: 36 },
       },
       legend: { display: false },
+      tooltip: {
+        filter: (item) => barClusters[item.dataIndex] !== null,
+        callbacks: {
+          title: (items) => `${CLUSTER} ${barClusters[items[0].dataIndex]}`,
+          label: (item) => `${SILHOUETTE}: ${item.parsed.x.toFixed(3)}`,
+        },
+      },
     },
+    interaction: { mode: "nearest", axis: "y", intersect: true },
     scales: {
       x: {
         min: minValue,
