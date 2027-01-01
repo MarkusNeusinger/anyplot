@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 icicle-basic: Basic Icicle Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -94,7 +94,7 @@ total = sum(size[root] for root in roots) or 1.0
 n_levels = max(depth.values()) + 1
 levels = [df[LEVEL].iloc[names.index(next(n for n in order if depth[n] == d))] for d in range(n_levels)]
 px_per_unit = 2765 / total  # drawn width of the plot area per unit of value
-NODE_LABEL_PX = 30  # node label size
+NODE_LABEL_PX = 38  # node label size
 char_px = 0.6 * NODE_LABEL_PX  # monospace character width at the node label size
 
 style = Style(
