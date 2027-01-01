@@ -1,7 +1,7 @@
 // anyplot.ai
 // sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 88/100 | Created: 2027-01-01
+// Quality: 89/100 | Created: 2027-01-01
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 
@@ -181,12 +181,12 @@ const TOP_BAND = 3.2;
 const minGap = up + down + 1.5;
 const u = Math.min(20, plotH / (TOP_BAND + up + down + (staves.length - 1) * minGap), plotW / Math.max(...naturalWidths));
 const W = plotW / u;
-const gap = staves.length > 1 ? Math.min(minGap * 1.8, (plotH / u - TOP_BAND - up - down) / (staves.length - 1)) : 0;
+const gap = staves.length > 1 ? Math.min(minGap,(plotH / u - TOP_BAND - up - down) / (staves.length - 1)) : 0;
 const spare = plotH / u - (TOP_BAND + up + down + (staves.length - 1) * gap);
 const yMax = TOP_BAND + up + spare / 2;
 
 // collect the marks: lines go into null-separated paths, heads and rests into marker points
-const paths = { staff: [], bar: [], ledger: [], clef: [], final: [] };
+const paths = { staff: [], bar: [], ledger: [], clefs: [], final: [] };
 const byColor = { stem: {}, beam: {}, flag: {} };
 const seg = (list, x1, y1, x2, y2) => list.push([x1, y1], [x2, y2], null);
 const colored = (kind, color) => (byColor[kind][color] ??= []);
@@ -195,17 +195,34 @@ const dots = [];
 const texts = [];
 const label = (x, y, text, style, align = "center", dy = 0) => texts.push({ x, y, text, dataLabels: { align, y: dy, style } });
 const glyph = { fontSize: `${(3.9 * u).toFixed(1)}px`, fontFamily: "'DejaVu Sans', sans-serif" };
-const CLEF = [
-  [3.3, 3.3], [2.4, 3.5], [1.7, 2.7], [1.8, 1.3], [2.8, 0.6], [4.0, 0.9], [4.7, 2.1], [4.5, 3.7], [3.4, 5.0],
-  [2.1, 6.0], [1.2, 7.4], [1.3, 9.0], [2.1, 10.5], [2.9, 11.7], [3.5, 12.2], [3.8, 11.3], [3.5, 9.7], [3.1, 7.6],
-  [3.0, 5.2], [3.1, 2.5], [3.3, -0.5], [3.3, -2.3], [2.8, -3.3], [2.0, -3.4], [1.5, -2.9], [1.7, -2.2], [2.3, -2.2],
-];
+// Catmull-Rom through anchor points, many closely spaced points per segment, so the clef is one smooth curve
+const smooth = (pts, per = 14) => {
+  const p = [pts[0], ...pts, pts[pts.length - 1]];
+  const out = [];
+  for (let i = 1; i < p.length - 2; i++) {
+    for (let k = 0; k < per; k++) {
+      const f = k / per;
+      out.push([0, 1].map((c) => 0.5 * (2 * p[i][c] + (p[i + 1][c] - p[i - 1][c]) * f
+        + (2 * p[i - 1][c] - 5 * p[i][c] + 4 * p[i + 1][c] - p[i + 2][c]) * f * f
+        + (3 * p[i][c] - p[i - 1][c] - 3 * p[i + 1][c] + p[i + 2][c]) * f ** 3)));
+    }
+  }
+  return [...out, p[p.length - 2]];
+};
+// foot hook ending in a dot, straight stem, round top loop, then the belly whose curl circles the G line from below
+const CLEF_DOT = [1.95, -2.35];
+const CLEF = smooth([
+  CLEF_DOT, [2.15, -3.0], [2.7, -3.4], [3.2, -3.05], [3.3, -2.4], [3.3, -1], [3.3, 1], [3.3, 3], [3.3, 5], [3.3, 7.5], [3.35, 9.3],
+  [3.2, 11.4], [2.5, 12.1], [1.7, 11.5], [1.4, 10.0], [1.8, 8.4], [2.8, 7.1], [4.0, 5.9], [5.0, 4.6], [5.2, 3.0], [4.5, 1.4],
+  [3.1, 0.7], [1.8, 1.5], [1.5, 3.0], [2.3, 4.2], [3.4, 4.1], [3.9, 3.1], [3.5, 2.2], [2.9, 2.1],
+]);
 
 staves.forEach((staffBars, s) => {
   const yb = -s * gap;
   const last = s === staves.length - 1;
   for (let k = 0; k < 5; k++) seg(paths.staff, 0, yb + 2 * k, W, yb + 2 * k);
-  paths.clef.push(...CLEF.map(([x, y]) => [x, yb + y]), null);
+  paths.clefs.push(CLEF.map(([x, y]) => [x, yb + y])); // one series per staff keeps each data array short
+  dots.push({ x: CLEF_DOT[0], y: yb + CLEF_DOT[1], marker: { fillColor: ink, radius: 0.55 * u } });
   for (let i = 0; i < Math.abs(keyCount); i++) label(CLEF_W + 0.7 + i * 1.5, yb + keySet.pos[i] + (keyCount < 0 ? 0.7 : 0), keyCount > 0 ? "♯" : "♭", { ...glyph, color: ink });
   if (s === 0) {
     const digits = { fontSize: `${(5.2 * u).toFixed(1)}px`, fontWeight: "700", fontFamily: "'DejaVu Serif', serif", color: ink };
@@ -326,7 +343,7 @@ Highcharts.chart("container", {
     lineSeries(paths.bar, Math.max(1.4, 0.16 * u), ink),
     lineSeries(paths.final, 0.8 * u, ink),
     lineSeries(paths.ledger, Math.max(1.4, 0.16 * u), ink),
-    lineSeries(paths.clef, 0.42 * u, ink, "spline"),
+    ...paths.clefs.map((clef) => lineSeries(clef, 0.42 * u, ink, "spline")),
     ...coloredSeries("stem", 0.22 * u),
     ...coloredSeries("beam", 0.95 * u),
     ...coloredSeries("flag", 0.42 * u, "spline"),
