@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bar-permutation-importance: Permutation Feature Importance Plot
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: pending | Updated: 2027-01-01
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
