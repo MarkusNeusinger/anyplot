@@ -111,10 +111,10 @@ const simulation = d3
     d3
       .forceLink(links)
       .id((d) => d.id)
-      .distance((d) => (sameGroup(d) ? 100 : 220))
+      .distance((d) => (sameGroup(d) ? 115 : 260))
       .strength((d) => (sameGroup(d) ? 0.6 : 0.35)),
   )
-  .force("charge", d3.forceManyBody().strength(-300))
+  .force("charge", d3.forceManyBody().strength(-350))
   .force("x", d3.forceX((d) => groupAnchor[d.group].x).strength(0.03))
   .force("y", d3.forceY((d) => groupAnchor[d.group].y).strength(0.03))
   .force("center", d3.forceCenter(iw / 2, ih / 2))
@@ -126,6 +126,47 @@ const labelPad = 50; // room for the node label drawn beneath each circle
 for (const d of nodes) {
   d.x = Math.max(d.radius, Math.min(iw - d.radius, d.x));
   d.y = Math.max(d.radius, Math.min(ih - d.radius - labelPad, d.y));
+}
+
+// --- Label sides: each name goes above, below, left or right of its node, on the
+// side with the fewest edges, nodes and earlier labels under it ---------------
+const labelSize = 18;
+const sideBoxes = (d, w) => {
+  const gap = 6;
+  const h = labelSize;
+  const r = d.radius + gap;
+  return [
+    { side: "below", anchor: "middle", x: d.x, y: d.y + r + h * 0.8, box: [d.x - w / 2, d.y + r, d.x + w / 2, d.y + r + h] },
+    { side: "above", anchor: "middle", x: d.x, y: d.y - r - h * 0.2, box: [d.x - w / 2, d.y - r - h, d.x + w / 2, d.y - r] },
+    { side: "right", anchor: "start", x: d.x + r, y: d.y + h * 0.3, box: [d.x + r, d.y - h / 2, d.x + r + w, d.y + h / 2] },
+    { side: "left", anchor: "end", x: d.x - r, y: d.y + h * 0.3, box: [d.x - r - w, d.y - h / 2, d.x - r, d.y + h / 2] },
+  ];
+};
+const inBox = (p, b, pad) => p[0] > b[0] - pad && p[0] < b[2] + pad && p[1] > b[1] - pad && p[1] < b[3] + pad;
+const boxesTouch = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+const placed = [];
+for (const d of nodes) {
+  const w = d.id.length * labelSize * 0.6;
+  const options = sideBoxes(d, w).map((o, rank) => {
+    let cost = rank * 0.01;
+    for (const l of links) {
+      for (let s = 0; s <= 1; s += 0.02) {
+        const p = [l.source.x + (l.target.x - l.source.x) * s, l.source.y + (l.target.y - l.source.y) * s];
+        if (inBox(p, o.box, 3)) {
+          cost += 1;
+          break;
+        }
+      }
+    }
+    for (const n of nodes) {
+      if (n !== d && inBox([n.x, n.y], o.box, n.radius)) cost += 3;
+    }
+    for (const b of placed) if (boxesTouch(o.box, b)) cost += 3;
+    if (o.box[0] < 0 || o.box[2] > iw || o.box[1] < 0 || o.box[3] > ih) cost += 5;
+    return { ...o, cost };
+  });
+  d.label = d3.least(options, (o) => o.cost);
+  placed.push(d.label.box);
 }
 
 // --- Color: one hue per group, in canonical Imprint order -------------------
@@ -158,22 +199,24 @@ g.selectAll("circle")
   .attr("r", (d) => d.radius)
   .attr("fill", (d) => color(d.group))
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 2.5);
+  .attr("stroke-width", 2.5)
+  .append("title")
+  .text((d) => `${d.id}: ${degree.get(d.id)} connections, ${groups[d.group]}`);
 
 // --- Labels ---------------------------------------------------------------
 g.selectAll("text.node-label")
   .data(nodes)
   .join("text")
   .attr("class", "node-label")
-  .attr("x", (d) => d.x)
-  .attr("y", (d) => d.y + d.radius + 20)
-  .attr("text-anchor", "middle")
+  .attr("x", (d) => d.label.x)
+  .attr("y", (d) => d.label.y)
+  .attr("text-anchor", (d) => d.label.anchor)
   .attr("fill", t.inkSoft)
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 5)
   .attr("stroke-linejoin", "round")
   .attr("paint-order", "stroke")
-  .style("font-size", "18px")
+  .style("font-size", `${labelSize}px`)
   .text((d) => d.id);
 
 // --- Legend (groups) -------------------------------------------------------
@@ -195,6 +238,15 @@ legendItem
   .attr("fill", t.inkSoft)
   .style("font-size", "18px")
   .text((d) => d);
+
+// --- Size caption ----------------------------------------------------------
+svg
+  .append("text")
+  .attr("x", margin.left)
+  .attr("y", 116)
+  .attr("fill", t.inkSoft)
+  .style("font-size", "18px")
+  .text("Node size = number of connections");
 
 // --- Title --------------------------------------------------------------------
 svg
