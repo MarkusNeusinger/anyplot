@@ -111,7 +111,7 @@ clinics.forEach((clinic, i) => {
       threshold: i,
       showInLegend: i === 0,
       data: grid.map((x, idx) => ({ x, y: i + sign * (density[idx] / peak) * HALF_WIDTH })),
-      tooltip: { pointFormatter: function () { return `${phase} · ${SCORE} ${this.x.toFixed(0)}`; } },
+      tooltip: { headerFormat: "", pointFormat: `{series.name} · ${SCORE} {point.x:.1f}` },
     });
     // the median diamond sits inside the half it describes
     medianPoints[p].push({ x: median(samples), y: i + sign * HALF_WIDTH * 0.35 });
@@ -184,7 +184,7 @@ Highcharts.chart("container", {
       data: medianPoints[p],
       marker: { symbol: "diamond", radius: 5, lineWidth: 1.5, lineColor: t.pageBg },
       showInLegend: false,
-      tooltip: { pointFormatter: function () { return `Median ${phase}: ${this.x.toFixed(1)}`; } },
+      tooltip: { headerFormat: "", pointFormat: `{series.name} · ${SCORE} {point.x:.1f}` },
     })),
   ],
 });
