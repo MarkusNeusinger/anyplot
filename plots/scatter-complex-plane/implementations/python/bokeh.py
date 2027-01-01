@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-28
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -32,7 +32,13 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 ARROW_ALPHA = [0.75, 0.55, 0.65, 0.70, 0.70]  # arrow opacity per category position, cycled
 UNIT_RADIUS = 1.0  # the reference circle of the complex plane
-ON_CIRCLE_TOL = 1e-6  # |z| within this of the unit radius counts as a point on the circle
+MARKER_SIZE = 26  # marker diameter in px
+MARKER_EDGE = 2.5  # marker rim width in px
+LABEL_PX = 32  # 24pt point labels in px
+FRAME = 2130  # square plot frame in px, so one unit is equally long on both axes
+STEP = 6  # spacing of the sample points that stand in for lines when placing labels
+PAD = 9  # free space kept around every label, in px
+CHAR_WIDTH = {"i": 0.24, ".": 0.28, "+": 0.6, "−": 0.6, "-": 0.6}  # label glyph widths, in em; digits 0.56
 
 
 def fmt_z(re, im):
@@ -68,6 +74,7 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
+df = df.dropna(subset=[REAL, IMAGINARY]).reset_index(drop=True)
 categories = list(df[CATEGORY].unique())
 color_of = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
 alpha_of = {cat: ARROW_ALPHA[i % len(ARROW_ALPHA)] for i, cat in enumerate(categories)}
@@ -76,32 +83,25 @@ df["label"] = [fmt_z(re, im) for re, im in zip(df[REAL], df[IMAGINARY], strict=T
 df["magnitude"] = np.abs(z)
 df["angle_deg"] = np.degrees(np.angle(z))
 limit = max(df[REAL].abs().max(), df[IMAGINARY].abs().max(), UNIT_RADIUS) * 1.235
+px_per_unit = FRAME / (2 * limit)  # the same on both axes: square frame, equal ranges
 
 # Square canvas for the equal-aspect complex plane (2400 x 2400)
 W, H = 2400, 2400
-hover_tool = HoverTool(
-    tooltips=[
-        ("Point", "@label"),
-        (CATEGORY, f"@{{{CATEGORY}}}"),
-        ("|z|", "@magnitude{0.00}"),
-        ("arg(z)", "@angle_deg{0.0}°"),
-    ],
-    mode="mouse",
-)
 
 p = figure(
     width=W,
     height=H,
+    frame_width=FRAME,
+    frame_height=FRAME,
     title="scatter-complex-plane · python · bokeh · anyplot.ai",
     x_axis_label=REAL,
     y_axis_label=IMAGINARY,
     match_aspect=True,
-    tools=[hover_tool],
     toolbar_location=None,  # a toolbar would shorten the canvas
     min_border_bottom=160,  # room for 34pt x-tick labels + 42pt x-axis label
     min_border_left=180,  # room for 34pt y-tick labels + 42pt y-axis label
     min_border_top=110,  # room for 50pt title
-    min_border_right=60,
+    min_border_right=W - 180 - FRAME,
 )
 p.x_range = Range1d(-limit, limit)
 p.y_range = Range1d(-limit, limit)
@@ -121,6 +121,20 @@ unit_circle = p.line(
 p.add_layout(Span(location=0, dimension="width", line_color=INK_SOFT, line_width=2, line_alpha=0.7))
 p.add_layout(Span(location=0, dimension="height", line_color=INK_SOFT, line_width=2, line_alpha=0.7))
 
+# Everything a point label must stay clear of, in px from the origin (y up): sample points
+# along the lines, and boxes for the legend and the callout
+half = FRAME / 2
+line_px = np.linspace(-half, half, int(FRAME / STEP))
+circle_px = np.linspace(0, 2 * np.pi, int(2 * np.pi * UNIT_RADIUS * px_per_unit / STEP))
+marker_px = np.column_stack([df[REAL], df[IMAGINARY]]) * px_per_unit
+obstacle_pts = [
+    np.column_stack([line_px, np.zeros_like(line_px)]),
+    np.column_stack([np.zeros_like(line_px), line_px]),
+    UNIT_RADIUS * px_per_unit * np.column_stack([np.cos(circle_px), np.sin(circle_px)]),
+]
+obstacle_pts += [np.linspace(0, 1, max(int(np.hypot(*m) / STEP), 2))[:, None] * m for m in marker_px]
+obstacle_boxes = [(-half + 270, half - 200, 540, 400)]  # legend, top-left: (center x, center y, width, height)
+
 # Callout for the largest conjugate pair found in df: dotted link plus a label
 upper = df[df[IMAGINARY] > 1e-10]
 partner = upper.apply(
@@ -136,6 +150,11 @@ if not pairs.empty:
         line_dash="dotted",
         line_width=3,
         line_alpha=0.5,
+    )
+    link_px = np.linspace(-top[IMAGINARY], top[IMAGINARY], max(int(2 * top[IMAGINARY] * px_per_unit / STEP), 2))
+    obstacle_pts.append(np.column_stack([np.full_like(link_px, top[REAL]), link_px]) * px_per_unit)
+    obstacle_boxes.append(
+        ((top[REAL] + 0.15) * px_per_unit + 310, top[IMAGINARY] * 0.1 * px_per_unit + 30, 620, 64)  # callout
     )
     p.add_layout(
         Label(
@@ -154,15 +173,17 @@ if not pairs.empty:
     )
 
 # Vectors from the origin to each point
-for cat, re, im in zip(df[CATEGORY], df[REAL], df[IMAGINARY], strict=True):
+gap_px = MARKER_SIZE / 2 + MARKER_EDGE / 2  # the arrow tip stops at the marker's edge
+for cat, re, im, mag in zip(df[CATEGORY], df[REAL], df[IMAGINARY], df["magnitude"], strict=True):
     col = color_of[cat]
+    reach = max(mag * px_per_unit - gap_px, 0) / (mag * px_per_unit) if mag > 0 else 0
     p.add_layout(
         Arrow(
             end=NormalHead(size=18, fill_color=col, line_color=col),
             x_start=0,
             y_start=0,
-            x_end=re,
-            y_end=im,
+            x_end=re * reach,
+            y_end=im * reach,
             line_color=col,
             line_width=2.5,
             line_alpha=alpha_of[cat],
@@ -171,43 +192,74 @@ for cat, re, im in zip(df[CATEGORY], df[REAL], df[IMAGINARY], strict=True):
 
 # Points by category, one source each for the hover tooltips
 legend_items = []
+point_renderers = []
 for cat in categories:
     r = p.scatter(
         x=REAL,
         y=IMAGINARY,
         source=ColumnDataSource(df[df[CATEGORY] == cat]),
-        size=26,
+        size=MARKER_SIZE,
         color=color_of[cat],
         line_color="white",
-        line_width=2.5,
+        line_width=MARKER_EDGE,
         alpha=0.95,
     )
+    point_renderers.append(r)
     legend_items.append(LegendItem(label=str(cat), renderers=[r]))
+p.add_tools(  # the hover box opens over the points only
+    HoverTool(
+        renderers=point_renderers,
+        tooltips=[
+            ("Point", "@label"),
+            (CATEGORY, f"@{{{CATEGORY}}}"),
+            ("|z|", "@magnitude{0.00}"),
+            ("arg(z)", "@angle_deg{0.0}°"),
+        ],
+        mode="mouse",
+    )
+)
 
 # Point labels, offset radially from the origin (screen pixels); marks stay at their values
-placed = []
-for re, im, lbl, mag in zip(df[REAL], df[IMAGINARY], df["label"], df["magnitude"], strict=True):
-    angle = np.arctan2(im, re)
-    on_circle = abs(mag - UNIT_RADIUS) < ON_CIRCLE_TOL
-    base_dist = 55 if on_circle else 30  # larger offset where points cluster on the unit circle
-    ox = base_dist * np.cos(angle)
-    oy = base_dist * np.sin(angle)
-    if re < -0.5:  # push left-half labels further left to clear the axis
-        ox -= 12
-    if abs(im) < 0.3 and re > 0:  # raise near-horizontal labels above the point
-        oy += 18
-    if on_circle:
-        if im < -0.3:
-            oy -= 16
-        if abs(re) < 0.5 and im > 0:
-            oy += 14
-    for px, py in placed:  # nudge the label away from labels already placed
-        dx = (re + ox * 0.012) - px
-        dy = (im + oy * 0.012) - py
-        if abs(dx) < 0.55 and abs(dy) < 0.55:
-            oy += 35 if im >= py else -35
-    placed.append((re + ox * 0.012, im + oy * 0.012))
-    p.add_layout(Label(x=re, y=im, text=lbl, x_offset=ox, y_offset=oy, text_font_size="24pt", text_color=INK_SOFT))
+obstacles = np.vstack(obstacle_pts)
+turns = np.arange(-180, 181, 15)  # degrees away from the outward direction
+reaches = np.arange(20, 500, 8)  # px from the point to the label's center
+for (mx, my), lbl in zip(marker_px, df["label"], strict=True):
+    hw = sum(CHAR_WIDTH.get(c, 0.56) for c in lbl) * LABEL_PX / 2 + PAD  # half width and half height of the label box
+    hh = LABEL_PX * 0.65 + PAD / 2
+    angles = np.arctan2(my, mx) + np.radians(turns)[:, None] + np.zeros(len(reaches))
+    cx = mx + reaches * np.cos(angles)
+    cy = my + reaches * np.sin(angles)
+    cost = reaches + 1.2 * np.abs(turns)[:, None]
+    chosen = None
+    for k in np.argsort(cost, axis=None):  # nearest and most outward candidate first, the first free one wins
+        x, y = cx.flat[k], cy.flat[k]
+        if abs(x) + hw > half - PAD or abs(y) + hh > half - PAD:
+            continue  # would leave the frame
+        if np.any((np.abs(obstacles[:, 0] - x) < hw) & (np.abs(obstacles[:, 1] - y) < hh)):
+            continue  # a line runs through the label
+        if any(abs(x - bx) < hw + bw / 2 and abs(y - by) < hh + bh / 2 for bx, by, bw, bh in obstacle_boxes):
+            continue  # another label, the legend or the callout is in the way
+        if np.any(
+            np.hypot(np.maximum(np.abs(marker_px[:, 0] - x) - hw, 0), np.maximum(np.abs(marker_px[:, 1] - y) - hh, 0))
+            < gap_px + PAD
+        ):
+            continue  # a marker is in the way
+        chosen = (x, y)
+        break
+    if chosen is None:  # nothing free: keep the nearest outward spot
+        chosen = (cx[turns == 0, 0][0], cy[turns == 0, 0][0])
+    obstacle_boxes.append((chosen[0], chosen[1], 2 * hw, 2 * hh))
+    p.add_layout(
+        Label(
+            x=chosen[0] / px_per_unit,
+            y=chosen[1] / px_per_unit,
+            text=lbl,
+            text_align="center",
+            text_baseline="middle",
+            text_font_size="24pt",
+            text_color=INK_SOFT,
+        )
+    )
 
 # Legend, top-left
 legend = Legend(
