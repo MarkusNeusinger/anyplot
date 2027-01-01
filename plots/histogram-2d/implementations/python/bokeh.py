@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-2d: 2D Histogram Heatmap
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 84/100 | Updated: 2026-12-24
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColorBar, HoverTool, LinearColorMapper
+from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -87,7 +87,29 @@ p.image(
     dh=y_edges[-1] - y_edges[0],
     color_mapper=color_mapper,
 )
-p.add_tools(HoverTool(tooltips=[("Count", "@image")]))
+# Hover answers only on occupied bins: a transparent quad layer carries their counts, the image has no tooltip
+col, row = np.nonzero(hist)
+hover_source = ColumnDataSource(
+    {
+        "left": x_edges[col],
+        "right": x_edges[col + 1],
+        "bottom": y_edges[row],
+        "top": y_edges[row + 1],
+        "count": hist[col, row].astype(int),
+    }
+)
+hover_layer = p.quad(
+    left="left",
+    right="right",
+    bottom="bottom",
+    top="top",
+    source=hover_source,
+    fill_alpha=0,
+    line_alpha=0,
+    hover_fill_alpha=0,
+    hover_line_alpha=0,
+)
+p.add_tools(HoverTool(renderers=[hover_layer], tooltips=[("Count", "@count")]))
 
 color_bar = ColorBar(
     color_mapper=color_mapper,
