@@ -1,7 +1,7 @@
 """ anyplot.ai
 boxen-basic: Basic Boxen Plot (Letter-Value Plot)
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 75/100 | Updated: 2026-11-22
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -10,6 +10,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.collections import PatchCollection
+from matplotlib.colors import to_rgb
+from matplotlib.patches import Patch
 
 
 # Theme tokens
@@ -43,36 +46,23 @@ GENE = "Gene"  # role: category
 EXPRESSION = "Expression Level (log2)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("expression.csv")
-np.random.seed(42)
+rng = np.random.default_rng(42)
 n_per_group = 4000
-rows = []
-for gene_name in ["TP53", "BRCA1", "MYC", "EGFR"]:
-    if gene_name == "TP53":
-        # Tumor suppressor - bimodal (wild-type vs mutant expression)
-        draws = np.concatenate(
-            [
-                np.random.normal(loc=6.5, scale=0.8, size=int(n_per_group * 0.6)),
-                np.random.normal(loc=2.0, scale=0.5, size=int(n_per_group * 0.4)),
-            ]
-        )
-    elif gene_name == "BRCA1":
-        # Breast cancer susceptibility - right-skewed, occasional high expression
-        draws = np.concatenate(
-            [
-                np.random.exponential(scale=3.5, size=int(n_per_group * 0.85)),
-                np.random.uniform(15, 25, size=int(n_per_group * 0.15)),
-            ]
-        )
-    elif gene_name == "MYC":
-        # Oncogene - highly variable, long tail
-        draws = np.random.lognormal(mean=2.0, sigma=1.2, size=n_per_group)
-    else:
-        # Growth receptor - relatively symmetric with moderate spread
-        draws = np.random.normal(loc=8.0, scale=2.0, size=n_per_group)
-    # Ensure positive expression values
-    draws = np.clip(draws, 0.1, None)
-    rows.append(pd.DataFrame({GENE: gene_name, EXPRESSION: draws}))
-df = pd.concat(rows, ignore_index=True)
+# log2 expression per gene: TP53 two clusters, BRCA1 right-skewed, MYC widest, EGFR symmetric
+draws_by_gene = {
+    "TP53": np.concatenate(
+        [rng.normal(loc=4.0, scale=0.6, size=n_per_group // 2), rng.normal(loc=7.5, scale=0.7, size=n_per_group // 2)]
+    ),
+    "BRCA1": rng.gamma(shape=5.0, scale=0.85, size=n_per_group),
+    "MYC": 16 * rng.beta(a=5.0, b=3.0, size=n_per_group),
+    "EGFR": rng.normal(loc=8.0, scale=1.3, size=n_per_group),
+}
+df = pd.DataFrame(
+    {
+        GENE: np.repeat(list(draws_by_gene), n_per_group),
+        EXPRESSION: np.clip(np.concatenate(list(draws_by_gene.values())), 0, 16),
+    }
+)
 
 # Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -85,12 +75,26 @@ sns.boxenplot(
     hue=GENE,
     palette=IMPRINT_PALETTE[:n_genes],
     legend=False,
-    width=0.6,
+    width=0.7,
+    width_method="linear",
+    k_depth=6,
     linewidth=0.8,
     linecolor=INK_SOFT,
+    line_kws={"linewidth": 2.6, "color": INK},
     flier_kws={"s": 6},
     ax=ax,
 )
+
+# Level fills: one tint per nesting level, the same in every gene and in both themes.
+# Each box is its gene's Imprint color mixed with white, strongest for the quartile box.
+boxes = [c for c in ax.collections if isinstance(c, PatchCollection)]
+n_levels = max(len(c.get_paths()) for c in boxes) // 2 + 1
+tints = np.linspace(0.0, 0.6, n_levels)  # share of white, index 0 = quartile box
+for gene_index, collection in enumerate(boxes):
+    n_boxes = len(collection.get_paths())
+    depth = n_boxes // 2 - np.minimum(np.arange(n_boxes), n_boxes - 1 - np.arange(n_boxes))
+    base = np.array(to_rgb(IMPRINT_PALETTE[gene_index % len(IMPRINT_PALETTE)]))
+    collection.set_facecolors([tuple(base * (1 - tints[d]) + tints[d]) for d in depth])
 
 # Styling
 ax.set_title("boxen-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=10)
@@ -106,18 +110,32 @@ for spine in ["left", "bottom"]:
     ax.spines[spine].set_color(INK_SOFT)
     ax.spines[spine].set_linewidth(0.6)
 
-# Legend explaining quantile levels
-ax.text(
-    0.5,
-    -0.14,
-    "Nested boxes represent letter values: the widest spans the quartiles, narrower ones the eighths, sixteenths, etc.",
-    transform=ax.transAxes,
-    ha="center",
-    va="top",
-    fontsize=7,
-    color=INK_SOFT,
-    style="italic",
+# Legend beside the plot: one neutral swatch per letter-value level, same tints as the boxes
+NAMES = ["Quartiles", "Eighths", "Sixteenths", "32nds", "64ths", "128ths", "256ths", "512ths"]
+NEUTRAL = np.array(to_rgb("#6B6A63"))
+handles = []
+for depth in range(n_levels):
+    tail = 100 / 2 ** (depth + 2)
+    handles.append(
+        Patch(
+            facecolor=tuple(NEUTRAL * (1 - tints[depth]) + tints[depth]),
+            edgecolor=INK_SOFT,
+            linewidth=0.8,
+            label=f"{NAMES[depth]} ({tail:.3g}–{100 - tail:.4g}%)",
+        )
+    )
+legend = ax.legend(
+    handles=handles,
+    title="Letter-value levels",
+    loc="center left",
+    bbox_to_anchor=(1.02, 0.5),
+    fontsize=8,
+    title_fontsize=9,
+    facecolor=ELEVATED_BG,
+    edgecolor=INK_SOFT,
+    labelcolor=INK,
 )
+legend.get_title().set_color(INK)
 
-fig.subplots_adjust(left=0.08, right=0.97, top=0.9, bottom=0.2)
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
