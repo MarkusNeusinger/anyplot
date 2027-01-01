@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -35,7 +35,7 @@ TYPE_COLORS = {"fermion": FERMION_COLOR, "photon": PHOTON_COLOR, "boson": BOSON_
 # Data: Higgs-strahlung e⁻e⁺ → Z* → ZH → μ⁻μ⁺ + bb̄ + g
 # Coordinates spread wide to fill the 16:9 canvas (x: 0.3–13.3, y: −0.7–7.0)
 v1 = (3.0, 3.75)  # e⁻e⁺ annihilation vertex
-v2 = (7.0, 3.75)  # virtual Z*/γ endpoint + ZH-splitting vertex
+v2 = (7.0, 3.75)  # virtual Z* endpoint + ZH-splitting vertex
 v3 = (10.5, 5.8)  # Z → μ⁻μ⁺ decay vertex
 v4 = (10.5, 1.7)  # H → bb̄ decay vertex
 v5 = (11.06, 1.5)  # gluon radiated from the b̄ line (valid b̄-b̄-g vertex)
