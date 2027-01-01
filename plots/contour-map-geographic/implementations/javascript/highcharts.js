@@ -263,6 +263,20 @@ const BORDER_LINES = [
   [[6.892,46.056],[6.884,46.053],[6.877,46.048],[6.869,46.044]],
 ];
 const borderPoints = BORDER_LINES.flatMap((line) => [...line, null]);
+// A wider casing in the page surface color runs under the border line, so the
+// border stays legible on the dark summit and on the pale one alike.
+const borderCasing = {
+  name: "Border casing",
+  type: "line",
+  color: t.pageBg,
+  lineWidth: 7,
+  opacity: 0.85,
+  marker: { enabled: false },
+  enableMouseTracking: false,
+  showInLegend: false,
+  zIndex: 2,
+  data: borderPoints.map((p) => (p ? { x: p[0], y: p[1] } : null)),
+};
 const borderSeries = {
   name: "State border",
   type: "line",
@@ -330,13 +344,30 @@ const peakSeries = {
   data: [{ x: peakLon, y: peakLat }],
 };
 
+// --- Map proportions: a degree of longitude is drawn cos(lat) times a degree ---
+// --- of latitude (equirectangular at the map's middle latitude) --------------
+const mount = document.getElementById("container");
+const midLat = (LAT_MIN + LAT_MAX) / 2;
+const MARGIN_TOP = 95;
+const MARGIN_BOTTOM = 125;
+const BAR_ZONE = 190; // color-bar card to the right of the plot
+const plotH = mount.clientHeight - MARGIN_TOP - MARGIN_BOTTOM;
+const lonDeg = LON_MAX - LON_MIN + 2 * halfDLon;
+const latDeg = LAT_MAX - LAT_MIN + 2 * halfDLat;
+const plotW = Math.round((plotH * lonDeg * Math.cos((midLat * Math.PI) / 180)) / latDeg);
+const marginLeft = Math.round((mount.clientWidth - plotW - BAR_ZONE) / 2);
+const marginRight = mount.clientWidth - marginLeft - plotW;
+
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
-    marginRight: 190,
+    marginTop: MARGIN_TOP,
+    marginBottom: MARGIN_BOTTOM,
+    marginLeft,
+    marginRight,
     animation: false,
     style: { fontFamily: "inherit" },
     events: {
@@ -455,5 +486,5 @@ Highcharts.chart("container", {
   plotOptions: {
     series: { animation: false, states: { hover: { enabled: false } } },
   },
-  series: [borderSeries, countrySeries, peakSeries, ...contourSeries],
+  series: [borderCasing, borderSeries,countrySeries, peakSeries, ...contourSeries],
 });
