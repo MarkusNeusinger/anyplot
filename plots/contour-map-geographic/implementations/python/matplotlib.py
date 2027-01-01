@@ -1,7 +1,7 @@
 """ anyplot.ai
 contour-map-geographic: Contour Lines on Geographic Map
 Library: matplotlib 3.11.2 | Python 3.14.11
-Quality: 86/100 | Updated: 2027-01-01
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
@@ -51,6 +51,8 @@ elevation += 2800 * np.exp(-((lon_grid - 13.0) ** 2) / 4) * np.exp(-((lat_grid -
 
 # Po Valley lowlands (Italian side — low elevation)
 elevation -= 700 * np.exp(-((lon_grid - 11.0) ** 2) / 20) * np.exp(-((lat_grid - 44.2) ** 2) / 0.8)
+# Venetian-Po plain along the Adriatic shore, kept below 500 m up to the coast
+elevation -= 1100 * np.exp(-((lon_grid - 11.8) ** 2) / 10) * np.exp(-((lat_grid - 45.3) ** 2) / 0.6)
 
 # Notable peaks with their real heights; a narrow summit raises the field to that height
 peaks = [
