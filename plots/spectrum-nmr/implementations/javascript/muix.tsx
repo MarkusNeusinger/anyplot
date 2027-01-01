@@ -1,7 +1,7 @@
 // anyplot.ai
 // spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 import { LineChart } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
@@ -151,6 +151,8 @@ export default function Chart() {
             min: Math.min(...shifts),
             max: Math.max(...shifts),
             label: SHIFT,
+            valueFormatter: (v, ctx) =>
+              ctx.location === "tooltip" ? `${v.toFixed(2)} ppm` : ctx.scale.tickFormat(ctx.tickNumber)(v),
             height: 62,
             tickLabelStyle: { fontSize: 15, fill: t.inkSoft },
             labelStyle: { fontSize: 16, fill: t.ink },
@@ -174,6 +176,7 @@ export default function Chart() {
             showMark: false,
             color: t.palette[0],
             label: INTENSITY,
+            valueFormatter: (v) => (v == null ? "" : v.toFixed(2)),
           },
         ]}
         sx={{
