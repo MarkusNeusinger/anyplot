@@ -2,11 +2,11 @@ library: chartjs
 language: javascript
 specification_id: heatmap-adjacency
 created: '2026-09-05T03:03:24Z'
-updated: '2026-12-15T07:44:18Z'
+updated: '2027-01-01T16:07:51Z'
 generated_by: claude-sonnet
-workflow_run: 49489769151
+workflow_run: 53162502313
 issue: 5240
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/javascript/chartjs/plot-dark.png
@@ -16,37 +16,37 @@ quality_score: 89
 review:
   strengths:
   - 'The matrix cells are the Chart.js dataset itself: one scatter dataset on two
-    category scales with pointStyle ''rect'' and a scriptable pointRadius sizing each
-    square to its cell minus a 2 px gutter, colored per point from the edge weight.'
-  - Continuous color uses the theme's field stops (t.seqFields) in both cells and
-    color bar gradient, so absent edges stay the page color and remain distinct from
-    the weakest edge in both themes.
-  - Nodes are ordered by team, and data-derived divider lines at the group boundaries
-    show three clear blocks along the diagonal; the matrix is symmetric with an empty
-    diagonal.
-  - The x axis sits on top (matrix convention), with Source node / Target node titles
-    and a subtitle key for the D/E/M codes.
-  - The color bar now carries round ticks computed from the weight range, so weights
-    can be read off any color.
+    category scales with pointStyle ''rect'' and a scriptable pointRadius that reads
+    chart.scales to size each square to its cell minus a 2 px gutter, colored per
+    point from the edge weight.'
+  - 'Continuous color uses the theme''s field stops (t.seqFields) for both the cells
+    and the color bar gradient, so absent edges keep the page color and stay distinct
+    from the weakest edge in both themes (pale mint on #FAF8F1, dark olive on #1A1A17).'
+  - Nodes are ordered by team, and divider lines derived from the data at the group
+    boundaries frame three dense blocks along the diagonal; the matrix is symmetric
+    with an empty diagonal.
+  - The x axis sits on top following the matrix convention, and every column label
+    is centered over its column just as the row labels are centered on their rows.
+  - The color bar carries round ticks (0.25, 0.50, 0.75) computed from the weight
+    range, so a weight can be read off any color.
+  - A tooltip callback reports source, target and weight for each cell in the HTML
+    view, with a hit radius matched to the cell size.
   weaknesses:
-  - 'Suggestion: the rotated top tick labels sit about a third of a cell left of their
-    column centers; centering them on the columns would tighten the label-to-cell
-    alignment.'
-  - 'Suggestion: label the color bar''s range ends (0.12, 0.97) alongside the round
-    ticks so the full weight range is visible.'
+  - 'Suggestion: label the color bar''s range ends (0.12, 0.97) beside the round ticks
+    so the full weight range is visible.'
   - 'Suggestion: for networks far above 22 nodes, show only the group names at the
     boundaries, as the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), not pure white.
-      Chrome: bold dark title 'heatmap-adjacency · javascript · chartjs · anyplot.ai' and gray subtitle 'Groups: D = Design · E = Engineering · M = Marketing'; 'Target node' title over 22 rotated top tick labels (D1-D7, E1-E9, M1-M6) at 14px and 'Source node' left of the row labels. Dark frame with gray group dividers. Vertical color bar 'Connection weight' with round ticks 0.25, 0.50, 0.75. All text dark and readable, nothing clipped.
-      Data: 22x22 symmetric matrix of square cells with 2 px gutters on the light field ramp, pale mint (weak) through teal and blue to deep indigo (strong); absent edges and the empty diagonal show the page color. Three dense blocks along the diagonal, sparse mint cells between groups.
+      Background: warm off-white (#FAF8F1), not pure white, square 2400x2400 canvas.
+      Chrome: bold dark title 'heatmap-adjacency · javascript · chartjs · anyplot.ai' and gray subtitle 'Groups: D = Design · E = Engineering · M = Marketing'; 'Target node' title above 22 rotated column labels (D1-D7, E1-E9, M1-M6), each centered over its column; 'Source node' rotated left of the row labels, each centered on its row. Dark frame around the matrix and gray group dividers after D7 and E9. Vertical color bar on the right titled 'Connection weight' with ticks 0.25, 0.50, 0.75. All text dark and readable, nothing clipped.
+      Data: 22x22 symmetric matrix of square cells with 2 px gutters on the light field ramp, pale mint (weak) through green and teal to deep navy/indigo (strong); absent edges and the empty diagonal show the page color. Three dense blocks along the diagonal, sparse mint cells between groups.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black (#1A1A17), not pure black.
-      Chrome: title, subtitle, axis titles, tick labels and color bar ticks in light ink / soft gray, all readable; no dark-on-dark text. Frame and dividers light gray and visible.
-      Data: same cell pattern on the dark field ramp: weak edges dark olive/green, strong edges pale blue/lavender (continuous ramp uses the dark stops as intended). Dark olive weak cells remain distinct from the near-black absent-edge background.
+      Chrome: title, subtitle, axis titles, column and row labels and color bar ticks in light ink / soft gray, all readable; no dark-on-dark text. Frame and dividers light gray and visible. Column labels centered over their columns as in the light render.
+      Data: same cell pattern on the dark field ramp: weak edges dark olive/green, strong edges pale blue/lavender (the continuous ramp takes the dark stops as intended). Dark olive weak cells remain distinct from the near-black absent-edge background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -65,7 +65,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No collisions; the rotated top labels are close together but separate.
+        comment: No collisions; the rotated column labels are close together but separate.
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -78,7 +78,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: The sequential field ramp is lightness-monotone and CVD-safe.
+        comment: The sequential field ramp is lightness-monotone and CVD-safe; weak
+          cells stay distinct from the absent-edge background in both themes.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -92,7 +93,7 @@ review:
         max: 2
         passed: true
         comment: Source node / Target node axis titles and the Connection weight color
-          bar title are text for a reader.
+          bar title are text for a reader; the weight is unitless.
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -101,30 +102,30 @@ review:
         comment: Cells and color bar use t.seqFields, the theme's field stops; backgrounds
           and chrome are theme-correct.
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond the baseline: x axis on top following the matrix convention,
           an enclosing frame, and a subtitle key naming the group codes.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Cells sized to their slots with uniform 2 px gutters; the grid is
           replaced by a frame and group dividers chosen for a matrix.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Group dividers derived from the data frame the three diagonal blocks,
-          making the community structure the focal point.
+          a focal point the implementation chose beyond the required ordering.
     spec_compliance:
       score: 15
       max: 15
@@ -148,8 +149,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Each edge sits at its source row and target column; the color bar
-          carries round ticks (0.25, 0.50, 0.75) a weight can be read off.
+        comment: Each edge sits at its source row and target column; column labels
+          are centered over their columns (labelOffset) like the row labels; the color
+          bar carries round ticks (0.25, 0.50, 0.75).
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -181,7 +183,8 @@ review:
         max: 4
         passed: true
         comment: 22 nodes, inside the 20-200 range; weights 0.12-0.97 on a 0-1 strength
-          scale; symmetry checked in the render.
+          scale; symmetry checked in the render (e.g. D2-D5 and D5-D2 both strongest
+          shade). No Check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -192,7 +195,7 @@ review:
         max: 3
         passed: true
         comment: Constants, data, plot top to bottom; rampAt is a short helper and
-          the plugins are allowed.
+          the plugin objects are allowed.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,37 +222,39 @@ review:
         passed: true
         comment: 'Mount-node contract, Chart.js 4 API, animation: false.'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Category scales with offset, a scatter dataset whose rect points
-          are the cells, per-point backgroundColor arrays.
+          are the cells, per-point backgroundColor arrays, and a tooltip label callback
+          for the HTML view.
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Scriptable pointRadius reading chart.scales to size the rect points;
-          the built-in subtitle plugin; afterDatasetsDraw/afterDraw plugin hooks.
+        comment: Scriptable pointRadius/pointHitRadius reading chart.scales to size
+          the rect points, and the built-in subtitle plugin.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T07:41:11Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-38eccfd85c
+  rendered_at: '2027-01-01T16:04:03Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
   - normalization
   styling:
-  - publication-ready
+  - custom-colormap
   - minimal-chrome
