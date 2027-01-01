@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -39,13 +39,10 @@ PATIENT_WEIGHT = "Patient weight (kg)"  # role: patient_value
 
 # Data: WHO-like weight-for-age reference for boys, 0-36 months, plus one patient's visits
 # (replace with your own table, e.g. df = pd.read_csv("growth.csv"); patient columns are NaN between visits)
-age_months = np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 18, 21, 24, 27, 30, 33, 36])
-median_kg = np.array(
-    [3.3, 4.5, 5.6, 6.4, 7.0, 7.5, 7.9, 8.3, 8.6, 8.9, 9.2, 9.4, 9.6, 10.3, 10.9, 11.5, 12.2, 12.7, 13.3, 13.8, 14.3]
-)
-spread_outer = np.linspace(1.1, 3.2, len(age_months))  # P3 and P97 distance from the median
-spread_mid = np.linspace(0.85, 2.5, len(age_months))  # P10 and P90
-spread_inner = np.linspace(0.55, 1.5, len(age_months))  # P25 and P75
+age_months = np.arange(0, 37)
+median_kg = 3.31 + 4.18 * (1 - np.exp(-age_months / 3.36)) + 0.191 * age_months  # smooth, flattening median
+log_spread = 0.108 + 0.036 * np.exp(-age_months / 3) + 0.00037 * age_months  # log-scale SD of weight
+z_scores = {"P3": -1.881, "P10": -1.282, "P25": -0.674, "P50": 0.0, "P75": 0.674, "P90": 1.282, "P97": 1.881}
 visit_weights = {
     0: 3.2,
     1: 4.3,
@@ -64,20 +61,14 @@ is_visit = np.isin(age_months, list(visit_weights))
 df = pd.DataFrame(
     {
         AGE: age_months,
-        PERCENTILES[0]: median_kg - spread_outer,
-        PERCENTILES[1]: median_kg - spread_mid,
-        PERCENTILES[2]: median_kg - spread_inner,
-        PERCENTILES[3]: median_kg,
-        PERCENTILES[4]: median_kg + spread_inner,
-        PERCENTILES[5]: median_kg + spread_mid,
-        PERCENTILES[6]: median_kg + spread_outer,
+        **{col: median_kg * np.exp(z_scores[col] * log_spread) for col in PERCENTILES},
         PATIENT_AGE: np.where(is_visit, age_months, np.nan),
         PATIENT_WEIGHT: [visit_weights.get(int(a), np.nan) for a in age_months],
     }
 )
 
 # Plot
-TITLE = "WHO Weight-for-Age · line-growth-percentile · python · pygal · anyplot.ai"
+TITLE = "WHO-style Weight-for-Age · line-growth-percentile · python · pygal · anyplot.ai"
 title_fs = max(44, round(66 * (67 / len(TITLE) if len(TITLE) > 67 else 1.0)))
 
 n_bands = len(PERCENTILES) - 1
@@ -85,11 +76,12 @@ mid = len(PERCENTILES) // 2  # index of the median column
 band_colors = [BAND_TONES[min(i, n_bands - 1 - i)] for i in range(n_bands)]  # darkest at the edges
 x_max = float(df[AGE].max())
 x_label_at = x_max + 2.2  # percentile labels sit just right of the curve ends
-y_top = float(np.ceil(df[PERCENTILES[-1]].max() / 2) * 2)
+y_step = 5 if df[PERCENTILES[-1]].max() <= 25 else 10  # wider steps on longer axes
+y_top = float(np.ceil(df[PERCENTILES[-1]].max() / y_step) * y_step)
 label_lift = (
     0.036 * y_top
 )  # pygal draws value text a little below its anchor point; the invisible anchors sit this much higher
-y_ticks = list(range(0, int(y_top) + 1, 2))
+y_ticks = list(range(0, int(y_top) + 1, y_step))
 x_ticks = list(range(0, int(x_max) + 1, 6))
 
 custom_style = Style(
@@ -160,7 +152,6 @@ chart = pygal.XY(
     margin_left=30,
     margin_right=40,
     css=["file://style.css", "file://graph.css", f"inline:{series_css}"],
-    js=[],
 )
 
 # Filled bands between adjacent percentile curves: upper edge forward, lower edge reversed
@@ -173,10 +164,13 @@ for lower_col, upper_col in zip(PERCENTILES[:-1], PERCENTILES[1:], strict=True):
 
 chart.add(
     f"{PERCENTILES[mid]} (median)",
-    list(zip(df[AGE], df[PERCENTILES[mid]], strict=True)),
+    [
+        {"value": (a, float(w)), "node": {"r": 9, "opacity": 0}}  # invisible dots carry the hover text
+        for a, w in zip(df[AGE], df[PERCENTILES[mid]], strict=True)
+    ],
     fill=False,
     stroke=True,
-    dots_size=0,
+    formatter=lambda p: f"Median, {p[0]:.0f} months: {p[1]:.1f} kg",
     stroke_style={"width": 14, "linecap": "round"},
 )
 
@@ -187,6 +181,7 @@ chart.add(
     fill=False,
     stroke=True,
     dots_size=20,
+    formatter=lambda p: f"Patient, {p[0]:.0f} months: {p[1]:.1f} kg",
     stroke_style={"width": 10, "linecap": "round", "linejoin": "round"},
 )
 
