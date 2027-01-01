@@ -2,79 +2,69 @@ library: plotnine
 language: python
 specification_id: line-win-probability
 created: '2026-03-20T12:33:54Z'
-updated: '2026-12-01T23:39:36Z'
+updated: '2027-01-01T15:55:30Z'
 generated_by: claude-sonnet
-workflow_run: 46770762440
+workflow_run: 53160990142
 issue: 4418
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 85
 review:
   strengths:
+  - 'Win probability fits the score and the time left: a logistic of the home lead
+    scaled by the square root of the remaining game, so ties sit at 50%, the same
+    lead counts more late, and the home win ends at 100%'
   - 'Team fills change color exactly where the line crosses 50%: the ribbon baseline
-    adds interpolated crossing points, so no gaps or overlaps appear at crossings'
-  - Final score is computed from the annotated scoring events (27-20), so the corner
-    callout and the event labels agree
+    adds interpolated crossing points'
+  - Each event label sits beside its own marker, above a rise and below a drop, and
+    carries the running score; the final score 27-20 is computed from the events
   - 'Theme tokens threaded through every element: the line flips to near-white on
     dark, markers use the elevated surface, all chrome readable in both renders'
   - 'Idiomatic plotnine layering: per-layer data frames, geom_ribbon with a fill mapping
-    and scale_fill_manual, scale_alpha_identity for the data-driven surge zone'
-  - Period markers as dotted segments kept lighter than the dashed 50% reference line,
-    with period names as x breaks
+    and scale_fill_manual, annotate(''label'') for the final-score box'
   weaknesses:
-  - 'VQ-01 (both): the scoring-event labels and the final-score callout render at
-    about 4 pt, half the 8 pt tick labels and the smallest text on the chart → about
-    8 pt (+4 pt) so they read beside the ticks. Likely cause: geom_text(size=4) and
-    annotate(''label'', size=3.5) are points in plotnine, not mm.'
-  - 'VQ-02 (both): the ''TD Home'' label at play 110 is drawn on the line''s vertical
-    jump and over the green fill, so the line runs through the text → place it clear
-    of the line (offset away from the jump, not onto it). Likely cause: the fixed
-    ±0.12 offset flipped toward the line by the alternation rule for events less than
-    22 plays apart.'
-  - 'SC-02 (both): C3 is partly missed: event labels float about 12 percentage points
-    from their markers with nothing tying them to the swing, and ''FG Away'' at play
-    122 sits above a rising line, so it names no visible swing → keep each label next
-    to its marker and let the data show the drop an away score causes. Likely cause:
-    the final 8-play ramp to 0.78 overwrites the FG Away shift, and labels are positioned
-    at prob ± 0.12 without a leader.'
-  - 'Suggestion: a small subtitle could carry the final score instead of the lower-left
-    box, giving it the same text size as the axis titles.'
+  - 'VQ-02 (both): the dotted Halftime and Q4 period lines run from 0% to 100% straight
+    through the ''TD Home 17-10'' and ''FG Home 20-17'' labels → keep the period markers
+    out of the label text, for example end them below the labels or draw the labels
+    on a page-colored backing. Likely cause: quarter_df segments with hi=1.0 drawn
+    under geom_text without a background.'
+  - 'Suggestion: the legend floats well above the panel; moving it closer or into
+    the empty lower-right area would tighten the layout.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and panel.
-      Chrome: bold dark title "line-win-probability · python · plotnine · anyplot.ai" at the top; frameless legend "Cowboys (Away)" / "Eagles (Home)" on the elevated surface below it; axis titles "Game Progression" and "Home Win Probability" and tick labels (0%-100%, Kickoff/Q2/Halftime/Q4/Final) dark and readable; subtle y-only grid. Event labels (FG Home, TD Away, ...) and the "Final: Eagles 27 – Cowboys 20" box in the lower left are readable but very small (~4 pt).
-      Data: near-black win probability line over 130 plays from 50% to 78%; green #009E73 fill above the dashed 50% line, red #AE3030 fill below, switching exactly at crossings; white open-circle markers at 9 scoring events; dotted period lines at Q2, Halftime, Q4; faint amber surge zone around play 110. 'TD Home' label sits on the line's jump at play 110.
-      Legibility verdict: PASS (small annotation text noted)
+      Chrome: bold dark title "line-win-probability · python · plotnine · anyplot.ai"; frameless legend "Quillport Puffins (Away)" / "Tarnside Ibexes (Home)" on the elevated surface; axis titles "Game Progression" and "Home Win Probability", ticks 0%-100% and Kickoff/Q2/Halftime/Q4/Final, all dark and readable; subtle y-only grid.
+      Data: near-black line over 130 plays, green #009E73 fill above the dashed 50% line and red #AE3030 below, switching at crossings; nine open-circle markers with bold 8 pt labels FG Home 3-0 ... TD Home 27-20, each beside its marker (above rises, below drops); ties at 50%; line ends at 100%; faint amber zone around the final touchdown; dotted period lines at Q2, Halftime, Q4 that pass through the 'TD Home 17-10' and 'FG Home 20-17' labels; "Final: Tarnside Ibexes 27 – Quillport Puffins 20" box lower left.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink, all readable; no dark-on-dark text; legend on the #242420 elevated surface; final-score box with light text and outline.
-      Data: line flips to near-white; fills use the same #009E73 / #AE3030 at alpha 0.35 (darker on the dark page, still distinct); markers with dark elevated fill and light stroke; amber surge zone visible as a muted olive band. Categorical colors identical to the light render.
-      Legibility verdict: PASS (small annotation text noted)
+      Chrome: title, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark text; legend on #242420.
+      Data: line flips to near-white; fills use the same #009E73 / #AE3030 at alpha 0.35, categorical colors identical to the light render; markers with dark elevated fill and light stroke; labels in light soft ink, readable; amber zone a muted olive band; final-score box with light text and outline.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Chrome text sized explicitly and readable in both themes, but the
-          event labels (geom_text size=4) and the final-score label (size=3.5) render
-          at about 4 pt, half the 8 pt tick labels (defect line)
+        passed: true
+        comment: Title 12 pt, axis titles 10 pt, ticks, event labels and final-score
+          box at 8 pt, all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: false
-        comment: The 'TD Home' label at play 110 sits on the line's vertical jump
-          and the green fill (defect line); all other labels clear
+        passed: true
+        comment: Event labels clear of the line; the dotted Halftime and Q4 period
+          lines run through 'TD Home 17-10' and 'FG Home 20-17' (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -87,55 +77,56 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green/red fills are also separated by position above/below the 50%
-          line and labelled in the legend
+        comment: Green/red fills are also separated by position above/below 50% and
+          keyed in the legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, no clipping, plot fills the canvas
+        comment: 3200x1800, no clipping, the panel uses the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Game Progression / Home Win Probability with percent ticks and period
-          names
+        comment: Game Progression with period names; Home Win Probability with percent
+          ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Home #009E73 (position 1), away #AE3030 semantic red; backgrounds
-          #FAF8F1 / #1A1A17; fills identical across themes'
+        comment: 'Home #009E73, away semantic red #AE3030, backgrounds #FAF8F1 / #1A1A17,
+          fills identical across themes'
     design_excellence:
       score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: tokens, Imprint, explicit sizes; open-circle
-          markers on elevated fill are tidy but not beyond baseline'
+        passed: true
+        comment: Open-circle markers on the elevated surface and bold soft-ink event
+          labels form a clear typographic layer under the ink line
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Frameless legend on the elevated surface; dotted period markers kept
-          lighter than the dashed 50% line, a deliberate line hierarchy
+        comment: Dotted period markers kept lighter than the dashed 50% line, a deliberate
+          line hierarchy; frameless legend on the elevated surface
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: 'Chose a focal point itself: the decisive late surge zone computed
-          from the largest late home swing'
+        passed: false
+        comment: Default; the amber decisive-moment zone is an annotation layer the
+          spec does not ask for and earns no credit; running scores in the labels
+          were requested
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,25 +137,26 @@ review:
         comment: Win probability line with team fills around 50%
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: '0-100% axis, 50% line, fills switching exactly at crossings, period
-          markers and final score present; C3 partly missed: labels float 12% off
-          their markers with no tie, and ''FG Away'' sits over a rising line (defect
-          line)'
+        passed: true
+        comment: C1 0-100% axis; C2 dashed 50% line with fills switching at interpolated
+          crossings; C3 nine labels beside their markers, above rises and below drops,
+          each swing favoring the scorer; C4 period markers; C5 final-score box clear
+          of the line, line ends at 100% for the home win
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their data values, y fixed 0-1
+        comment: Marks at their data values, y fixed 0-1 with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend 'Eagles (Home)' / 'Cowboys (Away)'
+        comment: Mandated title; legend 'Tarnside Ibexes (Home)' / 'Quillport Puffins
+          (Away)'
     data_quality:
       score: 15
       max: 15
@@ -174,21 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multiple crossings, abrupt swings, flat stretches, home finish
+        comment: Crossings, abrupt jumps, flat ties, late decisive score, pinned finish
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NFL game Eagles vs Cowboys, as the spec example suggests; neutral
+        comment: American football game between two invented teams, as the spec suggests;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: final score 27-20 is computed from the annotated events
-          (5 home: 3+7+7+3+7, 4 away: 7+3+7+3); 130 plays inside 50-300; probabilities
-          within 0.04-0.96'
+        comment: 'Checked in render and code: logistic of lead / (8*sqrt(time left));
+          3-7 about 38%, 17-10 about 79%, 27-20 about 98%, ties at 50%, final 100%;
+          final score 27-20 computed from the events'
     code_quality:
       score: 10
       max: 10
@@ -198,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script, no functions or classes
+        comment: Top-to-bottom script, no functions or classes; only a label lambda
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,8 +209,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Crossing interpolation is a short vectorised step plotnine has no
-          call for; no fake UI
+        comment: Vectorised crossing interpolation and label placement; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,8 +225,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Layered grammar with per-layer data: geom_ribbon with a fill mapping,
-          scale_fill_manual, annotate(''label''), coord_cartesian zoom'
+        comment: 'Layered grammar with per-layer data frames: geom_ribbon with a fill
+          mapping and scale_fill_manual, annotate(''label''), coord_cartesian'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -244,18 +236,18 @@ review:
           on scale_y_continuous
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T23:35:47Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2027-01-01T15:51:06Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  - explicit-figure
-  dataprep:
-  - interpolation
+  - iteration-over-groups
+  dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
+  - publication-ready
