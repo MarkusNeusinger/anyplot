@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: cat-box-strip
 created: '2025-12-30T16:31:03Z'
-updated: '2027-01-01T04:22:35Z'
+updated: '2027-01-01T04:30:40Z'
 generated_by: claude-sonnet
-workflow_run: 53086790076
+workflow_run: 53088014371
 issue: 2695
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/cat-box-s
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/cat-box-strip/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/cat-box-strip/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/cat-box-strip/python/altair/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Composite mark_boxplot styled part by part (translucent box fill, solid stroke,
@@ -22,22 +22,18 @@ review:
     its department band; light and dark renders identical
   - Data covers tight, wide-with-outliers and bimodal groups, so the strip reveals
     shapes the boxes alone hide
-  - 'HTML hover boxes name every value and round it to one decimal: a per-department
-    summary (Max, Q3, Median, Q1, Min) from transform_aggregate and per-point scores'
+  - 'HTML hover boxes name every value rounded to one decimal: a per-department summary
+    (Max, Q3, Median, Q1, Min) from transform_aggregate and per-point scores'
+  - 800x450 view with autosize fit fills the 3200x1800 canvas with only a narrow margin
   weaknesses:
-  - 'VQ-05 (both): the chart sits inside an empty PAGE_BG frame of about 8 % on each
-    side of the 3200x1800 canvas → fill the canvas (frame about 40 px). Likely cause:
-    .properties(width=620, height=320, padding=0) without autosize, padded up by PIL;
-    the library prompt''s width=800, height=450, autosize=alt.AutoSizeParams(type=''fit'',
-    contains=''padding''), padding=10.'
   - 'Suggestion: the y domain ends at 110 on a score capped at 100; ending the axis
     near 100 would keep the frame inside the possible range'
   - 'Suggestion: the summary layer''s comment says ''whisker to whisker'' while the
     invisible bar spans min to max; align the comment with what the layer does'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: bold dark title 'cat-box-strip · python · altair · anyplot.ai' centred at top; y axis 'Quality Score' 30-110 with subtle grid; x axis 'Department' with Engineering, Marketing, Sales, Support. All text dark and readable. The chart sits inside an empty page-colored frame of about 8 % per side.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas; the chart fills it with a narrow margin.
+      Chrome: bold dark title 'cat-box-strip · python · altair · anyplot.ai' centred at top; y axis 'Quality Score' 30-110 with subtle grid; x axis 'Department' with Engineering, Marketing, Sales, Support. All text dark and readable.
       Data: four #009E73 boxes with translucent fill and solid green stroke, dark INK median lines, dark-grey whiskers; 168 translucent green points jittered inside each band. Engineering tight and high, Marketing wide (40.6 to 98), Sales low with points at 35 and 92-95 beyond the whiskers, Support bimodal.
       Legibility verdict: PASS
 
@@ -48,7 +44,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,7 +60,7 @@ review:
         max: 6
         passed: true
         comment: No text collisions; points overlap only where a group is dense, which
-          the spec permits
+          the spec permits (C5)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -81,11 +77,11 @@ review:
           meaning
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'View sized 620x320 with padding 0, then padded to 3200x1800: an
-          empty PAGE_BG frame (~8 % each side) the chart does not use (defect line)'
+        comment: 800x450 view with autosize fit and padding 10 fills the 3200x1800
+          canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,7 +94,7 @@ review:
         max: 2
         passed: true
         comment: 'Boxes and points #009E73; backgrounds #FAF8F1 / #1A1A17; chrome
-          flips correctly'
+          flips correctly, data colors identical'
     design_excellence:
       score: 10
       max: 20
@@ -107,17 +103,17 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
+        passed: true
         comment: Translucent box fill under a solid stroke of the same green, with
-          a contrasting ink median at strokeWidth 3, separates box, median and points
-          into three layers
+          a contrasting ink median, separates box, median and points into distinct
+          layers
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Whiskers in INK_SOFT against the INK median gives a deliberate weight
-          hierarchy inside the box; otherwise the style-guide baseline
+        comment: Whiskers in INK_SOFT against the INK median give a deliberate weight
+          hierarchy inside the box; grid at opacity 0.10 kept faint under the points
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -139,7 +135,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 boxes with median and 1.5 IQR whiskers plus points over them;
+        comment: C1 boxes with median and 1.5 IQR whiskers plus points over them,
           outliers=False; C2 jitter bounded in each band; C3 translucent small points;
           C4 shared axis not forced to zero
       - id: SC-03
@@ -165,7 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Tight, wide-with-outliers and bimodal groups exercise every aspect
+        comment: Tight (Engineering), wide-with-outliers (Marketing, Sales) and bimodal
+          (Support) groups exercise every aspect
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -177,8 +174,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Scores clipped to 30-100; no Check values in the spec; Marketing
-          whiskers reach 40.6 and 98 inside the 1.5 IQR fences (Q1 ~64, Q3 ~81.5)
+        comment: Scores clipped to 30-100; no Check values in the spec; checked Marketing
+          whiskers 40.6 and 98 lie inside the 1.5 IQR fences (Q1 ~64, Q3 ~81.5) and
+          Sales whiskers ~50.5/80 inside its fences (~48.7/80.7)
     code_quality:
       score: 10
       max: 10
@@ -206,7 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Box statistics computed by mark_boxplot; appropriate complexity
+        comment: Box statistics computed by mark_boxplot, summary by transform_aggregate;
+          appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,19 +221,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Composite mark_boxplot configured part by part (box, median, rule),
-          layered with mark_circle
+        comment: Composite mark_boxplot configured part by part (box, median, rule,
+          outliers=False), layered with mark_circle via alt.layer
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: xOffset with a fixed quantitative scale domain bounds the jitter
-          in band units; hover boxes with named, rounded values
+          in band units; transform_aggregate hover summary with named, rounded values
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-18bb9e5e9e
-  rendered_at: '2027-01-01T04:19:01Z'
+  rendered_at: '2027-01-01T04:27:24Z'
 impl_tags:
   dependencies:
   - pillow
@@ -244,7 +243,9 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
+  - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
   - grid-styling
+  - edge-highlighting

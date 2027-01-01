@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-reaction-coordinate: Reaction Coordinate Energy Diagram
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-02
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -10,7 +10,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from scipy.interpolate import PchipInterpolator
 
 
 # Theme tokens — Imprint palette
@@ -48,10 +47,12 @@ ENERGY = "Potential Energy (kJ/mol)"  # role: energy
 
 # Data: replace this block with your own table, for example df = pd.read_csv("profile.csv")
 # Single-step exothermic reaction: Ea = 70 kJ/mol, dH = -30 kJ/mol
-control_x = np.array([0.0, 0.12, 0.22, 0.35, 0.47, 0.59, 0.72, 0.82, 0.90, 1.0])
-control_y = np.array([50.0, 50.0, 52.0, 85.0, 120.0, 85.0, 25.0, 20.0, 20.0, 20.0])
-reaction_coord = np.linspace(0, 1, 500)
-df = pd.DataFrame({REACTION_COORD: reaction_coord, ENERGY: PchipInterpolator(control_x, control_y)(reaction_coord)})
+reaction_coord = np.linspace(0, 1, 1001)
+# Each flank is one cosine S-sweep (one inflection, zero slope at both ends), so the peak is a smooth maximum
+rise = np.clip((reaction_coord - 0.20) / 0.25, 0, 1)
+fall = np.clip((reaction_coord - 0.45) / 0.30, 0, 1)
+energy_values = 50.0 + 70.0 * (1 - np.cos(np.pi * rise)) / 2 - 100.0 * (1 - np.cos(np.pi * fall)) / 2
+df = pd.DataFrame({REACTION_COORD: reaction_coord, ENERGY: energy_values})
 
 # Plot: reads only df and the constants above
 x_min, x_max = df[REACTION_COORD].min(), df[REACTION_COORD].max()
@@ -71,7 +72,7 @@ def at(frac):
 
 
 # Key state markers evaluated on the curve
-key_x = np.array([at(0.10), ts_x, at(0.88)])
+key_x = np.array([at(0.05), ts_x, at(0.92)])
 key_states = pd.DataFrame({REACTION_COORD: key_x, ENERGY: np.interp(key_x, df[REACTION_COORD], df[ENERGY])})
 
 # Figure-level seaborn API — relplot for consistent figure layout management
@@ -123,12 +124,18 @@ ax.text(
 )
 
 # Activation energy arrow (Ea)
-ea_x = at(0.13)
+ea_x = at(0.12)
 ax.annotate(
     "",
     xy=(ea_x, transition_energy),
     xytext=(ea_x, reactant_energy),
-    arrowprops={"arrowstyle": "<->", "color": EA_COLOR, "lw": 2.0, "shrinkA": 0, "shrinkB": 0},
+    arrowprops={
+        "arrowstyle": "<|-|>,head_length=0.6,head_width=0.25",
+        "color": EA_COLOR,
+        "lw": 1.5,
+        "shrinkA": 0,
+        "shrinkB": 0,
+    },
 )
 ax.text(
     ea_x + 0.02 * span,
@@ -148,7 +155,13 @@ ax.annotate(
     "",
     xy=(dh_x, product_energy),
     xytext=(dh_x, reactant_energy),
-    arrowprops={"arrowstyle": "<->", "color": DH_COLOR, "lw": 2.0, "shrinkA": 0, "shrinkB": 0},
+    arrowprops={
+        "arrowstyle": "<|-|>,head_length=0.6,head_width=0.25",
+        "color": DH_COLOR,
+        "lw": 1.5,
+        "shrinkA": 0,
+        "shrinkB": 0,
+    },
 )
 ax.text(
     dh_x + 0.02 * span,
