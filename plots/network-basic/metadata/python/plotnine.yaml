@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: network-basic
 created: '2026-04-27T01:15:06Z'
-updated: '2027-01-01T11:44:31Z'
+updated: '2027-01-01T11:51:07Z'
 generated_by: claude-sonnet
-workflow_run: 53132890209
+workflow_run: 53133872023
 issue: 989
 language_version: 3.14.11
 library_version: 0.15.9
@@ -18,7 +18,8 @@ review:
   - 'Library draws everything: geom_segment edges, geom_point nodes and geom_text
     names from their own data frames in one layered ggplot'
   - Every name sits beside its own circle on a side free of edges, so all connections,
-    including Sara-Tom and Frank-Grace, run unbroken from node to node
+    including Priya-Tomasz, Lucia-Omar and Nadia-Bruno, run unbroken from node to
+    node
   - scale_size_area with limits=(0, max) keeps node area proportional to degree, and
     guide_legend(override_aes) gives the size key visible neutral glyphs in both themes
   - Community-seeded Fruchterman-Reingold layout keeps the four departments apart,
@@ -26,16 +27,13 @@ review:
   - 'Correct Imprint order (Engineering #009E73 first), identical node colors in both
     renders and theme-correct chrome'
   weaknesses:
-  - 'DQ-02 (both): the 20 people are named Alice, Bob, Carol ... Tom in alphabetical
-    order, five per department, which reads as a placeholder list → a varied, non-sequential
-    set of first names. Likely cause: the group_of name lists in the data block.'
   - 'Suggestion: the Degree legend lists 0, a degree no node has; breaks from the
     observed degrees (1, 4, 7) would make the key match the data.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: title 'network-basic · python · plotnine · anyplot.ai' centered at the top in dark ink; no axes, ticks or grid. Legend column at the right on an elevated cream panel: 'Community' (Engineering, Design, Sales, Support) and 'Degree' (0, 2, 4, 6 as gray circles). All text dark and readable; nothing clipped.
-      Data: 20 nodes in four hub-and-spoke clusters: Engineering #009E73 around Carol, Design #C475FD around Henry, Sales #4467A3 around Mia, Support #BD8233 around Ryan; hubs largest, joined by bridge edges. Names are plain text beside each circle on an edge-free side (Carol upper right, Henry upper left, Mia lower left, Tom below-left, Sara upper left), and every edge, including Sara-Tom and Frank-Grace, is drawn unbroken.
+      Data: 20 nodes in four hub-and-spoke clusters: Engineering #009E73 around Carol (upper left), Design #C475FD around Henry (upper right), Sales #4467A3 around Mia (lower right), Support #BD8233 around Ryan (lower left); hubs largest, joined by bridge edges Carol-Henry, Henry-Mia, Mia-Ryan, Ryan-Carol, Carol-Mia. Names (Priya, Tomasz, Ingrid, Yusuf, Mei, Dmitri, Omar, Lucia, Sunita, Kwame, Rafael, Anneke, Elena, Nadia, Bruno, Hiro ...) are plain text beside each circle on an edge-free side; thin gray edges run unbroken.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -53,15 +51,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, names 9 pt, legend 8-9 pt set explicitly; all text readable
-          in both themes
+        comment: Title 12 pt, names 9 pt, legend 8-9 pt set explicitly; every text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Names are plain text beside their circles, clear of other names,
-          nodes and edges
+        comment: Names sit beside their circles, clear of other names, nodes and edges
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -74,7 +71,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Four well-separated Imprint hues; color backed by names and legend
+        comment: Four well-separated Imprint hues, backed by names and legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -96,7 +93,7 @@ review:
         comment: 'Engineering #009E73 first, canonical Imprint order; #FAF8F1 / #1A1A17
           backgrounds; theme-correct chrome'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -107,11 +104,11 @@ review:
         comment: Style-guide baseline typography and palette, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
-        comment: Each name placed on an edge-free side of its circle at a measured
-          clearance, keeping every edge unbroken
+        comment: Each name placed on a measured edge-free side of its circle, so every
+          edge runs unbroken (lines 190-271)
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,9 +131,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Spring layout (C1), thin light edges followable node to node (C3),
-          names clear of labels, nodes and edges (C4), legends for both encodings
-          (C5)
+        comment: Spring layout, no axes or grid (C1); thin light edges followable
+          node to node (C3); names clear of labels, nodes and edges (C4); legends
+          for both encodings (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -150,7 +147,7 @@ review:
         passed: true
         comment: Mandated title; Community and Degree legends name both encodings
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -162,11 +159,11 @@ review:
           and hub-to-hub bridges
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Neutral office network, but the 20 names run alphabetically Alice-Tom
-          in department blocks and read as placeholders (defect line)
+        passed: true
+        comment: Neutral office network with four departments and a varied set of
+          first names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -183,7 +180,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level Imports, Data, Plot, Save; only a short box_gap helper
+        comment: Top-level Imports, Data, Plot, Save; only the short box_gap helper
           above its first use
       - id: CQ-02
         name: Reproducibility
@@ -202,8 +199,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Label placement is written out, but no installed call computes it
-          (adjustText is not available); growth is tied to the visible label fix
+        comment: Spring layout and label placement written out, but no installed package
+          computes them (networkx, adjustText not available)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,9 +215,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Layered grammar with per-layer data frames and manual scales; nothing
-          beyond the default
+        passed: true
+        comment: Layered grammar with per-layer data frames and manual scales; the
+          default
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -231,16 +228,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
-  rendered_at: '2027-01-01T11:40:53Z'
+  rendered_at: '2027-01-01T11:48:16Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   patterns:
   - data-generation
+  - matrix-construction
   dataprep:
   - normalization
   styling:
-  - minimal-chrome
   - alpha-blending
+  - minimal-chrome
