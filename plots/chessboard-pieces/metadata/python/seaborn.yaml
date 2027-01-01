@@ -2,43 +2,35 @@ library: seaborn
 language: python
 specification_id: chessboard-pieces
 created: '2026-01-08T21:54:36Z'
-updated: '2026-11-22T02:29:48Z'
+updated: '2027-01-01T19:14:37Z'
 generated_by: claude-sonnet
-workflow_run: 44975886599
+workflow_run: 53185597428
 issue: 3350
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - sns.heatmap with a two-color list cmap and square=True draws the board, with h1
-    correctly a light square
+  - sns.heatmap with a two-color list cmap, square=True and file/rank tick labels
+    draws the board, with a1 dark and h1 light as the chess convention requires
+  - The position exactly matches 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5 d5 5.exd5 Nxd5
+    (15 pieces a side)
   - Solid glyphs for both sides with near-white/near-black fills and a contrasting
     stroke make white and black pieces unambiguous on both square colors in both themes
   - Board and piece colors are theme-independent; only the page, title and coordinate
     labels flip
-  - Square 2400x2400 canvas with the coordinates at the board rim and a well-proportioned
-    title
   weaknesses:
-  - 'DQ-03 (both): the position labelled as the Italian Game after 1.e4 e5 2.Nf3 Nc6
-    3.Bc4 Nf6 4.Ng5 d5 5.exd5 Nxd5 is impossible: white has 3 knights (b1, f3, g5),
-    black has 4 (b8, c6, d5, f6), and black''s e-pawn stands on e7 although 1...e5
-    was played → remove the white knight on f3 and the black knights on b8 and f6,
-    and move the black pawn from e7 to e5 (2 knights per side). Likely cause: the
-    position dict keeps the start squares of pieces that later moved.'
-  - 'CQ-04 (code): IMPRINT_PALETTE and ELEVATED_BG are defined but never used → delete
-    both. Likely cause: template constants left in.'
   - 'Suggestion: a thin INK_SOFT frame around the board would separate the cream rim
     squares from the light page background.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around a square 8x8 board; 2400x2400 canvas.
-      Chrome: bold near-black title "Italian Game · chessboard-pieces · python · seaborn · anyplot.ai" (~68 % of the width); files a-h below and ranks 1-8 (bottom to top) left of the board in bold dark grey; all readable.
-      Data: cream (#EEEED2) and green (#769656) squares, light square at h1; white pieces as near-white solid glyphs with a dark stroke, black pieces as near-black solid glyphs with a light stroke, centered and inset in their squares. No Imprint series (domain board colors).
+      Background: warm off-white #FAF8F1 around a square 8x8 board on a 2400x2400 canvas.
+      Chrome: bold near-black title "Italian Game · chessboard-pieces · python · seaborn · anyplot.ai" (~85 % of the width); files a-h below and ranks 1-8 (bottom to top) left of the board in bold dark grey; all readable.
+      Data: cream (#EEEED2) and green (#769656) squares, a1 dark and h1 light; white pieces as near-white solid glyphs with a dark stroke, black pieces as near-black solid glyphs with a light stroke, centered and inset in their squares. Position: white R a1, N b1, B c1, Q d1, K e1, R h1, pawns a2-d2 f2-h2, B c4, N g5; black r a8, b c8, q d8, k e8, b f8, r h8, pawns a7-c7 f7-h7, e5, n c6, n d5. No Imprint series (domain board colors).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -56,8 +48,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 10 pt bold, file/rank labels 14 pt bold, explicitly set; readable
-          in both themes
+        comment: Title 10 pt bold, file/rank labels 14 pt bold, explicitly set; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,21 +61,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Solid glyphs with a contrasting stroke read on cream and green squares
-          alike
+        comment: Solid glyphs with a contrasting 1.4 px halo read on cream and green
+          squares alike in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sides told apart by near-white vs near-black fill, not by hue; CVD-safe
+        comment: Sides told apart by near-white vs near-black fill, not by hue; CVD-safe;
+          board squares clearly distinct
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas, board centered, title about 68 % of the
-          width
+        comment: 2400x2400 square canvas; the board fills it with the coordinates
+          at the rim and a title at ~85 % of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,16 +99,17 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Cream/green tournament board with seamless squares and theme-independent
-          piece fills/strokes chosen so the pieces read identically in both themes
+        passed: false
+        comment: Tournament cream/green board with theme-independent piece fills and
+          strokes chosen so pieces read identically in both themes; bold coordinate
+          typography
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Gridless, borderless board; pieces nudged to y+0.55 for optical centering
-          of the glyph baseline
+        passed: false
+        comment: Seamless, gridless board with tick marks removed and coordinates
+          at the rim; glyphs shifted to y+0.55 for optical centering
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,9 +131,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 orientation with light h1 met; C2 pieces centered on named squares;
-          C3 white vs black distinct on both square colors in both themes; C4 inset
-          from edges; C5 a-h / 1-8 at the rim
+        comment: C1 a1 dark (bottom left), h1 light (bottom right) in both themes;
+          C2 pieces centered on the named squares; C3 white light / black solid dark
+          on both square colors; C4 inset from edges; C5 a-h / 1-8 at the rim
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -155,7 +149,7 @@ review:
         comment: '''Italian Game · chessboard-pieces · python · seaborn · anyplot.ai'';
           legend N/A'
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -163,22 +157,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All six piece types in both colors on both square colors
+        comment: All six piece types in both colors, on both square colors
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A named, well-known opening
+        comment: A named, well-known opening line (Italian Game / Two Knights, 4.Ng5
+          d5 5.exd5 Nxd5)
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked the position against the move list in the comment: 3 white
-          knights, 4 black knights and a black e-pawn still on e7 (defect line)'
+        passed: true
+        comment: 'Checked all 30 pieces against 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5
+          d5 5.exd5 Nxd5: matches FEN r1bqkb1r/ppp2ppp/2n5/3np1N1/2B5/8/PPPP1PPP/RNBQK2R,
+          15 a side, two knights each'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -186,7 +182,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions
+        comment: Linear script, one loop over the pieces, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,19 +194,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports (os, patheffects, pyplot, numpy, pandas, seaborn) used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused IMPRINT_PALETTE and ELEVATED_BG constants (defect line)
+        passed: true
+        comment: No dead code; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API
+        comment: Saves plot-{THEME}.png at dpi=400 after tight_layout, no bbox_inches;
+          current API
     library_mastery:
       score: 5
       max: 10
@@ -219,10 +216,9 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: sns.heatmap with a two-color list cmap and square=True builds the
-          board; xticklabels/yticklabels carry the files and ranks; set_theme rc threads
-          the chrome
+        passed: false
+        comment: sns.heatmap with a two-color list cmap, square=True and xticklabels/yticklabels
+          builds the board; set_theme rc threads the chrome
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -231,8 +227,8 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-6cea623138
-  rendered_at: '2026-11-22T02:26:11Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-b9b18037ad
+  rendered_at: '2027-01-01T19:10:54Z'
 impl_tags:
   dependencies: []
   techniques:

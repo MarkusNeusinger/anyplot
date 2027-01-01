@@ -1,7 +1,7 @@
 """ anyplot.ai
 chessboard-pieces: Chess Board with Pieces for Position Diagrams
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-22
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -17,21 +17,19 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (not used for the board: chess squares keep their classic colors)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
 # Constants: the board and the piece set are fixed, whatever the position
 FILES = list("abcdefgh")
 RANKS = list("87654321")  # top to bottom, white at the bottom
 LIGHT_SQUARE = "#F0D9B5"
 DARK_SQUARE = "#B58863"
+# Both colors use the filled glyphs; the fill and outline set the color, so white pieces are solid light bodies
 PIECE_SYMBOLS = {
-    "K": "♔",
-    "Q": "♕",
-    "R": "♖",
-    "B": "♗",
-    "N": "♘",
-    "P": "♙",
+    "K": "♚",
+    "Q": "♛",
+    "R": "♜",
+    "B": "♝",
+    "N": "♞",
+    "P": "♟",
     "k": "♚",
     "q": "♛",
     "r": "♜",
@@ -39,6 +37,8 @@ PIECE_SYMBOLS = {
     "n": "♞",
     "p": "♟",
 }
+
+PIECE_NAMES = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}
 
 # A text font with the chess glyphs; the default fallback draws the black pawn as a color emoji
 PIECE_FONT = "DejaVu Sans"
@@ -54,7 +54,7 @@ pieces = {
     "c1": "B",
     "d1": "Q",
     "e1": "K",
-    "f1": "B",
+    "g1": "N",
     "h1": "R",
     "a2": "P",
     "b2": "P",
@@ -67,11 +67,10 @@ pieces = {
     "c4": "B",
     "h5": "Q",
     "a8": "r",
-    "b8": "n",
+    "c6": "n",
     "c8": "b",
     "d8": "q",
     "f8": "b",
-    "g8": "n",
     "h8": "r",
     "a7": "p",
     "b7": "p",
@@ -82,14 +81,14 @@ pieces = {
     "h7": "p",
     "e5": "p",
     "f6": "n",
-    "e7": "k",
+    "e8": "k",
 }
 df = pd.DataFrame({SQUARE: list(pieces), PIECE: list(pieces.values())})
 
 # Plot
 board = pd.DataFrame(
     [
-        {"file": f, "rank": r, "color": LIGHT_SQUARE if (i + int(r)) % 2 == 1 else DARK_SQUARE}
+        {"file": f, "rank": r, "color": LIGHT_SQUARE if (i + int(r)) % 2 == 0 else DARK_SQUARE}
         for i, f in enumerate(FILES)
         for r in RANKS
     ]
@@ -100,6 +99,8 @@ placed = pd.DataFrame(
         "rank": df[SQUARE].str[1],
         "symbol": df[PIECE].map(PIECE_SYMBOLS),
         "is_white": df[PIECE].str.isupper(),
+        SQUARE: df[SQUARE],
+        PIECE: df[PIECE].str.isupper().map({True: "White ", False: "Black "}) + df[PIECE].str.upper().map(PIECE_NAMES),
     }
 )
 
@@ -113,27 +114,31 @@ y_pos = alt.Y("rank", type="nominal", sort=RANKS)
 squares = (
     alt.Chart(board)
     .mark_rect(stroke=INK_SOFT, strokeWidth=0.5)
-    .encode(x=x_enc, y=y_enc, color=alt.Color("color", type="nominal", scale=None, legend=None))
+    .encode(
+        x=x_enc, y=y_enc, color=alt.Color("color", type="nominal", scale=None, legend=None), tooltip=["file", "rank"]
+    )
 )
 
-# White pieces: light fill with a dark outline so they read on light and dark squares
+# White pieces: filled light body with a thin dark outline so they read on light and dark squares
 white_pieces = (
     alt.Chart(placed[placed["is_white"]])
-    .mark_text(font=PIECE_FONT, fontSize=40, fontWeight="bold", stroke="#2C2C2C", strokeWidth=0.6, color="#FAFAFA")
-    .encode(x=x_pos, y=y_pos, text=alt.Text("symbol", type="nominal"))
+    .mark_text(font=PIECE_FONT, fontSize=48, stroke="#2C2C2C", strokeWidth=0.5, color="#FAFAFA")
+    .encode(x=x_pos, y=y_pos, text=alt.Text("symbol", type="nominal"), tooltip=[SQUARE, PIECE])
 )
 
 black_pieces = (
     alt.Chart(placed[~placed["is_white"]])
-    .mark_text(font=PIECE_FONT, fontSize=40, fontWeight="bold", color="#1A1A1A")
-    .encode(x=x_pos, y=y_pos, text=alt.Text("symbol", type="nominal"))
+    .mark_text(font=PIECE_FONT, fontSize=48, fontWeight="bold", color="#1A1A1A")
+    .encode(x=x_pos, y=y_pos, text=alt.Text("symbol", type="nominal"), tooltip=[SQUARE, PIECE])
 )
 
 chart = (
     alt.layer(squares, white_pieces, black_pieces)
     .properties(
-        width=440,
-        height=440,
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             "Scholar's Mate Setup · chessboard-pieces · python · altair · anyplot.ai",

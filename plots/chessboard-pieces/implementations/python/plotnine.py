@@ -1,7 +1,7 @@
 """ anyplot.ai
 chessboard-pieces: Chess Board with Pieces for Position Diagrams
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-22
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -45,7 +45,7 @@ PIECE = "piece"  # role: piece
 
 # Data: replace this block with your own position, for example df = pd.read_csv("position.csv")
 # Lucena position (rook endgame, White to move): K+R+P against K+R
-df = pd.DataFrame({SQUARE: ["d8", "d7", "f1", "g7", "g2"], PIECE: ["K", "P", "R", "k", "r"]})
+df = pd.DataFrame({SQUARE: ["d8", "d7", "f1", "g7", "c2"], PIECE: ["K", "P", "R", "k", "r"]})
 
 # Plot
 # Board: 64 squares, a light square at h1 (file index + rank is even)
@@ -89,7 +89,7 @@ plot = (
     + labs(title="Lucena Position · chessboard-pieces · python · plotnine · anyplot.ai")
     + theme(
         figure_size=(6, 6),
-        plot_title=element_text(size=11, ha="center", weight="bold", color=INK),
+        plot_title=element_text(size=9.5, ha="center", weight="bold", color=INK),
         axis_title=element_blank(),
         axis_text_x=element_text(size=12, weight="bold", color=INK_SOFT),
         axis_text_y=element_text(size=12, weight="bold", color=INK_SOFT),
@@ -97,7 +97,7 @@ plot = (
         panel_background=element_rect(fill=PAGE_BG),
         panel_grid_major=element_blank(),
         panel_grid_minor=element_blank(),
-        plot_background=element_rect(fill=PAGE_BG),
+        plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG, size=4),
         legend_position="none",
     )
 )
