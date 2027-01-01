@@ -2,29 +2,29 @@ library: chartjs
 language: javascript
 specification_id: box-horizontal
 created: '2026-09-02T13:28:27Z'
-updated: '2026-12-15T05:33:54Z'
+updated: '2027-01-01T04:13:23Z'
 generated_by: claude-sonnet
-workflow_run: 49471220703
+workflow_run: 53086269088
 issue: 2548
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/box-horizontal/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 84
 review:
   strengths:
   - Floating-bar dataset ([q1, q3]) with indexAxis 'y' lets Chart.js draw the IQR
-    boxes from data, and an inline afterDatasetsDraw plugin places whiskers, caps,
-    medians and outliers from the bar elements' own positions
+    boxes from data; an inline afterDatasetsDraw plugin places whiskers, caps, medians
+    and outliers from the bar elements' own positions
   - 'Correct box statistics: interpolated quartiles, 1.5 IQR fences, whiskers ending
     at the most extreme in-range values, outliers drawn at their values'
   - Categories sorted by median, fastest endpoint first, as the Notes suggest
   - Median drawn in the page color so it reads against every box fill in both themes;
     data colors identical across themes
-  - Data block follows the records format with role constants; axis titles come from
-    the constants and the x range from the data
+  - Hover box on the HTML page lists median, interquartile range, whiskers and outlier
+    count, rounded to two decimals with ms units
   - Neutral, plausible API response-time scenario with long endpoint names that justify
     the horizontal orientation
   weaknesses:
@@ -33,8 +33,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'box-horizontal · javascript · chartjs · anyplot.ai', dark axis titles 'Response Time (ms)' and 'Endpoint', soft-dark tick labels with the six endpoint names; subtle vertical gridlines at 100 ms steps, axis 0-580.
-      Data: six horizontal boxes sorted by median (User Authentication API at top in #009E73, then lavender, blue, ochre, red, cyan for Legacy Report Generation); black outlines, page-colored median strokes, black whiskers with caps, colored outlier dots (two for Notification Dispatch Queue, one each for Search Indexing, Image Upload, Legacy Report).
+      Chrome: bold dark title 'box-horizontal · javascript · chartjs · anyplot.ai' (~30% of the width), dark axis titles 'Response Time (ms)' and 'Endpoint', soft-dark tick labels with the six long endpoint names; subtle vertical grid at 100 ms steps, axis 0-580, no category grid.
+      Data: six horizontal boxes sorted by median, User Authentication API at the top in #009E73, then lavender, blue, ochre, red and cyan for Legacy Report Generation; dark outlines, page-colored median strokes, dark whiskers with caps, colored outlier dots (two for Notification Dispatch Queue, one each for Search Indexing Service, Image Upload Handler and Legacy Report Generation).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -59,27 +59,28 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; long endpoint names sit clear of their boxes
+        comment: No text collisions; long endpoint names sit clear of their boxes;
+          outlier dots separate from caps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boxes, ink whiskers with caps, median strokes and 6 px outlier dots
-          all clearly visible in both themes
+        comment: Boxes, ink whiskers with caps, page-colored medians and 6 px outlier
+          dots clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Categories are named on the y axis, so color is never the sole signal;
-          CVD-safe Imprint colors
+        comment: Categories named on the y axis, color is never the sole signal; CVD-safe
+          Imprint colors
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas; title ~30% of width, nothing clipped
+        comment: Plot fills the 3200x1800 canvas; nothing clipped; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,15 +103,14 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline; nothing beyond it
+        comment: Style-guide baseline typography and hierarchy; nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Median drawn in the page color so it cuts cleanly through every fill,
-          outlier dots haloed in the page color, x-only grid with the category grid
-          removed
+        comment: Median stroked in the page color so it cuts cleanly through every
+          fill, outlier dots haloed in the page color, category grid removed
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -126,27 +126,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal box plot (C1)
+        comment: Horizontal box plot, categories on y, values on x (C1)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Q1-Q3 boxes, median line visible in both themes, whiskers both sides,
+        comment: Q1-Q3 boxes, median visible in both themes, whiskers on both sides,
           outliers as points (C2); median-sorted (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on y, values on x; whiskers at 1.5 IQR; one shared axis
-          covering all outliers (C3)
+        comment: Whiskers at 1.5 IQR, marks at their values, one shared axis from
+          the data with padding (C3)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend N/A (categories named on axis)
+        comment: Mandated title; legend N/A, categories named on the axis
     data_quality:
       score: 15
       max: 15
@@ -156,8 +156,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Very different spreads and locations, outliers on both sides, one
-          box with none
+        comment: Very different spreads and locations, outliers on both sides, a box
+          without any
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -169,7 +169,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 45-380 ms means with 8-60 ms SDs, plausible for those services
+        comment: Means 45-380 ms with 8-60 ms SDs, plausible for those services; no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -179,8 +180,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; short lcg/randNormal/quantile helpers and a Chart.js
-          plugin object only
+        comment: Top to bottom; short lcg/randNormal/quantile helpers and an inline
+          Chart.js plugin object only
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,7 +199,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Box statistics written out, as allowed by the library prompt's Computation
+        comment: Box statistics written out, allowed by the library prompt's Computation
           line
       - id: CQ-05
         name: Output & API
@@ -207,35 +208,38 @@ review:
         passed: true
         comment: 'Mount-node contract, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Floating-bar dataset [q1,q3] with indexAxis ''y'': the library draws
-          the boxes from data'
+        comment: 'Floating-bar dataset [q1, q3] with indexAxis ''y'': the library
+          draws the boxes from data; tooltip callbacks.label written as the library
+          prompt asks'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Inline afterDatasetsDraw plugin reading bar element positions via
-          getDatasetMeta to place whiskers and medians
+        comment: 'Hover box written for the box statistics: callbacks.label lists
+          median, interquartile range, whiskers and outlier count, rounded with ms
+          units; inline afterDatasetsDraw plugin reads bar positions via getDatasetMeta'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T05:31:08Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7943863565
+  rendered_at: '2027-01-01T04:10:08Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
   - groupby-aggregation
-  styling: []
+  dataprep: []
+  styling:
+  - edge-highlighting

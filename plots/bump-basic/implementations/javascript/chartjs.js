@@ -1,7 +1,7 @@
 // anyplot.ai
 // bump-basic: Basic Bump Chart
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -11,14 +11,14 @@ const PLATFORM = "Platform"; // role: entity
 const RANK = "Rank"; // role: rank
 
 // Data: replace this block with your own records, one object per row
-// Streaming platform weekly top-6 popularity ranking (1 = most popular).
+// Weekly top-6 podcast chart (invented shows, 1 = most popular).
 const weeklyRanks = {
-  Netflix: [1, 1, 2, 1, 1, 1, 2, 2],
-  "Disney+": [2, 3, 1, 2, 2, 3, 3, 3],
-  Max: [3, 2, 3, 3, 4, 4, 4, 4],
-  "Prime Video": [4, 4, 4, 5, 5, 5, 5, 5],
-  "Apple TV+": [6, 6, 5, 4, 3, 2, 1, 1],
-  "Paramount+": [5, 5, 6, 6, 6, 6, 6, 6],
+  "Biscuit Atlas": [1, 1, 2, 1, 1, 1, 2, 2],
+  "Paper Comet": [2, 3, 1, 2, 2, 3, 3, 3],
+  "Attic Weather": [3, 2, 3, 3, 4, 4, 4, 4],
+  "Tide Almanac": [4, 4, 4, 5, 5, 5, 5, 5],
+  "Slow Orchard": [6, 6, 5, 4, 3, 2, 1, 1],
+  "Velvet Gravel": [5, 5, 6, 6, 6, 6, 6, 6],
 };
 const data = Object.entries(weeklyRanks).flatMap(([platform, ranks]) =>
   ranks.map((rank, w) => ({ [WEEK]: `Wk ${w + 1}`, [PLATFORM]: platform, [RANK]: rank })),
@@ -31,6 +31,30 @@ const ranks = data.map((d) => d[RANK]).filter((v) => v != null);
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
+
+// Direct labels: right of each line's last point, level with it
+const LABEL_FONT = "16px sans-serif";
+const LABEL_GAP = 14;
+const measure = canvas.getContext("2d");
+measure.font = LABEL_FONT;
+const labelWidth = Math.max(...platforms.map((p) => measure.measureText(p).width));
+const endLabels = {
+  id: "endLabels",
+  afterDatasetsDraw(chart) {
+    const { ctx } = chart;
+    ctx.save();
+    ctx.font = LABEL_FONT;
+    ctx.fillStyle = t.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    chart.data.datasets.forEach((ds, i) => {
+      const pts = chart.getDatasetMeta(i).data;
+      const last = pts[pts.length - 1];
+      ctx.fillText(ds.label, last.x + LABEL_GAP, last.y);
+    });
+    ctx.restore();
+  },
+};
 
 new Chart(canvas, {
   type: "line",
@@ -56,7 +80,7 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 8, right: 24, bottom: 8, left: 8 } },
+    layout: { padding: { top: 8, right: Math.ceil(labelWidth) + LABEL_GAP + 16, bottom: 8, left: 8 } },
     plugins: {
       title: {
         display: true,
@@ -65,17 +89,7 @@ new Chart(canvas, {
         font: { size: 22, weight: "500" },
         padding: { bottom: 20 },
       },
-      legend: {
-        position: "right",
-        labels: {
-          color: t.ink,
-          font: { size: 16 },
-          usePointStyle: true,
-          pointStyle: "circle",
-          boxWidth: 8,
-          boxHeight: 8,
-        },
-      },
+      legend: { display: false },
     },
     scales: {
       x: {
@@ -98,4 +112,5 @@ new Chart(canvas, {
       },
     },
   },
+  plugins: [endLabels],
 });

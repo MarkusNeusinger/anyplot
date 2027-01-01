@@ -2,52 +2,47 @@ library: seaborn
 language: python
 specification_id: bump-basic
 created: '2025-12-23T09:18:13Z'
-updated: '2026-11-27T20:55:09Z'
+updated: '2027-01-01T04:10:29Z'
 generated_by: claude-sonnet
-workflow_run: 46065872474
+workflow_run: 53085812326
 issue: 982
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bump-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Figure-level sns.relplot(kind='line') with hue and style mapped to the same company
-    column gives each entity a color and an automatic marker shape, a redundant encoding
+  - Figure-level sns.relplot(kind='line') with hue and style mapped to the same entity
+    column gives each line a color and an automatic marker shape, a redundant encoding
     that stays CVD-safe
   - Bold end-of-line labels in each line's own color replace the legend and sit clear
     of markers and grid in both themes
   - Rank axis inverted with ticks at whole ranks derived from the data, x grid off
     and only the rank rows gridded
-  - 'Imprint palette in canonical order with Apple #009E73 first; chrome flips correctly
+  - 'Imprint palette in canonical order with #009E73 first; chrome flips correctly
     between #FAF8F1 and #1A1A17'
   - Clean Imports → constants → Data → Plot → Save structure with column constants
     that make the file adaptable to a user's table
   weaknesses:
-  - 'DQ-03 (both): two quarters contradict the real quarter-end market caps: at Q2''24
-    Apple is drawn at rank 1 and Microsoft at 2 although Microsoft (about $3.3T at
-    end-June 2024) led Apple (about $3.2T), and at Q3''24 Nvidia is drawn at rank
-    2 and Microsoft at 3 although Microsoft (about $3.2T at end-Sep 2024) led Nvidia
-    (about $3.0T) → Q2''24 Microsoft 1, Apple 2; Q3''24 Apple 1, Microsoft 2, Nvidia
-    3. Likely cause: the Q2''24 and Q3''24 entries of the Apple, Microsoft and Nvidia
-    lists in ranks_data.'
-  - 'Suggestion: the Amazon label in #4467A3 on the dark page is the lowest-contrast
+  - 'Suggestion: the Cindermug end label ends close to the right canvas edge; a little
+    more right margin would give the label column more air.'
+  - 'Suggestion: the Mosscup label in #4467A3 on the dark page is the lowest-contrast
     text of the dark render; a slightly heavier weight would help it stand beside
     the other labels.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "bump-basic · python · seaborn · anyplot.ai" in dark ink, top centre, about 45 % of the width; axis titles "Quarter" and "Market cap rank" in dark ink; ticks Q1'23-Q4'24 and 1-5 in soft ink; left and bottom spines only; subtle grid on the five rank rows. All readable.
-      Data: five lines with outlined markers, rank 1 at the top: Apple #009E73 circles (1, dip to 2 at Q1'24, back to 1), Microsoft #C475FD crosses (2 → 1 at Q1'24 → 2 → 3), Amazon #4467A3 squares (4 → 5 → 4), Alphabet #BD8233 plus signs (3 → 5 → 4 → 5), Nvidia #AE3030 diamonds (5 → 3 → 2). Several crossings between Q4'23 and Q1'24. Bold end labels in line colors at the right, one per rank row, no collisions.
+      Chrome: title "bump-basic · python · seaborn · anyplot.ai" in dark ink, top centre, about 45 % of the width; axis titles "Quarter" and "Sales rank" in dark ink; ticks Q1'23-Q4'24 and 1-5 in soft ink; left and bottom spines only; subtle grid on the five rank rows. All readable.
+      Data: five lines with white-outlined markers, rank 1 at the top: Rookbean #009E73 circles (1, dip to 2 at Q1'24, back to 1), Cindermug #C475FD crosses (2 → 1 at Q1'24 → 2 → 3), Mosscup #4467A3 squares (4 → 5 → 4), Finchroast #BD8233 plus signs (3 → 5 → 4 → 5), Velmoka #AE3030 diamonds (5 → 3 → 2). Several crossings between Q4'23 and Q1'24. Bold end labels in line colors at the right, one per rank row, no collisions; Cindermug, the longest, ends close to but inside the right edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title and axis titles in light ink, ticks in light soft ink, light grey spines, subtle dark grid. No dark-on-dark text.
-      Data: the five categorical colors and marker shapes are identical to the light render; brand green stays vivid; end labels readable, Amazon's blue the lowest contrast but legible.
+      Data: the five categorical colors and marker shapes are identical to the light render; brand green stays vivid; end labels readable, Mosscup's blue the lowest contrast but legible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -73,14 +68,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '40 sparse points: markersize 14 with outlined markers and 3 pt lines
-          read clearly in both themes'
+        comment: '40 sparse points: markersize 14 with white-outlined markers and
+          3 pt lines read clearly in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five Imprint hues plus a distinct marker shape per company and direct
+        comment: Five Imprint hues plus a distinct marker shape per entity and direct
           labels; hue is never the only signal
       - id: VQ-05
         name: Layout & Canvas
@@ -94,14 +89,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Quarter'' and ''Market cap rank'' are descriptive; ranks carry
-          no unit'
+        comment: Descriptive axis titles; ranks carry no unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Apple #009E73 first, then #C475FD, #4467A3, #BD8233, #AE3030 in
+        comment: 'First series #009E73, then #C475FD, #4467A3, #BD8233, #AE3030 in
           canonical Imprint order, identical in both renders; backgrounds #FAF8F1
           / #1A1A17 with theme-correct chrome'
     design_excellence:
@@ -113,7 +107,7 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Bold end-of-line labels in each line's own color give a typographic
+        comment: Bold end-of-line labels in each line's own color set a typographic
           hierarchy against the soft-ink ticks, beyond the baseline
       - id: DE-02
         name: Visual Refinement
@@ -121,8 +115,7 @@ review:
         max: 6
         passed: true
         comment: 'Grid density chosen for this chart: x grid off, only the five rank
-          rows gridded; outlined markers separate from crossing lines; labels aligned
-          in one column'
+          rows gridded; end labels aligned in one column'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -164,7 +157,7 @@ review:
         comment: Title exactly 'bump-basic · python · seaborn · anyplot.ai'; direct
           labels key every color and marker; no legend needed
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -179,16 +172,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Market-cap ranking of five large tech companies by quarter: real,
-          neutral business context'
+        comment: 'Quarterly sales ranks of five invented coffee brands: plausible,
+          neutral retail context'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Checked the 40 ranks against quarter-end market caps 2023-2024:
-          Q1''23-Q1''24 and Q4''24 match; Q2''24 (Apple drawn above Microsoft) and
-          Q3''24 (Nvidia drawn above Microsoft) do not (defect line)'
+        comment: Ranks 1-5 per quarter, each rank used once per period; invented brands,
+          so no published figures to contradict; the Q4'24 end ranks match the change
+          request (Rookbean 1, Velmoka 2, Cindermug 3, Mosscup 4, Finchroast 5)
     code_quality:
       score: 10
       max: 10
@@ -223,7 +216,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no bbox_inches='tight', seaborn 0.13 API
+        comment: Saves plot-{THEME}.png, seaborn 0.13 API
     library_mastery:
       score: 6
       max: 10
@@ -244,17 +237,15 @@ review:
           assigns marker shapes automatically from the same column as hue
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-27T20:51:35Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2027-01-01T04:07:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
   patterns:
-  - wide-to-long
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
-  - grid-styling
+  - publication-ready
