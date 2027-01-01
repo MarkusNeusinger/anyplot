@@ -38,7 +38,7 @@ A hierarchical edge bundling diagram places the leaves of a hierarchy around a c
 
 ## What a good version looks like
 
-- A good version shows: the leaves around one circle, each group's leaves side by side with a visible gap before the next group, every leaf name outside the circle and every group named at its arc or in a legend.
+- A good version shows: the leaves around one circle, each group's leaves side by side with a visible gap before the next group, every leaf name outside the circle in line with its own leaf, and every group named at its arc or in a legend.
 - A good version shows: each link as one smooth curve that starts and ends exactly on its two leaves and bends inward, so links between the same two groups visibly merge into a shared bundle.
 - A good version shows: links colored by their source group, in the same group colors as the arcs or legend and with a few words on which end gives the color, translucent enough that bundles read as denser where more links run.
 - A good version shows: where a weight is given, wider curves for stronger links and a key or a few words on what the width means; links within one group stay as short curves near that group's leaves.

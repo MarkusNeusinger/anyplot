@@ -26,7 +26,7 @@ A Voronoi treemap divides a circle into convex polygon cells whose areas are pro
 - Cells are convex polygons that fill the bounding circle without gaps or overlaps; the circle may be a polygon with many sides, as long as it reads as a circle, neither oval nor with visible corners
 - Each cell can be computed by cutting its region with one straight line (half-plane) per other seed, so no dedicated Voronoi-treemap package is needed
 - Group borders are thicker than item borders, and the items of one group share a color family: paler and darker versions of one color, which is also the group's color in the legend where there is one; each group is named in a legend or by a label at its region
-- Large cells carry the item name and its share in percent; small cells can stay unlabeled, but a cell whose name fits, wrapped if need be, is not left bare while a clearly smaller one has a label
+- Large cells, which means every cell of about 3 percent or more whose name fits, carry the item name and its share in percent; small cells can stay unlabeled, but a cell whose name fits, wrapped if need be, is not left bare while a clearly smaller one has a label
 - A title, subtitle or legend title says what quantity the areas show, clearly enough to tell an amount from a count, for example `Monthly spending (EUR)`
 - Where a version has hover text, it names the cell under the pointer with its group, value and share; where a legend click hides cells, it hides the whole group together with its labels
 - Position has no meaning, so there are no axes or gridlines
