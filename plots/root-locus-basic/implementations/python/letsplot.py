@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-26
@@ -66,35 +66,48 @@ final = df[(df[GAIN] == df[GAIN].max()) & (df[IMAGINARY] == 0)]
 zeros_df = pd.DataFrame({REAL: [final[REAL].max()], IMAGINARY: [0.0]})
 
 # Imaginary-axis stability crossings (real ≈ 0, nonzero imaginary part)
-crossing_mask = (df[REAL].abs() < 0.08) & (df[IMAGINARY].abs() > 0.3)
-crossings = df[crossing_mask].sort_values(IMAGINARY)
-crossing_pts = pd.concat([crossings[crossings[IMAGINARY] > 0].head(1), crossings[crossings[IMAGINARY] < 0].head(1)])
+crossing_rows = []
+for _, path in df.groupby(BRANCH):
+    path = path.sort_values(GAIN)
+    re_now, re_next = path[REAL].to_numpy()[:-1], path[REAL].to_numpy()[1:]
+    im_now, im_next = path[IMAGINARY].to_numpy()[:-1], path[IMAGINARY].to_numpy()[1:]
+    k_now, k_next = path[GAIN].to_numpy()[:-1], path[GAIN].to_numpy()[1:]
+    for i in np.flatnonzero(
+        ((re_now < 0) != (re_next < 0)) & (np.abs(im_now) > 0.3) & (np.abs(im_next - im_now) < 0.5)
+    ):
+        t = re_now[i] / (re_now[i] - re_next[i])
+        crossing_rows.append(
+            {
+                REAL: 0.0,
+                IMAGINARY: im_now[i] + t * (im_next[i] - im_now[i]),
+                GAIN: k_now[i] + t * (k_next[i] - k_now[i]),
+            }
+        )
+crossing_pts = pd.DataFrame(crossing_rows, columns=[REAL, IMAGINARY, GAIN])
+crossing_pts["tip"] = [f"K ≈ {k:.1f}" for k in crossing_pts[GAIN]]
 
-# Direction arrows at selected gain values
-arrow_gains = [5, 15, 50]
+# Direction arrows toward increasing gain, on every branch
+arrow_gains = [3, 15, 60]
 arrow_rows = []
-k_values = np.sort(df[GAIN].unique())
-for ag in arrow_gains:
-    idx = np.argmin(np.abs(k_values - ag))
-    subset = df[(df[GAIN] >= k_values[max(0, idx - 1)]) & (df[GAIN] <= k_values[min(len(k_values) - 1, idx + 1)])]
-    for _, row in subset.drop_duplicates(subset=BRANCH).iterrows():
-        k_next = k_values[min(len(k_values) - 1, idx + 5)]
-        next_pts = df[(np.abs(df[GAIN] - k_next) < 1.0) & (df[BRANCH] == row[BRANCH])]
-        if len(next_pts) > 0:
-            npt = next_pts.iloc[0]
-            dx, dy = npt[REAL] - row[REAL], npt[IMAGINARY] - row[IMAGINARY]
-            mag = np.hypot(dx, dy)
-            if mag > 0.01:
-                s = 0.25 / mag
-                arrow_rows.append(
-                    {"x": row[REAL], "y": row[IMAGINARY], "xend": row[REAL] + dx * s, "yend": row[IMAGINARY] + dy * s}
-                )
+for _, path in df.groupby(BRANCH):
+    path = path.sort_values(GAIN).reset_index(drop=True)
+    for ag in arrow_gains:
+        here = path.loc[(path[GAIN] - ag).abs().idxmin()]
+        ahead = path.loc[(path[GAIN] - ag * 1.15).abs().idxmin()]
+        dx, dy = ahead[REAL] - here[REAL], ahead[IMAGINARY] - here[IMAGINARY]
+        mag = np.hypot(dx, dy)
+        if mag > 0.01:
+            s = 0.25 / mag
+            arrow_rows.append(
+                {"x": here[REAL], "y": here[IMAGINARY], "xend": here[REAL] + dx * s, "yend": here[IMAGINARY] + dy * s}
+            )
 arrows_df = pd.DataFrame(arrow_rows, columns=["x", "y", "xend", "yend"])
 
 # Axis window and reference-grid extent follow the locus
-x_lo = poles_df[REAL].min() * 1.375
-x_hi = -x_lo * 7 / 11
-y_half = -x_lo * 9 / 11
+left = poles_df[REAL].min()
+x_lo = left - 0.375 * abs(left)
+x_hi = x_lo + 2.25 * abs(left)
+y_half = 1.125 * abs(left)
 r_max = 5.8
 
 # Damping ratio guide lines (ζ = constant), radial from origin in LHP
@@ -124,11 +137,10 @@ for wn in [1, 2, 3, 4]:
 wn_df = pd.DataFrame(wn_rows)
 
 # Critical gain annotation at stability boundary
-crit_k = crossing_pts[GAIN].iloc[0] if len(crossing_pts) > 0 else None
-crit_y = float(crossing_pts[IMAGINARY].max()) if len(crossing_pts) > 0 else 2.0
+upper = crossing_pts[crossing_pts[IMAGINARY] > 0]
 annot_df = pd.DataFrame(
-    {"x": [0.2], "y": [crit_y + 0.45], "label": [f"K ≈ {crit_k:.1f}" if crit_k is not None else ""]}
-)
+    {"x": upper[REAL] - 0.25, "y": upper[IMAGINARY] + 0.3, "label": upper["tip"]}, columns=["x", "y", "label"]
+).head(1)
 
 plot = (
     ggplot()  # noqa: F405
@@ -147,15 +159,6 @@ plot = (
         color=GRID_RULE,
         size=0.5,
         linetype="dashed",
-        tooltips="none",
-    )
-    # Stable LHP shading with Imprint brand green tint
-    + geom_rect(  # noqa: F405
-        aes(xmin="xmin", ymin="ymin", xmax="xmax", ymax="ymax"),
-        data=pd.DataFrame({"xmin": [-6.5], "xmax": [0.0], "ymin": [-5.5], "ymax": [5.5]}),
-        fill=IMPRINT_PALETTE[0],
-        alpha=0.07,
-        inherit_aes=False,
         tooltips="none",
     )
     # ── Axis reference lines ────────────────────────────────────────────
@@ -213,7 +216,7 @@ plot = (
         size=6,
         color=IMPRINT_PALETTE[4],
         inherit_aes=False,
-        tooltips=layer_tooltips().line("Stability boundary").line(f"K ≈ @{{{GAIN}}}"),  # noqa: F405
+        tooltips=layer_tooltips().line("Stability boundary").line("@tip"),  # noqa: F405
     )
     # ── Text annotations ────────────────────────────────────────────────
     # Zeta labels — staggered for legibility
@@ -244,34 +247,13 @@ plot = (
         family="serif",
         inherit_aes=False,
     )
-    # Stability region labels
-    + geom_text(  # noqa: F405
-        aes(x="x", y="y", label="label"),
-        data=pd.DataFrame({"x": [-4.8], "y": [4.3], "label": ["STABLE"]}),
-        size=5.0,
-        color=IMPRINT_PALETTE[0],
-        alpha=0.55,
-        fontface="bold",
-        family="monospace",
-        inherit_aes=False,
-    )
-    + geom_text(  # noqa: F405
-        aes(x="x", y="y", label="label"),
-        data=pd.DataFrame({"x": [0.6], "y": [4.3], "label": ["UNSTABLE"]}),
-        size=4.0,
-        color=IMPRINT_PALETTE[4],
-        alpha=0.5,
-        fontface="bold",
-        family="monospace",
-        inherit_aes=False,
-    )
     # Critical gain annotation
     + geom_text(  # noqa: F405
         aes(x="x", y="y", label="label"),
         data=annot_df,
         size=4.0,
         color=IMPRINT_PALETTE[4],
-        hjust=0,
+        hjust=1,
         family="monospace",
         fontface="bold",
         inherit_aes=False,
@@ -293,11 +275,11 @@ plot = (
         plot_caption=element_text(size=10, color=INK_MUTED, face="italic"),  # noqa: F405
         legend_text=element_text(size=10, color=INK_SOFT),  # noqa: F405
         legend_title=element_text(size=11, color=INK, face="bold"),  # noqa: F405
-        legend_position="right",
+        legend_position="bottom",
         panel_grid_major=element_blank(),  # noqa: F405
         panel_grid_minor=element_blank(),  # noqa: F405
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
-        panel_background=element_rect(fill=PAGE_BG),  # noqa: F405
+        panel_background=element_rect(fill=PAGE_BG, size=0),  # noqa: F405
         axis_line=element_line(color=INK_SOFT, size=0.5),  # noqa: F405
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),  # noqa: F405
         plot_margin=[20, 25, 15, 15],
