@@ -7,28 +7,19 @@
 const t = window.ANYPLOT_TOKENS;
 const THEME = window.ANYPLOT_THEME;
 
-// --- Cell color: Imprint semantic anchors green → amber → ochre → red -------
+// --- Cell color: flat Imprint semantic anchor per risk level, same in both themes
 function cellColor(score) {
-  const stops = [
-    { s: 1,  r: 0,   g: 158, b: 115, a: 0.75 }, // #009E73 low risk
-    { s: 5,  r: 221, g: 204, b: 119, a: 0.80 }, // #DDCC77 medium risk
-    { s: 10, r: 189, g: 130, b: 51,  a: 0.85 }, // #BD8233 high risk
-    { s: 20, r: 174, g: 48,  b: 48,  a: 0.90 }, // #AE3030 critical risk starts at 20
-    { s: 25, r: 174, g: 48,  b: 48,  a: 0.95 }, // #AE3030 matte red at the top
-  ];
-  let lo = stops[0], hi = stops[stops.length - 1];
-  for (let i = 0; i < stops.length - 1; i++) {
-    if (score >= stops[i].s && score <= stops[i + 1].s) {
-      lo = stops[i]; hi = stops[i + 1]; break;
-    }
-  }
-  const f = lo.s === hi.s ? 0 : (score - lo.s) / (hi.s - lo.s);
-  const a = +(lo.a + (hi.a - lo.a) * f).toFixed(2);
-  return `rgba(${Math.round(lo.r + (hi.r - lo.r) * f)},${Math.round(lo.g + (hi.g - lo.g) * f)},${Math.round(lo.b + (hi.b - lo.b) * f)},${a})`;
+  if (score <= 4) return "#009E73";  // Low
+  if (score <= 9) return "#DDCC77";  // Medium
+  if (score <= 16) return "#BD8233"; // High
+  return "#AE3030";                  // Critical
 }
 
-// Text on a cell: dark ink on the light amber and ochre cells, white on green and red
-const cellText = (score) => (score >= 5 && score < 16 ? "#1A1A17" : "#FFFFFF");
+// Text on a cell: fixed dark ink on green, yellow and orange, fixed light ink on red
+const cellText = (score) => (score >= 20 ? "#FAF8F1" : "#1A1A17");
+
+// Page color, used for the cell borders
+const PAGE = THEME === "light" ? "#FAF8F1" : "#1A1A17";
 
 // Columns: set these to your data's column names
 const RISK = "Risk";  // role: risk_name
@@ -90,12 +81,12 @@ const matrixBg = {
         ctx.fillRect(x0, y0, w, h);
 
         // Cell grid border
-        ctx.strokeStyle = THEME === "light" ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.35)";
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = PAGE;
+        ctx.lineWidth = 3;
         ctx.strokeRect(x0, y0, w, h);
 
         // Risk score in bottom-right corner
-        ctx.font = "bold 12px sans-serif";
+        ctx.font = "bold 16px sans-serif";
         ctx.fillStyle = cellText(score);
         ctx.textAlign = "right";
         ctx.textBaseline = "bottom";
@@ -113,7 +104,7 @@ const matrixBg = {
     zones.forEach(({ label, imp, lik }) => {
       const cx = (x.getPixelForValue(imp - 0.5) + x.getPixelForValue(imp + 0.5)) / 2;
       const cy = (y.getPixelForValue(lik + 0.5) + y.getPixelForValue(lik - 0.5)) / 2;
-      ctx.font = "bold 13px sans-serif";
+      ctx.font = "bold 16px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = cellText(imp * lik);
@@ -131,16 +122,17 @@ const riskLabels = {
     const { ctx, scales: { x, y } } = chart;
     ctx.save();
 
-    chart.data.datasets.forEach(ds => {
+    chart.data.datasets.forEach((ds, di) => {
+      if (!chart.isDatasetVisible(di)) return; // a hidden category hides its names too
       ds.data.forEach(pt => {
         const px = x.getPixelForValue(pt.x);
         const py = y.getPixelForValue(pt.y);
         const label = pt.name;
         const above = pt.y <= 3; // high likelihood → point near top → label below
 
-        ctx.font = "600 11px sans-serif";
+        ctx.font = "600 16px sans-serif";
         const tw = ctx.measureText(label).width;
-        const th = 13, pad = 4;
+        const th = 18, pad = 5;
         const bw = tw + pad * 2, bh = th + pad;
         const bx = px - bw / 2;
         const by = above ? py - 18 - bh : py + 18;
@@ -176,9 +168,9 @@ const zoneLegend = {
       { label: "Critical (20–25)", score: 22 },
     ];
 
-    ctx.font = "12px sans-serif";
+    ctx.font = "15px sans-serif";
     const maxW = Math.max(...entries.map(e => ctx.measureText(e.label).width));
-    const swW = 14, swH = 12, gap = 6, lineH = 22, pad = 10;
+    const swW = 16, swH = 14, gap = 8, lineH = 26, pad = 12;
     const boxW = pad * 2 + swW + gap + maxW + 4;
     const boxH = pad * 2 + entries.length * lineH - (lineH - swH);
 
@@ -202,7 +194,7 @@ const zoneLegend = {
       ctx.roundRect(bx + pad, rowY + (lineH - swH) / 2, swW, swH, 2);
       ctx.fill();
       // Zone label text
-      ctx.font = "12px sans-serif";
+      ctx.font = "15px sans-serif";
       ctx.fillStyle = THEME === "light" ? "#4A4A44" : "#B8B7B0";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
@@ -247,7 +239,17 @@ new Chart(canvas, {
           pointStyle: "circle",
         },
       },
-      tooltip: { enabled: false },
+      tooltip: {
+        callbacks: {
+          title: (items) => items[0].raw.name,
+          label: (item) => [
+            `${CATEGORY}: ${item.dataset.label}`,
+            `${IMPACT}: ${IMPACT_LABELS[item.raw.x]}`,
+            `${LIKELIHOOD}: ${LIKELIHOOD_LABELS[item.raw.y]}`,
+            `Score: ${item.raw.x * item.raw.y}`,
+          ],
+        },
+      },
     },
     scales: {
       x: {
@@ -303,7 +305,7 @@ new Chart(canvas, {
       },
     },
     layout: {
-      padding: { top: 8, right: 190, bottom: 8, left: 8 },
+      padding: { top: 8, right: 215, bottom: 8, left: 8 },
     },
   },
   plugins: [matrixBg, riskLabels, zoneLegend],
