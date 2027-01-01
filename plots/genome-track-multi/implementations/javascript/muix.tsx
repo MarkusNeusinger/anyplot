@@ -1,7 +1,7 @@
 // anyplot.ai
 // genome-track-multi: Genome Track Viewer
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 80/100 | Updated: 2027-01-01
+// Quality: pending | Updated: 2027-01-01
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
