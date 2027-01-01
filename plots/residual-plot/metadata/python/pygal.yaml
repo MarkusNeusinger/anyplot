@@ -2,51 +2,53 @@ library: pygal
 language: python
 specification_id: residual-plot
 created: '2025-12-26T19:35:50Z'
-updated: '2026-11-20T17:23:55Z'
+updated: '2027-01-01T08:08:27Z'
 generated_by: claude-sonnet
-workflow_run: 44781789236
+workflow_run: 53110399137
 issue: 2332
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/residual-plot/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/residual-plot/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/residual-plot/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/residual-plot/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - Zero line in solid ink spans the full fitted range and stays visible through the
     cloud in both themes
-  - ±2σ bands and outlier threshold computed from the plotted residuals (residuals.std()),
+  - ±2σ bands and the outlier threshold are computed from the plotted residuals (residuals.std()),
     so they stay correct on other data
   - 'Theme tokens threaded through Style: background, text, grid and reference lines
-    flip cleanly while #009E73 / #AE3030 stay identical'
+    flip cleanly while #009E73 and #AE3030 stay identical'
   - Data block ends in a tidy df with role-tagged column constants; axes, ticks and
-    bands derived from df
-  - Per-series stroke_style overrides on one pygal.XY chart and interactive tooltips
-    in the HTML output
+    bands are derived from df
+  - Per-series stroke_style overrides on one pygal.XY chart, and native tooltips whose
+    formatter prints each point as a rounded residual with its unit and predicted
+    time
   weaknesses:
-  - 'VQ-03 (both): legend swatches are ~12 px squares beside 36 px legend text, and
-    the zero line and ±2σ entries show squares instead of line samples → swatches
-    near the text height (~36 px). Likely cause: pygal''s default legend_box_size
-    not set in the Style/chart config.'
   - 'VQ-01 (both): legend text at 36 px, below the pygal reference 44, reads small
-    beside the 48 px axis titles → 44 (+8 px). Likely cause: legend_font_size=36.'
+    beside the 48 px tick labels and the larger axis titles → 44 px (+8 px). Likely
+    cause: legend_font_size=36 in the Style.'
+  - 'VQ-03 (both): legend swatches are ~12 px squares beside the legend text, and
+    the Zero line and ±2σ entries show squares instead of line samples → swatches
+    near the text height (about 36-44 px). Likely cause: pygal''s default legend_box_size,
+    not set in the Style.'
   - 'Suggestion: round x ticks (15, 30, 45, 60, 75) would read more easily than the
     linspace ticks 12, 21, 30 … 75.'
-  - 'Suggestion: an optional LOWESS line (statsmodels lowess) would show whether the
+  - 'Suggestion: the optional LOWESS smoother the Notes allow would show whether the
     residuals drift with the fitted values.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800
-      Chrome: title 'residual-plot · python · pygal · anyplot.ai' in dark ink; x title 'Predicted delivery time (min)', y title 'Residual: observed minus predicted (min)' wrapped onto two lines; ticks 12-75 on x and -28..28 on y; dotted muted grid; legend row at the bottom (Residuals, Outliers (>2σ), Zero line, +2σ, −2σ) with very small square swatches
-      Data: ~136 green #009E73 dots, residual spread widening toward long routes; 4 outliers in red #AE3030 (+20 at 23 min, -18 at 44, +25 at 67, +11 at 73); solid dark zero line across the full range; dashed muted bands at about ±9
+      Chrome: title 'residual-plot · python · pygal · anyplot.ai' in dark ink; x title 'Predicted delivery time (min)', y title 'Residual: observed minus predicted (min)' wrapped onto two lines; x ticks 12-75, y ticks -28..28 in steps of 4; dotted muted grid; legend row at the bottom (Residuals, Outliers (>2σ), Zero line, +2σ, −2σ) with very small square swatches and small text
+      Data: about 136 green #009E73 dots with the spread widening toward long routes; 4 outliers in red #AE3030 (+20 at 23 min, -18 at 44, +25 at 67, +11 at 73); solid dark zero line across the full range; dashed muted bands at about ±9
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; grid dotted muted and subtle
-      Data: green and red dots identical to the light render; zero line flips to light ink, bands to light muted dashes, both visible
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text; dotted muted grid, subtle
+      Data: green and red dots identical to the light render; the zero line flips to light ink and the bands to light muted dashes, both visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,78 +60,78 @@ review:
         score: 7
         max: 8
         passed: false
-        comment: Title 64, axis titles 48, ticks 40 explicitly set and readable in
-          both themes; legend text at 36 reads small beside the 48 px axis titles
-          (defect line)
+        comment: Title 64, axis titles and ticks explicitly set and readable in both
+          themes; legend text at 36 is below the pygal reference 44 and reads small
+          beside the 48 px labels (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the two-line y title sits clear of the ticks
+        comment: No text collisions; the two-line y title sits clear of the ticks;
+          points do not hide one another
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: 140 dots at size 11 are well sized for a sparse cloud; legend swatches
-          are ~12 px squares beside 36 px text, and the line series show squares instead
-          of line samples (defect line)
+        comment: 140 dots at dots_size 11 are well sized for a sparse cloud; legend
+          swatches are ~12 px squares beside 36 px text, and the line series show
+          squares instead of line samples (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green bulk vs red outliers differ in luminance and are also separated
-          by position beyond the dashed bands; reference lines in neutral ink
+        comment: Green bulk and red outliers differ in luminance and sit beyond the
+          dashed bands by position; reference lines in neutral ink
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills most of the canvas, symmetric y range, legend
-          directly under the x title
+        comment: 3200x1800; plot area fills most of the canvas, symmetric y range,
+          legend under the x title, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Predicted delivery time (min)'' and ''Residual: observed minus
-          predicted (min)'' with units'
+          predicted (min)'', both with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; outliers in Imprint red #AE3030 for its alarm
-          semantics; reference lines in ink/muted tokens; #FAF8F1 / #1A1A17 backgrounds;
+        comment: 'First series #009E73; outliers in Imprint red #AE3030 for the alarm
+          meaning; reference lines in ink and muted tokens; #FAF8F1 / #1A1A17 backgrounds;
           chrome flips correctly'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond the baseline: colour reserved for data, the zero line in
-          solid ink and the 2σ bands in thinner dashed muted ink form a deliberate
-          reference hierarchy'
+        passed: false
+        comment: 'Beyond the baseline: color kept for the data, with a solid-ink zero
+          line over thinner dashed muted 2σ bands as a deliberate reference hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: 'Baseline only: dotted grid on both axes, default legend layout spread
-          across the full width'
+        passed: false
+        comment: 'Baseline only: dotted grid on both axes, default legend spread across
+          the full width'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: 'Data chosen to tell a story: residual spread visibly widens on long
-          routes and three bad-day misses stand out'
+        passed: false
+        comment: Data shown; the red outliers are what the Notes ask for, and no hierarchy
+          is chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -145,21 +147,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Zero line across the full fitted range, ±2σ bands, outliers coloured
-          differently; optional LOWESS not drawn (no deduction)
+        comment: Zero line across the full fitted range (C2), ±2σ bands computed from
+          the residuals (C5), outliers in a different color (C4), one point per observation
+          (C1); 140 points with opacity 0.55 (C3); optional smoother not drawn (no
+          deduction)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Fitted on x, residual on y, every point at its computed values
+        comment: Fitted values on x, residuals on y, every point at its computed values;
+          axes show all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'residual-plot · python · pygal · anyplot.ai'; legend entries
-          readable
+          are reader text
     data_quality:
       score: 15
       max: 15
@@ -169,7 +174,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Random scatter, heteroscedasticity, both-sided outliers
+        comment: Random scatter around zero, spread that widens on long routes, outliers
+          on both sides
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,8 +187,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: predictions 12-75 min, residuals within about ±10 min plus
-          three 16-25 min misses; bands at ±9 match 2*std of the plotted residuals'
+        comment: 'Checked: predictions 12-75 min, residuals mostly within ±9 min,
+          four misses of about 11-25 min; bands at about ±9 read off the axis match
+          2*std of the plotted residuals'
     code_quality:
       score: 10
       max: 10
@@ -192,8 +199,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → Data block ending in df → Plot → Save; column constants
-          with role comments
+        comment: Constants -> Data block ending in df -> Plot -> Save; the short hover_text
+          helper sits above its first use and costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,7 +224,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html via render_to_png / render()
+        comment: plot-{THEME}.png and .html through render_to_png / render()
     library_mastery:
       score: 6
       max: 10
@@ -226,30 +233,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: pygal.XY with a Style object, per-series stroke/show_dots overrides,
-          x_labels/xrange/range in the constructor
+        passed: false
+        comment: pygal.XY with a Style object, per-series stroke/show_dots/stroke_style
+          overrides on one chart, xrange/range/x_labels in the constructor
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Per-series stroke_style dasharray and native SVG tooltips in the
-          HTML output
+        passed: false
+        comment: Per-series stroke_style dasharray and pygal's native SVG tooltips
+          in the HTML output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-20T17:19:44Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
+  rendered_at: '2027-01-01T08:04:57Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - manual-ticks
   - hover-tooltips
   - html-export
+  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - regression
   styling:
   - alpha-blending
   - grid-styling

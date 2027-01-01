@@ -1,7 +1,7 @@
 """ anyplot.ai
 radar-basic: Basic Radar Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-02
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 78/100 | Updated: 2027-01-01
 """
 
 import importlib
@@ -97,6 +97,9 @@ chart = pygal.Radar(
     margin_top=60,
     spacing=16,
     legend_box_size=44,
+    # pygal's default stylesheets plus one rule: only the data answers the pointer,
+    # not the axis labels (which would show their raw position).
+    css=["file://style.css", "file://graph.css", "inline:.axis { pointer-events: none; }"],
 )
 
 chart.x_labels = table.index.tolist()
