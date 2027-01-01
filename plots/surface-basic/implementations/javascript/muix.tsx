@@ -231,7 +231,9 @@ function SurfaceLayer({ scene }: { scene: Scene }) {
           stroke={t.pageBg}
           strokeOpacity={0.35}
           strokeWidth={0.6}
-        />
+        >
+          <title>{`${Z}: ${q.height.toFixed(1)}`}</title>
+        </polygon>
       ))}
       <g stroke={t.inkSoft} strokeWidth={1.5}>
         {edge(frame.xEdge)}
