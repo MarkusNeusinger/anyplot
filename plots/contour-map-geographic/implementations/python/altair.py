@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 contour-map-geographic: Contour Lines on Geographic Map
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-11
@@ -103,7 +103,7 @@ label_df = pd.DataFrame(label_rows)
 # Canvas: the whole chart (title, color bar included) is 800 x 450, saved at 4x
 W, H = 800, 450
 proj = {"type": "mercator", "scale": 450, "center": [14, 52]}
-countries = alt.topo_feature("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json", "countries")
+countries = alt.topo_feature("https://cdn.jsdelivr.net/npm/vega-datasets@2/data/world-110m.json", "countries")
 
 
 def lonlat(chart):
