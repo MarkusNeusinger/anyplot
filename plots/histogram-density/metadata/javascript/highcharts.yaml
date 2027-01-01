@@ -2,29 +2,31 @@ library: highcharts
 language: javascript
 specification_id: histogram-density
 created: '2026-09-05T04:35:32Z'
-updated: '2026-12-14T23:05:42Z'
+updated: '2027-01-01T05:02:16Z'
 generated_by: claude-sonnet
-workflow_run: 49414785708
+workflow_run: 53091297914
 issue: 2442
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 13.1.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/highcharts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-density/javascript/highcharts/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - 'Correct density normalization: count / (n * binWidth), so bar areas sum to 1
-    and the y axis peaks near 8 for a 0.05 mm spread'
-  - 'Native Highcharts histogram idiom: column series on a linear axis with pointRange
+  - 'Correct density normalization: count / (n * binWidth), so the bar areas sum to
+    1 and the y axis peaks near 8 for a 0.05 mm spread'
+  - 'Native Highcharts histogram idiom: a column series on a linear axis with pointRange
     = binWidth and zero point/group padding gives contiguous bins'
-  - Normal PDF fitted to the sample (mean and sd) drawn as a dashed ink-token curve
-    over the bars, identified in the legend
+  - Normal PDF fitted to the sample drawn as a dashed ink-token curve over the bars
+    and named in the legend
   - 'Theme tokens throughout: bars #009E73 in both renders; curve, mean line and all
     text flip correctly between themes'
-  - Mean xAxis.plotLines label sits beside the line in a page-colored box, readable
+  - The mean xAxis.plotLines label sits beside the line in a page-colored box, readable
     in both themes
+  - The HTML tooltip names the column ('Bolt Diameter (mm)') and the series and rounds
+    the values (x to 3 decimals, density to 2)
   weaknesses:
   - 'Suggestion: the areaspline''s faint fill is drawn over the bars, so each bar
     changes shade where the curve crosses it (darker in light, lighter in dark); drawing
@@ -32,14 +34,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'histogram-density · javascript · highcharts · anyplot.ai' bold dark ink; x title 'Bolt Diameter (mm)', y title 'Density', y ticks 0-9, x ticks 9.80-10.20 every 0.05 mm in soft dark ink; subtle horizontal grid; legend at the bottom ('Empirical density' green dot, 'Normal PDF (fit)' dashed line). Dotted mean line at 10.000 with label 'Mean 10.000 mm' beside it.
-      Data: 24 contiguous #009E73 bars with cream hairline separators from 9.84 to 10.15 mm, peak about 8.2; black dashed normal PDF with a faint gray fill peaking at about 8; parts of bars above the curve read slightly brighter than the tinted parts below it.
+      Chrome: title 'histogram-density · javascript · highcharts · anyplot.ai' bold dark ink; x title 'Bolt Diameter (mm)', y title 'Density', y ticks 0-9, x ticks 9.80-10.20 every 0.05 mm in soft dark ink; subtle horizontal grid; legend at the bottom ('Empirical density' green dot, 'Normal PDF (fit)' dashed line). Dotted mean line at 10.000 with the label 'Mean 10.000 mm' beside it at the top.
+      Data: 24 contiguous #009E73 bars with cream hairline separators from about 9.84 to 10.15 mm, peak about 8.2; black dashed normal PDF with a faint grey fill peaking near 8; bar parts below the curve read slightly darker than the parts above it, because of the curve's fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks and legend in light ink, all readable; grid subtle but visible; mean label in light text beside the line; no dark-on-dark text.
-      Data: bars the same #009E73 as light (lighter teal where the curve's faint light fill overlays them); PDF curve flips to a white dashed line.
+      Chrome: title, axis titles, ticks, legend and mean label in light ink, all readable; grid subtle but visible; no dark-on-dark text.
+      Data: bars the same #009E73 as in light (a lighter teal where the curve's faint light fill overlays them); the PDF curve flips to a white dashed line; separators in the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,47 +53,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Fonts set explicitly (22/16/14 px, 13 px mean label); all text readable
-          in both themes
+        comment: Fonts set explicitly (22/16/14 px, 13 px mean label); every text
+          element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No collisions; the mean label sits beside the dotted line in a page-colored
-          box
+          box, clear of the bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, dashed PDF curve and dotted mean line visible in both themes;
+        comment: 24 bars, dashed PDF curve and dotted mean line visible in both themes;
           legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Bars vs dashed ink curve differ by form and lightness, not hue alone
+        comment: Bars and the dashed ink curve differ in form and lightness, not hue
+          alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills the 3200x1800 canvas; balanced margins, nothing cut off
+        comment: The chart fills the 3200x1800 canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Bolt Diameter (mm)'' with unit, ''Density'' on y'
+        comment: '''Bolt Diameter (mm)'' with unit on x, ''Density'' on y as the spec
+          asks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bars #009E73 in both themes; backgrounds #FAF8F1 / #1A1A17; chrome
-          from theme tokens'
+        comment: 'Bars #009E73 in both themes; backgrounds #FAF8F1 / #1A1A17; chrome,
+          curve and mean line from theme tokens'
     design_excellence:
       score: 10
       max: 20
@@ -101,8 +106,8 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: the PDF curve carries a faint ink-tinted area and
-          the mean label sits in a page-colored pill box'
+        comment: 'Beyond baseline: the PDF curve carries a faint ink-tinted area,
+          and the mean label sits in a page-colored pill box with weight 600'
       - id: DE-02
         name: Visual Refinement
         score: 3
@@ -115,7 +120,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Fit curve and mean line are what the Notes suggest; no hierarchy
+        comment: The fit curve and mean line are what the Notes suggest; no hierarchy
           chosen beyond them
     spec_compliance:
       score: 15
@@ -126,27 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Density histogram with contiguous bins
+        comment: Density histogram with contiguous bins; the fit curve and reference
+          line are offered by the Notes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Density y-axis, area normalized to 1, theoretical PDF overlay and
-          reference line identified by legend/label; C1-C4 met
+        comment: Density y axis, bar areas summing to 1, theoretical PDF overlay drawn
+          over the bars and named in the legend; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars at bin centers with zero baseline, curve spans mean ± 4 sd;
-          x ticks at round 0.05 mm steps read exactly
+        comment: Bars at bin centers from a zero baseline, curve over mean ± 4 sd,
+          x ticks at round 0.05 mm steps; no spline overshoot on a 120-point smooth
+          PDF
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title exact; legend names both series
+        comment: Mandated title exact; legend names 'Empirical density' and 'Normal
+          PDF (fit)'
     data_quality:
       score: 15
       max: 15
@@ -162,16 +170,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Bolt diameter around 10 mm with 0.05 mm machining spread: concrete,
-          neutral'
+        comment: 'Bolt diameters around 10 mm with a 0.05 mm machining spread: concrete
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: peak density about 8 matches 1/(0.05*sqrt(2*pi)) = 7.98
-          for sd 0.05 mm, computed as count/(n*binWidth); 600 values in the 50-1000
-          range'
+        comment: 'Checked: the peak near 8 matches 1/(0.05*sqrt(2*pi)) = 7.98 and
+          the curve peaks at about 7.98 on the axis; bar heights come from count/(n*binWidth);
+          600 values inside the 50-1000 range'
     code_quality:
       score: 10
       max: 10
@@ -181,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; seeded PRNG and a short pdf helper only
+        comment: 'Top to bottom: seeded PRNG, a data block, binning, a short pdf helper,
+          the chart call'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,15 +208,17 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Hand binning allowed (no histogram module loaded); compact
+        comment: Hand binning is allowed (the histogram module is not loaded) and
+          short
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Mount-node contract, animation disabled on chart and series
+        comment: Mount-node contract; animation disabled on chart and series; current
+          Highcharts 13 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -216,23 +227,27 @@ review:
         max: 5
         passed: false
         comment: 'Column series on a linear axis with pointRange = binWidth and zero
-          padding: the core-bundle histogram idiom'
+          point/group padding: the core-bundle histogram idiom; palette.colorScheme
+          pinned'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Native xAxis.plotLines with a styled label box and an areaspline
-          with fillOpacity
+        comment: Native xAxis.plotLines with a styled label box, an areaspline with
+          fillOpacity, and a tooltip formatter that names the column and the series
+          and rounds both values
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-61624e3655
-  rendered_at: '2026-12-14T23:02:54Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
+  rendered_at: '2027-01-01T04:58:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - annotations
+  - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep:
@@ -240,3 +255,4 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
+  - edge-highlighting
