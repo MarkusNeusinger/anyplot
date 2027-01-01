@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-annotated: Annotated Scatter Plot with Text Labels
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-21
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -52,40 +52,55 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-# Label offsets in pixels from the point (right/left, above/below, then straight above/below)
-LABEL_OFFSETS = [(50, -15), (50, 15), (60, 20), (-50, 15), (0, 30), (-50, -15)]
+# Label offsets in pixels from the point (right/left, above/below); neighbours in the low-left cluster
+# get directions that keep their leader lines apart
+LABEL_OFFSETS = {
+    "Apple": (50, -15),
+    "Microsoft": (50, 15),
+    "Alphabet": (60, 20),
+    "Amazon": (-50, 15),
+    "Meta": (0, 30),
+    "Tesla": (0, -32),
+    "Nvidia": (50, -15),
+    "Samsung": (50, -15),
+    "TSMC": (0, 32),
+    "Oracle": (0, -32),
+    "Salesforce": (0, 32),
+    "Netflix": (-55, -32),
+}
 top_names = set(df.nlargest(N_HIGHLIGHT, MARKET_CAP)[COMPANY])
 is_top = df[COMPANY].isin(top_names)
-point_colors = [IMPRINT_PALETTE[1] if top else IMPRINT_PALETTE[0] for top in is_top]
 
 fig = go.Figure()
-fig.add_trace(
-    go.Scatter(
-        x=df[MARKET_CAP],
-        y=df[REVENUE],
-        mode="markers",
-        marker=dict(
-            size=[13 if top else 10 for top in is_top],
-            color=point_colors,
-            opacity=0.8,
-            line=dict(width=1.2, color=PAGE_BG),
-        ),
-        text=df[COMPANY],
-        customdata=df[REVENUE] / df[MARKET_CAP],
-        hovertemplate=(
-            "<b>%{text}</b><br>"
-            + MARKET_CAP
-            + ": $%{x:.0f}B<br>"
-            + REVENUE
-            + ": $%{y:.0f}B<br>"
-            + "Revenue / market cap: %{customdata:.2f}x<extra></extra>"
-        ),
+groups = [
+    (f"{N_HIGHLIGHT} largest by market cap", df[is_top], IMPRINT_PALETTE[1], 13, 1),
+    ("All others", df[~is_top], IMPRINT_PALETTE[0], 10, 2),
+]
+for name, part, color, size, rank in groups:
+    fig.add_trace(
+        go.Scatter(
+            x=part[MARKET_CAP],
+            y=part[REVENUE],
+            mode="markers",
+            name=name,
+            legendrank=rank,
+            marker=dict(size=size, color=color, opacity=0.8, line=dict(width=1.2, color=PAGE_BG)),
+            text=part[COMPANY],
+            customdata=part[REVENUE] / part[MARKET_CAP],
+            hovertemplate=(
+                "<b>%{text}</b><br>"
+                + MARKET_CAP
+                + ": $%{x:.0f}B<br>"
+                + REVENUE
+                + ": $%{y:.0f}B<br>"
+                + "Revenue / market cap: %{customdata:.2f}x<extra></extra>"
+            ),
+        )
     )
-)
 
 annotations = []
-for i, (company, cap, rev) in enumerate(zip(df[COMPANY], df[MARKET_CAP], df[REVENUE])):
-    ax, ay = LABEL_OFFSETS[i % len(LABEL_OFFSETS)]
+for company, cap, rev in zip(df[COMPANY], df[MARKET_CAP], df[REVENUE]):
+    ax, ay = LABEL_OFFSETS.get(company, (50, -15))
     accent = company in top_names
     annotations.append(
         dict(
@@ -128,7 +143,7 @@ fig.update_layout(
         showline=True,
         linewidth=1,
         linecolor=INK_SOFT,
-        range=[-0.03 * df[MARKET_CAP].max(), df[MARKET_CAP].max() * 1.1],
+        range=[-0.08 * df[MARKET_CAP].max(), df[MARKET_CAP].max() * 1.1],
         zeroline=False,
     ),
     yaxis=dict(
@@ -145,8 +160,19 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     annotations=annotations,
-    margin=dict(l=70, r=40, t=60, b=60),
-    showlegend=False,
+    margin=dict(l=70, r=40, t=80, b=60),
+    showlegend=True,
+    legend=dict(
+        orientation="h",
+        x=0.5,
+        xanchor="center",
+        y=1.0,
+        yanchor="bottom",
+        font=dict(size=11, color=INK_SOFT),
+        bgcolor="rgba(0,0,0,0)",
+        itemclick=False,
+        itemdoubleclick=False,
+    ),
     hovermode="closest",
     font=dict(family="Arial, sans-serif", color=INK),
 )
