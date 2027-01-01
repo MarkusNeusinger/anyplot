@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-map-geographic: Scatter Map with Geographic Points
 Library: plotnine 0.15.9 | Python 3.14.11
-Quality: 82/100 | Updated: 2027-01-01
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import math
@@ -155,7 +155,7 @@ plot = (
     + scale_size_continuous(range=(2, 10))
     + labs(title="scatter-map-geographic · python · plotnine · anyplot.ai", x=LONGITUDE, y=LATITUDE)
     + guides(size=guide_legend(override_aes={"color": INK_SOFT}))
-    + coord_fixed(ratio=1 / math.cos(math.radians(STANDARD_PARALLEL)), xlim=(-128, 165), ylim=(-42, 66), expand=False)
+    + coord_fixed(ratio=1 / math.cos(math.radians(STANDARD_PARALLEL)), xlim=(-128, 165), ylim=(-50, 75), expand=False)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
