@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 residual-plot: Residual Plot
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -58,9 +58,9 @@ custom_style = Style(
     opacity=0.55,
     opacity_hover=0.9,
     title_font_size=64,
-    label_font_size=48,
-    major_label_font_size=40,
-    legend_font_size=36,
+    label_font_size=44,
+    major_label_font_size=44,
+    legend_font_size=44,
     value_font_size=32,
     stroke_width=3,
     guide_stroke_color=INK_MUTED,
@@ -79,6 +79,7 @@ chart = pygal.XY(
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=5,
+    legend_box_size=40,
     spacing=30,
     margin_bottom=40,
     show_x_guides=True,
