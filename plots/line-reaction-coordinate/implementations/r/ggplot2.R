@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' line-reaction-coordinate: Reaction Coordinate Energy Diagram
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2027-01-01
+#' Quality: 86/100 | Updated: 2027-01-01
 
 library(ggplot2)
 library(ragg)
