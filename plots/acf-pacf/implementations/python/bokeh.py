@@ -1,7 +1,7 @@
 """ anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-11-30
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -108,7 +108,7 @@ for panel, (border_bottom, border_top) in zip(panels, borders, strict=True):
     else:
         p.title.text = "acf-pacf · python · bokeh · anyplot.ai"
     p.segment("x0", "y0", "x1", "y1", source=stem_src, line_width=5, color="color", alpha=0.85)
-    p.scatter("x", "y", source=point_src, size=12, color="color", alpha=0.9)
+    point_renderer = p.scatter("x", "y", source=point_src, size=12, color="color", alpha=0.9)
 
     p.add_layout(BoxAnnotation(bottom=-conf_bound, top=conf_bound, fill_alpha=0.08, fill_color=CI_COLOR, line_alpha=0))
     for bound in (conf_bound, -conf_bound):
@@ -123,7 +123,12 @@ for panel, (border_bottom, border_top) in zip(panels, borders, strict=True):
             )
         )
     p.add_layout(Span(location=0, dimension="width", line_width=1.5, line_color=INK_SOFT, line_alpha=0.5))
-    p.add_tools(HoverTool(tooltips=[("Lag", "@x"), (name, "@val"), ("Status", "@sig")], mode="vline"))
+    # Hover reads only the stem heads, the one layer that carries lag, value and status columns
+    p.add_tools(
+        HoverTool(
+            renderers=[point_renderer], tooltips=[("Lag", "@x"), (name, "@val"), ("Status", "@sig")], mode="vline"
+        )
+    )
     if not figures:
         # Key for the colour coding and the bounds: empty proxy glyphs carry the legend entries
         p.scatter([np.nan], [np.nan], size=12, color=BRAND, legend_label="Significant lag")
