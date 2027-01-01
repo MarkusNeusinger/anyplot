@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-2d: 2D Histogram Heatmap
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 83/100 | Updated: 2026-12-24
+Quality: 81/100 | Updated: 2027-01-01
 """
 
 import math
@@ -90,6 +90,8 @@ style = Style(
     title_font_size=44,
     stroke_width=2,
 )
+# pygal's own stylesheets plus one rule: axis labels stay silent on hover, only the data answers
+CSS = ["file://style.css", "file://graph.css", "inline:.axis { pointer-events: none; }"]
 
 
 # Round tick values (with 0 where the range spans it), placed at their true positions
@@ -114,6 +116,7 @@ heatmap = pygal.HorizontalStackedBar(
     width=MAIN_W,
     height=MAIN_H,
     style=style,
+    css=CSS,
     show_legend=False,
     x_labels=[""] * N_BINS,  # the bond ticks are set below at their true positions
     x_title=STOCK,
@@ -163,6 +166,7 @@ top_marginal = pygal.Bar(
     width=MAIN_W,
     height=MARG_T,
     style=style,
+    css=CSS,
     show_legend=False,
     show_x_labels=False,
     show_y_labels=False,
@@ -180,6 +184,7 @@ right_marginal = pygal.HorizontalBar(
     width=MARG_R,
     height=MAIN_H,
     style=style,
+    css=CSS,
     show_legend=False,
     show_y_labels=False,
     show_x_labels=False,
@@ -197,6 +202,7 @@ colorbar = pygal.StackedBar(
     width=BAR_W,
     height=BAR_H,
     style=style,
+    css=CSS,
     show_legend=False,
     show_x_labels=False,
     range=(0, N_SEG),
