@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: genome-track-multi
 created: '2026-08-25T00:26:09Z'
-updated: '2027-01-01T17:57:34Z'
+updated: '2027-01-01T18:04:50Z'
 generated_by: claude-sonnet
-workflow_run: 53175908723
+workflow_run: 53176945442
 issue: 4422
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-tr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/javascript/d3/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - Shared vertical position guides span all four lanes so gene structure, coverage,
@@ -26,10 +26,6 @@ review:
   - 'Idiomatic d3: .join() data binds, d3.area with curveMonotoneX, d3.symbol diamonds
     for indels, native SVG <title> hover tooltips, theme tokens through all chrome'
   weaknesses:
-  - 'CQ-04 (code): lines 57–64 repeat the six exon coordinate pairs already written
-    at lines 48–55 → remove the second copy and reuse one exon list for both the gene
-    rows and the coverage test. Likely cause: exonSpans typed out again instead of
-    naming the first list.'
   - 'Suggestion: map the regulatory fill with d3.scaleOrdinal over the feature types
     instead of the Promoter/else test, so a third element type gets its own Imprint
     color.'
@@ -38,8 +34,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; coverage and regulatory lanes shaded in a slightly lighter elevated tone.
-      Chrome: bold dark title 'GENEA-201 Locus · genome-track-multi · javascript · d3 · anyplot.ai' centered; bold left track labels Genes/Coverage/Variants/Regulatory; soft grey 14 px in-lane captions; coverage ticks 0–40 and variant ticks 0–60; x ticks 140,500,000–140,520,000 with title 'Genomic position — chr7 (bp)'. All dark-on-light, readable.
-      Data: #009E73 exons with green intron line and grey chevrons, italic 'GENEA-201 (+ strand)'; lavender coverage area with peaks 30–35 over the six exons and ~10 between; blue lollipops with circles (SNP) and diamonds (indel); ochre promoter and two matte-red enhancer blocks, opaque, labeled below.
+      Chrome: bold dark title 'GENEA-201 Locus · genome-track-multi · javascript · d3 · anyplot.ai' centered; bold left track labels Genes/Coverage/Variants/Regulatory; soft grey 14 px in-lane captions; coverage ticks 0–40, variant ticks 0–60; x ticks 140,500,000–140,520,000 with title 'Genomic position — chr7 (bp)'. All dark-on-light, readable.
+      Data: #009E73 exons joined by a green intron line with grey chevrons, italic 'GENEA-201 (+ strand)'; lavender coverage area peaking at 30–35 over the six exons and ~10 between; blue lollipops with circles (SNP) and diamonds (indel); ochre promoter and two matte-red enhancer blocks labeled below.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -57,35 +53,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, track labels and axis title 16 px, captions, gene label,
-          regulatory labels and all tick labels 14 px; readable in both themes
+        comment: Title 22 px, track labels and axis title 16 px, lane captions, gene
+          label, regulatory labels and all tick labels 14 px, all set explicitly;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; the SNP circle and indel diamond near 140,503,900
-          touch but both stay distinguishable
+          sit close but both stay distinguishable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Exons, intron line, chevrons, coverage area, lollipops and regulatory
-          blocks clearly visible in both themes
+        comment: Exons, intron line, chevrons, coverage area, lollipops (r=10 circles,
+          rotated-square diamonds) and regulatory blocks clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: SNP vs indel by shape; promoter vs enhancer by color plus labels;
-          no red-green sole signal
+        comment: SNP vs indel told apart by shape; promoter vs enhancer by color plus
+          labels; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tracks fill the canvas width with balanced margins; nothing cut off
+        comment: Canvas gate passed (3200x1800); tracks span the width with balanced
+          margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,7 +97,7 @@ review:
         max: 2
         passed: true
         comment: 'Genes #009E73, then lavender, blue, ochre, matte red in Imprint
-          order; #FAF8F1 / #1A1A17 backgrounds; chrome flips correctly'
+          order; #FAF8F1 / #1A1A17 backgrounds; chrome flips, data colors identical'
     design_excellence:
       score: 10
       max: 20
@@ -110,14 +108,15 @@ review:
         max: 8
         passed: false
         comment: 'Three-level type hierarchy decided beyond the baseline: bold track
-          labels, italic gene annotation, soft in-lane encoding captions'
+          labels, italic gene annotation with strand, soft in-lane encoding captions'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Shared vertical position guides run through all four lanes so features
-          line up; captions tucked into lane corners
+          line up; captions tucked into lane corners; page-colored outlines separate
+          exons and markers
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -140,9 +139,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 all met: left track labels, exons/introns/chevrons, coverage
-          area with 0–40 scale, lollipops with quality scale named in the caption,
-          promoter ochre vs enhancer red with labels; lane shading present'
+        comment: 'All Notes bullets and C1–C5 met: left track labels, exons/introns/chevrons,
+          coverage area with 0–40 scale, lollipops with quality scale named in the
+          caption, promoter ochre vs enhancer red with labels; alternate-lane shading
+          present'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -166,25 +166,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Gene structure, coverage, SNPs and indels with quality heights, promoter
-          and enhancers all shown
+        comment: Gene structure with strand, coverage, SNPs and indels with quality
+          heights, promoter and enhancers all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible single-locus scenario with an invented transcript name,
-          neutral
+        comment: Plausible single-locus scenario with an invented transcript name
+          (GENEA-201), neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code and render: exon depth 30–35, intron depth ~10 (also
-          between the last two exons), qualities 18–64, exons 160–430 bp, promoter
-          just upstream of the + gene start'
+        comment: 'Checked in code and render: exon depth 30–35, intron depth ~10,
+          qualities 18–64, exons 160–430 bp, promoter 140,499,850–140,500,180 just
+          upstream of the + gene start 140,500,200'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -192,8 +192,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: constants, columns, Data IIFE, plot; small
-          trackAt helper only'
+        comment: 'Reads top to bottom: constants, columns, Data IIFE, plot; only the
+          small trackAt helper'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,14 +205,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only the d3 global is used
+        comment: Only the d3 global and harness tokens are used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The exon coordinate list is written out twice in the Data block (defect
-          line)
+        passed: true
+        comment: One exonSpans list feeds both the gene rows and the coverage test;
+          no duplicated or dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -243,12 +243,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-034cba5aa3
-  rendered_at: '2027-01-01T17:53:30Z'
+  rendered_at: '2027-01-01T18:01:47Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -258,3 +258,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling

@@ -323,17 +323,6 @@ All families produce the same 3200×1800 (or 2400×2400) output, so the source-p
 
 These sizes are also the review's reference for text legibility (VQ-01), judged in the full-size render: text at or above them is never too small. Each library is measured against its own sizes. They do not all land on the same source-pixel height: JavaScript and Makie tick labels come out near 24 to 28 px, the other families near 40 to 44 px.
 
-**Why the Native-pixel numbers look so much bigger** — and why bokeh's number differs from pygal:
-
-The three families use completely different unit conventions for the same visual size. Target source-pixel height for the title is ~67 (matches matplotlib 12pt @ dpi=400).
-
-- **DPI-based** (matplotlib): `12pt × 400dpi/72 = 67 source-px`. The `pt` value is multiplied by dpi at render time.
-- **Scale-based** (plotly): `16px × scale=4 = 64 source-px`. The `px` value is multiplied by scale at render time.
-- **bokeh** (`'pt'` strings rendered through headless Chrome as CSS pt): `'50pt' × 1.333 = 67 source-px`. CSS pt is 1.333 source-px in the browser, no extra multiplier.
-- **pygal** (unitless integer rendered into SVG): `66 = 66 source-px`. SVG unitless ≈ user-units ≈ pixels in the source-pixel grid.
-
-So **the same target visual size requires a different nominal number per library** because each library's unit constant differs. bokeh '50pt' ≈ pygal 66 ≈ matplotlib 12pt @ dpi=400 ≈ plotly 16px @ scale=4. Don't try to make them all look the same number. (The JS libraries differ again — they render at dpr=2 over a 1600-px mount, so their CSS px are ~half the native number; their own prompts give the values.)
-
 Bokeh also needs `min_border_*` reservations on the `figure(...)` constructor so the larger axis labels have room and aren't clipped from the PNG. See `prompts/library/bokeh.md` for the canonical numbers — keep that file as the single source of truth so the bottom/left/top/right values don't drift between here and the library prompt.
 
 ### Marker and Line Sizes

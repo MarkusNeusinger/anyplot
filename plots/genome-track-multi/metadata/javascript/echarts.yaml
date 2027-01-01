@@ -2,43 +2,49 @@ library: echarts
 language: javascript
 specification_id: genome-track-multi
 created: '2026-08-25T00:34:31Z'
-updated: '2026-12-13T18:41:12Z'
+updated: '2027-01-01T17:59:47Z'
 generated_by: claude-sonnet
-workflow_run: 49147641042
+workflow_run: 53176276543
 issue: 4422
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/javascript/echarts/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - Four tracks share one genomic x-mapping, with vertical guides at the shared ticks
-    tying exons, coverage peaks and variants together
-  - Lollipops built natively from bar + scatter series on one grid, with a symbolSize
-    function encoding variant quality
+  - 'Every track shares one x-mapping: variant stems (custom series via renderItem
+    at api.coord) and heads stand exactly on their positions, so the indel at 140,719,300
+    sits inside the enhancer it belongs to'
   - Multi-grid layout gives coverage and variants their own right-side value scales
     with unit labels
+  - Scatter heads with a value-driven symbolSize function encode quality twice (height
+    and size)
   - Theme tokens threaded through every text and band; both renders fully legible
+  - Native item tooltip for variants in the HTML view
   weaknesses:
-  - 'Suggestion: draw the gene models and regulatory rectangles through an ECharts
-    custom series with renderItem so all four tracks are series data instead of graphic
-    elements.'
-  - 'Suggestion: place the second promoter upstream of SLC52B''s minus-strand start
-    (above 140,718,500) instead of inside its 5'' exon.'
+  - 'CQ-04 (code): lines 201-221 compute nice ticks by hand (rawStep, stepMag, TICK_STEP
+    loop) and draw the shared axis line, ticks and labels as graphic elements → show
+    the bottom grid''s ECharts value xAxis (min/max at the region) with axisLabel
+    formatter and let it compute the ticks (about -15 lines). Likely cause: the position
+    axis built in the graphic layer.'
+  - 'Suggestion: restrict the tooltip formatter to the variant series so hovering
+    the coverage line does not read as ''coverage variant … Phred''.'
+  - 'Suggestion: draw the gene models and regulatory rectangles through a custom series
+    with renderItem so all four tracks are series data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; Genes and Regulatory tracks on a slightly lighter elevated band.
-      Chrome: centered title 'genome-track-multi · javascript · echarts · anyplot.ai'; bold dark track labels Genes / Coverage / Variants / Regulatory on the left; x ticks 140,700,000-140,720,000 every 5 kb with axis title 'chr7 position (bp)'; right-side scales 0/25/50 labelled 'Depth (×)' and 0/30/60 labelled 'Quality (Phred)'; SNP/Indel legend top right. All readable, no collisions.
-      Data: CDK19L (+) in #009E73 with five exons and right-pointing chevrons, SLC52B (-) in purple with left-pointing chevrons; blue filled coverage area from zero with peaks under the exons; amber SNP and red Indel lollipops whose height and head size encode quality; cyan Promoter and plum Enhancer rects with colored labels, the right-hand pair clearly separated.
+      Background: warm off-white #FAF8F1; Genes and Regulatory tracks on a slightly raised band, Coverage/Variants on the page tone.
+      Chrome: centered title 'genome-track-multi · javascript · echarts · anyplot.ai'; bold dark track labels Genes / Coverage / Variants / Regulatory on the left; x ticks 140,700,000-140,720,000 every 5 kb, axis title 'chr7 position (bp)'; right-side scales 0/25/50 'Depth (×)' and 0/30/60 'Quality (Phred)'; SNP/Indel legend top right. All readable.
+      Data: CDK19L (+) in #009E73 with five exons and right chevrons, SLC52B (-) in purple with left chevrons; blue filled coverage from zero peaking under exons; amber SNP and red Indel lollipops at their positions, head size and height by quality; cyan Promoters and plum Enhancers with colored labels; the SLC52B promoter spans the gene's right end and its label is right-aligned clear of the Enhancer label; the last indel stands inside the last enhancer.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with slightly raised bands for Genes and Regulatory.
       Chrome: title, track labels, ticks, axis title, unit labels and scales in light ink; no dark-on-dark text.
-      Data: categorical colors identical to the light render (green, purple, blue, amber, red, cyan, plum); the coverage fill reads darker through its alpha on the dark page.
+      Data: categorical colors identical to the light render; coverage fill darker through its alpha on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,52 +56,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes at the echarts references (ticks and value axes 14
-          px, axis title and legend 16 px, title 22 px); all text readable in both
-          themes
+        comment: Explicit sizes (title 22, legend/axis title 16, ticks, track labels,
+          unit labels 14-15 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the right-hand Promoter and Enhancer labels now
-          stand clearly apart
+        comment: No text collisions; right-hand Promoter and Enhancer labels stand
+          apart
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Exons, intron lines, chevrons, filled coverage, lollipops and regulatory
-          rects clearly visible in both themes; SNP/Indel legend swatches match the
-          marks
+        comment: Exons, introns, chevrons, coverage area, lollipops and regulatory
+          rects clearly visible in both themes; legend swatches match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct Imprint hues; SNP/Indel also named in the legend, genes
-          and regulatory types labelled directly; no red-green sole signal
+        comment: Distinct Imprint hues, types named by legend or direct labels; no
+          red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Four tracks fill the landscape canvas with balanced margins; nothing
-          cut off
+        comment: Four tracks fill the landscape canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Shared axis 'chr7 position (bp)'; value tracks titled 'Depth (×)'
-          and 'Quality (Phred)'
+        comment: '''chr7 position (bp)'', ''Depth (×)'', ''Quality (Phred)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint order from #009E73 (first gene), theme-correct #FAF8F1 /
-          #1A1A17, categorical colors identical across themes'
+        comment: 'First series #009E73, Imprint order, #FAF8F1 / #1A1A17 backgrounds,
+          categorical colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -113,15 +115,15 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Vertical guides only at the shared ticks running through all tracks;
-          value-axis lines and ticks removed for a clean right edge
+        comment: Alternating elevated bands per track, vertical guides only at shared
+          ticks through all tracks, value-axis lines and ticks removed
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Exon-driven coverage bumps line up under the exons along the shared
-          guides, so gene structure and depth read together
+        comment: Coverage bumps sit under the exons along the shared guides, so structure
+          and depth read together
     spec_compliance:
       score: 15
       max: 15
@@ -131,29 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-track genome browser view with a shared coordinate axis
+        comment: Multi-track genome browser with shared coordinate axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Exons as rects, thin intron lines, strand chevrons, filled coverage
-          area, variant lollipops, colored regulatory rects, left track labels, x
-          position labels, subtle band shading: all present (C1-C5 met)'
+        comment: Exons as rects, intron lines, strand chevrons, filled coverage, lollipops
+          with quality scale, colored regulatory rects, left track labels, x position
+          labels, band shading; promoters at the TSS of each gene (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every feature from start to end on one shared x-mapping; coverage
-          from its own zero; lollipop stems from the track baseline
+        comment: Every feature on one shared x-mapping; variant stems and heads at
+          their data positions (indel 140,719,300 inside the 140,719,200-800 enhancer);
+          coverage from zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; SNP/Indel legend; genes and regulatory
-          types labelled directly
+        comment: Mandated title; SNP/Indel legend; genes and regulatory types labelled
+          directly
     data_quality:
       score: 15
       max: 15
@@ -163,24 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four tracks, both strands, two variant types, two regulatory types,
+        comment: Four tracks, both strands, two variant and two regulatory types,
           quality encoded in lollipop height
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible chr7 locus with fictional gene symbols CDK19L / SLC52B,
-          realistic depth and quality; neutral
+        comment: Plausible chr7 locus with invented symbols CDK19L/SLC52B; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Depth 2-50x, Phred quality 25-60, 20 kb region with 400-700 bp exons:
-          sensible; the spec has no Check values'
+        comment: Depth ~10-45x, Phred 25-60, 20 kb region with 400-700 bp exons; spec
+          has no Check values
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -188,32 +190,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; data built inside the Data block IIFE, short helpers
-          (kindOf, yIn, colorFor, niceMax, variantSeries, valueAxis) above use
+        comment: Top to bottom; short helpers above use; renderItem allowed
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG, deterministic
+        comment: Fixed-seed LCG
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports beyond the echarts global
+        comment: echarts global only
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: No fake UI; complexity matches a four-track composite
+        passed: false
+        comment: Lines 201-221 hand-compute nice ticks (rawStep/stepMag/TICK_STEP
+          loop) and draw the shared axis, its ticks and labels as graphic elements,
+          which a visible ECharts value xAxis on the bottom grid computes itself (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract followed, animation: false, no devicePixelRatio'
+        comment: 'Mount-node contract, animation: false'
     library_mastery:
       score: 5
       max: 10
@@ -223,31 +227,33 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Multi-grid with per-track value axes for coverage and variants; genes
-          and regulatory drawn as graphic elements rather than a custom series - default
+        comment: Multi-grid with per-track value axes; genes and regulatory as graphic
+          elements - default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Lollipops from bar + scatter series on one grid with a value-driven
-          symbolSize function
+        comment: Stems as a custom series with renderItem at exact coordinates plus
+          scatter heads with a value-driven symbolSize function
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T18:37:11Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
+  rendered_at: '2027-01-01T17:56:15Z'
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
-  - layer-composition
+  - custom-series
+  - multi-panel
+  - lollipop
+  - area-fill
+  - legends
+  - hover-tooltips
   - annotations
-  - html-export
-  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - minimal-chrome

@@ -131,8 +131,7 @@ custom_style = Style(
     # pygal font sizes are unitless integers, rendered into the SVG at the
     # source-pixel grid (no DPI/scale multiplier). To match matplotlib 12pt
     # @ dpi=400 (= 67 source-px), set unitless values directly to the target
-    # source-pixel size — see default-style-guide.md "Why the Native-pixel
-    # numbers look so much bigger".
+    # source-pixel size.
     title_font_size=66,             # kept compact for the long mandated title
     label_font_size=44,             # tick labels (pygal calls the ticks "labels")
     major_label_font_size=44,       # major tick labels: the same size, or one axis shows two sizes
