@@ -157,8 +157,7 @@ const projection = d3.geoMercator().fitExtent(
   ],
   { type: "MultiPoint", coordinates: [[lonMin, latMin], [lonMax, latMax]] },
 );
-const projX = (lon) => projection([lon, 0])[0];
-const projY = (lat) => projection([0, lat])[1];
+const project = (d) => projection([d[LON], d[LAT]]);
 
 // --- Basemap tones (theme-adaptive, decorative — not data colors) ----------
 const blend = (hex, amt) => d3.interpolateRgb(t.pageBg, hex)(amt);
@@ -187,15 +186,15 @@ mapG.append("rect").attr("x", mapX0).attr("y", mapY0).attr("width", mapW).attr("
 // Everything that should pan/zoom together lives inside this group.
 const zoomLayer = mapG.append("g").attr("class", "zoom-layer");
 
-const ringPath = d3.line().x((p) => projX(p[0])).y((p) => projY(p[1]));
-const shapePath = (rings) => rings.map((r) => ringPath(r) + "Z").join("");
+const outlinePath = d3.geoPath(projection);
+const polygon = (shape) => ({ type: "Polygon", coordinates: shape.rings });
 
 zoomLayer
   .selectAll("path.country")
   .data(OUTLINES.countries)
   .join("path")
   .attr("class", "country")
-  .attr("d", (c) => shapePath(c.rings))
+  .attr("d", (c) => outlinePath(polygon(c)))
   .attr("fill", landFill)
   .attr("stroke", borderStroke)
   .attr("stroke-width", 1.4)
@@ -206,7 +205,7 @@ zoomLayer
   .data(OUTLINES.lakes)
   .join("path")
   .attr("class", "lake")
-  .attr("d", (l) => shapePath(l.rings))
+  .attr("d", (l) => outlinePath(polygon(l)))
   .attr("fill", waterFill)
   .attr("stroke", borderStroke)
   .attr("stroke-opacity", 0.5)
@@ -227,8 +226,8 @@ zoomLayer
   .data(data)
   .join("circle")
   .attr("class", "summit")
-  .attr("cx", (d) => projX(d[LON]))
-  .attr("cy", (d) => projY(d[LAT]))
+  .attr("cx", (d) => project(d)[0])
+  .attr("cy", (d) => project(d)[1])
   .attr("r", markerR)
   .attr("fill", (d) => colorScale(d[HEIGHT]))
   .attr("stroke", t.ink)
@@ -245,8 +244,8 @@ const centerY = mapY0 + mapH / 2;
 const labelG = zoomLayer.append("g").style("pointer-events", "none");
 
 for (const d of data) {
-  const px = projX(d[LON]);
-  const py = projY(d[LAT]);
+  const px = project(d)[0];
+  const py = project(d)[1];
   let lx;
   let ly;
   let anchor;
