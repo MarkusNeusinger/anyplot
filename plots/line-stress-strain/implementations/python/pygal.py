@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-stress-strain: Engineering Stress-Strain Curve
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-06
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -50,6 +50,21 @@ def round_ticks(top):
     """Ticks from 0 to top at the power of ten just below top: between 1 and 10 of them, for any data."""
     step = 10 ** np.floor(np.log10(top))
     return (np.arange(np.floor(top / step) + 1) * step).tolist()
+
+
+def hover(point):
+    """Hover text of an (strain, stress) point: strain to four decimals, stress in whole MPa."""
+    return f"{point[0]:.4f}, {point[1]:.0f} MPa"
+
+
+def hoverable(points):
+    """Points with an invisible dot each, so a line series answers hover on the page and the picture stays the same."""
+    return [{"value": (x, y), "node": {"r": 9, "opacity": 0}} for x, y in points]
+
+
+def no_hover(point):
+    """Hover text of the region labels: none."""
+    return ""
 
 
 # Columns: set these to your table's column names
@@ -144,7 +159,7 @@ custom_style = Style(
     colors=SERIES_COLORS,
     value_colors=(INK,) * len(SERIES_COLORS),  # the region labels print in ink on the page
     title_font_size=title_font_size,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=40,
     value_font_size=36,  # pygal also offsets a printed label by this many pixels from its point
@@ -180,35 +195,61 @@ chart = pygal.XY(
 chart.x_labels = [round(v, 2) for v in np.linspace(0, 0.30, 7)]
 
 # Curve, split into the three labeled mechanical regions
-chart.add("Elastic", list(zip(elastic[STRAIN], elastic[STRESS], strict=True)), stroke_style={"width": 5})
 chart.add(
-    "Plastic (Strain Hardening)", list(zip(plastic[STRAIN], plastic[STRESS], strict=True)), stroke_style={"width": 5}
+    "Elastic",
+    hoverable(zip(elastic[STRAIN], elastic[STRESS], strict=True)),
+    show_dots=True,
+    stroke_style={"width": 5},
+    formatter=hover,
 )
-chart.add("Necking", list(zip(necking[STRAIN], necking[STRESS], strict=True)), stroke_style={"width": 5})
+chart.add(
+    "Plastic (Strain Hardening)",
+    hoverable(zip(plastic[STRAIN], plastic[STRESS], strict=True)),
+    show_dots=True,
+    stroke_style={"width": 5},
+    formatter=hover,
+)
+chart.add(
+    "Necking",
+    hoverable(zip(necking[STRAIN], necking[STRESS], strict=True)),
+    show_dots=True,
+    stroke_style={"width": 5},
+    formatter=hover,
+)
 
 # 0.2% offset construction: elastic-modulus tangent + its 0.002-strain-shifted twin
 chart.add(
     f"Elastic Modulus (E ≈ {modulus / 1000:.0f} GPa)",
-    [(tangent_strain[0], 0), (tangent_strain[1], construction_cap)],
+    hoverable([(tangent_strain[0], 0), (tangent_strain[1], construction_cap)]),
+    show_dots=True,
     stroke_style={"width": 4, "dasharray": "18, 14"},
+    formatter=hover,
 )
 chart.add(
     "0.2% Offset Line",
-    [(offset_strain[0], 0), (offset_strain[1], construction_cap)],
+    hoverable([(offset_strain[0], 0), (offset_strain[1], construction_cap)]),
+    show_dots=True,
     stroke_style={"width": 4, "dasharray": "18, 14"},
+    formatter=hover,
 )
 
 # Critical points
-chart.add(yield_label, yield_points, show_dots=True, dots_size=11, stroke=False)
+chart.add(yield_label, yield_points, show_dots=True, dots_size=11, stroke=False, formatter=hover)
 chart.add(
     f"Ultimate Tensile Strength — {stress[peak]:.0f} MPa",
     [(strain[peak], stress[peak])],
     show_dots=True,
     dots_size=11,
     stroke=False,
+    formatter=hover,
 )
 chart.add(
-    f"Fracture Point — {stress[-1]:.0f} MPa", [(strain[-1], stress[-1])], show_dots=True, dots_size=11, stroke=False
+    f"Fracture Point — {stress[-1]:.0f} MPa",
+    [(strain[-1], stress[-1])],
+    show_dots=True,
+    dots_size=11,
+    stroke=False,
+    formatter=hover,
 )
 
 # Region labels: pygal prints a point's label to the right of and below the point, so each anchor
@@ -226,7 +267,7 @@ if len(plastic):
     )
 if len(necking):
     region_labels.append({"value": (necking[STRAIN].iloc[0], (stress[peak] + stress[-1]) / 2), "label": "Necking"})
-chart.add(None, region_labels, show_dots=True, dots_size=0, stroke=False)
+chart.add(None, region_labels, show_dots=True, dots_size=0, stroke=False, formatter=no_hover)
 
 # Zoomed inset: the elastic line, the modulus tangent and the 0.2% offset line fill only the first
 # percent of the main strain axis, so a second pygal XY chart redraws that corner at its own scale,
@@ -270,19 +311,21 @@ inset = pygal.XY(
 inset.x_labels = round_ticks(inset_x_max)  # for mild steel 0.001 apart, so the 0.002 offset falls on a tick
 inset.y_labels = round_ticks(inset_y_max)
 sliver = plastic[plastic[STRAIN] <= inset_x_max]
-inset.add("Elastic", list(zip(elastic[STRAIN], elastic[STRESS], strict=True)))
-inset.add("Plastic (Strain Hardening)", list(zip(sliver[STRAIN], sliver[STRESS], strict=True)))
+inset.add("Elastic", list(zip(elastic[STRAIN], elastic[STRESS], strict=True)), formatter=hover)
+inset.add("Plastic (Strain Hardening)", list(zip(sliver[STRAIN], sliver[STRESS], strict=True)), formatter=hover)
 inset.add(
     "Elastic Modulus",
     [(tangent_strain[0], 0), (tangent_strain[1], construction_cap)],
     stroke_style={"width": 3, "dasharray": "12, 10"},
+    formatter=hover,
 )
 inset.add(
     "0.2% Offset Line",
     [(offset_strain[0], 0), (offset_strain[1], construction_cap)],
     stroke_style={"width": 3, "dasharray": "12, 10"},
+    formatter=hover,
 )
-inset.add(yield_label, yield_points, show_dots=True, dots_size=9, stroke=False)
+inset.add(yield_label, yield_points, show_dots=True, dots_size=9, stroke=False, formatter=hover)
 
 # Save: the inset's SVG goes into the main chart's SVG, so the PNG and the HTML both carry it
 svg_markup = chart.render().decode("utf-8")

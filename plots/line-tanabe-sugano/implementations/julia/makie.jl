@@ -1,7 +1,7 @@
 # anyplot.ai
 # line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
-# Library: makie 0.21.9 | Julia 1.11.9
-# Quality: 82/100 | Created: 2026-10-01
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 83/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -50,16 +50,40 @@ eg = [eigvals(Symmetric(free_singlet .+ q .* field_eg)) .+ 12q for q in dq]
 t2g = [eigvals(Symmetric(free_singlet .+ q .* field_t2g)) .+ 12q for q in dq]
 a1g = [eigvals(Symmetric(free_a1g .+ q .* field_a1g)) .+ 12q for q in dq]
 
+# One colour per symmetry and multiplicity, so both ³T₁g curves share one
+e_top = 90.0
+first_root(roots) = [r[1] for r in roots]
+second_root(roots) = [r[2] for r in roots]
+
+# Upper roots leave the plotted range; cut each at E/B = e_top by interpolation
+function clip_top(x, y)
+    k = findlast(<=(e_top), y)
+    k == length(y) && return (x, y)
+    x_cut = x[k] + (e_top - y[k]) / (y[k + 1] - y[k]) * (x[k + 1] - x[k])
+    return ([x[1:k]; x_cut], [y[1:k]; e_top])
+end
+
 # Term symbol, curve, palette position, and whether the spin is ground-term spin
 terms = [
     (rich(superscript("3"), "A", subscript("2g")), zeros(length(dq)), 1, true),
     (rich(superscript("3"), "T", subscript("2g")), collect(delta_over_b), 2, true),
-    (rich(superscript("3"), "T", subscript("1g"), "(F)"), first.(t1g), 3, true),
-    (rich(superscript("3"), "T", subscript("1g"), "(P)"), last.(t1g), 4, true),
-    (rich(superscript("1"), "E", subscript("g")), first.(eg), 5, false),
-    (rich(superscript("1"), "T", subscript("2g")), first.(t2g), 6, false),
-    (rich(superscript("1"), "A", subscript("1g")), first.(a1g), 7, false),
+    (rich(superscript("3"), "T", subscript("1g"), "(F)"), first_root(t1g), 3, true),
+    (rich(superscript("3"), "T", subscript("1g"), "(P)"), second_root(t1g), 3, true),
+    (rich(superscript("1"), "E", subscript("g"), "(D)"), first_root(eg), 5, false),
+    (rich(superscript("1"), "T", subscript("2g"), "(D)"), first_root(t2g), 6, false),
+    (rich(superscript("1"), "A", subscript("1g"), "(G)"), first_root(a1g), 7, false),
     (rich(superscript("1"), "T", subscript("1g")), e_1g .+ 10 .* dq, 8, false),
+]
+
+# Upper roots of the same three blocks: symbol, clipped curve, palette position,
+# dash pattern, and the x where the label sits above the curve end
+upper_terms = [
+    (rich(superscript("1"), "E", subscript("g"), "(G)"),
+     clip_top(collect(delta_over_b), second_root(eg)), 5, Linestyle([0.0, 0.0, 3.0, 6.0, 6.0]), 31.0),
+    (rich(superscript("1"), "T", subscript("2g"), "(G)"),
+     clip_top(collect(delta_over_b), second_root(t2g)), 6, Linestyle([0.0, 3.0, 6.0]), 39.0),
+    (rich(superscript("1"), "A", subscript("1g"), "(S)"),
+     clip_top(collect(delta_over_b), second_root(a1g)), 7, :dash, 21.8),
 ]
 
 # Plot
@@ -97,7 +121,7 @@ ax = Axis(
     ygridcolor = RGBAf(INK.r, INK.g, INK.b, 0.15),
     xminorgridvisible = false,
     yminorgridvisible = false,
-    limits = (0, 47, -2.2, 90),
+    limits = (0, 47, -2.2, 106),
 )
 
 for (symbol, energy, position, spin_allowed) in terms
@@ -113,6 +137,21 @@ for (symbol, energy, position, spin_allowed) in terms
         color = IMPRINT_PALETTE[position],
         fontsize = 22,
         align = (:left, :center),
+    )
+end
+
+for (symbol, (x, energy), position, dash, label_x) in upper_terms
+    lines!(ax, x, energy; color = IMPRINT_PALETTE[position], linewidth = 3, linestyle = dash)
+    lines!(
+        ax, [x[end], label_x], [energy[end], 94.5];
+        color = INK_SOFT, linewidth = 1.5,
+    )
+    text!(
+        ax, label_x, 95.0;
+        text = symbol,
+        color = IMPRINT_PALETTE[position],
+        fontsize = 22,
+        align = (:center, :bottom),
     )
 end
 

@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -112,30 +112,43 @@ const xMax = Math.max(...data.map((d) => d[FIELD]));
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Term symbols sit at the right end of their own curve instead of in a legend,
-// which keeps eight curves readable; labels are nudged apart vertically where
-// curves converge (¹Eg and ¹T₂g end ~0.2 E/B apart).
+// Term symbols sit at the right end of their own curve instead of in a legend;
+// labels are nudged apart vertically where curves converge (¹Eg and ¹T₂g end
+// ~0.2 E/B apart). The two curves that leave through the top edge before the
+// right edge are labelled above the point where they leave.
 const termLabels = {
     id: "termLabels",
     afterDatasetsDraw(chart) {
         const { ctx, chartArea, scales } = chart;
-        const labels = chart.data.datasets
-            .map((dataset) => ({
+        const all = chart.data.datasets.map((dataset) => {
+            const end = dataset.data[dataset.data.length - 1];
+            return {
                 text: dataset.label,
                 color: dataset.borderColor,
-                y: scales.y.getPixelForValue(dataset.data[dataset.data.length - 1].y),
-            }))
-            .sort((a, b) => a.y - b.y);
+                x: scales.x.getPixelForValue(end.x),
+                y: scales.y.getPixelForValue(end.y),
+                // a curve that leaves through the top edge is labelled where it leaves
+                exitsTop: end.x < xMax,
+            };
+        });
+        const labels = all.filter((label) => !label.exitsTop).sort((a, b) => a.y - b.y);
         labels.forEach((label, i) => {
             if (i > 0) label.y = Math.max(label.y, labels[i - 1].y + 28);
         });
 
         ctx.save();
         ctx.font = "600 20px Helvetica, Arial, sans-serif";
-        ctx.textBaseline = "middle";
         labels.forEach((label) => {
             ctx.fillStyle = label.color;
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
             ctx.fillText(label.text, chartArea.right + 14, label.y);
+        });
+        all.filter((label) => label.exitsTop).forEach((label) => {
+            ctx.fillStyle = label.color;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+            ctx.fillText(label.text, label.x, chartArea.top - 8);
         });
         ctx.restore();
     },
@@ -162,7 +175,7 @@ new Chart(canvas, {
                 text: "d² (V³⁺) in Oₕ, C/B = 4.42 · solid: spin-allowed triplets · dashed: spin-forbidden singlets",
                 color: t.inkSoft,
                 font: { size: 18 },
-                padding: { bottom: 20 },
+                padding: { bottom: 48 },
             },
             legend: { display: false },
         },
