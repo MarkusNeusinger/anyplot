@@ -1,7 +1,7 @@
 """ anyplot.ai
 qq-basic: Basic Q-Q Plot
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-02
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import sys
@@ -95,7 +95,7 @@ chart = pygal.XY(
     show_y_guides=True,
 )
 
-chart.add("Sample", points)
+chart.add("Sample", points, formatter=lambda p: f"{p[1]:.0f} ms at z = {p[0]:.2f}")
 chart.add("Reference (Normal Fit)", reference_line, stroke=True, show_dots=False, dots_size=0)
 
 chart.render_to_png(f"plot-{THEME}.png")
