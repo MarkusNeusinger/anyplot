@@ -1,7 +1,7 @@
 """ anyplot.ai
 chord-basic: Basic Chord Diagram
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-01
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import math
@@ -19,11 +19,10 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — first series ALWAYS #009E73, then canonical order.
-# Theme-independent so each continent keeps its identity across light/dark.
+# Theme-independent so each stop keeps its identity across light/dark.
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Square canvas — hard rule for symmetric circular plots (prompts/library/pygal.md)
@@ -32,11 +31,11 @@ W = H = 2400
 # Columns: set these to your table's column names
 SOURCE = "Source"  # role: source
 TARGET = "Target"  # role: target
-VALUE = "Flow (thousand people / year)"  # role: value
+VALUE = "Flow (thousand trips / year)"  # role: value
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
-# Migration flows between 6 continents; each row is one directed flow, both directions appear.
-names = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"]
+# Scooter trips between 6 stops; each row is one directed flow, both directions appear.
+names = ["Old Mill", "Riverside", "Hilltop", "Town Hall", "Seafront", "Fairground"]
 edges = [
     (0, 1, 8),
     (0, 2, 25),
@@ -75,13 +74,13 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 df = df.dropna(subset=[VALUE])
-continents = list(dict.fromkeys([*df[SOURCE], *df[TARGET]]))
-n = len(continents)
-index_of = {name: i for i, name in enumerate(continents)}
+stops = list(dict.fromkeys([*df[SOURCE], *df[TARGET]]))
+n = len(stops)
+index_of = {name: i for i, name in enumerate(stops)}
 node_colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n)]  # more than 8 nodes cycle the palette
 flows = [(index_of[s], index_of[t], v) for s, t, v in zip(df[SOURCE], df[TARGET], df[VALUE], strict=True)]
 
-# Arc allocation proportional to total flow (in + out) per continent
+# Arc allocation proportional to total flow (in + out) per stop
 totals = [0] * n
 for s, t, v in flows:
     totals[s] += v
@@ -104,7 +103,7 @@ custom_style = Style(
     stroke_width=0,
 )
 
-# Chart — pygal owns the title + bottom legend (one swatch per continent) and
+# Chart — pygal owns the title + bottom legend (one swatch per stop) and
 # emits the interactive SVG/HTML. The chord geometry is injected afterwards in
 # absolute pixel coordinates, so it never depends on pygal's internal padding.
 chart = pygal.XY(
@@ -125,9 +124,9 @@ chart = pygal.XY(
     margin=40,
 )
 
-# One invisible anchor point per continent gives the legend its colored swatch
+# One invisible anchor point per stop gives the legend its colored swatch
 # without drawing anything in the plot area (and without a "No data" watermark).
-for name in continents:
+for name in stops:
     chart.add(name, [(5, 5)], stroke=False, show_dots=False)
 
 svg = chart.render().decode("utf-8")
@@ -148,7 +147,7 @@ r_outer = r_label - 80  # colored band outer edge
 band = r_outer * 0.075  # band thickness
 r_inner = r_outer - band  # chords attach to the inner edge
 
-# Arc spans (clockwise from top), proportional to each continent's total flow
+# Arc spans (clockwise from top), proportional to each stop's total flow
 gap = 0.045  # radians of whitespace between arcs
 available = 2 * math.pi - gap * n
 spans = [available * totals[i] / grand_total for i in range(n)]
@@ -181,30 +180,30 @@ for s, t, v in flows:
     tx1, ty1 = cx + chord_r * math.cos(t_a1), cy - chord_r * math.sin(t_a1)
     tx2, ty2 = cx + chord_r * math.cos(t_a2), cy - chord_r * math.sin(t_a2)
 
-    # Inset the quadratic control point toward — but short of — the hub: thick
-    # corridors dive deep to the center, thin ones stay shallow, so the many
-    # low-magnitude ribbons no longer pile up on a single point at the hub.
+    # Untwisted band: its two long edges join s2 -> t1 and t2 -> s1, so they
+    # never cross. Each control point is inset toward, but short of, the hub:
+    # thick corridors dive deep to the center, thin ones stay shallow.
     depth = 0.55 + 0.35 * (v / max_val)
-    c1x, c1y = (sx1 + tx1) / 2, (sy1 + ty1) / 2
-    c2x, c2y = (tx2 + sx2) / 2, (ty2 + sy2) / 2
+    c1x, c1y = (sx2 + tx1) / 2, (sy2 + ty1) / 2
+    c2x, c2y = (tx2 + sx1) / 2, (ty2 + sy1) / 2
     q1x, q1y = c1x + depth * (cx - c1x), c1y + depth * (cy - c1y)
     q2x, q2y = c2x + depth * (cx - c2x), c2y + depth * (cy - c2y)
 
     opacity = 0.30 + 0.55 * (v / max_val)
     path = (
         f"M {sx1:.1f},{sy1:.1f} "
+        f"A {chord_r:.1f},{chord_r:.1f} 0 0,1 {sx2:.1f},{sy2:.1f} "
         f"Q {q1x:.1f},{q1y:.1f} {tx1:.1f},{ty1:.1f} "
         f"A {chord_r:.1f},{chord_r:.1f} 0 0,1 {tx2:.1f},{ty2:.1f} "
-        f"Q {q2x:.1f},{q2y:.1f} {sx2:.1f},{sy2:.1f} "
-        f"A {chord_r:.1f},{chord_r:.1f} 0 0,0 {sx1:.1f},{sy1:.1f} Z"
+        f"Q {q2x:.1f},{q2y:.1f} {sx1:.1f},{sy1:.1f} Z"
     )
-    tip = f"{continents[s]} → {continents[t]}: {v:g}k/yr"
+    tip = f"{stops[s]} → {stops[t]}: {v:g} thousand trips / year"
     svg_elems.append(
         f'<path d="{path}" fill="{node_colors[s]}" fill-opacity="{opacity:.2f}" '
         f'stroke="none"><title>{tip}</title></path>'
     )
 
-# Node arcs — filled annular sectors on the perimeter, one per continent
+# Node arcs — filled annular sectors on the perimeter, one per stop
 for i in range(n):
     a0, a1 = arc_start[i], arc_start[i] - spans[i]
     ox1, oy1 = cx + r_outer * math.cos(a0), cy - r_outer * math.sin(a0)
@@ -217,13 +216,13 @@ for i in range(n):
         f"L {ix2:.1f},{iy2:.1f} "
         f"A {r_inner:.1f},{r_inner:.1f} 0 0,0 {ix1:.1f},{iy1:.1f} Z"
     )
-    tip = f"{continents[i]}: {totals[i]:g}k/yr total flow"
+    tip = f"{stops[i]}: {totals[i]:g} thousand trips / year in total"
     svg_elems.append(
         f'<path d="{sector}" fill="{node_colors[i]}" stroke="{PAGE_BG}" stroke-width="3"><title>{tip}</title></path>'
     )
 
 # Continent labels just outside their arc, colored for identity
-for i, name in enumerate(continents):
+for i, name in enumerate(stops):
     mid = arc_start[i] - spans[i] / 2
     lx, ly = cx + (r_outer + 46) * math.cos(mid), cy - (r_outer + 46) * math.sin(mid)
     deg = math.degrees(mid) % 360
