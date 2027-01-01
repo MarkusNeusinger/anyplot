@@ -1,7 +1,7 @@
 """ anyplot.ai
 voronoi-basic: Voronoi Diagram for Spatial Partitioning
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 79/100 | Updated: 2027-01-01
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -23,10 +23,10 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-X = "X coordinate (units)"  # role: x
-Y = "Y coordinate (units)"  # role: y
+X = "Easting (km)"  # role: x
+Y = "Northing (km)"  # role: y
 
-# Data: replace this block with your own table, for example df = pd.read_csv("seeds.csv")
+# Data: store locations in a 11 km square; replace with your own table, for example df = pd.read_csv("stores.csv")
 rng = np.random.default_rng(42)
 df = pd.DataFrame({X: rng.uniform(0.5, 10.5, 25), Y: rng.uniform(0.5, 10.5, 25)})
 
@@ -84,7 +84,7 @@ custom_style = Style(
     opacity_hover="0.75",
     title_font_size=52,
     label_font_size=44,
-    major_label_font_size=38,
+    major_label_font_size=44,
     legend_font_size=38,
     value_font_size=30,
     stroke_width=3,
@@ -98,6 +98,7 @@ css = [
     "file://graph.css",
     f"inline:.series .line {{ stroke: {INK_SOFT} !important; stroke-width: 3 !important; stroke-opacity: 1 !important; }}",
     f"inline:.series .dot {{ stroke: {PAGE_BG} !important; stroke-width: 5 !important; fill-opacity: 1 !important; }}",
+    "inline:.axis .guides .line { stroke-dasharray: none !important; stroke-opacity: 0.22 !important; }",
     f"inline:.plot .background {{ stroke: {INK_SOFT}; stroke-width: 3; }}",
 ]
 
@@ -132,8 +133,8 @@ for i, poly in enumerate(cells):
     )
 chart.add(
     "Seeds",
-    [{"value": (float(x), float(y)), "label": f"Seed {i + 1}"} for i, (x, y) in enumerate(seeds)],
-    formatter=lambda p: f"x {p[0]:.2f}, y {p[1]:.2f} (units)",
+    [{"value": (float(x), float(y)), "label": f"Store {i + 1}"} for i, (x, y) in enumerate(seeds)],
+    formatter=lambda p: f"x {p[0]:.2f}, y {p[1]:.2f} km",
     stroke=False,
     show_dots=True,
     dots_size=14,
