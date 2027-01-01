@@ -72,7 +72,6 @@ const terms = [...data].sort((a, b) => b[FREQUENCY] - a[FREQUENCY]);
 const freqs = terms.map((d) => d[FREQUENCY]);
 const freqMin = Math.min(...freqs);
 const freqMax = Math.max(...freqs);
-const freqTotal = freqs.reduce((sum, f) => sum + f, 0);
 
 const measureCtx = document.createElement("canvas").getContext("2d");
 
@@ -158,7 +157,6 @@ terms.forEach((d, i) => {
       y,
       name: word,
       freq,
-      share: freq / freqTotal,
       color: t.palette[i % t.palette.length],
       dataLabels: {
         rotation,
@@ -171,6 +169,9 @@ terms.forEach((d, i) => {
     });
   }
 });
+
+// Share base: the words actually drawn, not every row of the data.
+const shownTotal = points.reduce((sum, p) => sum + p.freq, 0);
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
@@ -194,8 +195,11 @@ Highcharts.chart("container", {
     backgroundColor: t.elevatedBg,
     style: { color: t.ink },
     formatter() {
-      const pct = (this.point.share * 100).toFixed(1);
-      return `<b>${this.point.name}</b>: ${this.point.freq} ${FREQUENCY.toLowerCase()} (${pct}% of corpus)`;
+      const pct = ((this.point.freq / shownTotal) * 100).toFixed(1);
+      return (
+        `<b>${this.point.name}</b>: ${this.point.freq} ${FREQUENCY.toLowerCase()} ` +
+        `(${pct}% of the ${FREQUENCY.toLowerCase()} of the ${points.length} words shown)`
+      );
     },
   },
   plotOptions: {
