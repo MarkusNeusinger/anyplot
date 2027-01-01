@@ -49,15 +49,18 @@ DEFAULT_REPO = "MarkusNeusinger/anyplot"
 # as the first build.
 WINDOW = 100
 
-# The check run of a build appears five seconds after the push. Ten minutes
-# without one is a trigger that is off or a connection that is broken.
-START_GRACE_S = 10 * 60
+# The check run of a build normally appears five seconds after the push, but on
+# 2026-10-14 Cloud Build started three pushes 27 to 34 minutes late. Later than
+# this is a trigger that is off or a connection that is broken.
+START_GRACE_S = 45 * 60
 
 # The workflow's token has 1,000 calls an hour for the whole repository, and the
 # plot pipeline lives on the same budget.
 POLL_S = 60
 
-# An alarm must not die of one bad answer, so writing the issue is repeated too.
+# An alarm must not die of one bad answer: neither of one that comes when the
+# wait is over, nor of one while the issue is written.
+LAST_LOOKS = 3
 ISSUE_TRIES = 5
 
 # Who opens the issue when the workflow does. The repository is public and
@@ -148,9 +151,10 @@ def watch(
         try:
             verdicts = [judge(name, main_branch.commits(name)) for name in SERVICES]
         except GitHubError as exc:
-            # One failed call among dozens is no reason to give up a watch;
-            # not getting through until the end is, and says so by itself.
-            if elapsed >= wait_s:
+            # One failed call among dozens is no reason to give up a watch, not
+            # even the last one: it may have seen a failed build all along. Not
+            # getting through any more is, and says so by itself.
+            if elapsed >= wait_s + LAST_LOOKS * POLL_S:
                 raise
             print(f"asking again in {POLL_S} s: {exc}", file=sys.stderr, flush=True)
         else:
@@ -192,8 +196,10 @@ def raise_alarm(api: Api, repo: str, failed: Sequence[Verdict], *, owner: str, r
     number = issue["number"]
     known = "\n".join([issue.get("body") or "", *_own_comments(api, repo, number)])
     # Every push until the fix finds the same failed build again. It turns the
-    # run red each time, but the issue hears of a build once.
-    if all((v.check.url if v.check else v.commit.sha[:7]) in known for v in failed):
+    # run red each time, but the issue hears of it once. By the whole line and
+    # not by the build's address: a build that Cloud Build refuses has no id, and
+    # all of those share one.
+    if all(describe(v) in known for v in failed):
         return f"issue #{number} already names it"
     api(f"repos/{repo}/issues/{number}/comments", method="POST", body={"body": text})
     return f"commented on issue #{number}"
@@ -255,6 +261,8 @@ def main(
                 print(
                     keep_trying(lambda: raise_alarm(api, args.repo, failed, owner=owner, run_url=run_url), sleep=sleep)
                 )
+            elif args.sha != "main":
+                print("looked back from an older commit, so an open issue stays open")
             elif all(v.commit for v in verdicts):
                 print(keep_trying(lambda: clear_alarm(api, args.repo, run_url=run_url), sleep=sleep))
             else:

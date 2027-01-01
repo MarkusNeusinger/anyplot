@@ -51,10 +51,11 @@ here=$(dirname "$0")
 for word in "$@"; do
   case "$word" in
     --policy-from-file=*) cat "${word#*=}" >> "$here/policies"; printf '\036' >> "$here/policies" ;;
-    --filter=*) cat "$here/found" ;;
+    --filter=*) echo "$word" > "$here/last-lookup"; cat "$here/found" ;;
   esac
 done
 case "$*" in
+  *"uptime describe"*) case "$(cat "$here/last-lookup")" in *site*) echo anyplot.ai ;; *) cat "$here/api-host" ;; esac ;;
   *"channels create"*) echo "projects/anyplot/notificationChannels/1" ;;
   *"uptime create"*) echo "made-$$" ;;
 esac
@@ -83,10 +84,11 @@ class Outcome:
         return [c for c in self.calls if any(tuple(c[i : i + len(words)]) == words for i in range(len(c)))]
 
 
-def _run(tmp_path: Path, *arguments: str, found: str = "", **answers: str) -> Outcome:
+def _run(tmp_path: Path, *arguments: str, found: str = "", api_host: str = "api.anyplot.ai", **answers: str) -> Outcome:
     """The script with `gcloud` and `curl` replaced.
 
-    *found* is what every lookup prints, *answers* what an address says instead of a healthy answer.
+    *found* is what every lookup prints, *api_host* what a check on the API that is there already asks, *answers* what
+    an address says instead of a healthy answer.
     """
     folder = tmp_path / "bin"
     folder.mkdir()
@@ -98,7 +100,7 @@ def _run(tmp_path: Path, *arguments: str, found: str = "", **answers: str) -> Ou
         "ready": '{"status":"ready"}',
         "status": STATUS,
     }
-    for name, body in {"found": found, **healthy, **answers}.items():
+    for name, body in {"found": found, "api-host": api_host, **healthy, **answers}.items():
         (folder / name).write_text(body, encoding="utf-8")
     done = subprocess.run(
         ["bash", str(SCRIPT), *arguments],
@@ -236,6 +238,14 @@ def test_a_second_run_updates_and_creates_nothing(tmp_path: Path) -> None:
 
 
 @runs_the_script
+def test_a_check_that_asks_another_host_stops_the_run(tmp_path: Path) -> None:
+    # `gcloud monitoring uptime update` cannot change the host, so the run would end well with the old one watched.
+    done = _run(tmp_path, "me@example.org", found="there-already\n", api_host="old.anyplot.ai")
+    assert done.returncode != 0
+    assert "old.anyplot.ai, not api.anyplot.ai" in done.output
+
+
+@runs_the_script
 def test_a_name_that_exists_twice_stops_the_run(tmp_path: Path) -> None:
     done = _run(tmp_path, "me@example.org", found="one\ntwo\n")
     assert done.returncode != 0
@@ -269,6 +279,8 @@ def test_the_test_mail_is_added_by_the_flag_and_removed_without_it(tmp_path: Pat
     flagged = _run(tmp_path / "with", "--test-mail", "me@example.org")
     assert flagged.returncode == 0, flagged.output
     assert [p["displayName"] for p in flagged.policies][4:] == ["anyplot test mail"]
+    # A run without the address would move the alerts to the account's, which got no test mail.
+    assert f"bash {SCRIPT} me@example.org\n" in flagged.output
     plain = _run(tmp_path / "without", "me@example.org", found="there-already\n")
     (removed,) = plain.made("policies", "delete", "there-already")
     lookup = plain.calls[plain.calls.index(removed) - 1]

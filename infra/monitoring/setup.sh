@@ -6,10 +6,10 @@
 #   bash infra/monitoring/setup.sh --test-mail [E-MAIL]  the same, plus an alert that fires at once
 #
 # Run by the owner in Cloud Shell, where `gcloud` is logged in. Without an
-# address the mails go to the account that runs it: the repository is public, so
-# no address is written down here. Running it again is safe. Everything is found
-# by its display name and overwritten with what this file says, so change a
-# threshold here and not in the console.
+# address the mails go to the account that runs it, on every run anew: the
+# repository is public, so no address is written down here. Running it again is
+# safe. Everything is found by its display name and overwritten with what this
+# file says, so change a threshold here and not in the console.
 set -euo pipefail
 # Without it a failure inside `$(…)` would go unnoticed: Bash switches `-e` off
 # in there.
@@ -71,10 +71,13 @@ answers() {
 
 # Prints the id of the uptime check, which the alert's filter needs.
 uptime_check() {
-  local name="$1" host="$2" path="$3" text="$4" header="${5:-}" found
+  local name="$1" host="$2" path="$3" text="$4" header="${5:-}" found was
   found=$(gc monitoring uptime list-configs --filter="displayName=\"$name\"" --format="value(name.basename())")
   found=$(only_one "$name" "$found")
   if [ -n "$found" ]; then
+    # `update` has no flag for the host and would leave the check on the old one.
+    was=$(gc monitoring uptime describe "$found" --format="value(monitoredResource.labels.host)")
+    [ "$was" = "$host" ] || die "'$name' asks $was, not $host: delete its alert and the check in the console, then run this again"
     gc monitoring uptime update "$found" --path="$path" --validate-ssl=true --set-status-codes=200 \
       --matcher-type=contains-string --matcher-content="$text" ${header:+--update-headers="$header"} \
       --period="$PERIOD" --timeout="$TIMEOUT" --set-regions="$REGIONS" >&2
@@ -221,7 +224,7 @@ if $test_mail; then
   "severity": "WARNING",
   "combiner": "OR",
   "notificationChannels": ["$channel"],
-  "documentation": {"mimeType": "text/markdown", "content": "Nothing is wrong. This mail shows that alerts arrive. Run setup.sh once more without --test-mail to remove the test alert."},
+  "documentation": {"mimeType": "text/markdown", "content": "Nothing is wrong. This mail shows that alerts arrive. To remove the test alert, run the command that setup.sh printed at its end."},
   "conditions": [{
     "displayName": "The site is up",
     "conditionThreshold": {
@@ -240,7 +243,7 @@ if $test_mail; then
   }]
 }
 JSON
-  echo "A test mail should arrive within about 15 minutes. Then run this script again without --test-mail."
+  echo "A test mail should arrive within about 15 minutes. Then run: bash $0 $EMAIL"
 else
   leftover=$(gc monitoring policies list --filter="displayName=\"$TEST_ALERT\"" --format="value(name)")
   for name in $leftover; do

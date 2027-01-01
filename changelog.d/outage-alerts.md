@@ -5,9 +5,10 @@
   route for it, `GET /health/ready`, which answers 200 only while the database does: `/health` and the cached catalogue
   routes stay green without it. The crawler statistics leave these checks out.
 - **A failed deploy no longer goes unnoticed.** `deploy-watch.yml` waits for the Cloud Build deploys of the site, the
-  API, the chat, and the chat's renderer after every push to `main` that starts one, and keeps one issue assigned to the
-  owner: opened by a deploy that failed or never started, and closed by the first run that finds all four deployed. On
-  2026-12-22 a deploy of the site had failed, and the only trace was a cross beside the commit.
+  API, the chat, and the chat's renderer after every push to `main` that starts one, looks once a day as well, and keeps
+  one issue assigned to the owner: opened by a deploy that failed or never started, and closed by the first run that
+  finds all four deployed. On 2026-12-22 a deploy of the site had failed, and the only trace was a cross beside the
+  commit.
 
 ### Fixed
 

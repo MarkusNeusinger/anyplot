@@ -784,7 +784,7 @@ Issue ready for maintainer review
 | **sync-postgres.yml** | Syncs plots/ to database on push to main, after `alembic upgrade head` against Cloud SQL |
 | **sync-labels.yml** | Auto-syncs labels after manual PR merges (spec-ready, impl:*:done) |
 | **notify-deployment.yml** | Deployment notifications |
-| **deploy-watch.yml** | After every push to main that deploys something: waits for the Cloud Build checks of the four services (`tools/deploywatch`) and opens/comments the fixed-title issue "A deploy to production failed", assigned to the owner (closed again by the first run that finds all four deployed) |
+| **deploy-watch.yml** | After every push to main that deploys something, and daily: waits for the Cloud Build checks of the four services (`tools/deploywatch`) and opens/comments the fixed-title issue "A deploy to production failed", assigned to the owner (closed again by the first run that finds all four deployed) |
 | **util-claude.yml** | Claude utility workflow |
 | **daily-regen.yml** | Scheduled: picks the oldest specs, runs spec polish + cross-library similarity audit, then dispatches bulk-generate. With the repository variable `REGEN_PAIRS_PER_DAY` (or the manual `pairs` input) it picks the N oldest (spec, library) pairs instead (`automation/scripts/regen_pick_pairs.py`), skipping pairs merged or really attempted within the attempt window (30 days by default; a pair kept on a regression or a technical failure then returns at its age from before the keep, once per streak), skips the polish and dispatches each pair straight to impl-generate; see `docs/workflows/overview.md#daily-regeneration-modes` |
 | **watchdog-stuck-jobs.yml** | Periodic safety net: detects and unsticks stalled impl-pipeline PRs |

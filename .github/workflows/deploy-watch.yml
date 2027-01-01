@@ -12,6 +12,11 @@
 # finds all services deployed. What counts as failed, and why a service's state is
 # judged rather than one commit's build, is written down in tools/deploywatch.
 #
+# It also runs once a day. A merge whose message carries `[skip ci]` starts
+# neither a build nor this run, and a squash message quotes the whole description
+# of its pull request, release notes of a dependency included (be8f6058). The
+# daily run also closes the issue when a late build has healed it meanwhile.
+#
 # The issue is what sends the mail. It is assigned to the owner and names them,
 # because GitHub notifies those an issue involves and the watchers of the
 # repository, and this one has no watchers. The run goes red as well, but whether
@@ -53,8 +58,10 @@ on:
       - "prompts/workflow-prompts/impl-repair-claude.md"
       - "pyproject.toml"
       - "uv.lock"
+  schedule:
+    - cron: "23 5 * * *"
   # After a build was retried by hand: nothing is pushed then, and the open
-  # issue would wait for the next merge. Also the way to see that the mail
+  # issue would wait for the next morning. Also the way to see that the mail
   # arrives, by looking back from a deploy that did fail.
   workflow_dispatch:
     inputs:

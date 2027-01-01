@@ -12,7 +12,7 @@
 | The API is down, or its database is | uptime check on `https://api.anyplot.ai/health/ready` | 10 to 15 minutes |
 | The chat's service is down | uptime check on `https://api.anyplot.ai/agent/status` | 10 to 15 minutes |
 | Pages load, but requests fail with a 5xx | alert on Cloud Run's request count: more than ten errors of one service in ten minutes | a few minutes |
-| A merge didn't reach production | `.github/workflows/deploy-watch.yml`, which opens an issue assigned to the owner | when the build ends |
+| A merge didn't reach production | `.github/workflows/deploy-watch.yml`, which opens an issue assigned to the owner | when the last build ends, or after 45 to 65 minutes if one never starts or ends |
 | Crawlers get a broken page | `.github/workflows/bot-serving-check.yml`, the same way | once a day |
 | A live picture doesn't match its code | `.github/workflows/render-match-check.yml`, the same way | once a week |
 
@@ -45,11 +45,13 @@ before it changes anything.
    ```
 
    The mails go to the account that runs the script. To use another address, add
-   it as the last argument.
+   it as the last argument on every run: a run without it moves all alerts back to
+   the account.
 2. Wait for the mail from `alerting-noreply@google.com`, up to about 15 minutes.
    Google has no other way to try a mail address out, so the flag adds an alert
    that fires at once.
-3. Remove the test alert:
+3. Remove the test alert with the command that the script printed at its end. It
+   is the same one without the flag:
 
    ```bash
    bash setup.sh
@@ -88,6 +90,8 @@ to be on under **Participating, @mentions and custom**, and the repository's
 
 Change it in `setup.sh`, not in the console: each run overwrites what it finds
 under the same name. After the change is merged, repeat step 1 without the flag.
+`gcloud` can't change the host of a check, so the script stops when that differs:
+delete the check and its alert in the console first.
 
 ## When a mail comes
 
@@ -106,6 +110,11 @@ under the same name. After the change is merged, repeat step 1 without the flag.
 touches each of the four services: the site, the API, the chat, and the chat's
 renderer. It finds those commits by the paths each trigger builds from, because the
 plot pipeline puts more commits on `main` in a day than a look back would cover.
+
+It runs after each merge that deploys something, and every morning. The morning
+run catches a merge whose message carries `[skip ci]`, which starts no build and no
+workflow. A pull request's description becomes that message, so quoted release
+notes are enough.
 
 The trigger filters themselves live in Cloud Build. When you add a path to one,
 add it to `SERVICES` in `tools/deploywatch/__init__.py` and to the `paths:` of
@@ -132,9 +141,10 @@ read on 2027-01-01).
   runs no script; `scripts/site-smoke.mjs` does that after each merge.
 - The chat's renderer. The chat's status answers without it, so at most the count
   of server errors notices a renderer that fails.
-- A chat that was switched off on purpose. Its status then answers 404, which
-  sends a mail. Pause the check in the console before you switch the chat off for
-  longer.
+- That the chat was switched off on purpose. Its status then answers 404, which
+  sends a mail. Before you switch the chat off for longer, disable the alert
+  "anyplot: the chat is down" in the console, not the check. Once the chat is back,
+  run `setup.sh` again: it enables the alert, but would leave a paused check paused.
 - A service that can't start, in the count of server errors: Cloud Run counts only
   requests that reached a container. The uptime checks cover that.
 - An origin that can't be reached while Cloudflare's Always Online answers with an
