@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-overlapping: Overlapping Histograms
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -48,12 +48,20 @@ df = pd.DataFrame(
 n_bins = 20
 bin_edges = np.linspace(0, np.ceil(df[CHECKOUT_TIME].max() / 10) * 10, n_bins + 1)
 
-# Pygal Histogram expects tuples of (count, start, end)
+# Pygal Histogram expects (count, start, end); a dict value adds the hover text: the bin
+# (tooltip line 2) and the count "n = 34" (tooltip line 3 and the label shown on legend hover)
 series = {}
 for flow, times in df.groupby(FLOW, sort=False)[CHECKOUT_TIME]:
     counts, _ = np.histogram(times, bins=bin_edges)
     series[flow] = (
-        [(int(c), float(bin_edges[i]), float(bin_edges[i + 1])) for i, c in enumerate(counts)],
+        [
+            {
+                "value": (int(c), float(bin_edges[i]), float(bin_edges[i + 1])),
+                "label": f"{CHECKOUT_TIME}: {bin_edges[i]:g}–{bin_edges[i + 1]:g}",
+                "formatter": lambda _, n=int(c): f"n = {n}",
+            }
+            for i, c in enumerate(counts)
+        ],
         float(times.mean()),
     )
 
@@ -79,6 +87,16 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
+    tooltip_font_size=36,
+)
+
+# Hover styling (HTML only; the tooltip and the counts are hidden in the PNG): the box lets the
+# pointer through to the bars under it, its count line is as large as the axis numbers, and the
+# counts shown on legend hover take the page's text color
+hover_css = (
+    "inline:.tooltip { pointer-events: none; } "
+    ".tooltip .value { font-size: 44px !important; } "
+    f".text-overlay text.value {{ fill: {INK} !important; }}"
 )
 
 # Chart — semi-transparent overlapping bars on shared bins, y-axis grid only,
@@ -98,6 +116,7 @@ chart = pygal.Histogram(
     x_label_rotation=0,
     margin=60,
     value_formatter=lambda x: f"{x:.0f}",
+    css=["file://style.css", "file://graph.css", hover_css],
     tooltip_border_radius=10,
     tooltip_fancy_mode=True,
     rounded_bars=4,
