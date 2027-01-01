@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 82/100 | Updated: 2026-12-26
@@ -121,7 +121,11 @@ band += [(float(xi), float(yi)) for xi, yi in zip(x_line[::-1], ci_lower[::-1], 
 chart.add("95% CI Band", band, stroke=True, fill=True, show_dots=False)
 
 # Scatter points, drawn over the band
-chart.add("Data Points", [{"value": (float(xi), float(yi))} for xi, yi in zip(x, y, strict=True)])
+chart.add(
+    "Data Points",
+    [{"value": (float(xi), float(yi))} for xi, yi in zip(x, y, strict=True)],
+    formatter=lambda p: f"Ad spend ${p[0]:.1f}K, revenue ${p[1]:.0f}K",  # hover text: rounded, with units
+)
 
 # Regression line - solid stroke in a contrasting color, equation in the label
 chart.add(
