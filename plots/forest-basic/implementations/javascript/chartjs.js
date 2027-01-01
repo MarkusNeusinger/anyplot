@@ -165,7 +165,8 @@ new Chart(canvas, {
         callbacks: {
           title: (items) => labels[items[0].dataset.yAxisID === "yRows" ? pooledRow : items[0].dataIndex],
           label: (item) => {
-            const row = item.dataset.yAxisID === "yRows" ? pooled : data[item.dataIndex];
+            // the diamond's points and the last row of the null line belong to the pooled row
+            const row = item.dataset.yAxisID === "yRows" || item.dataIndex >= data.length ? pooled : data[item.dataIndex];
             return `${fmt(row[EFFECT])} (${fmt(row[CI_LOWER])} to ${fmt(row[CI_UPPER])})`;
           },
         },
