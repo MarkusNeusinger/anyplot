@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-grouped: Grouped Box Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -110,7 +110,8 @@ const line = (x, v) => ({ x, y: [v - TICK, v + TICK] });
 const datasets = levels.flatMap((level, li) => {
   const color = t.palette[li];
   // grouped: false — each glyph is placed at its own x, so bars must not dodge each other
-  const base = { grouped: false, barPercentage: 1, categoryPercentage: 1, borderSkipped: false };
+  // `level` ties every glyph of a level to its one legend entry
+  const base = { grouped: false, barPercentage: 1, categoryPercentage: 1, borderSkipped: false, level };
   return [
     // Median line, ink-colored so it stays visible on every fill
     { ...base, label: `${level} median`, order: 1, backgroundColor: t.ink, barThickness: 76,
@@ -126,7 +127,7 @@ const datasets = levels.flatMap((level, li) => {
     { ...base, label: `${level} caps`, order: 3, backgroundColor: color, barThickness: 36,
       data: cellsOf(li, (s, x) => [line(x, s.whiskerLo), line(x, s.whiskerHi)]) },
     // Outliers beyond the whiskers, at their data values
-    { type: "scatter", label: `${level} outliers`, order: 0, backgroundColor: color, borderColor: t.pageBg,
+    { type: "scatter", level, label: `${level} outliers`, order: 0, backgroundColor: color, borderColor: t.pageBg,
       borderWidth: 1.5, pointRadius: 5.5, pointHoverRadius: 5.5,
       data: cellsOf(li, (s, x) => s.outliers.map((v) => ({ x, y: v }))) },
   ];
@@ -153,6 +154,16 @@ new Chart(canvas, {
       },
       legend: {
         display: true,
+        // A click hides or restores every glyph of that level: box, median, whiskers, caps, outliers
+        onClick: (e, item, legend) => {
+          const chart = legend.chart;
+          const lvl = chart.data.datasets[item.datasetIndex].level;
+          const show = !chart.isDatasetVisible(item.datasetIndex);
+          chart.data.datasets.forEach((ds, i) => {
+            if (ds.level === lvl) chart.setDatasetVisibility(i, show);
+          });
+          chart.update();
+        },
         labels: {
           color: t.ink,
           font: { size: 16 },
@@ -162,7 +173,15 @@ new Chart(canvas, {
           filter: (item, chartData) => chartData.datasets[item.datasetIndex].legendEntry === true,
         },
       },
-      tooltip: { enabled: false },
+      tooltip: {
+        callbacks: {
+          label: (ctx) => {
+            const { y } = ctx.raw;
+            const v = Array.isArray(y) ? `${y[0].toFixed(1)} to ${y[1].toFixed(1)}` : y.toFixed(1);
+            return `${ctx.dataset.label}: ${v}`;
+          },
+        },
+      },
     },
     scales: {
       x: {
