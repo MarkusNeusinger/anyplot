@@ -69,22 +69,27 @@ new Chart(canvas, {
                 pointBackgroundColor: t.palette[1],
                 pointBorderColor: t.pageBg,
                 pointBorderWidth: 2,
+                pointHoverRadius: 6,
                 tension: 0,
+                clip: false,                      // the 100% marker stays a whole circle at the chart-area edge
                 yAxisID: 'y2',
                 order: 1,
             },
             {
                 type: 'line',
                 label: `${THRESHOLD}% Threshold`,
-                data: categories.map(() => THRESHOLD),
+                // no points: the 'threshold' plugin below draws the line edge to edge; this dataset carries the legend entry
+                data: categories.map(() => null),
                 borderColor: t.amber,             // #DDCC77 warning anchor
                 backgroundColor: 'transparent',
-                borderWidth: 2,
+                borderWidth: 3,                   // 6 px in the 3200 px render
                 borderDash: [10, 5],
                 pointRadius: 0,
+                pointHoverRadius: 0,
                 tension: 0,
+                clip: false,
                 yAxisID: 'y2',
-                order: 3,
+                order: 0,                         // in front of the bars and the cumulative line
             },
         ],
     },
@@ -158,6 +163,21 @@ new Chart(canvas, {
         },
     },
     plugins: [{
+        id: 'threshold',
+        afterDatasetsDraw(chart) {
+            const { ctx, chartArea, scales } = chart;
+            const y = scales.y2.getPixelForValue(THRESHOLD);
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([10, 5]);
+            ctx.lineWidth = 3;                // 6 px in the 3200 px render
+            ctx.strokeStyle = t.amber;
+            ctx.moveTo(chartArea.left, y);
+            ctx.lineTo(chartArea.right, y);
+            ctx.stroke();
+            ctx.restore();
+        },
+    }, {
         id: 'bg',
         beforeDraw(chart) {
             const ctx = chart.ctx;
