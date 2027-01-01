@@ -117,6 +117,7 @@ for symbol in rebased.columns:
             for d, val in zip(dates, rebased[symbol].tolist(), strict=True)
         ],
         stroke_style={"width": 6 if symbol == best else 3},
+        formatter=lambda _: "",
     )
 
 # Horizontal reference line at the base value anchors the starting baseline visually
@@ -125,6 +126,7 @@ chart.add(
     [float(BASE_VALUE)] * len(dates),
     show_dots=False,
     stroke_style={"width": 2, "dasharray": "6,4"},
+    formatter=lambda v: f"{v:.0f}",
 )
 
 # Save
