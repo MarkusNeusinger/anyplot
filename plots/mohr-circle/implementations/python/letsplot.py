@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 mohr-circle: Mohr's Circle for Stress Analysis
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-26
@@ -29,6 +29,7 @@ from lets_plot import (
     layer_tooltips,
     scale_color_manual,
     scale_shape_manual,
+    scale_size_manual,
     theme,
     theme_minimal,
 )
@@ -82,10 +83,9 @@ df_input = pd.DataFrame(
         "tau": [tau_xy, -tau_xy],
         "category": [CAT_INPUT, CAT_INPUT],
         "label": [f"A (σx={sigma_x:.0f}, τxy={tau_xy:.0f})", f"B (σy={sigma_y:.0f},\n−τxy={-tau_xy:.0f})"],
-        "detail": [
-            f"Normal: {sigma_x:.0f} MPa | Shear: {tau_xy:.0f} MPa",
-            f"Normal: {sigma_y:.0f} MPa | Shear: {-tau_xy:.0f} MPa",
-        ],
+        "tip_name": ["Point A", "Point B"],
+        "tip_1": [f"Normal: {sigma_x:.0f} MPa", f"Normal: {sigma_y:.0f} MPa"],
+        "tip_2": [f"Shear: {tau_xy:.0f} MPa", f"Shear: {-tau_xy:.0f} MPa"],
     }
 )
 
@@ -96,7 +96,9 @@ df_principal = pd.DataFrame(
         "tau": [0.0, 0.0],
         "category": [CAT_PRINCIPAL, CAT_PRINCIPAL],
         "label": [f"σ₁ = {sigma_1:.1f}", f"σ₂ = {sigma_2:.1f}"],
-        "detail": [f"Max principal: {sigma_1:.1f} MPa", f"Min principal: {sigma_2:.1f} MPa"],
+        "tip_name": ["Principal stress σ₁", "Principal stress σ₂"],
+        "tip_1": [f"Normal: {sigma_1:.1f} MPa", f"Normal: {sigma_2:.1f} MPa"],
+        "tip_2": ["Shear: 0 MPa", "Shear: 0 MPa"],
     }
 )
 
@@ -106,8 +108,10 @@ df_shear = pd.DataFrame(
         "sigma": [center, center],
         "tau": [tau_max, -tau_max],
         "category": [CAT_SHEAR, CAT_SHEAR],
-        "label": [f"τmax = {tau_max:.1f}", f"−τmax = {tau_max:.1f}"],
-        "detail": [f"Max shear: {tau_max:.1f} MPa", f"Min shear: {-tau_max:.1f} MPa"],
+        "label": [f"τmax = {tau_max:.1f}", f"−τmax = {-tau_max:.1f}"],
+        "tip_name": ["Maximum shear", "Minimum shear"],
+        "tip_1": [f"Normal: {center:.1f} MPa", f"Normal: {center:.1f} MPa"],
+        "tip_2": [f"Shear: {tau_max:.1f} MPa", f"Shear: {-tau_max:.1f} MPa"],
     }
 )
 
@@ -120,12 +124,14 @@ df_center = pd.DataFrame(
         "sigma": [center],
         "tau": [0.0],
         "label": [f"C ({center:.0f}, 0)"],
-        "detail": [f"Mean stress: {center:.1f} MPa | Radius: {radius:.1f} MPa"],
+        "tip_name": ["Center C"],
+        "tip_1": [f"Mean stress: {center:.1f} MPa"],
+        "tip_2": [f"Radius: {radius:.1f} MPa"],
     }
 )
 
 # Reference lines through center
-pad = radius * 0.45
+pad = radius * 0.25
 df_hline = pd.DataFrame({"sigma": [center - radius - pad, center + radius + pad], "tau": [0.0, 0.0]})
 df_vline = pd.DataFrame({"sigma": [center, center], "tau": [-radius - pad, radius + pad]})
 df_diameter = pd.DataFrame({"sigma": [sigma_x, sigma_y], "tau": [tau_xy, -tau_xy]})
@@ -137,6 +143,13 @@ df_arc = pd.DataFrame({"sigma": center + arc_r * np.cos(arc_t), "tau": arc_r * n
 
 # Theme-adaptive circle fill alpha — slightly stronger on dark for interior visibility
 circle_fill_alpha = 0.12 if THEME == "dark" else 0.07
+
+# Side of the axis that point A lies on: labels of A, B and C follow the sign of the shear stress
+side = 1.0 if tau_xy >= 0 else -1.0
+
+# Tooltip: a title and two short lines, none longer than 30 characters
+TOOLTIP = layer_tooltips().title("@tip_name").line("@tip_1").line("@tip_2")
+LEGEND_ORDER = [CAT_PRINCIPAL, CAT_SHEAR, CAT_INPUT]
 
 # Title
 title = "mohr-circle · python · letsplot · anyplot.ai"
@@ -159,21 +172,16 @@ plot = (
     # Stress points with mapped color + shape — drives the built-in legend panel
     + geom_point(
         data=df_legend_points,
-        mapping=aes(x="sigma", y="tau", color="category", shape="category"),
-        size=7,
-        tooltips=layer_tooltips().line("@label").line("@detail"),
+        mapping=aes(x="sigma", y="tau", color="category", shape="category", size="category"),
+        tooltips=TOOLTIP,
     )
-    + scale_color_manual(values={CAT_INPUT: C_INPUT, CAT_PRINCIPAL: C_PRINCIPAL, CAT_SHEAR: C_SHEAR}, name="")
-    + scale_shape_manual(values={CAT_INPUT: 16, CAT_PRINCIPAL: 18, CAT_SHEAR: 17}, name="")
+    + scale_color_manual(
+        values={CAT_INPUT: C_INPUT, CAT_PRINCIPAL: C_PRINCIPAL, CAT_SHEAR: C_SHEAR}, breaks=LEGEND_ORDER, name=""
+    )
+    + scale_shape_manual(values={CAT_INPUT: 16, CAT_PRINCIPAL: 18, CAT_SHEAR: 17}, breaks=LEGEND_ORDER, name="")
+    + scale_size_manual(values={CAT_INPUT: 7, CAT_PRINCIPAL: 10, CAT_SHEAR: 7}, breaks=LEGEND_ORDER, name="")
     # Center marker (X cross — fixed aesthetics, separate layer)
-    + geom_point(
-        data=df_center,
-        mapping=aes(x="sigma", y="tau"),
-        color=INK_SOFT,
-        size=5,
-        shape=4,
-        tooltips=layer_tooltips().line("@label").line("@detail"),
-    )
+    + geom_point(data=df_center, mapping=aes(x="sigma", y="tau"), color=INK_SOFT, size=5, shape=4, tooltips=TOOLTIP)
     # Point A label — nudged right and up
     + geom_text(
         data=df_input.iloc[[0]],
@@ -182,7 +190,7 @@ plot = (
         size=5,
         hjust=0,
         nudge_x=radius * 0.05,
-        nudge_y=radius * 0.10,
+        nudge_y=side * radius * 0.10,
     )
     # Point B label — nudged left and down
     + geom_text(
@@ -192,7 +200,7 @@ plot = (
         size=5,
         hjust=1,
         nudge_x=-radius * 0.05,
-        nudge_y=-radius * 0.14,
+        nudge_y=-side * radius * 0.14,
     )
     # σ₁ label — below the point
     + geom_text(
@@ -234,12 +242,12 @@ plot = (
         nudge_x=radius * 0.12,
         nudge_y=-radius * 0.07,
     )
-    # Principal plane angle annotation
+    # Principal plane angle annotation: beside the arc's start, between the axis and the diameter
     + geom_text(
         data=pd.DataFrame(
             {
-                "sigma": [center + arc_r * 1.5 * np.cos(np.radians(theta_p))],
-                "tau": [arc_r * 1.5 * np.sin(np.radians(theta_p))],
+                "sigma": [center + arc_r + radius * 0.05],
+                "tau": [side * radius * 0.12],
                 "label": [f"2θp = {2 * theta_p:.1f}°"],
             }
         ),
@@ -256,7 +264,7 @@ plot = (
         size=5,
         hjust=0,
         nudge_x=radius * 0.06,
-        nudge_y=-radius * 0.12,
+        nudge_y=-side * radius * 0.12,
     )
     # Axes, title, subtitle
     + labs(
@@ -274,7 +282,8 @@ plot = (
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
+        panel_border=element_blank(),
         panel_grid_major=element_line(color=GRID, size=0.3),
         panel_grid_minor=element_blank(),
         axis_title=element_text(size=12, color=INK),
@@ -283,7 +292,8 @@ plot = (
         plot_title=element_text(size=16, face="bold", color=INK),
         plot_subtitle=element_text(size=10, face="italic", color=INK_SOFT),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_text=element_text(color=INK_SOFT),
+        legend_text=element_text(size=10, color=INK_SOFT),
+        legend_position="bottom",
         legend_title=element_text(color=INK),
     )
 )
