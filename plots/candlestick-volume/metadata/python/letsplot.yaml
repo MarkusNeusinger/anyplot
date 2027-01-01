@@ -243,6 +243,14 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-e7a8e5a653
   rendered_at: '2027-01-01T19:04:33Z'
+  last_kept:
+    pr: 26108
+    code: regression
+    note: '#26108 was kept because the review found it worse than the live version
+      here: The two panes are no longer aligned: the volume panel starts about 26
+      px further left, so the vertical grid lines no longer continue across the panes
+      and the left-hand volume bars sit up to half a day. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:

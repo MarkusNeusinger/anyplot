@@ -1,7 +1,7 @@
 """ anyplot.ai
 survival-kaplan-meier: Kaplan-Meier Survival Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -37,12 +37,18 @@ np.random.seed(42)
 n_per_group = 80
 
 # Treatment A (better survival)
-time_a = np.clip(np.random.exponential(scale=24, size=n_per_group), 1, 36)
+raw_a = np.random.exponential(scale=24, size=n_per_group)
+time_a = np.clip(raw_a, 1, 36)
 event_a = np.random.binomial(1, 0.65, size=n_per_group)
 
 # Treatment B (standard)
-time_b = np.clip(np.random.exponential(scale=16, size=n_per_group), 1, 36)
+raw_b = np.random.exponential(scale=16, size=n_per_group)
+time_b = np.clip(raw_b, 1, 36)
 event_b = np.random.binomial(1, 0.75, size=n_per_group)
+
+# Patients still event-free at the end of follow-up (36 months) are censored there
+event_a = np.where(raw_a >= 36, 0, event_a)
+event_b = np.where(raw_b >= 36, 0, event_b)
 
 df = pd.DataFrame(
     {
@@ -95,7 +101,16 @@ km_df = pd.DataFrame(km_rows)
 censored_df = pd.DataFrame(censor_rows, columns=[TIME, SURVIVAL, GROUP])
 
 group_scale = alt.Scale(domain=groups, range=IMPRINT_PALETTE)
-color = alt.Color(GROUP.translate(ESCAPE), type="nominal", title=GROUP, sort=None, scale=group_scale)
+color = alt.Color(GROUP.translate(ESCAPE), type="nominal", title=GROUP, sort=None, scale=group_scale, legend=None)
+# The legend comes from the curve layer alone: solid line samples in the full curve color
+line_color = alt.Color(
+    GROUP.translate(ESCAPE),
+    type="nominal",
+    title=GROUP,
+    sort=None,
+    scale=group_scale,
+    legend=alt.Legend(symbolType="stroke", symbolStrokeWidth=3, symbolOpacity=1, symbolSize=600, orient="right"),
+)
 x_axis = alt.X(
     TIME.translate(ESCAPE),
     type="quantitative",
@@ -107,7 +122,17 @@ x_axis = alt.X(
 ci_band = (
     alt.Chart(km_df)
     .mark_area(interpolate="step-after", opacity=0.25)
-    .encode(x=x_axis, y=alt.Y(LOWER.translate(ESCAPE), type="quantitative", title=SURVIVAL), y2=UPPER, color=color)
+    .encode(
+        x=x_axis,
+        y=alt.Y(LOWER.translate(ESCAPE), type="quantitative", title=SURVIVAL),
+        y2=UPPER,
+        color=color,
+        tooltip=[
+            alt.Tooltip(GROUP.translate(ESCAPE), title=GROUP),
+            alt.Tooltip(LOWER.translate(ESCAPE), title="95% CI lower", format=".2f"),
+            alt.Tooltip(UPPER.translate(ESCAPE), title="95% CI upper", format=".2f"),
+        ],
+    )
 )
 
 # Survival step curves
@@ -117,7 +142,12 @@ survival_line = (
     .encode(
         x=x_axis,
         y=alt.Y(SURVIVAL.translate(ESCAPE), type="quantitative", title=SURVIVAL, scale=alt.Scale(domain=[0, 1])),
-        color=color,
+        color=line_color,
+        tooltip=[
+            alt.Tooltip(GROUP.translate(ESCAPE), title=GROUP),
+            alt.Tooltip(TIME.translate(ESCAPE), title=TIME, format=".1f"),
+            alt.Tooltip(SURVIVAL.translate(ESCAPE), title=SURVIVAL, format=".2f"),
+        ],
     )
 )
 
@@ -125,15 +155,27 @@ survival_line = (
 censor_marks = (
     alt.Chart(censored_df)
     .mark_tick(thickness=2, size=12)
-    .encode(x=x_axis, y=alt.Y(SURVIVAL.translate(ESCAPE), type="quantitative", title=SURVIVAL), color=color)
+    .encode(
+        x=x_axis,
+        y=alt.Y(SURVIVAL.translate(ESCAPE), type="quantitative", title=SURVIVAL),
+        color=color,
+        tooltip=[
+            alt.Tooltip(GROUP.translate(ESCAPE), title=GROUP),
+            alt.Tooltip(TIME.translate(ESCAPE), title="Censored at (months)", format=".1f"),
+            alt.Tooltip(SURVIVAL.translate(ESCAPE), title=SURVIVAL, format=".2f"),
+        ],
+    )
 )
 
 # Style
 chart = (
-    (ci_band + survival_line + censor_marks)
+    alt.layer(ci_band, survival_line, censor_marks)
+    .resolve_legend(color="independent")
     .properties(
-        width=555,
-        height=360,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             "survival-kaplan-meier · python · altair · anyplot.ai", fontSize=18, anchor="middle", offset=12
