@@ -92,8 +92,15 @@ chart.setOption({
   grid: { left: 110, right: 60, top: 100, bottom: 110 },
   tooltip: {
     trigger: "item",
-    formatter: (p) =>
-      `${p.value[0].toFixed(1)}–${p.value[1].toFixed(1)} min<br/>Cumulative: ${p.value[2]}%`,
+    formatter: (p) => {
+      if (p.componentType === "markLine") return `50th percentile<br/>Cumulative: ${p.value}%`;
+      if (p.componentType === "markPoint") {
+        return `Median<br/>${medianTime.toFixed(1)} min<br/>Cumulative: ${cumulativePct[medianBinIndex]}%`;
+      }
+      const v = p.value;
+      if (!Array.isArray(v)) return "";
+      return `${v[0].toFixed(1)}–${v[1].toFixed(1)} min<br/>Cumulative: ${v[2]}%`;
+    },
   },
   xAxis: {
     type: "value",
