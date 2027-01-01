@@ -2,42 +2,43 @@ library: plotly
 language: python
 specification_id: violin-box
 created: '2025-12-30T11:23:43Z'
-updated: '2026-11-21T07:05:58Z'
+updated: '2027-01-01T12:38:43Z'
 generated_by: claude-sonnet
-workflow_run: 44877944693
+workflow_run: 53138728909
 issue: 2646
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-box/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-box/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-box/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - go.Violin's native embedded box (box.visible, width 0.2, page-colored fill) keeps
     every violin's shape visible around a clearly outlined box in both themes
-  - spanmode='hard' ends each violin at its data range, and the free y axis lets the
+  - Box, median and whisker lines drawn at about the violin outline's weight in the
+    PNG, so every whisker reads against the fill, while the HTML keeps 1.5 px lines
+  - spanmode='hard' ends each violin at its data range and the free y axis lets the
     four couriers compare directly
-  - 'Data shows distinct shapes: skewed MetroRun with real outliers, bimodal ParcelPal,
-    tight SwiftDrop and symmetric GreenWheel'
-  - 'Clean adaptable structure: column constants, a Data block that ends in df, and
-    a plot section that reads only df'
-  - Theme tokens are applied to every chrome element; both renders read cleanly
+  - 'Data shows distinct shapes: right-skewed MetroRun with real outliers, bimodal
+    ParcelPal, tight SwiftDrop, symmetric GreenWheel'
+  - 'Clean adaptable structure: column constants, a Data block ending in df, and a
+    plot section that reads only df; theme tokens on every chrome element'
   weaknesses:
-  - 'Suggestion: a slightly heavier whisker line (now about 1 px at the render scale)
-    would make the whiskers easier to follow across the violin fill.'
+  - 'Suggestion: a hovertemplate with the unit (for example ''%{y:.1f} min<extra></extra>'')
+    would label the hover values in the HTML as the plotly library prompt describes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 for both paper and plot area.
-      Chrome: centered title 'violin-box · python · plotly · anyplot.ai' in dark ink; x axis 'Courier', y axis 'Delivery time (minutes)'; ticks 20-100 and the four courier names in INK_SOFT. Subtle horizontal grid, no x grid, thin axis lines. All readable.
-      Data: four violins in Imprint order (SwiftDrop #009E73, MetroRun #C475FD, ParcelPal #4467A3, GreenWheel #BD8233) at 0.75 opacity with gray outlines; each has a narrow page-colored box (Q1-Q3), a median line and whiskers; outlier points on MetroRun (about 70-109 min), SwiftDrop (top) and GreenWheel (bottom). Tails are cut flat at the data range. ParcelPal is bimodal, MetroRun right-skewed.
+      Background: warm off-white #FAF8F1 for paper and plot area.
+      Chrome: centered title 'violin-box · python · plotly · anyplot.ai' in dark ink; x axis 'Courier', y axis 'Delivery time (minutes)', ticks 20-100 and the four courier names in INK_SOFT; subtle horizontal grid, no x grid. All readable.
+      Data: four violins in Imprint order (SwiftDrop #009E73, MetroRun #C475FD, ParcelPal #4467A3, GreenWheel #BD8233) at 0.75 opacity with gray outlines; each holds a narrow page-colored box with dark outline, median line and whiskers drawn about as heavy as the violin outline; outlier points on MetroRun (about 70-109 min), SwiftDrop (top) and GreenWheel (bottom). Tails cut flat at the data range; ParcelPal bimodal, MetroRun right-skewed.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink (#F0EFE8 / #B8B7B0); no dark-on-dark text; grid subtle but visible.
-      Data: violin colors identical to the light render; the boxes take the dark page fill with light outlines and median lines, so they stand out against the fills; outlier points are light gray. Brand green clearly visible.
+      Chrome: title, axis titles and ticks in light ink; no dark-on-dark text; grid subtle but visible.
+      Data: violin colors identical to the light render; boxes take the dark page fill with light outlines, median and whiskers at the same heavier weight, clearly visible over every fill; outlier points light gray. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,29 +50,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 16, axis titles 13, ticks 11, all
-          at or above the plotly reference); every label reads clearly in both themes
+        comment: Font sizes set explicitly (title 16, axis titles 13, ticks 11, at
+          or above the plotly reference); every label reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data; outlier points sit inside the
-          thin MetroRun tail without hiding anything
+        comment: No text collides with text or data; outlier points sit on the violin
+          axis without hiding anything
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Violins fill their category slots, boxes and median lines stand out
-          (page-colored box fill, INK outline), outlier points at 5 px visible in
-          both themes
+        comment: Violins fill their slots; box, median and whisker lines at about
+          the violin outline weight stand out in both themes; outlier points visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct Imprint hues with good contrast against both backgrounds;
+        comment: Four distinct Imprint hues with good contrast on both backgrounds;
           no red-green as the sole signal
       - id: VQ-05
         name: Layout & Canvas
@@ -79,13 +79,13 @@ review:
         max: 4
         passed: true
         comment: Canvas 3200x1800 (gate passed); balanced margins, nothing clipped,
-          title about 33 % of the width
+          title about a third of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Courier'' and ''Delivery time (minutes)'' are descriptive with
+        comment: '''Courier'' and ''Delivery time (minutes)'' are descriptive, with
           units'
       - id: VQ-07
         name: Palette Compliance
@@ -116,8 +116,7 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with no hierarchy or focal point chosen beyond the
-          Notes
+        comment: Data displayed; no hierarchy or focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,25 +132,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: box centered inside each violin (C1), narrow 0.2 box with
-          the shape visible on both sides and box/whiskers standing out in both themes
-          (C2), Q1-Q3 box, median line, whiskers, outliers as points at their values
-          (C3), shared value axis not forced to zero with tails ending at the data
-          range via spanmode=''hard'' (C4)'
+        comment: 'Checked: box centered in each violin (C1), narrow 0.2 box with shape
+          visible on both sides and box and whiskers standing out in both themes (C2),
+          Q1-Q3 box, median, whiskers and outliers as points at their values (C3),
+          shared non-zero value axis with tails ending at the data range via spanmode=''hard''
+          (C4)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Courier on x, delivery time on y; every violin centered on its tick;
-          all data on the axis
+          all data on the axis; value axis not forced to zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'violin-box · python · plotly · anyplot.ai' is correct; single-series
-          legend hidden, groups named on the x axis (N/A for a legend)
+        comment: Title 'violin-box · python · plotly · anyplot.ai' is correct; legend
+          hidden with groups named on the x axis (N/A)
     data_quality:
       score: 15
       max: 15
@@ -161,22 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows right-skewed (MetroRun, lognormal), bimodal (ParcelPal), tight
-          (SwiftDrop) and symmetric (GreenWheel) shapes with outliers
+        comment: Shows right-skewed (MetroRun), bimodal (ParcelPal), tight (SwiftDrop)
+          and symmetric (GreenWheel) shapes with outliers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Delivery times by courier, a neutral and plausible logistics scenario
-          (applies the change request)
+        comment: 'Delivery times by fictional courier services: a neutral, plausible
+          logistics scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Delivery times of roughly 16 to 109 minutes are sensible for last-mile
-          courier deliveries; no check values in the spec
+          deliveries; the spec has no check values
     code_quality:
       score: 10
       max: 10
@@ -205,7 +204,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Lean: the violin, KDE, quartiles and outliers all come from go.Violin'
+        comment: 'Lean: violin, KDE, quartiles and outliers all come from go.Violin'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -214,31 +213,31 @@ review:
         comment: Saves plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html;
           current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: 'Idiomatic graph_objects loop over df.groupby with go.Violin''s box,
-          points and pointpos options, beyond the bare minimum: spanmode=''hard''
-          trims the KDE to the data'
+        comment: Idiomatic graph_objects loop over df.groupby with go.Violin's box,
+          points and pointpos options; at the default
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: spanmode='hard' and points='outliers' are go.Violin-specific options;
-          the HTML keeps plotly's hover on box statistics
+        comment: go.Violin's native embedded box (box.visible/width/fillcolor) and
+          points='outliers'; the HTML keeps plotly's hover on box statistics
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-dd574aaf58
-  rendered_at: '2026-11-21T07:02:03Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
+  rendered_at: '2027-01-01T12:35:13Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - html-export
   patterns:
   - data-generation
