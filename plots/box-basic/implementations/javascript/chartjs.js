@@ -181,6 +181,27 @@ new Chart(canvas, {
       },
       // No legend: the x-axis already names each class
       legend: { display: false },
+      // Hover box: every statistic named, in points, rounded to two decimals
+      tooltip: {
+        callbacks: {
+          title: (items) => items[0].label,
+          label: (item) => {
+            const c = categories[item.dataIndex];
+            const fmt = (v) => `${Number(v.toFixed(2))} pts`;
+            const lines = [
+              `Upper whisker: ${fmt(c.whiskerMax)}`,
+              `Third quartile (Q3): ${fmt(c.q3)}`,
+              `Median: ${fmt(c.median)}`,
+              `First quartile (Q1): ${fmt(c.q1)}`,
+              `Lower whisker: ${fmt(c.whiskerMin)}`,
+            ];
+            if (c.outliers.length > 0) {
+              lines.push(`Outliers: ${c.outliers.map(fmt).join(", ")}`);
+            }
+            return lines;
+          },
+        },
+      },
     },
     scales: {
       x: {
