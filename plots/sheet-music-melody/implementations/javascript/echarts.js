@@ -1,7 +1,7 @@
 // anyplot.ai
 // sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 89/100 | Created: 2027-01-01
+// Quality: 88/100 | Created: 2027-01-01
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
 

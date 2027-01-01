@@ -2,7 +2,7 @@ library: echarts
 language: javascript
 specification_id: sheet-music-melody
 created: '2027-01-01T00:35:51Z'
-updated: '2027-01-01T00:40:12Z'
+updated: '2027-01-01T00:45:36Z'
 generated_by: claude-opus
 workflow_run: 53061797939
 issue: 25062
@@ -12,126 +12,121 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sheet-mus
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/javascript/echarts/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
-  - Pitch heights are computed from letter and octave alone (line 140), so F4 sits
-    in the first space, G4 on the G line, B♭4 on the middle line and C4 on one ledger
-    line, matching the spec's check values; each measure's durations add up to 4/4
-  - 'Full notation grammar: tilted elliptical heads drawn as ECharts path:// symbols,
-    filled or hollow by length, stems up on the right below the middle line and down
-    on the left from it, beamed eighth pairs in measures 10 and 11, a flagged single
-    eighth, dots in the space to the right, B♭ key signature on the middle line of
-    every staff, 4/4 stacked on the first staff only, and a thin plus thick final
-    bar line'
-  - 'The treble clef is one smooth ECharts line series (smooth: 0.45) whose curl circles
-    the G line and which reaches above and below the staff, with no font glyph or
-    letter G'
-  - Repeated measures are found from the data (signature comparison, lines 148-159)
-    and drawn in Imprint green with a short key, which shows the tune's AABA form
-  - Hovering a note shows its name, octave, length, measure and beat through a tooltip
-    formatter, as the spec asks
-  - All notation uses the theme's ink token, and both renders read cleanly on their
-    surfaces
+  - 'Pitch heights computed from letter and octave alone (step = (octave-4)*7 + letter
+    index - 2): C4 sits on its one ledger line, F4 in the first space, Bb4 on the
+    middle line, and the Bb key signature on the middle line of every staff'
+  - 'Full notation grammar drawn correctly: tilted filled/hollow heads, stems up-right
+    below and down-left from the middle line, the two A-Bb eighth pairs beamed upward
+    by the farther-note rule, single eighths flagged, dots in the space to the right,
+    thin bar lines and a thin-thick final barline'
+  - 'The optional repeat coloring is computed from the data (measure signatures),
+    correctly leaves measure 8 (G. F F) in ink while measure 16 repeats it in #009E73,
+    and is explained by a legend whose glyph is the note head itself'
+  - 'Native ECharts building blocks: note heads, key signature and dots as scatter
+    series with path:// symbols, staff/bar/ledger/stem/beam strokes in one polyline
+    lines series, and a tooltip formatter naming pitch, length, measure and beat for
+    every note'
+  - 'Theme-correct chrome in both renders: ink notation, inkSoft note names, measure
+    numbers and italic origin line, title 22 / legend 16 / labels 14 at the library
+    prompt''s sizes'
   weaknesses:
-  - 'VQ-01 (both): the note names under the staves and the measure numbers are 13
-    px, and the legend text is 14 px, below the library prompt''s 14 px label and
-    16 px legend references; they read small next to the 22 px title and the large
-    notation → 14 px note names and measure numbers (+1 px), 16 px legend text (+2
-    px). Likely cause: fontSize: 13 in the note-name and measure-number textItem calls
-    and fontSize: 14 in legend.textStyle.'
-  - 'Suggestion: a bit more room for the eighth notes in measure 4 and measure 8 would
-    separate the flag from the next half note a little more clearly.'
+  - 'Suggestion: the clef stroke could be slightly heavier in its lower curl so it
+    reads closer to an engraved treble clef.'
+  - 'Suggestion: the single-eighth flag could taper from a thicker root for a more
+    engraved look.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, #FAF8F1.
-      Chrome: the title "Ode to Joy · sheet-music-melody · javascript · echarts · anyplot.ai" is bold and centered in dark ink. "Ludwig van Beethoven, 1824" is small italic text at the right above the first staff. A legend at the top left shows a green note head and "Repeats an earlier measure note for note". Measure numbers 5, 9 and 13 appear above the start of the staves, and note names (A, B♭, C, …) run in soft ink under each staff. No axes, ticks or grid. All text is readable.
-      Data: four staves of five thin dark ink lines, four measures each (16 measures). Every staff starts with a drawn treble clef and a B♭ key signature; 4/4 is stacked on the first staff only. Filled quarter heads, hollow half notes, a dotted quarter plus a flagged eighth in measures 4, 8 and 16, beamed eighth pairs in measures 10 and 11, and C4 on one ledger line in measure 12. The piece ends with a thin and a thick bar line. Measures 5–7 and 13–16 are drawn in Imprint green #009E73, everything else in ink.
+      Background: warm off-white #FAF8F1, no axes, ticks or grid.
+      Chrome: title "Ode to Joy · sheet-music-melody · javascript · echarts · anyplot.ai" centered in bold dark ink; legend top-left (green note-head glyph, "Repeats an earlier measure note for note"); "Ludwig van Beethoven, 1824" small italic at the right above the first staff; measure numbers 5, 9, 13 small above staves 2-4; note names (A, B♭, C …) in ink-soft below each staff. All readable.
+      Data: four equal-width staves of four measures (16 measures, F major, 4/4). Each staff opens with a drawn treble clef whose curl circles the G line and a B♭ on the middle line; stacked bold 4/4 on the first staff only. Heads are tilted ellipses, filled for quarters/eighths, hollow for halves; stems correct by side; dotted quarters with the dot in a space; single eighths flagged; two upward-beamed A–B♭ eighth pairs on staff 3; low C4 half note on one ledger line; thin bar lines and a thin-thick final barline. Measures 5-7 and 13-16 (repeats) drawn in #009E73, everything else in ink.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, #1A1A17.
-      Chrome: the title, staff lines, clefs, bar lines, key signatures, time signature and non-repeated notes switch to light ink. The note names, measure numbers, origin line and legend text are light soft ink. There is no dark-on-dark text. Everything is readable.
-      Data: the same layout. The repeated measures use the same #009E73 green as the light render, so the categorical colors are identical and only the chrome flips.
+      Background: warm near-black #1A1A17.
+      Chrome: title, staff lines, clefs, bar lines and notation flip to light ink; note names, measure numbers, origin and legend text in a lighter soft grey. No dark-on-dark text anywhere.
+      Data: identical layout; the repeat measures keep the same #009E73 as the light render, which reads clearly on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title and notation are clear in both themes, but the note names and
-          measure numbers (13 px) and the legend text (14 px) are below their references
-          (defect line)
+        passed: true
+        comment: Title 22, legend 16, note names/origin/measure numbers 14 as the
+          library prompt sets; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: stems, note names, legend and origin line are all
-          clear'
+        comment: No head, dot or sign touches a bar line or neighbour; note names
+          clear of stems
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heads, stems, beams, flags, dots and ledger lines are all well sized;
-          the legend glyph matches the green heads
+        comment: Heads, stems, beams, flags and dots clearly visible; legend glyph
+          matches the green heads
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink notation with one green accent; the color is never the only signal
+        comment: Ink notation with one green accent plus a key; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The four staves fill the landscape canvas with even gaps and balanced
+        comment: Four evenly stacked staves fill the landscape canvas with balanced
           margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: no axes by spec; the title names the tune'
+        comment: N/A (no axes by spec); title names the tune
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Notation in the ink token, the accent is #009E73, and both backgrounds
-          are theme-correct'
+        comment: 'Notation in theme ink, accent #009E73, correct backgrounds in both
+          themes'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Engraving-like typography: a bold serif time signature, tilted elliptical
-          heads, a thick beam and a thick final bar set against hairline staff lines'
+        passed: true
+        comment: 'Serif bold time signature against sans chrome, italic origin line,
+          ink-soft learner labels: a typographic hierarchy decided for sheet music'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
-        comment: Square-root duration spacing stretched to equal-width staves, note
-          names on one baseline per staff, and measure numbers kept small
+        passed: true
+        comment: Square-root duration spacing with room for accidentals and dots,
+          stretched per staff so bar lines breathe; head sizes and stroke weights
+          scaled from one line distance
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Coloring the measures that repeat, found from the data, makes the
-          AABA form of the tune visible at a glance
+        passed: true
+        comment: Chose the optional repeat marking and derives it from the data, so
+          the returning phrase structure (A A' B A') reads at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -141,29 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single-voice treble-clef sheet music on five-line staves
+        comment: Single-voice treble-clef melody on five-line staves
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Every Notes bullet and good-version bullet checked: clef, key and
-          time signature, stems, beams, flag, dots, ledger line, bar lines, final
-          double bar, note names with ♭, measure numbers, tooltip, color key'
+        comment: 'Clef per staff, key signature per staff, stacked time signature
+          on first staff, stem rules, beams, flags, dots, ledger lines, bar lines,
+          final double bar, origin line, hover tooltips: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Heights from letter and octave; x positions follow the beat within
-          each measure
+        comment: Heights from letter/octave, x order by beat, spacing by length
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title prefixes the tune's name to the mandated format; the key
-          explains the green color
+        comment: Title prefixed with tune name in the mandated format; color key in
+          reader text
     data_quality:
       score: 15
       max: 15
@@ -173,23 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Quarters, halves, dotted quarters, eighths both beamed and single,
-          and a ledger-line note (no rest or accidental, which the spec permits)
+        comment: Quarter, half, dotted quarter and eighth notes, beams and a flag,
+          a ledger note, key signature; no rest or accidental (permitted)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Beethoven's Ode to Joy (1824, public domain), written out note for
-          note in F major
+        comment: Ode to Joy, Beethoven 1824, rights-free, note for note in F major
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: F4=1, G4=2, B♭4=4 on the middle line, C4=-2 on the first
-          ledger line; every measure sums to 4 quarter notes (measure 10: 1+0.5+0.5+1+1);
-          all computed from the data'
+        comment: 'Checked in render and code: C4 on the first ledger line (-2), F4
+          first space (1), G4 second line (2), Bb4 middle line (4); measure 10 sums
+          1+0.5+0.5+1+1=4, measures 4/8/12/16 sum 4; heights computed, not hard-coded'
     code_quality:
       score: 10
       max: 10
@@ -199,69 +192,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom with short helpers above their first use and
-          no entry-point function
+        comment: Top-to-bottom constants, data, computation, setOption; only short
+          helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic literal data
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the echarts global and the tokens
+        comment: No imports; only the echarts global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity fits the notation; no fake UI
+        comment: Complexity fits engraving rules; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container with animation: false; the harness saves
-          the PNG and HTML'
+        comment: Mount-node contract, animation false, ECharts 6 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: false
-        comment: Data-driven scatter series with per-item symbols, a cartesian2d polyline
-          lines series for every stroke, a legend tied to a series name, and a tooltip
-          formatter reading per-datum tips
+        passed: true
+        comment: 'Series-based drawing on hidden value axes used as a pixel frame:
+          workable, the default level'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
-        comment: ECharts path:// SVG symbols for heads and glyphs (hollow heads made
-          by reverse winding), and a smooth line series for the clef
-  verdict: REJECTED
+        passed: true
+        comment: path:// custom symbols for heads, accidentals and key glyphs, a polyline
+          lines series for all strokes, per-datum tooltip formatter
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
-  rendered_at: '2027-01-01T00:36:26Z'
+  rendered_at: '2027-01-01T00:42:08Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-symbols
-  - bezier-curves
   - custom-legend
   - hover-tooltips
-  - html-export
+  - bezier-curves
+  - annotations
   - layer-composition
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - publication-ready
+  - minimal-chrome
