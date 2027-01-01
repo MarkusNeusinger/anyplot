@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lift-curve: Model Lift Chart
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -118,7 +118,8 @@ fig.update_layout(
     yaxis={
         "title": {"text": "Cumulative Lift Ratio", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [0, max(lift.max(), BASELINE_LIFT) * 1.1],
+        "range": [min(lift.min(), BASELINE_LIFT) * 0.9, max(lift.max(), BASELINE_LIFT) * 1.1],
+        "tick0": BASELINE_LIFT,
         "showgrid": True,
         "gridcolor": GRID,
         "gridwidth": 1,
