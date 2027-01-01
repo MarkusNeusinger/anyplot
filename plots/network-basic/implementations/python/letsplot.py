@@ -1,7 +1,7 @@
 """ anyplot.ai
 network-basic: Basic Network Graph
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 88/100 | Updated: 2027-01-01
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -226,8 +226,16 @@ for node in range(n):
         best = (np.clip(x, -0.10, 1.04), np.clip(y + 0.075, -0.09, 1.09))
     label_x.append(best[0])
     label_y.append(best[1])
+# The node on the right edge of the layout has no room for a centred label beside it, and every side
+# above or below it meets an arc: its label starts just right of the node, level with its center
+HJUST = "hjust"
+edge_node = int(np.argmax(positions[:, 0]))
+label_x[edge_node] = positions[edge_node, 0] + 0.02
+label_y[edge_node] = positions[edge_node, 1]
 df_nodes[LABEL_X] = label_x
 df_nodes[LABEL_Y] = label_y
+df_nodes[HJUST] = 0.5
+df_nodes.loc[edge_node, HJUST] = 0.0
 
 # Plot — no coord_fixed so the network fills the full 16:9 landscape canvas
 plot = (
@@ -249,7 +257,9 @@ plot = (
         .line(f"{CONNECTIONS}|@{CONNECTIONS}"),
         alpha=0.95,
     )
-    + geom_text(aes(x=LABEL_X, y=LABEL_Y, label=LABEL), data=df_nodes, size=6, color=INK_SOFT, fontface="bold")
+    + geom_text(
+        aes(x=LABEL_X, y=LABEL_Y, label=LABEL, hjust=HJUST), data=df_nodes, size=6, color=INK_SOFT, fontface="bold"
+    )
     + scale_color_manual(values=IMPRINT, name=DEPARTMENT)
     + scale_size(range=[5, 13], name=CONNECTIONS, breaks=sorted(set(degrees.tolist())))
     + guides(
