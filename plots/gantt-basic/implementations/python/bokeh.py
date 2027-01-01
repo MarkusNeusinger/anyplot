@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-basic: Basic Gantt Chart
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 83/100 | Updated: 2026-12-25
@@ -138,8 +138,11 @@ for i, cat in enumerate(categories):
         )
     )
 
-# Hover text as large as the task names
-row_style = f"font-size:30pt; color:{INK}; font-family:sans-serif; padding:4px 10px"
+# Hover text as large as the task names; the div covers Bokeh's white tooltip box so the text reads in both themes
+row_style = (
+    f"font-size:30pt; color:{INK}; font-family:sans-serif; background:{ELEVATED_BG}; "
+    f"border:1px solid {INK_SOFT}; padding:10px 16px; margin:-6px"
+)
 p.add_tools(
     HoverTool(
         renderers=bars,
