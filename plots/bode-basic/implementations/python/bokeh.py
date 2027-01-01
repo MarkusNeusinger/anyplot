@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bode-basic: Bode Plot for Frequency Response
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
@@ -62,16 +62,26 @@ freq = df[FREQ].to_numpy()
 magnitude_db = df[MAG].to_numpy()
 phase_deg = df[PHASE].to_numpy()
 
+log_freq = np.log10(freq)
+
+
+def crossing_log_freq(values, level):
+    """Log-frequency where values first cross level, linearly interpolated between the two bracketing samples."""
+    i = int(np.argmax(np.diff(np.sign(values - level)) != 0))
+    t = (level - values[i]) / (values[i + 1] - values[i])
+    return log_freq[i] + t * (log_freq[i + 1] - log_freq[i])
+
+
 # Gain crossover: where the magnitude reaches the 0 dB reference
-gain_cross_idx = int(np.argmin(np.abs(magnitude_db - GAIN_REFERENCE_DB)))
-gain_cross_freq = freq[gain_cross_idx]
-phase_at_gain_cross = phase_deg[gain_cross_idx]
+gain_cross_log = crossing_log_freq(magnitude_db, GAIN_REFERENCE_DB)
+gain_cross_freq = 10**gain_cross_log
+phase_at_gain_cross = np.interp(gain_cross_log, log_freq, phase_deg)
 phase_margin = phase_at_gain_cross - PHASE_REFERENCE_DEG
 
 # Phase crossover: where the phase reaches the -180 reference
-phase_cross_idx = int(np.argmin(np.abs(phase_deg - PHASE_REFERENCE_DEG)))
-phase_cross_freq = freq[phase_cross_idx]
-mag_at_phase_cross = magnitude_db[phase_cross_idx]
+phase_cross_log = crossing_log_freq(phase_deg, PHASE_REFERENCE_DEG)
+phase_cross_freq = 10**phase_cross_log
+mag_at_phase_cross = np.interp(phase_cross_log, log_freq, magnitude_db)
 gain_margin = GAIN_REFERENCE_DB - mag_at_phase_cross
 
 source = ColumnDataSource(df)
