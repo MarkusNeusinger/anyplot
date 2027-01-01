@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-tanabe-sugano: Tanabe-Sugano Diagram for Crystal Field Theory
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-03
@@ -95,40 +95,30 @@ for block_name, (diagonal, couplings) in ts_blocks.items():
         block[:, i, j] = block[:, j, i] = element
     term_energies[block_name] = np.linalg.eigvalsh(block) - ground_energy[:, None]
 
-# Term symbol, curve, spin-allowed flag (same multiplicity as ⁴A₂g), the field
-# strength the term label is anchored to and the palette position of its colour.
-# Unicode stands in for sub/superscripts: pygal renders plain SVG text with no
-# markup, so the g stays on the baseline. A second branch of one symmetry block
-# shares its first branch's colour; the prime marks the higher root.
+# Every root of each symmetry block is one curve, so the avoided crossings keep both
+# branches; ²A₂g is the straight line 37.5 + Δ_o/B (it couples to nothing). A curve
+# ends where it leaves the top of the frame at E/B = 90.
+# Term symbol, curve, spin-allowed flag (same multiplicity as ⁴A₂g) and the palette
+# position of its colour: one colour per symmetry and multiplicity.
 term_curves = [
-    ("⁴A₂g", np.zeros_like(dq), True, 40.0, 0),
-    ("⁴T₂g", -2 * dq - 15 - ground_energy, True, 40.0, 1),
-    ("⁴T₁g(F)", term_energies["quartet_t1"][:, 0], True, 40.0, 2),
-    ("⁴T₁g(P)", term_energies["quartet_t1"][:, 1], True, 40.0, 3),
-    ("²Eg", term_energies["doublet_e"][:, 0], False, 30.0, 4),
-    ("²T₁g", term_energies["doublet_t1"][:, 0], False, 30.0, 5),
-    ("²T₁g′", term_energies["doublet_t1"][:, 1], False, 40.0, 5),
-    ("²T₂g", term_energies["doublet_t2"][:, 0], False, 40.0, 6),
-    ("²T₂g′", term_energies["doublet_t2"][:, 1], False, 40.0, 6),
-    ("²A₁g", -2 * dq - 11 + 3 * racah_c - ground_energy, False, 40.0, 7),
+    ("⁴A₂g", np.zeros_like(dq), True, 0),
+    ("⁴T₂g", -2 * dq - 15 - ground_energy, True, 1),
+    ("⁴T₁g(F)", term_energies["quartet_t1"][:, 0], True, 2),
+    ("⁴T₁g(P)", term_energies["quartet_t1"][:, 1], True, 2),
 ]
+for block_name, symbol, colour in (("doublet_e", "²Eg", 4), ("doublet_t1", "²T₁g", 5), ("doublet_t2", "²T₂g", 6)):
+    for root in range(term_energies[block_name].shape[1]):
+        term_curves.append((f"{symbol}({root + 1})", term_energies[block_name][:, root], False, colour))
+term_curves.append(("²A₁g", -2 * dq - 11 + 3 * racah_c - ground_energy, False, 7))
+term_curves.append(("²A₂g", 37.5 + delta_over_b, False, 3))
 
 # Plot — square canvas, since the diagram reads best on a near-square plot area
-# pygal pins stroke-width on every reactive path, hard-codes black label text and drops
-# every curve label below its anchor point, so the thin spin-forbidden lines, the
-# theme-adaptive label color and the flat ground term's label need one more sheet: at
-# E/B = 0 that drop would land ⁴A₂g inside the x-tick row, hence the lift
+# pygal pins stroke-width on every reactive path, so the thin spin-forbidden lines
+# need one more sheet
 spin_forbidden_lines = ",".join(
-    f".serie-{i} .line" for i, (_, _, spin_allowed, _, _) in enumerate(term_curves) if not spin_allowed
+    f".serie-{i} .line" for i, (_, _, spin_allowed, _) in enumerate(term_curves) if not spin_allowed
 )
-label_lifts = {0: 100, 5: 85, 6: 45}  # series index -> px the label moves up
-ground_label_lift = "".join(
-    f".text-overlay .serie-{i} text.label{{transform:translate(0px,-{px}px)}}" for i, px in label_lifts.items()
-)
-extra_css = (
-    f"inline:{spin_forbidden_lines}{{stroke-width:7 !important}}"
-    f".text-overlay text{{fill:{INK} !important}}{ground_label_lift}"
-)
+extra_css = f"inline:{spin_forbidden_lines}{{stroke-width:7 !important}}.dots .dot{{fill-opacity:0;stroke-opacity:0}}"
 
 title = "Cr³⁺ d³, C/B = 4.5 · line-tanabe-sugano · python · pygal · anyplot.ai"
 custom_style = Style(
@@ -170,22 +160,97 @@ chart = pygal.XY(
     show_x_guides=True,
     show_y_guides=True,
     show_legend=False,
-    dots_size=0,
-    print_labels=True,
+    dots_size=9,
+    x_value_formatter=lambda v: f"Δₒ/B = {v:.1f}",
+    value_formatter=lambda v: f"E/B = {v:.1f}",
     print_values=False,
-    margin_top=130,
+    margin_top=230,
     margin_bottom=70,
     margin_left=180,
     margin_right=300,
 )
 
-# Style — spin-allowed terms thick and solid, the weak spin-forbidden ones thin and
-# dashed; each term symbol is printed next to the sample its own curve passes through
-for term, energy, spin_allowed, label_at, _ in term_curves:
-    points = list(zip(delta_over_b.tolist(), energy.tolist(), strict=True))
-    anchor = int(np.argmin(np.abs(delta_over_b - label_at)))
-    points[anchor] = {"value": points[anchor], "label": term}
-    chart.add(term, points, stroke_style=None if spin_allowed else {"dasharray": "26, 20"})
+# Style — spin-allowed terms thick and solid, the weak spin-forbidden ones thin and dashed
+e_max = 90.0
+end_labels = []  # (term, colour, x, y) where the curve ends at the right edge
+top_labels = []  # (term, colour, x) where the curve leaves the top edge
+for term, energy, spin_allowed, position in term_curves:
+    inside = energy <= e_max
+    x_drawn, y_drawn = delta_over_b[inside], energy[inside]
+    if inside.all():
+        end_labels.append((term, IMPRINT_PALETTE[position], x_drawn[-1], y_drawn[-1]))
+    else:
+        # the curve ends on the frame, where it crosses E/B = 90
+        k = int(np.flatnonzero(inside)[-1])
+        x_exit = np.interp(e_max, energy[k : k + 2], delta_over_b[k : k + 2])
+        x_drawn, y_drawn = np.append(x_drawn, x_exit), np.append(y_drawn, e_max)
+        top_labels.append((term, IMPRINT_PALETTE[position], x_exit))
+    chart.add(
+        term,
+        list(zip(x_drawn.tolist(), y_drawn.tolist(), strict=True)),
+        stroke_style=None if spin_allowed else {"dasharray": "26, 20"},
+    )
+
+LABEL_SIZE = 46
+LABEL_GAP = 58  # vertical room one right-edge label needs
+TOP_GAP = 250  # horizontal room one top-edge label needs
+
+
+def spread(positions, gap):
+    """Spread sorted positions so neighbours keep `gap`, moving each as little as it can."""
+    placed = list(positions)
+    for _ in range(200):
+        for i in range(1, len(placed)):
+            overlap = gap - (placed[i] - placed[i - 1])
+            if overlap > 0:
+                placed[i - 1] -= overlap / 2
+                placed[i] += overlap / 2
+    return placed
+
+
+def add_labels(root):
+    """Tie every term label to the end of its own curve with a thin leader line."""
+    view = chart.view
+    layer = chart.nodes["text_overlay"]
+    text_style = f"font-size:{LABEL_SIZE}px;font-family:DejaVu Sans, sans-serif;fill:{INK};pointer-events:none"
+    right, top = view.width, view.y(e_max)
+
+    # labels right of the frame, centred on the end of their curve
+    end_labels.sort(key=lambda label: -label[3])
+    targets = spread([view.y(y) for *_, y in end_labels], LABEL_GAP)
+    for (term, colour, x, y), target in zip(end_labels, targets, strict=True):
+        label_x = right + 14
+        chart.svg.node(
+            layer,
+            "line",
+            x1=view.x(x),
+            y1=view.y(y),
+            x2=label_x - 4,
+            y2=target,
+            style=f"stroke:{colour};stroke-width:3;pointer-events:none",
+        )
+        chart.svg.node(layer, "text", x=label_x, y=target + LABEL_SIZE * 0.35, style=text_style).text = term
+
+    # labels above the frame, standing six pixels over the point where the curve leaves it
+    top_labels.sort(key=lambda label: label[2])
+    spots = spread([view.x(x) for *_, x in top_labels], TOP_GAP)
+    for (term, colour, x), spot in zip(top_labels, spots, strict=True):
+        chart.svg.node(
+            layer,
+            "line",
+            x1=view.x(x),
+            y1=top,
+            x2=spot,
+            y2=top - 6 - LABEL_SIZE * 0.85,
+            style=f"stroke:{colour};stroke-width:3;pointer-events:none",
+        )
+        chart.svg.node(
+            layer, "text", x=spot, y=top - 6 - LABEL_SIZE * 0.85 - 6, style=text_style + ";text-anchor:middle"
+        ).text = term
+    return root
+
+
+chart.add_xml_filter(add_labels)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
