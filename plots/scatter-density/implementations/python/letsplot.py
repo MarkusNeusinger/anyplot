@@ -1,7 +1,7 @@
 """anyplot.ai
 scatter-density: Scatter Plot Colored by Point Density
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 86/100 | Created: 2026-12-23
+Quality: pending | Created: 2026-12-23
 """
 
 import math
