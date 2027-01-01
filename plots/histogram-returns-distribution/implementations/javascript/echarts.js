@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-returns-distribution: Returns Distribution Histogram
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -101,6 +101,9 @@ const statLines = [
   `Kurtosis: ${kurtosis.toFixed(2)}`,
 ];
 
+// two decimals, or three significant digits for very small values
+const fmt = (v) => (Math.abs(v) >= 0.1 || v === 0 ? v.toFixed(2) : Number(v.toPrecision(3)).toString());
+
 // --- Init ---------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
@@ -123,7 +126,16 @@ chart.setOption({
     itemHeight: 14,
     textStyle: { color: t.inkSoft, fontSize: 16 },
   },
-  tooltip: { trigger: "item" },
+  tooltip: {
+    trigger: "item",
+    formatter: (p) => {
+      const v = p.value;
+      if (p.seriesName === "Daily returns") {
+        return `Daily returns<br/>Bin: ${fmt(v[0])} % to ${fmt(v[1])} %<br/>Density: ${fmt(v[2])} per %<br/>Days: ${Math.round(v[2] * n * binWidth)}`;
+      }
+      return `Normal fit<br/>${RETURNS}: ${fmt(v[0])} %<br/>Density: ${fmt(v[1])} per %`;
+    },
+  },
   grid: { left: 100, right: 60, top: 150, bottom: 110 },
   xAxis: {
     type: "value",
