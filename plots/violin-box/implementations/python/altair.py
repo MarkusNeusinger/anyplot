@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 violin-box: Violin Plot with Embedded Box Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-21
@@ -66,6 +66,7 @@ violin = (
             "density:Q",
             stack="center",
             impute=None,
+            scale=alt.Scale(nice=False),
             title=None,
             axis=alt.Axis(labels=False, values=[0], grid=False, ticks=False),
         ),
@@ -75,23 +76,34 @@ violin = (
     )
 )
 
-boxplot = (
-    alt.Chart(df)
-    .mark_boxplot(
-        extent="min-max",
-        size=14,
-        median={"stroke": INK, "strokeWidth": 2},
-        rule={"stroke": INK, "strokeWidth": 1.5},
-        box={"fill": INK_SOFT, "fillOpacity": 0.3},
-        outliers={"size": 60, "strokeWidth": 2, "stroke": INK_SOFT},
-    )
-    .encode(
-        y=alt.Y(value, type="quantitative", title=RESPONSE_TIME), x=alt.value(view_width / 2), color=alt.value(INK_SOFT)
-    )
+# Box parts sit at the middle of the view, the violin's mirror axis (its x scale runs from 0, not niced, to the widest density)
+STATS = ["min_rt", "q1_rt", "median_rt", "q3_rt", "max_rt"]
+STAT_NAMES = ["Min", "Q1", "Median", "Q3", "Max"]
+tooltip = [
+    alt.Tooltip(stat, type="quantitative", title=f"{name} of {RESPONSE_TIME}", format=".2f")
+    for stat, name in zip(STATS, STAT_NAMES, strict=True)
+]
+box_x = alt.value(view_width / 2)
+box_base = alt.Chart(df).transform_aggregate(
+    min_rt=f"min({value})",
+    q1_rt=f"q1({value})",
+    median_rt=f"median({value})",
+    q3_rt=f"q3({value})",
+    max_rt=f"max({value})",
+    groupby=[SERVER_TIER],
+)
+whiskers = box_base.mark_rule(color=INK, strokeWidth=1.5).encode(
+    x=box_x, y=alt.Y("min_rt", type="quantitative", title=RESPONSE_TIME), y2="max_rt", tooltip=tooltip
+)
+box = box_base.mark_bar(size=14, fill=INK_SOFT, fillOpacity=0.3, stroke=INK, strokeWidth=1.5).encode(
+    x=box_x, y=alt.Y("q1_rt", type="quantitative", title=RESPONSE_TIME), y2="q3_rt", tooltip=tooltip
+)
+median = box_base.mark_tick(color=INK, opacity=1, orient="horizontal", size=14, thickness=2.5).encode(
+    x=box_x, y=alt.Y("median_rt", type="quantitative", title=RESPONSE_TIME), tooltip=tooltip
 )
 
 chart = (
-    alt.layer(violin, boxplot)
+    alt.layer(violin, whiskers, box, median)
     .properties(width=view_width, height=370)
     .facet(
         column=alt.Column(
