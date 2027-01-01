@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 shap-summary: SHAP Summary Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -36,6 +36,7 @@ N_BINS = 11  # color steps of the low-to-high scale
 FEATURE = "Feature"  # role: feature_names
 SHAP = "SHAP value (impact on model output)"  # role: shap_values
 FEATURE_VALUE = "Feature value"  # role: feature_values
+FEATURE_SHARE = "Feature value share"  # role: feature_values
 
 # Data: replace this block with your own table, for example df = pd.read_csv("shap.csv")
 np.random.seed(42)
@@ -53,12 +54,27 @@ names = [
     "Inquiries",
 ]
 # Direction of effect per feature: SHAP rises (+) or falls (-) with the feature value; ~0 is noise-like
+# Own unit per feature: (low, high, decimals shown)
+units = [
+    (21, 75, 1),
+    (18000, 180000, 0),
+    (420, 850, 0),
+    (0.05, 0.65, 2),
+    (0, 40, 1),
+    (0, 60000, 0),
+    (2000, 50000, 0),
+    (4, 28, 1),
+    (60, 100, 1),
+    (0, 10, 0),
+]
 slopes = [0.0, -1.0, -1.6, 1.4, -0.8, -1.2, 1.8, 2.2, -2.6, 0.3]
 parts = []
 for i, name in enumerate(names):
     value_i = np.random.uniform(0, 1, n_samples)
     shap_i = slopes[i] * (value_i - 0.5) + np.random.normal(0, 0.25 + i * 0.04, n_samples)
-    parts.append(pd.DataFrame({FEATURE: name, SHAP: shap_i, FEATURE_VALUE: value_i}))
+    low, high, decimals = units[i]
+    own_unit = np.round(low + value_i * (high - low), decimals)
+    parts.append(pd.DataFrame({FEATURE: name, SHAP: shap_i, FEATURE_VALUE: own_unit, FEATURE_SHARE: value_i}))
 df = pd.concat(parts, ignore_index=True)
 
 # Plot: reads only df and the constants above
@@ -83,7 +99,7 @@ row_of = {name: pos for pos, name in enumerate(importance.index)}
 n_rows = len(row_of)
 
 # Feature value scaled to 0..1 within its own feature, then binned into color steps
-scaled = df.groupby(FEATURE, sort=False)[FEATURE_VALUE].transform(lambda s: (s - s.min()) / (s.max() - s.min()))
+scaled = df.groupby(FEATURE, sort=False)[FEATURE_SHARE].transform(lambda s: (s - s.min()) / (s.max() - s.min()))
 bin_of = np.clip(np.floor(scaled * N_BINS), 0, N_BINS - 1)
 
 # Vertical jitter inside the row (layout only); the SHAP value stays on the x axis untouched
@@ -91,13 +107,22 @@ rng = np.random.default_rng(7)
 jitter = np.clip(rng.normal(0, 0.13, len(df)), -0.35, 0.35)
 y_pos = df[FEATURE].map(row_of).to_numpy() + jitter
 
+# Tooltip text per dot, keyed by its drawn position: SHAP with 2 decimals, feature value in its own unit
+tip_of = {
+    (x, y): f"SHAP {x:.2f} · Feature value {v:.2f}".rstrip("0").rstrip(".")
+    for x, y, v in zip(df[SHAP], y_pos, df[FEATURE_VALUE], strict=True)
+}
+
 # Zero line first so the dots draw on top of it; one series per color step
 series = [("SHAP = 0", [(0, -0.6), (0, n_rows - 0.4)], INK_SOFT)]
 for b in range(N_BINS):
     mask = (bin_of == b).to_numpy()
     if mask.any():
-        pts = list(zip(df.loc[mask, SHAP].tolist(), y_pos[mask].tolist(), strict=True))
-        series.append((f"Feature value bin {b + 1}", pts, diverging((b + 0.5) / N_BINS)))
+        pts = [
+            {"value": (x, y), "label": f"{name}"}
+            for x, y, name in zip(df.loc[mask, SHAP], y_pos[mask], df.loc[mask, FEATURE], strict=True)
+        ]
+        series.append(("", pts, diverging((b + 0.5) / N_BINS)))
 
 custom_style = Style(
     background=PAGE_BG,
@@ -115,6 +140,7 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     stroke_width=3,
+    tooltip_font_size=30,
 )
 
 title = "shap-summary · python · pygal · anyplot.ai"
@@ -138,7 +164,7 @@ chart = pygal.XY(
 )
 chart.add(series[0][0], series[0][1], stroke=True, show_dots=False, stroke_style={"width": 4, "dasharray": "18,12"})
 for label, pts, _ in series[1:]:
-    chart.add(label, pts)
+    chart.add(label, pts, formatter=lambda p: tip_of.get((p[0], p[1]), ""))
 
 # Color bar: pygal has none, so a gradient is injected into the SVG next to the plot
 svg = chart.render(is_unicode=True)
