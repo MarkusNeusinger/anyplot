@@ -1,7 +1,7 @@
 // anyplot.ai
 // manhattan-gwas: Manhattan Plot for GWAS
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
