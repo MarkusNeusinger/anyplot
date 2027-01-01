@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -47,6 +47,7 @@ sns.set_theme(
 # Constants
 CRITICAL_POINT = (-1.0, 0.0)  # the Nyquist stability criterion's critical point
 FREQ_MARKS = [0.1, 0.5, 1.0, 3.0, 10.0]  # key frequencies annotated on the curve (rad/s)
+CROSS_WIDTH = 0.35  # width of the critical-point cross, in data units
 
 # Columns: set these to your table's column names
 FREQUENCY = "Frequency (rad/s)"  # role: frequency
@@ -101,18 +102,38 @@ ax.plot(np.cos(theta), np.sin(theta), color=INK_SOFT, linewidth=1.0, linestyle="
 ax.axhline(y=0, color=INK_SOFT, linewidth=0.7, zorder=0, alpha=0.4)
 ax.axvline(x=0, color=INK_SOFT, linewidth=0.7, zorder=0, alpha=0.4)
 
-# Critical point (−1, 0) — semantic red anchor marks instability threshold
-ax.plot(*CRITICAL_POINT, marker="x", color=CRIT_RED, markersize=16, markeredgewidth=3, zorder=5)
+# Critical point (−1, 0) — semantic red anchor; a cross 0.35 units wide, drawn in data units
+half = CROSS_WIDTH / 2
+cx, cy = CRITICAL_POINT
+for dy in (-half, half):
+    ax.plot([cx - half, cx + half], [cy - dy, cy + dy], color=CRIT_RED, linewidth=3, solid_capstyle="butt", zorder=5)
 ax.annotate(
     "Critical point\n(−1, 0)",
-    xy=CRITICAL_POINT,
-    xytext=(70, 80),
-    textcoords="offset points",
+    xy=(cx - 0.9, cy),
+    ha="right",
+    va="center",
     fontsize=8,
     color=CRIT_RED,
     fontweight="bold",
-    arrowprops={"arrowstyle": "->", "color": CRIT_RED, "lw": 1.5},
+    bbox={"facecolor": PAGE_BG, "edgecolor": "none", "pad": 1.5},
+    zorder=6,
 )
+
+for k in np.flatnonzero(np.diff(np.sign(imag_part)) != 0)[:1]:
+    t = imag_part[k] / (imag_part[k] - imag_part[k + 1])
+    cross_re = real_part[k] + t * (real_part[k + 1] - real_part[k])
+    cross_w = df[FREQUENCY].iloc[k] + t * (df[FREQUENCY].iloc[k + 1] - df[FREQUENCY].iloc[k])
+    ax.plot(cross_re, 0, marker="o", color=BRAND, markersize=5, markeredgecolor=PAGE_BG, markeredgewidth=1, zorder=5)
+    ax.annotate(
+        f"Phase crossover\nω={cross_w:.1f}",
+        xy=(cross_re, 0),
+        xytext=(cross_re + 2.6, -2.3),
+        ha="left",
+        va="center",
+        fontsize=8,
+        color=INK_SOFT,
+        arrowprops={"arrowstyle": "-", "color": INK_SOFT, "lw": 0.7, "shrinkA": 2, "shrinkB": 3},
+    )
 
 # Direction arrows along positive-frequency branch
 arrow_step = max(1, len(df) // 100)
@@ -143,7 +164,7 @@ sns.scatterplot(
 )
 
 # Text offsets chosen to spread labels away from crowded low-frequency region
-offsets = {0.1: (0.0, -1.4), 0.5: (1.2, 0.0), 1.0: (0.9, -0.7), 3.0: (-2.0, -0.4), 10.0: (0.8, 0.6)}
+offsets = {0.1: (-2.4, 0.9), 0.5: (-2.6, 1.3), 1.0: (-3.4, -0.2), 3.0: (-2.3, -1.4), 10.0: (1.5, 1.5)}
 for i, row in freq_df.iterrows():
     x, y = row[REAL], row[IMAGINARY]
     ox, oy = offsets.get(FREQ_MARKS[i], (0.8, 0.6))
@@ -163,6 +184,9 @@ ax.set_xlabel("Real Part  Re[G(jω)]", fontsize=10, color=INK)
 ax.set_ylabel("Imaginary Part  Im[G(jω)]", fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.set_aspect("equal")
+# Window: about 2 units of extra room on the left, symmetric in y, one unit equally long on both axes
+ax.set_xlim(np.floor(np.nanmin(real_part)) - 2.5, np.nanmax(real_part) + 0.8)
+ax.set_ylim(-(np.nanmax(np.abs(imag_part)) + 0.9), np.nanmax(np.abs(imag_part)) + 0.9)
 sns.despine(ax=ax)
 
 # Grid — subtle both-axis for complex-plane orientation
