@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -39,6 +39,8 @@ HEIGHT_FACTOR = 0.28  # arc bulge as a share of the origin-destination distance
 MIN_WIDTH, MAX_WIDTH = 1.5, 8.0  # line width range for the smallest and largest flow
 LOW_ALPHA, HIGH_ALPHA = 1.0, 0.65  # opacity falls from 1 at the low end to translucent at the high end
 LABEL_GAP = 7  # distance of a port label from its marker, in points
+# Ports so close that their labels need a fixed side: the name stays beside its own dot
+PREFERRED_SIDE = {"Rotterdam": (-1.0, 0.0), "Hamburg": (0.0, 1.0)}
 
 # Land outlines: Natural Earth 110m land (public domain), simplified to about 1,500 vertices;
 # each ring is a list of (longitude, latitude) points. Antarctica and the smallest islands are left out.
@@ -1669,6 +1671,9 @@ for _, node in nodes.iterrows():
     candidates = [
         (direction, gap) for gap in (1.0, 1.8, 2.6) for direction in directions[np.argsort(-(directions @ away))]
     ]
+    if node["name"] in PREFERRED_SIDE:
+        side = np.array(PREFERRED_SIDE[node["name"]])
+        candidates = [(side, gap) for gap in (1.0, 1.3, 1.6)]
     best = None
     for direction, gap in candidates:
         probe = ax.annotate(
