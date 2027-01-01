@@ -157,7 +157,7 @@ Highcharts.chart("container", {
     tooltip: {
         useHTML: false,
         formatter() {
-            const isMag = this.series.yAxis.options.index === 0;
+            const isMag = this.series.yAxis.index === 0;
             const f = Number(this.x.toPrecision(3));
             const v = Math.round(this.y * 100) / 100;
             const minus = (s) => String(s).replace("-", "−");
