@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-map-geographic: Scatter Map with Geographic Points
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: pending | Updated: 2026-12-26
+// Quality: 83/100 | Updated: 2027-01-01
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
