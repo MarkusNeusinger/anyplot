@@ -1,7 +1,7 @@
 """ anyplot.ai
 rug-basic: Basic Rug Plot
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 83/100 | Updated: 2027-01-01
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -37,7 +37,7 @@ df = pd.DataFrame({RESPONSE_TIME: np.concatenate([cache_hit, computed, cold_star
 values = df[RESPONSE_TIME].dropna().to_numpy()
 x_start = 0 if values.min() >= 0 else values.min() - 5
 x_kde = np.linspace(x_start, values.max() + 10, 600)
-kde = stats.gaussian_kde(values, bw_method=0.03)
+kde = stats.gaussian_kde(values, bw_method=0.1)
 density = kde(x_kde)
 raw_step = density.max() / 5
 magnitude = 10 ** np.floor(np.log10(raw_step))
