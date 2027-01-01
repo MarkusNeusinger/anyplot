@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 raincloud-basic: Basic Raincloud Plot
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2026-12-26
@@ -17,7 +17,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
@@ -63,9 +62,8 @@ palette = IMPRINT_PALETTE[:n_groups]
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
-# Cloud — half-violin whose flat edge sits just above the box. The tails run a little past the
-# outermost scores so the cloud thins out to almost nothing there; they are cut at 99 (the
-# scale tops out at 100).
+# Cloud — half-violin lifted as a whole so its flat edge sits just above the box. With cut=0 it
+# reaches exactly from the lowest to the highest score of its group.
 BOX_HALF = 0.07
 CLOUD_BASE = BOX_HALF + 0.015
 sns.violinplot(
@@ -76,7 +74,7 @@ sns.violinplot(
     palette=palette,
     order=order,
     hue_order=order,
-    cut=1.2,
+    cut=0,
     inner=None,
     density_norm="width",
     width=0.8,
@@ -90,8 +88,7 @@ n_violin_collections = len(ax.collections)
 for i, collection in enumerate(ax.collections):
     for path in collection.get_paths():
         v = path.vertices
-        v[v[:, 1] < i + CLOUD_BASE, 1] = i + CLOUD_BASE
-        v[:, 0] = np.minimum(v[:, 0], 99)
+        v[:, 1] = i + CLOUD_BASE + np.maximum(v[:, 1] - i, 0)
 
 # Rain — jittered strip points, shifted below the baseline
 sns.stripplot(
@@ -146,7 +143,7 @@ ax.spines["bottom"].set_linewidth(0.6)
 ax.spines["left"].set_color(INK_SOFT)
 ax.spines["bottom"].set_color(INK_SOFT)
 
-ax.set_ylim(-0.55, n_groups - 0.55)
+ax.set_ylim(-0.55, n_groups - 0.4)
 
 plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
