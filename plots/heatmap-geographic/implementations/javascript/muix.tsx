@@ -22,6 +22,7 @@ const KERNEL_CUTOFF = 3; // the kernel is truncated at this many bandwidths
 const RASTER_COLS = 240; // density samples across the map width
 const DENSITY_FLOOR = 0.12; // relative density below which the layer is fully transparent
 const MAX_ALPHA = 0.92; // opacity of the layer at the peak density
+const ALPHA_GAMMA = 0.6; // below 1 lifts the opacity of weak hot spots so they stay visible on the dark page
 const COLORBAR_TICKS = [0, 0.25, 0.5, 0.75, 1];
 const DENSITY_LABEL = "Relative density (peak = 1)";
 const TITLE = "heatmap-geographic · javascript · muix · anyplot.ai";
@@ -35,32 +36,27 @@ const LATITUDE = "Latitude"; // role: latitude
 const LONGITUDE = "Longitude"; // role: longitude
 
 // Data: replace this block with your own records, one object per row, and the basemap of your region
-// Retail foot-traffic check-ins across the San Francisco Bay Area: six downtown clusters plus scattered visits.
-// Basemap: one simplified polygon of ocean and bay water as [longitude, latitude] pairs, and the cluster places.
-const WATER = [
-  [-123.2, 38.2], [-122.69, 37.91], [-122.645, 37.9], [-122.58, 37.86], [-122.56, 37.835], [-122.53, 37.816],
-  [-122.495, 37.82], [-122.478, 37.826], [-122.48, 37.857], [-122.465, 37.87], [-122.45, 37.875], [-122.48, 37.91],
-  [-122.5, 37.93], [-122.49, 37.945], [-122.46, 37.99], [-122.47, 38.05], [-122.36, 38.05], [-122.43, 37.965],
-  [-122.42, 37.94], [-122.37, 37.91], [-122.325, 37.9], [-122.318, 37.888], [-122.315, 37.866], [-122.298, 37.842],
-  [-122.315, 37.826], [-122.325, 37.802], [-122.322, 37.782], [-122.28, 37.76], [-122.25, 37.75], [-122.215, 37.712],
-  [-122.185, 37.695], [-122.15, 37.64], [-122.13, 37.61], [-122.1, 37.565], [-122.075, 37.535], [-122.04, 37.51],
-  [-121.99, 37.49], [-121.95, 37.465], [-121.97, 37.43], [-122.02, 37.42], [-122.07, 37.435], [-122.105, 37.455],
-  [-122.13, 37.47], [-122.17, 37.49], [-122.205, 37.51], [-122.24, 37.54], [-122.255, 37.56], [-122.295, 37.575],
-  [-122.325, 37.59], [-122.358, 37.605], [-122.375, 37.635], [-122.38, 37.665], [-122.385, 37.68], [-122.38, 37.71],
-  [-122.358, 37.728], [-122.375, 37.745], [-122.383, 37.762], [-122.386, 37.776], [-122.388, 37.79], [-122.394, 37.8],
-  [-122.405, 37.809], [-122.42, 37.81], [-122.445, 37.807], [-122.465, 37.806], [-122.477, 37.81], [-122.485, 37.793],
-  [-122.512, 37.78], [-122.51, 37.76], [-122.506, 37.735], [-122.502, 37.712], [-122.496, 37.688], [-122.494, 37.665],
-  [-122.493, 37.635], [-122.516, 37.592], [-122.515, 37.545], [-122.5, 37.497], [-122.455, 37.475], [-122.437, 37.44],
-  [-122.41, 37.375], [-122.405, 37.32], [-122.41, 37.265], [-122.395, 37.185], [-122.33, 37.11], [-122.19, 37.01],
-  [-122.19, 36.9], [-123.2, 36.9],
+// Bird sightings logged by volunteers across the Netherlands: six wetland and dune sites plus scattered records inland.
+// Basemap: simplified polygons of the North Sea with the Wadden Sea and of the IJsselmeer as [longitude, latitude] pairs, and the sites.
+const WATERS = [
+  [
+    [3.0, 54.2], [7.7, 54.2], [7.55, 53.6], [7.2, 53.36], [6.95, 53.33], [6.83, 53.44], [6.55, 53.42], [6.2, 53.41],
+    [5.88, 53.4], [5.62, 53.33], [5.42, 53.17], [5.33, 53.07], [5.03, 52.94], [4.75, 52.96], [4.7, 52.85],
+    [4.62, 52.7], [4.58, 52.55], [4.55, 52.46], [4.53, 52.37], [4.42, 52.25], [4.3, 52.12], [4.12, 51.98],
+    [3.98, 51.93], [3.85, 51.82], [3.7, 51.72], [3.55, 51.7], [3.44, 51.56], [3.57, 51.45], [3.37, 51.37], [3.0, 51.37],
+  ],
+  [
+    [5.33, 53.07], [5.05, 52.94], [5.12, 52.75], [5.29, 52.71], [5.6, 52.62], [5.75, 52.72], [5.7, 52.82],
+    [5.45, 52.88], [5.36, 52.88], [5.4, 53.04],
+  ],
 ];
 const PLACES = [
-  { name: "San Francisco", lon: -122.419, lat: 37.775 },
-  { name: "Oakland", lon: -122.271, lat: 37.804 },
-  { name: "Berkeley", lon: -122.273, lat: 37.871 },
-  { name: "Palo Alto", lon: -122.143, lat: 37.442 },
-  { name: "Fremont", lon: -121.989, lat: 37.548 },
-  { name: "San Jose", lon: -121.886, lat: 37.338 },
+  { name: "Amsterdam", lon: 4.9, lat: 52.37 },
+  { name: "Zuid-Kennemerland", lon: 4.66, lat: 52.42 },
+  { name: "Oostvaardersplassen", lon: 5.4, lat: 52.45 },
+  { name: "Veluwe", lon: 5.85, lat: 52.12 },
+  { name: "Biesbosch", lon: 4.8, lat: 51.75 },
+  { name: "Lauwersmeer", lon: 6.18, lat: 53.33 },
 ];
 const data = (() => {
   let seed = 42;
@@ -74,24 +70,24 @@ const data = (() => {
     return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   };
   const hotspots = [
-    { lon: -122.42, lat: 37.775, weight: 1.0, sigmaKm: 2.6 },
-    { lon: -122.27, lat: 37.805, weight: 0.5, sigmaKm: 1.7 },
-    { lon: -122.27, lat: 37.872, weight: 0.4, sigmaKm: 1.5 },
-    { lon: -121.885, lat: 37.335, weight: 0.85, sigmaKm: 3.4 },
-    { lon: -122.16, lat: 37.445, weight: 0.55, sigmaKm: 2.4 },
-    { lon: -121.99, lat: 37.548, weight: 0.3, sigmaKm: 2.0 },
+    { lon: 4.92, lat: 52.38, weight: 1.0, sigmaKm: 5.0 },
+    { lon: 4.72, lat: 52.4, weight: 0.5, sigmaKm: 2.5 },
+    { lon: 5.4, lat: 52.45, weight: 0.85, sigmaKm: 6.0 },
+    { lon: 5.85, lat: 52.12, weight: 0.45, sigmaKm: 7.0 },
+    { lon: 4.8, lat: 51.75, weight: 0.6, sigmaKm: 4.5 },
+    { lon: 6.18, lat: 53.33, weight: 0.4, sigmaKm: 3.5 },
   ];
   const rows: { [LATITUDE]: number; [LONGITUDE]: number }[] = [];
   hotspots.forEach((h) => {
     for (let i = 0; i < Math.round(h.weight * 140); i += 1) {
-      const lon = h.lon + (gaussian() * h.sigmaKm) / 88;
+      const lon = h.lon + (gaussian() * h.sigmaKm) / 68;
       const lat = h.lat + (gaussian() * h.sigmaKm) / 111;
       rows.push({ [LATITUDE]: Math.round(lat * 1e5) / 1e5, [LONGITUDE]: Math.round(lon * 1e5) / 1e5 });
     }
   });
   for (let i = 0; i < 90; i += 1) {
-    const lon = -122.55 + rand() * 0.8;
-    const lat = 37.25 + rand() * 0.65;
+    const lon = 4.9 + rand() * 1.7;
+    const lat = 51.8 + rand() * 0.7;
     rows.push({ [LATITUDE]: Math.round(lat * 1e5) / 1e5, [LONGITUDE]: Math.round(lon * 1e5) / 1e5 });
   }
   return rows;
@@ -143,6 +139,13 @@ const peak = density.reduce((m, v) => Math.max(m, v), 0);
 
 // Imprint sequential ramp with a matching opacity ramp, painted once into an offscreen canvas
 const SEQ_RGB = t.seq.map((hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+const relativeDensityAt = (lon: number, lat: number) => {
+  const col = Math.min(RASTER_COLS - 1, Math.max(0, Math.floor(((lon - xMin) / (xMax - xMin)) * RASTER_COLS)));
+  const row = Math.min(rasterRows - 1, Math.max(0, Math.floor(((yMax - lat) / (yMax - yMin)) * rasterRows)));
+  return density[row * RASTER_COLS + col] / peak;
+};
+const alphaAt = (z: number) => (z <= DENSITY_FLOOR ? 0 : MAX_ALPHA * ((z - DENSITY_FLOOR) / (1 - DENSITY_FLOOR)) ** ALPHA_GAMMA);
+const rgbAt = (z: number) => SEQ_RGB[0].map((c: number, k: number) => Math.round(c + (SEQ_RGB[1][k] - c) * z));
 const canvas = document.createElement("canvas");
 canvas.width = RASTER_COLS;
 canvas.height = rasterRows;
@@ -150,50 +153,42 @@ const ctx = canvas.getContext("2d");
 const pixels = ctx.createImageData(RASTER_COLS, rasterRows);
 density.forEach((v, i) => {
   const z = v / peak;
-  SEQ_RGB[0].forEach((c: number, k: number) => {
-    pixels.data[i * 4 + k] = Math.round(c + (SEQ_RGB[1][k] - c) * z);
+  rgbAt(z).forEach((c: number, k: number) => {
+    pixels.data[i * 4 + k] = c;
   });
-  pixels.data[i * 4 + 3] = z <= DENSITY_FLOOR ? 0 : Math.round(((z - DENSITY_FLOOR) / (1 - DENSITY_FLOOR)) * MAX_ALPHA * 255);
+  pixels.data[i * 4 + 3] = Math.round(alphaAt(z) * 255);
 });
 ctx.putImageData(pixels, 0, 0);
 const densityImage = canvas.toDataURL("image/png");
-const floorColor = `rgb(${SEQ_RGB[0].map((c: number, k: number) => Math.round(c + (SEQ_RGB[1][k] - c) * DENSITY_FLOOR)).join(", ")})`;
+const COLORBAR_STOPS = Array.from({ length: 11 }, (_, k) => k / 10);
 
-const subtitle = `n = ${points.length} points · Gaussian kernel density, bandwidth ${bandwidth.toFixed(1)} km · equal ground scale at ${meanLat.toFixed(1)}° latitude`;
+const subtitle = `n = ${points.length} points · Gaussian kernel density, bandwidth ${bandwidth.toFixed(1)} km · equal ground scale at ${meanLat.toFixed(1)}° N`;
 
-function WaterLayer() {
+const ringPath = (ring: number[][], xScale: (v: number) => number, yScale: (v: number) => number) =>
+  `${ring.map(([lon, lat], i) => `${i === 0 ? "M" : "L"}${xScale(lon)},${yScale(lat)}`).join(" ")} Z`;
+
+function MapLayers() {
   const xScale = useXScale() as unknown as (v: number) => number;
   const yScale = useYScale() as unknown as (v: number) => number;
   const { left, top, width, height } = useDrawingArea();
-  const d = `${WATER.map(([lon, lat], i) => `${i === 0 ? "M" : "L"}${xScale(lon)},${yScale(lat)}`).join(" ")} Z`;
+  const barX = left + width + 32;
+  const barW = 22;
   return (
     <g>
       <defs>
         <clipPath id="map-clip">
           <rect x={left} y={top} width={width} height={height} />
         </clipPath>
-      </defs>
-      <path d={d} fill={t.grid} clipPath="url(#map-clip)" />
-    </g>
-  );
-}
-
-function DensityLayer() {
-  const xScale = useXScale() as unknown as (v: number) => number;
-  const yScale = useYScale() as unknown as (v: number) => number;
-  const { left, top, width, height } = useDrawingArea();
-  const d = `${WATER.map(([lon, lat], i) => `${i === 0 ? "M" : "L"}${xScale(lon)},${yScale(lat)}`).join(" ")} Z`;
-  const barX = left + width + 32;
-  const barW = 22;
-  return (
-    <g>
-      <defs>
         <linearGradient id="density-colorbar" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stopColor={t.seq[0]} stopOpacity={0} />
-          <stop offset={`${DENSITY_FLOOR * 100}%`} stopColor={floorColor} stopOpacity={0} />
-          <stop offset="100%" stopColor={t.seq[1]} stopOpacity={MAX_ALPHA} />
+          {COLORBAR_STOPS.map((z) => (
+            <stop key={z} offset={`${z * 100}%`} stopColor={`rgb(${rgbAt(z).join(", ")})`} stopOpacity={alphaAt(z)} />
+          ))}
         </linearGradient>
       </defs>
+      {WATERS.map((ring, i) => (
+        <path key={i} d={ringPath(ring, xScale, yScale)} fill={t.grid} clipPath="url(#map-clip)" />
+      ))}
+      <ChartsGrid vertical horizontal />
       <image
         href={densityImage}
         x={xScale(xMin)}
@@ -202,10 +197,15 @@ function DensityLayer() {
         height={yScale(yMin) - yScale(yMax)}
         preserveAspectRatio="none"
       />
-      <path d={d} fill="none" stroke={t.inkSoft} strokeWidth={1.25} strokeLinejoin="round" clipPath="url(#map-clip)" />
+      {WATERS.map((ring, i) => (
+        <path key={i} d={ringPath(ring, xScale, yScale)} fill="none" stroke={t.inkSoft} strokeWidth={1.25} strokeLinejoin="round" clipPath="url(#map-clip)" />
+      ))}
       {PLACES.filter((p) => p.lon > xMin && p.lon < xMax && p.lat > yMin && p.lat < yMax).map((p) => (
         <g key={p.name}>
           <circle cx={xScale(p.lon)} cy={yScale(p.lat)} r={3.5} fill={t.ink} />
+          <circle cx={xScale(p.lon)} cy={yScale(p.lat)} r={40} fill="transparent" pointerEvents="all">
+            <title>{`${p.name}: relative density ${relativeDensityAt(p.lon, p.lat).toFixed(2)} (peak = 1)`}</title>
+          </circle>
           <text
             x={xScale(p.lon) + 8}
             y={yScale(p.lat)}
@@ -292,9 +292,7 @@ export default function Chart() {
           "& .MuiChartsGrid-line": { stroke: t.grid, strokeDasharray: "4 4" },
         }}
       >
-        <WaterLayer />
-        <ChartsGrid vertical horizontal />
-        <DensityLayer />
+        <MapLayers />
         <ChartsXAxis />
         <ChartsYAxis />
       </ChartsContainer>
