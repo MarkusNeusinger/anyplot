@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-01
@@ -97,6 +97,11 @@ zero_line = (
 panels = []
 for name, table in (("ACF", acf_df), ("PACF", pacf_df)):
     # Hover fades the other lags in the interactive HTML (all opaque in the static PNG)
+    # Pad the domain so the outermost dots are not cut by the panel edge
+    y_scale = alt.Scale(
+        domain=[min(table[CORRELATION].min(), -ci_bound) - 0.07, max(table[CORRELATION].max(), ci_bound) + 0.07],
+        nice=False,
+    )
     sel = alt.selection_point(name=f"sel_{name}", fields=[LAG], on="pointerover", empty=True)
     fade = alt.condition(sel, alt.value(1.0), alt.value(0.3))
     band = (
@@ -109,7 +114,13 @@ for name, table in (("ACF", acf_df), ("PACF", pacf_df)):
         .mark_rule(strokeWidth=3)
         .encode(
             x=x_lag,
-            y=alt.Y(CORR_F, type="quantitative", title=name, axis=alt.Axis(labelFontSize=10, titleFontSize=12)),
+            y=alt.Y(
+                CORR_F,
+                type="quantitative",
+                title=name,
+                scale=y_scale,
+                axis=alt.Axis(labelFontSize=10, titleFontSize=12),
+            ),
             y2=alt.Y2(datum=0),
             color=cat_color,
             opacity=fade,
@@ -118,8 +129,16 @@ for name, table in (("ACF", acf_df), ("PACF", pacf_df)):
     )
     dots = (
         alt.Chart(table)
-        .mark_circle(size=80)
-        .encode(x=x_lag, y=alt.Y(CORR_F, type="quantitative"), color=cat_color, opacity=fade, tooltip=tooltip)
+        .mark_circle(size=80, strokeWidth=1.5)
+        .encode(
+            x=x_lag,
+            y=alt.Y(CORR_F, type="quantitative", scale=y_scale),
+            color=cat_color,
+            # Pale amber dots get an ink outline so they keep contrast on the light page
+            stroke=alt.condition(f"datum['{STATUS}'] === '{SEAS}'", alt.value(INK_SOFT), alt.value(None)),
+            opacity=fade,
+            tooltip=tooltip,
+        )
         .add_params(sel)
     )
     panels.append((band + ci_lines + zero_line + stems + dots).properties(width=580, height=150))
