@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 87/100 | Created: 2027-01-01
@@ -29,9 +29,9 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants: the tune's name, origin, key and time signature (constants of the chart, not columns)
-TUNE = "Jingle Bells (chorus)"
-ORIGIN = "James Lord Pierpont, 1857"
-KEY = "G major"
+TUNE = "Ode to Joy"
+ORIGIN = "Ludwig van Beethoven, 1824"
+KEY = "D major"
 TIME_SIGNATURE = (4, 4)  # counts quarter notes
 MEASURES_PER_STAFF = 4
 STAFF_GAP = 10.0  # distance between the bottom lines of two staves, in line spaces
@@ -76,26 +76,26 @@ PITCH = "Pitch"  # role: pitch
 DURATION = "Duration (quarter notes)"  # role: duration
 
 # Data: replace this block with your own table, for example df = pd.read_csv("melody.csv")
-# The chorus of Jingle Bells, moved to G major; rows are (measure, beat, pitch, duration)
-chorus = [
-    (1, 1, "B4", 1), (1, 2, "B4", 1), (1, 3, "B4", 2),
-    (2, 1, "B4", 1), (2, 2, "B4", 1), (2, 3, "B4", 2),
-    (3, 1, "B4", 1), (3, 2, "D5", 1), (3, 3, "G4", 1), (3, 4, "A4", 1),
-    (4, 1, "B4", 4),
-    (5, 1, "C5", 1), (5, 2, "C5", 1), (5, 3, "C5", 1), (5, 4, "C5", 1),
-    (6, 1, "C5", 1), (6, 2, "B4", 1), (6, 3, "B4", 1), (6, 4, "B4", 0.5), (6, 4.5, "B4", 0.5),
-    (7, 1, "B4", 1), (7, 2, "A4", 1), (7, 3, "A4", 1), (7, 4, "B4", 1),
-    (8, 1, "A4", 2), (8, 3, "D5", 2),
-    (9, 1, "B4", 1), (9, 2, "B4", 1), (9, 3, "B4", 2),
-    (10, 1, "B4", 1), (10, 2, "B4", 1), (10, 3, "B4", 2),
-    (11, 1, "B4", 1), (11, 2, "D5", 1), (11, 3, "G4", 1), (11, 4, "A4", 1),
-    (12, 1, "B4", 4),
-    (13, 1, "C5", 1), (13, 2, "C5", 1), (13, 3, "C5", 1), (13, 4, "C5", 1),
-    (14, 1, "C5", 1), (14, 2, "B4", 1), (14, 3, "B4", 1), (14, 4, "B4", 0.5), (14, 4.5, "B4", 0.5),
-    (15, 1, "D5", 1), (15, 2, "D5", 1), (15, 3, "C5", 1), (15, 4, "A4", 1),
-    (16, 1, "G4", 4),
+# The Ode to Joy theme in D major, as it is sung; rows are (measure, beat, pitch, duration)
+melody = [
+    (1, 1, "F#4", 1), (1, 2, "F#4", 1), (1, 3, "G4", 1), (1, 4, "A4", 1),
+    (2, 1, "A4", 1), (2, 2, "G4", 1), (2, 3, "F#4", 1), (2, 4, "E4", 1),
+    (3, 1, "D4", 1), (3, 2, "D4", 1), (3, 3, "E4", 1), (3, 4, "F#4", 1),
+    (4, 1, "F#4", 1.5), (4, 2.5, "E4", 0.5), (4, 3, "E4", 2),
+    (5, 1, "F#4", 1), (5, 2, "F#4", 1), (5, 3, "G4", 1), (5, 4, "A4", 1),
+    (6, 1, "A4", 1), (6, 2, "G4", 1), (6, 3, "F#4", 1), (6, 4, "E4", 1),
+    (7, 1, "D4", 1), (7, 2, "D4", 1), (7, 3, "E4", 1), (7, 4, "F#4", 1),
+    (8, 1, "E4", 1.5), (8, 2.5, "D4", 0.5), (8, 3, "D4", 2),
+    (9, 1, "E4", 1), (9, 2, "E4", 1), (9, 3, "F#4", 1), (9, 4, "D4", 1),
+    (10, 1, "E4", 1), (10, 2, "F#4", 0.5), (10, 2.5, "G4", 0.5), (10, 3, "F#4", 1), (10, 4, "D4", 1),
+    (11, 1, "E4", 1), (11, 2, "F#4", 0.5), (11, 2.5, "G4", 0.5), (11, 3, "F#4", 1), (11, 4, "E4", 1),
+    (12, 1, "D4", 1), (12, 2, "E4", 1), (12, 3, "A3", 2),
+    (13, 1, "F#4", 1), (13, 2, "F#4", 1), (13, 3, "G4", 1), (13, 4, "A4", 1),
+    (14, 1, "A4", 1), (14, 2, "G4", 1), (14, 3, "F#4", 1), (14, 4, "E4", 1),
+    (15, 1, "D4", 1), (15, 2, "D4", 1), (15, 3, "E4", 1), (15, 4, "F#4", 1),
+    (16, 1, "E4", 1.5), (16, 2.5, "D4", 0.5), (16, 3, "D4", 2),
 ]  # fmt: skip
-df = pd.DataFrame(chorus, columns=[MEASURE, BEAT, PITCH, DURATION])
+df = pd.DataFrame(melody, columns=[MEASURE, BEAT, PITCH, DURATION])
 
 # Plot: reads only df and the constants above
 notes = df.dropna(subset=[MEASURE, BEAT, DURATION]).copy()
