@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-26
@@ -12,6 +12,7 @@ from lets_plot import (
     LetsPlot,
     aes,
     coord_fixed,
+    element_blank,
     element_rect,
     element_text,
     geom_path,
@@ -45,12 +46,13 @@ Z_REAL = "Resistance (Ω)"  # role: z_real
 Z_IMAG = "Reactance (Ω)"  # role: z_imag
 
 # Data: replace this block with your own table, for example df = pd.read_csv("s11.csv")
-# Simulated antenna impedance sweep 1-6 GHz
-n_points = 60
-t = np.linspace(0, 2.5 * np.pi, n_points)
-r_base = 20 + 80 * (1 - np.exp(-t / 2.5))
-x_base = 50 * np.sin(t) * np.exp(-t / 6)
-df = pd.DataFrame({FREQUENCY: np.linspace(1e9, 6e9, n_points), Z_REAL: r_base, Z_IMAG: x_base})
+# Passive monopole antenna, 1-6 GHz: series 40 ohm + 3 nH + 1.2 pF, seen through 15 mm of 50 ohm air line
+frequency = np.linspace(1e9, 6e9, 101)
+omega = 2 * np.pi * frequency
+z_antenna = 40 + 1j * (omega * 3e-9 - 1 / (omega * 1.2e-12))
+tan_len = np.tan(2 * np.pi * frequency * 0.015 / 299792458)
+z_in = 50 * (z_antenna + 1j * 50 * tan_len) / (50 + 1j * z_antenna * tan_len)
+df = pd.DataFrame({FREQUENCY: frequency, Z_REAL: z_in.real, Z_IMAG: z_in.imag})
 
 # Plot: reads only df and the constants above
 n_points = len(df)
@@ -132,8 +134,8 @@ for xv in xv_values:
 df_x_labels = pd.DataFrame(xv_label_rows)
 
 label_indices = [0, n_points // 2, n_points - 1]
-# Per-label nudge: each label sits right beside its own point
-label_nudges = [(-0.02, -0.1), (-0.1, -0.12), (0.2, 0.07)]
+# 1.0 and 3.5 GHz sit directly right of their dots, 6.0 GHz directly above its dot
+label_nudges = [(0.04, 0.0), (0.04, 0.0), (0.0, 0.07)]
 df_freq_labels = pd.DataFrame(
     {
         "x": [gamma_real[i] + nx for i, (nx, ny) in zip(label_indices, label_nudges, strict=True)],
@@ -193,13 +195,15 @@ plot = (
     # Matched condition marker at chart center
     + geom_point(aes(x="x", y="y"), data=df_center, color=INK_SOFT, size=6, shape=3)
     # Frequency labels along trajectory (pre-nudged per-label to avoid crowding)
-    + geom_text(aes(x="x", y="y", label="label"), data=df_freq_labels, size=10, color=INK)
+    + geom_text(aes(x="x", y="y", label="label"), data=df_freq_labels.iloc[:2], size=10, color=INK, hjust=0)
+    + geom_text(aes(x="x", y="y", label="label"), data=df_freq_labels.iloc[2:], size=10, color=INK)
     + labs(title="smith-chart-basic · python · letsplot · anyplot.ai")
     + theme_void()
     + theme(
         plot_title=element_text(size=20, hjust=0.5, color=INK),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        panel_border=element_blank(),
     )
     + coord_fixed(ratio=1, xlim=(-1.25, 1.25), ylim=(-1.25, 1.25))
 )
