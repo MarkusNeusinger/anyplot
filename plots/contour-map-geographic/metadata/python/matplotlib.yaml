@@ -2,11 +2,11 @@ library: matplotlib
 language: python
 specification_id: contour-map-geographic
 created: '2026-01-17T11:53:33Z'
-updated: '2026-11-28T08:56:04Z'
+updated: '2027-01-01T17:10:35Z'
 generated_by: claude-sonnet
-workflow_run: 46127679509
+workflow_run: 53170373682
 issue: 3772
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/matplotlib/plot-dark.png
@@ -15,44 +15,40 @@ preview_html_dark: null
 quality_score: 87
 review:
   strengths:
+  - Real Natural Earth coastline and country borders at their coordinates, with the
+    Adriatic and Ligurian Sea masked in the page color by a PathPatch so the elevation
+    field stops at the coast
   - Filled field on the Imprint imprint_seq fields stops of each theme, with a colorbar
     'Elevation (m)' 0-4500 in 500 m steps and an extend arrow for the summits above
     4500 m
   - Smooth isolines on the same 500 m levels as the filled bands, labelled every 1000
-    m via clabel(levels=line_levels[1::2]) on page-colored halo boxes readable in
-    both themes
-  - Peak bumps raised to the real summit heights, so the Mont Blanc 4808 m, Matterhorn
-    4478 m and Großglockner 3798 m callouts agree with the bands they sit in
-  - Idiomatic contourf + contour + clabel layering with inline_spacing and the returned
-    Text objects styled via set_bbox; fig.colorbar with extend='max'
+    m via clabel(levels=line_levels[1::2]) on halo boxes
+  - Idiomatic contourf + contour + clabel layering, LineCollection for the borders
+    and fig.colorbar with extend='max'
   weaknesses:
-  - 'VQ-02 (both): the dashed northern border starts at about 8.0°E, 47.7°N on the
-    ''m'' of the ''1000 m'' contour label and is drawn over it → label text unobstructed
-    by the border. Likely cause: the border''s first vertex (8.0, 47.7) and zorder=4
-    above the clabel text.'
-  - 'SC-02 (both): the basemap is four hand-placed dashed polylines that only roughly
-    follow the real borders, with no coastline: the Adriatic at about 12-14°E, 44-45.5°N
-    is drawn as 0-500 m land, so C1''s geographic basemap is thin → a coastline and
-    border outline that trace the real geography. Likely cause: the hard-coded borders
-    list and no coastline layer (cartopy is not installed; a denser lon/lat outline
-    does it).'
-  - 'Suggestion: a slightly lighter contour-line alpha in the dark render would let
-    the pale-blue summit bands read more clearly.'
+  - 'DQ-03 (both): the western Po plain around Turin (7.7°E, 45.1°N) and Milan (9.2°E,
+    45.5°N) sits in the 1000-2000 m bands, where the real plain is about 100-250 m
+    → keep the plain south of about 45.7°N below 500 m (about −1000 m to −1500 m there).
+    Likely cause: the Western Alps and Central Alps Gaussians (lat widths 1.5 and
+    1.2) reach far south of the real mountain front, and the Po trough (centred at
+    44.2°N) sits south of the plain.'
+  - 'Suggestion: the legend box sits over the dashed border near 16.5°E, 44°N, which
+    shows faintly through its translucent frame; an opaque frame would keep it clean.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; the map frame is filled with the contour field
+      Background: warm off-white #FAF8F1 page; land inside the map frame filled with the contour field, the Adriatic and Ligurian Sea in the page color
       Chrome: mandated title 'contour-map-geographic · python · matplotlib · anyplot.ai', 'Longitude'/'Latitude' axis titles, °E/°N ticks, colorbar 'Elevation (m)' 0-4500 every 500 m with an extend arrow; all dark ink, readable
-      Data: filled 500 m bands on the imprint_seq fields ramp (mint lowlands -> brand green #009E73 -> deep blue -> dark violet summit around Mont Blanc); dark isolines at alpha 0.45 on the same levels; labels 1000/2000/3000/4000 m on light halo boxes; dashed grey borders keyed 'Country border' lower right; three bold peak callouts with triangle markers, the Matterhorn callout now to the lower right with a long leader that crosses no label. The northern border passes above '2000 m' but still runs over the 'm' of '1000 m'.
+      Data: filled 500 m bands on the imprint_seq fields ramp (mint lowlands -> brand green #009E73 -> deep blue -> dark violet around Mont Blanc/Matterhorn); dark isolines at alpha 0.45 on the same levels; labels 1000/2000/3000/4000 m on light halo boxes, all over land; the Venetian coast now in the lowest 0-500 band with the 500 m line north of the shore; solid grey coastline with the Istrian and Dalmatian islands, dashed country borders; legend 'Coastline'/'Country border' lower right; three bold peak plates with triangle markers
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
+      Background: warm near-black #1A1A17, the sea in the same color
       Chrome: title, axis titles, ticks, colorbar label and ticks in light ink; no dark-on-dark text
-      Data: same bands on the dark fields stops (dark olive #404C02 -> brand green -> pale blue #CDD9FF summits); light isolines; contour labels and callouts on dark halo boxes in light ink; light dashed borders and legend on the elevated surface; same layout as light
+      Data: same bands on the dark fields stops (dark olive #404C02 -> brand green -> pale blue #CDD9FF summits); light isolines; contour labels and plates on dark boxes in light ink; light coastline and dashed borders; legend on the elevated surface; same layout as light
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,34 +56,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and labels 8-9 pt, all readable
-          in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, contour labels and peak
+          plates 9 pt; all readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The dashed northern border is drawn over the 'm' of the '1000 m'
-          label (defect line)
+        passed: true
+        comment: Contour labels on halo boxes sit clear of the coastline and the peak
+          plates; the three plates clear each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Isolines, bands, dashed borders, peak markers and the legend glyph
-          visible in both themes
+        comment: Isolines, bands, solid coastline, dashed borders, peak triangles
+          and both legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-monotonic ramp, no red-green signal
+        comment: Lightness-monotonic sequential ramp; sea in the page color reads
+          apart from the lowest land band; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map and colorbar fill the 3200x1800 canvas, nothing cut off
+        comment: Map and colorbar fill the 3200x1800 canvas, nothing cut off; a degree
+          of longitude is drawn shorter than a degree of latitude, so the map is not
+          stretched
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,9 +98,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops per theme; #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'imprint_seq fields stops per theme (#66E2B2 -> #009E73 -> #024582
+          -> #351E45 light, #404C02 -> #009E73 -> #CDD9FF dark); #FAF8F1 / #1A1A17
+          backgrounds and sea'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -109,24 +110,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Bold peak callouts on elevated boxes over lighter contour labels
-          give a typographic hierarchy beyond the baseline
+        comment: Bold peak plates on elevated boxes above the lighter halo contour
+          labels give a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: false
         comment: Contour labels on page-colored halos with inline spacing, translucent
-          isolines that let the bands show
+          isolines that let the bands show, solid coast against dashed borders
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: Three named summits with real heights give the map focal points the
-          Notes do not prescribe
+        comment: Three named summits with their real heights give the map focal points
+          the Notes do not prescribe
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -134,14 +135,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Filled and line contours over a lon/lat map
+        comment: Filled and line contours over a lon/lat basemap
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: C2-C5 met; C1's basemap is only four rough dashed border polylines,
-          with no coastline (defect line)
+        passed: true
+        comment: C1 real Natural Earth coast and borders, field stops at the coast;
+          C2 500 m interval; C3 labels every 1000 m; C4 bands match lines and colorbar,
+          borders over the fill; C5 sequential ramp and colorbar with unit
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -153,9 +155,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; borders keyed as 'Country border'
+        comment: Mandated title; legend keys Coastline and Country border
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -164,7 +166,7 @@ review:
         max: 6
         passed: true
         comment: Filled and line contours, labels, closed loops around highs, steep
-          and flat zones, extend arrow
+          and flat zones, extend arrow, field cut at the coast
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -173,11 +175,13 @@ review:
         comment: European Alps elevation with real peak names and heights; neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Checked: Mont Blanc 4808 m sits in the >4500 band, Matterhorn 4478
-          m in 4000-4500, Großglockner 3798 m in 3500-4000; 500 m interval'
+        passed: false
+        comment: 'Checked: Mont Blanc 4808 m in the >4500 band, Matterhorn 4478 m
+          in 4000-4500, Großglockner 3798 m in 3500-4000, Venetian coast now below
+          500 m; but the western Po plain around Turin and Milan sits at 1000-2000
+          m (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -187,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script; one short parse_lines helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,7 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Length is the embedded outline data the basemap needs; the drawing
+          code is compact
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,25 +226,28 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: contourf + contour + clabel(levels=subset, inline_spacing) with returned
-          Text objects styled via set_bbox; fig.colorbar with extend='max'
+        comment: contourf + contour + clabel(levels=subset, inline_spacing) with the
+          returned Text objects styled via set_bbox; LineCollection for the borders;
+          PathPatch sea mask; fig.colorbar
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: clabel inline contour labelling is a distinctive matplotlib feature
+        comment: clabel inline contour labelling and the colorbar extend arrow are
+          matplotlib-native contour features
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-11-28T08:52:59Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2027-01-01T17:06:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - manual-ticks
-  - layer-composition
+  - custom-legend
+  - patches
   patterns:
   - data-generation
   - iteration-over-groups
@@ -247,3 +255,4 @@ impl_tags:
   styling:
   - custom-colormap
   - alpha-blending
+  - publication-ready
