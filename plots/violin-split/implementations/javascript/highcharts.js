@@ -1,7 +1,7 @@
 // anyplot.ai
 // violin-split: Split Violin Plot
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 
 // Only the core Highcharts bundle is loaded (no highcharts-more), so there is
 // no native arearange/violin series. Instead each half-violin is a plain
