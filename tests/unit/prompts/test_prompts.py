@@ -705,6 +705,23 @@ class TestPlotTypeCharacteristics:
         assert "is not political content" in content
         assert "❌ Politics (" not in content
 
+    def test_a_real_name_carries_real_numbers_in_every_copy(self) -> None:
+        """The generator and the reviewer hold the same rule on names. A copy that
+        still allowed real terms beside invented numbers would let one stage
+        produce what the other one marks down."""
+        for path in (PROMPTS_DIR / "quality-criteria.md", PROMPTS_DIR / "quality-evaluator.md"):
+            content = path.read_text()
+            assert (
+                "**Real names carry real numbers.** Name and numbers are either both real or both invented." in content
+            )
+            assert "The mix scores 1" in content, path.name
+        generator = (PROMPTS_DIR / "plot-generator.md").read_text()
+        assert "**Real names:** a real name carries real numbers. Name and numbers are either both real" in generator
+        review = (WORKFLOW_PROMPTS_DIR / "ai-quality-review.md").read_text()
+        assert "Real names beside invented numbers score 1" in review
+        for path in PROMPTS_DIR.rglob("*.md"):
+            assert "terms are welcome with invented numbers" not in path.read_text(), path.name
+
     def test_regen_step_8b_rules(self) -> None:
         """Step 8b: a permission is never an improvement ref, an unasked layer
         is never an improvement, and the regression wording carries the SC-03

@@ -411,7 +411,7 @@ Example data must show ALL features of the plot type.
 |--------|-----------|
 | 5 | Real, comprehensible, **neutral** scenario (science, business, nature), or a comprehensible fictional one the spec asks for |
 | 3 | Plausible, but generic |
-| 1 | Abstract labels only ("Category A", "Group 1", "Series X") |
+| 1 | Abstract labels only ("Category A", "Group 1", "Series X"), or real names beside invented numbers |
 | 0 | Nonsensical data OR controversial/sensitive topic (real politics, race, religion, gender stereotypes) |
 
 **Content Policy:** Data must avoid controversial, divisive, or sensitive topics:
@@ -423,7 +423,12 @@ Example data must show ALL features of the plot type.
 
 A clearly fictional parliament (invented party names that carry no real-world ideology, invented seat counts, no real country, election, or politician) is not political content: it never scores 0 or triggers the cap. When the spec asks for invented data, being fictional is not a deduction: it scores on comprehensibility like any other scenario, and the fix for flat invented names is better invented names, never real ones.
 
-**Real names with invented numbers.** Real technical and domain terms are part of a realistic scenario and score like one: programming languages, software, gene symbols, materials. Real brands, sports teams and companies are not, because invented numbers beside them read as claims about them: name them in a DQ-02 defect, and the fix gives them realistic invented names. A placeholder such as `GENE-A` where real gene symbols would read naturally is a generic label, and its fix is the real terms.
+**Real names carry real numbers.** Name and numbers are either both real or both invented. A real name points to one identifiable thing outside the chart, so that a reader could look the number up or take it as a claim about that thing: a company, brand, product, or medicine, a person or a team, a country, a city, or another place, an event, a ticker or a currency pair, and likewise a gene, a species, a programming language, or a material. Real numbers are published, typical, or computed values, rounded if need be. Read the data block to tell: a random generator, a comment such as "synthetic" or "simulated", or typed values that don't match the thing, beside real names, are the mix. A note such as "illustrative" doesn't undo it. The mix scores 1, and 0 where it also takes a side or reads as advice (invented figures on migration, a ranking of real medicines, a forecast for a real share). Name it, with the names, in a DQ-02 defect; the fix is realistic invented names or the true values, whichever changes less. Not a mix:
+
+- Common words for kinds of things: apples, a marketing department, a control group, steel beams in an invented test.
+- Real names whose numbers a named source or common knowledge supports. A single wrong value among them is a DQ-03 defect.
+- Real outlines and coordinates on a map. A quantity drawn at a real place is a number about that place.
+- Invented names that read like the field's own, such as an invented product line, town, or gene symbol: they score like any realistic scenario. A placeholder such as `GENE-A` or `City 3` is a generic label, and its fix is a better invented name.
 
 ### DQ-03: Appropriate Scale & Factual Correctness (4 Points)
 

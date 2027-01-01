@@ -119,9 +119,9 @@ sees another one.
   it can, and not the best-known case. Never bend the plot type to the field.
 - The spec's `Example:` line shows the shape and the size of the data, not the
   subject.
-- Made-up numbers never describe a real event or person: take an invented case,
-  or values you can source. "Real names" in `prompts/plot-generator.md` has the
-  rule for brands, teams and companies.
+- Made-up numbers never stand beside the name of a real thing: take an invented
+  case, or values you can source. "Real names" in `prompts/plot-generator.md`
+  has the rule.
 - The name of the field stays out of the plot, the code and the commit message.
 - When the Notes give `Check values:` for a configuration your subject does not
   use, run your computation once on that configuration and compare; that run
