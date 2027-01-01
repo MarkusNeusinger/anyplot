@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: choropleth-basic
 created: '2025-12-31T13:57:54Z'
-updated: '2026-12-31T20:45:23Z'
+updated: '2027-01-01T04:27:58Z'
 generated_by: claude-sonnet
-workflow_run: 53034427636
+workflow_run: 53087098526
 issue: 3069
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,41 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choroplet
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 82
 review:
   strengths:
-  - Real World Bank 2024 values (SP.POP.65UP.TO.ZS, CC BY 4.0) for about 190 countries,
-    with the source named in the code; only places the source lacks (Western Sahara,
-    French Guiana, Taiwan) are gray and explained as 'No data'
-  - Six unequal classes (under 4, 4-7, 7-12, 12-18, 18-24, 24 and over) in ordered
-    steps of the Imprint fields ramp with each theme's own stops, flat fills at opacity
-    1 so every country matches its legend swatch
-  - Thin page-colored borders separate neighbors of the same shade in both themes
-    without competing with the fills
-  - pygal_maps_world World chart with one series per class, a value_formatter for
-    the percent tooltips and a per-series formatter that names no-data countries on
-    hover
+  - Equal Earth projection written out for a world extent, with one projected unit
+    equally long in x and y and the frame fitted to the map
+  - Real World Bank 2024 values (SP.POP.65UP.TO.ZS, CC BY 4.0) and Natural Earth 1:110m
+    outlines, both sources named in the code; only places the source lacks are gray
+    and explained as 'No data'
+  - Six unequal classes in ordered steps of the Imprint fields ramp with each theme's
+    own stops, flat opaque fills that match their legend swatches
+  - Page-colored 1.4 px borders keep neighbours of the same shade apart in both themes
+    without competing with the fills; enclaves such as Lesotho are drawn last so they
+    stay visible
+  - pygal.XY with fill=True and allow_interruptions turns each class into one series
+    of separate closed rings, one flat fill and one legend swatch per class
   weaknesses:
-  - 'SC-02 (both): the map uses pygal_maps_world''s built-in cylindrical projection,
-    which enlarges Canada, Greenland and Russia far beyond their area across the world
-    extent the Notes ask an equal-area, Robinson or conformal projection for → a world
-    projection the Notes accept (Equal Earth or Robinson). Likely cause: the World
-    chart ships pre-projected paths and the file keeps them.'
-  - 'CQ-04 (code): IMPRINT_PALETTE (line 24) and INK_MUTED (line 20) are defined and
-    never used → delete both. Likely cause: tokens left from the template.'
+  - 'LM-01 (code): lines 584-585 override the private attributes worldmap._self_close
+    and worldmap._fill, and line 639 rewrites the finished SVG with add_xml_filter(country_hover)
+    (lines 610-636), which the library prompt says the agent chat refuses → keep pygal''s
+    documented options only and give each country its hover through the invisible-dot
+    route of the library prompt ({"value": point, "node": {"r": 9, "opacity": 0}}
+    with show_dots on the series carrying a formatter). Likely cause: filling rings
+    and per-country hover forced through internals instead of documented options.'
   - 'Suggestion: a small gap between each legend swatch and its label would read more
     cleanly than the touching boxes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'choropleth-basic · python · pygal · anyplot.ai' in dark ink centered at the top (~57 % of the width); the legend title 'Aged 65 and over, 2024 (%)' and a single row of seven entries (Under 4 … 24 and over, No data) along the bottom, all dark text, clearly readable.
-      Data: a world map without Antarctica, every country filled flat in six steps of the Imprint fields ramp from pale mint (most of Africa, Arabia) through brand green (Latin America, India) and teal (US, Russia, China, Australia) to deep blue (Canada, Europe) and dark violet (Japan, Italy, Portugal); Western Sahara, French Guiana and Taiwan gray (#A8A79F), matching the 'No data' swatch; thin page-colored borders visible between neighbors.
+      Chrome: title 'choropleth-basic · python · pygal · anyplot.ai' in dark ink centered at the top (~57 % of the width); legend title 'Aged 65 and over, 2024 (%)' and one row of seven entries (Under 4, 4 to 7, 7 to 12, 12 to 18, 18 to 24, 24 and over, No data) along the bottom, all dark text, clearly readable.
+      Data: a world map without Antarctica in the Equal Earth projection (curved outer meridians, Greenland and Canada at their true relative area, Africa large); every country filled flat in six steps of the Imprint fields ramp from pale mint (most of Africa, Arabia) through brand green (Latin America, India) and teal (US, Russia, China, Australia) to deep blue (Canada, Europe) and dark violet (Japan, Italy, Portugal); Western Sahara, Somaliland, French Guiana, Taiwan, the Falklands and the French Southern Lands gray (#A8A79F), matching the 'No data' swatch; thin page-colored borders between neighbours; Lesotho visible inside South Africa.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title, legend title and legend labels in light text, all readable; no dark-on-dark text.
-      Data: same classes with the dark-theme fields stops: dark olive (under 4) through dark green, brand green and teal to pale blue (18-24) and pale lavender (24 and over); no-data countries in a mid gray (#5C5B55) set off from both the page and the olive class; thin dark borders separate neighbors.
+      Data: same classes with the dark fields stops: dark olive (under 4) through dark green, brand green and teal to pale blue (18-24) and pale lavender (24 and over), as an ordered ramp should flip; no-data countries in mid gray #5C5B55 set off from the page and from the olive class; thin dark borders separate neighbours.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,72 +59,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, legend 44, legend title larger; all readable in both themes
+        comment: Title 66, legend 44 and a larger legend title, all set explicitly;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions
+        comment: No text collisions; legend row clear of the map
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Flat fills, swatches match the map in both themes; small countries
-          hard to see is permitted
+        comment: Flat opaque fills match the legend swatches in both themes; small
+          islands hard to see is permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring ramp steps read apart in both themes; no-data gray set
-          off from the scale
+        comment: Neighbouring class steps read apart in both themes; the no-data gray
+          is set off from the scale and the page
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; map scaled to fill the space between title and legend
+        comment: 3200x1800; the Equal Earth map fills the space between title and
+          legend at equal x/y units
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Legend title names measure, year and unit
+        comment: Legend title 'Aged 65 and over, 2024 (%)' names measure, year and
+          unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields stops per theme; correct backgrounds
+        comment: 'Six ordered steps of the Imprint fields ramp with each theme''s
+          stops; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: false
-        comment: Map enlarged to use the canvas, centered legend title over a single
-          aligned row of swatches
+        comment: 'Style-guide baseline: centered title, single legend row; nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Page-colored hairline borders chosen per theme; Antarctica hidden
-          so the inhabited world gets the room
+        comment: Page-colored 1.4 px borders per theme, enclaves (Lesotho) drawn last
+          so they stay visible, frame fitted to the map at equal units
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed with the classes the Notes ask for; no hierarchy beyond
-          that
+        comment: Data displayed with the classes; no hierarchy beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -131,26 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single-layer choropleth with real country outlines, no additions
+        comment: Single shaded layer of real country outlines with boundaries, legend
+          and no-data style; no additions
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Projection is not one the Notes accept for the world extent (defect
-          line); legend, no-data style, borders, year all present
+        passed: true
+        comment: 'Equal Earth projection, legend with measure/unit/year and class
+          bounds, no-data gray in the legend, quiet borders: all Notes and C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each country at its own class
+        comment: Each country in its own class; outlines at their projected positions
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title; legend classes with bounds
+        comment: Mandated title; class legend with bounds and a No data entry
     data_quality:
       score: 15
       max: 15
@@ -160,22 +165,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All six classes across every continent plus explained no-data
+        comment: All six classes across every continent plus explained no-data regions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real World Bank 2024 values, source and license named
+        comment: Real World Bank WDI SP.POP.65UP.TO.ZS 2024 values, source and license
+          named
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked Japan 29.8, Italy 24.6, Germany 23.2, US 17.9, China 14.7,
-          India 7.1, Niger 2.6 against WDI: plausible and in the right classes'
+        comment: 'Checked plausibility: Japan 29.8, Italy 24.6, Germany 23.2, US 17.9,
+          China 14.7, India 7.1, Niger 2.6, each in the right class; spec has no Check
+          values'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -183,7 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; ramp_color is a short helper the library prompt names
+        comment: Top to bottom; ramp_color and equal_earth are short pure helpers;
+          country_hover is a callback pygal calls (add_xml_filter)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -198,51 +206,45 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused IMPRINT_PALETTE and INK_MUTED (defect line)
+        passed: true
+        comment: Equal Earth written out because no projection package is available;
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, .svg and .html
+        comment: plot-{THEME}.png, .svg and .html with current pygal 3 API
     library_mastery:
-      score: 6
+      score: 3
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: false
-        comment: World chart, Style, one series per class, value_formatter and per-series
-          formatter
-      - id: LM-02
-        name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: pygal_maps_world World map with native per-country hover tooltips
+        comment: pygal.XY with fill and allow_interruptions, Style, one series per
+          class; but private _self_close/_fill overrides and an add_xml_filter pass
+          (defect line)
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates; hover comes from
+          an XML filter, not pygal's own tooltip route
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
-  rendered_at: '2026-12-31T20:41:07Z'
-  last_kept:
-    pr: 25132
-    code: regression
-    note: '#25132 was kept because the review found it worse than the live version
-      here: South Sudan, which the source has a value for, now shows as a large No-data
-      gray region where the predecessor''s map filled it with its class color (East
-      Africa, both renders). Keep these as the live version has them.'
+  rendered_at: '2027-01-01T04:23:35Z'
 impl_tags:
-  dependencies:
-  - pygal_maps_world
+  dependencies: []
   techniques:
-  - custom-legend
-  - html-export
   - hover-tooltips
+  - html-export
   patterns:
   - iteration-over-groups
   dataprep:
