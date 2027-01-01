@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -37,7 +37,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 # Performance indices E/ρ (GPa per kg/m³) drawn as guide lines of slope 1 on the log-log axes
-PERFORMANCE_INDICES = [0.01, 1.0]
+PERFORMANCE_INDICES = [0.1, 0.01, 0.001]
 # Visual hierarchy — structural families carry more emphasis; unknown families get the fallback
 EMPHASIS = {
     "Metals": {"fill_alpha": 0.20, "line_width": 3.0, "marker_size": 22},
@@ -47,10 +47,11 @@ EMPHASIS = {
     "Natural Materials": {"fill_alpha": 0.12, "line_width": 2.0, "marker_size": 16},
 }
 LABEL_LEFT = {"Natural Materials"}  # families labelled at the left end of their envelope
+LABEL_SHIFT = {"Composites": -90}  # pixels a top-apex label moves sideways, clear of the neighbouring outline
 EMPHASIS_FALLBACK = {"fill_alpha": 0.12, "line_width": 1.5, "marker_size": 13}
 # Well-known materials named at their points: name -> (x_offset, y_offset, text_align) in pixels from the point
 POINT_LABELS = {
-    "Tungsten": (-22, 0, "right"),
+    "Tungsten": (-22, -36, "right"),
     "CFRP unidirectional": (-22, 0, "right"),
     "Nylon 66": (110, -34, "left"),
     "Natural rubber": (-22, 0, "right"),
@@ -232,7 +233,7 @@ p.add_layout(
 )
 
 # Performance index guide lines — E/ρ = constant (slope 1 on log-log), labeled near the right edge
-for c_val, label_x in zip(PERFORMANCE_INDICES, [x_hi / 400, x_hi / 100], strict=True):
+for c_val, label_x in zip(PERFORMANCE_INDICES, [x_hi / 100, x_hi / 400, x_hi / 1.6], strict=True):
     p.line(
         [x_lo, x_hi],
         [c_val * x_lo, c_val * x_hi],
@@ -303,7 +304,7 @@ for family_name in family_names:
                 text_color=color,
                 text_align="right" if label_left else "center",
                 text_baseline="middle" if label_left else "bottom",
-                x_offset=-10 if label_left else 0,
+                x_offset=-10 if label_left else LABEL_SHIFT.get(family_name, 0),
                 y_offset=0 if label_left else 18,
             )
         )
