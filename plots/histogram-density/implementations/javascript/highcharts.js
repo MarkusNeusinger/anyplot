@@ -129,7 +129,14 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: { valueDecimals: 3 },
+  tooltip: {
+    useHTML: false,
+    formatter() {
+      const x = Highcharts.numberFormat(this.x, 3);
+      const y = Highcharts.numberFormat(this.y, 2);
+      return `${DIAMETER}: <b>${x}</b><br/>${this.series.name}: <b>${y}</b>`;
+    },
+  },
   plotOptions: {
     series: { animation: false },
     column: {
