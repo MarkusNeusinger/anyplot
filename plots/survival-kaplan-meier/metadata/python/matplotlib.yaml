@@ -2,11 +2,11 @@ library: matplotlib
 language: python
 specification_id: survival-kaplan-meier
 created: '2025-12-29T22:48:00Z'
-updated: '2026-11-09T07:30:05Z'
-generated_by: claude-opus
-workflow_run: 42578495153
+updated: '2027-01-01T19:23:06Z'
+generated_by: claude-sonnet
+workflow_run: 53186442940
 issue: 2441
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/survival-kaplan-meier/python/matplotlib/plot-dark.png
@@ -15,32 +15,33 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - Kaplan-Meier estimate comes from statsmodels SurvfuncRight rather than a hand-rolled
-    product-limit loop, with the 95% band from its standard errors
+  - Kaplan-Meier estimate and its standard errors come from statsmodels SurvfuncRight
+    rather than a hand-rolled product-limit loop
   - Curves drawn with ax.step(where='post') and bands with fill_between(step='post'),
-    so the band steps with its curve and each curve starts at S=1 at t=0
-  - Censoring ticks are placed at the step curve's height at each censoring time via
-    searchsorted, small '|' marks that do not read as steps
-  - Median survival is marked where each curve crosses 0.5 with group-colored dotted
-    drop lines, and the values sit in an elevated box clear of the curves
-  - Theme tokens are threaded through every chrome element; both renders are fully
-    readable and data colors are identical across themes
+    so every band steps with its curve, including the Control band's last step from
+    44.2 to 57.8 months down to where the curve reaches zero
+  - Censoring ticks sit at the step curve's height at each censoring time via searchsorted,
+    small '|' marks that do not read as steps
+  - Median survival marked where each curve crosses 0.5 with group-colored dotted
+    drop lines and a values box clear of the curves
+  - Theme tokens threaded through every chrome element; both renders fully readable
+    with identical data colors
   weaknesses:
   - 'Suggestion: an at-risk table below the plot aligned with the time axis, which
     the Notes allow, would show why the bands widen late in follow-up'
-  - 'Suggestion: a log-rank p-value as text clear of the curves (statsmodels.duration.survdiff)
-    would quantify the group difference the Notes allow'
+  - 'Suggestion: a log-rank p-value as text clear of the curves (statsmodels.duration.survdiff),
+    which the Notes allow, would quantify the group difference'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no pure white.
-      Chrome: title "survival-kaplan-meier · python · matplotlib · anyplot.ai" dark, ~57% of the width; axis titles "Time (months)" and "Survival probability" dark; ticks 0–60 and 0.0–1.0 in soft ink; subtle horizontal grid; top/right spines removed. Legend "Arm" (Treatment Group, Control Group) top right in an elevated frame; median box "Treatment Group median: 21.9 mo / Control Group median: 16.6 mo" below it, clear of the curves. All readable.
-      Data: Treatment Group step curve in #009E73, Control Group in #C475FD, both starting at 1.0 at t=0, with translucent stepped 95% bands; vertical censoring ticks on the curves; dotted 0.5 reference line and group-colored dotted drop lines at 21.9 and 16.6 months. Control drops to 0 near 58 months, Treatment ends near 0.19 at 60 months.
+      Chrome: title "survival-kaplan-meier · python · matplotlib · anyplot.ai" in dark ink at ~57% of the width; axis titles "Time (months)" and "Survival probability" dark; ticks 0-60 and 0.0-1.0 in soft ink; subtle horizontal grid; top/right spines removed. Legend "Arm" (Treatment Group, Control Group) top right in an elevated frame, median box "Treatment Group median: 21.9 mo / Control Group median: 16.6 mo" below it, both clear of the curves. All readable.
+      Data: Treatment Group step curve in #009E73, Control Group in #C475FD, both starting at 1.0 at t=0, with translucent stepped 95% bands; vertical censoring ticks on the curves; dotted 0.5 reference line and group-colored dotted drop lines at 21.9 and 16.6 months. Treatment ends at about 0.19 at 60 months with its band (0.08-0.30) to the end; Control holds at 0.03 from 44.2 months with its band as one flat 0-0.09 step, then drops to 0 at 57.8 months where the band ends.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, no pure black.
       Chrome: title, axis titles, ticks, legend and median box text all in light ink; grid subtle but visible; no dark-on-dark text.
-      Data: identical #009E73 and #C475FD curves, bands, censoring ticks and median drop lines; bands remain distinguishable, overlap reads as a muted blue-grey.
+      Data: identical #009E73 and #C475FD curves, bands, censoring ticks and median drop lines; bands stay distinguishable, overlap reads as a muted slate; the Control band's last step to 57.8 months is visible as a dark purple tint.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,44 +53,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (12/10/8 pt); all text readable in both themes
+        comment: Explicit sizes (title 12, axis titles 10, ticks/legend/median box
+          8 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend and median box sit in empty top-right space; no text collisions
+        comment: Legend and median box sit in empty top-right space; no text collisions;
+          curve overlap early on is expected
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 lw curves, visible censoring ticks, bands at alpha 0.18 visible
-          in both themes
+        comment: 2.5 lw curves, visible '|' censoring ticks, bands at alpha 0.18 visible
+          in both themes; legend line samples match the curves
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple is CVD-safe and high contrast
+        comment: Green vs purple is CVD-safe and high contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, balanced margins, title ~57% width, nothing clipped
+        comment: 3200x1800, balanced margins, the drawing fills the canvas, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time (months)'' with unit, ''Survival probability'''
+        comment: '''Time (months)'' with unit and ''Survival probability'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD; backgrounds #FAF8F1/#1A1A17'
+        comment: 'First series #009E73, second #C475FD; backgrounds #FAF8F1/#1A1A17;
+          chrome theme-correct in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -99,21 +104,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Elevated median box and legend frames in matching tokens, clear type
-          hierarchy beyond baseline
+        comment: 'Legend and median box in matching elevated frames from the theme
+          tokens, INK titles over INK_SOFT ticks and legend entries: a deliberate
+          type hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Group-colored dotted median drop lines tied to a soft 0.5 reference,
-          tick marks removed for a cleaner frame
+        comment: Tick marks removed (length=0) and group-colored dotted median drop
+          lines that land on a soft 0.5 reference line, tying the annotation to the
+          curves
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Median annotation is Notes-prescribed; no further focal point chosen
+        passed: false
+        comment: The median annotation is the one the Notes suggest; no further focal
+          point chosen
     spec_compliance:
       score: 15
       max: 15
@@ -123,21 +131,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Kaplan-Meier step functions per group
+        comment: Kaplan-Meier step functions, one per group
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Step function, shaded 95% bands, censoring ticks, colors + legend,
-          median annotation where curves cross 0.5
+        comment: Step function, shaded 95% bands that step with each curve to its
+          last time (Treatment to 60 mo) or to where it falls to zero (Control at
+          57.8 mo), censoring ticks, colors + legend, median annotation where curves
+          cross 0.5 (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Curves start at S=1, ticks at curve height at censoring times; axes
-          show all data
+        comment: Curves start at S=1 at t=0, ticks at the curve's height at their
+          censoring times; axes show all data, y from 0
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -153,8 +163,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Events, censoring (incl. administrative at 60 mo), widening bands,
-          crossing curves early and separation later
+        comment: Events, censoring incl. administrative at 60 mo, widening bands,
+          one curve reaching zero and one ending above it, early crossing then separation
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -166,8 +176,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Medians 21.9 and 16.6 mo fall out of the KM computation and match
-          the drop lines read off the axis; probabilities clipped to [0,1]
+        comment: 'Checked: medians 21.9 and 16.6 mo fall out of SurvfuncRight and
+          match the drop lines read off the axis; probabilities clipped to [0,1];
+          no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -177,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Flat script top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -189,19 +200,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, plt, np, pd, sm all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: KM via SurvfuncRight; no hand-rolled estimator
+        comment: KM estimate and SE from statsmodels SurvfuncRight; no hand-rolled
+          estimator
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API, no bbox_inches tight
+        comment: Saves plot-{THEME}.png, default bbox, current API
     library_mastery:
       score: 6
       max: 10
@@ -211,29 +223,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes methods, step(where='post'), fill_between(step='post'), transAxes
-          text, legend frame styling
+        comment: Axes methods throughout, step(where='post'), fill_between(step='post'),
+          scatter with '|' marker, transAxes text, legend frame styling
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: fill_between step='post' keeps the band in step with the curve
+        passed: false
+        comment: fill_between(step='post') keeps the band in step with the curve,
+          a matplotlib-specific idiom
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-d922b380f3
-  rendered_at: '2026-11-09T07:27:03Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-9e27273498
+  rendered_at: '2027-01-01T19:19:39Z'
 impl_tags:
   dependencies:
   - statsmodels
   techniques:
   - annotations
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   - explicit-figure
-  dataprep: []
+  dataprep:
+  - survival-analysis
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
