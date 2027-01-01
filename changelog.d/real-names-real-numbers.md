@@ -7,4 +7,4 @@
   name: does it point to one identifiable thing outside the chart? Then the
   numbers are published, typical, or computed ones, or the name is an invented
   one too. A note such as "illustrative" no longer excuses the mix, and it
-  scores 1 of 5.
+  scores 1 of 5. (#25975)
