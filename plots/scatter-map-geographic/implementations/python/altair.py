@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-map-geographic: Scatter Map with Geographic Points
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -134,12 +134,34 @@ points = (
     )
 )
 
+# Zoom and pan: .interactive() does not apply to geo projections, so an invisible layer in pixel
+# space carries a scale-bound interval selection whose view domain drives the projection
+MAP_W, MAP_H = 800, 450
+view = alt.selection_interval(bind="scales", encodings=["x", "y"], name="view")
+pixel_frame = pd.DataFrame({"px": [0, MAP_W], "py": [0, MAP_H]})
+pan_zoom = (
+    alt.Chart(pixel_frame)
+    .mark_point(opacity=0)
+    .encode(
+        x=alt.X("px:Q", scale=alt.Scale(domain=[0, MAP_W]), axis=None),
+        y=alt.Y("py:Q", scale=alt.Scale(domain=[MAP_H, 0]), axis=None),
+    )
+    .add_params(view)
+)
+view_x = f"(view && view['px'] ? view['px'] : [0, {MAP_W}])"
+view_y = f"(view && view['py'] ? view['py'] : [{MAP_H}, 0])"
+zoom_factor = f"({MAP_W} / ({view_x}[1] - {view_x}[0]))"
+projection_scale = alt.expr(f"132 * {zoom_factor}")
+projection_translate = alt.expr(
+    f"[({MAP_W / 2} - {view_x}[0]) * {zoom_factor}, ({MAP_H / 2 - 6} - min({view_y}[0], {view_y}[1])) * {zoom_factor}]"
+)
+
 chart = (
-    alt.layer(basemap, points)
-    .project(type="naturalEarth1")
+    alt.layer(basemap, points, pan_zoom)
+    .project(type="naturalEarth1", scale=projection_scale, translate=projection_translate)
     .properties(
-        width=800,
-        height=450,
+        width=MAP_W,
+        height=MAP_H,
         autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         padding=10,
         title=alt.Title(text=title, fontSize=title_fontsize, anchor="middle", color=INK),
