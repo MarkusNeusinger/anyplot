@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-line: Polar Line Plot
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-03
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 81/100 | Updated: 2027-01-01
 """
 
 import os
@@ -65,6 +65,8 @@ chart = pygal.Radar(
     show_dots=True,
     inner_radius=0.1,
     margin=60,
+    # Only the data answers the pointer: axis labels stay silent on hover
+    css=["file://style.css", "file://graph.css", "inline:.axis { pointer-events: none; }"],
 )
 chart.x_labels = df[HOUR].tolist()
 for day in DAYS:

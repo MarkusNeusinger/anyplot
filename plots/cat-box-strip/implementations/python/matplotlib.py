@@ -1,7 +1,7 @@
 """ anyplot.ai
 cat-box-strip: Box Plot with Strip Overlay
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-21
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 81/100 | Updated: 2027-01-01
 """
 
 import os
@@ -60,14 +60,7 @@ ax.boxplot(
     medianprops={"color": MEDIAN_COLOR, "linewidth": 2},
     whiskerprops={"color": INK_SOFT, "linewidth": 1.2},
     capprops={"color": INK_SOFT, "linewidth": 1.2},
-    flierprops={
-        "marker": "o",
-        "markerfacecolor": BRAND,
-        "markersize": 5,
-        "alpha": 0.7,
-        "markeredgecolor": INK_SOFT,
-        "markeredgewidth": 0.5,
-    },
+    showfliers=False,  # the strip overlay already draws every observation once
 )
 
 # Strip overlay: every observation at its value, jittered sideways only
