@@ -7,4 +7,4 @@
 - Decided: allow it. It adds to the
   [decision of 2026-12-21](2026-12-21-map-tiles-only-from-public-domain-sources.md): swisstopo's data is not in the
   public domain, but its only condition is the credit, which the plot carries.
-- Where: `prompts/plot-generator.md`, "Map sources"
+- Where: #25191
