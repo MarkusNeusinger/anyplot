@@ -8,7 +8,7 @@ A geographic map visualization that aggregates point data into hexagonal cells, 
 
 - Aggregating taxi pickup/dropoff locations to identify transportation demand zones in urban mobility analysis
 - Visualizing species observation density across geographic regions for ecological monitoring
-- Displaying crime incident patterns with hexagonal aggregation for law enforcement resource allocation
+- Showing where earthquakes or lightning strikes concentrate
 - Mapping sensor readings or IoT device measurements aggregated into geographic zones
 
 ## Data
@@ -17,7 +17,7 @@ A geographic map visualization that aggregates point data into hexagonal cells, 
 - `lon` (numeric) - Longitude coordinate (-180 to 180)
 - `value` (numeric, optional) - Value to aggregate per cell (defaults to count when not provided)
 - Size: 1,000-100,000+ points (designed for large datasets where individual points would overlap)
-- Example: GPS coordinates of events with optional measurement values, taxi trip endpoints, species sightings
+- Example: Published coordinates of events on a real map, such as earthquakes with their magnitude, or invented points on an invented map
 
 ## Notes
 

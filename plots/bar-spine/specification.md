@@ -17,7 +17,7 @@ A spine plot (spineplot) is a stacked bar chart where bar widths are proportiona
 - `fill_category` (categorical) - Secondary categorical variable shown as stacked segments within each bar
 - `count` (integer) - Frequency count for each combination of x_category and fill_category
 - Size: 3-8 x-categories, 2-5 fill categories for readability
-- Example: Titanic survival data with passenger class as x_category, survival status as fill_category, and passenger counts
+- Example: Titanic survival data with passenger class as x_category, survival status as fill_category, and the published passenger counts
 
 ## Notes
 

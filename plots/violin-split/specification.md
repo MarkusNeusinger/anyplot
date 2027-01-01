@@ -7,7 +7,7 @@ A split violin plot displaying two distributions side-by-side within each violin
 ## Applications
 
 - Comparing patient outcomes before and after treatment across multiple clinics
-- Analyzing salary distributions by gender across job categories
+- Comparing commuting times at two workplaces across job categories
 - Comparing test score distributions between control and experimental groups
 - Visualizing seasonal patterns (summer vs winter) across different regions
 

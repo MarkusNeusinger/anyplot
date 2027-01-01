@@ -18,7 +18,7 @@ A scatter plot where data points are represented by text labels instead of marke
 - `label` (string) - The text to display at each coordinate position
 - Size: 20-100 points recommended to balance readability and visual density
 - Example: Named entities with 2D coordinates from dimensionality reduction; the axes of a t-SNE or UMAP map have no unit and no meaning of their own, so they are named only as its dimensions
-- Invented numbers go with invented names of people, journals, companies, products and brands, never with names that a reader would recognize as real
+- Invented numbers go with everyday words or with invented names of people, journals, companies, products, brands and programming languages, never with names that a reader would recognize as real
 
 ## Notes
 

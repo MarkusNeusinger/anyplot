@@ -18,7 +18,7 @@ An MA plot (M-versus-A plot) visualizes the relationship between log fold change
 - `significant` (boolean) - Whether the gene passes the significance threshold (e.g., adjusted p < 0.05)
 - `gene_name` (string, optional) - Gene identifier for labeling notable points
 - Size: 10,000-20,000 genes typical for whole-transcriptome experiments
-- Example: DESeq2 or edgeR differential expression results with baseMean, log2FoldChange, and padj columns
+- Example: DESeq2 or edgeR differential expression results with baseMean, log2FoldChange, and padj columns; simulated values belong to invented gene names
 
 ## Notes
 

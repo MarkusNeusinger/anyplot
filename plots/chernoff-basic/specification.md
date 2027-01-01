@@ -15,7 +15,7 @@ Chernoff faces visualize multivariate data by mapping each variable to a facial 
 - `observation_id` (categorical) - Unique identifier for each observation/face
 - `variable_1` through `variable_n` (numeric) - Continuous variables mapped to facial features (typically 5-15 variables)
 - Size: 5-50 observations (faces become hard to compare with too many)
-- Example: Iris dataset with 4 measurements per flower, or car ratings with multiple performance metrics
+- Example: The true rows of the Iris dataset with 4 measurements per flower, or ratings of invented cars with multiple performance metrics
 
 ## Notes
 

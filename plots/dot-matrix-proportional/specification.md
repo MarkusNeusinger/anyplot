@@ -8,7 +8,7 @@ A dot matrix chart displays proportions using a grid of equally-sized dots where
 
 - Showing survey results where 47 out of 100 respondents agreed with a statement
 - Visualizing medical risk such as 3 in 1,000 patients experiencing a side effect
-- Displaying election or vote breakdowns across candidates or parties
+- Displaying how the members of a club voted on a new logo
 - Communicating proportions in infographics and reports for general audiences
 
 ## Data
