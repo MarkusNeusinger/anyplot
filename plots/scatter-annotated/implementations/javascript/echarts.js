@@ -42,8 +42,8 @@ const data = [
 // A dx/dy pair offsets the label by pixels (tight cluster, joined by a leader line);
 // a position keyword sits it beside its point.
 const PLACEMENT = {
-  "São Paulo": { dx: -95, dy: -34 },
-  "Mexico City": { dx: 95, dy: 34 },
+  "São Paulo": { position: "top", dx: 0, dy: -38 },
+  "Mexico City": { position: "bottom", dx: 0, dy: 38 },
   Dhaka: { dx: -85, dy: -46 },
   Mumbai: { dx: 75, dy: 42 },
   Beijing: { position: "top" },
@@ -82,7 +82,7 @@ const seriesData = data.map((d) => {
   return item;
 });
 
-const areas = data.map((d) => d[AREA]);
+const areas = data.map((d) => d[AREA]).filter((v) => v != null && v > 0);
 // Log-axis limits snap to round numbers (1, 2, 5 times a power of ten) so the end ticks read cleanly.
 const niceBound = (v, up) => {
   const base = 10 ** Math.floor(Math.log10(v));
@@ -90,6 +90,17 @@ const niceBound = (v, up) => {
   return up ? step * base : ([5, 2, 1].find((m) => m * base <= v) ?? 1) * base;
 };
 const pops = data.map((d) => d[POPULATION]);
+const xMin = niceBound(Math.min(...areas), false);
+const xMax = niceBound(Math.max(...areas) * 1.05, true);
+// Labelled ticks: 1-2-5 steps when the axis spans up to four powers of ten, powers of ten only beyond that.
+const decades = Math.log10(xMax / xMin);
+const xTicks = [];
+for (let e = Math.floor(Math.log10(xMin)); 10 ** e <= xMax; e++) {
+  for (const m of decades > 4 ? [1] : [1, 2, 5]) {
+    const v = m * 10 ** e;
+    if (v >= xMin && v <= xMax) xTicks.push(v);
+  }
+}
 
 const chart = echarts.init(document.getElementById("container"));
 
@@ -113,16 +124,21 @@ chart.setOption({
   xAxis: {
     type: "log",
     logBase: 10,
-    min: niceBound(Math.min(...areas) / 2, false),
-    max: niceBound(Math.max(...areas) * 1.1, true),
-    name: AREA,
+    min: xMin,
+    max: xMax,
+    name: `${AREA}, log scale`,
     nameLocation: "middle",
     nameGap: 46,
     nameTextStyle: { color: t.ink, fontSize: 16 },
-    axisLabel: { color: t.inkSoft, fontSize: 14, formatter: (v) => Math.round(v).toLocaleString() },
+    axisLabel: {
+      color: t.inkSoft,
+      fontSize: 14,
+      customValues: xTicks,
+      formatter: (v) => Math.round(v).toLocaleString("en-US"),
+    },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { show: false },
-    splitLine: { lineStyle: { color: t.grid } },
+    splitLine: { show: false },
   },
   yAxis: {
     type: "value",
@@ -142,6 +158,14 @@ chart.setOption({
       type: "scatter",
       data: seriesData,
       itemStyle: { color: t.palette[0], opacity: 0.75, borderColor: t.pageBg, borderWidth: 1.5 },
+      // Vertical grid at every labelled tick (a log axis draws split lines at powers of ten only)
+      markLine: {
+        silent: true,
+        symbol: "none",
+        label: { show: false },
+        lineStyle: { color: t.grid, type: "solid", width: 1 },
+        data: xTicks.map((v) => ({ xAxis: v })),
+      },
       labelLine: { show: true, lineStyle: { color: t.inkSoft, width: 1, opacity: 0.5 } },
       // Offset labels move by dx/dy and the labelLine joins them to their point; the rest are decluttered.
       labelLayout: (p) => {
