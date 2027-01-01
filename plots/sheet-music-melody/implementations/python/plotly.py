@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 87/100 | Created: 2027-01-01
@@ -31,7 +31,10 @@ SHARP_ORDER = [8, 5, 9, 6, 3, 7, 4]  # F5 C5 G5 D5 A4 E5 B4, in half spaces abov
 FLAT_ORDER = [4, 7, 3, 6, 2, 5, 1]  # B4 E5 A4 D5 G4 C5 F4
 LETTERS = "CDEFGAB"
 WHOLE, HALF, QUARTER, EIGHTH = 4.0, 2.0, 1.0, 0.5  # note values in quarter notes
-SIGN_LIFT = {"♭": 0.45}  # a flat glyph's bowl sits below its centre, so it is raised to meet the note
+SIGN_LIFT = {
+    "♭": 0.45,
+    "♯": -0.3,
+}  # a flat's bowl sits below its glyph centre, a sharp's centre above the text's middle
 LENGTH_NAMES = {4: "whole", 3: "dotted half", 2: "half", 1.5: "dotted quarter", 1: "quarter", 0.5: "eighth"}
 
 
@@ -118,7 +121,7 @@ SYSTEM = 9.5  # staff spaces from one staff's bottom line to the next one's
 unit = min(plot_h / (n_staves * SYSTEM), 13.0)  # css px per staff space
 x_span, y_span = plot_w / unit, plot_h / unit
 staff_left, staff_right = 0.6, x_span - 0.6
-y_top = y_span - 6.5  # bottom line of the first staff, leaving room above it for clef and credit
+y_top = y_span - 7.3  # bottom line of the first staff, leaving room above it for clef and credit
 staff_base = [y_top - i * SYSTEM for i in range(n_staves)]
 header_w = 2.6 + 0.85 * len(key_steps)
 
@@ -293,11 +296,11 @@ fig.add_trace(go.Scatter(x=dot_x, y=dot_y, mode="markers", marker={"color": INK,
 
 # Key signature on every staff, time signature on the first
 key_x, key_y = [], []
+key_glyph = "♯" if KEY_FIFTHS > 0 else "♭"
 for base in staff_base:
     for j, step in enumerate(key_steps):
         key_x.append(staff_left + 2.55 + 0.85 * j)
-        key_y.append(base + step / 2 + (0.45 if KEY_FIFTHS < 0 else 0.0))
-key_glyph = "♯" if KEY_FIFTHS > 0 else "♭"
+        key_y.append(base + step / 2 + SIGN_LIFT[key_glyph])
 signed = events[events["sign"] != ""]
 fig.add_trace(
     go.Scatter(
@@ -336,7 +339,7 @@ first_measures = [measures[s * MEASURES_PER_STAFF] for s in range(n_staves)]
 fig.add_trace(
     go.Scatter(
         x=[staff_left + 0.2] * n_staves,
-        y=[base + 6.45 for base in staff_base],  # above the clef's top loop (base + 5.75)
+        y=[base + 6.85 for base in staff_base],  # clear above the clef's top loop (base + 5.75)
         text=[str(m) for m in first_measures],
         mode="text",
         textposition="middle right",
