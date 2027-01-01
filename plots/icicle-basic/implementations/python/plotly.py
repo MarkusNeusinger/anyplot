@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 icicle-basic: Basic Icicle Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 75/100 | Updated: 2026-11-21
@@ -6,6 +6,7 @@ Quality: 75/100 | Updated: 2026-11-21
 
 import os
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
@@ -24,7 +25,7 @@ PARENT = "parent"  # role: parent
 VALUE = "value"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("files.csv")
-# File system hierarchy: the root has an empty parent
+# File system hierarchy: only the leaves carry a size (in GB); the root has an empty parent
 df = pd.DataFrame(
     {
         NAME: [
@@ -38,9 +39,9 @@ df = pd.DataFrame(
             "Personal",
             "Vacation",
             "Family",
-            "Project_A",
-            "Project_B",
-            "Project_C",
+            "website",
+            "analytics",
+            "mobile-app",
             "Backup_2024",
         ],
         PARENT: [
@@ -59,42 +60,42 @@ df = pd.DataFrame(
             "Code",
             "Archive",
         ],
-        VALUE: [100, 25, 20, 30, 15, 10, 12, 13, 8, 12, 10, 12, 8, 10],
+        VALUE: [None, None, None, None, 15, None, 12, 13, 8, 12, 10, 12, 8, 10],
     }
 )
 
 # Plot: reads only df and the constants above
-parent_of = df.set_index(NAME)[PARENT].fillna("").to_dict()
+# A parent named only in the parent column has no row of its own: add it at the top level
+tree = df.set_index(NAME)
+absent = sorted(set(tree[PARENT]) - set(tree.index) - {""})
+tree = pd.concat([tree, pd.DataFrame({PARENT: [""] * len(absent), VALUE: [None] * len(absent)}, index=absent)])
 
+# Every parent's value is the sum of its children, so each rectangle spans exactly its value
+is_parent = tree.index.isin(tree[PARENT])
+total = tree[VALUE].astype(float).fillna(0)
+level = pd.Series(0, index=tree.index)
+for _ in range(len(tree)):
+    child_sum = total.groupby(tree[PARENT]).sum().reindex(tree.index).fillna(0)
+    total = total.where(~is_parent, child_sum)
+    level = tree[PARENT].map(level).add(1).fillna(0).astype(int)
 
-def depth(node):
-    """Number of steps from the node up to the root."""
-    level = 0
-    while parent_of.get(node, ""):
-        node = parent_of[node]
-        level += 1
-    return level
+colors = [IMPRINT_PALETTE[n % len(IMPRINT_PALETTE)] for n in level]
 
-
-colors = [IMPRINT_PALETTE[depth(node) % len(IMPRINT_PALETTE)] for node in df[NAME]]
-
-
-def label_color(fill):
-    """Dark or light label ink, whichever contrasts more with the fill (same in both themes)."""
-    r, g, b = (int(fill[i : i + 2], 16) / 255 for i in (1, 3, 5))
-    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
-    lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
-    return "#1A1A17" if (lum + 0.05) / 0.0662 > 0.99 / (lum + 0.05) else "#FAF8F1"
-
+# Label ink: dark or light, whichever contrasts more with the fill (same in both themes)
+rgb = np.array([[int(c[i : i + 2], 16) for i in (1, 3, 5)] for c in colors]) / 255
+linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+lum = linear @ np.array([0.2126, 0.7152, 0.0722])
+label_ink = np.where((lum + 0.05) / 0.0662 > 0.99 / (lum + 0.05), "#1A1A17", "#FAF8F1")
 
 fig = go.Figure(
     go.Icicle(
-        labels=df[NAME],
-        parents=df[PARENT],
-        values=df[VALUE],
+        labels=tree.index,
+        parents=tree[PARENT],
+        values=total,
+        branchvalues="total",
         marker={"colors": colors, "line": {"color": PAGE_BG, "width": 1.5}},
         textposition="middle center",
-        textfont={"size": 10, "color": [label_color(c) for c in colors]},
+        textfont={"size": 10, "color": label_ink},
         leaf={"opacity": 1},
         hovertemplate=f"<b>%{{label}}</b><br>{VALUE}: %{{value}}<extra></extra>",
     )
@@ -111,6 +112,7 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK, "family": "Arial, sans-serif"},
+    uniformtext={"minsize": 10, "mode": "hide"},
     margin={"l": 40, "r": 40, "t": 80, "b": 40},
     showlegend=False,
 )
