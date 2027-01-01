@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-28
@@ -57,7 +57,7 @@ CATEGORY = "Category"  # role: extra
 # Data: replace this block with your own table, for example df = pd.read_csv("complex_numbers.csv")
 n_roots = 6
 angles_roots = 2 * np.pi * np.arange(n_roots) / n_roots
-arbitrary_real = np.array([1.5, -0.9, 0.4, -1.7])
+arbitrary_real = np.array([1.5, -1.9, 0.4, -1.7])
 arbitrary_imag = np.array([0.6, 1.1, -1.8, -0.8])
 df = pd.DataFrame(
     {
@@ -81,24 +81,10 @@ df["annotation"] = [
     f"{lbl} = {r:.2f}{'+' if i >= 0 else '−'}{abs(i):.2f}i" for lbl, r, i in zip(df[LABEL], real, imag, strict=True)
 ]
 
-# Vectors from origin to each point
-df_vectors = pd.DataFrame({"x": 0.0, "y": 0.0, "xend": real, "yend": imag, CATEGORY: df[CATEGORY]})
-
-# Unit circle reference
-theta = np.linspace(0, 2 * np.pi, 300)
-df_circle = pd.DataFrame({"x": np.cos(theta), "y": np.sin(theta)})
-
-# Radial label offsets — spread labels away from vectors to reduce crowding
-angles = np.arctan2(imag, real)
-label_radius = 0.46
-is_left = np.cos(angles) >= 0
-df_labels = pd.DataFrame(
-    {
-        "x": real + label_radius * np.cos(angles),
-        "y": imag + label_radius * np.sin(angles),
-        "annotation": df["annotation"],
-    }
-)
+# degrees each label is turned away from the outward direction, keyed by point name
+LABEL_TURN_BY_NAME = {"ω2": -15, "ω4": -20, "z₂": -60, "z₄": -105}
+LABEL_TURN = df[LABEL].map(LABEL_TURN_BY_NAME).fillna(0).to_numpy()
+UNIT_LABEL_DEG = -30
 
 # Visual hierarchy via point size (few data points → prominent markers)
 df["pt_size"] = np.select([is_first, is_last], [3.5, 5.5], default=4.0)
@@ -108,7 +94,51 @@ df["pt_alpha"] = np.select([is_first, is_last], [0.90, 1.0], default=0.95)
 limit = np.ceil(np.nanmax(np.abs(np.concatenate([real, imag])))) + 0.5
 step = 10 ** np.floor(np.log10(limit))
 ticks = np.arange(-np.floor(limit / step), np.floor(limit / step) + 1) * step
-unit_label_angle = np.deg2rad(50)
+
+# Vectors end at the marker's edge so the closed arrowhead stays whole (panel ≈ 5.2 in across 2·limit units)
+units_per_pt = 2 * limit / (5.2 * 72)
+marker_radius = (df["pt_size"].to_numpy() / 2 + 1.0) * units_per_pt
+length = np.hypot(real, imag)
+shrink = np.clip(1 - marker_radius / length, 0, 1)
+df_vectors = pd.DataFrame({"x": 0.0, "y": 0.0, "xend": real * shrink, "yend": imag * shrink, CATEGORY: df[CATEGORY]})
+
+# Unit circle reference
+theta = np.linspace(0, 2 * np.pi, 300)
+df_circle = pd.DataFrame({"x": np.cos(theta), "y": np.sin(theta)})
+
+# Labels sit right beside their own point, outward from the origin; a point whose outward
+# side is taken by another mark gets its label turned aside (angle in degrees, 0 = outward)
+angles = np.arctan2(imag, real) + np.deg2rad(LABEL_TURN)
+label_gap = marker_radius + 0.07
+cos_a, sin_a = np.cos(angles), np.sin(angles)
+df_labels = pd.DataFrame(
+    {
+        "x": real + label_gap * cos_a,
+        "y": imag + label_gap * sin_a,
+        "annotation": df["annotation"],
+        "ha": np.select([cos_a > 0.2, cos_a < -0.2], ["left", "right"], default="center"),
+        "va": np.select([sin_a > 0.35, sin_a < -0.35], ["bottom", "top"], default="center"),
+    }
+)
+unit_label_angle = np.deg2rad(UNIT_LABEL_DEG)
+
+label_layers = [
+    geom_label(
+        grp,
+        aes(x="x", y="y", label="annotation"),
+        size=8,
+        color=INK,
+        fill=ELEVATED_BG,
+        alpha=0.88,
+        ha=ha,
+        va=va,
+        fontweight="bold",
+        label_padding=0.12,
+        label_size=0.2,
+        boxstyle="round,pad=0.15",
+    )
+    for (ha, va), grp in df_labels.groupby(["ha", "va"])
+]
 
 plot = (
     ggplot()
@@ -119,13 +149,13 @@ plot = (
     + geom_path(df_circle, aes(x="x", y="y"), color=INK_MUTED, linetype="dashed", size=0.7, alpha=0.65)
     + annotate(
         "text",
-        x=np.cos(unit_label_angle),
-        y=np.sin(unit_label_angle),
+        x=1.1 * np.cos(unit_label_angle),
+        y=1.1 * np.sin(unit_label_angle),
         label="∣z∣ = 1",
-        size=5.5,
+        size=8,
         color=INK_SOFT,
         fontstyle="italic",
-        angle=50,
+        ha="left",
     )
     # Vectors from origin (no parallelogram construction lines)
     + geom_segment(
@@ -141,33 +171,8 @@ plot = (
     + scale_alpha_identity()
     # Halo ring on roots of unity for emphasis
     + geom_point(df[is_first], aes(x=REAL, y=IMAG), size=7.5, color=colors[0], alpha=0.12)
-    # Annotation labels — split by horizontal alignment (plotnine limitation)
-    + geom_label(
-        df_labels[is_left],
-        aes(x="x", y="y", label="annotation"),
-        size=3.8,
-        color=INK,
-        fill=ELEVATED_BG,
-        alpha=0.88,
-        ha="left",
-        fontweight="bold",
-        label_padding=0.18,
-        label_size=0.2,
-        boxstyle="round,pad=0.2",
-    )
-    + geom_label(
-        df_labels[~is_left],
-        aes(x="x", y="y", label="annotation"),
-        size=3.8,
-        color=INK,
-        fill=ELEVATED_BG,
-        alpha=0.88,
-        ha="right",
-        fontweight="bold",
-        label_padding=0.18,
-        label_size=0.2,
-        boxstyle="round,pad=0.2",
-    )
+    # Annotation labels, one layer per alignment pair (plotnine takes ha/va per layer)
+    + label_layers
     + labs(x=REAL, y=IMAG, title="scatter-complex-plane · python · plotnine · anyplot.ai", color=CATEGORY)
     + scale_x_continuous(limits=(-limit, limit), breaks=ticks)
     + scale_y_continuous(limits=(-limit, limit), breaks=ticks)
