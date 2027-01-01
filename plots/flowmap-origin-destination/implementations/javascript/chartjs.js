@@ -1,7 +1,7 @@
 // anyplot.ai
 // flowmap-origin-destination: Origin-Destination Flow Map
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 80/100 | Updated: 2026-12-22
+// Quality: pending | Updated: 2026-12-22
 
 const t = window.ANYPLOT_TOKENS;
 
