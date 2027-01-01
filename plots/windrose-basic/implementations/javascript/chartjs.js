@@ -1,7 +1,7 @@
 // anyplot.ai
 // windrose-basic: Wind Rose Chart
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2026-12-25
+// Quality: 88/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -109,6 +109,40 @@ const rampAt = (stops, v) => {
 };
 const binColors = speedBins.map((_, bin) => rampAt(t.seqMarks, bin / (speedBins.length - 1)));
 
+// Hover: the wedges overlap (each dataset reaches its running sum), so the
+// segment under the pointer is the lowest shown dataset whose arc still covers
+// the pointer's radius. Chart.js's own "nearest" mode compares arc centres and
+// would pick a wedge hidden beneath a smaller one.
+const shownBinAt = (chart, e) => {
+  const r = chart.scales.r;
+  const dx = e.x - r.xCenter;
+  const dy = e.y - r.yCenter;
+  const clockwiseFromNorth = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  const sector = Math.floor((((clockwiseFromNorth + 22.5) % 360) + 360) % 360 / (360 / directions.length));
+  const reach = r.getValueForDistanceFromCenter(Math.hypot(dx, dy));
+  const bin = chart.data.datasets.findIndex((ds, b) => chart.isDatasetVisible(b) && ds.data[sector] >= reach);
+  return { sector, bin, reach };
+};
+Chart.Interaction.modes.windroseSegment = (chart, e) => {
+  const { sector, bin, reach } = shownBinAt(chart, e);
+  if (bin < 0 || reach <= 0) return [];
+  return [{ element: chart.getDatasetMeta(bin).data[sector], datasetIndex: bin, index: sector }];
+};
+// The tooltip's arrow points to the middle of the shown band, between the
+// next smaller shown bin's ring and this bin's own ring.
+Chart.Tooltip.positioners.segmentBand = function (items) {
+  if (!items.length) return false;
+  const { chart } = this;
+  const r = chart.scales.r;
+  const { element, datasetIndex, index } = items[0];
+  const inner = chart.data.datasets
+    .slice(0, datasetIndex)
+    .reduce((m, ds, b) => (chart.isDatasetVisible(b) ? Math.max(m, ds.data[index]) : m), 0);
+  const mid = r.getDistanceFromCenterForValue((inner + chart.data.datasets[datasetIndex].data[index]) / 2);
+  const angle = (element.startAngle + element.endAngle) / 2;
+  return { x: r.xCenter + Math.cos(angle) * mid, y: r.yCenter + Math.sin(angle) * mid };
+};
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -174,6 +208,9 @@ new Chart(canvas, {
         },
       },
       tooltip: {
+        mode: "windroseSegment",
+        intersect: false,
+        position: "segmentBand",
         callbacks: {
           title: () => "",
           // The datasets hold running sums, so the tooltip reads the bin's own share.
