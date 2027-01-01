@@ -214,6 +214,10 @@ Highcharts.chart(
       itemStyle: { color: t.inkSoft, fontSize: "14px" },
       itemHoverStyle: { color: t.ink },
     },
+    tooltip: {
+      headerFormat: `<span style="font-size: 12px">${TIME}: {point.x:.1f}</span><br/>`,
+      pointFormat: '<span style="color:{point.color}">●</span> {series.name}<br/>Survival Probability: <b>{point.y:.2f}</b>',
+    },
     plotOptions: {
       series: {
         animation: false,
