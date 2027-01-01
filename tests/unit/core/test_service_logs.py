@@ -4,15 +4,20 @@ The rules change process-wide hooks and act only with `K_SERVICE` set, so the te
 their own and read what it really wrote to stdout and stderr, under each service's own logging setup.
 """
 
+import io
+import logging
 import os
 import re
 import subprocess
 import sys
+import threading
+import warnings
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 
-from core.service_logs import MAX_CHAIN, MAX_FRAMES, MAX_GROUP, content_free_traceback
+from core.service_logs import HOOKS, MAX_CHAIN, MAX_FRAMES, MAX_GROUP, content_free_traceback, keep_content_out_of_logs
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -51,6 +56,7 @@ gc.collect()
 threading.Thread(target=failing).start()
 Broken()
 warnings.warn(canary, UserWarning)
+logging.getLogger(sys.argv[1]).error("two places, one argument: %s %s", canary)
 ast.parse("x = '\\\\q" + canary + "'")
 """
 
@@ -134,6 +140,7 @@ def test_no_sink_prints_an_exceptions_text_on_cloud_run(service: str) -> None:
     assert output.count("in failing\n") == 8
     assert "ERROR asyncio at base_events.py:" in output
     assert "UserWarning at <string>:" in output
+    assert re.search(rf"^ERROR {re.escape(service)} at <string>:\d+: not written by \w+\nTypeError\n", output, re.M)
 
 
 @pytest.mark.parametrize("service", ["agents.main", "agents.renderer.main"])
@@ -162,6 +169,111 @@ def test_a_failed_request_to_the_api_names_its_class_and_line_but_no_text() -> N
 
 def test_a_developers_machine_keeps_the_full_text() -> None:
     assert output_of(SINKS, "agents.renderer.main", K_SERVICE="").count(CANARY) > 4
+
+
+@pytest.fixture
+def installed(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """The rules in this process, vouching for the loggers under `ours`, and taken back after the test."""
+    factory = logging.getLogRecordFactory()
+    monkeypatch.setenv("K_SERVICE", "anyplot-test")
+    for owner, name in ((logging, "makeLogRecord"), *((owner, name) for owner, name, _ in HOOKS)):
+        monkeypatch.setattr(owner, name, getattr(owner, name))
+    with warnings.catch_warnings():
+        keep_content_out_of_logs(own=("ours",))
+        yield
+    logging.setLogRecordFactory(factory)
+
+
+@pytest.mark.usefixtures("installed")
+class TestInstalled:
+    """The same rules in this process, one by one."""
+
+    def test_a_second_call_changes_nothing(self) -> None:
+        before = logging.getLogRecordFactory()
+
+        keep_content_out_of_logs()
+
+        assert logging.getLogRecordFactory() is before
+
+    def test_a_library_loses_its_message_and_the_service_keeps_its_own(self, caplog: pytest.LogCaptureFixture) -> None:
+        logging.getLogger("ours.part").warning("kept %s", "value")
+        logging.getLogger("library").warning("lost %s", CANARY)
+        logging.getLogger("asyncio").error(CANARY)
+
+        kept, lost, task = caplog.messages
+        assert kept == "kept value"
+        assert re.fullmatch(r"WARNING library at test_service_logs\.py:\d+: message withheld", lost)
+        assert task.startswith("ERROR asyncio at ")
+
+    def test_the_exception_stays_on_the_record_without_its_text(self, caplog: pytest.LogCaptureFixture) -> None:
+        error = chained()
+
+        logging.getLogger("ours").error("failed", exc_info=error)
+
+        (record,) = caplog.records
+        assert record.exc_info is not None and record.exc_info[1] is error
+        assert record.exc_text == content_free_traceback(error)
+        assert CANARY not in caplog.text.replace("CANARY)", "")
+
+    def test_a_traceback_that_cannot_be_made_is_withheld(
+        self, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def fails(exc: BaseException) -> str:
+            raise RuntimeError(CANARY)
+
+        monkeypatch.setattr("core.service_logs.content_free_traceback", fails)
+        logging.getLogger("ours").error("failed", exc_info=KeyError(CANARY))
+
+        assert caplog.records[0].exc_text == "traceback withheld (RuntimeError)"
+
+    def test_a_record_filled_in_later_is_cleaned_too(self) -> None:
+        given = {"name": "library", "levelname": "ERROR", "filename": "part.py", "lineno": 7, "msg": CANARY}
+
+        record = logging.makeLogRecord({**given, "exc_text": CANARY})
+
+        assert record.getMessage() == "ERROR library at part.py:7: message withheld"
+        assert record.exc_text == "traceback withheld"
+
+    def test_a_record_that_cannot_be_written_names_its_place(self, capsys: pytest.CaptureFixture[str]) -> None:
+        handler = logging.StreamHandler(sys.stderr)
+
+        handler.handle(logging.makeLogRecord({"name": "ours", "msg": "%s %s", "args": (CANARY,)}))
+
+        written = capsys.readouterr().err
+        assert "ours at :0: not written by StreamHandler\nTypeError\n" in written
+        assert CANARY not in written
+
+    def test_a_record_that_cannot_be_written_never_fails_the_call(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        class Gone(io.StringIO):
+            def write(self, text: str) -> int:
+                raise BrokenPipeError(CANARY)
+
+        for stderr in (None, Gone()):
+            monkeypatch.setattr(sys, "stderr", stderr)
+            logging.StreamHandler(Gone()).handle(logging.makeLogRecord({"name": "ours", "msg": "text"}))
+
+    def test_warnings_threads_and_destructors_name_class_and_place(self, caplog: pytest.LogCaptureFixture) -> None:
+        caplog.set_level(logging.WARNING)
+        error = chained()
+
+        def failing() -> None:
+            raise error
+
+        class Broken:
+            def __del__(self) -> None:
+                raise error
+
+        warnings.warn(CANARY, UserWarning, stacklevel=1)
+        for target in (failing, sys.exit):
+            thread = threading.Thread(target=target)
+            thread.start()
+            thread.join()
+        Broken()
+
+        warned, *failures = caplog.records
+        assert re.fullmatch(r"UserWarning at test_service_logs\.py:\d+", warned.getMessage())
+        assert [record.getMessage() for record in failures] == ["thread failed", "exception ignored"]
+        assert all((record.exc_text or "").startswith("ValueError\n") for record in failures)
 
 
 def chained() -> BaseException:
@@ -223,6 +335,29 @@ class TestContentFreeTraceback:
             error.__cause__ = error = ValueError(CANARY)
 
         assert content_free_traceback(ExceptionGroup(CANARY, [first, KeyError(CANARY)])).endswith("\n  | KeyError")
+
+    def test_groups_in_groups_share_the_limit(self) -> None:
+        group: Exception = KeyError(CANARY)
+        for _ in range(MAX_CHAIN):
+            group = ExceptionGroup(CANARY, [group] * MAX_GROUP)
+
+        lines = content_free_traceback(group).splitlines()
+        assert len(lines) <= 1 + MAX_CHAIN * MAX_GROUP  # the outermost group, and the members of each one shown
+
+    def test_a_failure_deep_in_a_library_still_names_the_services_own_line(self) -> None:
+        library: dict[str, Callable[[int], float]] = {}
+        code = "def deep(depth):\n    return deep(depth - 1) if depth else 1 / 0\n"
+        exec(compile(code, str(REPO_ROOT / ".venv/lib/site-packages/library.py"), "exec"), library)
+
+        def asks() -> None:
+            library["deep"](MAX_FRAMES)
+
+        with pytest.raises(ZeroDivisionError) as caught:
+            asks()
+
+        lines = content_free_traceback(caught.value).splitlines()
+        assert lines[0] == "ZeroDivisionError" and lines[1].endswith(", in asks")
+        assert sum("test_service_logs.py" in line for line in lines) == 1
 
     def test_ends_for_a_group_that_leads_back_to_itself(self) -> None:
         error = KeyError(CANARY)

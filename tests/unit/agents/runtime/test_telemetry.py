@@ -366,6 +366,15 @@ def test_the_attribution_hash_is_salted_and_not_the_telemetry_hash() -> None:
     assert session_hash("") == ""
 
 
+def test_arguments_that_json_cannot_carry_hash_by_their_type() -> None:
+    from agents.anyplot.plugins.ledger import argument_hash
+
+    looped: dict[str, object] = {}
+    looped["self"] = looped
+
+    assert argument_hash(looped) == argument_hash({1: "a", "b": 2}) != argument_hash({})
+
+
 def test_a_cases_key_is_salted_and_joins_no_log_line_and_no_telemetry_row() -> None:
     import hashlib
 

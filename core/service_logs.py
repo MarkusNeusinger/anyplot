@@ -17,7 +17,8 @@ handler, also for one a library adds later:
   writes the `repr` of a failed task, and with it the exception's.
 * **Python warnings** name their category and place. A `SyntaxWarning` is dropped, because it quotes the code it was
   raised for, and the services parse pasted literals and plot code.
-* **Exceptions Python itself reports** (a thread's, one raised in a destructor) go the same way.
+* **Exceptions Python itself reports** (a thread's, one raised in a destructor) go the same way, and so does a log
+  call that cannot be written, which the logging module would print with its arguments.
 
 It only acts on Cloud Run (`K_SERVICE`), where stderr is a log. On a developer's machine it changes nothing.
 
@@ -28,6 +29,7 @@ starts or stops reaches uvicorn as finished text, which stays whole, because no 
 Standard library only: the renderer's image carries this module and nothing else of `core/`.
 """
 
+import contextlib
 import logging
 import os
 import re
@@ -35,7 +37,7 @@ import sys
 import threading
 import traceback
 import warnings
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import PurePath
 from typing import Any, TextIO
 
@@ -45,6 +47,7 @@ logger = logging.getLogger(__name__)
 ALWAYS_WITHHELD = ("asyncio",)
 MAX_FRAMES = 25
 """The innermost frames kept per exception; a request passes about 40 frames of middleware before its route."""
+OWN_CODE = f"{PurePath(__file__).parents[1]}{os.sep}"
 MAX_CHAIN = 10
 MAX_GROUP = 5
 SQLSTATE = re.compile(r"[0-9A-Z]{5}")
@@ -82,6 +85,18 @@ def _chain(exc: BaseException, seen: set[int]) -> Iterator[tuple[BaseException, 
             current = None
 
 
+def _frames(exc: BaseException) -> list[str]:
+    """The innermost `MAX_FRAMES` frames, led by the innermost one of the service's own code if they hold none.
+
+    A connection to the database, for one, fails more than `MAX_FRAMES` library frames below the query."""
+    frames = traceback.extract_tb(exc.__traceback__)
+    kept = frames[-MAX_FRAMES:]
+    own = [frame for frame in frames if frame.filename.startswith(OWN_CODE) and "site-packages" not in frame.filename]
+    if own and own[-1] not in kept:
+        kept = [own[-1], *kept]
+    return traceback.format_list(kept)
+
+
 def content_free_traceback(exc: BaseException, seen: set[int] | None = None) -> str:
     """The traceback of `exc` without any text an exception carries; the newest exception comes first.
 
@@ -93,7 +108,7 @@ def content_free_traceback(exc: BaseException, seen: set[int] | None = None) -> 
     lines: list[str] = []
     for current, link in _chain(exc, seen):
         lines.append(f"{link} {_headline(current)}".lstrip())
-        lines += (frame.rstrip("\n") for frame in traceback.format_tb(current.__traceback__, limit=-MAX_FRAMES))
+        lines += (frame.rstrip("\n") for frame in _frames(current))
         if isinstance(current, BaseExceptionGroup):
             for member in current.exceptions[:MAX_GROUP]:
                 # Empty for a member that is written already, or once `MAX_CHAIN` are: its class stays.
@@ -102,6 +117,18 @@ def content_free_traceback(exc: BaseException, seen: set[int] | None = None) -> 
             if len(current.exceptions) > MAX_GROUP:
                 lines.append(f"  | and {len(current.exceptions) - MAX_GROUP} more")
     return "\n".join(lines)
+
+
+def _safely(exc: BaseException) -> str:
+    """`content_free_traceback` for a log call, which must never raise, nor bring the text back through a failure."""
+    try:
+        return content_free_traceback(exc)
+    except Exception as failure:
+        return f"traceback withheld ({type(failure).__name__})"
+
+
+def _origin(record: logging.LogRecord) -> str:
+    return f"{record.levelname} {record.name} at {record.filename}:{record.lineno}"
 
 
 def _under(name: str, parents: tuple[str, ...]) -> bool:
@@ -136,16 +163,23 @@ class _ContentFreeRecords:
 
     def cleaned(self, record: logging.LogRecord) -> logging.LogRecord:
         if isinstance(record.exc_info, tuple) and record.exc_info[1] is not None:
-            try:
-                record.exc_text = content_free_traceback(record.exc_info[1])
-            except Exception as failure:  # a log call must never raise, and the text must not come back through here
-                record.exc_text = f"traceback withheld ({type(failure).__name__})"
+            record.exc_text = _safely(record.exc_info[1])
         elif record.exc_text:  # a record made from another process's brings the text without its exception
             record.exc_text = "traceback withheld"
         if self.withholds(record.name):
-            record.msg = f"{record.levelname} {record.name} at {record.filename}:{record.lineno}: message withheld"
+            record.msg = f"{_origin(record)}: message withheld"
             record.args = None
         return record
+
+
+def _unwritten(handler: logging.Handler, record: logging.LogRecord) -> None:
+    """`logging.Handler.handleError`, which prints the message and the arguments of a record it cannot write.
+
+    It writes to stderr itself, because the handler that failed may be the one a log call would reach."""
+    exc = sys.exception()
+    if logging.raiseExceptions and sys.stderr and exc is not None:
+        with contextlib.suppress(OSError):
+            sys.stderr.write(f"{_origin(record)}: not written by {type(handler).__name__}\n{_safely(exc)}\n")
 
 
 def _show_warning(
@@ -170,6 +204,15 @@ def _thread_failed(report: threading.ExceptHookArgs) -> None:
         logger.error("thread failed", exc_info=(type(exc), exc, report.exc_traceback))
 
 
+HOOKS: tuple[tuple[object, str, Callable[..., None]], ...] = (
+    (logging.Handler, "handleError", _unwritten),
+    (warnings, "showwarning", _show_warning),
+    (sys, "unraisablehook", _unraisable),
+    (threading, "excepthook", _thread_failed),
+)
+"""What Python calls to report a failure outside any log call, and what replaces it."""
+
+
 def keep_content_out_of_logs(*, own: tuple[str, ...] | None = None) -> None:
     """Install the rules of this module for the whole process; a no-op off Cloud Run and on a second call.
 
@@ -183,6 +226,5 @@ def keep_content_out_of_logs(*, own: tuple[str, ...] | None = None) -> None:
     logging.setLogRecordFactory(records)
     logging.makeLogRecord = records.from_attributes
     warnings.filterwarnings("ignore", category=SyntaxWarning)
-    warnings.showwarning = _show_warning
-    sys.unraisablehook = _unraisable
-    threading.excepthook = _thread_failed
+    for owner, name, hook in HOOKS:
+        setattr(owner, name, hook)
