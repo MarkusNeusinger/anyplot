@@ -1,7 +1,7 @@
 """ anyplot.ai
 shap-summary: SHAP Summary Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-04
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -53,6 +53,22 @@ for i in range(len(feature_names)):
     base_effect = (feature_values[:, i] - 0.5) * feature_importances[i] * 4
     noise = np.random.randn(n_samples) * feature_importances[i] * 0.5
     shap_values[:, i] = base_effect + noise
+# Each feature's unit range (low, high, whole numbers?); the 0-1 draws are rescaled linearly into it
+unit_ranges = [
+    (1, 120, True),
+    (5, 900, True),
+    (5, 400, True),
+    (300, 850, True),
+    (15, 200, True),
+    (0.05, 0.95, False),
+    (40, 100, True),
+    (0, 25000, True),
+    (0, 60, True),
+    (0, 12, True),
+]
+for i, (low, high, whole) in enumerate(unit_ranges):
+    scaled = low + feature_values[:, i] * (high - low)
+    feature_values[:, i] = np.round(scaled) if whole else np.round(scaled, 2)
 df = pd.DataFrame(
     {
         FEATURE: np.repeat(feature_names, n_samples),
@@ -63,9 +79,23 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-F, S, V = (c.translate(ESCAPE) for c in (FEATURE, SHAP_VALUE, FEATURE_VALUE))
+F, S = (c.translate(ESCAPE) for c in (FEATURE, SHAP_VALUE))
 J = "jitter"  # seeded vertical position inside a row, layout only
 df[J] = np.random.rand(len(df))
+
+# Color position: each feature's values run from its own lowest (0) to its own highest (1);
+# a feature with a single value sits at the midpoint, a missing value stays missing
+by_feature = df.groupby(FEATURE)[FEATURE_VALUE]
+span = by_feature.transform("max") - by_feature.transform("min")
+df["position"] = ((df[FEATURE_VALUE] - by_feature.transform("min")) / span.where(span > 0)).fillna(0.5)
+df.loc[df[FEATURE_VALUE].isna(), "position"] = np.nan
+
+# Hover text of the value: whole numbers for a feature whose values are all whole, else two decimals
+whole_feature = by_feature.transform(lambda s: bool((s.dropna() % 1 == 0).all()))
+df["shown"] = np.where(
+    whole_feature, df[FEATURE_VALUE].round(0).astype("Int64").astype(str), df[FEATURE_VALUE].round(2).astype(str)
+)
+df.loc[df[FEATURE_VALUE].isna(), "shown"] = ""
 
 # Most important feature (largest mean |SHAP|) first
 order = df.groupby(FEATURE)[SHAP_VALUE].apply(lambda s: s.abs().mean()).sort_values(ascending=False).index.tolist()
@@ -77,17 +107,23 @@ scatter = (
         x=alt.X(S, type="quantitative", title=SHAP_VALUE, axis=alt.Axis(grid=True)),
         y=alt.Y(F, type="nominal", title=None, sort=order, axis=alt.Axis(ticks=False)),
         color=alt.Color(
-            V,
+            "position",
             type="quantitative",
             title=FEATURE_VALUE,
             scale=alt.Scale(range=IMPRINT_DIV, domain=[0, 1], domainMid=0.5, interpolate="rgb"),
-            legend=alt.Legend(orient="right", gradientLength=160, gradientThickness=14),
+            legend=alt.Legend(
+                orient="right",
+                gradientLength=160,
+                gradientThickness=14,
+                values=[0, 1],
+                labelExpr="datum.value == 1 ? 'High' : 'Low'",
+            ),
         ),
         yOffset=alt.YOffset(J, type="quantitative", scale=alt.Scale(domain=[0, 1]), title=None),
         tooltip=[
             alt.Tooltip(F, title=FEATURE),
-            alt.Tooltip(S, type="quantitative", title=SHAP_VALUE),
-            alt.Tooltip(V, type="quantitative", title=FEATURE_VALUE),
+            alt.Tooltip(S, type="quantitative", title=SHAP_VALUE, format=".3f"),
+            alt.Tooltip("shown", type="nominal", title=FEATURE_VALUE),
         ],
     )
 )
