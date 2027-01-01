@@ -2,51 +2,45 @@ library: altair
 language: python
 specification_id: heatmap-cohort-retention
 created: '2026-03-16T20:46:10Z'
-updated: '2026-12-01T20:29:55Z'
+updated: '2027-01-01T18:14:57Z'
 generated_by: claude-sonnet
-workflow_run: 46736955810
+workflow_run: 53178162749
 issue: 4570
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/altair/plot-dark.html
-quality_score: 89
+quality_score: 90
 review:
   strengths:
   - 'Imprint sequential ramp built from the theme''s SEQ_FIELDS stops in alt.Scale(domain,
-    range, interpolate=''rgb''): light to dark in the light render and dark to bright
-    in the dark render, as the style guide defines for the spec''s light-to-dark request'
+    range, interpolate=''rgb''): light to dark on the light page, dark to bright on
+    the dark page'
   - Cell value ink is chosen per cell by contrast against the ramp color, so every
-    percentage reads on both the darkest and the lightest cells in both themes
-  - Shared x_enc/y_enc encodings reused across the rect, text and outline layers of
-    one alt.layer(), with labelExpr producing the 'Month N' axis labels from the integer
-    period
-  - Triangular staircase with empty positions beyond the edge, cohort sizes in the
-    y labels and a 100 in every signup cell, all straight from the data
-  - Native Altair tooltips with formatted cohort, period, cohort size and retention
-    in the HTML output
+    percentage reads on the darkest and lightest cells in both themes
+  - Subtitle numbers are computed from the table (36-point month-1 drop, about 5 a
+    month after), and the UNIT constant drives both tick labels and subtitle
+  - Shared x_enc/y_enc and tooltip objects reused across the rect and text layers,
+    with labelExpr producing the 'Month N' ticks from the integer period
+  - Native Altair tooltips on both cells and cell values in the HTML output
   weaknesses:
-  - 'DE-03 (both): the subtitle claims ''earliest cohorts show strongest long-term
-    engagement'' while the outlined Jan 2024 row retains less than Feb, Apr and Jul
-    at every shared month (Month 1: 57 vs 72/69/71) → a subtitle the plotted data
-    supports. Likely cause: the hard-coded subtitle string in alt.Title.'
-  - 'Suggestion: the per-cell ink could come from an alt.condition on the retention
-    value instead of the hand-written luminance helpers.'
   - 'Suggestion: horizontal x tick labels would fit the ''Month N'' labels under each
     column without the -40 degree rotation.'
+  - 'Suggestion: the per-cell ink could come from an alt.condition on the retention
+    value instead of the hand-written luminance helpers.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title "heatmap-cohort-retention · python · altair · anyplot.ai" centered at the top, muted subtitle below, bold ink "avg −36%" callout above the Month 1 column; y-axis "Signup cohort" with labels "Jan 2024 (n=1,926)" … "Oct 2024 (n=1,266)"; x-axis "Months since signup" with "Month 0" … "Month 9" at -40 degrees; legend panel "Retention (%)" with a 0–100 gradient. All readable.
-      Data: 10-row triangular heatmap; ramp runs light mint (low) through #009E73 and blue to dark aubergine (100 % signup column); values in bold, light ink on dark cells and dark ink on light cells; Jan 2024 row outlined in amber; empty triangle beyond the staircase.
+      Chrome: bold title "heatmap-cohort-retention · python · altair · anyplot.ai" centered at top; muted subtitle "Monthly SaaS user retention — on average 36 points are lost in month 1, then about 5 a month"; bold "avg −36%" callout above the Month 1 column; y-axis "Signup cohort" with "Jan 2024 (n=1,926)" … "Oct 2024 (n=1,266)"; x-axis "Months since signup" with "Month 0" … "Month 9" at -40°; framed legend "Retention (%)" 0–100. All readable.
+      Data: 10-row triangular heatmap with page-colored gutters and rounded cells; ramp from pale mint (low) through #009E73 and deep blue to dark violet (100% signup column); bold values, light ink on dark cells, dark ink on light cells; empty triangle beyond the staircase; no outline on any row.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, callout, axis titles and tick labels all in light ink; legend panel on the elevated dark surface with light text. No dark-on-dark text.
-      Data: same layout and values; the ramp uses the dark stops, from dark olive (low) through #009E73 to pale lavender (100 % signup column), so high retention stands out from the page; cell ink flips per cell (dark on the pale cells, light on the dark green ones); amber outline on Jan 2024 identical to light.
+      Chrome: title, subtitle, callout, axis titles and tick labels in light ink; legend on the elevated dark surface with light text. No dark-on-dark text.
+      Data: same layout and values; ramp uses the dark fields stops, dark olive (low) through #009E73 to pale blue (100% signup column), so high retention stands out from the page; cell ink flips per cell (dark on pale/mid cells, light on the dark green late cells).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,34 +52,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (16/15/12 px at scale 4); all text readable in both
-          themes, cell values contrast-chosen per cell
+        comment: Explicit sizes (title 16, axis titles 15, ticks/cells/legend 12-13
+          at scale 4); all text readable in both themes; cell ink chosen per cell
+          by contrast
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions; callout sits clear above the outlined first row
+        comment: No collisions; the 'avg −36%' callout sits clear above the Month
+          1 column
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells, values, outline and legend gradient clearly visible in both
-          themes
+        comment: Cells, values and legend gradient clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-driven ramp is CVD-safe; values also printed
+        comment: Lightness-driven ramp, CVD-safe; values also printed in every cell
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas well filled; legend panel fits its title;
-          nothing cut off
+        comment: Square 2400x2400 canvas filled; legend next to the grid; empty lower-right
+          is the permitted triangle
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,10 +92,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq SEQ_FIELDS stops per theme; backgrounds #FAF8F1/#1A1A17;
-          amber outline identical in both'
+        comment: 'imprint_seq fields stops of each theme; backgrounds #FAF8F1/#1A1A17;
+          chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -108,23 +103,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Clear type hierarchy (bold 15 px axis titles over 12 px labels),
-          per-cell contrast ink, rounded cells, legend on an elevated panel
+        comment: 'Beyond baseline: per-cell contrast ink computed from the ramp, rounded
+          cells, bold axis titles over lighter labels, muted subtitle, legend on the
+          elevated surface'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: Page-colored cell gaps instead of a frame, view stroke removed, ticks
-          and domains removed, legend gradient sized to the grid
+        comment: Page-colored gutters between cells instead of a frame, view stroke,
+          ticks and domains removed, legend gradient sized to the grid
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Amber outline on the longest-observed cohort and the average Month
-          1 drop callout create a focal point; the subtitle's claim contradicts the
-          outlined row (defect line)
+        comment: 'Subtitle computed from the table states the story (36 points lost
+          in month 1, then about 5 a month) and the ''avg −36%'' callout marks the
+          cliff column: a focal point the spec does not prescribe'
     spec_compliance:
       score: 15
       max: 15
@@ -140,21 +136,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1–C5 met: 100 % signup column, staircase, light-to-dark
-          sequential ramp, values in every cell, cohort sizes in y labels, ''Month
-          N'' labels, color bar'
+        comment: 'All Notes and C1-C5 met: 100 signup column, staircase with empty
+          positions, light-to-dark (dark-to-bright on dark) sequential ramp, values
+          in every cell, cohort sizes in y labels, ''Month N'' ticks, color bar'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Cells at their cohort and period; color domain 0–100
+        comment: Cells at their cohort and period; color domain 0-100 with ticks every
+          20
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format; legend 'Retention (%)'
+        comment: Title in the required format; color bar 'Retention (%)'; no unkeyed
+          encoding
     data_quality:
       score: 15
       max: 15
@@ -171,14 +169,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Monthly SaaS signup cohorts Jan–Oct 2024, sizes 921–2,438
+        comment: Monthly SaaS signup cohorts Jan-Oct 2024, sizes 921-2,438
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Month 0 reads 100 for every cohort in the render and is
-          set by the period==0 rule; retention stays within 5–100'
+        comment: 'Checked: Month 0 reads 100 for every cohort (period==0 rule, line
+          48-49); Month 1 mean of the nine cohorts 64.1 -> ''36 points'' in subtitle
+          and callout computed (line 89); values within 5-100 and falling'
     code_quality:
       score: 10
       max: 10
@@ -188,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script; two short helpers above first use
+        comment: Top to bottom; two short helpers (rel_luminance, text_ink) above
+          first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,7 +200,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (PIL for the canvas contract)
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -222,19 +222,21 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Shared encoding objects reused across layers, quantitative scale
-          with domain stops and interpolate, sort=None on the ordinal y
+        comment: Shared x/y encoding objects and tooltip list reused across layers
+          of one alt.layer(), quantitative scale with domain stops and interpolate,
+          sort=None on the ordinal y, escaped field names
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Vega labelExpr for 'Month N' labels, formatted alt.Tooltip list,
-          resolve_scale for the scale-less text color layer
+        comment: Vega labelExpr builds 'Month N' ticks from the integer period, scale=None
+          literal-color channel with resolve_scale(color='independent'), formatted
+          native tooltips
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T20:26:11Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T18:11:37Z'
 impl_tags:
   dependencies:
   - pillow
@@ -246,9 +248,9 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - explicit-encoding
+  - iteration-over-groups
   dataprep:
-  - cohort-analysis
+  - groupby-aggregation
   styling:
-  - publication-ready
   - custom-colormap
+  - minimal-chrome

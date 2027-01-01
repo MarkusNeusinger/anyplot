@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: genome-track-multi
 created: '2026-03-06T17:01:13Z'
-updated: '2027-01-01T18:06:38Z'
+updated: '2027-01-01T18:16:20Z'
 generated_by: claude-sonnet
-workflow_run: 53176867820
+workflow_run: 53178094381
 issue: 4422
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-tr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/plotly/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - Four tracks on make_subplots with shared_xaxes and row_heights form a clean genome-browser
@@ -20,32 +20,28 @@ review:
   - Semantic Imprint assignment per track role (exons brand green, coverage blue,
     SNP ochre, regulatory types lavender/cyan/lime) carried into left-edge accent
     strips
-  - Variant quality on its full 0-50-100 Phred scale with every lollipop head whole
-    inside the track
+  - Strand arrowheads placed only where the whole arrow lies in an intron gap, so
+    every exon stays unobstructed
+  - Coverage axis names its quantity and unit ('Read depth (×)') and variant quality
+    sits on a full 0-50-100 scale with every lollipop head whole
   - 'Theme-correct chrome in both renders: zero lines off, GRID token on the quantitative
     tracks, legend on ELEVATED_BG'
   - Invented ZKTR4 locus with its Promoter directly upstream of the '+' gene start,
     and coverage peaks generated over the exons
-  - Hovertemplates for coverage depth and variant name/quality in the HTML
+  - Hovertemplates for coverage depth and variant name, type and quality in the HTML
   weaknesses:
-  - 'VQ-06 (both): the Coverage value axis reads 0-30 with no unit, so a depth cannot
-    be named → title it e.g. ''Coverage'' over ''read depth (×)'', as the Variants
-    track names ''Quality''. Likely cause: the row-2 y-axis title text.'
-  - 'VQ-02 (both): four strand arrowheads (at about 55,165,000, 55,200,000, 55,249,000
-    and 55,266,000 bp) are drawn on top of exon rectangles and partly cover them →
-    place arrowheads only where the whole arrow, tail to tip, lies in an intron gap.
-    Likely cause: the in_exon test checks only the arrow tip `pos`, not the span from
-    `pos - arrow_dx` to `pos`.'
   - 'Suggestion: the lavender accent strip on the Regulatory track sits right beside
     the first Promoter block and can read as a regulatory element; a neutral INK_SOFT
     strip there would avoid that.'
+  - 'Suggestion: the coverage tick labels ''30'' and ''0'' sit tight against the blue
+    accent strip; a few pixels of ticklabel standoff would give them air.'
   - 'Suggestion: the four track titles sit at different distances from the axes (Variants
     far left, Genes and Regulatory close in); a common x position would align them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; Genes and Variants tracks carry a faint darker shading band.
-      Chrome: title "ZKTR4 Locus (chr7) · genome-track-multi · python · plotly · anyplot.ai" in dark ink with muted subtitle "Multi-track genome browser — chr7:55,084,500–55,280,000"; bold rotated track labels Genes / Coverage / Variants Quality / Regulatory; x-axis "Genomic Position (bp)" with ticks 55,100,000…55,250,000; coverage axis 0-30, variant axis 0/50/100; boxed horizontal legend (SNP, Promoter, Enhancer, CTCF) below the axis title. All text readable.
-      Data: 28 #009E73 exon bars on a dark-grey intron line with right-pointing arrowheads (a few overlapping exons) and the green label "ZKTR4 (+)"; coverage #4467A3 line with translucent blue fill from 0, baseline 2-8x and exon peaks to ~29x; ten ochre SNP lollipops at quality 20-90; regulatory blocks lavender Promoter (left, upstream of the gene), cyan Enhancers, lime CTCF. First series #009E73.
+      Chrome: title "ZKTR4 Locus (chr7) · genome-track-multi · python · plotly · anyplot.ai" in dark ink with muted subtitle "Multi-track genome browser — chr7:55,084,500–55,280,000"; bold rotated track labels Genes / Coverage (over "Read depth (×)") / Variants (over "Quality") / Regulatory; x-axis "Genomic Position (bp)" with ticks 55,100,000…55,250,000; coverage axis 0-30, variant axis 0/50/100; boxed horizontal legend (SNP, Promoter, Enhancer, CTCF) below the axis title. All text readable.
+      Data: 28 #009E73 exon bars on a dark-grey intron line with eight right-pointing arrowheads, all in intron gaps clear of the exons, and the green label "ZKTR4 (+)"; coverage #4467A3 line with translucent blue fill from 0, baseline 2-8x and exon peaks to ~29x; ten ochre SNP lollipops at quality 20-90; regulatory blocks lavender Promoter (left, upstream of the gene), cyan Enhancers, lime CTCF. First series #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -55,7 +51,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,45 +59,45 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title ~13 px, subtitle 10 px, axis and track titles 12 px, ticks
-          and legend 10 px set explicitly; every label readable in both themes
+        comment: Title 16 px (scaled by length), subtitle 10 px, axis and track titles
+          12 px, ticks and legend 10 px set explicitly; every label readable in both
+          themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The strand arrowheads at about 55,165,000, 55,200,000, 55,249,000
-          and 55,266,000 bp sit on top of exon rectangles and partly cover them (defect
-          line); no text collisions, legend clear of the axis title
+        passed: true
+        comment: No text collisions; strand arrowheads sit only in intron gaps, clear
+          of every exon; legend clear of the axis title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Exons, intron line, arrowheads, coverage fill, lollipops with page-coloured
-          outlines and regulatory blocks all clearly visible; legend glyphs match
-          the marks in both themes
+          outlines and regulatory blocks clearly visible; legend glyphs match the
+          marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colours with good contrast on both surfaces; no red-green
-          sole signal
+        comment: Imprint colours with good contrast on both surfaces; tracks separated
+          by position, no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the four tracks span the width, legend centred below;
-          nothing cut off
+        comment: 3200x1800; the four tracks span the width, legend centred below the
+          axis title; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: '''Genomic Position (bp)'' carries its unit, but the Coverage value
-          axis names no unit for read depth (defect line)'
+        passed: true
+        comment: '''Genomic Position (bp)'' carries its unit; Coverage axis titled
+          ''Read depth (×)'', Variants ''Quality'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -134,8 +130,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Raised: the gene label anchors the view and the coverage peaks are
-          generated over the exon cluster, so expression lines up with gene structure'
+        comment: 'Raised: the gene label anchors the view and coverage peaks are generated
+          over the exons, so expression lines up with gene structure'
     spec_compliance:
       score: 15
       max: 15
@@ -153,16 +149,16 @@ review:
         passed: true
         comment: C1 left track labels and shared position axis; C2 exon rectangles,
           thin intron line, strand arrowheads; C3 filled coverage from zero with a
-          0-30 axis; C4 lollipops from the 0 baseline with the quantity named 'Quality';
-          C5 regulatory rectangles coloured by type and named in the legend; subtle
-          track shading
+          0-30 axis; C4 lollipops from the 0 baseline with 'Quality' named on a 0/50/100
+          scale; C5 regulatory rectangles coloured by type and named in the legend;
+          subtle track shading
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Features drawn start to end; marks at their values; coverage from
-          0; quality on its full 0-50-100 Phred scale
+          0; quality on its full 0-100 scale
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -224,8 +220,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Lollipop stems as one None-separated trace; no hand-rolled algorithm,
-          no dead code
+        comment: Lollipop stems as one None-separated trace per type; no hand-rolled
+          algorithm, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -243,28 +239,27 @@ review:
         max: 5
         passed: false
         comment: 'Raised: make_subplots(shared_xaxes, row_heights), fill=''tozeroy'',
-          None-separated stems per groupby type, domain-referenced shapes for shading,
-          accents and dividers'
+          None-separated stems per groupby type'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: 'Raised: hovertemplates written for the values shown (position, coverage
-          in x, variant name and quality)'
+        comment: 'Raised: domain-referenced shapes (xref=''x domain'') for track shading,
+          accent strips and dividers'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
-  rendered_at: '2027-01-01T18:02:05Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-d93a541c2a
+  rendered_at: '2027-01-01T18:13:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
-  - hover-tooltips
-  - html-export
   - layer-composition
   - custom-legend
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
@@ -273,4 +268,3 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
-  - grid-styling

@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-cohort-retention: Cohort Retention Heatmap
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-01
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 90/100 | Updated: 2027-01-01
 """
 
 import os
@@ -20,10 +20,6 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette (amber is the warning anchor outside the categorical pool)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-ANYPLOT_AMBER = "#DDCC77"
-
 # Imprint sequential ramp for fields (colored cells that fill the plot), low -> high
 SEQ_FIELDS = (
     [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
@@ -33,6 +29,7 @@ SEQ_FIELDS = (
 
 # Constants
 RETENTION_MAX = 100  # retention is a percentage: period 0 is always 100
+UNIT = "Month"  # the period unit: tick labels and subtitle share it
 
 # Columns: set these to your table's column names
 COHORT = "Signup cohort"  # role: cohort
@@ -91,13 +88,19 @@ df["ink"] = [text_ink(v) for v in df[RETENTION]]
 first_period, second_period = np.sort(df[PERIOD].unique())[:2]
 avg_drop = round(RETENTION_MAX - df.loc[df[PERIOD] == second_period, RETENTION].mean())
 top_cohort = df.loc[df[PERIOD].idxmax(), LABEL]
+# Average loss per period after the first one, from each cohort's own step-to-step changes
+ordered = df.sort_values(PERIOD)
+later_steps = -ordered.groupby(COHORT)[RETENTION].diff()[ordered[PERIOD] > second_period]
+subtitle = f"Monthly SaaS user retention — on average {avg_drop} points are lost in {UNIT.lower()} {second_period}"
+if later_steps.notna().any():
+    subtitle += f", then about {later_steps.mean():.0f} a {UNIT.lower()}"
 
 x_enc = alt.X(
     PERIOD.translate(ESCAPE),
     type="ordinal",
     title=PERIOD,
     axis=alt.Axis(
-        labelExpr="'Month ' + datum.value",
+        labelExpr=f"'{UNIT} ' + datum.value",
         labelAngle=-40,
         labelFontSize=12,
         titleFontSize=15,
@@ -124,6 +127,13 @@ y_enc = alt.Y(
     ),
 )
 
+tooltip = [
+    alt.Tooltip(COHORT.translate(ESCAPE), type="nominal", title=COHORT),
+    alt.Tooltip(PERIOD.translate(ESCAPE), type="ordinal", title=PERIOD),
+    alt.Tooltip(COHORT_SIZE.translate(ESCAPE), type="quantitative", title=COHORT_SIZE, format=","),
+    alt.Tooltip(RETENTION.translate(ESCAPE), type="quantitative", title=RETENTION, format=".1f"),
+]
+
 heatmap = (
     alt.Chart(df)
     .mark_rect(stroke=PAGE_BG, strokeWidth=1.5, cornerRadius=2)
@@ -141,12 +151,7 @@ heatmap = (
                 titleFontSize=13, labelFontSize=12, gradientLength=240, gradientThickness=16, orient="right", offset=8
             ),
         ),
-        tooltip=[
-            alt.Tooltip(COHORT.translate(ESCAPE), type="nominal", title=COHORT),
-            alt.Tooltip(PERIOD.translate(ESCAPE), type="ordinal", title=PERIOD),
-            alt.Tooltip(COHORT_SIZE.translate(ESCAPE), type="quantitative", title=COHORT_SIZE, format=","),
-            alt.Tooltip(RETENTION.translate(ESCAPE), type="quantitative", title=RETENTION, format=".1f"),
-        ],
+        tooltip=tooltip,
     )
 )
 
@@ -159,14 +164,8 @@ values = (
         y=y_enc,
         text=alt.Text(RETENTION.translate(ESCAPE), type="quantitative", format=".0f"),
         color=alt.Color("ink:N", scale=None, legend=None),
+        tooltip=tooltip,
     )
-)
-
-# Amber outline on the earliest cohort's row: the cohort with the most periods observed
-highlight = (
-    alt.Chart(df[df[LABEL] == top_cohort])
-    .mark_rect(fill=None, stroke=ANYPLOT_AMBER, strokeWidth=2.5, cornerRadius=2)
-    .encode(x=x_enc, y=y_enc)
 )
 
 # Callout above the second column: the average drop right after signup
@@ -177,7 +176,7 @@ cliff = (
 )
 
 chart = (
-    alt.layer(heatmap, highlight, values, cliff)
+    alt.layer(heatmap, values, cliff)
     .resolve_scale(color="independent")
     .properties(
         width=600,
@@ -191,7 +190,7 @@ chart = (
             fontWeight="bold",
             anchor="middle",
             color=INK,
-            subtitle="Monthly SaaS user retention — earliest cohorts show strongest long-term engagement",
+            subtitle=subtitle,
             subtitleFontSize=12,
             subtitleColor=INK_MUTED,
             subtitlePadding=22,

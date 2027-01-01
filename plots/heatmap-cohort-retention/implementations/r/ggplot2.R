@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' heatmap-cohort-retention: Cohort Retention Heatmap
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 87/100 | Updated: 2026-12-06
+#' Quality: 87/100 | Updated: 2027-01-01
 
 library(ggplot2)
 library(dplyr)
@@ -25,7 +25,8 @@ SEQ_FIELDS <- if (THEME == "light") {
 
 # Columns: set these to your table's column names
 COHORT      <- "Signup cohort"      # role: cohort
-PERIOD      <- "Weeks since signup" # role: period
+PERIOD      <- "Months since signup" # role: period
+PERIOD_UNIT <- "Month"               # tick label word, the step between cohorts
 RETENTION   <- "Retention"          # role: retention_rate
 COHORT_SIZE <- "Cohort size"        # role: cohort_size
 
@@ -45,13 +46,16 @@ cohort_drift <- c(2.0, -1.5, 0.5, 3.0, -2.0, 1.0, 4.0, 2.5, -0.5, 1.5)
 rows <- list()
 for (i in seq_along(cohort_names)) {
   n_periods <- n_cohorts - i + 1L  # Jan: 10 periods, ..., Oct: 1 period
+  prev_rate <- 100.0
   for (p in 0L:(n_periods - 1L)) {
     rate <- if (p == 0L) {
       100.0
     } else {
       raw <- period_base[p + 1L] + cohort_drift[i] + rnorm(1L, 0, 1.5)
-      max(8.0, min(95.0, raw))
+      # Retention never rises from one period to the next
+      min(prev_rate, max(8.0, min(95.0, raw)))
     }
+    prev_rate <- round(rate)
     rows[[length(rows) + 1L]] <- tibble::tibble(
       !!COHORT      := cohort_names[i],
       !!COHORT_SIZE := cohort_sizes[i],
@@ -76,17 +80,17 @@ df <- df |>
   mutate(
     cohort_label = paste0(.data[[COHORT]], "\n",
                           formatC(.data[[COHORT_SIZE]], format = "d", big.mark = ","), " users"),
-    week_label   = paste0("Week\n", .data[[PERIOD]]),
+    week_label   = paste0(PERIOD_UNIT, "\n", .data[[PERIOD]]),
     text_colour  = ifelse(cell_lum > 0.2, "#1A1A17", "#FAF8F1")
   )
 df$cohort_label <- factor(df$cohort_label, levels = rev(unique(df$cohort_label)))  # first cohort on top
-df$week_label   <- factor(df$week_label, levels = paste0("Week\n", periods))
+df$week_label   <- factor(df$week_label, levels = paste0(PERIOD_UNIT, "\n", periods))
 
-# Week 1 cliff: the key insight in this chart
+# First-period cliff: the key insight in this chart
 cliff_drop <- 100 - round(mean(df[[RETENTION]][df[[PERIOD]] == periods[2]], na.rm = TRUE))
 SUBTITLE <- sprintf(
-  "Week 1 cliff: ~%d pp drop from signup — subsequent weeks show gradual plateau",
-  cliff_drop
+  "%s %d cliff: ~%d pp drop from signup — subsequent %ss show gradual plateau",
+  PERIOD_UNIT, periods[2], cliff_drop, tolower(PERIOD_UNIT)
 )
 
 p <- ggplot(df, aes(x = week_label, y = cohort_label, fill = .data[[RETENTION]])) +
@@ -135,7 +139,7 @@ p <- ggplot(df, aes(x = week_label, y = cohort_label, fill = .data[[RETENTION]])
     panel.grid          = element_blank(),
     axis.title.x        = element_text(color = INK, size = 10,
                                        margin = margin(t = 8)),
-    axis.text.x         = element_text(color = INK_SOFT, size = 8),
+    axis.text.x         = element_text(color = INK_SOFT, size = if (length(periods) > 10) 7 else 8),
     axis.text.y         = element_text(color = INK_SOFT, size = 8.5,
                                        lineheight = 1.2, hjust = 1),
     plot.title          = element_text(color = INK, size = 12,
