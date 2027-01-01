@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swarm-basic: Basic Swarm Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-02
@@ -104,8 +104,6 @@ for i, group in enumerate(groups):
     plot_df.loc[mask, "color"] = IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]
 source = ColumnDataSource(plot_df)
 
-hover = HoverTool(tooltips=[(DEPARTMENT, f"@{{{DEPARTMENT}}}"), (SCORE, f"@{{{SCORE}}}{{0.0}}")])
-
 p = figure(
     width=CANVAS_W,
     height=CANVAS_H,
@@ -114,7 +112,7 @@ p = figure(
     y_axis_label=SCORE,
     x_range=x_range,
     y_range=y_range,
-    tools=[hover],
+    tools=[],
     toolbar_location=None,
     min_border_bottom=BORDER_B,
     min_border_left=BORDER_L,
@@ -122,14 +120,25 @@ p = figure(
     min_border_right=BORDER_R,
 )
 
-p.scatter(
+points = p.scatter(
     x="x", y=SCORE, source=source, size=MARKER_SIZE, color="color", alpha=0.75, line_color=PAGE_BG, line_width=1.2
 )
+p.add_tools(
+    HoverTool(renderers=[points], tooltips=[(DEPARTMENT, f"@{{{DEPARTMENT}}}"), (SCORE, f"@{{{SCORE}}}{{0.0}}")])
+)
 
-# Median marker for each category
+# Median marker for each category, with a hover tool of its own that shows only the fields its source has
 for i, group in enumerate(groups):
     median_val = df.loc[df[DEPARTMENT] == group, SCORE].median()
-    p.line(x=[i - 0.32, i + 0.32], y=[median_val, median_val], line_width=4, line_color=INK, line_alpha=0.65)
+    median_source = ColumnDataSource({"x": [i - 0.32, i + 0.32], "y": [median_val] * 2, "group": [group] * 2})
+    median_line = p.line(x="x", y="y", source=median_source, line_width=4, line_color=INK, line_alpha=0.65)
+    p.add_tools(
+        HoverTool(
+            renderers=[median_line],
+            tooltips=[(DEPARTMENT, "@group"), (f"Median {SCORE}", "@y{0.0}")],
+            line_policy="interp",
+        )
+    )
 
 # X-axis category labels
 p.xaxis.ticker = list(range(len(groups)))
