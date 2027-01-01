@@ -1,7 +1,7 @@
 """ anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
@@ -54,13 +54,33 @@ H = real + 1j * imag
 magnitude = np.abs(H)
 phase_deg = np.unwrap(np.angle(H)) * 180 / np.pi
 
+
+def crossing(values):
+    """Interpolate the first sign change of `values` between its two samples: (index, fraction) or None."""
+    flips = np.flatnonzero(np.sign(values[:-1]) * np.sign(values[1:]) < 0)
+    if flips.size == 0:
+        return None
+    i = flips[0]
+    return i, values[i] / (values[i] - values[i + 1])
+
+
+def lerp(arr, i, t):
+    return arr[i] + t * (arr[i + 1] - arr[i])
+
+
 # Phase crossover (phase -> -180 deg) gives the gain margin
-wpc_idx = np.argmin(np.abs(phase_deg + 180))
-gm_db = 20 * np.log10(1 / magnitude[wpc_idx])
+phase_cross = crossing(phase_deg + 180)
+if phase_cross is not None:
+    i, t = phase_cross
+    wpc, wpc_re, wpc_im = lerp(omega, i, t), lerp(real, i, t), lerp(imag, i, t)
+    gm_db = -20 * np.log10(np.hypot(wpc_re, wpc_im))
 
 # Gain crossover (|H| -> 1) gives the phase margin
-wgc_idx = np.argmin(np.abs(magnitude - 1))
-pm_deg = 180 + phase_deg[wgc_idx]
+gain_cross = crossing(magnitude - 1)
+if gain_cross is not None:
+    i, t = gain_cross
+    wgc, wgc_re, wgc_im = lerp(omega, i, t), lerp(real, i, t), lerp(imag, i, t)
+    pm_deg = 180 + lerp(phase_deg, i, t)
 
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
@@ -96,38 +116,40 @@ ax.plot(
 )
 
 # Phase margin: gain crossover on unit circle (|H|=1)
-ax.plot(real[wgc_idx], imag[wgc_idx], "D", color=BRAND, markersize=7, zorder=6)
-ax.annotate(
-    r"$\phi_m$" + f" = {pm_deg:.1f}°\nat ω={omega[wgc_idx]:.1f}",
-    xy=(real[wgc_idx], imag[wgc_idx]),
-    xytext=(4, 22),
-    textcoords="offset points",
-    fontsize=9,
-    color=BRAND,
-    fontweight="bold",
-    ha="left",
-    va="bottom",
-    zorder=6,
-)
+if gain_cross is not None:
+    ax.plot(wgc_re, wgc_im, "D", color=BRAND, markersize=7, zorder=6)
+    ax.annotate(
+        r"$\phi_m$" + f" = {pm_deg:.1f}°\nat ω={wgc:.1f}",
+        xy=(wgc_re, wgc_im),
+        xytext=(4, 22),
+        textcoords="offset points",
+        fontsize=9,
+        color=BRAND,
+        fontweight="bold",
+        ha="left",
+        va="bottom",
+        zorder=6,
+    )
 
 # Gain margin: phase crossover on negative real axis (phase = -180°)
-ax.plot(real[wpc_idx], imag[wpc_idx], "s", color=CRITICAL_COLOR, markersize=6, zorder=6)
-ax.annotate(
-    r"$G_m$" + f" = {gm_db:.1f} dB\nat ω={omega[wpc_idx]:.1f}",
-    xy=(real[wpc_idx], imag[wpc_idx]),
-    xytext=(25, -40),
-    textcoords="offset points",
-    fontsize=9,
-    color=CRITICAL_COLOR,
-    fontweight="bold",
-    ha="left",
-    va="top",
-    zorder=6,
-    arrowprops={"arrowstyle": "->", "color": CRITICAL_COLOR, "lw": 1.0, "shrinkA": 0, "shrinkB": 5},
-)
+if phase_cross is not None:
+    ax.plot(wpc_re, wpc_im, "s", color=CRITICAL_COLOR, markersize=6, zorder=6)
+    ax.annotate(
+        r"$G_m$" + f" = {gm_db:.1f} dB\nat ω={wpc:.1f}",
+        xy=(wpc_re, wpc_im),
+        xytext=(25, -40),
+        textcoords="offset points",
+        fontsize=9,
+        color=CRITICAL_COLOR,
+        fontweight="bold",
+        ha="left",
+        va="top",
+        zorder=6,
+        arrowprops={"arrowstyle": "->", "color": CRITICAL_COLOR, "lw": 1.0, "shrinkA": 0, "shrinkB": 5},
+    )
 
 # Frequency annotations at key points
-freq_annotations = [(0.3, (15, 12)), (1.0, (15, 12)), (2.0, (-15, -18)), (5.0, (-15, 14)), (10.0, (12, 12))]
+freq_annotations = [(0.3, (8, -5)), (1.0, (15, 12)), (2.0, (-15, -18)), (5.0, (2, 9)), (10.0, (8, -6))]
 for freq_val, (ox, oy) in freq_annotations:
     idx = np.argmin(np.abs(omega - freq_val))
     ax.plot(real[idx], imag[idx], "o", color=BRAND, markersize=6, zorder=5)
