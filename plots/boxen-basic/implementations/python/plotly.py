@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 boxen-basic: Basic Boxen Plot (Letter-Value Plot)
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 78/100 | Updated: 2027-01-01
@@ -64,38 +64,51 @@ max_width = 0.7
 jitter_rng = np.random.default_rng(7)  # horizontal spread and subsampling of the outlier points only
 
 fig = go.Figure()
-for pos, (name, rows) in enumerate(groups):
+bounds_by_group = []
+for _, rows in groups:
     values = rows[RESPONSE].to_numpy()
-    median = np.median(values)
-
     # Letter values: level k spans the quantiles 1/2^(k+1) and 1 - 1/2^(k+1)
-    bounds = [np.quantile(values, [0.5 ** (k + 1), 1 - 0.5 ** (k + 1)]) for k in range(1, N_LEVELS + 1)]
-
-    # Outermost (widest, lightest) first so the inner boxes sit on top
-    for k in range(N_LEVELS, 0, -1):
-        lower, upper = bounds[k - 1]
-        half = max_width * (1 - (k - 1) * 0.15) / 2
-        fig.add_shape(
-            type="rect",
-            x0=pos - half,
-            x1=pos + half,
-            y0=lower,
-            y1=upper,
-            fillcolor=level_colors[k - 1],
-            line={"color": INK_SOFT, "width": 0.75},
-            layer="between",
-        )
-
-    fig.add_shape(
-        type="line",
-        x0=pos - max_width / 2,
-        x1=pos + max_width / 2,
-        y0=median,
-        y1=median,
-        line={"color": INK, "width": 2.5},
+    bounds_by_group.append(
+        (values, [np.quantile(values, [0.5 ** (k + 1), 1 - 0.5 ** (k + 1)]) for k in range(1, N_LEVELS + 1)])
     )
 
-    # Observations beyond the deepest letter value
+# One bar trace per level (floating bars via base), outermost first so the inner boxes sit on top
+for k in range(N_LEVELS, 0, -1):
+    lowers = np.array([b[k - 1][0] for _, b in bounds_by_group])
+    uppers = np.array([b[k - 1][1] for _, b in bounds_by_group])
+    fig.add_trace(
+        go.Bar(
+            x=list(range(len(groups))),
+            y=uppers - lowers,
+            base=lowers,
+            width=max_width * (1 - (k - 1) * 0.15),
+            marker={"color": level_colors[k - 1], "line": {"color": INK_SOFT, "width": 0.75}},
+            name=level_labels[k - 1],
+            legendrank=k,
+            customdata=np.column_stack([lowers, uppers]),
+            hovertemplate="%{x}<br>"
+            + level_labels[k - 1]
+            + ": %{customdata[0]:.0f} to %{customdata[1]:.0f} ms<extra></extra>",
+        )
+    )
+
+# Median marks: one line segment per category in a single trace
+medians = [np.median(v) for v, _ in bounds_by_group]
+fig.add_trace(
+    go.Scatter(
+        x=[x for pos in range(len(groups)) for x in (pos - max_width / 2, pos + max_width / 2, None)],
+        y=[y for m in medians for y in (m, m, None)],
+        mode="lines",
+        line={"color": INK, "width": 2.5},
+        name="Median",
+        legendrank=100,
+        hoverinfo="skip",
+    )
+)
+
+# Observations beyond the deepest letter value
+for pos, (name, _) in enumerate(groups):
+    values, bounds = bounds_by_group[pos]
     low, high = bounds[-1]
     outliers = values[(values < low) | (values > high)]
     if len(outliers) > MAX_OUTLIERS:
@@ -110,19 +123,6 @@ for pos, (name, rows) in enumerate(groups):
             hovertemplate=f"{name}: %{{y:.0f}} ms<extra></extra>",
         )
     )
-
-# Legend entries for the quantile levels and the median
-for color, label in zip(level_colors, level_labels, strict=True):
-    fig.add_trace(
-        go.Scatter(
-            x=[None],
-            y=[None],
-            mode="markers",
-            marker={"size": 12, "color": color, "symbol": "square", "line": {"color": INK_SOFT, "width": 0.75}},
-            name=label,
-        )
-    )
-fig.add_trace(go.Scatter(x=[None], y=[None], mode="lines", line={"color": INK, "width": 2.5}, name="Median"))
 
 fig.update_layout(
     autosize=False,
@@ -153,6 +153,7 @@ fig.update_layout(
         "zeroline": False,
         "linecolor": INK_SOFT,
     },
+    barmode="overlay",
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
