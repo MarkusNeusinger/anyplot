@@ -34,6 +34,9 @@ const datasets = sources.map((source, i) => ({
   borderWidth: 1,
 }));
 const totals = categories.map((_, i) => datasets.reduce((sum, ds) => sum + (ds.data[i] ?? 0), 0));
+// Total of the segments currently shown: a legend click hides a component and its share leaves the label
+const visibleTotal = (chart, i) =>
+  datasets.reduce((sum, ds, k) => sum + (chart.isDatasetVisible(k) ? (ds.data[i] ?? 0) : 0), 0);
 
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -51,7 +54,9 @@ const totalLabelsPlugin = {
     ctx.font = "600 15px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "bottom";
-    totals.forEach((total, i) => {
+    categories.forEach((_, i) => {
+      if (!datasets.some((_ds, k) => chart.isDatasetVisible(k))) return;
+      const total = visibleTotal(chart, i);
       ctx.fillText(`${total} GWh`, xScale.getPixelForValue(i), yScale.getPixelForValue(total) - 8);
     });
     ctx.restore();
