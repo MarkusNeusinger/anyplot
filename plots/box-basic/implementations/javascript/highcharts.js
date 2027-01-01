@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-basic: Basic Box Plot
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 
 // The core bundle (no highcharts-more) has no "boxplot" series type, so the box
 // is built from two stacked "column" series (an invisible floor up to Q1, then
@@ -181,9 +181,9 @@ Highcharts.chart("container", {
           const s = stats[categories[this.index]];
           return (
             `<b>${categories[this.index]}</b><br/>` +
-            `Max: ${s.whiskerHigh.toFixed(1)}<br/>Q3: ${s.q3.toFixed(1)}<br/>` +
+            `Upper whisker: ${s.whiskerHigh.toFixed(1)}<br/>Q3: ${s.q3.toFixed(1)}<br/>` +
             `Median: ${s.median.toFixed(1)}<br/>Q1: ${s.q1.toFixed(1)}<br/>` +
-            `Min: ${s.whiskerLow.toFixed(1)}`
+            `Lower whisker: ${s.whiskerLow.toFixed(1)}`
           );
         },
       },
