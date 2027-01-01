@@ -38,21 +38,64 @@ const rows = data.filter((d) => d[DAY] != null);
 const series = rows.map((d) => [new Date(d[DAY]).getTime(), d[DAU]]);
 const events = rows.flatMap((d, i) => (d[EVENT_DATE] != null ? [{ idx: i, x: new Date(d[EVENT_DATE]).getTime(), label: d[EVENT] }] : []));
 
-// Labels alternate above (left of the marker) and below (shifted forward in
-// time, over the flatter post-event trace) so none sits on the dashed line or
-// the rising data line.
-const eventPoints = events.map((e, k) => {
-  const below = k % 2 !== 0;
-  return {
-    coord: [e.x, series[e.idx][1]],
-    label: e.label,
-    offset: [below ? 16 : -16, below ? 40 : -34],
-    align: below ? "left" : "right",
-  };
-});
+// Event names stand right beside the upper end of their own line, in rows above
+// the plot. Going from the last event backwards, an event takes the row above every
+// later event whose line falls under its name, so no name is crossed by another
+// event's line (a line reaches up only to its own row) and names in a row never
+// overlap. The rule holds for any number of events, name length or spacing.
+const NAME_FONT = "500 14px sans-serif";
+const GAP = 8;
+const W = window.ANYPLOT_SIZE.width;
+const H = window.ANYPLOT_SIZE.height;
+const GRID_LEFT = 100;
+const GRID_BOTTOM = 90;
+const TITLE_BAND = 70;
+const measure = document.createElement("canvas").getContext("2d");
+measure.font = NAME_FONT;
+const t0 = series[0][0];
+const t1 = series[series.length - 1][0];
+const nameWidth = events.map((e) => measure.measureText(e.label).width);
 
-// Shade a 10-day post-event window to show how quickly each event moved the trend.
-const postEventWindows = events.map((e) => [{ xAxis: e.x }, { xAxis: series[Math.min(series.length - 1, e.idx + 10)][0] }]);
+// The right margin grows until the last name fits beside its line.
+let gridRight = 60;
+for (let pass = 0; pass < 5; pass++) {
+  const span = W - GRID_LEFT - gridRight;
+  const overhang = Math.max(0, ...events.map((e, k) => GRID_LEFT + ((e.x - t0) / (t1 - t0)) * span + GAP + nameWidth[k] - (W - gridRight)));
+  gridRight = Math.max(60, Math.min(W * 0.3, Math.ceil(overhang) + gridRight + 12));
+}
+const gridWidth = W - GRID_LEFT - gridRight;
+const pxOf = (x) => GRID_LEFT + ((x - t0) / (t1 - t0)) * gridWidth;
+
+const rowOf = new Array(events.length).fill(1);
+for (let k = events.length - 1; k >= 0; k--) {
+  const reach = pxOf(events[k].x) + GAP + nameWidth[k] + GAP;
+  for (let j = k + 1; j < events.length; j++) if (pxOf(events[j].x) < reach) rowOf[k] = Math.max(rowOf[k], rowOf[j] + 1);
+}
+const rowCount = Math.max(...rowOf);
+const rowPitch = Math.min(28, (H * 0.5) / rowCount);
+const gridTop = TITLE_BAND + rowCount * rowPitch + 10;
+const gridHeight = H - gridTop - GRID_BOTTOM;
+const rowY = (r) => gridTop - (r - 0.5) * rowPitch;
+
+const eventGraphics = events.flatMap((e, k) => [
+  {
+    type: "line",
+    silent: true,
+    z: 1,
+    shape: { x1: pxOf(e.x), y1: gridTop + gridHeight, x2: pxOf(e.x), y2: rowY(rowOf[k]) },
+    style: { stroke: t.palette[1], lineWidth: 1.5, lineDash: [8, 6] },
+  },
+  {
+    type: "text",
+    silent: true,
+    z: 3,
+    x: pxOf(e.x) + GAP,
+    y: rowY(rowOf[k]),
+    style: { text: e.label, fill: t.ink, font: NAME_FONT, textAlign: "left", textVerticalAlign: "middle" },
+  },
+]);
+
+const eventByTime = new Map(events.map((e) => [e.x, e.label]));
 
 // --- Init --------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
@@ -70,11 +113,21 @@ chart.setOption({
   },
   tooltip: {
     trigger: "axis",
-    valueFormatter: (v) => `${v.toLocaleString()} DAU`,
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 14 },
+    formatter: (params) => {
+      const [time, value] = params[0].value;
+      const name = eventByTime.get(time);
+      return `${name ? `<b>${name}</b><br/>` : ""}${new Date(time).toISOString().slice(0, 10)}<br/>${DAU}: ${value.toLocaleString()}`;
+    },
   },
-  grid: { left: 100, right: 60, top: 110, bottom: 90 },
+  graphic: { elements: eventGraphics },
+  grid: { left: GRID_LEFT, right: gridRight, top: gridTop, bottom: GRID_BOTTOM },
   xAxis: {
     type: "time",
+    min: t0,
+    max: t1,
     axisLabel: { color: t.inkSoft, fontSize: 14 },
     axisLine: { lineStyle: { color: t.inkSoft } },
     splitLine: { show: false },
@@ -98,38 +151,13 @@ chart.setOption({
       showSymbol: false,
       lineStyle: { width: 3, color: t.palette[0] },
       itemStyle: { color: t.palette[0] },
-      markLine: {
-        silent: true,
-        symbol: "none",
-        label: { show: false },
-        lineStyle: { type: "dashed", width: 1.5, color: t.palette[1] },
-        data: events.map((e) => ({ xAxis: e.x })),
-      },
-      markArea: {
-        silent: true,
-        itemStyle: { color: t.palette[1], opacity: 0.1 },
-        data: postEventWindows,
-      },
       markPoint: {
         symbol: "circle",
         symbolSize: 12,
         itemStyle: { color: t.palette[1] },
-        label: {
-          show: true,
-          formatter: (p) => p.data.label,
-          color: t.ink,
-          fontSize: 14,
-          fontWeight: 500,
-        },
-        data: eventPoints.map((p) => ({
-          coord: p.coord,
-          label: {
-            position: p.offset,
-            align: p.align,
-            verticalAlign: "middle",
-            formatter: () => p.label,
-          },
-        })),
+        silent: true,
+        label: { show: false },
+        data: events.map((e) => ({ coord: [e.x, series[e.idx][1]] })),
       },
     },
   ],
