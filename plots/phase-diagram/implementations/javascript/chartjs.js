@@ -1,14 +1,13 @@
 // anyplot.ai
 // phase-diagram: Phase Diagram (State Space Plot)
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
 
 // Physics constants of the damped pendulum
 const omega0 = 1.5;
-const dt = 0.02;
 
 // d(theta)/dt = omega
 // d(omega)/dt = -2*zeta*omega0*omega - omega0^2*sin(theta)
@@ -16,31 +15,27 @@ function derivatives(theta, omega, zeta) {
   return [omega, -2 * zeta * omega0 * omega - omega0 * omega0 * Math.sin(theta)];
 }
 
-// Run each trajectory for ~5 damping time-constants so lightly-damped
-// (slow-converging) and heavily-damped (fast-converging) cases both settle
-// near the equilibrium visually. Clamped to the spec's 200-2000 point guidance.
-function stepsFor(zeta) {
-  const timeConstant = 1 / (zeta * omega0);
-  return Math.min(2000, Math.max(200, Math.round((5 * timeConstant) / dt)));
-}
-
 // Columns: set these to your data's column names
 const TRAJECTORY = "Initial condition"; // one trajectory per initial condition
 const POSITION = "Position θ (rad)"; // role: x
 const VELOCITY = "Angular velocity dθ/dt (rad/s)"; // role: dx_dt
 
-// Data: damped pendulum, RK4 integration with fixed dt (fully deterministic),
-// one block of rows (trajectory, theta, omega) in time order.
+// Data: damped pendulum, RK4 integration with a fixed step per trajectory (fully
+// deterministic), one block of rows (trajectory, theta, omega) in time order.
+// Each run lasts long enough to end at the equilibrium: the lightly damped
+// ζ = 0.05 run lasts 60 s (about 1 % of its amplitude is left), the others
+// about 5 damping time-constants.
 const initialConditions = [
-  { theta0: 2.6, omegaStart: 0.0, zeta: 0.15, label: "θ₀ = 2.6 rad, ω₀ = 0, ζ = 0.15" },
-  { theta0: -2.4, omegaStart: 1.6, zeta: 0.05, label: "θ₀ = -2.4 rad, ω₀ = 1.6, ζ = 0.05" },
-  { theta0: 1.0, omegaStart: -2.0, zeta: 0.4, label: "θ₀ = 1.0 rad, ω₀ = -2.0, ζ = 0.4" },
+  { theta0: 2.6, omegaStart: 0.0, zeta: 0.15, dt: 0.02, duration: 22.2, label: "θ₀ = 2.6 rad, ω₀ = 0, ζ = 0.15" },
+  { theta0: -2.4, omegaStart: 1.6, zeta: 0.05, dt: 0.03, duration: 60, label: "θ₀ = -2.4 rad, ω₀ = 1.6, ζ = 0.05" },
+  { theta0: 1.0, omegaStart: -2.0, zeta: 0.4, dt: 0.02, duration: 8.34, label: "θ₀ = 1.0 rad, ω₀ = -2.0, ζ = 0.4" },
 ];
 const data = initialConditions.flatMap((ic) => {
   let theta = ic.theta0;
   let omega = ic.omegaStart;
   const rows = [{ [TRAJECTORY]: ic.label, [POSITION]: theta, [VELOCITY]: omega }];
-  const steps = stepsFor(ic.zeta);
+  const dt = ic.dt;
+  const steps = Math.round(ic.duration / dt);
   for (let i = 0; i < steps; i++) {
     const [k1t, k1o] = derivatives(theta, omega, ic.zeta);
     const [k2t, k2o] = derivatives(theta + (dt / 2) * k1t, omega + (dt / 2) * k1o, ic.zeta);
@@ -80,24 +75,31 @@ const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 // --- Datasets ------------------------------------------------------------
-const trajectoryDatasets = trajectories.map((traj) => ({
-  label: traj.label,
-  data: traj.points,
-  showLine: true,
-  borderColor: traj.color,
-  pointStyle: "line",
-  borderWidth: 3,
-  pointRadius: 0,
-  tension: 0,
-  segment: {
-    // Fade each segment in from 50% to 100% opacity along the trajectory so
-    // the flow direction toward the equilibrium is visible at a glance.
-    borderColor: (ctx) => {
-      const progress = ctx.p0DataIndex / (traj.points.length - 1);
-      return withAlpha(traj.color, 0.5 + 0.5 * progress);
-    },
-  },
-}));
+// Each trajectory is cut into LEVELS consecutive runs that share their end
+// points; every run is one unbroken, smooth stroke of one opacity, rising from
+// faint (start) to solid (end) so the flow toward the equilibrium reads at a glance.
+const LEVELS = 40;
+const MIN_ALPHA = 0.45;
+const trajectoryDatasets = trajectories.flatMap((traj) =>
+  Array.from({ length: LEVELS }, (_, k) => {
+    const n = traj.points.length - 1;
+    const from = Math.floor((k * n) / LEVELS);
+    const to = Math.floor(((k + 1) * n) / LEVELS);
+    return {
+      label: traj.label,
+      legendEntry: k === LEVELS - 1, // the solid run stands for the trajectory in the legend
+      data: traj.points.slice(from, to + 1),
+      showLine: true,
+      borderColor: withAlpha(traj.color, MIN_ALPHA + ((1 - MIN_ALPHA) * k) / (LEVELS - 1)),
+      pointStyle: "line",
+      borderWidth: 3,
+      borderJoinStyle: "round",
+      pointRadius: 0,
+      pointHoverRadius: 6,
+      tension: 0.01,
+    };
+  }),
+);
 
 const startDatasets = trajectories.map((traj) => ({
   label: "",
@@ -150,7 +152,10 @@ new Chart(canvas, {
           color: t.ink,
           font: { size: 16 },
           usePointStyle: true,
-          filter: (item) => item.text !== "",
+          filter: (item, chartData) => {
+            const ds = chartData.datasets[item.datasetIndex];
+            return item.text !== "" && (ds.legendEntry === undefined || ds.legendEntry);
+          },
         },
       },
     },

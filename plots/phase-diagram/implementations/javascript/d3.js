@@ -1,7 +1,7 @@
 // anyplot.ai
 // phase-diagram: Phase Diagram (State Space Plot)
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: square
 const t = window.ANYPLOT_TOKENS;
@@ -23,7 +23,7 @@ const data = (() => {
   const OMEGA = 1.3;
   const ZETA = 0.12;
   const DT = 0.05;
-  const STEPS = 220;
+  const STEPS = 440; // t = 22: exp(-zeta*omega*t) leaves about 3 % of each amplitude
   const derivative = ([x, v]) => [v, -2 * ZETA * OMEGA * v - OMEGA * OMEGA * x];
   const rk4Step = (s, dt) => {
     const k1 = derivative(s);
@@ -102,11 +102,17 @@ for (const [name, rows] of runs) {
       .attr("stroke", color(name))
       .attr("stroke-width", 4)
       .attr("stroke-linecap", "butt")
-      .attr("opacity", 0.45 + 0.55 * (i / Math.max(1, n - 2)));
+      .attr("opacity", 0.45 + 0.55 * (i / Math.max(1, n - 2)))
+      .append("title")
+      .text(
+        `${name}\nt = ${d3.format(".2f")(rows[i][TIME])}\nx = ${d3.format(".2f")(rows[i][POSITION])}, dx/dt = ${d3.format(".2f")(rows[i][VELOCITY])}`,
+      );
   }
 
-  for (const frac of [0.28, 0.6, 0.9]) {
-    const i = Math.min(n - 2, Math.max(1, Math.round(frac * n)));
+  // Arrows stay on the first two turns (period about 4.9), at fixed times
+  for (const tArrow of [3.1, 6.6, 9.6]) {
+    const found = rows.findIndex((r) => r[TIME] >= tArrow - 1e-9);
+    const i = Math.min(n - 2, Math.max(1, found < 0 ? n - 2 : found));
     const dx = x(rows[i + 1][POSITION]) - x(rows[i - 1][POSITION]);
     const dy = v(rows[i + 1][VELOCITY]) - v(rows[i - 1][VELOCITY]);
     const angle = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
@@ -172,6 +178,22 @@ g.append("text")
   .attr("fill", t.inkSoft)
   .style("font-size", "14px")
   .text("faded → solid: time");
+
+// Legend row: the equilibrium ring, same style as the marker at the origin
+const eqY = noteY + 34;
+g.append("circle")
+  .attr("cx", legendX + 18)
+  .attr("cy", eqY)
+  .attr("r", 7)
+  .attr("fill", t.pageBg)
+  .attr("stroke", t.ink)
+  .attr("stroke-width", 3);
+g.append("text")
+  .attr("x", legendX + 46)
+  .attr("y", eqY + 5)
+  .attr("fill", t.inkSoft)
+  .style("font-size", "14px")
+  .text("Equilibrium");
 
 // Axis labels
 svg
