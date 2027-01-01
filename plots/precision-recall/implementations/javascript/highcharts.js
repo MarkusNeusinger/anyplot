@@ -110,6 +110,7 @@ const isoF1Series = isoF1Values.map((f1) => {
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
@@ -172,6 +173,11 @@ Highcharts.chart("container", {
           : { x: p.recall, y: p.precision },
       ),
       step: "left",
+      tooltip: {
+        headerFormat: "",
+        pointFormat:
+          "<b>{series.name}</b><br/>Recall: <b>{point.x:.2f}</b><br/>Precision: <b>{point.y:.2f}</b>",
+      },
       color: t.palette[0],
       lineWidth: 3,
       fillOpacity: 0.15,
