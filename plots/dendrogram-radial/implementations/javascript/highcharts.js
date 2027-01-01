@@ -9,118 +9,123 @@ const t = window.ANYPLOT_TOKENS;
 // Columns: set these to your data's column names
 const LABEL = "species";  // role: labels
 const FEATURES = ["wingspan_cm", "beak_length_mm"];  // role: feature_
-const CLUSTER = "family";  // role: clusters
+// The known bird group is drawn as the outer ring
+const GROUP = "family";  // role: clusters
 const [WINGSPAN, BEAK] = FEATURES;
 
-// Data: one row per leaf (bird species), measurements plus a cluster assignment
+// Data: one row per leaf (bird species), measurements plus its known bird group
 const data = [
-  { [LABEL]: "Golden Eagle", [WINGSPAN]: 204, [BEAK]: 48, [CLUSTER]: "Raptors" },
-  { [LABEL]: "Red-tailed Hawk", [WINGSPAN]: 127, [BEAK]: 32, [CLUSTER]: "Raptors" },
-  { [LABEL]: "Peregrine Falcon", [WINGSPAN]: 104, [BEAK]: 22, [CLUSTER]: "Raptors" },
-  { [LABEL]: "Barn Owl", [WINGSPAN]: 107, [BEAK]: 22, [CLUSTER]: "Raptors" },
-  { [LABEL]: "Osprey", [WINGSPAN]: 168, [BEAK]: 40, [CLUSTER]: "Raptors" },
-  { [LABEL]: "Kestrel", [WINGSPAN]: 71, [BEAK]: 14, [CLUSTER]: "Raptors" },
-  { [LABEL]: "Mallard Duck", [WINGSPAN]: 89, [BEAK]: 55, [CLUSTER]: "Waterfowl" },
-  { [LABEL]: "Canada Goose", [WINGSPAN]: 155, [BEAK]: 50, [CLUSTER]: "Waterfowl" },
-  { [LABEL]: "Trumpeter Swan", [WINGSPAN]: 200, [BEAK]: 70, [CLUSTER]: "Waterfowl" },
-  { [LABEL]: "Wood Duck", [WINGSPAN]: 74, [BEAK]: 33, [CLUSTER]: "Waterfowl" },
-  { [LABEL]: "Northern Pintail", [WINGSPAN]: 88, [BEAK]: 45, [CLUSTER]: "Waterfowl" },
-  { [LABEL]: "Green-winged Teal", [WINGSPAN]: 61, [BEAK]: 28, [CLUSTER]: "Waterfowl" },
-  { [LABEL]: "House Sparrow", [WINGSPAN]: 24, [BEAK]: 11, [CLUSTER]: "Songbirds" },
-  { [LABEL]: "American Robin", [WINGSPAN]: 36, [BEAK]: 17, [CLUSTER]: "Songbirds" },
-  { [LABEL]: "Blue Jay", [WINGSPAN]: 41, [BEAK]: 20, [CLUSTER]: "Songbirds" },
-  { [LABEL]: "Northern Cardinal", [WINGSPAN]: 31, [BEAK]: 14, [CLUSTER]: "Songbirds" },
-  { [LABEL]: "Black-capped Chickadee", [WINGSPAN]: 19, [BEAK]: 8, [CLUSTER]: "Songbirds" },
-  { [LABEL]: "American Goldfinch", [WINGSPAN]: 22, [BEAK]: 9, [CLUSTER]: "Songbirds" },
-  { [LABEL]: "Spotted Sandpiper", [WINGSPAN]: 37, [BEAK]: 22, [CLUSTER]: "Shorebirds" },
-  { [LABEL]: "Semipalmated Plover", [WINGSPAN]: 43, [BEAK]: 13, [CLUSTER]: "Shorebirds" },
-  { [LABEL]: "American Avocet", [WINGSPAN]: 71, [BEAK]: 40, [CLUSTER]: "Shorebirds" },
-  { [LABEL]: "Marbled Godwit", [WINGSPAN]: 76, [BEAK]: 80, [CLUSTER]: "Shorebirds" },
-  { [LABEL]: "Long-billed Curlew", [WINGSPAN]: 91, [BEAK]: 130, [CLUSTER]: "Shorebirds" },
-  { [LABEL]: "Dunlin", [WINGSPAN]: 38, [BEAK]: 32, [CLUSTER]: "Shorebirds" },
+  { [LABEL]: "Golden Eagle", [WINGSPAN]: 204, [BEAK]: 48, [GROUP]: "Raptors" },
+  { [LABEL]: "Red-tailed Hawk", [WINGSPAN]: 127, [BEAK]: 32, [GROUP]: "Raptors" },
+  { [LABEL]: "Peregrine Falcon", [WINGSPAN]: 104, [BEAK]: 22, [GROUP]: "Raptors" },
+  { [LABEL]: "Barn Owl", [WINGSPAN]: 107, [BEAK]: 22, [GROUP]: "Raptors" },
+  { [LABEL]: "Osprey", [WINGSPAN]: 168, [BEAK]: 40, [GROUP]: "Raptors" },
+  { [LABEL]: "Kestrel", [WINGSPAN]: 71, [BEAK]: 14, [GROUP]: "Raptors" },
+  { [LABEL]: "Mallard Duck", [WINGSPAN]: 89, [BEAK]: 55, [GROUP]: "Waterfowl" },
+  { [LABEL]: "Canada Goose", [WINGSPAN]: 155, [BEAK]: 50, [GROUP]: "Waterfowl" },
+  { [LABEL]: "Trumpeter Swan", [WINGSPAN]: 200, [BEAK]: 70, [GROUP]: "Waterfowl" },
+  { [LABEL]: "Wood Duck", [WINGSPAN]: 74, [BEAK]: 33, [GROUP]: "Waterfowl" },
+  { [LABEL]: "Northern Pintail", [WINGSPAN]: 88, [BEAK]: 45, [GROUP]: "Waterfowl" },
+  { [LABEL]: "Green-winged Teal", [WINGSPAN]: 61, [BEAK]: 28, [GROUP]: "Waterfowl" },
+  { [LABEL]: "House Sparrow", [WINGSPAN]: 24, [BEAK]: 11, [GROUP]: "Songbirds" },
+  { [LABEL]: "American Robin", [WINGSPAN]: 36, [BEAK]: 17, [GROUP]: "Songbirds" },
+  { [LABEL]: "Blue Jay", [WINGSPAN]: 41, [BEAK]: 20, [GROUP]: "Songbirds" },
+  { [LABEL]: "Northern Cardinal", [WINGSPAN]: 31, [BEAK]: 14, [GROUP]: "Songbirds" },
+  { [LABEL]: "Black-capped Chickadee", [WINGSPAN]: 19, [BEAK]: 8, [GROUP]: "Songbirds" },
+  { [LABEL]: "American Goldfinch", [WINGSPAN]: 22, [BEAK]: 9, [GROUP]: "Songbirds" },
+  { [LABEL]: "Spotted Sandpiper", [WINGSPAN]: 37, [BEAK]: 22, [GROUP]: "Shorebirds" },
+  { [LABEL]: "Semipalmated Plover", [WINGSPAN]: 43, [BEAK]: 13, [GROUP]: "Shorebirds" },
+  { [LABEL]: "American Avocet", [WINGSPAN]: 71, [BEAK]: 40, [GROUP]: "Shorebirds" },
+  { [LABEL]: "Marbled Godwit", [WINGSPAN]: 76, [BEAK]: 80, [GROUP]: "Shorebirds" },
+  { [LABEL]: "Long-billed Curlew", [WINGSPAN]: 91, [BEAK]: 130, [GROUP]: "Shorebirds" },
+  { [LABEL]: "Dunlin", [WINGSPAN]: 38, [BEAK]: 32, [GROUP]: "Shorebirds" },
 ];
 
-// Plot: the linkage is computed from the feature columns, then drawn radially
-// --- Standardize traits, then average-linkage (UPGMA) agglomerative clustering --------
+// Plot: Ward linkage from the feature columns, a cut into clusters, drawn radially
+const N_CLUSTERS = 4;
 const mean = (arr) => arr.reduce((sum, v) => sum + v, 0) / arr.length;
 const std = (arr) => {
   const m = mean(arr);
   return Math.sqrt(mean(arr.map((v) => (v - m) ** 2)));
 };
-// Clusters in order of appearance; the palette goes to them in Imprint order
-const FAMILY_NAMES = [...new Set(data.map((d) => d[CLUSTER]))];
-const FAMILY_COLORS = FAMILY_NAMES.map((_, i) => t.palette[i % t.palette.length]);
 const n = data.length;
 // Features in different units are standardized (z-scores) before the linkage
 const columns = FEATURES.map((f) => {
   const values = data.map((d) => d[f]);
   const m = mean(values);
-  const sd = std(values);
+  const sd = std(values) || 1;
   return values.map((v) => (v - m) / sd);
 });
 const points = data.map((_, i) => columns.map((col) => col[i]));
-const euclidean = (a, b) => Math.hypot(...a.map((v, k) => v - b[k]));
+const sqDist = (a, b) => a.reduce((sum, v, k) => sum + (v - b[k]) ** 2, 0);
 
-// linkage rows in scipy format: [idA, idB, distance, mergedSize]
+// Ward linkage, rows in scipy format [idA, idB, distance, mergedSize]: each step merges
+// the pair with the smallest increase of within-cluster variance
 const linkage = [];
-let clusters = points.map((_, i) => ({ id: i, members: [i] }));
+let active = points.map((p, i) => ({ id: i, size: 1, center: p }));
 let nextId = n;
-while (clusters.length > 1) {
+while (active.length > 1) {
   let best = { i: 0, j: 1, d: Infinity };
-  for (let i = 0; i < clusters.length; i += 1) {
-    for (let j = i + 1; j < clusters.length; j += 1) {
-      let total = 0;
-      let count = 0;
-      for (const a of clusters[i].members) {
-        for (const b of clusters[j].members) {
-          total += euclidean(points[a], points[b]);
-          count += 1;
-        }
-      }
-      const d = total / count;
+  for (let i = 0; i < active.length; i += 1) {
+    for (let j = i + 1; j < active.length; j += 1) {
+      const a = active[i];
+      const b = active[j];
+      const d = Math.sqrt(((2 * a.size * b.size) / (a.size + b.size)) * sqDist(a.center, b.center));
       if (d < best.d) best = { i, j, d };
     }
   }
-  const a = clusters[best.i];
-  const b = clusters[best.j];
-  const merged = { id: nextId, members: a.members.concat(b.members) };
-  linkage.push([a.id, b.id, best.d, merged.members.length]);
+  const a = active[best.i];
+  const b = active[best.j];
+  const size = a.size + b.size;
+  const center = a.center.map((v, k) => (v * a.size + b.center[k] * b.size) / size);
+  linkage.push([a.id, b.id, best.d, size]);
+  active = active.filter((_, idx) => idx !== best.i && idx !== best.j).concat({ id: nextId, size, center });
   nextId += 1;
-  clusters = clusters.filter((_, idx) => idx !== best.i && idx !== best.j).concat(merged);
 }
 
-// --- Tree structure: parent links, merge distance, family purity per node -------------
+// --- Tree structure: parent links and children per node ------------------------------
 const parent = new Map();
 const mergeDistance = new Map();
 const children = new Map();
-const family = new Map();
-data.forEach((d, leafId) => family.set(leafId, FAMILY_NAMES.indexOf(d[CLUSTER])));
-linkage.forEach((row, i) => {
+linkage.forEach(([a, b, d], i) => {
   const nodeId = n + i;
-  const [a, b, d] = row;
   parent.set(a, nodeId);
   parent.set(b, nodeId);
   mergeDistance.set(nodeId, d);
   children.set(nodeId, [a, b]);
-  const fa = family.get(a);
-  const fb = family.get(b);
-  family.set(nodeId, fa === fb ? fa : null);
 });
 const rootId = n + linkage.length - 1;
-const maxDistance = mergeDistance.get(rootId);
+const maxDistance = mergeDistance.get(rootId) || 1;
+
+// --- Cut the tree into clusters: undo the last merges; every node below the cut belongs
+// to one cluster, the nodes above it join clusters and stay gray
+const nClusters = Math.min(N_CLUSTERS, n);
+const cutId = 2 * n - nClusters;
+const clusterRoots = [];
+for (let nodeId = 0; nodeId < cutId; nodeId += 1) {
+  if (!parent.has(nodeId) || parent.get(nodeId) >= cutId) clusterRoots.push(nodeId);
+}
+const leavesOf = (nodeId) => (nodeId < n ? [nodeId] : children.get(nodeId).flatMap(leavesOf));
+// Cluster 1 is the largest, ties keep the order of the tree
+clusterRoots.sort((a, b) => leavesOf(b).length - leavesOf(a).length);
+const CLUSTER_NAMES = clusterRoots.map((_, i) => `Cluster ${i + 1}`);
+const CLUSTER_COLORS = clusterRoots.map((_, i) => t.palette[i % t.palette.length]);
+const cluster = new Map();
+clusterRoots.forEach((rootOfCluster, ci) => {
+  const stack = [rootOfCluster];
+  while (stack.length) {
+    const nodeId = stack.pop();
+    cluster.set(nodeId, ci);
+    if (nodeId >= n) stack.push(...children.get(nodeId));
+  }
+});
+
+// Bird groups take the next four palette colors, for the outer ring
+const GROUP_NAMES = [...new Set(data.map((d) => d[GROUP]))];
+const GROUP_COLORS = GROUP_NAMES.map((_, i) => t.palette[(CLUSTER_NAMES.length + i) % t.palette.length]);
 
 // --- Leaf ordering (in-order traversal) drives angular position -----------------------
-const leafOrder = [];
-const collectLeaves = (nodeId) => {
-  if (nodeId < n) {
-    leafOrder.push(nodeId);
-    return;
-  }
-  const [a, b] = children.get(nodeId);
-  collectLeaves(a);
-  collectLeaves(b);
-};
-collectLeaves(rootId);
+const leafOrder = leavesOf(rootId);
 
 // --- Radial layout: leaves on the circumference, root at the center -------------------
 const angle = new Map();
@@ -129,9 +134,8 @@ leafOrder.forEach((leafId, i) => {
   angle.set(leafId, (2 * Math.PI * i) / n);
   radius.set(leafId, 1);
 });
-linkage.forEach((row, i) => {
+linkage.forEach(([a, b, d], i) => {
   const nodeId = n + i;
-  const [a, b, d] = row;
   angle.set(nodeId, (angle.get(a) + angle.get(b)) / 2);
   radius.set(nodeId, (maxDistance - d) / maxDistance);
 });
@@ -144,10 +148,8 @@ const toXY = (nodeId) => {
 };
 
 // --- Branches: an arc at the parent's radius plus a radial segment out to the child.
-// Straight point-to-point connectors can visually cross unrelated branches once a
-// subtree spans a wide angle; the arc+radial "elbow" (the classic circular-dendrogram
-// convention) never does, because each segment stays either at a fixed radius or a
-// fixed angle. Colored while a subtree stays within one family, gray once families merge.
+// Each segment stays at a fixed radius or a fixed angle, so unrelated branches never cross.
+// Colored inside a cluster, gray where clusters merge.
 const arcPoints = (r, angleFrom, angleTo) => {
   const steps = Math.max(6, Math.ceil((Math.abs(angleTo - angleFrom) * 180) / Math.PI / 2));
   const pts = [];
@@ -157,56 +159,74 @@ const arcPoints = (r, angleFrom, angleTo) => {
   }
   return pts;
 };
-const edgeColor = (childId) => {
-  const f = family.get(childId);
-  return f === null || f === undefined ? t.inkSoft : FAMILY_COLORS[f];
-};
 const branchSeries = [];
-const totalNodes = 2 * n - 1;
-for (let nodeId = 0; nodeId < totalNodes; nodeId += 1) {
+for (let nodeId = 0; nodeId < 2 * n - 1; nodeId += 1) {
   if (nodeId === rootId) continue;
   const parentId = parent.get(nodeId);
-  const parentR = radius.get(parentId);
-  const arc = arcPoints(parentR, nodeAngleRad(parentId), nodeAngleRad(nodeId));
-  const childXY = toXY(nodeId);
-  const pure = family.get(nodeId) !== null && family.get(nodeId) !== undefined;
+  const arc = arcPoints(radius.get(parentId), nodeAngleRad(parentId), nodeAngleRad(nodeId));
+  const inCluster = cluster.has(nodeId) && cluster.has(parentId);
   branchSeries.push({
     type: "line",
-    data: [...arc, childXY],
-    color: edgeColor(nodeId),
-    lineWidth: pure ? 2.5 : 1.5,
+    data: [...arc, toXY(nodeId)],
+    color: cluster.has(nodeId) ? CLUSTER_COLORS[cluster.get(nodeId)] : t.inkSoft,
+    lineWidth: inCluster || (nodeId < n && cluster.has(nodeId)) ? 2.5 : 1.5,
     marker: { enabled: false },
     enableMouseTracking: false,
     showInLegend: false,
   });
 }
 
-// --- Leaves: one scatter series per family so the legend reads as cluster identity ----
-const leafSeriesByFamily = FAMILY_NAMES.map((fname, fi) => ({
+// --- Outer ring: one segment per leaf, centered on it, colored by bird group ----------
+const RING_RADIUS = 1.08;
+const halfStep = (0.44 * 2 * Math.PI) / n;
+const ringSeries = GROUP_NAMES.map((gname, gi) => {
+  const ringData = [];
+  data.forEach((d, leafId) => {
+    if (d[GROUP] !== gname) return;
+    const a = nodeAngleRad(leafId);
+    ringData.push(...arcPoints(RING_RADIUS, a - halfStep, a + halfStep), null);
+  });
+  return {
+    type: "line",
+    name: gname,
+    data: ringData,
+    color: GROUP_COLORS[gi],
+    lineWidth: 16,
+    linecap: "butt",
+    marker: { enabled: false },
+    enableMouseTracking: false,
+    legendSymbol: "rectangle",
+    legendIndex: CLUSTER_NAMES.length + gi,
+  };
+});
+
+// --- Leaves: one scatter series per cluster, so the legend reads as the cluster key ---
+const LABEL_GAP = 40; // px from the leaf dot, past the ring
+const leafSeries = CLUSTER_NAMES.map((cname, ci) => ({
   type: "scatter",
-  name: fname,
-  color: FAMILY_COLORS[fi],
+  name: cname,
+  color: CLUSTER_COLORS[ci],
+  legendIndex: ci,
   marker: { radius: 5, symbol: "circle", lineWidth: 1, lineColor: t.pageBg },
-  tooltip: { pointFormat: "<b>{point.name}</b>" },
+  tooltip: {
+    pointFormat: `<b>{point.name}</b><br/>Cluster: ${cname}<br/>Bird group: {point.options.group}`,
+  },
   data: [],
 }));
 data.forEach((d, leafId) => {
   const name = d[LABEL];
-  const fi = FAMILY_NAMES.indexOf(d[CLUSTER]);
   const { x, y } = toXY(leafId);
   const a = nodeAngleRad(leafId);
-  const leftHalf = Math.cos(a) < -1e-9;
   const deg = (a * 180) / Math.PI;
-  const rotation = leftHalf ? 180 - deg : -deg;
+  const rotation = Math.cos(a) < -1e-9 ? 180 - deg : -deg;
   // The label is centered on its own middle, so its center sits half a text length
-  // (about 6.5 px per character at 13 px) plus a gap out along the outward direction
-  const reach = 10 + (name.length * 6.5) / 2;
-  const dx = reach * Math.cos(a);
-  const dy = -reach * Math.sin(a);
-  leafSeriesByFamily[fi].data.push({
+  // (about 6.5 px per character at 13 px) plus the gap out along the outward direction
+  const reach = LABEL_GAP + (name.length * 6.5) / 2;
+  leafSeries[cluster.get(leafId)].data.push({
     x,
     y,
     name,
+    group: d[GROUP],
     dataLabels: {
       enabled: true,
       format: "{point.name}",
@@ -214,19 +234,18 @@ data.forEach((d, leafId) => {
       rotation,
       align: "center",
       verticalAlign: "middle",
-      x: dx,
-      y: dy,
+      x: reach * Math.cos(a),
+      y: -reach * Math.sin(a),
       style: { color: t.ink, fontSize: "13px", fontWeight: "400", textOutline: "none" },
     },
   });
 });
 
 // --- Root marker --------------------------------------------------------------------
-const rootPoint = toXY(rootId);
 const rootSeries = {
   type: "scatter",
   name: "Root",
-  data: [rootPoint],
+  data: [toXY(rootId)],
   color: t.ink,
   marker: { radius: 6, symbol: "circle" },
   enableMouseTracking: false,
@@ -234,13 +253,14 @@ const rootSeries = {
 };
 
 // --- Chart ----------------------------------------------------------------------------
+// The plot area is square (margins sum to the same width and height), so the circle stays round
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
     animation: false,
-    margin: [150, 100, 50, 100],
+    margin: [120, 100, 110, 100],
     style: { fontFamily: "inherit" },
   },
   credits: { enabled: false },
@@ -250,20 +270,20 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Bird species clustered by wingspan and beak length (UPGMA linkage)",
+    text: "Bird species clustered by wingspan and beak length (Ward linkage) · outer ring: bird group",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
-  xAxis: { min: -1.4, max: 1.4, startOnTick: false, endOnTick: false, visible: false },
-  yAxis: { min: -1.4, max: 1.4, startOnTick: false, endOnTick: false, visible: false, title: null },
+  xAxis: { min: -1.6, max: 1.6, startOnTick: false, endOnTick: false, visible: false },
+  yAxis: { min: -1.6, max: 1.6, startOnTick: false, endOnTick: false, visible: false, title: null },
   legend: {
+    width: 640,
+    itemWidth: 160,
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
   tooltip: { backgroundColor: t.elevatedBg, style: { color: t.ink } },
-  // allowOverlap: with 24 radiating labels, Highcharts' default overlap suppression
-  // silently drops labels whose axis-aligned bounding box touches a neighbor's — even
-  // though the rotated glyphs themselves diverge outward and rarely actually collide.
-  // Every leaf must keep its label visible.
+  // allowOverlap: with many radiating labels, Highcharts' default overlap suppression
+  // drops labels whose axis-aligned boxes touch, though the rotated glyphs diverge.
   plotOptions: { series: { animation: false, dataLabels: { allowOverlap: true } } },
-  series: [...branchSeries, rootSeries, ...leafSeriesByFamily],
+  series: [...branchSeries, ...ringSeries, rootSeries, ...leafSeries],
 });
