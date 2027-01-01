@@ -110,6 +110,7 @@ flows.forEach((list, d) => {
       fill: "-1",
       backgroundColor: hexToRgba(priorityColor(f.pr), 0.55),
       tipText: `${f.pr}: ${f.a} → ${f.b}, ${f.n} ${TICKETS}`,
+      ribbon: { axis: d, src: f.src, dst: f.dst },
     });
   });
 });
@@ -131,6 +132,7 @@ dims.forEach((_, d) => {
       fill: false,
       tension: 0,
       tipText: `${cat}: ${totals[d][ci]} ${TICKETS}`,
+      node: { axis: d, range: [y0, y1] },
     });
   });
 });
@@ -159,6 +161,33 @@ const nodeLabelPlugin = {
   },
 };
 
+// Hover: a custom interaction mode hit-tests the pointer against the drawn
+// shapes (nodes on top, then the ribbon drawn last), so the tooltip shows
+// anywhere inside a ribbon and never over empty page.
+Chart.Interaction.modes.shape = (chart, e) => {
+  const { chartArea, scales } = chart;
+  if (e.x < chartArea.left || e.x > chartArea.right || e.y < chartArea.top || e.y > chartArea.bottom) return [];
+  const x = scales.x.getValueForPixel(e.x);
+  const y = scales.y.getValueForPixel(e.y);
+  const halfNode = 15 / (scales.x.getPixelForValue(1) - scales.x.getPixelForValue(0));
+  const hit = (i) => [{ element: chart.getDatasetMeta(i).data[0], datasetIndex: i, index: 0 }];
+  for (let i = chart.data.datasets.length - 1; i >= 0; i--) {
+    const { node } = chart.data.datasets[i];
+    if (node && Math.abs(x - node.axis) <= halfNode && y >= node.range[0] && y <= node.range[1]) return hit(i);
+  }
+  for (let i = chart.data.datasets.length - 1; i >= 0; i--) {
+    const { ribbon } = chart.data.datasets[i];
+    if (!ribbon || x < ribbon.axis || x > ribbon.axis + 1) continue;
+    const u = x - ribbon.axis;
+    const s = u * u * (3 - 2 * u);
+    const lo = ribbon.src[0] + (ribbon.dst[0] - ribbon.src[0]) * s;
+    const hi = ribbon.src[1] + (ribbon.dst[1] - ribbon.src[1]) * s;
+    if (y >= lo && y <= hi) return hit(i);
+  }
+  return [];
+};
+Chart.Tooltip.positioners.cursor = (items, eventPosition) => eventPosition;
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -180,6 +209,7 @@ new Chart(canvas, {
       },
       legend: {
         position: "top",
+        onClick: () => {},
         title: { display: true, text: dims[0], color: t.inkSoft, font: { size: 14 } },
         labels: {
           color: t.ink,
@@ -195,11 +225,12 @@ new Chart(canvas, {
         borderColor: t.grid,
         borderWidth: 1,
         displayColors: false,
+        position: "cursor",
         filter: (item) => Boolean(item.dataset.tipText),
         callbacks: { title: () => "", label: (item) => item.dataset.tipText },
       },
     },
-    interaction: { mode: "nearest", intersect: true },
+    interaction: { mode: "shape", intersect: false },
     scales: {
       x: {
         type: "linear",
