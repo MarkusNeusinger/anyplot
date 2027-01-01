@@ -113,7 +113,8 @@ const angleOf = (i) => -Math.PI / 2 + i * sectorWidth;
 // A pie series draws its slices at one radius. One series per (direction,
 // speed bin) therefore holds one colored slice (its sector) between two
 // transparent ones that fill the rest of the circle; `size` / `innerSize` set the cumulative outer / inner radius.
-const hidden = { color: "transparent", borderWidth: 0, enableMouseTracking: false };
+// Fill "none" (not "transparent") lets the pointer pass through to the segments below.
+const hidden = { color: "none", borderWidth: 0 };
 const roseSeries = [];
 DIRECTIONS.forEach((direction, i) => {
   let cumulative = 0;
@@ -175,12 +176,16 @@ const cy = chart.plotTop + chart.plotHeight / 2;
 const ringLabelAngle = angleOf(2.5); // between NE and ENE, where the spokes are shortest
 for (let level = RING_STEP; level <= maxRing; level += RING_STEP) {
   const r = radiusFor(level);
-  chart.renderer.circle(cx, cy, r).attr({ stroke: t.grid, "stroke-width": 1, fill: "none", zIndex: 3 }).add();
+  chart.renderer
+    .circle(cx, cy, r)
+    .attr({ stroke: t.grid, "stroke-width": 1, fill: "none", zIndex: 3 })
+    .css({ pointerEvents: "none" })
+    .add();
   // the label sits just outside its ring, centered on the ring-label angle
   const ringLabel = chart.renderer
     .label(`${level}%`, 0, 0, "rect", null, null, false)
     .attr({ fill: t.pageBg, padding: 3, r: 3, zIndex: 4 })
-    .css({ fontSize: "14px", color: t.inkSoft, fontFamily: "inherit" })
+    .css({ fontSize: "14px", color: t.inkSoft, fontFamily: "inherit", pointerEvents: "none" })
     .add();
   const box = ringLabel.getBBox();
   ringLabel.attr({
@@ -198,6 +203,7 @@ DIRECTIONS.forEach((label, i) => {
   chart.renderer
     .path(["M", cx, cy, "L", cx + outerR * cos, cy + outerR * sin])
     .attr({ stroke: t.grid, "stroke-width": 1, zIndex: 0 })
+    .css({ pointerEvents: "none" })
     .add();
 
   const isCardinal = CARDINALS.has(i);
