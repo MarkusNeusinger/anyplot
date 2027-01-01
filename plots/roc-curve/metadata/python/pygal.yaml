@@ -2,117 +2,110 @@ library: pygal
 language: python
 specification_id: roc-curve
 created: '2025-12-26T17:38:43Z'
-updated: '2026-11-21T12:44:17Z'
+updated: '2027-01-01T18:29:55Z'
 generated_by: claude-sonnet
-workflow_run: 44904818134
+workflow_run: 53179775138
 issue: 2273
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/roc-curve/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/roc-curve/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/roc-curve/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/roc-curve/python/pygal/plot-dark.html
-quality_score: 77
+quality_score: 85
 review:
   strengths:
   - Computes the operating points with sklearn.metrics.roc_curve and the area with
-    sklearn.metrics.auc, so every curve runs through its real stair-step operating
-    points from (0,0) to (1,1), never smoothed (interpolate=None)
-  - Square 2400x2400 canvas with range=(0, 1) and xrange=(0, 1) keeps both axes on
-    the full rate range and the diagonal close to 45 degrees
-  - AUC printed in each legend label next to its model name, so it is clear which
-    curve each score belongs to; two-column bottom legend keeps the plot area free
-  - 'Theme tokens threaded through pygal Style (background, plot_background, foreground,
-    foreground_subtle) give correct chrome in both renders, and the Imprint palette
-    is passed whole so Excellent is #009E73'
-  - Tidy df built by groupby over the Model column feeds chart.add per group, and
-    pygal's native SVG tooltips carry the (FPR, TPR) values in the HTML output
-  - Example AUC values 0.99 / 0.72 / 0.56 match their Excellent / Moderate / Poor
-    labels
+    sklearn.metrics.auc, and sorts each group by FPR then TPR before drawing, so every
+    curve runs through its real stair-step operating points from (0,0) to (1,1), only
+    rising or running level, never smoothed (interpolate=None)
+  - 'Model curves at 7 px with stroke_opacity=''1'' and opacity=''1'' render in the
+    exact Imprint hexes (#009E73, #C475FD, #4467A3) and stand well clear of the muted
+    guides in both themes'
+  - 'Random-classifier diagonal drawn with a per-series stroke_style={''width'': 7,
+    ''dasharray'': ''28,18''} in the theme''s neutral INK_MUTED, told apart from the
+    model curves at a glance in both renders'
+  - AUC printed in each legend label next to a real model name (Gradient boosting
+    0.99, Logistic regression 0.72, Rule-based screen 0.56), so each score clearly
+    belongs to its curve
+  - Uniform 44 px tick labels on both axes (label_font_size = major_label_font_size),
+    guide colors threaded from INK_MUTED, and legend text nudged clear of its swatches
+    with a pygal css rule
+  - Invisible dot nodes with a per-series formatter give pygal's native SVG tooltips
+    ('FPR 0.12, TPR 0.41') in the HTML while the PNG keeps plain stepped lines
   weaknesses:
-  - 'VQ-01 (both): the y-axis major ticks 0, 0.5 and 1 render at 44 while the other
-    tick labels render at 56, so three ticks read visibly smaller than their neighbours
-    → one tick size on both axes, the style guide''s 44 for pygal (−12 on label_font_size).
-    Likely cause: label_font_size=56 with major_label_font_size=44 in Style.'
-  - 'VQ-03 (both): the three model curves draw at about 2.5 px on the 2400 px canvas,
-    close to the weight of the dotted guide lines, so the Excellent curve along the
-    top and left edges almost merges with the axis and grid → about 6-7 px (+4 px).
-    Likely cause: Style(stroke_width=2.5) overriding the intended stroke_style={''width'':
-    7}.'
-  - 'CQ-04 (code): line 90 passes stroke_dasharray=''18,12'' to chart.add, which pygal
-    ignores; the Random diagonal renders solid, so the argument has no effect → pass
-    the dash inside stroke_style={''width'': 5, ''dasharray'': ''18,12''} or delete
-    it. Likely cause: a non-existent per-series keyword.'
-  - 'DQ-02 (both): the models are named Excellent, Moderate and Poor with no domain,
-    which reads as a generic placeholder scenario → name real classifier contexts,
-    e.g. a gradient-boosted fraud model, a logistic-regression baseline and a rule-based
-    screen. Likely cause: the beta_params keys.'
-  - 'Suggestion: the legend''s reserved bottom band leaves the plot area about 7 %
-    wider than tall; a little less bottom space would make the area square and the
-    diagonal exactly 45 degrees.'
+  - 'Suggestion: the two-row bottom legend leaves the plot area about 8 % wider than
+    tall; a little less bottom space (or a narrower plot margin) would make the area
+    square, as the Notes prefer, so the diagonal runs at exactly 45 degrees.'
+  - 'Suggestion: the dotted guides on both axes at every 0.1 are fairly dense; guides
+    at 0.2 steps would quiet the background further.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on a 2400x2400 square canvas.
-      Chrome: title "roc-curve · python · pygal · anyplot.ai" in dark ink, about 65 % of the width; axis titles "False Positive Rate" / "True Positive Rate" and ticks 0-1 in steps of 0.1 in dark ink, all readable; y ticks 0, 0.5 and 1 are drawn smaller than the others (pygal major labels). Dotted guide lines on both axes, visible but somewhat busy. Two-column legend at the bottom.
-      Data: Excellent (AUC = 0.99) in #009E73 hugging the top-left corner, Moderate (0.72) in #C475FD lilac, Poor (0.56) in #4467A3 blue close to the diagonal, Random (AUC = 0.50) as a solid amber #BD8233 straight diagonal from corner to corner. Curves are stair-step and thin (~2.5 px). No overlap of text.
+      Chrome: title "roc-curve · python · pygal · anyplot.ai" in dark ink, about 65 % of the width; axis titles "False Positive Rate" / "True Positive Rate" and ticks 0-1 in steps of 0.1 on both axes, all at one size in dark ink and readable; muted grey dotted guides on both axes; two-column legend at the bottom with swatches clear of their texts.
+      Data: Gradient boosting (AUC = 0.99) in #009E73 hugging the top-left corner, Logistic regression (0.72) in #C475FD lilac, Rule-based screen (0.56) in #4467A3 blue close to the diagonal, all solid, opaque, about 7 px, stair-stepped; Random (AUC = 0.50) as a dashed neutral grey (#6B6A63) diagonal from corner to corner. No text overlap, nothing clipped.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels and legend text in light ink #F0EFE8, all readable, no dark-on-dark; guide lines dark dotted, subtle but visible.
-      Data: same four colors as the light render (#009E73, #C475FD, #4467A3, #BD8233); brand green clearly visible; Poor blue is darker against the background but readable.
+      Chrome: title, axis titles, tick labels and legend text in light ink #F0EFE8, all readable, no dark-on-dark; guides in light muted grey, subtle but visible.
+      Data: the three model colors identical to the light render (#009E73, #C475FD, #4467A3); the dashed Random diagonal switches to the dark theme's neutral #A8A79F and stays clearly visible; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All text readable in both themes; y major ticks 0/0.5/1 smaller than
-          the other ticks (defect line)
+        passed: true
+        comment: All text readable in both themes; all tick labels at one 44 px size,
+          title 66, legend 44
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; curve crossings are expected
+        comment: No text collisions; legend texts clear of swatches; curve crossings
+          are expected (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Curves at about 2.5 px compete with the dotted guides (defect line)
+        passed: true
+        comment: Curves at 7 px opaque stand out from the guides; legend swatches
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green / lilac / blue / amber distinguishable under CVD
+        comment: Green / lilac / blue distinguishable under CVD; reference differs
+          by dash and neutral tone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, no overflow, balanced axis titles
+        comment: Square 2400x2400 canvas, plot fills it, no overflow, balanced axis
+          titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: False Positive Rate / True Positive Rate, rates need no unit
+        comment: False Positive Rate / True Positive Rate; rates need no unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette in order, first series #009E73, correct backgrounds
-          in both renders'
+        comment: 'Imprint in canonical order at full opacity, first series #009E73;
+          reference in the theme neutral; correct backgrounds in both renders'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -123,10 +116,11 @@ review:
         comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Default dotted guides on both axes; nothing beyond the baseline
+        comment: Legend texts spaced off their swatches with a css rule; otherwise
+          default dotted guides at every 0.1
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -143,28 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: ROC curves on an XY chart
+        comment: ROC curves on an XY chart, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Diagonal reference, AUC in legend, distinct colors, 0-1 axes on a
-          near-square area (C1-C5 met)
+        comment: Diagonal reference (C2), AUC in legend (C3), 0-1 axes (C4), distinct
+          colors named in legend (C5), threshold-order unsmoothed steps (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: FPR on x, TPR on y, marks at their computed operating points
+        comment: FPR on x, TPR on y, marks at their computed operating points, axes
+          0-1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend labels name model and AUC
+        comment: Mandated title; legend labels name model and AUC
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -173,23 +168,24 @@ review:
         max: 6
         passed: true
         comment: Strong, moderate and weak models plus random baseline; stair steps,
-          a curve hugging the corner and one close to the diagonal
+          corner-hugging curve, a curve touching the diagonal
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Generic Excellent/Moderate/Poor model names (defect line)
+        passed: true
+        comment: Real classifier families (gradient boosting, logistic regression,
+          rule-based screen), neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: AUC 0.99 / 0.72 / 0.56 computed by sklearn.metrics.auc from the roc_curve
-          output, consistent with the curves and their labels; Random = 0.50 is the
-          analytic value
+        comment: AUC 0.99 / 0.72 / 0.56 computed by sklearn.metrics.auc from roc_curve
+          output and consistent with the curves; Random 0.50 analytic; no Check values
+          in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -197,7 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions
+        comment: Flat script, no functions beyond formatter lambdas passed to the
+          API
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -212,45 +209,50 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Ineffective stroke_dasharray keyword on line 90 (defect line)
+        passed: true
+        comment: Every argument has an effect; dash set via stroke_style
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html
+        comment: plot-{THEME}.png and plot-{THEME}.html, pygal 3 API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: 'pygal.XY with Style and chart.add per group: the library prompt''s
-          pattern'
+        passed: true
+        comment: pygal.XY with Style, per-series stroke_style with dasharray and per-series
+          formatter, value dicts with node styles
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: pygal's native SVG tooltips with formatted per-point values in the
+          HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-21T12:40:28Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-6dc35e3884
+  rendered_at: '2027-01-01T18:25:47Z'
 impl_tags:
   dependencies:
   - sklearn
   techniques:
+  - custom-legend
   - hover-tooltips
   - html-export
+  - reference-line
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
-  styling: []
+  dataprep:
+  - roc-curve
+  styling:
+  - dashed-lines
