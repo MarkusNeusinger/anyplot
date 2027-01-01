@@ -1,7 +1,7 @@
 """ anyplot.ai
 hexbin-map-geographic: Hexagonal Binning Map
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-27
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 78/100 | Updated: 2027-01-01
 """
 
 import math
@@ -224,7 +224,8 @@ for render_pass in range(2):
             }
             for c in part.itertuples()
         ]
-        chart.add(label, points)
+        # the point's label already carries the rounded values, so the raw coordinate line stays empty
+        chart.add(label, points, formatter=lambda _: "")
     svg = chart.render().decode("utf-8")
 
     # Fit pixel = offset + scale * data for both axes from the dot markers, in series order

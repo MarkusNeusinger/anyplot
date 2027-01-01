@@ -63,15 +63,19 @@ What each runtime installs is what you compute with (see "Lean code" below). The
 **Map sources** (basemaps, tiles and boundaries):
 - Boundaries, coastlines and land: Natural Earth (public domain), the default for world and country maps; for US states and counties also the Census Bureau's cartographic boundary files (public domain).
 - Where the library's runtime cannot load them, as in JavaScript, the file carries the outlines itself: download them from that source while you write the code, simplify them until at most about 4,000 points are left, and put them into a constant whose comment names the source. Never draw a real coastline or border from memory.
-- Map tiles, only where the library's runtime can load them (so never in JavaScript) and only from these public, keyless services of US agencies, both in Web Mercator:
+- Crimea belongs to Ukraine on every map that shows countries, as the UN General Assembly sees it. Natural Earth's country files give it to Russia at all three scales, and so can a library's built-in country shapes: check them. In the files, Crimea is a part of its own in Russia's shape, the one that contains 34.3° E, 45.3° N. Take it away from Russia and join it to Ukraine, so it has Ukraine's color and no border in between: along the isthmus both rings have the same vertices, so leave that stretch out of both and make one ring of the rest. A part that only stands beside Ukraine's in the list still gets a border there. Natural Earth's boundary-line files have a line of their own across the isthmus (around 34.3° E, 46° N): leave it out too. Don't leave Crimea out and don't give it a color of its own.
+- Map tiles, only where the library's runtime can load them (so never in JavaScript) and only from these public, keyless services of government agencies, all in Web Mercator:
 
   | Source | URL template | Use it for | Credit on the plot |
   |---|---|---|---|
   | USGS The National Map, topographic | `https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}` | streets and terrain in the US up to zoom 16; terrain with country names worldwide up to zoom 8 | `Basemap: USGS The National Map` |
   | USGS The National Map, aerial imagery | `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}` | aerial imagery in the US up to zoom 16 | `Basemap: USGS The National Map` |
   | NASA GIBS, Blue Marble | `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg` | satellite view worldwide up to zoom 8 | `Imagery: NASA GIBS` |
+  | swisstopo, national map in gray | `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-grau/default/current/3857/{z}/{x}/{y}.jpeg` | terrain, trails and streets in Switzerland up to zoom 18; the quietest basemap of the table | `Basemap: © swisstopo` |
+  | swisstopo, national map in color | `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg` | the same map where its colors carry the example, as on a hiking map | `Basemap: © swisstopo` |
 
-- A map that needs street detail takes example data in the US; a regeneration may move the previous example there for that reason, with the same application, columns and encodings. The row comes before the column in all three URLs.
+- A map that needs street detail takes example data in the US or in Switzerland; a regeneration may move the previous example there for that reason, with the same application, columns and encodings. In the USGS and NASA URLs the row comes before the column, in the swisstopo URLs the column comes first.
+- The credit is a condition of use for swisstopo, so it stands on the plot in every version. Its service asks for fair use: load only the tiles the picture shows, about 40 at most.
 - Never load tiles from OpenStreetMap, CARTO, Esri/ArcGIS Online, Stamen/Stadia, Mapbox or Google, also not through a library's built-in map style (`carto-positron`, `carto-darkmatter`, `open-street-map`) or its default tile set: their terms bar automated rendering or ask for a key or an account.
 - The tiles have no dark variant. Draw them translucent over the page background in both themes, so the map stays quieter than the data.
 
