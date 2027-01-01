@@ -63,7 +63,7 @@ uv run pytest tests/unit
 # Run only integration tests (uses SQLite in-memory)
 uv run pytest tests/integration
 
-# Run only E2E tests (requires TEST_DATABASE_URL or DATABASE_URL)
+# Run only E2E tests (requires TEST_DATABASE_URL)
 uv run pytest tests/e2e
 
 # Run with coverage (sources configured in pyproject.toml)
@@ -89,8 +89,9 @@ uv run pytest tests/unit/api/test_routers.py::test_get_specs
 - **Unit/Integration**: SQLite in-memory (via custom types in `core/database/types.py`)
 - **E2E**: PostgreSQL with separate `test` database (tables auto-created, auto-dropped); in CI a throwaway
   PostgreSQL 18 container, and `docs/development.md` § "Running tests" has the local one
-- E2E tests are skipped if neither `TEST_DATABASE_URL` nor `DATABASE_URL` is set; with `ANYPLOT_REQUIRE_POSTGRES=1`,
-  as in CI, they fail instead
+- E2E tests are skipped if `TEST_DATABASE_URL` is not set; with `ANYPLOT_REQUIRE_POSTGRES=1`, as in CI, they fail instead
+- `tests/production_guard.py` keeps the tests away from production: it empties `DATABASE_URL` and the secrets, and fails
+  a test that opens a real connection (`docs/development.md` § "The guard against production")
 
 ### Code Quality
 

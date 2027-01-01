@@ -2,9 +2,8 @@
 
 No test here opens a database or a GCS client: the bucket is an in-memory `MemoryStore`,
 the table is a fake behind `core.database.get_db_context` or SQLite in memory
-(`tests/conftest.py`), and the autouse `isolated` fixture makes any other attempt fail.
-A developer's shell or `.env` can set the production `DATABASE_URL` for the whole pytest
-run, so that fixture is what keeps these tests away from it.
+(`tests/conftest.py`), and the autouse `isolated` fixture makes any other attempt fail:
+`main` takes the URL from the checkout's `.env` when the shell has none.
 """
 
 import importlib

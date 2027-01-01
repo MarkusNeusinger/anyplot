@@ -120,6 +120,8 @@ Global fixtures available to all tests:
 - `test_session`: Async database session
 - `test_db_with_data`: Pre-populated test database (2 specs, 2 libraries, 3 implementations)
 
+It also loads `production_guard.py`, which keeps every test away from production: it empties the database address and the secrets and service addresses of `core/config.py`, and a test that opens a real connection fails. See [The guard against production](../docs/development.md#the-guard-against-production).
+
 ### Async Client (E2E tests)
 
 ```python

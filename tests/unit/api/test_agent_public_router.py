@@ -128,11 +128,7 @@ def upstream():
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch):
-    """No database, no bucket, a fresh feedback limiter and no open stream for every test.
-
-    A developer's shell or `.env` can set the production `DATABASE_URL`, so a route that
-    takes the database without these overrides would open a session there.
-    """
+    """No database, no bucket, a fresh feedback limiter and no open stream for every test."""
 
     async def mock_get_db():
         yield AsyncMock()

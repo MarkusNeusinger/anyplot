@@ -1,30 +1,31 @@
 """
 E2E test fixtures with real PostgreSQL database.
 
-Uses a separate 'test' database to isolate test data from production.
+Uses the database that TEST_DATABASE_URL names, and no other: DATABASE_URL can name production,
+so nothing is derived from it, and `tests/production_guard.py` refuses a connection to any other server.
 Each test gets its own schema for complete isolation, allowing parallel execution.
-Tests are skipped if no database URL is set or the database is unreachable, and fail
+Tests are skipped if TEST_DATABASE_URL is not set or the database is unreachable, and fail
 instead where ANYPLOT_REQUIRE_POSTGRES=1 says that there is one.
 
-Connection modes:
-- CI: TEST_DATABASE_URL, the job's throwaway container (ci-tests.yml), with
-  ANYPLOT_REQUIRE_POSTGRES=1
-- Explicit: TEST_DATABASE_URL for custom test database, such as a local container
-- Local: Direct DATABASE_URL from .env (auto-derives test database)
+- CI: the job's throwaway container (ci-tests.yml), with ANYPLOT_REQUIRE_POSTGRES=1
+- Local: a throwaway container (docs/development.md, "Running tests"), exported or in this checkout's .env
 """
 
 import asyncio
 import os
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from typing import NoReturn
 
 import pytest
 import pytest_asyncio
+from dotenv import dotenv_values
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from core.database.models import Base
+from tests.production_guard import allow_server
 
 
 CONNECTION_TIMEOUT = 10  # seconds - skip tests if DB unreachable
@@ -42,23 +43,13 @@ def skip_or_fail(reason: str) -> NoReturn:
 
 
 def _get_database_url():
-    """Get test database URL, defaulting to 'test' database on same instance."""
-    from dotenv import load_dotenv
-
-    # This checkout's .env only: a bare load_dotenv() walks up past a git
-    # worktree into the main checkout's .env.
-    load_dotenv(Path(__file__).resolve().parents[2] / ".env")
-
-    # Prefer explicit TEST_DATABASE_URL
+    """The URL in TEST_DATABASE_URL with the async driver, or None."""
     database_url = os.environ.get("TEST_DATABASE_URL")
-
+    if database_url is None:
+        # This one key of this checkout's .env. The rest of the file names production.
+        database_url = dotenv_values(Path(__file__).resolve().parents[2] / ".env").get("TEST_DATABASE_URL")
     if not database_url:
-        # Derive from DATABASE_URL by replacing database name with 'test'
-        prod_url = os.environ.get("DATABASE_URL")
-        if not prod_url:
-            return None
-        # Replace database name at end of URL (e.g., /anyplot -> /test)
-        database_url = prod_url.rsplit("/", 1)[0] + "/test"
+        return None
 
     # Ensure async driver
     if database_url.startswith("postgresql://"):
@@ -69,8 +60,18 @@ def _get_database_url():
     return database_url
 
 
+@pytest.fixture
+def database_url() -> Iterator[str]:
+    """The E2E tests' own database, the one server they may connect to. Skips or fails the test without one."""
+    url = _get_database_url()
+    if not url:
+        skip_or_fail("No PostgreSQL for the E2E tests: TEST_DATABASE_URL is not set")
+    with allow_server(url):
+        yield url
+
+
 @pytest_asyncio.fixture(scope="function")
-async def pg_engine_with_schema():
+async def pg_engine_with_schema(database_url: str):
     """
     Create PostgreSQL engine for test database with isolated schema.
 
@@ -80,10 +81,6 @@ async def pg_engine_with_schema():
 
     Returns tuple of (engine, schema_name).
     """
-    database_url = _get_database_url()
-    if not database_url:
-        skip_or_fail("No PostgreSQL for the E2E tests: neither TEST_DATABASE_URL nor DATABASE_URL is set")
-
     # Generate unique schema name for this test
     schema_name = f"test_{uuid.uuid4().hex[:8]}"
 

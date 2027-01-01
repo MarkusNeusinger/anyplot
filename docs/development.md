@@ -76,7 +76,7 @@ uv run pytest tests/unit
 # Only integration tests (SQLite in-memory)
 uv run pytest tests/integration
 
-# Only E2E tests (requires TEST_DATABASE_URL or DATABASE_URL)
+# Only E2E tests (requires TEST_DATABASE_URL)
 uv run pytest tests/e2e
 
 # With coverage report (sources configured in pyproject.toml)
@@ -153,6 +153,27 @@ CI-equivalent run takes about 80 s instead of about 3.5 minutes in one
 process. Tests must not depend on the order they run in or share a fixed file
 path, because each worker runs a different slice of the suite in its own
 process.
+
+### The guard against production
+
+Your shell or your `.env` can name the production database. The tests never see
+it: `tests/conftest.py` loads `tests/production_guard.py` before anything else,
+and that module does two things:
+
+- It sets `DATABASE_URL`, `INSTANCE_CONNECTION_NAME`, and the secrets and
+  service addresses of `core/config.py` to an empty text, and turns
+  `load_dotenv` off. Processes that a test starts inherit both.
+- It refuses every connection except to a server that the test process itself
+  started, and fails the test that tried, even when the code under test catches
+  the error. The report names the address and, unless an async client looked up a
+  host name and the code caught the error, the line that asked for it. Patch the
+  client there.
+
+The E2E tests are the one exception: each may connect to the server in
+`TEST_DATABASE_URL`, and to no other. Point that variable at a throwaway
+container, never at the production instance. The guard doesn't see the
+connections of a process that a test starts, or of a C library with its own
+sockets.
 
 ### The pinned catalogue
 
@@ -349,5 +370,7 @@ uv run alembic current
 
 ### Test failures
 - Unit/integration tests should work without DATABASE_URL
-- E2E tests are skipped if neither `TEST_DATABASE_URL` nor `DATABASE_URL` is set, or if the database can't be reached
+- E2E tests are skipped if `TEST_DATABASE_URL` is not set, or if the database can't be reached
+- "The test reached for a real server" names a connection that the test has to patch: see
+  [The guard against production](#the-guard-against-production)
 - Run `uv run pytest tests/unit -v` to isolate issues

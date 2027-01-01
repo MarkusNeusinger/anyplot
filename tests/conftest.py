@@ -2,6 +2,13 @@
 Pytest configuration and fixtures for anyplot tests.
 """
 
+# Before every other import: it empties the variables that name production, and the modules below read them when they
+# are imported. The split keeps the import sorter from moving it.
+from tests import production_guard
+
+
+# isort: split
+
 import matplotlib
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -10,6 +17,11 @@ from core.database.models import Base
 
 
 matplotlib.use("Agg")  # Non-interactive backend for CI
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Fail every test that tries to open a real connection."""
+    config.pluginmanager.register(production_guard)
 
 
 # Test constants
