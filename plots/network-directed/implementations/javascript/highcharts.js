@@ -117,6 +117,53 @@ const outlineDist = (symbol, r, angle) => {
   return best === Infinity ? r : best;
 };
 
+// How far a point intrudes into the node circles and label boxes of `shapes`
+// (0 when it is clear of them), skipping the nodes in `skip`.
+const intrusion = (shapes, px, py, skip) => {
+  let worst = 0;
+  shapes.nodes.forEach((o) => {
+    if (skip.includes(o.n)) return;
+    worst = Math.max(worst, o.r - Math.hypot(px - o.x, py - o.y));
+  });
+  shapes.labels.forEach((o) => {
+    const inside = px > o.x0 && px < o.x1 && py > o.y0 && py < o.y1;
+    if (inside) worst = Math.max(worst, LABEL_CLEARANCE + 1);
+  });
+  return worst;
+};
+
+// Control point of the quadratic curve from (x1, y1) to (x2, y2): the smallest
+// bend (nearest a slight deterministic one that keeps parallel paths
+// traceable) for which no point of the curve comes close to a node other than
+// its two ends, or to a label.
+const bowedControl = (x1, y1, x2, y2, edgeIndex, shapes, skip) => {
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const nx = -(y2 - y1) / len;
+  const ny = (x2 - x1) / len;
+  const preferred = ((edgeIndex * 7) % 11) - 5;
+  let bow = preferred;
+  let bestCost = Infinity;
+  for (let k = 0; k <= 2 * BOW_STEPS; k++) {
+    const candidate = k === 0 ? preferred : ((k + 1) >> 1) * BOW_STEP * (k % 2 ? 1 : -1);
+    const qx = (x1 + x2) / 2 + nx * candidate;
+    const qy = (y1 + y2) / 2 + ny * candidate;
+    let hit = 0;
+    for (let i = 1; i < CURVE_SAMPLES; i++) {
+      const u = i / CURVE_SAMPLES;
+      const px = (1 - u) * (1 - u) * x1 + 2 * u * (1 - u) * qx + u * u * x2;
+      const py = (1 - u) * (1 - u) * y1 + 2 * u * (1 - u) * qy + u * u * y2;
+      hit += intrusion(shapes, px, py, skip);
+    }
+    const cost = hit * 1000 + Math.abs(candidate - preferred);
+    if (cost < bestCost) {
+      bestCost = cost;
+      bow = candidate;
+    }
+    if (hit === 0) break;
+  }
+  return [(x1 + x2) / 2 + nx * bow, (y1 + y2) / 2 + ny * bow];
+};
+
 const series = tiers.map((ids, i) => ({
   name: groups[i],
   data: ids.map((id, row) => ({
@@ -147,37 +194,22 @@ Highcharts.chart("container", {
         const nodes = this.series.flatMap((s) => s.points);
         // Shapes an edge must stay clear of: every node, and the box of each
         // node's label, both in pixel coordinates of the chart.
-        const nodeShapes = nodes.map((n) => ({
-          n,
-          x: this.plotLeft + n.plotX,
-          y: this.plotTop + n.plotY,
-          r: n.marker.radius + NODE_CLEARANCE,
-        }));
-        const labelShapes = nodes.map((n) => {
-          const box = n.dataLabel.getBBox();
-          return {
+        const shapes = {
+          nodes: nodes.map((n) => ({
             n,
-            x0: this.plotLeft + box.x - LABEL_CLEARANCE,
-            y0: this.plotTop + box.y - LABEL_CLEARANCE,
-            x1: this.plotLeft + box.x + box.width + LABEL_CLEARANCE,
-            y1: this.plotTop + box.y + box.height + LABEL_CLEARANCE,
-          };
-        });
-        // How far a point intrudes into a shape (0 when it is clear of it).
-        const intrusion = (px, py, skip) => {
-          let worst = 0;
-          nodeShapes.forEach((o) => {
-            if (skip.includes(o.n)) return;
-            worst = Math.max(worst, o.r - Math.hypot(px - o.x, py - o.y));
-          });
-          labelShapes.forEach((o) => {
-            const dx = Math.max(o.x0 - px, 0, px - o.x1);
-            const dy = Math.max(o.y0 - py, 0, py - o.y1);
-            const inside = px > o.x0 && px < o.x1 && py > o.y0 && py < o.y1;
-            if (inside) worst = Math.max(worst, LABEL_CLEARANCE + 1);
-            else if (dx === 0 && dy === 0) worst = Math.max(worst, LABEL_CLEARANCE);
-          });
-          return worst;
+            x: this.plotLeft + n.plotX,
+            y: this.plotTop + n.plotY,
+            r: n.marker.radius + NODE_CLEARANCE,
+          })),
+          labels: nodes.map((n) => {
+            const box = n.dataLabel.getBBox();
+            return {
+              x0: this.plotLeft + box.x - LABEL_CLEARANCE,
+              y0: this.plotTop + box.y - LABEL_CLEARANCE,
+              x1: this.plotLeft + box.x + box.width + LABEL_CLEARANCE,
+              y1: this.plotTop + box.y + box.height + LABEL_CLEARANCE,
+            };
+          }),
         };
         const incomingSeen = {};
 
@@ -205,38 +237,7 @@ Highcharts.chart("container", {
           const x2 = tx + Math.cos(landing) * reach;
           const y2 = ty + Math.sin(landing) * reach;
 
-          // Choose the bow by looking at the curve itself: the smallest bend
-          // (nearest a slight deterministic one that keeps parallel paths
-          // traceable) for which no point of the curve comes close to a node
-          // other than its two ends, or to a label.
-          const cx = x2 - x1;
-          const cy = y2 - y1;
-          const len = Math.hypot(cx, cy) || 1;
-          const nx = -cy / len;
-          const ny = cx / len;
-          const preferred = ((edgeIndex * 7) % 11) - 5;
-          let bow = preferred;
-          let bestCost = Infinity;
-          for (let k = 0; k <= 2 * BOW_STEPS; k++) {
-            const candidate = k === 0 ? preferred : ((k + 1) >> 1) * BOW_STEP * (k % 2 ? 1 : -1);
-            const qx = (x1 + x2) / 2 + nx * candidate;
-            const qy = (y1 + y2) / 2 + ny * candidate;
-            let hit = 0;
-            for (let i = 1; i < CURVE_SAMPLES; i++) {
-              const u = i / CURVE_SAMPLES;
-              const px = (1 - u) * (1 - u) * x1 + 2 * u * (1 - u) * qx + u * u * x2;
-              const py = (1 - u) * (1 - u) * y1 + 2 * u * (1 - u) * qy + u * u * y2;
-              hit += intrusion(px, py, [from, to]);
-            }
-            const cost = hit * 1000 + Math.abs(candidate - preferred);
-            if (cost < bestCost) {
-              bestCost = cost;
-              bow = candidate;
-            }
-            if (hit === 0) break;
-          }
-          const mx = (x1 + x2) / 2 + nx * bow;
-          const my = (y1 + y2) / 2 + ny * bow;
+          const [mx, my] = bowedControl(x1, y1, x2, y2, edgeIndex, shapes, [from, to]);
 
           // The tangent of the curve at its end orients the arrowhead.
           const angle = Math.atan2(y2 - my, x2 - mx);
