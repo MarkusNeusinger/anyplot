@@ -2,11 +2,11 @@ library: echarts
 language: javascript
 specification_id: area-stacked-percent
 created: '2026-09-02T11:58:05Z'
-updated: '2026-12-13T15:56:42Z'
+updated: '2027-01-01T03:47:58Z'
 generated_by: claude-sonnet
-workflow_run: 49130123047
+workflow_run: 53083696767
 issue: 2647
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 6.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-stacked-percent/javascript/echarts/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-stacked-percent/javascript/echarts/plot-dark.png
@@ -18,27 +18,32 @@ review:
   - 'Correct 100% stack: shares computed from each quarter''s total, so every time
     point fills exactly 0-100% with a flat top edge.'
   - Idiomatic ECharts stacked line series (stack, areaStyle, boundaryGap:false) with
-    emphasis.focus:'series' and an axis tooltip in the HTML.
+    emphasis.focus:'series' and an axis tooltip whose valueFormatter shows each share
+    rounded to one decimal with its unit.
+  - legendselectchanged handler re-normalizes the remaining providers via setOption
+    merged by series id, so the stack keeps filling 0-100% when a layer is toggled
+    in the HTML.
   - echarts.graphic.LinearGradient fill on each band, with thin page-colored separator
     strokes that keep neighboring layers distinct in both themes.
   - 'Canonical Imprint order from #009E73, identical in both themes; all chrome from
     theme tokens and readable on both backgrounds.'
   weaknesses:
-  - 'Suggestion: a tooltip valueFormatter (e.g. v => v.toFixed(1) + ''%'') would show
-    the hover shares rounded instead of as raw floats.'
+  - 'Suggestion: the share computation is written twice (lines 36-45 and 121-130);
+    one helper taking the shown providers could serve both the initial render and
+    the legend handler.'
   - 'Suggestion: the twelve quarter labels fit horizontally, so axisLabel.rotate could
     be dropped.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white, consistent with #FAF8F1.
-      Chrome: centered title 'Cloud Spend Share · area-stacked-percent · javascript · echarts · anyplot.ai' in dark ink; horizontal legend of five solid swatches below it; y ticks 0%-100% every 20% with subtle gridlines; x ticks 2022 Q1 to 2024 Q4 rotated about 30 degrees. All text readable, nothing clipped.
-      Data: five stacked bands bottom to top: Cascade Cloud #009E73 (about 33% to 44%), Meridian Cloud #C475FD, Nimbus Systems #4467A3, Anchorpoint #BD8233, Other providers #AE3030 (thin, shrinking to about 3%); each band a vertical gradient from about 0.92 to 0.6 opacity, split by thin off-white strokes; the stack fills 0-100% with a flat top.
+      Chrome: centered title 'Cloud Spend Share · area-stacked-percent · javascript · echarts · anyplot.ai' in dark ink; horizontal legend of five roundRect swatches below it; y ticks 0%-100% every 20% with subtle gridlines; x ticks 2022 Q1 to 2024 Q4 rotated about 30 degrees. All text readable, nothing clipped.
+      Data: five stacked bands bottom to top: Cascade Cloud #009E73 (about 33% rising to 44%), Meridian Cloud #C475FD, Nimbus Systems #4467A3, Anchorpoint #BD8233, Other providers #AE3030 (thin, shrinking to about 3%); each band a vertical gradient from about 0.92 to 0.6 opacity, split by thin off-white strokes; the stack fills 0-100% with a flat top.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black, consistent with #1A1A17.
       Chrome: same title, legend and ticks in light ink; gridlines subtle; no dark-on-dark text.
-      Data: same five band colors, order and gradient as light; separators now near-black (page color). Brand green clearly visible.
+      Data: same five band colors, order and gradient as the light render; separators now near-black (page color). Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -50,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 20px, legend and ticks 14px) at or above the
-          JS references; all text readable in both themes.
+        comment: Explicit sizes (title 20px, legend and ticks 14px) at the JS references;
+          all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -65,36 +70,35 @@ review:
         max: 6
         passed: true
         comment: All five bands visible, including the thin 'Other providers' layer;
-          legend swatches solid and matching the band colors in both themes.
+          legend swatches solid and matching the bands in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five Imprint hues with distinct lightness; page-colored separators
-          split neighbors; no red-green sole signal.
+        comment: Five Imprint hues of distinct lightness, split by page-colored separators;
+          no red-green sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot area spans the canvas width and height; title, legend and ticks
-          sit in balanced margins; nothing clipped.
+        comment: Plot area spans the canvas; title, legend and ticks in balanced margins;
+          nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: Percent-suffixed y ticks and the 'Cloud Spend Share' title explain
-          the value axis; quarter ticks are self-describing.
+          the value axis; quarter ticks self-describing.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bands in canonical Imprint order starting #009E73; backgrounds #FAF8F1
-          / #1A1A17; chrome from theme tokens; categorical colors identical across
-          themes.'
+        comment: 'Canonical Imprint order from #009E73; backgrounds #FAF8F1 / #1A1A17;
+          chrome from tokens; categorical colors identical across themes.'
     design_excellence:
       score: 9
       max: 20
@@ -103,24 +107,23 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Style-guide baseline (Imprint, tokens, explicit sizes); the vertical
-          gradient is decoration the style guide does not count as design, so no raise.
+        passed: false
+        comment: Style-guide baseline; the vertical gradient fill is decoration, not
+          a typographic or hierarchy decision.
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond baseline: thin page-colored separator strokes between layers
-          (lineStyle.color = pageBg), hidden ticks and y axis line, solid roundRect
-          legend swatches sized to the bands.'
+        passed: false
+        comment: 'Beyond baseline: thin page-colored separator strokes between layers,
+          hidden ticks and y axis line, roundRect swatches sized to the legend text.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the data shows Cascade Cloud''s growing share, but no hierarchy
-          or focal point is chosen beyond the display.'
+        comment: 'Default: data displayed, no focal point or hierarchy chosen beyond
+          the display.'
     spec_compliance:
       score: 15
       max: 15
@@ -137,22 +140,22 @@ review:
         max: 4
         passed: true
         comment: 'Notes and C1-C4 met: layers stack from the one below, fill 0-100%
-          with a flat top, percent axis 0-100 untruncated, constant order and color,
-          legend identifies layers.'
+          with a flat top, percent axis 0-100, constant order and color, legend identifies
+          layers.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Quarters on x, normalized shares on y fixed 0-100 with 20% ticks;
-          marks at their values.
+        comment: Quarters on x, shares on y fixed 0-100 with 20% ticks; marks at their
+          values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Cloud Spend Share · area-stacked-percent · javascript · echarts
-          · anyplot.ai' follows the format; legend entries are readable provider names.
+          · anyplot.ai' follows the format; legend entries are provider names.
     data_quality:
       score: 15
       max: 15
@@ -175,8 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Spend values in $M plausible; checked shares sum to 100% at every
-          quarter (computed from totals, not placed). No Check values in spec.
+        comment: Spend in $M plausible; shares computed from each quarter's total
+          and read off the axis as summing to 100% (e.g. Cascade Cloud 2022 Q1 820/2500
+          = 32.8%, rendered ~33%). No Check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -186,8 +190,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Columns -> Data -> Plot top to bottom; two short helpers (hexToRgba,
-          bandGradient) above first use and a short lookup arrow; no wrapper.
+        comment: Columns -> Data -> Plot top to bottom; two short helpers above first
+          use; the legend event callback handles interaction, not the plot or the
+          save.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,15 +210,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Normalization written once; ECharts has no percent stack strategy,
-          so the manual share computation is needed; no dead code.
+        comment: ECharts has no percent stack, so the share computation is needed;
+          no dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: 'echarts.init on #container without size or DPR, animation:false,
-          current ECharts 6 API; harness writes PNG+HTML.'
+          current ECharts 6 API.'
     library_mastery:
       score: 7
       max: 10
@@ -222,20 +227,21 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic stacked line series with stack + areaStyle + boundaryGap:false,
-          axis-trigger tooltip and emphasis.focus:'series' for hover isolation.
+        passed: false
+        comment: Stacked line series (stack, areaStyle, boundaryGap:false), axis tooltip
+          with valueFormatter, emphasis.focus:'series'.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: echarts.graphic.LinearGradient for each band's areaStyle (a gradient
-          fill of the required area), plus emphasis focus in the HTML.
+        passed: false
+        comment: echarts.graphic.LinearGradient per band, emphasis focus, and a legendselectchanged
+          handler that re-normalizes the shown providers through setOption merged
+          by series id.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
-  rendered_at: '2026-12-13T15:53:18Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
+  rendered_at: '2027-01-01T03:45:01Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -246,6 +252,7 @@ impl_tags:
   dataprep:
   - normalization
   styling:
+  - alpha-blending
   - gradient-fill
   - edge-highlighting
-  - alpha-blending
+  - minimal-chrome
