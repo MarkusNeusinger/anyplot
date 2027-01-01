@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-22
@@ -67,19 +67,21 @@ source = ColumnDataSource(
 # Canvas: 2400x2400 (square, symmetric Smith chart)
 W, H = 2400, 2400
 extent = 1.35  # the unit circle plus room for the grid labels
+FRAME = 2200  # square plot frame, so the unit circle is as wide as it is high
 
 p = figure(
     width=W,
     height=H,
+    frame_width=FRAME,
+    frame_height=FRAME,
     title="smith-chart-basic · python · bokeh · anyplot.ai",
     x_range=(-extent, extent),
     y_range=(-extent, extent),
-    match_aspect=True,
     toolbar_location=None,
-    min_border_bottom=60,
-    min_border_left=60,
-    min_border_top=110,
-    min_border_right=60,
+    min_border_bottom=40,
+    min_border_left=100,
+    min_border_top=160,
+    min_border_right=100,
 )
 
 # Theme-adaptive chrome: the Smith grid replaces the Cartesian axes
@@ -102,19 +104,15 @@ for r in R_VALUES:
     radius = 1 / (1 + r)
     p.line(center + radius * np.cos(th), radius * np.sin(th), line_width=1.5, line_color=INK_SOFT, alpha=0.30)
 
-# Constant reactance arcs, clipped to the unit circle
-th = np.linspace(-np.pi, np.pi, 600)
+# Constant reactance arcs: each runs from the right-hand point (1, 0) to its crossing with the unit circle
 for x in R_VALUES:
+    radius = 1.0 / x
+    bx, by = (x**2 - 1) / (x**2 + 1), 2 * x / (x**2 + 1)  # where the arc meets the boundary
+    sweep = (-np.pi / 2 - np.arctan2(by - radius, bx - 1.0)) % (2 * np.pi)
+    phi = -np.pi / 2 - np.linspace(0, sweep, 300)
+    ax, ay = 1.0 + radius * np.cos(phi), radius + radius * np.sin(phi)
     for sign in [1, -1]:
-        radius = 1.0 / x
-        cy_center = sign * radius
-        ax = 1.0 + radius * np.cos(th)
-        ay = cy_center + radius * np.sin(th)
-        mask = (ax**2 + ay**2 <= 1.001) & (ax >= -0.001)
-        ax_m, ay_m = ax[mask], ay[mask]
-        if len(ax_m) > 1:
-            order = np.argsort(np.arctan2(ay_m - cy_center, ax_m - 1.0))
-            p.line(ax_m[order], ay_m[order], line_width=1.5, line_color=INK_SOFT, alpha=0.30)
+        p.line(ax, sign * ay, line_width=1.5, line_color=INK_SOFT, alpha=0.30)
 
 # Pure-resistance axis (x = 0)
 p.line([-1, 1], [0, 0], line_width=2, line_color=INK_SOFT, alpha=0.5)
@@ -134,42 +132,39 @@ p.ellipse(
     line_alpha=0.60,
 )
 
-# Hover readout in the interactive HTML
+# Impedance locus
+p.line("gr", "gi", source=source, line_width=5, line_color=LOCUS_COLOR, alpha=0.9)
+points = p.scatter(
+    "gr", "gi", source=source, size=14, fill_color=LOCUS_COLOR, line_color=PAGE_BG, line_width=2, alpha=0.85
+)
+
+# Hover readout in the interactive HTML: only the locus points open it, as one text in 32 px type
 p.add_tools(
     HoverTool(
-        tooltips=[
-            ("Frequency", "@ghz{0.2f} GHz"),
-            ("R", "@r{0.1f} Ω"),
-            ("X", "@x{+0.1f} Ω"),
-            ("Γ", "(@gr{0.3f}, @gi{+0.3f}j)"),
-        ]
+        renderers=[points],
+        tooltips=(
+            '<div style="font-size: 32px; line-height: 1.3">'
+            "<b>@ghz{0.2f} GHz</b><br>R = @r{0.1f} Ω<br>X = @x{+0.1f} Ω<br>Γ = @gr{0.3f} @gi{+0.3f}j"
+            "</div>"
+        ),
     )
 )
 
-# Impedance locus
-p.line("gr", "gi", source=source, line_width=5, line_color=LOCUS_COLOR, alpha=0.9)
-p.scatter("gr", "gi", source=source, size=14, fill_color=LOCUS_COLOR, line_color=PAGE_BG, line_width=2, alpha=0.85)
-
-# Frequency labels at key points, pushed outward from the chart center in screen pixels
+# Frequency labels at key points: points near the boundary get a label outside it, joined by a thin line
 label_indices = [0, len(df) // 4, len(df) // 2, 3 * len(df) // 4, len(df) - 1]
 for idx in label_indices:
     gx, gy = gamma.iloc[idx].real, gamma.iloc[idx].imag
-    norm = max(np.hypot(gx, gy), 1e-9)
-    dx, dy = 90 * gx / norm, 90 * gy / norm  # outward from the chart center, screen pixels (y up)
-    p.add_layout(
-        Label(
-            x=gx,
-            y=gy,
-            x_offset=int(dx),
-            y_offset=int(dy),
-            text_align="center",
-            text_baseline="middle",
-            text=f"{df[FREQUENCY].iloc[idx] / 1e9:.1f} GHz",
-            text_font_size="26pt",
-            text_color=BOUNDARY_COLOR,
-            text_font_style="bold",
-        )
-    )
+    mag = max(np.hypot(gx, gy), 1e-9)
+    text = f"{df[FREQUENCY].iloc[idx] / 1e9:.1f} GHz"
+    if mag > 0.5:
+        lx, ly = 1.07 * gx / mag, 1.07 * gy / mag
+        p.line([gx, lx], [gy, ly], line_width=2, line_color=BOUNDARY_COLOR, alpha=0.7)
+        side = 1 if gx >= 0 else -1
+        label = Label(x=lx, y=ly, x_offset=12 * side, text_align="left" if side > 0 else "right", text=text)
+    else:
+        label = Label(x=gx, y=gy, x_offset=34, text_align="left", text=text)
+    label.update(text_baseline="middle", text_font_size="26pt", text_color=BOUNDARY_COLOR, text_font_style="bold")
+    p.add_layout(label)
 
 # Matched condition marker: Γ = 0 (Z = Z₀)
 p.scatter([0], [0], size=24, fill_color=MARKER_COLOR, line_color=PAGE_BG, line_width=3)
@@ -199,11 +194,11 @@ p.add_layout(
     )
 )
 
-# Normalized resistance labels below the horizontal axis, one per circle
+# Normalized resistance labels below the horizontal axis, at each circle's crossing with it
 for r in R_VALUES[:4]:
     p.add_layout(
         Label(
-            x=r / (1 + r),
+            x=(r - 1) / (r + 1),
             y=0,
             y_offset=-48,
             text=f"r={r}",
@@ -213,14 +208,23 @@ for r in R_VALUES[:4]:
         )
     )
 
-# Normalized reactance labels where each arc meets the boundary
+# Normalized reactance labels just outside the boundary, beside the point where each arc ends
 for x in R_VALUES[1:4]:
-    angle = 2 * np.arctan(1 / x)
-    lx, ly = np.cos(angle), np.sin(angle)
-    p.add_layout(Label(x=lx, y=ly, x_offset=10, y_offset=6, text=f"x={x}", text_font_size="20pt", text_color=INK_MUTED))
-    p.add_layout(
-        Label(x=lx, y=-ly, x_offset=10, y_offset=-36, text=f"x=−{x}", text_font_size="20pt", text_color=INK_MUTED)
-    )
+    for sign in [1, -1]:
+        bx, by = (x**2 - 1) / (x**2 + 1), sign * 2 * x / (x**2 + 1)
+        p.add_layout(
+            Label(
+                x=bx,
+                y=by,
+                x_offset=round(70 * bx),
+                y_offset=round(36 * by),
+                text_align="center",
+                text_baseline="middle",
+                text=f"x={'' if sign > 0 else '−'}{x}",
+                text_font_size="20pt",
+                text_color=INK_MUTED,
+            )
+        )
 
 # Save interactive HTML
 output_file(f"plot-{THEME}.html", title="Smith Chart – python – bokeh – anyplot.ai")
@@ -240,6 +244,9 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
