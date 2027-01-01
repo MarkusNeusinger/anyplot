@@ -1,7 +1,7 @@
 """ anyplot.ai
 chord-basic: Basic Chord Diagram
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-05
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -15,7 +15,6 @@ from PIL import Image
 # Theme-adaptive chrome (Imprint palette tokens)
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
@@ -28,25 +27,25 @@ ORIGIN = "From"  # role: source
 DESTINATION = "To"  # role: target
 FLOW = "Flow (thousands)"  # role: value
 
-# Data: replace this block with your own edge list, for example df = pd.read_csv("migration.csv")
-# Migration flows between continents (thousands of people, bidirectional), one row per directed flow
+# Data: replace this block with your own edge list, for example df = pd.read_csv("visitors.csv")
+# Visitor flows between museum halls (thousands of visitors, bidirectional), one row per directed flow
 df = pd.DataFrame(
     [
-        ("Europe", "North America", 45),
-        ("North America", "Europe", 30),
-        ("Europe", "Asia", 25),
-        ("Asia", "Europe", 35),
-        ("Asia", "North America", 40),
-        ("North America", "Asia", 20),
-        ("Africa", "Europe", 55),
-        ("Europe", "Africa", 15),
-        ("Africa", "North America", 25),
-        ("South America", "North America", 50),
-        ("North America", "South America", 18),
-        ("South America", "Europe", 22),
-        ("Oceania", "Asia", 30),
-        ("Asia", "Oceania", 25),
-        ("Oceania", "Europe", 12),
+        ("Space", "Minerals", 45),
+        ("Minerals", "Space", 30),
+        ("Space", "Oceans", 25),
+        ("Oceans", "Space", 35),
+        ("Oceans", "Minerals", 40),
+        ("Minerals", "Oceans", 20),
+        ("Dinosaurs", "Space", 55),
+        ("Space", "Dinosaurs", 15),
+        ("Dinosaurs", "Minerals", 25),
+        ("Rainforest", "Minerals", 50),
+        ("Minerals", "Rainforest", 18),
+        ("Rainforest", "Space", 22),
+        ("Insects", "Oceans", 30),
+        ("Oceans", "Insects", 25),
+        ("Insects", "Space", 12),
     ],
     columns=[ORIGIN, DESTINATION, FLOW],
 )
@@ -133,16 +132,7 @@ for _, row in df.iterrows():
     chord_id = f"{src}->{tgt}"
     for i in range(len(pts)):
         chords_rows.append(
-            {
-                "chord_id": chord_id,
-                "source": src,
-                "target": tgt,
-                "value": int(val),
-                "x": pts[i, 0],
-                "y": pts[i, 1],
-                "order": i,
-                "flow_label": f"{src} → {tgt}: {int(val)}k",
-            }
+            {"chord_id": chord_id, "source": src, "target": tgt, "value": int(val), "x": pts[i, 0], "y": pts[i, 1]}
         )
 
 chords_df = pd.DataFrame(chords_rows)
@@ -189,16 +179,18 @@ arcs_layer = (
     )
 )
 
-# Chords: one layer at one opacity; in the HTML the chord under the pointer brightens
+# Chords: one area per chord (second edge a constant, points in row order), so the
+# tooltip and the brightening answer anywhere inside the chord, not only on its outline
 chords_layer = (
     alt.Chart(chords_df)
-    .mark_line(filled=True, strokeWidth=0)
+    .mark_area(strokeWidth=0)
     .encode(
         x=alt.X("x:Q", scale=x_scale, axis=None),
         y=alt.Y("y:Q", scale=y_scale, axis=None),
+        y2=alt.Y2Datum(0),
+        order="chord_id:N",
         color=alt.Color("source:N", scale=color_scale, legend=None),
         detail="chord_id:N",
-        order="order:Q",
         opacity=alt.condition(hover, alt.value(0.75), alt.value(0.55)),
         tooltip=[
             alt.Tooltip("source:N", title=ORIGIN),
@@ -262,7 +254,7 @@ chart = (
         padding=PAD,
         title=alt.Title(
             text="chord-basic · python · altair · anyplot.ai",
-            subtitle="Migration between continents",
+            subtitle="Visitors between museum halls",
             fontSize=22,
             subtitleFontSize=13,
             color=INK,

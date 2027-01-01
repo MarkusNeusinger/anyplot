@@ -1,11 +1,10 @@
 // anyplot.ai
 // column-stratigraphic: Stratigraphic Column with Lithology Patterns
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-01
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
-const THEME = window.ANYPLOT_THEME;
 const INK = t.ink;
 const INK_SOFT = t.inkSoft;
 
@@ -22,11 +21,11 @@ const AGE = "Age"; // role: age
 // Data: synthetic borehole BH-01, surface downward (depth increases down)
 const data = [
   { [TOP]: 0, [BOTTOM]: 42, [LITHOLOGY]: "Sandstone", [FORMATION]: "Dune Sandstone", [AGE]: "Neogene" },
-  { [TOP]: 42, [BOTTOM]: 106, [LITHOLOGY]: "Shale", [FORMATION]: "Bayfield Shale", [AGE]: "Paleogene" },
+  { [TOP]: 42, [BOTTOM]: 106, [LITHOLOGY]: "Shale", [FORMATION]: "Larkspur Shale", [AGE]: "Paleogene" },
   { [TOP]: 106, [BOTTOM]: 156, [LITHOLOGY]: "Limestone", [FORMATION]: "Hawk Ridge Limestone", [AGE]: "Cretaceous" },
-  { [TOP]: 156, [BOTTOM]: 192, [LITHOLOGY]: "Siltstone", [FORMATION]: "Gray Mesa Siltstone", [AGE]: "Cretaceous" },
+  { [TOP]: 156, [BOTTOM]: 192, [LITHOLOGY]: "Siltstone", [FORMATION]: "Amber Mesa Siltstone", [AGE]: "Cretaceous" },
   { [TOP]: 192, [BOTTOM]: 220, [LITHOLOGY]: "Conglomerate", [FORMATION]: "Ironcliff Conglomerate", [AGE]: "Jurassic" },
-  { [TOP]: 220, [BOTTOM]: 278, [LITHOLOGY]: "Limestone", [FORMATION]: "Redwall Limestone", [AGE]: "Triassic" },
+  { [TOP]: 220, [BOTTOM]: 278, [LITHOLOGY]: "Limestone", [FORMATION]: "Heron Hill Limestone", [AGE]: "Triassic" },
   { [TOP]: 278, [BOTTOM]: 324, [LITHOLOGY]: "Sandstone", [FORMATION]: "Echo Sandstone", [AGE]: "Permian" },
   { [TOP]: 324, [BOTTOM]: 378, [LITHOLOGY]: "Shale", [FORMATION]: "Slate Creek Shale", [AGE]: "Permian" },
   { [TOP]: 378, [BOTTOM]: 418, [LITHOLOGY]: "Siltstone", [FORMATION]: "Foundation Siltstone", [AGE]: "Carboniferous" },
@@ -150,7 +149,7 @@ const datasets = layers.map((l) => ({
   borderWidth: 1.6,
   borderSkipped: false,
   categoryPercentage: 0.92,
-  barPercentage: 0.5,
+  barPercentage: 0.65,
 }));
 
 // --- Plugin: formation / age / thickness labels, unconformity --------------
@@ -250,7 +249,15 @@ new Chart(canvas, {
             })),
         },
       },
-      tooltip: { enabled: false },
+      tooltip: {
+        callbacks: {
+          title: (items) => layers[items[0].datasetIndex].formation,
+          label: (item) => {
+            const d = data[item.datasetIndex];
+            return [`${d[LITHOLOGY]} · ${d[AGE]}`, `${d[TOP]}–${d[BOTTOM]} m (${d[BOTTOM] - d[TOP]} m thick)`];
+          },
+        },
+      },
     },
     scales: {
       x: {
@@ -265,7 +272,9 @@ new Chart(canvas, {
         max: totalDepth,
         title: { display: true, text: "Depth below surface (m)", color: INK, font: { size: 16 } },
         ticks: { color: INK_SOFT, font: { size: 14 }, stepSize: 50 },
-        grid: { color: t.grid },
+        // No gridlines: they would cross the age, name and thickness labels.
+        grid: { drawOnChartArea: false, drawTicks: true, tickColor: INK, tickLength: 8, tickWidth: 1.5 },
+        border: { display: true, color: INK, width: 2 },
       },
     },
   },
