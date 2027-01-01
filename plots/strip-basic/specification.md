@@ -30,5 +30,5 @@ A strip plot displays individual data points for each category along a single ax
 - A good version shows: every observation as its own point at its value on the value axis, spread only across the category direction by random jitter, so density reads from how the points accumulate.
 - A good version shows: a moderate jitter width, as the Notes ask: each category's points form a strip rather than a single line, with clear space left between neighboring strips.
 - A good version shows: points of one size, translucent where they overlap frequently, as the Notes ask, so piled-up values read darker.
-- A good version shows: the basic variant's jittered points only, in one color or one per category, with the per-category mean or median lines the Notes allow, and no box or violin behind the points, other reference lines, highlighted points or bands, or callouts.
+- A good version shows: the basic variant's jittered points only, in one color or one per category, with the per-category mean or median lines the Notes allow, named in a legend or a caption, and no box or violin behind the points, other reference lines, highlighted points or bands, or callouts.
 - Expected, not a defect: sideways jitter offsets, which are layout rather than data, points that overlap in dense value ranges, strips of uneven density and different point counts, gaps, and isolated outliers.

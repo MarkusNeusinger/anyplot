@@ -15,7 +15,7 @@ A density histogram displays the distribution of a continuous variable normalize
 
 - `values` (numeric) - The continuous variable to visualize
 - Size: 50-1000 observations recommended for meaningful density estimation
-- Example: Test scores, measurement data, financial returns, or any continuous distribution
+- Example: Test scores within their possible range, such as 0 to 100, measurement data, financial returns, or any continuous distribution
 
 ## Notes
 

@@ -22,7 +22,7 @@ A power duration curve plots an athlete's best mean-maximal power output (watts)
 ## Notes
 
 - X-axis MUST be logarithmic in time (seconds), with human-readable tick labels (e.g. 1s, 5s, 30s, 1min, 5min, 20min, 1h)
-- Plot the empirical mean-maximal curve as the primary series and overlay the fitted critical power model as a distinct (e.g. dashed) line
+- Plot the empirical mean-maximal curve as the primary series and overlay the fitted critical power model as a distinct (e.g. dashed) line; the model is fitted to efforts of about 2 to 20 minutes, where the two lines nearly coincide
 - Annotate reference durations with vertical markers and labels: 5 s sprint, 1 min, 5 min, and 20 min (FTP proxy); optionally annotate the corresponding power values
 - Optionally draw a horizontal asymptote line at the critical power (CP) value with a label
 - The empirical curve is monotonically non-increasing; the model fit smoothly approaches the CP asymptote at long durations
