@@ -2,62 +2,46 @@ library: bokeh
 language: python
 specification_id: area-mountain-panorama
 created: '2026-04-25T21:45:12Z'
-updated: '2026-12-03T22:14:27Z'
+updated: '2027-01-01T00:04:46Z'
 generated_by: claude-sonnet
-workflow_run: 47214100712
+workflow_run: 53058204938
 issue: 5365
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-mountain-panorama/python/bokeh/plot-dark.html
-quality_score: 66
+quality_score: 86
 review:
   strengths:
-  - 'Dark rock silhouette with a brand-green #009E73 rim stands out against a theme-specific
-    sky (day blue / dusk navy) in both renders'
-  - Four-tier staggered labels with thin leaders keep all 16 names and heights collision-free
-    at legible sizes
-  - Matterhorn reads as the focal summit through a bold larger name, larger dot and
-    heavier leader
-  - HoverTool on invisible summit hit targets adds name and elevation tooltips to
-    the HTML
+  - Three real ridge lines from swisstopo DHM25, filled down to the lower edge in
+    rock tones that lighten with distance, stand apart from each other and from the
+    sky in both themes
+  - Seven summits carry thin leaders to name-over-height labels in two staggered rows,
+    with Piz Palü in bold and a heavier leader as the focal summit
+  - Bearing axis uses FixedTicker with major_label_overrides for degree + compass-point
+    labels ('180° S', '225° SW'), turning clockwise left to right, with no meters
+    axis
+  - '''Heights: © swisstopo'' sits small and legible on the darkest rock; the viewpoint
+    Diavolezza is named in the title'
+  - HoverTool restricted to the summit markers shows name and height in the HTML
   weaknesses:
-  - 'SC-02 (both): C1 missed - the skyline is a row of invented, evenly spaced triangles
-    with noise under real summit names, not the outline of a real range from an elevation
-    model → compute the ridge lines from an official elevation model (e.g. swisstopo)
-    and draw them unsmoothed. Likely cause: piecewise-linear control points with random
-    cols and Gaussian jitter.'
-  - 'SC-02, DQ-01 (both): C2 missed - one single silhouette with no farther ridge
-    layers, so the view shows no depth or occlusion → two to four distance layers,
-    each filled to the lower edge, nearest darkest, farther ones fading toward the
-    sky. Likely cause: only one patch from one ridge series.'
-  - 'SC-01, SC-03, SC-02 (both): C4 missed - the vertical axis is ''Elevation (m)''
-    from 2500 to 5500 m, so the plot is an elevation profile, not the view from one
-    point → viewing angle in degrees vertically, no meters axis, heights only in the
-    labels. Likely cause: y mapped to elevation_m and the y axis left visible.'
-  - 'SC-02 (both): C5 partly missed - no source credit inside the picture and no viewpoint
-    named in the title or subtitle → small ''Heights: © swisstopo'' inside the plot
-    and the viewpoint in the title. Likely cause: title ''Wallis 4000ers'' and no
-    credit Label.'
-  - 'DQ-02, DQ-03 (both): real Wallis summit names carry invented bearings (8°, 20°,
-    31° ... evenly spaced) and random col depths of 420-820 m → the real bearings
-    and ridge angles from an elevation model. Likely cause: hand-typed bearing list
-    and np.random col drops.'
   - 'Suggestion: the 60 stacked sky quads leave faint horizontal seams across the
-    light sky; one image glyph with a color mapper would make the gradient seamless.'
+    light sky; an image glyph with a linear color mapper would make the gradient seamless.'
+  - 'Suggestion: the long title fills about 93 % of the plot width; a slightly smaller
+    title size (about 46pt) would give it more breathing room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: page #FAF8F1 warm off-white; plot area filled by a blue sky gradient (#D4EBF7 at the horizon to #4A8EC4 at the top) built from stacked quads with faint seams.
-      Chrome: title 'Wallis 4000ers · area-mountain-panorama · python · bokeh · anyplot.ai' dark and centered; 'Elevation (m)' with ticks 2500-5500 readable; x axis hidden.
-      Data: one near-black #20242C silhouette of regular jittered triangles with a #009E73 rim; 16 summit dots with thin grey leaders to four staggered label tiers (name over 'x,xxx m'); Matterhorn bold with a larger dark dot.
+      Background: page #FAF8F1 warm off-white around the plot; the plot area is a day-sky gradient from pale #D4EBF7 at the horizon to #4A8EC4 at the top, built from stacked quads with faint seams.
+      Chrome: title 'Piz Palü and Piz Bernina from Diavolezza · area-mountain-panorama · python · bokeh · anyplot.ai' dark and centred; x axis 'Bearing (° clockwise from north)' with ticks 157.5° SSE, 180° S, 202.5° SSW, 225° SW, 247.5° WSW, all dark and readable; no vertical axis, no grid.
+      Data: three filled ridge layers from far to near: far skyline in slate blue-grey #6A7D9B with a #009E73 rim, middle ridge in darker slate, nearest ridge in near-black #1B2029 at the lower left and a small knob around 222°. Seven summit dots on the skyline with thin grey leaders to two staggered label rows (name over 'xxxx m'); Piz Palü bold with a heavier dark leader. 'Heights: © swisstopo' in white on the nearest rock, lower left.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: page #1A1A17; sky gradient deep navy #081424 at the top to #1C2E45 at the horizon.
-      Chrome: title, axis title, ticks and labels in light ink, all readable; no dark-on-dark.
-      Data: #07090C silhouette with the identical #009E73 rim; light summit dots and leaders; layout identical to light.
+      Background: page #1A1A17; sky gradient from navy #1C2E45 at the horizon to #081424 at the top.
+      Chrome: title, axis title and compass tick labels in light ink, all readable; no dark-on-dark.
+      Data: the same three layers in the dark rock stops (#41557A far, a dark slate middle, #07090C near) with the identical #009E73 skyline rim; the far ridge under Piz Cambrena stands clearly apart from the navy sky. Light summit dots and leaders, name labels in light ink, heights in soft light ink; the credit in white on the nearest rock.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -69,45 +53,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis title 42pt, ticks 34pt, names 30pt, heights 26pt;
-          readable in both themes
+        comment: Title 50pt, axis title 42pt, compass ticks 34pt, names 30/34pt bold,
+          heights 26pt, credit 26pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Four label tiers keep all 16 name/height pairs clear
+        comment: Two label rows keep all seven name/height pairs and their leaders
+          apart; no text collides with text, leaders or ridges
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dark silhouette with green rim, dots and leaders visible in both
-          themes
+        comment: Three ridge layers, green skyline rim, summit dots and thin leaders
+          all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Strong rock/sky contrast, no red-green signal
+        comment: Rock layers step clearly in lightness from each other and from the
+          sky in both renders; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; skyline spans the width, labels fit, nothing clipped
+        comment: 3200x1800; skyline and ridges fill the plot width and about half
+          its height, labels above, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Elevation (m)'' with unit'
+        comment: '''Bearing (° clockwise from north)'' with unit; no vertical axis,
+          as the spec asks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Page colors correct, Imprint #009E73 rim, theme-correct chrome'
+        comment: 'Page backgrounds correct, #009E73 skyline rim, rock and sky in real-world
+          tones (semantic sky/rock), chrome theme-correct in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -117,75 +106,85 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Theme-specific sky and a brand-green rim on dark rock, beyond the
-          baseline
+        comment: Theme-specific day/dusk sky gradient behind atmospheric rock tones
+          that lighten with distance; a typographic hierarchy of bold focal name,
+          regular names and softer heights
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Even four-tier label band with aligned leaders, outline removed
+        comment: Credit placed on the darkest rock in white, compass ticks as degree
+          + compass point, no grid and no frame; beyond the baseline but the sky gradient
+          shows faint seams
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Focal emphasis is what the spec asks
+        comment: The focal emphasis on Piz Palü is what the spec asks; no further
+          hierarchy chosen
     spec_compliance:
-      score: 6
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: 'An elevation silhouette, not a view from one point: vertical axis
-          is meters, one layer (defect line)'
+        passed: true
+        comment: 'A view-from-one-point panorama: bearing horizontally, viewing angle
+          vertically, layered ridges'
       - id: SC-02
         name: Required Features
-        score: 0
+        score: 4
         max: 4
-        passed: false
-        comment: Misses C1 (invented triangles), C2 (one layer), C4 (meters axis),
-          C5 (no source credit, no viewpoint) (defect line)
+        passed: true
+        comment: 'C1 real swisstopo outline with shoulders and notches, C2 three filled
+          layers fading toward the sky, C3 leaders + staggered name/height labels,
+          C4 no meters axis and clockwise bearings, C5 skyline uses the height, bold
+          Piz Palü, ''Heights: © swisstopo'' in the picture; viewpoint Diavolezza
+          in the title'
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Vertical axis maps elevation instead of viewing angle; bearings invented
-          (defect line)
+        passed: true
+        comment: Bearing 150.125-264.125 on x, viewing angle -1.30 to 20.4 on y; values
+          drawn as given, summit dots on their skyline samples
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend N/A
+        comment: Title 'Piz Palü and Piz Bernina from Diavolezza · area-mountain-panorama
+          · python · bokeh · anyplot.ai'; legend N/A
     data_quality:
-      score: 6
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 2
+        score: 6
         max: 6
-        passed: false
-        comment: 'One layer: no depth, no occlusion, no taller summit standing lower
-          (defect line)'
+        passed: true
+        comment: Three layers with occlusion, a near ridge standing higher than the
+          far range at the left edge, a taller summit lower than a nearer one
       - id: DQ-02
         name: Realistic Context
-        score: 2
+        score: 5
         max: 5
-        passed: false
-        comment: Real Wallis summit names over an invented outline (defect line)
+        passed: true
+        comment: Real Bernina range from Diavolezza with swisstopo DHM25 ridge lines
+          and swissNAMES3D heights
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Heights match, but bearings evenly spaced and cols random instead
-          of an elevation model (defect line)
+        passed: true
+        comment: Heights (Piz Bernina 4048 m, Piz Palü 3899 m, Cambrena 3606 m ...)
+          plausible official values; angles of a few to 14 degrees fit a 2-10 km view;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -195,13 +194,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short helper above its use
+        comment: Imports → tokens → data → plot → save top to bottom; one short _lerp_hex
+          helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic embedded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -213,54 +213,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No dead code
+        comment: Compact parsing of the text lines; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, current API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current bokeh 3 API
     library_mastery:
-      score: 4
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: figure + patch / scatter / line, Label annotations, SingleIntervalTicker,
-          ColumnDataSource
+        comment: figure with Range1d, patch/line/scatter glyphs, ColumnDataSource-backed
+          markers, Label annotations, HoverTool limited to the summit renderer
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: HoverTool is mandated by the library prompt; the sky is 60 stacked
-          quads, nothing distinctive beyond the mandate
+        comment: FixedTicker with major_label_overrides turns the bearing axis into
+          degree + compass-point labels; HoverTool itself is mandated
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
-  rendered_at: '2026-12-03T22:11:38Z'
-  last_kept:
-    pr: 25165
-    code: readiness_regression
-    note: '#25165 was kept because the agent chat''s validator refused its source
-      for security:banned-keyword, which it does not refuse the live version for.'
+  rendered_at: '2027-01-01T00:00:21Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
-  - layer-composition
   - hover-tooltips
   - html-export
+  - layer-composition
+  - manual-ticks
+  - patches
   patterns:
-  - data-generation
   - columndatasource
+  - explicit-figure
+  - iteration-over-groups
   dataprep: []
   styling:
   - gradient-fill
-  - edge-highlighting
-  - grid-styling
   - minimal-chrome
