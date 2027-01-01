@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-parametric: Parametric Curve Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-01
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -32,6 +32,7 @@ SEQ_MARKS = (
 
 # Constants
 N_SEG = 100  # a Vega-Lite line takes one color, so each curve is drawn as N_SEG colored pieces
+PANEL = 288  # square panel edge in chart units (about 1,150 px after the 4x export)
 PAD = 1.15  # share of the largest coordinate that the equal axes span
 
 # Columns: set these to your table's column names
@@ -72,7 +73,7 @@ seg_colors = [
 axis_cfg = alt.Axis(labelFontSize=10, titleFontSize=12, domain=False, ticks=False)
 
 panels = []
-for k, (name, curve) in enumerate(df.groupby(CURVE, sort=False)):
+for name, curve in df.groupby(CURVE, sort=False):
     t_vals = curve[T].to_numpy()
     # Equal axes: one square domain per panel, shared by its x and y axes, from the curve's own values
     limit = curve[[X, Y]].abs().to_numpy().max() * PAD
@@ -94,12 +95,31 @@ for k, (name, curve) in enumerate(df.groupby(CURVE, sort=False)):
                 x=alt.X(X.translate(ESCAPE), type="quantitative", title=X, scale=scale_xy, axis=axis_cfg),
                 y=alt.Y(Y.translate(ESCAPE), type="quantitative", title=Y, scale=scale_xy, axis=axis_cfg),
                 order=alt.Order(T.translate(ESCAPE), type="quantitative"),
+                tooltip=[
+                    alt.Tooltip(T.translate(ESCAPE), type="quantitative", title=T, format=".2f"),
+                    alt.Tooltip(X.translate(ESCAPE), type="quantitative", title=X, format=".2f"),
+                    alt.Tooltip(Y.translate(ESCAPE), type="quantitative", title=Y, format=".2f"),
+                ],
             )
         )
 
     # Invisible layer that carries the gradient legend and fixes the color domain
     ends = curve.iloc[[0, -1]]
-    legend = alt.Legend(gradientLength=120, gradientThickness=10, orient="right") if k == 0 else None
+    # One horizontal bar per panel, as wide as the panel, labelled with round values that span its own range of t
+    label_step = max(1, round(t_hi / 6))
+    legend = alt.Legend(
+        orient="bottom",
+        direction="horizontal",
+        gradientLength=PANEL,
+        gradientThickness=10,
+        values=[int(v) for v in np.arange(0, t_hi, label_step)],
+        format="d",
+        titleAnchor="middle",
+        fillColor=PAGE_BG,
+        strokeColor=PAGE_BG,
+        padding=0,
+        offset=8,
+    )
     layers.append(
         alt.Chart(ends)
         .mark_point(opacity=0, size=0)
@@ -133,13 +153,14 @@ for k, (name, curve) in enumerate(df.groupby(CURVE, sort=False)):
     ]
 
     panels.append(
-        alt.layer(*layers).properties(width=330, height=330, title=alt.Title(name, fontSize=12, color=INK_SOFT))
+        alt.layer(*layers).properties(width=PANEL, height=PANEL, title=alt.Title(name, fontSize=12, color=INK_SOFT))
     )
 
 chart = (
     alt.hconcat(*panels, spacing=25)
     .resolve_scale(color="independent")
     .properties(
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             "line-parametric · python · altair · anyplot.ai",

@@ -2,11 +2,11 @@ library: altair
 language: python
 specification_id: line-parametric
 created: '2026-03-20T10:38:12Z'
-updated: '2026-12-01T23:21:32Z'
+updated: '2027-01-01T06:26:19Z'
 generated_by: claude-sonnet
-workflow_run: 46767102797
+workflow_run: 53098856901
 issue: 4424
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/altair/plot-dark.png
@@ -16,41 +16,38 @@ quality_score: 89
 review:
   strengths:
   - Equal aspect ratio from one data-derived square domain per panel, shared by x
-    and y on 330x330 views, so the spiral's turns are round and each curve keeps its
-    own true range
+    and y on two equal 288x288 views (about 1,150 px each), so the spiral's turns
+    are round and each curve keeps its own true range
+  - One horizontal Parameter t color bar per panel, as wide as the panel, with round
+    labels spanning that curve's own t range (0-6 and 0-18), so each bar is true for
+    its curve
   - Segment-colored mark_line layers kept in t order with alt.Order render a smooth
     traversal gradient sampled from the imprint_seq marks ramp with the theme's own
     stops
-  - An invisible zero-size layer binds a Parameter t gradient legend whose color scale
-    uses the ramp's stop positions as its domain with interpolate='rgb'
   - Start (ochre circle) and end (red triangle) markers sit on the true first and
     last sample, with t = 0 / t = Nπ labels whose offsets adapt to closed and open
     curves
-  - Spiral plotted at the titled formula's own values (to about ±18.8), on its own
-    axis range as the spec permits
+  - t/x/y tooltips on every segment for inspection in the HTML output
   - 'Full theme-token chrome: both renders readable, no dark-on-dark or light-on-light
     text'
   weaknesses:
-  - 'Suggestion: the gradient legend sits between the panels and keys the Lissajous
-    t range (0 to 2π) only, while the spiral''s same colors span 0 to 6π; a note or
-    a second legend for the spiral would make that explicit.'
-  - 'Suggestion: the spiral''s axes are padded and nice-rounded out to ±25 for data
-    reaching ±18.8; nice=False on the shared scale would let the spiral fill more
-    of its panel.'
+  - 'Suggestion: the spiral''s x-axis labels −25 and −20 sit almost edge to edge at
+    the left end; a coarser tickCount or tickMinStep=10 on that axis would give them
+    air.'
   - 'Suggestion: one mark_rule layer with x/y/x2/y2 per sample and color=alt.Color(T,
     scale=color_scale) could replace the 100 mark_line layers and the hand-interpolated
     seg_colors list.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title 'line-parametric · python · altair · anyplot.ai' in dark ink, muted subtitle explaining the gradient, panel titles with the equations, x(t)/y(t) axis titles and ticks in dark ink, 'Parameter t' gradient legend (0 to 6) on the elevated shade; all readable
-      Data: Lissajous (left, ±1.2 domain) and three-turn Archimedean spiral (right, ±25 domain, curve reaching ±18.8), 3 px lines graded along the imprint_seq light marks ramp #009E73 -> #024582 -> #351E45; ochre start circle and red end triangle with t = 0 / t = 2π / t = 6π labels
+      Chrome: title 'line-parametric · python · altair · anyplot.ai' in dark ink, muted subtitle explaining the gradient, INK_SOFT panel titles carrying each curve's equations, x(t)/y(t) axis titles and ticks in dark ink; under each panel a horizontal 'Parameter t' color bar as wide as the panel (Lissajous labels 0-6, spiral labels 0-18); all readable
+      Data: two equal square panels, Lissajous (left, ±1.2 domain) and three-turn Archimedean spiral (right, ±25 domain, curve reaching about ±18.8), 3 px lines graded along the imprint_seq light marks ramp #009E73 -> #024582 -> #351E45 in t order; ochre start circle and matte red end triangle with t = 0 / t = 2π / t = 6π labels
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, subtitle, panel titles, axis titles and ticks in light ink, legend on #242420; no dark-on-dark text
-      Data: same curves and markers; the continuous gradient switches to the dark marks stops (olive #6F7E20 -> #009E73 -> pale blue #CDD9FF), as a continuous ramp should; marker colors identical to the light render
+      Chrome: title, subtitle, panel titles, axis titles, ticks and both color-bar titles and labels in light ink; no dark-on-dark text
+      Data: same curves and markers; the continuous gradient switches to the dark marks stops (olive #6F7E20 -> #009E73 -> pale blue #CDD9FF) in curves and both bars, as a continuous ramp should; marker colors identical to the light render; brand green visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,15 +59,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, subtitle 10, panel titles 12, axis titles 12, ticks 10,
-          marker labels 11 bold; all explicitly set and readable in both themes
+        comment: Title 16, subtitle 10, panel titles 12, axis titles 12, ticks and
+          legend labels 10, marker labels 11 bold; all explicitly set and readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or curves; the coinciding Lissajous start/end
-          markers are permitted by the spec
+          markers are permitted by the spec (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -83,15 +81,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Lightness-monotone gradient plus ochre circle / red triangle that
-          also differ by shape; no red-green sole signal
+        comment: Lightness-monotone ramp; start and end markers differ by hue and
+          shape; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Two square panels and the legend fill the 3200x1800 canvas with balanced
-          margins; nothing cut off
+        comment: Two equal square panels with their color bars fill the 3200x1800
+          canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,10 +101,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 't gradient uses the imprint_seq marks ramp with the theme''s stops
-          (light #009E73@0, #024582@0.687, #351E45@1; dark #6F7E20@0, #009E73@0.21,
-          #CDD9FF@1) for both the segments and the legend scale; markers in Imprint
-          positions 4 and 5; backgrounds correct in both themes'
+        comment: 'Gradient uses the imprint_seq marks ramp with the theme''s stops
+          (light #009E73/#024582/#351E45, dark #6F7E20/#009E73/#CDD9FF); markers in
+          Imprint positions 4 and 5; backgrounds correct in both themes'
     design_excellence:
       score: 12
       max: 20
@@ -124,8 +121,9 @@ review:
         score: 4
         max: 6
         passed: true
-        comment: 'Above default: axis domain and ticks removed, view frame dropped,
-          grid at 10 % opacity, marker-label offsets chosen per curve (closed vs open)'
+        comment: 'Above default: each color bar exactly as wide as its panel and centred
+          under it, axis domain and ticks removed, view frame dropped, marker-label
+          offsets chosen per curve (closed vs open)'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -142,14 +140,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Parametric line plot, color by t, two curves
+        comment: Parametric line plot colored by t, two curves on their own axes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Notes and C1-C5 met: equal aspect (square domain per panel on 330x330
-          views), gradient increasing with t named by a Parameter t color bar, Lissajous
+        comment: 'Notes and C1-C5 met: equal aspect (one square domain per panel on
+          equal 288x288 views), gradient increasing with t with one color bar per
+          curve naming Parameter t over that curve''s own range (0-6 and 0-18), Lissajous
           and spiral labelled, start/end markers on the true first and last sample,
           smooth 1200-sample curves'
       - id: SC-03
@@ -157,14 +156,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: x(t) to x, y(t) to y, color to t; marks at their data values
+        comment: x(t) to x, y(t) to y, color to t; marks at their data values; axes
+          show all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; gradient legend titled Parameter t; each panel
-          labelled with its curve
+        comment: Title format exact; each panel labelled with its curve and equations;
+          color keyed as Parameter t
     data_quality:
       score: 15
       max: 15
@@ -188,8 +188,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: Lissajous sin(3t), sin(2t) spans [-1, 1]; spiral t·cos(t),
-          t·sin(t) on [0, 6π] ends at x = 6π ≈ 18.8, y = 0, where the end triangle
-          sits on the axis; 1200 samples per curve inside 200-2000'
+          t·sin(t) on [0, 6π] ends at x = 6π ≈ 18.8, y = 0 where the end triangle
+          sits; 1200 samples per curve inside 200-2000'
     code_quality:
       score: 10
       max: 10
@@ -218,8 +218,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Segment loop is the needed workaround for a single-color Vega-Lite
-          line; no available call computes a block the same way
+        comment: Segment loop is the workaround for a single-color Vega-Lite line;
+          no named shorter form is required
       - id: CQ-05
         name: Output & API
         score: 1
@@ -245,27 +245,27 @@ review:
         max: 5
         passed: true
         comment: 'Above default: an invisible zero-size layer binding a Vega-Lite
-          gradient legend to the segmented line; per-panel independent color scales
-          with stop-position domains and interpolate=''rgb'''
+          gradient legend per panel (independent color scales with stop-position domains,
+          interpolate=''rgb'', explicit round label values), plus t/x/y tooltips in
+          the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T23:17:53Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T06:22:49Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - layer-composition
-  - subplots
   - colorbar
+  - subplots
+  - layer-composition
   - annotations
-  - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - interpolation
+  dataprep: []
   styling:
   - custom-colormap
-  - minimal-chrome
+  - grid-styling
