@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-bias-variance-tradeoff: Bias-Variance Tradeoff Curve
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-26
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -130,7 +130,14 @@ optimal_point = [
         "label": f"Optimal: x={optimal_complexity:.1f}, err={optimal_error:.2f}",
     }
 ]
-chart.add(f"★ Optimal Point (x={optimal_complexity:.1f})", optimal_point, show_dots=True, dots_size=20, stroke=False)
+chart.add(
+    f"★ Optimal Point (x={optimal_complexity:.1f})",
+    optimal_point,
+    show_dots=True,
+    dots_size=20,
+    stroke=False,
+    formatter=lambda point: "",  # the point's own label already names x and the error, rounded
+)
 
 # The Style's stroke_width reaches every path through the `.reactive` class and beats the per-series
 # width inherited from the series group, so the widths are repeated on the paths themselves.

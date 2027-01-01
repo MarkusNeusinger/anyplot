@@ -1,7 +1,7 @@
 """ anyplot.ai
 calibration-beer-lambert: Beer-Lambert Calibration Curve
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-04
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -136,7 +136,13 @@ chart.add(
     stroke_style={"width": 6},
 )
 
-chart.add("Calibration standards", list(zip(conc.tolist(), absorb.tolist(), strict=True)), stroke=False, dots_size=16)
+chart.add(
+    "Calibration standards",
+    list(zip(conc.tolist(), absorb.tolist(), strict=True)),
+    stroke=False,
+    dots_size=16,
+    formatter=lambda p: f"{p[0]:.1f} mg/L, A = {p[1]:.3f}",
+)
 
 # Unknown sample: dashed lines to both axes, a marker only where they meet the fit,
 # and the regression equation printed as the label of the horizontal line's midpoint
@@ -154,6 +160,7 @@ for _, sample in unknowns.iterrows():
         ],
         stroke_style={"width": 5, "dasharray": "22,14"},
         dots_size=20,
+        formatter=lambda p: f"{p[0]:.2f} mg/L, A = {p[1]:.3f}",
     )
 
 chart.render_to_png(f"plot-{THEME}.png")
