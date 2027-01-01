@@ -1,7 +1,7 @@
 // anyplot.ai
 // surface-basic: Basic 3D Surface Plot
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 84/100 | Updated: 2027-01-01
+// Quality: pending | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
