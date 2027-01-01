@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 choropleth-basic: Choropleth Map with Regional Coloring
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: pending | Updated: 2026-12-31
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import math
