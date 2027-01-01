@@ -12,7 +12,8 @@ const SIGMA_X = "sigma_x"; // role: sigma_x
 const SIGMA_Y = "sigma_y"; // role: sigma_y
 const TAU_XY = "tau_xy"; // role: tau_xy
 
-// Data: 2D stress state on a steel shaft under combined bending + torsion (MPa)
+// Data: 2D plane stress (MPa) in a pressurized steel pipe wall under bending and torsion:
+// sigma_x is the hoop stress and sigma_y the axial stress, both tensile
 const data = [{ [SIGMA_X]: 120, [SIGMA_Y]: 40, [TAU_XY]: 55 }];
 
 // Plot: reads only data and the constants above
@@ -38,6 +39,14 @@ for (let i = 0; i <= STEPS; i++) {
 
 const pointA = [sigmaX, tauXY];
 const pointB = [sigmaY, -tauXY];
+
+// A/B label offsets: outward from the center horizontally, and above the upper
+// point / below the lower one, so the labels flip with the sign of the shear stress
+function labelAt(p) {
+  const right = p[0] >= center;
+  const upper = p[1] >= 0;
+  return { align: right ? "left" : "right", x: right ? 10 : -10, y: upper ? -8 : 18 };
+}
 
 // --- Chart -------------------------------------------------------------------
 Highcharts.chart("container", {
@@ -74,10 +83,9 @@ Highcharts.chart("container", {
         const endAngle = Math.max(0, angleToA);
         chart.renderer
           .arc(cx, cy, arcR, 0, startAngle, endAngle)
-          .attr({ stroke: t.inkSoft, "stroke-width": 1.5, fill: "none", dashstyle: "Dash" })
+          .attr({ stroke: t.inkSoft, "stroke-width": 2, fill: "none" })
           .add();
         const midAngle = (startAngle + endAngle) / 2;
-        const labelR = arcR + 34;
         // Use renderer.label (not .text) so the halo matching the page background
         // sits behind the glyphs, keeping the dashed arc from cutting through them.
         const angleLabel = chart.renderer
@@ -86,6 +94,9 @@ Highcharts.chart("container", {
           .css({ color: t.inkSoft, fontSize: "14px" })
           .add();
         const labelBox = angleLabel.getBBox();
+        // Centre the label just outside the arc: clear it by half its own extent along the bisector
+        const labelR =
+          arcR + 6 + (Math.abs(Math.cos(midAngle)) * labelBox.width + Math.abs(Math.sin(midAngle)) * labelBox.height) / 2;
         angleLabel.attr({
           x: cx + labelR * Math.cos(midAngle) - labelBox.width / 2,
           y: cy + labelR * Math.sin(midAngle) - labelBox.height / 2,
@@ -100,7 +111,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: "Steel shaft under combined bending and torsion",
+    text: "Pressurized steel pipe wall under bending and torsion (σx hoop, σy axial)",
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -168,8 +179,8 @@ Highcharts.chart("container", {
         },
       },
       data: [
-        { x: pointA[0], y: pointA[1], label: `A(${sigmaX}, ${tauXY})`, dataLabels: { align: "left", x: 10, y: -8 } },
-        { x: pointB[0], y: pointB[1], label: `B(${sigmaY}, ${-tauXY})`, dataLabels: { align: "right", x: -10, y: 18 } },
+        { x: pointA[0], y: pointA[1], label: `A(${sigmaX}, ${tauXY})`, dataLabels: labelAt(pointA) },
+        { x: pointB[0], y: pointB[1], label: `B(${sigmaY}, ${-tauXY})`, dataLabels: labelAt(pointB) },
       ],
     },
     {
@@ -217,7 +228,7 @@ Highcharts.chart("container", {
       // run straight through the text.
       data: [
         { x: center, y: tauMax, label: `τmax = ${tauMax.toFixed(1)}`, dataLabels: { align: "left", x: 10, y: -10 } },
-        { x: center, y: -tauMax, label: `-τmax`, dataLabels: { align: "left", x: 10, y: 34 } },
+        { x: center, y: -tauMax, label: `-τmax = ${(-tauMax).toFixed(1)}`, dataLabels: { align: "left", x: 10, y: 34 } },
       ],
     },
     {
