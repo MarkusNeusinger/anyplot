@@ -1,7 +1,7 @@
 // anyplot.ai
 // dot-stacked: Stacked Dot Plot (Wilkinson Dot Plot) for Small Samples
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: pending | Created: 2026-12-24
+// Quality: 88/100 | Updated: 2027-01-01
 //# anyplot-orientation: landscape
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
