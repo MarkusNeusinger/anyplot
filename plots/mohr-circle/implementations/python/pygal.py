@@ -1,7 +1,7 @@
 """ anyplot.ai
 mohr-circle: Mohr's Circle for Stress Analysis
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-28
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import importlib.util
@@ -34,6 +34,15 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — 8 hues, theme-independent, hybrid-v3 sort
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
+# Constants
+LABEL_GAP = 34  # px between a point's center and the start of its label
+
+
+def signed(value, fmt=".1f"):
+    """Format a number with a true minus sign."""
+    return format(value, fmt).replace("-", "\u2212")
+
+
 # Data: concrete column under eccentric axial load + lateral shear; replace with your own stress state
 sigma_x = 110  # Normal stress in x-direction (MPa) — axial + bending
 sigma_y = -10  # Normal stress in y-direction (MPa) — transverse compression
@@ -59,7 +68,51 @@ point_b = (float(sigma_y), float(-tau_xy))
 # 2θp angle arc — smaller radius keeps arc fully inside circle, improves dark-theme visibility
 arc_r = radius * 0.45
 arc_angles = np.linspace(0, np.radians(theta_p2), 50)
-arc_pts = [(float(center + arc_r * np.cos(a)), float(arc_r * np.sin(a))) for a in arc_angles]
+arc_mid = len(arc_angles) // 2
+arc_pts = [
+    {
+        "value": (float(center + arc_r * np.cos(a)), float(arc_r * np.sin(a))),
+        "label": f"2θp = {signed(theta_p2)}°" if i == arc_mid else None,
+    }
+    for i, a in enumerate(arc_angles)
+]
+
+# Label placement: which side of its point each label sits on, so labels stay outside the circle and change sides
+# with the sign of the stresses. Offsets are relative to pygal's default label position (point + 44 px right, baseline
+# 59 px below), expressed as CSS translate rules per series.
+side_a = 1 if sigma_x >= center else -1  # A lies right of the center when sigma_x > center
+up_a = 1 if tau_xy >= 0 else -1  # A lies above the sigma axis when tau_xy > 0
+side_arc = 1 if np.cos(arc_angles[arc_mid]) >= 0 else -1
+DEFAULT_DX, DEFAULT_DY = 44, 59  # pygal draws labels at point + (value_font_size, 4/3 * value_font_size)
+ABOVE, CENTERED, BELOW = -25, 15, 72  # baseline offset from the point's center
+
+
+def shift(side, baseline):
+    """CSS declarations that move one printed label to its side of the point and set its text anchor."""
+    dx = side * LABEL_GAP - DEFAULT_DX
+    dy = baseline - DEFAULT_DY
+    anchor = "start" if side > 0 else "end"
+    return f"transform: translate({dx}px, {dy}px); text-anchor: {anchor};"
+
+
+# pygal's own ".reactive" rule sets every line to stroke_width and beats the series-level width, so the widths are
+# restated with !important (inline css carries no chart-id prefix): circle 7 px, arc 8 px, the reference lines and the
+# A-B diameter thinner. Labels: A, B, sigma_1, sigma_2, +tau_max, -tau_max and 2 theta_p, each outside the circle.
+chart_css = [
+    "file://style.css",
+    "file://graph.css",
+    "inline:.series.serie-0 .line { stroke-width: 2px !important; stroke-opacity: 1 !important; }",
+    "inline:.series.serie-1 .line { stroke-width: 7px !important; stroke-opacity: 1 !important; }",
+    "inline:.series.serie-2 .line { stroke-width: 3px !important; stroke-opacity: 1 !important; }",
+    "inline:.series.serie-5 .line { stroke-width: 8px !important; stroke-opacity: 1 !important; }",
+    f"inline:.text-overlay .serie-2 text:nth-of-type(1) {{ {shift(side_a, ABOVE if up_a > 0 else BELOW)} }}",
+    f"inline:.text-overlay .serie-2 text:nth-of-type(2) {{ {shift(-side_a, BELOW if up_a > 0 else ABOVE)} }}",
+    f"inline:.text-overlay .serie-3 text:nth-of-type(1) {{ {shift(1, ABOVE)} }}",
+    f"inline:.text-overlay .serie-3 text:nth-of-type(2) {{ {shift(-1, ABOVE)} }}",
+    f"inline:.text-overlay .serie-4 text:nth-of-type(1) {{ {shift(1, ABOVE)} }}",
+    f"inline:.text-overlay .serie-4 text:nth-of-type(2) {{ {shift(1, BELOW)} }}",
+    f"inline:.text-overlay .serie-5 text:nth-of-type(1) {{ {shift(side_arc, CENTERED)} }}",
+]
 
 # Axis ranges — tight around circle with balanced padding
 padding = 18
@@ -98,6 +151,8 @@ custom_style = Style(
     major_label_font_size=48,
     legend_font_size=44,
     value_font_size=36,
+    value_label_font_size=44,
+    value_colors=(INK,) * len(custom_colors),  # printed labels take the theme ink, not pygal's black
     tooltip_font_size=30,
     stroke_width=2.5,
     opacity=0.95,
@@ -125,8 +180,15 @@ chart = pygal.XY(
     x_value_formatter=lambda x: f"{x:.0f}",
     y_value_formatter=lambda y: f"{y:.0f} MPa",
     print_values=False,
-    js=[],
+    print_labels=True,
+    css=chart_css,
 )
+
+
+def point_text(p):
+    """Tooltip text of a stress point: its normal and shear stress in MPa."""
+    return f"σ = {signed(p[0])} MPa, τ = {signed(p[1])} MPa"
+
 
 # Reference lines through center (neutral structural layer — drawn behind data)
 chart.add(
@@ -140,15 +202,16 @@ chart.add(
 )
 
 # Mohr's Circle outline — first categorical series → brand green #009E73
-chart.add("Mohr's Circle", circle_pts, stroke=True, dots_size=0, stroke_style={"width": 5}, fill=False)
+chart.add("Mohr's Circle", circle_pts, stroke=True, dots_size=0, stroke_style={"width": 7}, fill=False)
 
 # Stress points A and B with diameter line
 chart.add(
     f"A({sigma_x}, {tau_xy})  B({sigma_y}, {int(-tau_xy)})",
     [
-        {"value": point_a, "label": f"A: σx = {sigma_x} MPa, τxy = {tau_xy} MPa"},
-        {"value": point_b, "label": f"B: σy = {sigma_y} MPa, τxy = {int(-tau_xy)} MPa"},
+        {"value": point_a, "label": f"A ({signed(sigma_x, 'd')}, {signed(tau_xy, 'd')})"},
+        {"value": point_b, "label": f"B ({signed(sigma_y, 'd')}, {signed(-tau_xy, 'd')})"},
     ],
+    formatter=point_text,
     stroke=True,
     dots_size=14,
     stroke_style={"width": 3, "dasharray": "8, 5"},
@@ -158,9 +221,10 @@ chart.add(
 chart.add(
     f"σ₁ = {sigma_1:.1f}, σ₂ = {sigma_2:.1f} MPa",
     [
-        {"value": (float(sigma_1), 0.0), "label": f"σ₁ = {sigma_1:.1f} MPa (max principal)"},
-        {"value": (float(sigma_2), 0.0), "label": f"σ₂ = {sigma_2:.1f} MPa (min principal)"},
+        {"value": (float(sigma_1), 0.0), "label": f"σ₁ = {signed(sigma_1)}"},
+        {"value": (float(sigma_2), 0.0), "label": f"σ₂ = {signed(sigma_2)}"},
     ],
+    formatter=point_text,
     stroke=False,
     dots_size=16,
 )
@@ -169,15 +233,16 @@ chart.add(
 chart.add(
     f"τ_max = ±{tau_max:.1f} MPa",
     [
-        {"value": (float(center), float(tau_max)), "label": f"τ_max = +{tau_max:.1f} MPa"},
-        {"value": (float(center), float(-tau_max)), "label": f"τ_max = −{tau_max:.1f} MPa"},
+        {"value": (float(center), float(tau_max)), "label": f"τ_max = {signed(tau_max)}"},
+        {"value": (float(center), float(-tau_max)), "label": f"−τ_max = {signed(-tau_max)}"},
     ],
+    formatter=point_text,
     stroke=False,
     dots_size=16,
 )
 
 # 2θp angle arc — bold stroke, higher width for dark-theme contrast
-chart.add(f"2θp = {theta_p2:.1f}°", arc_pts, stroke=True, dots_size=0, stroke_style={"width": 12})
+chart.add(f"2θp = {theta_p2:.1f}°", arc_pts, stroke=True, dots_size=0, stroke_style={"width": 8})
 
 # Save — theme-suffixed filenames required by pipeline
 chart.render_to_png(f"plot-{THEME}.png")
