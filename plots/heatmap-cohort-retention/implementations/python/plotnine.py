@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-cohort-retention: Cohort Retention Heatmap
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -48,6 +48,7 @@ COHORT = "Cohort"  # role: cohort
 PERIOD = "Months since signup"  # role: period
 RETENTION = "Retention (%)"  # role: retention_rate
 COHORT_SIZE = "Cohort size"  # role: cohort_size
+PERIOD_WORD = "Month"  # unit word shared by the x ticks and the callout
 
 # Data: replace this block with your own table, for example df = pd.read_csv("retention.csv")
 np.random.seed(42)
@@ -129,7 +130,7 @@ plot = (
     + scale_fill_gradientn(
         colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS], limits=(0, 100), name="Retention %"
     )
-    + scale_x_continuous(breaks=periods, labels=[f"Month {p:g}" for p in periods])
+    + scale_x_continuous(breaks=periods, labels=[f"{PERIOD_WORD} {p:g}" for p in periods])
     + scale_y_discrete(expand=(0.06, 0))
     + labs(
         x="Months Since Signup",
@@ -164,41 +165,51 @@ fig = plot.draw()
 ax = fig.axes[0]
 box_x0, box_x1 = 0.36 * n_cohorts, n_cohorts - 0.4
 box_y0, box_y1 = 0.6, 0.44 * n_cohorts
-ax.add_patch(
-    FancyBboxPatch(
-        (box_x0, box_y0),
-        box_x1 - box_x0,
-        box_y1 - box_y0,
-        transform=ax.transData,
-        boxstyle="round,pad=0,rounding_size=0.25",
-        facecolor=ELEVATED_BG,
-        edgecolor=RULE,
-        linewidth=1.0,
-        zorder=5,
+
+# The box needs free space beside the cells: the rows it spans must end left of it.
+# Row r counted from the bottom (the last cohort is r = 1) ends at x = its last period + 0.5.
+last_period = df.groupby(COHORT, sort=False)[PERIOD].max().to_numpy()[::-1]
+rows_under_box = [r for r in range(1, n_cohorts + 1) if r + 0.5 > box_y0 and r - 0.5 < box_y1]
+has_room = all(last_period[r - 1] + 0.5 < box_x0 for r in rows_under_box)
+
+if has_room and len(at_period) > 1:
+    ax.add_patch(
+        FancyBboxPatch(
+            (box_x0, box_y0),
+            box_x1 - box_x0,
+            box_y1 - box_y0,
+            transform=ax.transData,
+            boxstyle="round,pad=0,rounding_size=0.25",
+            facecolor=ELEVATED_BG,
+            edgecolor=RULE,
+            linewidth=1.0,
+            zorder=5,
+        )
     )
-)
-box_cx = (box_x0 + box_x1) / 2
-ax.text(
-    box_cx,
-    0.33 * n_cohorts,
-    f"Month {compare_period:g} retention changed\n{improvement:+.0f}pp from {early_name[:3]} → {later_name[:3]} {later_name[-4:]}",
-    ha="center",
-    va="center",
-    fontsize=9,
-    color=INK,
-    fontweight="bold",
-    zorder=6,
-)
-ax.text(
-    box_cx,
-    0.17 * n_cohorts,
-    f"On average each newer cohort holds {per_cohort_pp:+.1f}pp\nmore users at month {compare_period:g} than the prior one",
-    ha="center",
-    va="center",
-    fontsize=7.5,
-    color=INK_SOFT,
-    zorder=6,
-)
+    box_cx = (box_x0 + box_x1) / 2
+    ax.text(
+        box_cx,
+        0.315 * n_cohorts,
+        f"{PERIOD_WORD} {compare_period:g} retention\nchanged {improvement:+.0f}pp from\n{early_name} to {later_name}",
+        ha="center",
+        va="center",
+        fontsize=9,
+        color=INK,
+        fontweight="bold",
+        linespacing=1.3,
+        zorder=6,
+    )
+    ax.text(
+        box_cx,
+        0.145 * n_cohorts,
+        f"On average each newer cohort\nholds {per_cohort_pp:+.1f}pp more users at\n{PERIOD_WORD.lower()} {compare_period:g} than the prior one",
+        ha="center",
+        va="center",
+        fontsize=7.5,
+        color=INK_SOFT,
+        linespacing=1.3,
+        zorder=6,
+    )
 
 # Save
 fig.savefig(f"plot-{THEME}.png", dpi=400)
