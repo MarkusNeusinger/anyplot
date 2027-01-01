@@ -101,15 +101,20 @@ const groups = g
   .join("g")
   .attr("transform", (d) => `translate(${x(d.label) + x.bandwidth() / 2 - boxWidth / 2},0)`);
 
-// Whisker stem
-groups
-  .append("line")
-  .attr("x1", boxWidth / 2)
-  .attr("x2", boxWidth / 2)
-  .attr("y1", (d) => y(d.whiskerMin))
-  .attr("y2", (d) => y(d.whiskerMax))
-  .attr("stroke", (d) => color(d.label))
-  .attr("stroke-width", 2.5);
+// Whisker stems: from each box edge outward to the extreme value within the fence
+for (const [from, to] of [
+  ["q1", "whiskerMin"],
+  ["q3", "whiskerMax"],
+]) {
+  groups
+    .append("line")
+    .attr("x1", boxWidth / 2)
+    .attr("x2", boxWidth / 2)
+    .attr("y1", (d) => y(d[from]))
+    .attr("y2", (d) => y(d[to]))
+    .attr("stroke", (d) => color(d.label))
+    .attr("stroke-width", 2.5);
+}
 
 // Whisker caps
 for (const key of ["whiskerMin", "whiskerMax"]) {
@@ -133,7 +138,12 @@ groups
   .attr("fill", (d) => color(d.label))
   .attr("fill-opacity", 0.35)
   .attr("stroke", (d) => color(d.label))
-  .attr("stroke-width", 2.5);
+  .attr("stroke-width", 2.5)
+  .append("title")
+  .text((d) => {
+    const f = d3.format(".1f");
+    return `${d.label}\nMedian: ${f(d.median)}%\nQ1–Q3: ${f(d.q1)}–${f(d.q3)}%\nWhiskers: ${f(d.whiskerMin)}–${f(d.whiskerMax)}%`;
+  });
 
 // Median line
 groups
@@ -157,7 +167,9 @@ groups.each(function (d) {
     .attr("r", 5)
     .attr("fill", t.pageBg)
     .attr("stroke", color(d.label))
-    .attr("stroke-width", 2);
+    .attr("stroke-width", 2)
+    .append("title")
+    .text((v) => `${d.label}\nOutlier: ${d3.format(".1f")(v)}%`);
 });
 
 // Axes
