@@ -86,13 +86,9 @@ Highcharts.chart("container", {
     gridLineColor: t.grid,
     labels: { format: "{value:%b %d}", style: { color: t.inkSoft, fontSize: "14px" } },
     title: { text: ONSET_DATE, style: { color: t.inkSoft, fontSize: "16px" } },
-    plotBands:
-      eventMs.length > 1
-        ? [{ from: Math.min(...eventMs), to: Math.max(...eventMs), color: t.grid, zIndex: 0 }]
-        : [],
     plotLines: events.map((e, i) => ({
       value: eventMs[i],
-      color: t.amber,
+      color: t.ink,
       width: 2,
       dashStyle: "Dash",
       zIndex: 5,
