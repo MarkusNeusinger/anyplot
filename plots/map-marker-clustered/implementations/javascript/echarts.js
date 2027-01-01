@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-marker-clustered: Clustered Marker Map
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: pending | Updated: 2027-01-01
+// Quality: 89/100 | Updated: 2027-01-01
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
