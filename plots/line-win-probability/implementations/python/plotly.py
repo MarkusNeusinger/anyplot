@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-win-probability: Win Probability Chart
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-04
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -23,17 +23,20 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 GRID_RULE = "rgba(26,26,23,0.30)" if THEME == "light" else "rgba(240,239,232,0.30)"
 
 # Team colors — semantic exception: football teams carry strong real-world color identity.
-# Eagles (PHI) → Imprint brand green; Cowboys (DAL) → Imprint blue.
-HOME_COLOR = "#009E73"  # Imprint position 1 — Eagles green
-AWAY_COLOR = "#4467A3"  # Imprint position 3 — Cowboys blue
+# Stoats (home) → Imprint brand green; Gannets (away) → Imprint blue.
+HOME_COLOR = "#009E73"  # Imprint position 1 — Stoats green
+AWAY_COLOR = "#4467A3"  # Imprint position 3 — Gannets blue
 HOME_FILL = "rgba(0,158,115,0.22)"
 AWAY_FILL = "rgba(68,103,163,0.22)"
 
 # Constants
 BASELINE = 50  # a win probability of 50 % separates the two teams' fills
-HOME_TEAM = "Eagles"  # events whose label starts with this name belong to the home team
-AWAY_TEAM = "Cowboys"
-CALLOUT_SHIFT_X = [95, 0, 0, 0, 55, -55, 45, 0]  # horizontal callout offsets in px, cycled over the events
+HOME_TEAM = "Stoats"  # events whose label starts with this name belong to the home team
+AWAY_TEAM = "Gannets"
+HOME_FULL = "Glenhollow Stoats"
+AWAY_FULL = "Brinewick Gannets"
+# (x, y) text offset in px from each event's marker, cycled over the events: clear of the line, badges and each other
+CALLOUT_SHIFT = [(75, -48), (0, 77), (0, 59), (0, -56), (-49, 6), (0, -56), (44, 64), (5, 42)]
 
 # Columns: set these to your table's column names
 PLAY = "Play number"  # role: game_time
@@ -41,32 +44,30 @@ WIN_PROB = "Win probability"  # role: win_probability
 EVENT = "Event"  # role: event
 
 # Data: replace this block with your own table, for example df = pd.read_csv("game.csv")
-# Simulated NFL game, Eagles vs Cowboys: win probability after each play, scoring events labelled
+# Simulated NFL game, Stoats vs Gannets: the win probability follows the score and the share of the game left
 np.random.seed(42)
 play_count = 120
-events = {
-    10: (0.15, "Eagles TD\n7-0"),
-    25: (-0.10, "Cowboys FG\n7-3"),
-    40: (0.16, "Eagles TD\n14-3"),
-    55: (-0.18, "Cowboys TD\n14-10"),
-    68: (0.12, "Eagles FG\n17-10"),
-    80: (-0.22, "Cowboys TD\n17-17"),
-    98: (0.20, "Eagles TD\n24-17"),
-    112: (0.10, "Eagles FG\n27-17"),
-}
-win_prob = np.zeros(play_count)
-win_prob[0] = 0.50
-for i in range(1, play_count):
-    drift = events[i][0] if i in events else np.random.normal(0, 0.012)
-    win_prob[i] = np.clip(win_prob[i - 1] + drift, 0.03, 0.97)
-win_prob[-3:] = [0.92, 0.96, 1.0]
-df = pd.DataFrame(
-    {
-        PLAY: np.arange(play_count),
-        WIN_PROB: win_prob,
-        EVENT: [events[i][1] if i in events else None for i in range(play_count)],
-    }
-)
+scoring = [  # (play, scoring team, kind, home score, away score)
+    (10, HOME_TEAM, "TD", 7, 0),
+    (25, AWAY_TEAM, "FG", 7, 3),
+    (40, AWAY_TEAM, "TD", 7, 10),
+    (55, HOME_TEAM, "FG", 10, 10),
+    (67, AWAY_TEAM, "TD", 10, 17),
+    (80, HOME_TEAM, "TD", 17, 17),
+    (98, HOME_TEAM, "TD", 24, 17),
+    (112, HOME_TEAM, "FG", 27, 17),
+]
+plays = np.arange(play_count)
+home_score = np.zeros(play_count)
+away_score = np.zeros(play_count)
+for play, _, _, home, away in scoring:
+    home_score[play:] = home
+    away_score[play:] = away
+share_left = np.maximum(1 - plays / (play_count - 1), 0.002)
+logit = (home_score - away_score) / (8 * np.sqrt(share_left)) + np.random.normal(0, 0.06, play_count)
+win_prob = 1 / (1 + np.exp(-logit))
+labels = {play: f"{team} {kind} {home}-{away}" for play, team, kind, home, away in scoring}
+df = pd.DataFrame({PLAY: plays, WIN_PROB: win_prob, EVENT: [labels.get(p) for p in plays]})
 
 # Plot
 plays = df[PLAY].to_numpy()
@@ -75,13 +76,18 @@ ev = df[df[EVENT].notna()]
 quarter_len = len(df) // 4
 fig = go.Figure()
 
-# Fill above the baseline (home team) and below it (away team)
-for bound, fill in [(np.clip(win_pct, BASELINE, 100), HOME_FILL), (np.clip(win_pct, 0, BASELINE), AWAY_FILL)]:
-    fig.add_trace(go.Scatter(x=plays, y=bound, mode="lines", line={"width": 0}, showlegend=False, hoverinfo="skip"))
+# Fill above the baseline (home team) and below it (away team); each crossing of the baseline between two
+# plays becomes a point of its own, so the fill changes exactly where the line crosses 50 %
+cross = np.where((win_pct[:-1] - BASELINE) * (win_pct[1:] - BASELINE) < 0)[0]
+cross_x = plays[cross] + (BASELINE - win_pct[cross]) / (win_pct[cross + 1] - win_pct[cross])
+fill_x = np.insert(plays.astype(float), cross + 1, cross_x)
+fill_y = np.insert(win_pct, cross + 1, BASELINE)
+for bound, fill in [(np.clip(fill_y, BASELINE, 100), HOME_FILL), (np.clip(fill_y, 0, BASELINE), AWAY_FILL)]:
+    fig.add_trace(go.Scatter(x=fill_x, y=bound, mode="lines", line={"width": 0}, showlegend=False, hoverinfo="skip"))
     fig.add_trace(
         go.Scatter(
-            x=plays,
-            y=np.full(len(df), BASELINE),
+            x=fill_x,
+            y=np.full(len(fill_x), BASELINE),
             mode="lines",
             line={"width": 0},
             fill="tonexty",
@@ -122,9 +128,8 @@ for q in range(4):
 
 # Scoring event markers and callouts
 for n, (play_idx, label, y_val) in enumerate(zip(ev[PLAY], ev[EVENT], win_pct[ev.index], strict=True)):
-    label_clean = label.replace("\n", "<br>")
+    label_clean = label.rsplit(" ", 1)[0] + "<br>" + label.rsplit(" ", 1)[1]
     marker_color = HOME_COLOR if label.startswith(HOME_TEAM) else AWAY_COLOR
-    near_end = play_idx > plays.min() + 0.9 * (plays.max() - plays.min())
 
     fig.add_trace(
         go.Scatter(
@@ -137,9 +142,7 @@ for n, (play_idx, label, y_val) in enumerate(zip(ev[PLAY], ev[EVENT], win_pct[ev
         )
     )
 
-    # Callout above a home-team swing and below an away-team one; near the right edge it drops under the line
-    # so it stays inside the plot area
-    above = marker_color == HOME_COLOR and not near_end
+    shift_x, shift_y = CALLOUT_SHIFT[n % len(CALLOUT_SHIFT)]
     fig.add_annotation(
         x=play_idx,
         y=y_val,
@@ -148,8 +151,8 @@ for n, (play_idx, label, y_val) in enumerate(zip(ev[PLAY], ev[EVENT], win_pct[ev
         arrowhead=2,
         arrowwidth=1.5,
         arrowcolor=marker_color,
-        ax=0 if near_end else CALLOUT_SHIFT_X[n % len(CALLOUT_SHIFT_X)],
-        ay=-55 if above else 55,
+        ax=shift_x,
+        ay=shift_y,
         font={"size": 10, "color": marker_color},
         bgcolor=ELEVATED_BG,
         bordercolor=marker_color,
@@ -163,7 +166,7 @@ fig.add_annotation(
     y=0.97,
     xref="paper",
     yref="paper",
-    text=f"<b>▲ PHI {HOME_TEAM}</b>",
+    text=f"<b>▲ {HOME_TEAM}</b>",
     showarrow=False,
     font={"size": 12, "color": HOME_COLOR},
     bgcolor=ELEVATED_BG,
@@ -176,7 +179,7 @@ fig.add_annotation(
     y=0.04,
     xref="paper",
     yref="paper",
-    text=f"<b>▼ DAL {AWAY_TEAM}</b>",
+    text=f"<b>▼ {AWAY_TEAM}</b>",
     showarrow=False,
     font={"size": 12, "color": AWAY_COLOR},
     bgcolor=ELEVATED_BG,
@@ -187,11 +190,13 @@ fig.add_annotation(
 
 # Final score from the last scoring event, shown as the subtitle
 score = re.findall(r"\d+", ev[EVENT].iloc[-1])[-2:] if len(ev) else []
-final_score = f"Final Score: {HOME_TEAM} {score[0]} – {AWAY_TEAM} {score[-1]}" if score else ""
+final_score = f"Final Score: {HOME_FULL} {score[0]} – {AWAY_FULL} {score[-1]}" if score else ""
 
 # Layout
 fig.update_layout(
     autosize=False,
+    width=800,
+    height=450,
     title={
         "text": "line-win-probability · python · plotly · anyplot.ai",
         "font": {"size": 16, "color": INK},
@@ -235,5 +240,5 @@ fig.update_layout(
 fig.update_xaxes(showspikes=True, spikecolor=INK_SOFT, spikethickness=1, spikedash="dot")
 
 # Save — landscape 3200×1800 (width=800, height=450, scale=4)
-fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
+fig.write_image(f"plot-{THEME}.png", scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
