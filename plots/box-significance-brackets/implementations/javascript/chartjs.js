@@ -119,6 +119,9 @@ const bracketData = brackets.flatMap((q) => [
   { x: q.a, y: q.y - tick }, { x: q.a, y: q.y }, { x: q.b, y: q.y }, { x: q.b, y: q.y - tick }, { x: q.b, y: null },
 ]);
 
+// tooltip numbers: at most two decimals
+const fmt = (v) => String(Math.round(v * 100) / 100);
+
 const bracketLabels = {
   id: "bracketLabels",
   afterDatasetsDraw(chart) {
@@ -217,7 +220,30 @@ new Chart(canvas, {
         padding: { top: 14 },
       },
       legend: { display: false },
-      tooltip: { filter: (item) => item.raw && item.raw.y != null },
+      tooltip: {
+        filter: (item) => item.raw && item.raw.y != null,
+        callbacks: {
+          title: (items) => {
+            const item = items[0];
+            if (item.dataset.label === "Significance brackets") {
+              const q = brackets[Math.floor(item.dataIndex / 5)];
+              return `${groups[q.a]} vs ${groups[q.b]}`;
+            }
+            return groups[Math.round(item.raw.x)];
+          },
+          label: (item) => {
+            const { label } = item.dataset;
+            const unit = "kWh/m² per year";
+            if (label === "Significance brackets") {
+              const q = brackets[Math.floor(item.dataIndex / 5)];
+              return `Adjusted ${q.label}`;
+            }
+            if (Array.isArray(item.raw.y)) return `${label}: ${fmt(item.raw.y[0])} to ${fmt(item.raw.y[1])} ${unit}`;
+            if (label.endsWith(" outliers")) return `Outlier: ${fmt(item.raw.y)} ${unit}`;
+            return `Whisker: ${fmt(item.raw.y)} ${unit}`;
+          },
+        },
+      },
     },
     scales: {
       x: {
