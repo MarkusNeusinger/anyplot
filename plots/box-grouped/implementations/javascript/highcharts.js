@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-grouped: Grouped Box Plot
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -137,7 +137,8 @@ const boxSeries = levels.flatMap((level, k) => {
       pointWidth: seg.id === "whisker" ? 3 : seg.id === "cap" ? 30 : undefined,
       legendSymbolColor: color,
       showInLegend: n === 3,
-      enableMouseTracking: false,
+      custom: { level: k },
+      enableMouseTracking: !base,
       data: boxStats.map((deptStats) => seg.h(deptStats[k])),
     };
   });
@@ -147,7 +148,7 @@ const outlierSeries = levels.map((level, k) => ({
   type: "scatter",
   name: level,
   showInLegend: false,
-  enableMouseTracking: false,
+  custom: { level: k },
   marker: { symbol: "circle", radius: 6.5, fillColor: t.pageBg, lineColor: levelColors[k], lineWidth: 2 },
   data: boxStats.flatMap((deptStats, i) =>
     deptStats[k].outliers.map((v) => [i + (k - (levels.length - 1) / 2) * stackShare, v])
@@ -185,10 +186,33 @@ Highcharts.chart("container", {
   },
   legend: {
     title: { text: LEVEL, style: { color: t.inkSoft, fontSize: "14px" } },
-    itemStyle: { color: t.inkSoft, fontSize: "14px" },
-    itemHoverStyle: { color: t.ink },
+    // A plain key: a click must not hide the one segment series that carries the entry
+    // (that would break a box), and the pointer stays an arrow.
+    itemStyle: { color: t.inkSoft, fontSize: "14px", cursor: "default" },
+    itemHoverStyle: { color: t.inkSoft },
+    events: { itemClick: () => false },
   },
-  tooltip: { enabled: false },
+  tooltip: {
+    useHTML: true,
+    followPointer: true,
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    style: { color: t.ink, fontSize: "14px" },
+    formatter() {
+      const level = levels[this.series.options.custom.level];
+      if (this.series.type === "scatter") {
+        const dept = departments[Math.round(this.x)];
+        return `<b>${dept} · ${level}</b><br/>Outlier: ${this.y.toFixed(1)}`;
+      }
+      const s = boxStats[this.point.index][this.series.options.custom.level];
+      return (
+        `<b>${departments[this.point.index]} · ${level}</b><br/>` +
+        `Median: ${s.median.toFixed(1)}<br/>` +
+        `Q1 to Q3: ${s.q1.toFixed(1)} to ${s.q3.toFixed(1)}<br/>` +
+        `Whiskers: ${s.whiskerLow.toFixed(1)} to ${s.whiskerHigh.toFixed(1)}`
+      );
+    },
+  },
   plotOptions: {
     series: { animation: false, states: { hover: { enabled: false }, inactive: { enabled: false } } },
     column: { groupPadding, pointPadding: 0.06, grouping: true },

@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-grouped: Grouped Box Plot
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-03
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
@@ -50,7 +50,7 @@ np.random.seed(42)
 departments = ["Sales", "Engineering", "Marketing", "Support"]
 levels = ["Junior", "Senior", "Lead"]
 dept_base = {"Sales": 70, "Engineering": 75, "Marketing": 68, "Support": 72}
-extra_points = {("Engineering", "Lead"): [38, 100, 100], ("Sales", "Junior"): [35, 105]}  # deliberate outliers
+extra_points = {("Engineering", "Lead"): [38, 100, 100], ("Sales", "Junior"): [35, 97]}  # deliberate outliers
 
 rows = []
 for dept in departments:
@@ -69,13 +69,16 @@ step = 0.84 / len(subcategories)
 box_width = step * 0.22 / 0.28
 offsets = [(i - (len(subcategories) - 1) / 2) * step for i in range(len(subcategories))]
 
-y_pad = (df[SCORE].max() - df[SCORE].min()) / 14
+score_span = df[SCORE].max() - df[SCORE].min()
+y_pad = score_span / 14
+# Headroom above the data for the callout, so it sits clear of every whisker and outlier
+y_top = df[SCORE].max() + score_span * 0.17
 p = figure(
     width=3200,
     height=1800,
     # Numeric range with room for the widest box offset at the first/last category
     x_range=Range1d(start=0.5, end=len(categories) + 0.5),
-    y_range=(df[SCORE].min() - y_pad, df[SCORE].max() + y_pad),
+    y_range=(df[SCORE].min() - y_pad, y_top),
     title="box-grouped · python · bokeh · anyplot.ai",
     x_axis_label=DEPARTMENT,
     y_axis_label=SCORE,
@@ -252,7 +255,7 @@ if len(subcategories) > 1:
     highlight_cat = max(gaps, key=gaps.get)
     x_first = categories.index(highlight_cat) + 1 + offsets[0]
     x_last = categories.index(highlight_cat) + 1 + offsets[-1]
-    annotation_y = min(df[SCORE].max() - 1, top_per_cat[highlight_cat] + 6)
+    annotation_y = top_per_cat[highlight_cat] + score_span * 0.07
     p.add_layout(
         Arrow(
             x_start=x_first,
@@ -268,9 +271,9 @@ if len(subcategories) > 1:
     p.add_layout(
         Label(
             x=(x_first + x_last) / 2,
-            y=annotation_y + 3,
+            y=annotation_y + score_span * 0.02,
             text=f"{first_level} → {last_level}: +{gaps[highlight_cat]:.0f} pts",
-            text_font_size="22pt",
+            text_font_size="32pt",
             text_font_style="italic",
             text_color=INK_SOFT,
             text_align="center",
