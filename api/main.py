@@ -75,10 +75,14 @@ from core.config import settings  # noqa: E402
 from core.constants import LANGUAGES_METADATA, LIBRARIES_METADATA  # noqa: E402
 from core.database import close_db, init_db, is_db_configured  # noqa: E402
 from core.images import has_text_shaping  # noqa: E402
+from core.service_logs import keep_content_out_of_logs  # noqa: E402
 
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+# Its INFO line names every upstream URL, and the agents service's URLs hold the chat's session id.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+keep_content_out_of_logs()
 logger = logging.getLogger(__name__)
 
 

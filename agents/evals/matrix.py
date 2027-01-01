@@ -895,16 +895,17 @@ def _any_index(rule: str) -> str:
 
 def tool_entry(turn: int, line: dict[str, Any]) -> dict[str, Any]:
     """One logged tool call of a turn, content-free: the tool's name (a root tool's, else `other`, since the model
-    writes the name), the guards' verdict (`ledger.GuardVerdict`) and whether it came without arguments, read from the
-    arguments' hash. A plot button's turn should open with `plot_pipeline` and no arguments."""
-    from agents.anyplot.plugins.ledger import argument_hash, guard_verdict
+    writes the name), the guards' verdict (`ledger.GuardVerdict`) and whether it came without arguments (a field of its
+    own on the line, because the arguments' hash is salted per process). A plot button's turn should open with
+    `plot_pipeline` and no arguments."""
+    from agents.anyplot.plugins.ledger import guard_verdict
     from agents.anyplot.plugins.tool_safety import recorded_name
 
     return {
         "turn": turn,
         "tool": recorded_name(str(line.get("tool"))),
         "verdict": guard_verdict(line.get("verdict")),
-        "no_args": line.get("args") == argument_hash({}),
+        "no_args": line.get("no_args") is True,
     }
 
 

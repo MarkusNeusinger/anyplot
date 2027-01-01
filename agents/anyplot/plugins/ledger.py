@@ -1197,15 +1197,6 @@ def judge_budget_tokens(tokens: int, input_tokens: int, output_tokens: int, mode
     return tokens
 
 
-def argument_hash(arguments: Any) -> str:
-    """A short, stable hash of tool arguments, so logs can correlate calls without their content."""
-    try:
-        text = json.dumps(arguments, sort_keys=True, default=str)
-    except TypeError, ValueError:
-        text = repr(type(arguments))
-    return hashlib.sha256(text.encode()).hexdigest()[:12]
-
-
 SESSION_SALT = secrets.token_bytes(32)
 """The per-process salt of every hash of a session id that leaves this process: the attribution lines' `session`,
 the usage telemetry's (`telemetry.session_key`) and a stored feedback case's (`case_key`). The session id travels in
@@ -1224,6 +1215,17 @@ def salted(session_id: str, domain: str, length: int) -> str:
     if not session_id:
         return ""
     return hmac.new(SESSION_SALT, f"{domain}:{session_id}".encode(), hashlib.sha256).hexdigest()[:length]
+
+
+def argument_hash(arguments: Any) -> str:
+    """A short hash of tool arguments, so the log lines of one process can correlate calls without their content.
+
+    Salted like the ids (`salted`), so that it cannot be recomputed from a guess."""
+    try:
+        text = json.dumps(arguments, sort_keys=True, default=str)
+    except TypeError, ValueError:
+        text = repr(type(arguments))
+    return salted(text, "arguments", 12)
 
 
 def session_hash(session_id: str) -> str:

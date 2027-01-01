@@ -38,6 +38,7 @@ from agents.anyplot.render.runtimes import RUNTIME_LIBRARIES
 from agents.anyplot.settings import AgentSettings
 from agents.renderer import toolchain
 from agents.renderer.wire import RenderRequest
+from tools import deploywatch
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -402,6 +403,23 @@ class TestRendererImage:
         first_from = next(index for index, (keyword, _) in enumerate(instructions) if keyword == "FROM")
         assert ("ARG", "TOOLCHAIN_IMAGE=anyplot-toolchain") in instructions[:first_from]
         assert ("ARG", "TOOLCHAIN_TAG=dev") in instructions[:first_from]
+
+    def test_the_image_and_its_ci_job_know_the_module_shared_with_the_other_services(self) -> None:
+        """`core/` stays out of the image except `service_logs.py`, without which the service does not start; a
+        change to it alone must build the image in CI, and the deploy watch must look for its deploy."""
+        shared = ["core/__init__.py", "core/service_logs.py"]
+        copied = [
+            shlex.split(arguments)[:-1]
+            for keyword, arguments in _instructions(RENDERER_DOCKERFILE.read_text(encoding="utf-8"))
+            if keyword == "COPY" and "core/" in arguments
+        ]
+        assert copied == [shared]
+        assert all(dockerignore_admits(path) for path in shared)
+
+        workflow = (REPO_ROOT / ".github" / "workflows" / "ci-image.yml").read_text(encoding="utf-8")
+        (pattern,) = re.findall(r"RENDERER_CHANGES=.* grep -E '([^']+)'", workflow)
+        assert all(re.search(pattern, path) for path in shared)
+        assert set(shared) <= set(deploywatch.SERVICES["deploy-renderer (anyplot)"].paths)
 
 
 # --- Cloud Build -------------------------------------------------------------------------

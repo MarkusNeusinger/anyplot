@@ -134,10 +134,12 @@ def clean_probe(raw: bytes | None) -> dict[str, Any] | None:
     `MAX_PROBE_DEPTH`, or holds a number that a float cannot carry exactly is
     dropped whole, because serialising it would fail the response (a nesting of
     256 levels) or the agents side's parse (about 200 levels, or an integer too
-    large for a float). A probe that exists but is empty, does not parse or is
-    dropped whole answers `INVALID_PROBE`, so the pipeline logs it as
-    `probe_error` (the empty probes of pygal, altair and lets-plot after #12503
-    went unseen as an absent probe); only a missing file (`raw` None) is None.
+    large for a float). Half of a surrogate pair, which a label cut inside an
+    emoji leaves, becomes `?`, because no UTF-8 response can carry it. A probe
+    that exists but is empty, does not parse or is dropped whole answers
+    `INVALID_PROBE`, so the pipeline logs it as `probe_error` (the empty probes
+    of pygal, altair and lets-plot after #12503 went unseen as an absent probe);
+    only a missing file (`raw` None) is None.
     """
     if raw is None:
         return None
@@ -149,6 +151,12 @@ def clean_probe(raw: bytes | None) -> dict[str, Any] | None:
         return dict(INVALID_PROBE)
     if not isinstance(loaded, dict) or not _probe_value_ok(loaded, 1):
         return dict(INVALID_PROBE)
+    text = json.dumps(loaded, ensure_ascii=False)
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        repaired: dict[str, Any] = json.loads(text.encode("utf-8", "replace"))
+        return repaired
     return loaded
 
 

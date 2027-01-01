@@ -133,6 +133,10 @@ EXPOSE 8000
 # Environment variables
 ENV PYTHONUNBUFFERED=1
 ENV PORT=8000
+# fastmcp's own console handler prints an exception's message, which
+# core/service_logs.py keeps out of the log; its plain handler leaves the
+# formatting to the standard library. Read once, when fastmcp is imported.
+ENV FASTMCP_ENABLE_RICH_LOGGING=false
 
 # Health check. DL3025 wants the JSON exec form, which cannot express the
 # `|| exit 1` fallback — that needs a shell.

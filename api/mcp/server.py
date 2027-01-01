@@ -53,7 +53,7 @@ def _get_mcp_engine():
         database_url = database_url.replace("postgres://", "postgresql+asyncpg://")
 
     # Use NullPool for MCP to avoid connection state issues across requests
-    _mcp_engine = create_async_engine(database_url, poolclass=NullPool)
+    _mcp_engine = create_async_engine(database_url, poolclass=NullPool, hide_parameters=True)
     _mcp_session_factory = async_sessionmaker(_mcp_engine, class_=AsyncSession, expire_on_commit=False)
 
     return _mcp_engine

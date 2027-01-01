@@ -28,6 +28,9 @@ DB_USER = os.getenv("DB_USER", "postgres")
 DB_PASS = os.getenv("DB_PASS", "")
 DB_NAME = os.getenv("DB_NAME", "anyplot")
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
+HIDE_PARAMETERS = ENVIRONMENT != "development"
+"""A failed statement's error names its parameters unless told not to, and the API logs some of these errors:
+a feedback message or a search text would go into the log with them."""
 
 # Database pool defaults
 DEFAULT_POOL_SIZE = 5
@@ -129,6 +132,7 @@ def _create_cloud_sql_engine_async():
         max_overflow=DEFAULT_MAX_OVERFLOW,
         pool_pre_ping=True,
         echo=ENVIRONMENT == "development",
+        hide_parameters=HIDE_PARAMETERS,
     )
 
     logger.info(f"Created async Cloud SQL engine: {INSTANCE_CONNECTION_NAME} (PUBLIC IP)")
@@ -143,7 +147,7 @@ def _create_direct_engine():
     poolclass = NullPool if ENVIRONMENT == "test" else None
 
     # Build engine kwargs - NullPool doesn't support pool_size/max_overflow
-    engine_kwargs = {"echo": ENVIRONMENT == "development"}
+    engine_kwargs = {"echo": ENVIRONMENT == "development", "hide_parameters": HIDE_PARAMETERS}
     if poolclass:
         engine_kwargs["poolclass"] = poolclass
     else:

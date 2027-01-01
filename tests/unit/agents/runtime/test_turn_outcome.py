@@ -6,6 +6,9 @@ scripted models, one per outcome value.
 """
 
 import asyncio
+import hashlib
+import json
+import logging
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -18,7 +21,7 @@ from agents.anyplot.memory import MemoryEntry, memory_delta, plan
 from agents.anyplot.models import JudgeVerdict
 from agents.anyplot.pipeline import STATUS_KEY
 from agents.anyplot.plugins.budget import BudgetPlugin
-from agents.anyplot.plugins.ledger import CURRENT_LEDGER, RequestLedger, ToolCall
+from agents.anyplot.plugins.ledger import ATTRIBUTION_LOGGER, CURRENT_LEDGER, RequestLedger, ToolCall
 from agents.anyplot.plugins.tool_safety import ToolSafetyPlugin, call_outcome
 from agents.anyplot.schemas import RememberItem
 from agents.anyplot.services import Services
@@ -143,10 +146,35 @@ class TestRecord:
         assert ledger.tools == ["set_language"]
         assert ledger.open_calls == {}
 
-    async def test_a_name_the_model_made_up_is_kept_as_other(self, ledger: RequestLedger) -> None:
-        await call(ToolSafetyPlugin(), "mail_my_boss@example.com", {}, {})
+    async def test_a_name_the_model_made_up_is_kept_as_other(
+        self, ledger: RequestLedger, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """In the record and in both log lines: the model can put a column or words of the message into the name."""
+        caplog.set_level(logging.INFO, logger=ATTRIBUTION_LOGGER)
+        plugin, made_up = ToolSafetyPlugin(), "mail_my_boss@example.com"
+        await call(plugin, made_up, {}, {})
+        await plugin.on_tool_error_callback(
+            tool=FakeTool(made_up), tool_args={}, tool_context=FakeContext(), error=ValueError(made_up)
+        )
 
         assert ledger.tool_calls == [ToolCall("other", "tool_not_allowed", "refused")]
+        lines = [json.loads(record.getMessage()) for record in caplog.records]
+        assert [(line["hook"], line["tool"]) for line in lines] == [("tool", "other"), ("tool_error", "other")]
+        assert made_up not in caplog.text
+
+    async def test_the_line_of_a_call_says_whether_it_had_arguments_and_nothing_that_confirms_a_guess(
+        self, ledger: RequestLedger, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        caplog.set_level(logging.INFO, logger=ATTRIBUTION_LOGGER)
+        bound = {"bindings": [{"role": "x", "column": "Salary"}]}
+        for args in ({}, bound, bound):
+            await call(ToolSafetyPlugin(), "set_bindings", args, {"status": "ok"})
+
+        empty, first, second = [json.loads(record.getMessage()) for record in caplog.records]
+        assert [line["no_args"] for line in (empty, first, second)] == [True, False, False]
+        assert first["args"] == second["args"] != empty["args"]  # the calls of one process stay comparable
+        plain = hashlib.sha256(json.dumps(bound, sort_keys=True).encode()).hexdigest()
+        assert not plain.startswith(first["args"])
 
     async def test_a_plot_buttons_turn_records_the_refused_change(self, ledger: RequestLedger) -> None:
         """B3's guard reads the ledger as before: the refused change never enters `tools`."""

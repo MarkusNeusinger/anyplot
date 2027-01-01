@@ -348,7 +348,8 @@ failure); any other code there reads `unknown`."""
 
 
 def recorded_name(name: str) -> str:
-    """A tool's name as the turn's record keeps it: a root tool's, else `other`, since the model writes the name."""
+    """A tool's name as the turn's record and the log lines keep it: a root tool's, else `other`, since the model
+    writes the name and can put a column or words of the message into it."""
     return name if name in ARGUMENTS else "other"
 
 
@@ -701,7 +702,13 @@ class ToolSafetyPlugin(BasePlugin):
                 verdict = turn_bound(ledger, tool.name, tool_context, tool_args)
             refusal = None if verdict is None else self.refusal(ledger, tool_context, tool.name, tool_args, verdict)
             attribution(
-                "tool", ledger, agent=agent, tool=tool.name, args=argument_hash(tool_args), verdict=verdict or "allowed"
+                "tool",
+                ledger,
+                agent=agent,
+                tool=recorded_name(tool.name),
+                args=argument_hash(tool_args),
+                no_args=not tool_args,
+                verdict=verdict or "allowed",
             )
             if agent == ROOT_AGENT:
                 # A refusal before the run that kept the first plot's request did that much (`CallOutcome` `kept`).
@@ -830,7 +837,7 @@ class ToolSafetyPlugin(BasePlugin):
         code = error_code(error)
         try:
             ledger = ledger_for(tool_context.invocation_id)
-            attribution("tool_error", ledger, tool=tool.name, code=code)
+            attribution("tool_error", ledger, tool=recorded_name(tool.name), code=code)
             if tool_context.agent_name == ROOT_AGENT and not isinstance(error, asyncio.CancelledError):
                 ledger.fail_call(call_key(tool_context, tool.name), code)
         except Exception:

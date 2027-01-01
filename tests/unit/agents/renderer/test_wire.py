@@ -156,16 +156,24 @@ class TestCleanProbe:
 
         assert wire.clean_probe(nested) is not None
 
+    def test_half_an_emoji_becomes_a_question_mark(self) -> None:
+        """A label cut inside an emoji failed the whole response, since UTF-8 has no form for half a surrogate pair."""
+        raw = rb'{"labels": [{"text": "Umsatz \ud83d", "\udc00": 1}, "\ud83d\ude00"]}'
+
+        cleaned = wire.clean_probe(raw)
+
+        assert cleaned == {"labels": [{"text": "Umsatz ?", "?": 1}, "\U0001f600"]}
+
 
 class TestPackage:
-    def test_the_renderer_imports_neither_adk_nor_the_agents_runtime_nor_core(self) -> None:
-        """The image holds only `agents/renderer/` and the plotting venv: no ADK, no `agents/anyplot/`, no `core/`."""
+    def test_the_renderer_imports_neither_adk_nor_the_agents_runtime_and_one_module_of_core(self) -> None:
+        """The image holds `agents/renderer/`, the plotting venv and `core/service_logs.py`: no ADK, no
+        `agents/anyplot/`, nothing else of `core/`."""
         code = (
             "import sys\n"
             "import agents.renderer.main\n"
-            "loaded = [name for name in sys.modules if name.startswith(('google.adk', 'agents.anyplot', 'core.'))\n"
-            "          or name == 'core']\n"
-            "assert not loaded, loaded\n"
+            "loaded = {name for name in sys.modules if name.startswith(('google.adk', 'agents.anyplot', 'core.'))}\n"
+            "assert loaded == {'core.service_logs'}, loaded\n"
         )
         env = {**os.environ, "PYTHON_DOTENV_DISABLED": "1"}
         done = subprocess.run(
