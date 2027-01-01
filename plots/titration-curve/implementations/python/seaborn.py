@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 titration-curve: Acid-Base Titration Curve
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-02
@@ -146,6 +146,9 @@ ax1.annotate(
 # Secondary axis — derivative dpH/dV locates the equivalence point precisely
 ax2 = ax1.twinx()
 ax2.patch.set_visible(False)
+# Draw the pH axes above the derivative axes so the pH curve stays unbroken in front of the spike
+ax1.set_zorder(ax2.get_zorder() + 1)
+ax1.patch.set_visible(False)
 
 # Fill under spike for strong visual prominence, then overlay the seaborn line
 ax2.fill_between(volumes, 0, dph_dv, alpha=0.20, color=DERIV_COLOR, zorder=2)
@@ -153,7 +156,7 @@ sns.lineplot(x=volumes, y=dph_dv, ax=ax2, color=DERIV_COLOR, linewidth=2.0, labe
 
 ax2.set_ylabel("dpH / dV  (pH / mL)", fontsize=10, color=DERIV_COLOR)
 ax2.tick_params(axis="y", labelsize=8, colors=DERIV_COLOR)
-ax2.set_ylim(0, np.max(dph_dv) * 1.5)
+ax2.set_ylim(0, np.max(dph_dv) / 0.9)  # spike tip at nine tenths of the axis height
 
 # Spine styling — sns.despine for ax1 (seaborn-idiomatic), manual for ax2
 sns.despine(ax=ax1, right=True, top=True)
