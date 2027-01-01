@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 surface-basic: Basic 3D Surface Plot
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -48,6 +48,12 @@ def nice_ticks(lo, hi):
 X = "x"  # role: x
 Y = "y"  # role: y
 Z = "z"  # role: z
+
+# Axis and colour bar titles that name the quantities
+X_TITLE = "x (rad)"
+Y_TITLE = "y (rad)"
+Z_TITLE = "z = sin(x)·cos(y)"
+Z_AXIS_TITLE = "z (height)"
 
 # Data: replace this block with your own long table of x, y, z, for example df = pd.read_csv("surface.csv")
 grid = np.linspace(-3, 3, 50)
@@ -146,9 +152,9 @@ tick_labels = [
 ]
 titles = pd.DataFrame(
     {
-        "_sx": [x_title[0], y_title[0], z_top[0]],
-        "_sy": [x_title[1], y_title[1], z_top[1]],
-        "_text": [X, Y, Z],
+        "_sx": [x_title[0], y_title[0], z_top[0] - 0.1],
+        "_sy": [x_title[1], y_title[1], z_top[1] + 0.22],
+        "_text": [X_TITLE, Y_TITLE, Z_AXIS_TITLE],
         "_angle": [-x_angle, -y_angle, 0],
     }
 )
@@ -156,7 +162,7 @@ titles = pd.DataFrame(
 # Everything drawn lives in one identity projection, which keeps the aspect ratio and fits the
 # view to the extent of the drawn points: the corner markers below add room for the text
 all_sx = np.concatenate([corner_x.ravel(), axis_lines["_sx"], [x_title[0], y_title[0], z_top[0] - 0.35]])
-all_sy = np.concatenate([corner_y.ravel(), axis_lines["_sy"], [x_title[1], y_title[1], z_top[1] + 0.25]])
+all_sy = np.concatenate([corner_y.ravel(), axis_lines["_sy"], [x_title[1], y_title[1], z_top[1] + 0.5]])
 bounds = pd.DataFrame(
     {"_sx": [np.nanmin(all_sx) - 0.1, np.nanmax(all_sx) + 0.1], "_sy": [np.nanmin(all_sy), np.nanmax(all_sy)]}
 )
@@ -169,7 +175,7 @@ surface_layer = (
     .encode(
         color=alt.Color(
             "properties.cz:Q",
-            title=Z,
+            title=Z_TITLE,
             scale=alt.Scale(
                 domain=[lo + p * (hi - lo) for p, _ in SEQ_FIELDS], range=[c for _, c in SEQ_FIELDS], interpolate="rgb"
             ),
