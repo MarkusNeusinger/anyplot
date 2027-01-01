@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-30
@@ -31,67 +31,95 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — canonical order, first series always #009E73
 FERMION = "#009E73"  # Imprint position 1 (brand green) — electrons
 PHOTON = "#C475FD"  # Imprint position 2 (lavender)    — photons
-GLUON = "#4467A3"  # Imprint position 3 (blue)         — gluons (reference only)
-SCALAR = "#BD8233"  # Imprint position 4 (ochre)        — scalar bosons (reference only)
+GLUON = "#4467A3"  # Imprint position 3 (blue)         — gluons
+SCALAR = "#BD8233"  # Imprint position 4 (ochre)        — scalar bosons
 
 IMPRINT_PALETTE = [FERMION, PHOTON, GLUON, SCALAR, "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 sns.set_theme(style="white", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": PAGE_BG, "text.color": INK})
 sns.set_palette(IMPRINT_PALETTE)
 
-# Data: the diagram's schematic geometry — Compton scattering (e⁻ + γ → e⁻ + γ)
-# t-channel: incoming electron absorbs the photon (v1), propagates as a virtual
-# electron, then emits the scattered photon at v2
-v1 = np.array([0.30, 0.58])  # absorption vertex
-v2 = np.array([0.70, 0.58])  # emission vertex
+# Constants: the four particle line types of the plot type, each with its Imprint color
+FERMION_TYPE, PHOTON_TYPE, GLUON_TYPE, SCALAR_TYPE = "fermion", "photon", "gluon", "scalar"
+LINE_COLOR = {FERMION_TYPE: FERMION, PHOTON_TYPE: PHOTON, GLUON_TYPE: GLUON, SCALAR_TYPE: SCALAR}
 
-e_in = np.array([0.05, 0.90])  # incoming electron endpoint
-e_out = np.array([0.95, 0.90])  # outgoing electron endpoint
-g_in = np.array([0.05, 0.22])  # incoming photon endpoint
-g_out = np.array([0.95, 0.22])  # outgoing photon endpoint
+# Columns: one row per propagator, drawn from (X0, Y0) to (X1, Y1)
+TYPE = "Particle type"  # role: particles
+LABEL = "Particle label"  # role: extra
+X0 = "Start x"  # role: propagators
+Y0 = "Start y"  # role: extra
+X1 = "End x"  # role: extra
+Y1 = "End y"  # role: extra
+LX = "Label x"  # role: extra
+LY = "Label y"  # role: extra
 
-# Plot: reads only the geometry above
+# Data: Higgs decay H -> b bbar with a gluon radiated off the b and a photon off the bbar.
+# The fermion line runs bbar(out) -> v3 -> v1 -> v2 -> b(out), so its arrows are unbroken.
+# Vertices: v1 = (0.28, 0.60) H decay, v2 = (0.52, 0.78) gluon emission, v3 = (0.52, 0.42) photon emission
+rows = [
+    (SCALAR_TYPE, r"$H$", 0.05, 0.60, 0.28, 0.60, 0.165, 0.66),
+    (FERMION_TYPE, r"$\bar{b}$", 0.95, 0.24, 0.52, 0.42, 0.99, 0.24),
+    (FERMION_TYPE, r"$\bar{b}$", 0.52, 0.42, 0.28, 0.60, 0.373, 0.474),
+    (FERMION_TYPE, r"$b$", 0.28, 0.60, 0.52, 0.78, 0.373, 0.726),
+    (FERMION_TYPE, r"$b$", 0.52, 0.78, 0.95, 0.96, 0.99, 0.96),
+    (GLUON_TYPE, r"$g$", 0.52, 0.78, 0.95, 0.70, 0.99, 0.70),
+    (PHOTON_TYPE, r"$\gamma$", 0.52, 0.42, 0.95, 0.50, 0.99, 0.50),
+]
+df = pd.DataFrame(rows, columns=[TYPE, LABEL, X0, Y0, X1, Y1, LX, LY])
+
+# Plot
 # Canvas — landscape 3200 × 1800 px
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-arrow_kw = {"arrowstyle": "-|>", "color": FERMION, "lw": 2.5, "mutation_scale": 18}
+t = np.linspace(0, 1, 1000)
 
-# Fermion lines with directional arrows
-ax.annotate("", xy=v1, xytext=e_in, arrowprops=arrow_kw)  # e⁻(in) → v1
-ax.annotate("", xy=v2, xytext=v1, arrowprops=arrow_kw)  # v1 → v2 (virtual e⁻)
-ax.annotate("", xy=e_out, xytext=v2, arrowprops=arrow_kw)  # v2 → e⁻(out)
+for _, r in df.iterrows():
+    start = np.array([r[X0], r[Y0]])
+    delta = np.array([r[X1], r[Y1]]) - start
+    length = np.linalg.norm(delta)
+    along = delta / length
+    side = np.array([-along[1], along[0]])
+    color = LINE_COLOR[r[TYPE]]
+    if r[TYPE] == PHOTON_TYPE:
+        # sinusoid around the straight axis; zero at both ends, so it meets its vertex exactly
+        wave = 0.018 * np.sin(2 * np.pi * 6 * t)
+        xy = start + np.outer(t * length, along) + np.outer(wave, side)
+    elif r[TYPE] == GLUON_TYPE:
+        # cycloid coils that bulge away from the b line; zero offset at both ends
+        n_coils = 6
+        r_coil = length / (2 * np.pi * n_coils) * 2.0
+        phase = 2 * np.pi * n_coils * t
+        away = -side if delta[1] < 0 else side
+        xy = start + np.outer(t * length + r_coil * np.sin(phase), along) + np.outer(r_coil * (1 - np.cos(phase)), away)
+    else:
+        xy = start + np.outer(t * length, along)
+    line_df = pd.DataFrame({"x": xy[:, 0], "y": xy[:, 1]})
+    dashes = {"linestyle": "--"} if r[TYPE] == SCALAR_TYPE else {}
+    sns.lineplot(data=line_df, x="x", y="y", ax=ax, color=color, linewidth=2.5, sort=False, legend=False, **dashes)
+    if r[TYPE] == FERMION_TYPE:
+        # arrowhead at the middle of the segment, pointing along the flow of the fermion line
+        mid = start + delta / 2
+        ax.annotate(
+            "",
+            xy=mid + along * 0.01,
+            xytext=mid - along * 0.01,
+            arrowprops={
+                "arrowstyle": "-|>",
+                "color": color,
+                "lw": 2.5,
+                "mutation_scale": 18,
+                "shrinkA": 0,
+                "shrinkB": 0,
+            },
+        )
+    ax.text(r[LX], r[LY], r[LABEL], fontsize=10, fontweight="bold", ha="center", va="center", color=color, zorder=6)
 
-# Incoming photon wavy line
-t = np.linspace(0, 1, 400)
-d_gin = v1 - g_in
-perp_gin = np.array([-d_gin[1], d_gin[0]]) / np.linalg.norm(d_gin)
-wave_gin = 0.018 * np.sin(2 * np.pi * 7 * t)
-gamma_in_df = pd.DataFrame(
-    {"x": g_in[0] + t * d_gin[0] + wave_gin * perp_gin[0], "y": g_in[1] + t * d_gin[1] + wave_gin * perp_gin[1]}
-)
-sns.lineplot(data=gamma_in_df, x="x", y="y", ax=ax, color=PHOTON, linewidth=2.5, sort=False, legend=False)
-
-# Outgoing photon wavy line
-d_gout = g_out - v2
-perp_gout = np.array([-d_gout[1], d_gout[0]]) / np.linalg.norm(d_gout)
-wave_gout = 0.018 * np.sin(2 * np.pi * 7 * t)
-gamma_out_df = pd.DataFrame(
-    {"x": v2[0] + t * d_gout[0] + wave_gout * perp_gout[0], "y": v2[1] + t * d_gout[1] + wave_gout * perp_gout[1]}
-)
-sns.lineplot(data=gamma_out_df, x="x", y="y", ax=ax, color=PHOTON, linewidth=2.5, sort=False, legend=False)
-
-# Interaction vertex dots
-vertex_df = pd.DataFrame({"x": [v1[0], v2[0]], "y": [v1[1], v2[1]]})
+# Interaction vertex dots where the propagators meet
+vertex_df = pd.DataFrame(
+    pd.concat([df[[X0, Y0]].set_axis(["x", "y"], axis=1), df[[X1, Y1]].set_axis(["x", "y"], axis=1)]).value_counts()
+).reset_index()
+vertex_df = vertex_df[vertex_df["count"] > 1]
 sns.scatterplot(data=vertex_df, x="x", y="y", ax=ax, color=FERMION, s=100, zorder=5, legend=False)
-
-# Particle labels
-lkw_e = {"fontsize": 10, "fontweight": "bold", "ha": "center", "va": "center", "color": FERMION}
-lkw_g = {"fontsize": 10, "fontweight": "bold", "ha": "center", "va": "center", "color": PHOTON}
-ax.text(e_in[0] - 0.04, e_in[1] + 0.04, r"$e^-$", **lkw_e)
-ax.text(e_out[0] + 0.04, e_out[1] + 0.04, r"$e^-$", **lkw_e)
-ax.text(g_in[0] - 0.04, g_in[1] - 0.04, r"$\gamma$", **lkw_g)
-ax.text(g_out[0] + 0.04, g_out[1] - 0.04, r"$\gamma$", **lkw_g)
-ax.text(0.50, 0.63, r"$e^-$ (virtual)", fontsize=8, color=FERMION, ha="center", va="bottom", style="italic")
 
 # Time arrow
 ax.annotate(
@@ -161,8 +189,8 @@ sns.lineplot(data=boson_ref, x="x", y="y", ax=ax, color=SCALAR, linewidth=2.5, l
 for (xs0, xs1), name, col in zip(ref_spans, ref_names, ref_cols, strict=False):
     ax.text((xs0 + xs1) / 2, ref_y - 0.05, name, fontsize=8, ha="center", va="top", color=col, fontweight="bold")
 
-# Title — 66 chars, within 67-char baseline so no scaling needed
-title = "Compton Scattering · feynman-basic · python · seaborn · anyplot.ai"
+# Title
+title = "Higgs Decay · feynman-basic · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=12)
 ax.set_xlim(-0.05, 1.05)
 ax.set_ylim(-0.24, 1.02)
