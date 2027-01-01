@@ -1,7 +1,7 @@
 // anyplot.ai
 // candlestick-volume: Stock Candlestick Chart with Volume
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-14
+// Quality: pending | Updated: 2026-12-14
 //# anyplot-orientation: landscape
 
 // The core bundle (no highcharts-more / modules/stock) has no "candlestick"
