@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spc-xbar-r: Statistical Process Control Chart (X-bar/R)
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-01
@@ -88,27 +88,6 @@ src_r_line = ColumnDataSource(df)
 src_r_ok = ColumnDataSource(df[~ooc_r].assign(status="In Control"))
 src_r_ooc = ColumnDataSource(df[ooc_r].assign(status="Out of Control"))
 
-# Hover tools
-hover_xbar = HoverTool(
-    tooltips=[
-        ("Sample", f"@{{{SAMPLE}}}"),
-        ("X̄", f"@{{{MEAN}}}{{0.000}} mm"),
-        ("Status", "@status"),
-        (UCL, f"{ucl_xbar:.3f}"),
-        (f"{CENTER} (X̄̄)", f"{x_bar_bar:.3f}"),
-        (LCL, f"{lcl_xbar:.3f}"),
-    ]
-)
-hover_r = HoverTool(
-    tooltips=[
-        ("Sample", f"@{{{SAMPLE}}}"),
-        ("Range", f"@{{{RANGE}}}{{0.000}} mm"),
-        ("Status", "@status"),
-        (UCL, f"{ucl_r:.3f}"),
-        (f"{CENTER} (R̄)", f"{r_bar:.3f}"),
-    ]
-)
-
 # === Canvas: 3200 × 1800 — two panels (895 each) + 10px spacing ===
 W, H = 3200, 1800
 CH = 895  # 895 + 10 spacing + 895 = 1800
@@ -132,8 +111,6 @@ p_xbar = figure(
     min_border_right=150,
     min_border_bottom=10,
 )
-p_xbar.add_tools(hover_xbar)
-
 # Zone fills: Zone C (inner ±2σ) in green, Zone B (±2σ–±3σ) in amber
 p_xbar.add_layout(BoxAnnotation(bottom=lwl_xbar, top=uwl_xbar, fill_color=CLR_IN_CONTROL, fill_alpha=0.07))
 p_xbar.add_layout(BoxAnnotation(bottom=uwl_xbar, top=ucl_xbar, fill_color=CLR_WARNING, fill_alpha=0.08))
@@ -144,6 +121,21 @@ p_xbar.line(SAMPLE, MEAN, source=src_xbar_line, line_width=3.0, line_color=CLR_I
 glyph_xbar_ok = p_xbar.scatter(SAMPLE, MEAN, source=src_xbar_ok, size=16, color=CLR_IN_CONTROL, alpha=0.9)
 glyph_xbar_ooc = p_xbar.scatter(
     SAMPLE, MEAN, source=src_xbar_ooc, size=24, color=CLR_OOC, marker="diamond", line_color=INK, line_width=1.5
+)
+
+# Hover only on the marker layers, which carry the status column
+p_xbar.add_tools(
+    HoverTool(
+        renderers=[glyph_xbar_ok, glyph_xbar_ooc],
+        tooltips=[
+            ("Sample", f"@{{{SAMPLE}}}"),
+            ("X̄", f"@{{{MEAN}}}{{0.000}} mm"),
+            ("Status", "@status"),
+            (UCL, f"{ucl_xbar:.3f}"),
+            (f"{CENTER} (X̄̄)", f"{x_bar_bar:.3f}"),
+            (LCL, f"{lcl_xbar:.3f}"),
+        ],
+    )
 )
 
 # Control limit lines
@@ -183,6 +175,7 @@ legend_xbar = Legend(
     padding=16,
     spacing=10,
 )
+legend_xbar.click_policy = "hide"
 p_xbar.add_layout(legend_xbar)
 
 # X-bar styling
@@ -218,8 +211,6 @@ p_r = figure(
     min_border_right=150,
     min_border_bottom=160,
 )
-p_r.add_tools(hover_r)
-
 # Zone fills for R chart (asymmetric — LCL=0 for n≤6)
 p_r.add_layout(BoxAnnotation(bottom=lwl_r, top=uwl_r, fill_color=CLR_IN_CONTROL, fill_alpha=0.07))
 p_r.add_layout(BoxAnnotation(bottom=uwl_r, top=ucl_r, fill_color=CLR_WARNING, fill_alpha=0.08))
@@ -229,6 +220,19 @@ p_r.line(SAMPLE, RANGE, source=src_r_line, line_width=3.0, line_color=CLR_IN_CON
 glyph_r_ok = p_r.scatter(SAMPLE, RANGE, source=src_r_ok, size=16, color=CLR_IN_CONTROL, alpha=0.9)
 glyph_r_ooc = p_r.scatter(
     SAMPLE, RANGE, source=src_r_ooc, size=24, color=CLR_OOC, marker="diamond", line_color=INK, line_width=1.5
+)
+
+p_r.add_tools(
+    HoverTool(
+        renderers=[glyph_r_ok, glyph_r_ooc],
+        tooltips=[
+            ("Sample", f"@{{{SAMPLE}}}"),
+            ("Range", f"@{{{RANGE}}}{{0.000}} mm"),
+            ("Status", "@status"),
+            (UCL, f"{ucl_r:.3f}"),
+            (f"{CENTER} (R̄)", f"{r_bar:.3f}"),
+        ],
+    )
 )
 
 # Control limits for R chart (the LCL sits on the axis floor)
@@ -265,6 +269,7 @@ legend_r = Legend(
     padding=16,
     spacing=10,
 )
+legend_r.click_policy = "hide"
 p_r.add_layout(legend_r)
 
 # R chart styling
