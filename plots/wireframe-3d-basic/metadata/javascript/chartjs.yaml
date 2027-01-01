@@ -2,9 +2,9 @@ library: chartjs
 language: javascript
 specification_id: wireframe-3d-basic
 created: '2026-08-04T18:47:50Z'
-updated: '2027-01-01T16:16:05Z'
+updated: '2027-01-01T16:24:09Z'
 generated_by: claude-sonnet
-workflow_run: 53163466230
+workflow_run: 53164690328
 issue: 1015
 language_version: 22.24.0
 library_version: 4.6.1
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/wireframe
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/wireframe-3d-basic/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
   - 'Chart.js draws the mesh: one scatter dataset with showLine and NaN breaks carries
@@ -20,30 +20,21 @@ review:
   - Scriptable segment options (segment.borderColor / segment.borderWidth) give each
     segment its height color from the Imprint diverging marks ramp and a depth-scaled
     width
-  - Right-handed X-Y-Z system with X growing to the right where Y points away, and
-    all five X labels -4..4 shown
+  - Right-handed X-Y-Z system with X growing to the right where Y points away, all
+    three axes labeled and ticked on the outer edges of the box, clear of the mesh
+  - Drawing fills the square's width and sits balanced vertically between title and
+    key
   - Tooltip callbacks report each vertex's X, Y, Z in the HTML view
-  - Axis box on the outer edges keeps every tick label and axis title clear of the
-    mesh in both themes
-  - Z axis ticked at round values -2..2 so heights read exactly; Elevation (Z) key
-    explains the height coloring
-  - Mesh lines in both x and y on a 28x28 grid, open enough that cells stay distinct
-    while the hills read smooth
+  - '28x28 grid with lines in both directions: hills read smooth while cells stay
+    open'
   weaknesses:
-  - 'VQ-05 (both): a band of about a tenth of the canvas (~y 80-285 of 1932) between
-    the title and the taller hill''s top stays empty while the drawing is fitted to
-    the square → fit the drawing higher into the square (about +8 % scale or a smaller
-    top margin). Likely cause: halfY padding from MARGIN = 0.12 applied symmetrically
-    though nothing sits above the peaks.'
-  - 'Suggestion: the X label ''4'' sits 40 px below the Y label ''-4'' at the shared
-    front corner; a larger slide along the X edge would separate the two ends more
-    clearly.'
-  - 'Suggestion: a slightly higher elevation angle would reduce the edge-on bunching
-    along the back rows.'
+  - 'Suggestion: the Y label ''-4'' and the X label ''4'' stack at the shared front
+    corner; sliding the X ''4'' further along its edge would make it unmistakable
+    which axis each belongs to.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: dark title 'wireframe-3d-basic · javascript · chartjs · anyplot.ai' at top; dark-grey axis box: Z on the left corner (ticks -2..2), X along the front from -4 at the left corner to 4 at the lower-right front corner (labels -4, -2, 0, 2, 4), Y up the right from -4 at that corner to 4; bold X and Y titles outside the middle of their edges, Z title at the top of its axis; 'Elevation (Z)' key bottom-left with -2.1 / 0 / +2.1. All labels outside the mesh and readable. Empty band of about a tenth of the canvas between title and hill tops.
+      Chrome: dark title 'wireframe-3d-basic · javascript · chartjs · anyplot.ai' at top; dark-grey axis box: Z on the left edge (ticks -2..2, title Z at its top), X along the front from -4 to 4, Y up the right from -4 to 4; bold X and Y titles outside the middle of their edges; 'Elevation (Z)' key bottom-left with -2.1 / 0 / +2.1. The drawing spans the full width and sits with a modest band above the peaks. All text readable.
       Data: 28x28 wireframe, taller blue hill left of the lower one, red valley in front, flat areas in the grey midpoint of the Imprint diverging marks ramp; lines in both directions with open cells. Continuous coloring, so the brand-green first-series rule does not apply.
       Legibility verdict: PASS
 
@@ -54,7 +45,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,21 +53,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, tick labels 16px, axis titles 22px bold, key labels 16px,
-          all set explicitly; every text readable in both themes
+        comment: Title 22px, tick labels 16px, axis titles 22px bold, key text 16px,
+          all set explicitly at or above the library prompt's sizes; every text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: All tick labels and axis titles sit outside the mesh; the Y '-4'
-          and the X '4' at the shared front corner are stacked but do not touch
+          and X '4' at the shared front corner are stacked but do not touch
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 28x28 mesh with depth-scaled strokes (about 2.1-3.6px), every line
+        comment: 28x28 mesh with depth-scaled strokes (about 2.1-3.6px); every line
           visible on both pages, including the grey midpoint of the ramp
       - id: VQ-04
         name: Color Accessibility
@@ -86,12 +78,12 @@ review:
         comment: Red-grey-blue diverging ramp, CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: A band of about a tenth of the canvas between the title and the hill
-          tops stays empty (defect line); nothing clipped, axis titles by the middle
-          of their edges
+        passed: true
+        comment: 'Drawing fills the square''s width (Z title to the right mesh corner)
+          and now sits balanced vertically: a modest band above the peaks, the front
+          labels clear of the key; nothing clipped'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -116,8 +108,9 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Clear typographic hierarchy (bold 22px axis titles over 16px soft-ink
-          ticks, a compact titled key) chosen beyond the baseline
+        comment: 'Typographic hierarchy chosen beyond the baseline: bold 22px ink
+          axis titles over 16px soft-ink ticks, a compact titled key tucked into the
+          empty corner'
       - id: DE-02
         name: Visual Refinement
         score: 4
@@ -216,8 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Projection and ramp are necessary (Chart.js has no 3D); rampAt is
-          the prescribed helper
+        comment: Projection and ramp are necessary (Chart.js has no 3D); nothing a
+          shorter available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -246,19 +239,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-38eccfd85c
-  rendered_at: '2027-01-01T16:12:08Z'
+  rendered_at: '2027-01-01T16:20:32Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
   - colorbar
-  - custom-plugin
+  - manual-ticks
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
-  - perspective-projection
-  - depth-sorting
+  - normalization
   styling:
   - custom-colormap
+  - minimal-chrome
