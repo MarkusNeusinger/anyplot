@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-win-probability: Win Probability Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-04
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -25,40 +25,44 @@ AWAY_COLOR = IMPRINT_PALETTE[4]
 
 # Constants
 BASELINE = 50.0  # a win probability of 50 % is an even game
+LABEL_CHAR_PLAYS = 1.12  # width of one label character, in plays on the x axis
+LABEL_GAP = 2.0  # plays between the end of a label and its dot
+LABEL_CLEARANCE = 7.0  # percentage points a label keeps from the 50% line and the axis floor
 PERIOD_MARKS = {0: "Kickoff", 30: "Q2", 60: "Halftime", 90: "Q4", 120: "OT", 140: "Final"}
 
 # Columns: set these to your table's column names
 PLAY = "Game progression (play number)"  # role: game_time
-WIN_PROB = "Home win probability (%)"  # role: win_probability
+WIN_PROB = "Gulls (home) win probability (%)"  # role: win_probability
 EVENT = "Scoring event"  # role: event
 
 # Data: replace this block with your own table, for example df = pd.read_csv("game.csv")
-# A fictional game, Harbor Gulls (home) vs Summit Wolves (away): 120 regulation plays, then overtime
+# A fictional game, Gulls (home) vs Wolves (away): 120 regulation plays, then overtime
 rng = np.random.default_rng(42)
 n_plays = 140
-# (play, home win probability, event): running score is home-away
-key_moments = [
-    (0, 0.50, ""),
-    (18, 0.38, "SUM FG 0-3"),
-    (33, 0.62, "HAR TD 7-3"),
-    (50, 0.41, "SUM TD 7-10"),
-    (60, 0.45, ""),
-    (72, 0.64, "HAR TD 14-10"),
-    (95, 0.26, "SUM TD 14-17"),
-    (112, 0.55, "HAR FG 17-17"),
-    (120, 0.50, ""),
-    (140, 0.0, "SUM FG 17-20"),
+regulation_plays = 120
+steepness = 1.38  # how strongly a lead, per square root of the plays left, moves the probability
+# (play, event, Gulls lead after the score)
+scores = [
+    (18, "Wolves FG 0-3", -3),
+    (33, "Gulls TD 7-3", 4),
+    (50, "Wolves TD 7-10", -3),
+    (72, "Gulls TD 14-10", 4),
+    (95, "Wolves TD 14-17", -3),
+    (112, "Gulls FG 17-17", 0),
+    (140, "Wolves FG 17-20", -3),
 ]
-win_prob = np.zeros(n_plays + 1)
-for (p1, v1, _), (p2, v2, _) in zip(key_moments[:-1], key_moments[1:], strict=True):
-    t = np.linspace(0, 1, p2 - p1, endpoint=False)
-    smooth = v1 + (v2 - v1) * (3 * t**2 - 2 * t**3)
-    win_prob[p1:p2] = np.clip(smooth + rng.normal(0, 0.012, p2 - p1) * (1 - 0.6 * t), 0.02, 0.98)
+play_no = np.arange(n_plays + 1)
+lead = np.zeros(n_plays + 1)
 events = [""] * (n_plays + 1)
-for play, prob, label in key_moments:
-    win_prob[play] = prob
+for play, label, lead_after in scores:
+    lead[play:] = lead_after
     events[play] = label
-df = pd.DataFrame({PLAY: np.arange(n_plays + 1), WIN_PROB: np.round(win_prob * 100, 1), EVENT: events})
+# Logistic curve of the lead over the square root of the regulation plays left, with little noise
+logit = steepness * lead / np.sqrt(np.maximum(regulation_plays - play_no, 1))
+logit = logit * (1 + rng.normal(0, 0.04, n_plays + 1) * (np.array(events) == ""))
+win_prob = 1 / (1 + np.exp(-logit))
+win_prob[-1] = 0.0  # the overtime field goal ends the game: the Gulls lose
+df = pd.DataFrame({PLAY: play_no, WIN_PROB: np.round(win_prob * 100, 1), EVENT: events})
 
 # Plot
 plays = df[PLAY].to_numpy(dtype=float)
@@ -76,20 +80,19 @@ for i in range(len(plays) - 1):
 home_fill = [(x, max(y, BASELINE)) for x, y in zip(cross_x, cross_y, strict=True)]
 away_fill = [(x, min(y, BASELINE)) for x, y in zip(cross_x, cross_y, strict=True)]
 
-# Event labels sit above a local peak and below a local trough, clear of the line
+# Event labels sit left of their dots, lifted off the 50% line and the axis floor where the dot is near them
 marked = df.index[df[EVENT] != ""]
-labels_above, labels_below, dots = [], [], []
+labels, dots = [], []
+event_at = dict(zip(df[PLAY], df[EVENT], strict=True))
 for i in marked:
-    lo, hi = max(i - 6, 0), min(i + 6, len(df) - 1)
-    is_peak = prob[i] > prob[lo : hi + 1].mean()
     text = df.loc[i, EVENT]
-    half_width = 0.61 * len(text)  # label width in plays at the 40 px value-label size
-    # pygal prints a label starting 40 px right of and about 4 points below its anchor
-    x_text = plays[i] - 2 - half_width
-    y_text = prob[i] + 11 if is_peak else prob[i] - 3
-    if not is_peak and prob[i] < 20:  # a trough near the axis floor: label left of the point
-        x_text, y_text = plays[i] - 13 - 2 * half_width, 10
-    (labels_above if is_peak else labels_below).append({"value": (x_text, y_text), "label": text})
+    width = LABEL_CHAR_PLAYS * len(text)  # label width in plays at the 40 px value-label size
+    y_label, gap = prob[i], LABEL_GAP
+    if abs(y_label - BASELINE) < LABEL_CLEARANCE:  # lifted above the dot, so the label may end at its x
+        y_label, gap = BASELINE + LABEL_CLEARANCE, 0.3
+    y_label = max(y_label, LABEL_CLEARANCE)
+    # pygal starts a label 40 px (about 2 plays) right of its anchor and prints it about 3 points below it
+    labels.append({"value": (plays[i] - gap - width - 2, y_label + 3), "label": text})
     dots.append((plays[i], prob[i]))
 
 final_score = df.loc[marked[-1], EVENT].split()[-1] if len(marked) else "-"
@@ -166,16 +169,22 @@ chart = pygal.XY(
 )
 
 # Fills between the line and the 50% baseline: home color above it, away color below
-chart.add("Home team ahead", home_fill, fill=True)
-chart.add("Away team ahead", away_fill, fill=True)
+chart.add("Gulls favored", home_fill, fill=True)
+chart.add("Wolves favored", away_fill, fill=True)
 # The win probability line itself
 chart.add("Win probability", list(zip(plays, prob, strict=True)))
 # The 50% reference line
 chart.add("50% baseline", [(0, BASELINE), (plays.max(), BASELINE)])
 # Scoring events: dots on the line, labels above peaks and below troughs
-chart.add("Scoring events", dots, stroke=False, show_dots=True, dots_size=17)
-chart.add(None, labels_above, stroke=False, show_dots=True, dots_size=0.01)
-chart.add(None, labels_below, stroke=False, show_dots=True, dots_size=0.01)
+chart.add(
+    "Scoring events",
+    dots,
+    stroke=False,
+    show_dots=True,
+    dots_size=17,
+    formatter=lambda p: f"Play {p[0]:.0f}: {p[1]:.0f}%, {event_at[round(p[0])]}",
+)
+chart.add(None, labels, stroke=False, show_dots=True, dots_size=0.01)
 chart.add(None, [corner], stroke=False, show_dots=True, dots_size=0.01)
 
 # Save
