@@ -1,7 +1,7 @@
 // anyplot.ai
 // curve-oc: Operating Characteristic (OC) Curve
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 87/100 | Updated: 2027-01-01
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -68,17 +68,41 @@ const refLineStyle = {
 // Risks read off the first plan's curve: producer's risk at AQL, consumer's risk at LTPD
 const firstPlan = data.filter((d) => d[PLAN] === plans[0]);
 const probAt = (p) => firstPlan.reduce((a, b) => (Math.abs(b[FRACTION] - p) < Math.abs(a[FRACTION] - p) ? b : a))[PROBABILITY];
+const planNote = plans[0];
+// Label anchors sit in the space the curves leave free: above/right of every curve near AQL
+// (just above the 80% grid line) and above every curve just right of LTPD.
+const alphaAnchor = [AQL + 0.02, 0.825];
+const betaAnchor = [LTPD + 0.008, 0.22];
 const riskPoints = {
   silent: true,
   symbol: "circle",
   symbolSize: 16,
   itemStyle: { color: t.palette[0], borderColor: t.pageBg, borderWidth: 2 },
-  label: { show: true, fontSize: 16, color: t.ink, position: "right", distance: 12 },
+  label: { show: false },
   data: [
-    { coord: [AQL, probAt(AQL)], label: { formatter: `α = ${((1 - probAt(AQL)) * 100).toFixed(0)}%` } },
-    { coord: [LTPD, probAt(LTPD)], label: { formatter: `β = ${(probAt(LTPD) * 100).toFixed(0)}%`, position: "top", offset: [58, -60] } },
+    { coord: [AQL, probAt(AQL)] },
+    { coord: [LTPD, probAt(LTPD)] },
+    {
+      coord: alphaAnchor,
+      symbolSize: 0,
+      label: { show: true, position: "right", distance: 6, fontSize: 16, color: t.ink, formatter: `α = ${((1 - probAt(AQL)) * 100).toFixed(0)}% (${planNote})` },
+    },
+    {
+      coord: betaAnchor,
+      symbolSize: 0,
+      label: { show: true, position: "right", distance: 6, fontSize: 16, color: t.ink, formatter: `β = ${(probAt(LTPD) * 100).toFixed(0)}% (${planNote})` },
+    },
   ],
 };
+// Thin leader lines from each risk point to its label, in the text color
+const leaderLine = (from, to) => [
+  { coord: from, symbol: "none", lineStyle: { type: "solid", color: t.ink, width: 1.5, opacity: 1 }, label: { show: false } },
+  { coord: to, symbol: "none" },
+];
+const leaders = [
+  leaderLine([AQL, probAt(AQL)], alphaAnchor),
+  leaderLine([LTPD, probAt(LTPD)], betaAnchor),
+];
 
 const curveSeries = plans.map((plan, idx) => ({
   name: plan,
@@ -88,7 +112,7 @@ const curveSeries = plans.map((plan, idx) => ({
   itemStyle: { color: t.palette[idx] },
   symbol: "none",
   z: 3,
-  ...(idx === 0 ? { markLine: refLineStyle, markPoint: riskPoints } : {}),
+  ...(idx === 0 ? { markLine: { ...refLineStyle, data: [...refLineStyle.data, ...leaders] }, markPoint: riskPoints } : {}),
 }));
 
 const chart = echarts.init(document.getElementById("container"));
