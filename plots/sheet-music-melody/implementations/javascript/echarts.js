@@ -322,10 +322,10 @@ const texts = [
   textItem(timeX, yAt(0, 6), timeTop, { fontSize: 2.2 * S, fontWeight: "bold", fontFamily: "Georgia, serif", color: INK }),
   textItem(timeX, yAt(0, 2), timeBottom, { fontSize: 2.2 * S, fontWeight: "bold", fontFamily: "Georgia, serif", color: INK }),
   textItem(RIGHT, yAt(0, 8) - 3.4 * S, ORIGIN, { fontSize: 14, fontStyle: "italic", color: t.inkSoft, align: "right" }),
-  ...notes.map((e) => textItem(e.x, yAt(e.staff, 0) + 2.7 * S, e.name, { fontSize: 13, color: t.inkSoft })),
+  ...notes.map((e) => textItem(e.x, yAt(e.staff, 0) + 2.7 * S, e.name, { fontSize: 14, color: t.inkSoft })),
   ...measures
     .filter((m, i) => i > 0 && i % MEASURES_PER_STAFF === 0)
-    .map((m) => textItem(LEFT + 0.2 * S, yAt(measureInfo.get(m).staff, 8) - 1.7 * S, String(m), { fontSize: 13, color: t.inkSoft, align: "left" })),
+    .map((m) => textItem(LEFT + 0.2 * S, yAt(measureInfo.get(m).staff, 8) - 1.7 * S, String(m), { fontSize: 14, color: t.inkSoft, align: "left" })),
 ];
 
 // Treble clef on every staff, one smooth stroke each
@@ -358,7 +358,7 @@ chart.setOption({
     selectedMode: false,
     itemWidth: headSize[0],
     itemHeight: headSize[1],
-    textStyle: { color: t.inkSoft, fontSize: 14 },
+    textStyle: { color: t.inkSoft, fontSize: 16 },
   },
   tooltip: {
     trigger: "item",
