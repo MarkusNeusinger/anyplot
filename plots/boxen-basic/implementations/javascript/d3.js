@@ -1,7 +1,7 @@
 // anyplot.ai
 // boxen-basic: Basic Boxen Plot (Letter-Value Plot)
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-16
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -91,7 +91,10 @@ const y = d3
   .range([ih, 0]);
 
 const widthScale = d3.scaleLinear().domain([1, k]).range([x.bandwidth(), x.bandwidth() * 0.3]);
-const opacityScale = d3.scaleLinear().domain([1, k]).range([0.92, 0.32]);
+// Strength of a level's shade: 1 (full color) for the 50% box, falling evenly to 0.45 at the deepest level.
+const strengthScale = d3.scaleLinear().domain([1, k]).range([1, 0.45]);
+// Opaque shade: the color mixed toward the page color, so no box shines through another.
+const shade = (color, depth) => d3.interpolateRgb(t.pageBg, color)(strengthScale(depth));
 
 // --- SVG mount ----------------------------------------------------------------
 const svg = d3.select("#container").append("svg").attr("width", width).attr("height", height);
@@ -148,10 +151,14 @@ groups.forEach((grp, idx) => {
       .attr("y", y(lvl.high))
       .attr("width", w)
       .attr("height", Math.max(1, y(lvl.low) - y(lvl.high)))
-      .attr("fill", color)
-      .attr("fill-opacity", opacityScale(lvl.depth))
+      .attr("fill", shade(color, lvl.depth))
       .attr("stroke", t.pageBg)
-      .attr("stroke-width", 1.5);
+      .attr("stroke-width", 1.5)
+      .append("title")
+      .text(
+        `${grp.name}: ${(lvl.coverage * 100).toFixed(1).replace(/\.0$/, "")}% of data, ` +
+          `${d3.format(",.0f")(lvl.low)} to ${d3.format(",.0f")(lvl.high)} ms`,
+      );
   }
 
   // Median line spans the widest (innermost) box.
@@ -177,7 +184,9 @@ groups.forEach((grp, idx) => {
     .attr("fill", color)
     .attr("fill-opacity", 0.6)
     .attr("stroke", t.pageBg)
-    .attr("stroke-width", 0.8);
+    .attr("stroke-width", 0.8)
+    .append("title")
+    .text((v) => `${grp.name} outlier: ${d3.format(",.0f")(v)} ms`);
 });
 
 // --- Legend: service colors + quantile depth encoding --------------------------
@@ -231,8 +240,7 @@ for (let i = 1; i <= k; i++) {
     .attr("y", rowY)
     .attr("width", swatchW)
     .attr("height", 16)
-    .attr("fill", t.ink)
-    .attr("fill-opacity", opacityScale(i));
+    .attr("fill", shade(t.ink, i));
   legend
     .append("text")
     .attr("x", 60)
