@@ -1,7 +1,7 @@
 """ anyplot.ai
 rug-basic: Basic Rug Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-02
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -66,9 +66,11 @@ anyplot_theme = theme(
 
 plot = (
     ggplot(df, aes(x=RESPONSE_TIME))
-    + geom_density(fill=IMPRINT_PALETTE[0], color=IMPRINT_PALETTE[0], alpha=0.3, size=1.0)
+    + geom_density(
+        clip=(0, 970), cut=10, adjust=0.6, fill=IMPRINT_PALETTE[0], color=IMPRINT_PALETTE[0], alpha=0.3, size=1.0
+    )
     + geom_rug(alpha=0.6, sides="b", size=0.8, color=IMPRINT_PALETTE[0])
-    + scale_x_continuous(expand=(0.03, 0))
+    + scale_x_continuous(limits=(0, 1000), breaks=range(0, 1001, 200), expand=(0.01, 0))
     + labs(y="", title=TITLE, subtitle=f"{len(df)} API calls — three latency clusters with a sparse slow-response tail")
     + theme_minimal()
     + anyplot_theme
