@@ -1,7 +1,7 @@
 // anyplot.ai
 // candlestick-volume: Stock Candlestick Chart with Volume
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 
 // Theme tokens and Imprint palette
 const t = window.ANYPLOT_TOKENS;
@@ -80,6 +80,18 @@ chart.setOption({
   tooltip: {
     trigger: "axis",
     axisPointer: { type: "cross" },
+    formatter: (params) => {
+      const d = data[params[0].dataIndex];
+      const usd = (v) => `$${v.toFixed(2)}`;
+      return [
+        `<b>${d[DATE]}</b>`,
+        `Open: ${usd(d[OPEN])}`,
+        `High: ${usd(d[HIGH])}`,
+        `Low: ${usd(d[LOW])}`,
+        `Close: ${usd(d[CLOSE])}`,
+        `Volume: ${d[VOLUME].toLocaleString("en-US")} shares`,
+      ].join("<br/>");
+    },
   },
   axisPointer: {
     link: [{ xAxisIndex: "all" }],
