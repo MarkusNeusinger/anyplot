@@ -1,7 +1,7 @@
 // anyplot.ai
 // bode-basic: Bode Plot for Frequency Response
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 import { LineChart } from "@mui/x-charts/LineChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -140,7 +140,9 @@ export default function Chart() {
     min: freqs[0],
     max: freqs[freqs.length - 1],
     tickInterval: decades,
-    valueFormatter: formatFreq,
+    // Ticks keep the decade form; the hover header gives the row's own frequency with its unit
+    valueFormatter: (v: number, context: { location: string }) =>
+      context.location === "tooltip" ? `${Number(v.toPrecision(3))} ${freqUnit}` : formatFreq(v),
   };
   const yAxisStyle = {
     width: Y_AXIS_W,
