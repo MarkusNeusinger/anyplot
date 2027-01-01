@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: pending | Updated: 2026-12-04
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
