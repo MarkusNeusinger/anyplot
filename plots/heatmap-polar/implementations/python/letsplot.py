@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-polar: Polar Heatmap for Cyclic Two-Dimensional Data
-Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-27
+Library: letsplot 4.11.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -21,6 +21,7 @@ from lets_plot import (
     ggplot,
     ggsize,
     labs,
+    layer_tooltips,
     scale_fill_gradientn,
     scale_x_continuous,
     scale_y_continuous,
@@ -55,9 +56,6 @@ def ramp_color(stops, t):
         f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
     )
 
-
-# Constants
-LABEL_EVERY = 6  # hours between angular labels
 
 # Columns: set these to your table's column names
 DAY = "Day of week"  # role: radial
@@ -94,8 +92,12 @@ day_order = list(dict.fromkeys(df[DAY]))
 plot_df = df.assign(
     hour_mid=df[HOUR] + 0.5,  # tile centre
     ring=df[DAY].map({d: i + 1 for i, d in enumerate(day_order)}),  # first day innermost
+    when=df[DAY]
+    + ", "
+    + (df[HOUR] % 12).replace(0, 12).astype("Int64").astype(str)
+    + (df[HOUR] % 24 < 12).map({True: "am", False: "pm"}),  # hover title
 )
-label_hours = list(range(0, n_hours, LABEL_EVERY))
+label_hours = list(range(0, n_hours, max(1, round(n_hours / 4))))  # four angular labels
 hour_labels = [f"{h % 12 or 12}{'am' if h < 12 else 'pm'}" for h in label_hours]
 
 anyplot_theme = theme(
@@ -105,6 +107,7 @@ anyplot_theme = theme(
     panel_grid_minor=element_blank(),
     axis_title=element_text(color=INK, size=12),
     axis_text=element_text(color=INK_SOFT, size=10),
+    axis_tooltip=element_blank(),
     axis_ticks=element_blank(),
     axis_line=element_blank(),
     plot_title=element_text(color=INK, size=14, face="bold"),
@@ -115,7 +118,7 @@ anyplot_theme = theme(
 
 plot = (
     ggplot(plot_df, aes(x="hour_mid", y="ring", fill=VISITS))
-    + geom_tile(color=PAGE_BG, size=0.4)
+    + geom_tile(color=PAGE_BG, size=0.4, tooltips=layer_tooltips().title("@{when}").line(f"@|@{{{VISITS}}}"))
     + coord_polar(theta="x")
     + scale_fill_gradientn(
         colors=[ramp_color(SEQ_FIELDS, k / 255) for k in range(256)], name=VISITS.replace(" ", "\n", 1)
