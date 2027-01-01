@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: histogram-2d
 created: '2025-12-25T20:12:43Z'
-updated: '2027-01-01T07:34:43Z'
+updated: '2027-01-01T10:04:07Z'
 generated_by: claude-sonnet
-workflow_run: 53106929990
+workflow_run: 53122337012
 issue: 2012
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,41 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-2d/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
   - Empty bins are plain page with no fill or outline, so blank and sparse regions
     read differently at a glance (spec Notes, C1)
   - Occupied bins outlined in their own color, so neighbors meet without seams and
     the 20x20 grid reads as one surface
-  - Round ticks (-2/0/2 %, -1/0/1 %, 0-40 days) placed at their true positions on
-    both axes and on the colorbar rather than bin centers (C3)
+  - Round ticks (-2/0/2 %, -1/0/1 %, 0-40 days) at their true positions on both axes
+    and on the colorbar rather than bin centers (C3)
   - 'Counts on the theme''s imprint_seq field stops: dark purple core on the light
     page, pale lavender core on the dark page, single-day bins still visible against
     both backgrounds (C2)'
   - Top and right marginal histograms sit bin-for-bin over the heatmap's columns and
     rows (C5)
-  - Per-value pygal style and label dicts give each bin its own fill and an 'N days'
-    tooltip in the HTML; axis labels no longer answer the pointer, so only the data
-    does
+  - 'Per-value pygal style and label dicts with an empty formatter: each bin has its
+    own fill and the HTML hover box reads ''Days: 17, stocks -0.06 to 0.31 %, bonds
+    -0.41 to -0.29 %'', a colorbar step ''about 32 days'''
   weaknesses:
-  - 'DQ-01 (both): the data is a plain bivariate normal (rho 0.5), an ellipse a correlation
-    coefficient fully describes, so the heatmap shows no shape beyond a tilt → a joint
-    distribution with a second cluster, a curved ridge or a spread widening along
-    one axis, as the spec''s Data example asks. Likely cause: the single rng.multivariate_normal
-    draw.'
+  - 'Suggestion: the data is a plain bivariate normal (rho 0.5), an ellipse a correlation
+    coefficient describes; the Data section''s example of a second cluster, a curved
+    ridge or a spread widening along one axis would show more of what a 2D histogram
+    reveals.'
+  - 'Suggestion: the 64 colorbar segments show faint seams in the light render; a
+    stroke in each segment''s own fill, as the bins have, would read as one smooth
+    bar.'
   - 'Suggestion: pygal''s dotted x-axis tick marks show at the top edge of the heatmap
     under the top marginal (at -2, 0 and 2); hiding them would leave the join between
     heatmap and marginal clean.'
-  - 'Suggestion: the 64 colorbar segments show faint seams; a stroke in each segment''s
-    own fill, as the bins have, would read as one smooth bar.'
-  - 'Suggestion: the bond-axis title sits about 270 px left of its tick labels; a
-    smaller margin_left would tie it to its axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
-      Chrome: bold title 'histogram-2d · python · pygal · anyplot.ai' centered at the top; y-axis title 'Bond market daily return (%)' with round ticks -1/0/1; x-axis title 'Stock market daily return (%)' with ticks -2/0/2; colorbar header 'Days' with ticks 0/10/20/30/40. All text dark ink, readable. Faint dotted pygal tick marks at -2/0/2 along the top edge of the heatmap.
-      Data: 20x20 heatmap, occupied bins meeting without seams, ramp mint #66E2B2 (rim) -> #009E73 (flanks) -> navy -> dark purple at the peak near (0.1, 0.15); empty bins plain page with no outline; a positive tilt, elliptical shape. Top and right marginal histograms in #009E73 aligned with the columns and rows.
+      Chrome: bold title 'histogram-2d · python · pygal · anyplot.ai' centered at the top; y-axis title 'Bond market daily return (%)' with round ticks -1/0/1; x-axis title 'Stock market daily return (%)' with ticks -2/0/2; colorbar header 'Days' with ticks 0/10/20/30/40. All text dark ink, readable. Faint dotted pygal tick marks at -2/0/2 along the top edge of the heatmap; faint seams between the colorbar's segments.
+      Data: 20x20 heatmap, occupied bins meeting without seams, ramp mint #66E2B2 (rim) -> #009E73 (flanks) -> navy -> dark purple at the peak near (0.1, 0.1); empty bins plain page with no outline; a positively tilted elliptical cloud. Top and right marginal histograms in #009E73 aligned with the columns and rows.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -64,14 +62,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 64 px, ticks and axis titles 40 px, colorbar header bold; all
-          readable in both themes
+        comment: 'Title 64 px, ticks and axis titles 40 px, bold ''Days'' colorbar
+          header; all readable on #FAF8F1 and on #1A1A17'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; tick labels, colorbar ticks and Days header clear
+        comment: No text collisions; tick labels, colorbar ticks and header clear
+          of data and of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -84,28 +83,30 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Sequential lightness ramp, no red-green signal
+        comment: Sequential lightness ramp, no red-green signal; neighbouring count
+          levels distinguishable in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 (gate passed); heatmap, two marginals and colorbar fill
-          the canvas; nothing cut off
+        comment: 3200x1800, canvas gate passed; heatmap, both marginals and colorbar
+          use the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Stock market daily return (%) / Bond market daily return (%), with
-          units
+        comment: '''Stock market daily return (%)'' / ''Bond market daily return (%)''
+          with units; colorbar ''Days'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Counts on the imprint_seq field stops per theme; marginals #009E73;
-          backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Counts on the imprint_seq field stops per theme (mint-green-navy-purple
+          light, olive-green-lavender dark); marginals #009E73; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -128,7 +129,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Density shown; no hierarchy chosen beyond the Notes
+        comment: Density shown; optional marginals are allowed by the Notes; no hierarchy
+          chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -138,15 +140,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 2D histogram heatmap with rectangular bins on a regular grid
+        comment: 2D histogram heatmap, rectangular bins on a regular 20x20 grid
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colorbar titled Days, Imprint sequential field ramp, color steps
-          visible over the range on a linear scale, empty bins blank without outline,
-          optional marginals on top and right (C1, C2, C4, C5 met)
+        comment: Colorbar titled Days, Imprint sequential field ramp with sparse end
+          nearest the page, color steps visible over the range, empty bins blank without
+          outline, optional marginals top and right (C1, C2, C4, C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -159,19 +161,20 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title histogram-2d · python · pygal · anyplot.ai; colorbar header
+        comment: Title 'histogram-2d · python · pygal · anyplot.ai'; colorbar header
           Days; no legend needed
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: 'Plain bivariate normal (rho 0.5): an ellipse a correlation coefficient
-          fully describes, against the spec''s Data example (defect line)'
+        passed: true
+        comment: Shows bins, density gradient, sparse rim, blank fringe and marginals;
+          a richer joint shape is only the Data section's example, which the routing
+          table scores as nothing (Suggestion)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,8 +186,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Daily returns within about ±4 % (stocks) and ±1.3 % (bonds); peak
-          about 44 days; no Check values in the spec
+        comment: 'Checked: sd 1.2 % stocks, 0.4 % bonds, rho 0.5 (lines 64-66); returns
+          within about ±4 % and ±1.3 %; peak about 44 days; no Check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -213,7 +217,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.histogram2d bins; no algorithm an available call replaces
+        comment: np.histogram2d computes the bins; no algorithm an available call
+          replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,7 +226,7 @@ review:
         passed: true
         comment: Writes plot-{THEME}.png, .svg and .html
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -233,33 +238,26 @@ review:
           regex-read plot box and hand-placed bond tick text in the composite'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: 'Raised one: per-value style and label dicts (per-bin fill and ''N
-          days'' tooltips), custom css list'
+        comment: 'Raised two: per-value style dicts give each bin its own fill, and
+          per-value label dicts with formatter=lambda _: '''' make a hover text written
+          for the values shown (''Days: 17, stocks ... %, bonds ... %''; ''about 32
+          days'' on the colorbar)'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
-  rendered_at: '2027-01-01T07:31:07Z'
-  last_kept:
-    pr: 25490
-    code: regression
-    note: '#25490 was kept because the review found it worse than the live version
-      here: Rim and flank no longer told apart: on the unchanged linear color scale
-      the wide stress-regime halo (about 1-10 days per bin against a peak of about
-      113) reads as nearly one mint / olive, where the pr; Clipping at -5 % piles
-      the stress tail into a solid strip in the leftmost stock column (leftmost heatmap
-      column, both renders). Keep these as the live version has them.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
+  rendered_at: '2027-01-01T09:59:55Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - colorbar
-  - manual-ticks
-  - layer-composition
   - hover-tooltips
   - html-export
+  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
@@ -267,4 +265,3 @@ impl_tags:
   - binning
   styling:
   - custom-colormap
-  - minimal-chrome
