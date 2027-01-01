@@ -239,6 +239,11 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-6dc35e3884
   rendered_at: '2027-01-01T18:50:20Z'
+  last_kept:
+    pr: 26082
+    code: no_defect_improvement
+    note: '#26082 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
