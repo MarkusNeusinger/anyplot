@@ -1,7 +1,7 @@
 """ anyplot.ai
 roc-curve: ROC Curve with AUC
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 80/100 | Updated: 2027-01-01
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
@@ -34,9 +34,9 @@ TPR = "True Positive Rate"  # role: tpr
 AUC = "AUC"  # role: auc
 
 # Data: replace this block with your own table, for example df = pd.read_csv("roc.csv")
-# One row per threshold point; curve TPR = FPR^k, a smaller k bows further to the top-left
+# Three customer-churn classifiers, one row per threshold point; curve TPR = FPR^k, a smaller k bows further to the top-left
 t = np.linspace(0, 1, 200)
-shapes = {"Model A": 0.15, "Model B": 0.35, "Model C": 0.6}
+shapes = {"Gradient Boosting": 0.15, "Logistic Regression": 0.35, "Naive Bayes": 0.6}
 df = pd.concat(
     [
         pd.DataFrame({MODEL: name, FPR: t, TPR: np.power(t, k), AUC: np.trapezoid(np.power(t, k), t)})
@@ -111,7 +111,7 @@ p.xaxis.major_label_text_color = INK_SOFT
 p.yaxis.major_label_text_color = INK_SOFT
 
 p.legend.location = "bottom_right"
-p.legend.label_text_font_size = "30pt"
+p.legend.label_text_font_size = "34pt"
 p.legend.label_text_color = INK_SOFT
 p.legend.glyph_width = 70
 p.legend.glyph_height = 30
@@ -161,6 +161,10 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme colour so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")

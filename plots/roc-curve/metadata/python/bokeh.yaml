@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: roc-curve
 created: '2025-12-26T17:39:45Z'
-updated: '2027-01-01T18:30:34Z'
+updated: '2027-01-01T18:39:37Z'
 generated_by: claude-sonnet
-workflow_run: 53179899322
+workflow_run: 53181056933
 issue: 2273
 language_version: 3.14.11
 library_version: 3.10.2
@@ -12,26 +12,23 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/roc-curve
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/roc-curve/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/roc-curve/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/roc-curve/python/bokeh/plot-dark.html
-quality_score: 80
+quality_score: 82
 review:
   strengths:
   - Square 2400×2400 canvas with a square plot area and fixed 0–1 rate axes, so the
     random-classifier diagonal runs at 45° in both renders
-  - Legend entries carry the AUC per curve ('Model A (AUC = 0.87)'), with the dashed
-    INK_SOFT diagonal clearly told apart from the solid model lines in both themes
-  - AUC is computed from the plotted points with np.trapezoid; each curve's source
-    is sorted by FPR then TPR, so a table in any row order still draws in threshold
-    order
+  - Legend entries carry each curve's AUC ('Gradient Boosting (AUC = 0.87)'), and
+    the dashed INK_SOFT diagonal stands apart from the solid model lines in both themes
+  - Each curve's source is sorted by FPR then TPR, so a table in any row order still
+    draws in threshold order; AUC computed from the plotted points with np.trapezoid
   - 'Idiomatic bokeh: one ColumnDataSource per model from the tidy df, legend_label
-    per glyph, and a HoverTool restricted with renderers= to the model curves, so
-    the diagonal shows no ''???'' tooltip in the HTML view'
+    per glyph, and a HoverTool restricted with renderers= to the model curves'
+  - Real classifier names (Gradient Boosting, Logistic Regression, Naive Bayes) give
+    the comparison a concrete evaluation context
   - Theme tokens threaded through title, axes, ticks, grid, outline and an elevated
-    legend box; text fully legible in light and dark
+    legend box, and the page painted in PAGE_BG so no light edge line shows round
+    the canvas
   weaknesses:
-  - 'DQ-02 (both): the classifiers are labelled ''Model A'', ''Model B'', ''Model
-    C'', abstract labels with no evaluation context → name real model types for a
-    concrete task (for example ''Gradient Boosting'', ''Logistic Regression'', ''Naive
-    Bayes'' on a churn classifier). Likely cause: the keys of the shapes dict.'
   - 'Suggestion: generate scores for a finite labelled test sample and compute the
     curves with sklearn.metrics.roc_curve / auc, so the operating points read as an
     actual classifier evaluation rather than closed-form power curves.'
@@ -39,13 +36,13 @@ review:
     a focal point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the 2400×2400 canvas; legend box in elevated #FFFDF6 with a thin INK_SOFT border.
-      Chrome: bold title "roc-curve · python · bokeh · anyplot.ai" centred at the top (~50 % of the width); italic axis titles "False Positive Rate" (x) and "True Positive Rate" (y); ticks 0, 0.2 … 1 in INK_SOFT; very subtle grid; thin outline round the square plot area. All text dark on light and fully readable.
-      Data: three solid curves from (0,0) to (1,1): Model A in #009E73 (AUC 0.87) bowing to the top-left, Model B in #C475FD (0.74), Model C in #4467A3 (0.62); grey dashed random-classifier diagonal corner to corner. Legend bottom-right lists the diagonal (AUC = 0.50) and the three models with their AUC, in empty space below Model C's curve.
+      Background: warm off-white #FAF8F1 across the whole 2400×2400 canvas (no light edge line); legend box in elevated #FFFDF6 with a thin INK_SOFT border.
+      Chrome: bold title "roc-curve · python · bokeh · anyplot.ai" centred at the top (~50 % of the width); italic axis titles "False Positive Rate" (x) and "True Positive Rate" (y); ticks 0, 0.2 … 1 in INK_SOFT; very subtle grid; thin outline round the square plot area. All text dark on light and readable.
+      Data: three solid curves from (0,0) to (1,1): Gradient Boosting in #009E73 (AUC 0.87) bowing far to the top-left, Logistic Regression in #C475FD (0.74), Naive Bayes in #4467A3 (0.62); grey dashed random-classifier diagonal corner to corner. Legend bottom-right lists the diagonal (AUC = 0.50) and the three models with their AUC, in empty space below Naive Bayes' curve.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; legend box #242420.
+      Background: warm near-black #1A1A17 to the canvas edge; legend box #242420.
       Chrome: title and axis titles in light #F0EFE8, ticks and legend text in #B8B7B0, grid subtle but visible; no dark-on-dark text anywhere.
       Data: the same three curve colors as the light render (#009E73, #C475FD, #4467A3), identical geometry; the dashed diagonal is a lighter grey and stays clearly visible.
       Legibility verdict: PASS
@@ -59,14 +56,14 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (title 50pt, axis titles 42pt, ticks 34pt, legend 30pt);
+        comment: All sizes set (title 50pt, axis titles 42pt, ticks and legend 34pt);
           readable in both themes, x/y balanced
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in empty space below Model C's curve
+        comment: No text collisions; legend in empty space below the lowest curve
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -100,7 +97,7 @@ review:
         max: 2
         passed: true
         comment: 'Imprint positions 1-3 in canonical order, first #009E73; backgrounds
-          #FAF8F1/#1A1A17 and chrome theme-correct'
+          #FAF8F1/#1A1A17 to the canvas edge, chrome theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -115,14 +112,14 @@ review:
         name: Visual Refinement
         score: 2
         max: 6
-        passed: false
-        comment: Baseline grid and frame, nothing beyond
+        passed: true
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        passed: true
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -156,7 +153,7 @@ review:
         comment: Title in mandated format; legend entries match the curves with their
           AUC
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -167,10 +164,11 @@ review:
         comment: Three models of clearly different quality plus the random baseline
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Classifiers labelled 'Model A/B/C', abstract (defect line)
+        passed: true
+        comment: Customer-churn classifiers named by real model types (Gradient Boosting,
+          Logistic Regression, Naive Bayes); neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -224,26 +222,25 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: ColumnDataSource per model from the tidy df, legend_label per glyph,
-          HoverTool(renderers=model_lines) limited to the data glyphs as the bokeh
-          prompt asks; standard patterns
+        comment: ColumnDataSource per model, legend_label per glyph, HoverTool(renderers=...)
+          as the bokeh prompt mandates; standard patterns
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
-        comment: HoverTool with column-name tooltips and number formats is what the
-          bokeh prompt mandates; nothing beyond
+        passed: true
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-bf8d1ee6e6
-  rendered_at: '2027-01-01T18:27:14Z'
+  rendered_at: '2027-01-01T18:36:29Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
