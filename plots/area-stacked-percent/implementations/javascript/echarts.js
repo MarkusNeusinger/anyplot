@@ -77,7 +77,10 @@ chart.setOption({
     itemHeight: 10,
     textStyle: { color: t.inkSoft, fontSize: 14 },
   },
-  tooltip: { trigger: "axis" },
+  tooltip: {
+    trigger: "axis",
+    valueFormatter: (v) => (v == null ? "–" : `${Math.round(v * 10) / 10}% of spend`),
+  },
   xAxis: {
     type: "category",
     data: quarters,
@@ -98,6 +101,7 @@ chart.setOption({
     splitLine: { lineStyle: { color: t.grid } },
   },
   series: providers.map((name, i) => ({
+    id: name,
     name,
     type: "line",
     stack: "share",
@@ -107,4 +111,23 @@ chart.setOption({
     emphasis: { focus: "series" },
     data: sharePct[name],
   })),
+});
+
+// Legend click: re-normalize the shares among the providers still shown, so the
+// stack keeps filling 0-100% instead of leaving a gap (the picture is unchanged
+// while every provider is selected)
+chart.on("legendselectchanged", (e) => {
+  const shown = providers.filter((name) => e.selected[name]);
+  const shownTotals = quarters.map((q) =>
+    shown.reduce((sum, name) => sum + (spendOf(name, q) ?? 0), 0)
+  );
+  chart.setOption({
+    series: providers.map((name) => ({
+      id: name,
+      data: quarters.map((q, i) => {
+        const v = spendOf(name, q);
+        return v == null || !shownTotals[i] ? null : (100 * v) / shownTotals[i];
+      }),
+    })),
+  });
 });
