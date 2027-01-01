@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 titration-curve: Acid-Base Titration Curve
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-02
@@ -46,8 +46,6 @@ dph_dv = dph_dv / np.nanmax(dph_dv)  # normalised so the right axis reads 0 to 1
 peak = int(np.nanargmax(dph_dv))  # equivalence point = maximum of the derivative
 eq_vol = float(pts[VOLUME].iloc[peak])
 eq_ph = float(pts[PH].iloc[peak])
-vol_span = float(pts[VOLUME].max() - pts[VOLUME].min())
-ann_label = f"{eq_vol:.0f} mL, pH {eq_ph:.0f}"
 
 title_str = "titration-curve · python · pygal · anyplot.ai"
 
@@ -63,17 +61,16 @@ custom_style = Style(
         IMPRINT_PALETTE[0],
         IMPRINT_PALETTE[4],
         INK_MUTED,
-        IMPRINT_PALETTE[4],
         IMPRINT_PALETTE[1],
-    ],  # series order: primary axis first, then secondary
+    ],  # series order: pH, equivalence, reference, then the secondary-axis derivative
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=44,
     value_label_font_size=44,
-    value_colors=(INK,) * 5,
-    value_label_colors=(INK,) * 5,
+    value_colors=(INK,) * 4,
+    value_label_colors=(INK,) * 4,
     stroke_width=8,
     font_family="'Helvetica Neue', 'Helvetica', 'Arial', sans-serif",
 )
@@ -111,15 +108,16 @@ chart.add(
     list(zip(pts[VOLUME].tolist(), pts[PH].tolist(), strict=True)),
     stroke_style={"width": 8, "linecap": "round", "linejoin": "round"},
 )
-chart.add(
-    "dpH/dV (normalised, right axis)",
-    list(zip(pts[VOLUME].tolist(), dph_dv.tolist(), strict=True)),
-    secondary=True,
-    stroke_style={"width": 5, "linecap": "round", "linejoin": "round"},
-)
+# The equivalence line carries its one dot: the end points draw none, the middle one sits on the curve
 chart.add(
     f"Equivalence ({eq_vol:.0f} mL, pH {eq_ph:.0f})",
-    [(eq_vol, PH_SCALE[0]), (eq_vol, PH_SCALE[1])],
+    [
+        {"value": (eq_vol, PH_SCALE[0]), "node": {"r": 0}},
+        {"value": (eq_vol, eq_ph), "label": f"Equivalence point: {eq_vol:.0f} mL, pH {eq_ph:.0f}"},
+        {"value": (eq_vol, PH_SCALE[1]), "node": {"r": 0}},
+    ],
+    show_dots=True,
+    dots_size=24,
     stroke_style={"width": 4, "dasharray": "28,18"},
 )
 chart.add(
@@ -128,11 +126,10 @@ chart.add(
     stroke_style={"width": 3, "dasharray": "6,10"},
 )
 chart.add(
-    f"Annotation: {ann_label}",
-    [{"value": (eq_vol + 0.1 * vol_span, eq_ph + 2.5), "label": ann_label}],
-    show_dots=True,
-    dots_size=24,
-    stroke=False,
+    "dpH/dV (normalised, right axis)",
+    list(zip(pts[VOLUME].tolist(), dph_dv.tolist(), strict=True)),
+    secondary=True,
+    stroke_style={"width": 4, "linecap": "round", "linejoin": "round"},
 )
 
 # Save
