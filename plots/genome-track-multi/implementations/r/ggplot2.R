@@ -91,8 +91,8 @@ variants <- tibble::tibble(
 
 regulatory <- tibble::tibble(
   !!CHROMOSOME   := "chr12",
-  !!START        := c(1006000, 1022000, 1067000),
-  !!END          := c(1011000, 1027000, 1072500),
+  !!START        := c(1006000, 1022000, 1093000),
+  !!END          := c(1011000, 1027000, 1098000),
   !!TRACK        := "Regulatory",
   !!FEATURE_TYPE := c("Promoter", "Enhancer", "Promoter"),
   !!VALUE        := NA_real_,
@@ -179,6 +179,14 @@ value_breaks <- function(lim) {
   if (lim[2] > 2) pretty(c(0, lim[2]), n = 3) else numeric(0)
 }
 
+# Strip labels: a track named in the lookup gets its quantity on a second line,
+# any other track keeps its name alone
+TRACK_QUANTITY <- c(Coverage = "read depth (×)", Variants = "quality score")
+strip_label <- function(t) {
+  q <- unname(TRACK_QUANTITY[as.character(t)])
+  ifelse(is.na(q), as.character(t), paste0(t, "\n", q))
+}
+
 p <- ggplot() +
   geom_blank(data = x_anchor, aes(x = position, y = y_dummy)) +
 
@@ -232,7 +240,7 @@ p <- ggplot() +
     data  = reg_df,
     aes(xmin = .data[[START]], xmax = .data[[END]], ymin = 0.35, ymax = 0.95,
         fill = .data[[FEATURE_TYPE]]),
-    alpha = 0.85, color = NA
+    color = NA
   ) +
   geom_text(
     data  = reg_labels,
@@ -240,7 +248,8 @@ p <- ggplot() +
     color = INK, size = 2.9, fontface = "bold"
   ) +
 
-  facet_grid(track ~ ., scales = "free_y", space = "fixed", switch = "y") +
+  facet_grid(track ~ ., scales = "free_y", space = "fixed", switch = "y",
+             labeller = labeller(track = strip_label)) +
 
   scale_x_continuous(
     name   = paste(df[[CHROMOSOME]][1], "position (Mb)"),
