@@ -7,6 +7,7 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -19,10 +20,11 @@ const KM_PER_DEG = 111.32; // km per degree of latitude, and of longitude at the
 const PAD_SHARE = 0.04; // map padding around the points, as a share of their extent
 const BANDWIDTH_SHARE = 0.03; // Gaussian kernel bandwidth as a share of the larger point extent in km
 const KERNEL_CUTOFF = 3; // the kernel is truncated at this many bandwidths
-const RASTER_COLS = 240; // density samples across the map width
+const RASTER_COLS = 200; // density samples across the map width
 const DENSITY_FLOOR = 0.12; // relative density below which the layer is fully transparent
 const MAX_ALPHA = 0.92; // opacity of the layer at the peak density
 const ALPHA_GAMMA = 0.6; // below 1 lifts the opacity of weak hot spots so they stay visible on the dark page
+const CELL_OVERLAP = 0.62; // marker radius as a share of the cell width, so neighbouring cells meet
 const COLORBAR_TICKS = [0, 0.25, 0.5, 0.75, 1];
 const DENSITY_LABEL = "Relative density (peak = 1)";
 const TITLE = "heatmap-geographic · javascript · muix · anyplot.ai";
@@ -137,29 +139,37 @@ for (let row = 0; row < rasterRows; row += 1) {
 }
 const peak = density.reduce((m, v) => Math.max(m, v), 0);
 
-// Imprint sequential ramp with a matching opacity ramp, painted once into an offscreen canvas
-const SEQ_RGB = t.seq.map((hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+// Imprint sequential field ramp (theme stops) with a matching opacity ramp
+const rampAt = (stops: [number, string][], v: number) => {
+  if (!Number.isFinite(v)) return "transparent";
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
 const relativeDensityAt = (lon: number, lat: number) => {
   const col = Math.min(RASTER_COLS - 1, Math.max(0, Math.floor(((lon - xMin) / (xMax - xMin)) * RASTER_COLS)));
   const row = Math.min(rasterRows - 1, Math.max(0, Math.floor(((yMax - lat) / (yMax - yMin)) * rasterRows)));
   return density[row * RASTER_COLS + col] / peak;
 };
 const alphaAt = (z: number) => (z <= DENSITY_FLOOR ? 0 : MAX_ALPHA * ((z - DENSITY_FLOOR) / (1 - DENSITY_FLOOR)) ** ALPHA_GAMMA);
-const rgbAt = (z: number) => SEQ_RGB[0].map((c: number, k: number) => Math.round(c + (SEQ_RGB[1][k] - c) * z));
-const canvas = document.createElement("canvas");
-canvas.width = RASTER_COLS;
-canvas.height = rasterRows;
-const ctx = canvas.getContext("2d");
-const pixels = ctx.createImageData(RASTER_COLS, rasterRows);
+const colorAt = (z: number) => rampAt(t.seqFields, z) + Math.round(alphaAt(z) * 255).toString(16).padStart(2, "0");
+// Raster cell centres above the floor, handed to MUI X as a scatter series coloured by relative density
+const cells: { x: number; y: number; z: number; id: number }[] = [];
 density.forEach((v, i) => {
   const z = v / peak;
-  rgbAt(z).forEach((c: number, k: number) => {
-    pixels.data[i * 4 + k] = c;
-  });
-  pixels.data[i * 4 + 3] = Math.round(alphaAt(z) * 255);
+  if (z > DENSITY_FLOOR) {
+    cells.push({
+      x: xMin + (((i % RASTER_COLS) + 0.5) / RASTER_COLS) * (xMax - xMin),
+      y: yMax - ((Math.floor(i / RASTER_COLS) + 0.5) / rasterRows) * (yMax - yMin),
+      z,
+      id: i,
+    });
+  }
 });
-ctx.putImageData(pixels, 0, 0);
-const densityImage = canvas.toDataURL("image/png");
+const cellRadius = (drawW / RASTER_COLS) * CELL_OVERLAP;
 const COLORBAR_STOPS = Array.from({ length: 11 }, (_, k) => k / 10);
 
 const subtitle = `n = ${points.length} points · Gaussian kernel density, bandwidth ${bandwidth.toFixed(1)} km · equal ground scale at ${meanLat.toFixed(1)}° N`;
@@ -181,7 +191,7 @@ function MapLayers() {
         </clipPath>
         <linearGradient id="density-colorbar" x1="0" y1="1" x2="0" y2="0">
           {COLORBAR_STOPS.map((z) => (
-            <stop key={z} offset={`${z * 100}%`} stopColor={`rgb(${rgbAt(z).join(", ")})`} stopOpacity={alphaAt(z)} />
+            <stop key={z} offset={`${z * 100}%`} stopColor={rampAt(t.seqFields, z)} stopOpacity={alphaAt(z)} />
           ))}
         </linearGradient>
       </defs>
@@ -189,14 +199,18 @@ function MapLayers() {
         <path key={i} d={ringPath(ring, xScale, yScale)} fill={t.grid} clipPath="url(#map-clip)" />
       ))}
       <ChartsGrid vertical horizontal />
-      <image
-        href={densityImage}
-        x={xScale(xMin)}
-        y={yScale(yMax)}
-        width={xScale(xMax) - xScale(xMin)}
-        height={yScale(yMin) - yScale(yMax)}
-        preserveAspectRatio="none"
-      />
+    </g>
+  );
+}
+
+function MapMarks() {
+  const xScale = useXScale() as unknown as (v: number) => number;
+  const yScale = useYScale() as unknown as (v: number) => number;
+  const { left, top, width, height } = useDrawingArea();
+  const barX = left + width + 32;
+  const barW = 22;
+  return (
+    <g>
       {WATERS.map((ring, i) => (
         <path key={i} d={ringPath(ring, xScale, yScale)} fill="none" stroke={t.inkSoft} strokeWidth={1.25} strokeLinejoin="round" clipPath="url(#map-clip)" />
       ))}
@@ -257,7 +271,8 @@ export default function Chart() {
       <ChartsContainer
         width={SIZE.width}
         height={SIZE.height - TITLE_H}
-        series={[]}
+        series={[{ type: "scatter", data: cells, markerSize: cellRadius, zAxisId: "density" }]}
+        zAxis={[{ id: "density", min: 0, max: 1, colorMap: { type: "continuous", min: 0, max: 1, color: colorAt } }]}
         skipAnimation
         margin={MARGIN}
         xAxis={[
@@ -293,6 +308,8 @@ export default function Chart() {
         }}
       >
         <MapLayers />
+        <ScatterPlot />
+        <MapMarks />
         <ChartsXAxis />
         <ChartsYAxis />
       </ChartsContainer>
