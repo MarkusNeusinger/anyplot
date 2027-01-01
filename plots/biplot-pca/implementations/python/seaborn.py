@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-03
@@ -43,6 +43,9 @@ FEATURES = [  # role: feature_
     "od280/od315 of diluted wines",
     "proline",
 ]
+# Seven of the columns become arrows; two names are set above / above-left of their tips
+SHOWN = [FEATURES[i] for i in (0, 1, 3, 6, 9, 10, 12)]
+ABOVE, ABOVE_LEFT = SHOWN[6], SHOWN[1]
 
 # Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
 wine = load_wine()
@@ -67,8 +70,8 @@ sns.set_theme(
     },
 )
 
-# PCA on standardized features
-X = df[FEATURES].to_numpy(dtype=float)
+# PCA on the standardized features drawn as arrows
+X = df[SHOWN].to_numpy(dtype=float)
 X_scaled = np.nan_to_num((X - np.nanmean(X, axis=0)) / np.nanstd(X, axis=0))
 pca = PCA(n_components=2).fit(X_scaled)
 loadings = pca.components_.T
@@ -78,7 +81,7 @@ var_explained = pca.explained_variance_ratio_ * 100
 score_df = pd.DataFrame({"PC1": scores[:, 0], "PC2": scores[:, 1], CULTIVAR: df[CULTIVAR]})
 
 # One common factor lifts every loading arrow into the range of the scores
-loading_scale = np.abs(scores).max() * 0.9
+loading_scale = np.abs(scores).max() * 0.98
 tips = loadings * loading_scale
 limit = max(np.abs(scores).max(), np.abs(tips).max() * 1.3) * 1.08
 
@@ -101,24 +104,21 @@ sns.scatterplot(
 
 # Loading arrows with the variable name at each tip
 labels = []
-for (x_tip, y_tip), name in zip(tips, FEATURES, strict=True):
+for (x_tip, y_tip), name in zip(tips, SHOWN, strict=True):
     ax.annotate(
         "",
         xy=(x_tip, y_tip),
         xytext=(0, 0),
         arrowprops={"arrowstyle": "->", "color": INK_SOFT, "lw": 1.1, "mutation_scale": 9},
     )
-    unit_x, unit_y = x_tip / np.hypot(x_tip, y_tip), y_tip / np.hypot(x_tip, y_tip)
     label = ax.annotate(
         textwrap.fill(name, width=17),
         xy=(x_tip, y_tip),
-        xytext=(4 * unit_x, 4 * unit_y),
+        xytext=(0, 0),
         textcoords="offset points",
         fontsize=8,
         fontweight="bold",
         color=INK,
-        ha="left" if unit_x > 0.3 else "right" if unit_x < -0.3 else "center",
-        va="bottom" if unit_y > 0.5 else "top" if unit_y < -0.5 else "center",
         path_effects=[pe.withStroke(linewidth=3, foreground=PAGE_BG)],
     )
     labels.append(label)
@@ -143,20 +143,51 @@ legend.get_frame().set_alpha(0.95)
 
 plt.tight_layout()
 
-# Space the names apart: only the labels move, never the data marks
+# Place each name at its own tip, clear of score points, other names and other tips (labels move, marks never)
 fig.canvas.draw()
+renderer = fig.canvas.get_renderer()
+px_per_pt = fig.dpi / 72
+point_px = ax.transData.transform(scores)
+tip_px = ax.transData.transform(tips)
+clear_px = (np.sqrt(38 / np.pi) + 2) * px_per_pt  # marker radius plus the name's halo
+unit = tips / np.hypot(tips[:, 0], tips[:, 1])[:, None]
+placed = []
 for i, label in enumerate(labels):
-    direction = None
-    for _ in range(120):
-        box = label.get_window_extent()
-        clash = [o for o in labels[:i] if box.overlaps(o.get_window_extent())]
-        if not clash:
-            break
-        if direction is None:
-            other = clash[0].get_window_extent()
-            direction = 1 if (box.y0 + box.y1) >= (other.y0 + other.y1) else -1
-        dx, dy_old = label.xyann
-        label.xyann = (dx, dy_old + direction * 1.5)
-        fig.canvas.draw()
+    ux, uy = unit[i]
+    # (ha, va, direction) candidates: radial first, then the sides, growing distance
+    base = [(ux, uy), (0, 1), (-1, 0), (1, 0), (0, -1), (-1, 1), (1, 1), (-1, -1), (1, -1)]
+    if SHOWN[i] == ABOVE:
+        base = [(0, 1)]  # directly above its tip
+    elif SHOWN[i] == ABOVE_LEFT:
+        base = [(-1, 1), (-1, 2), (-2, 1), (-1, 3), (-3, 1)]  # above and left of its tip
+    best, best_cost = None, np.inf
+    for dist in range(3, 41, 1):
+        for dx, dy in base:
+            norm = np.hypot(dx, dy)
+            dx, dy = dx / norm, dy / norm
+            label.set_horizontalalignment("left" if dx > 0.3 else "right" if dx < -0.3 else "center")
+            label.set_verticalalignment("bottom" if dy > 0.3 else "top" if dy < -0.3 else "center")
+            label.xyann = (dist * dx, dist * dy)
+            box = label.get_window_extent(renderer)
+            hit = (
+                (point_px[:, 0] > box.x0 - clear_px)
+                & (point_px[:, 0] < box.x1 + clear_px)
+                & (point_px[:, 1] > box.y0 - clear_px)
+                & (point_px[:, 1] < box.y1 + clear_px)
+            ).sum()
+            gap = np.hypot(
+                np.maximum(np.maximum(box.x0 - tip_px[:, 0], tip_px[:, 0] - box.x1), 0),
+                np.maximum(np.maximum(box.y0 - tip_px[:, 1], tip_px[:, 1] - box.y1), 0),
+            )
+            own_nearest = gap[i] <= gap.min() + 1e-6
+            clash = any(box.overlaps(o) for o in placed)
+            cost = hit * 100 + (not own_nearest) * 100 + clash * 100 + dist
+            if cost < best_cost:
+                best, best_cost = (dist, dx, dy), cost
+    dist, dx, dy = best
+    label.set_horizontalalignment("left" if dx > 0.3 else "right" if dx < -0.3 else "center")
+    label.set_verticalalignment("bottom" if dy > 0.3 else "top" if dy < -0.3 else "center")
+    label.xyann = (dist * dx, dist * dy)
+    placed.append(label.get_window_extent(renderer))
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
