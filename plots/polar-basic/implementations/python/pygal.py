@@ -1,7 +1,7 @@
 """ anyplot.ai
 polar-basic: Basic Polar Chart
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 87/100 | Updated: 2026-12-26
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -55,11 +55,10 @@ series = [0.0] * n_grid
 for s, b, r in zip(slot, df[BEARING], df[REACH], strict=True):
     series[s] = {"value": float(r), "label": f"{int(b)}°", "formatter": lambda v: f"{v:.1f} m"}
 # Between the readings the line runs straight along the angle
-known = sorted(int(s) for s in slot)
-vals = {int(s): float(r) for s, r in zip(slot, df[REACH], strict=True)}
-for a, b in zip(known, known[1:] + [known[0] + n_grid], strict=True):
-    for k in range(a + 1, b):
-        series[k % n_grid] = vals[a] + (vals[b % n_grid] - vals[a]) * (k - a) / (b - a)
+filled = np.interp(np.arange(n_grid), slot, df[REACH], period=n_grid)
+for k in range(n_grid):
+    if not isinstance(series[k], dict):
+        series[k] = float(filled[k])
 
 RING_SIZE = 56
 custom_style = Style(
@@ -102,6 +101,7 @@ chart = pygal.Radar(
         "file://graph.css",
         f"inline:.axis.x.web .guides path {{ stroke: {INK_MUTED}; stroke-opacity: 0.45; stroke-width: 2; }}",
         f"inline:.axis.y.web .guides path {{ stroke: {INK_MUTED}; stroke-opacity: 0.8; stroke-width: 2.5; }}",
+        "inline:.axis { pointer-events: none; }",  # only the data answers the pointer, not the axis labels
     ],
 )
 
