@@ -1,7 +1,7 @@
 """ anyplot.ai
 phase-diagram: Phase Diagram (State Space Plot)
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 83/100 | Updated: 2027-01-01
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -30,8 +30,8 @@ ARROW_POSITIONS = (0.04, 0.16, 0.24)  # arrow heads, as fractions of each trajec
 # Columns: set these to your table's column names
 TRAJECTORY = "Trajectory"  # role: extra
 TIME = "Time (s)"  # role: t
-POSITION = "Position x"  # role: x
-VELOCITY = "Velocity dx/dt"  # role: dx_dt
+POSITION = "Position x (m)"  # role: x
+VELOCITY = "Velocity dx/dt (m/s)"  # role: dx_dt
 
 # Data: replace this block with your own table, for example df = pd.read_csv("trajectories.csv")
 # Damped pendulum, d²x/dt² + 2ζω₀(dx/dt) + ω₀²x = 0, started from two initial conditions
