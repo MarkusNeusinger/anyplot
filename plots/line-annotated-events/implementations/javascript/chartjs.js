@@ -19,7 +19,15 @@ function lcg() {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
 }
-const EVENT_ROWS = { 20: "Product Launch", 47: "Q1 Earnings", 95: "Q2 Earnings", 128: "Supply Chain Disruption", 150: "Q3 Earnings", 205: "Q4 Earnings", 228: "Analyst Downgrade" };
+const EVENT_ROWS = {
+  "2025-01-30": "Q4 Earnings",
+  "2025-03-10": "Product Launch",
+  "2025-04-24": "Q1 Earnings",
+  "2025-07-01": "Supply Chain Disruption",
+  "2025-07-24": "Q2 Earnings",
+  "2025-10-23": "Q3 Earnings",
+  "2025-11-18": "Analyst Downgrade",
+};
 const dates = [];
 const closes = [];
 const day = new Date(Date.UTC(2025, 0, 2));
@@ -36,8 +44,8 @@ while (dates.length < 252) {
 const data = dates.map((date, i) => ({
   [DATE]: date,
   [PRICE]: closes[i],
-  [EVENT_DATE]: EVENT_ROWS[i] ? date : null,
-  [EVENT_LABEL]: EVENT_ROWS[i] ?? null,
+  [EVENT_DATE]: EVENT_ROWS[date] ? date : null,
+  [EVENT_LABEL]: EVENT_ROWS[date] ?? null,
 }));
 
 // Plot: reads only data and the constants above
@@ -58,49 +66,77 @@ const minPrice = Math.min(...validPrices);
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// --- Custom plugin: dashed vertical event lines + alternating labels --------
-// Chart.js core has no built-in annotation support; the harness only vendors
-// the core UMD bundle (no chartjs-plugin-annotation). Drawing directly on the
-// canvas via a plugin's afterDraw hook is a native, fully-supported Chart.js
-// extension mechanism, not a workaround.
+// --- Event labels: rows above the lines, placed so no name meets another name
+// or a line that is not its own. Rows are counted from the one next to the lines.
+const LABEL_FONT = "600 15px sans-serif";
+const ROW_HEIGHT = 28;
+const fmtDate = (iso) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}, ${iso.slice(0, 4)}`;
+function layoutLabels(ctx, xs, names, left, right) {
+  ctx.save();
+  ctx.font = LABEL_FONT;
+  const placed = [];
+  xs.forEach((x, i) => {
+    const w = ctx.measureText(names[i]).width + 16;
+    const cx = Math.min(Math.max(x, left + w / 2), right - w / 2);
+    const lo = cx - w / 2;
+    const hi = cx + w / 2;
+    const clashes = (row) =>
+      placed.some(
+        (p) =>
+          (p.row === row && lo < p.hi && hi > p.lo) ||
+          (p.row > row && lo - 6 < p.x && p.x < hi + 6) ||
+          (p.row < row && p.lo - 6 < x && x < p.hi + 6)
+      );
+    let row = 0;
+    while (row < 8 && clashes(row)) row++;
+    placed.push({ x, cx, lo, hi, row: row < 8 ? row : 0 });
+  });
+  ctx.restore();
+  return placed;
+}
+
+// Chart.js core has no annotation support and the harness vendors only the core
+// bundle, so an inline plugin draws the event lines and names on the canvas.
 const eventLinePlugin = {
   id: "eventLines",
   afterDraw(chart) {
     const { ctx, chartArea, scales } = chart;
-    const xScale = scales.x;
-    const labelRows = 3;
-    const labelBandHeight = 18 + labelRows * 26;
+    const xs = eventIndex.map((idx) => scales.x.getPixelForValue(idx));
+    const names = events.map((e) => e[EVENT_LABEL]);
+    const placed = layoutLabels(ctx, xs, names, chartArea.left, chartArea.right);
+    const rows = Math.max(...placed.map((p) => p.row)) + 1;
     ctx.save();
-    events.forEach((event, i) => {
-      if (eventIndex[i] < 0) return;
-      const xPixel = xScale.getPixelForValue(eventIndex[i]);
-      if (xPixel < chartArea.left || xPixel > chartArea.right) return;
+    placed.forEach((p, i) => {
+      const labelTop = chartArea.top + 6 + (rows - 1 - p.row) * ROW_HEIGHT;
+      const labelBottom = labelTop + ROW_HEIGHT - 4;
 
-      // Line starts below the label band so dashes never cross the text.
+      // Dashed line from just under its own name down to the axis.
       ctx.beginPath();
       ctx.setLineDash([8, 5]);
       ctx.lineWidth = 2;
       ctx.strokeStyle = t.ink;
       ctx.globalAlpha = 0.55;
-      ctx.moveTo(xPixel, chartArea.top + labelBandHeight);
-      ctx.lineTo(xPixel, chartArea.bottom);
+      ctx.moveTo(p.x, labelBottom + 2);
+      ctx.lineTo(p.x, chartArea.bottom);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
 
-      const row = i % labelRows;
-      const labelY = chartArea.top + 18 + row * 26;
+      // A page-colored plate under the name hides any gridline behind it.
+      ctx.fillStyle = t.pageBg;
+      ctx.fillRect(p.lo, labelTop, p.hi - p.lo, labelBottom - labelTop);
       ctx.fillStyle = t.ink;
-      ctx.font = "600 15px sans-serif";
+      ctx.font = LABEL_FONT;
       ctx.textAlign = "center";
-      ctx.fillText(event[EVENT_LABEL], xPixel, labelY);
+      ctx.textBaseline = "middle";
+      ctx.fillText(names[i], p.cx, (labelTop + labelBottom) / 2);
     });
     ctx.restore();
   },
 };
 
 // --- Chart -------------------------------------------------------------------
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "line",
   data: {
     labels,
@@ -122,6 +158,7 @@ new Chart(canvas, {
         showLine: false,
         pointStyle: "triangle",
         pointRadius: 9,
+        pointHoverRadius: 9,
         backgroundColor: t.palette[1],
         pointBackgroundColor: t.palette[1],
         pointBorderColor: t.pageBg,
@@ -137,7 +174,15 @@ new Chart(canvas, {
     layout: {
       padding: { top: 10 },
     },
+    interaction: { mode: "index", intersect: false },
     plugins: {
+      tooltip: {
+        filter: (item) => item.datasetIndex === 1 || eventMarkers[item.dataIndex] == null,
+        callbacks: {
+          title: (items) => (items[0].datasetIndex === 1 ? events[eventIndex.indexOf(items[0].dataIndex)][EVENT_LABEL] : fmtDate(labels[items[0].dataIndex])),
+          label: (item) => (item.datasetIndex === 1 ? [fmtDate(labels[item.dataIndex]), `${PRICE}: ${item.parsed.y.toFixed(2)}`] : `${PRICE}: ${item.parsed.y.toFixed(2)}`),
+        },
+      },
       title: {
         display: true,
         text: "line-annotated-events · javascript · chartjs · anyplot.ai",
@@ -159,9 +204,20 @@ new Chart(canvas, {
         grid: { color: t.grid },
         title: { display: true, text: PRICE, color: t.ink, font: { size: 16 } },
         min: Math.floor((minPrice - 8) / 10) * 10,
-        suggestedMax: Math.ceil((maxPrice + (maxPrice - minPrice) * 0.28) / 10) * 10,
       },
     },
   },
   plugins: [eventLinePlugin],
 });
+
+// Make room above the price line for the label rows, whatever their count.
+{
+  const { chartArea, scales } = chart;
+  const xs = eventIndex.map((idx) => scales.x.getPixelForValue(idx));
+  const placed = layoutLabels(chart.ctx, xs, events.map((e) => e[EVENT_LABEL]), chartArea.left, chartArea.right);
+  const band = (Math.max(...placed.map((p) => p.row)) + 1) * ROW_HEIGHT + 24;
+  const axisMin = scales.y.min;
+  const height = chartArea.bottom - chartArea.top;
+  chart.options.scales.y.max = Math.ceil((axisMin + ((maxPrice - axisMin) * height) / (height - band)) / 10) * 10;
+  chart.update("none");
+}
