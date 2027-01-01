@@ -160,6 +160,10 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
+  tooltip: {
+    headerFormat: '<span style="font-size: 12px">{series.name}</span><br/>',
+    pointFormat: `${TEMPERATURE}: <b>{point.x:,.2f}</b><br/>${PRESSURE}: <b>{point.y:,.2f}</b>`,
+  },
   plotOptions: {
     series: { animation: false },
   },
@@ -186,6 +190,7 @@ Highcharts.chart("container", {
         format: "{point.name}",
         style: { color: t.inkSoft, fontSize: "18px", fontStyle: "italic", textOutline: "none" },
       },
+      tooltip: { headerFormat: "", pointFormat: "<b>{point.name}</b> region" },
       zIndex: 1,
     },
     {
@@ -200,6 +205,10 @@ Highcharts.chart("container", {
         allowOverlap: true,
         format: "{point.name}",
         style: { color: t.ink, fontSize: "14px", fontWeight: "600", textOutline: "none" },
+      },
+      tooltip: {
+        headerFormat: "",
+        pointFormat: `<b>{point.name}</b><br/>${TEMPERATURE}: <b>{point.x:,.2f}</b><br/>${PRESSURE}: <b>{point.y:,.2f}</b>`,
       },
       zIndex: 4,
     },
