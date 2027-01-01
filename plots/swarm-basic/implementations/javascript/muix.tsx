@@ -132,7 +132,7 @@ export default function Chart() {
         hideLegend
         grid={{ horizontal: true }}
         margin={MARGIN}
-        series={[{ id: "scores", label: SCORE, data: swarm, color: t.palette[0], markerSize: MARKER_R }]}
+        series={[{ id: "scores", label: SCORE, data: swarm, color: t.palette[0], markerSize: MARKER_R, valueFormatter: (p: { x: number; y: number } | null) => (p ? `${categories[Math.round(p.x)]}: ${p.y.toFixed(1)}` : "") }]}
         xAxis={[
           {
             min: -SLOT_PAD,
