@@ -1,7 +1,7 @@
 """ anyplot.ai
 box-grouped: Grouped Box Plot
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-03
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import math
@@ -91,13 +91,34 @@ chart = pygal.Box(
     range=(low, high),
     y_labels=list(range(math.ceil(low / 10) * 10, high + 1, 10)),
     dots_size=9,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # Outlier points: pygal draws them as small, faint circles; make them solid, in the group's color
+        f"inline:.box circle.subtle-fill {{ r: 12px !important; fill-opacity: 1 !important; "
+        f"stroke-opacity: 1 !important; stroke: {PAGE_BG} !important; stroke-width: 2px !important; }}",
+    ],
 )
+
+
+def box_tooltip(_, serie, arm="", group=""):
+    """Hover text of one box: rounded statistics instead of pygal's raw value lines."""
+    lo, wlo, q1, med, q3, whi, hi = serie.points
+    text = f"{arm}, {group}: median {med:.1f}, IQR {q1:.1f} to {q3:.1f}, whiskers {wlo:.1f} to {whi:.1f} points"
+    if serie.outliers:
+        text += "; outliers " + ", ".join(f"{o:.1f}" for o in serie.outliers)
+    return text
+
 
 # One box per arm and age group; only the first box of each age group is named in the legend
 for arm in arms:
     for group in groups:
         values = df[(df[ARM] == arm) & (df[AGE_GROUP] == group)][IMPROVEMENT].dropna().astype(float).tolist()
-        chart.add(group if arm == arms[0] else None, values)
+        chart.add(
+            group if arm == arms[0] else None,
+            values,
+            formatter=lambda _, serie, arm=arm, group=group: box_tooltip(_, serie, arm, group),
+        )
 
 # Each arm's name sits under the middle box of its cluster
 chart.x_labels = [arm if i == len(groups) // 2 else "" for arm in arms for i in range(len(groups))]
