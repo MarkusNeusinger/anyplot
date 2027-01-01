@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ridgeline-basic: Basic Ridgeline Plot
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -33,9 +33,9 @@ tasks = [
     "Tap & Hold",
     "Drag & Drop",
     "Dropdown Select",
-    "Text Entry",
-    "Menu Navigation",
-    "Multi-Step Form",
+    "Pinch Zoom",
+    "Context Menu",
+    "Two-Finger Rotate",
 ]
 mean_ms = [280, 350, 420, 480, 560, 630, 720, 810, 950]
 gamma_shape = 6  # moderate right skew, characteristic of human completion-time distributions
