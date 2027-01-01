@@ -12,45 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/audiogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
-  - 'All clinical audiogram conventions present: inverted dB HL axis, log frequency
-    axis with 125-8k octave ticks and kHz shorthand, red O right ear, blue X left
-    ear with dashed line'
-  - 'Native Bokeh models for the reference layer: BoxAnnotation bands and data-unit
-    Labels, FixedTicker with major_label_overrides'
-  - ColumnDataSource built from a tidy DataFrame with every glyph naming its column
-    constants
-  - Severity band fill alphas tuned per hue for dark mode, so the Profound band shows
-    and the Severe band no longer dominates
-  - Legend metrics sized for the large canvas (40 px glyphs, 16 px standoff) so keys
-    read clearly beside the 34pt labels
+  - 'All clinical audiogram conventions are present: an inverted dB HL axis, a log
+    frequency axis with octave ticks 125 to 8k in kHz shorthand, red open circles
+    on a solid line for the right ear and blue crosses on a dashed line for the left
+    ear'
+  - Band labels in INK_MUTED, right-aligned on a common edge inside each band, form
+    a quiet secondary layer under the data
+  - Band fill alphas balanced per hue for the dark page so no band dominates
+  - 'Idiomatic Bokeh: ColumnDataSource from a tidy DataFrame, x_axis_type=''log'',
+    an inverted y_range tuple, FixedTicker with major_label_overrides, BoxAnnotation
+    and data-unit Label models'
   weaknesses:
   - 'VQ-03 (both): the 7 sparse threshold markers per ear are drawn at size 24 with
-    3 px strokes and read small on the 2400 px canvas, the X crosses especially →
-    about 34-40 (+10 to +16) with 4 px strokes. Likely cause: scatter size=24, line_width=3.'
+    3 px strokes and read small on the 2400 px canvas, the blue crosses especially
+    → about 36-42 (+12 to +18) with 5-7 px strokes. Likely cause: scatter size=24,
+    line_width=3.'
   - 'VQ-07 (both): the severity bands are ordered categories but take unrelated hues
-    (green, lime, ochre, off-pool amber #DDCC77, lavender, red), with lavender Severe
-    breaking the progression → ordered steps of one Imprint ramp from green (normal)
-    to red (profound). Likely cause: SEVERITY_BANDS color list.'
-  - 'Suggestion: on the light render the Moderate and Mod. Severe fills are close
+    (green, lime #99B314, off-pool amber #DDCC77, lavender #C475FD for Severe, red),
+    so the lavender Severe band breaks the severity progression → ordered steps from
+    Imprint green (normal) through ochre to red (profound). Likely cause: the SEVERITY_BANDS
+    color list.'
+  - 'LM-01 (code): the file has no HoverTool, which the Bokeh library prompt requires
+    on every plot, so the HTML page answers no hover → add p.add_tools(HoverTool(renderers=[the
+    two scatter renderers], tooltips=[frequency, threshold])). Likely cause: no HoverTool
+    import or add_tools call.'
+  - 'Suggestion: in the light render, the Moderate and Mod. Severe fills are close
     in tone; a slightly stronger step between them would separate the bands faster.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400x2400 square canvas
-      Chrome: bold dark title "audiogram-clinical · python · bokeh · anyplot.ai"; italic axis titles "Frequency (Hz)" and "Hearing Level (dB HL)" in dark ink; ticks -10..120 (every 10) and 125/250/500/1k/2k/4k/8k in INK_SOFT; subtle grid; framed legend top right; band labels Normal..Profound in muted grey at the right edge. All readable.
-      Data: right ear as red (#AE3030) hollow circles on a solid line, left ear as blue (#4467A3) crosses on a dashed line, both sloping from 10-15 dB at 125 Hz to 75-80 dB at 8 kHz; six faint severity bands (green, lime, ochre, amber, lavender, red). Ear colors are a semantic red/blue exception, so the first series is not #009E73 by design.
+      Background: warm off-white #FAF8F1 on a 2400x2400 square canvas.
+      Chrome: bold dark title "audiogram-clinical · python · bokeh · anyplot.ai"; italic axis titles "Frequency (Hz)" and "Hearing Level (dB HL)" in dark ink; y ticks -10 to 120 every 10 and x ticks 125/250/500/1k/2k/4k/8k in INK_SOFT; subtle grid; framed legend in the top-right corner; band labels Normal to Profound in muted grey at the right edge. All text readable.
+      Data: right ear as small red (#AE3030) open circles on a solid line, left ear as small blue (#4467A3) crosses on a dotted-looking dashed line, sloping from 10-15 dB at 125 Hz to 75-80 dB at 8 kHz; six faint translucent bands in pale green, lime, ochre, near-page amber, lavender and pink-red. Ear colors are a red/blue semantic exception.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17
-      Chrome: title and axis titles in light cream, tick labels and band labels in light grey, legend box on #242420; no dark-on-dark text.
-      Data: ear colors and markers identical to the light render; band fills take per-hue dark alphas: the Profound red band clearly visible, Severe lavender subdued, all six bands distinguishable.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light cream, tick and band labels in light grey, legend box on #242420; no dark-on-dark text.
+      Data: ear colors and markers identical to the light render; bands in dark green, olive, brown, olive-grey, dark purple and dark red, all distinguishable; the small crosses read faint against the bands.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -58,36 +63,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis titles 42pt, ticks 34pt, band labels 26pt; all readable
-          in both themes
+        comment: Title 50pt, axis titles 42pt, ticks and legend 34pt, band labels
+          26pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; the Severe label steps clear of the 8k markers;
-          legend sits in the empty top-right corner
+          the top-right legend sits over the empty top of the Normal band
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Lines and legend glyphs clear in both themes, but the 7 sparse X
-          and O markers at size 24 read small on the 2400 px canvas (defect line)
+        passed: false
+        comment: Lines and the legend are clear, but the 7 sparse markers per ear
+          at size 24 with 3 px strokes read small on the 2400 px canvas, the crosses
+          especially (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue ears carry redundant O/X shapes and solid/dashed lines;
+        comment: Red and blue ears carry redundant O/X shapes and solid/dashed lines;
           CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square plot area fills the 2400x2400 canvas; title, labels and legend
-          fit; no edge artifacts
+        comment: The square plot area fills the 2400x2400 canvas; title, labels and
+          legend fit; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,13 +104,13 @@ review:
         name: Palette Compliance
         score: 1
         max: 2
-        passed: true
-        comment: 'Backgrounds and chrome theme-correct; ear colors a valid red/blue
-          semantic exception from Imprint; but the ordered severity bands use unrelated
-          categorical hues (lavender Severe out of order, amber #DDCC77 off-pool)
-          instead of steps of one ramp (defect line)'
+        passed: false
+        comment: 'Backgrounds and chrome theme-correct and the ear colors a valid
+          red/blue exception, but the ordered severity bands use unrelated hues (lime,
+          off-pool amber #DDCC77, lavender Severe) instead of ordered steps (defect
+          line)'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -113,19 +119,20 @@ review:
         max: 8
         passed: true
         comment: 'Above baseline: band labels set in INK_MUTED, right-aligned inside
-          each band as a quiet secondary layer under the data'
+          each band as a quiet secondary layer'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Per-band dark-mode fill alphas balanced by hue so no band dominates;
-          band labels aligned on a common right edge
+        comment: Band fill alphas balanced per hue for the dark page so no band dominates;
+          band labels share one right edge; the Severe label steps clear of the 8k
+          markers
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
+        passed: true
         comment: Data displayed with the spec's severity bands; no hierarchy chosen
           beyond the Notes
     spec_compliance:
@@ -144,20 +151,21 @@ review:
         max: 4
         passed: true
         comment: 'Inverted y, log x with octave ticks, O/X symbols, per-ear lines
-          (left dashed), six labeled bands, legend: all present'
+          (left dashed), six labeled bands, legend, square plot area: all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every threshold at its frequency and dB HL; axes from 100 to 10000
-          Hz and -15 to 125 dB HL cover the data and the bands
+        comment: Every threshold at its frequency and dB HL; axes 100-10000 Hz and
+          -15 to 125 dB HL cover the data and the bands
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend Right Ear (O) / Left Ear (X)
+        comment: Title in the mandated format; legend maps Right Ear (O) and Left
+          Ear (X)
     data_quality:
       score: 15
       max: 15
@@ -167,21 +175,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both ears, sloping high-frequency loss crossing four bands, all bands
-          present
+        comment: Both ears, a sloping high-frequency loss crossing four bands, all
+          bands present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible noise-induced high-frequency hearing loss; neutral
+        comment: Plausible high-frequency sensorineural loss; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 125 Hz-8 kHz and 10-80 dB HL thresholds are clinically realistic;
-          no Check values in the Notes
+        comment: 125 Hz to 8 kHz and 10-80 dB HL thresholds are clinically realistic;
+          band boundaries match the Notes; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -217,27 +225,33 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
         comment: ColumnDataSource with named columns, x_axis_type='log', inverted
-          Range via y_range tuple, FixedTicker with major_label_overrides
+          y_range tuple, FixedTicker with major_label_overrides; but no HoverTool,
+          which the library prompt requires on every plot (defect line)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: BoxAnnotation for the bands and data-unit Label models; interactive
-          HTML output
+        passed: true
+        comment: BoxAnnotation bands and data-unit Label models; interactive HTML
+          output
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
   rendered_at: '2026-12-01T11:14:06Z'
+  last_kept:
+    pr: 25670
+    code: readiness_regression
+    note: '#25670 was kept because the agent chat''s validator refused its source
+      for security:banned-attribute, which it does not refuse the live version for.'
 impl_tags:
   dependencies:
   - selenium
