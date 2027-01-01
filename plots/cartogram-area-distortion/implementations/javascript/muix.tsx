@@ -5,7 +5,7 @@
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
-import { ChartsLegend } from "@mui/x-charts/ChartsLegend";
+import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";
 import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -28,60 +28,61 @@ const ABBR = "Abbreviation"; // role: label
 const LON = "Centroid longitude"; // role: geometry
 const LAT = "Centroid latitude"; // role: geometry
 const POPULATION = "Population (millions)"; // role: value
-const CENSUS_REGION = "Census region"; // role: extra
+const GDP_PC = "GDP per capita (US$ thousand)"; // role: color
 
 // Data: replace this block with your own records, one object per row
-// 2023 US Census population estimates for the 48 contiguous states,
-// each at its approximate geographic centroid.
+// 2023 US Census population estimates and approximate 2023 GDP per capita (BEA state GDP
+// over population, rounded to US$ 1,000) for the 48 contiguous states, each at its
+// approximate geographic centroid.
 const data = [
-  { [STATE]: "California", [ABBR]: "CA", [LON]: -119.4, [LAT]: 36.8, [POPULATION]: 38.9, [CENSUS_REGION]: "West" },
-  { [STATE]: "Texas", [ABBR]: "TX", [LON]: -99.3, [LAT]: 31.0, [POPULATION]: 30.5, [CENSUS_REGION]: "South" },
-  { [STATE]: "Florida", [ABBR]: "FL", [LON]: -81.6, [LAT]: 27.8, [POPULATION]: 22.6, [CENSUS_REGION]: "South" },
-  { [STATE]: "New York", [ABBR]: "NY", [LON]: -75.5, [LAT]: 43.0, [POPULATION]: 19.6, [CENSUS_REGION]: "Northeast" },
-  { [STATE]: "Pennsylvania", [ABBR]: "PA", [LON]: -77.8, [LAT]: 40.9, [POPULATION]: 13.0, [CENSUS_REGION]: "Northeast" },
-  { [STATE]: "Illinois", [ABBR]: "IL", [LON]: -89.2, [LAT]: 40.0, [POPULATION]: 12.5, [CENSUS_REGION]: "Midwest" },
-  { [STATE]: "Ohio", [ABBR]: "OH", [LON]: -82.8, [LAT]: 40.4, [POPULATION]: 11.8, [CENSUS_REGION]: "Midwest" },
-  { [STATE]: "Georgia", [ABBR]: "GA", [LON]: -83.5, [LAT]: 32.6, [POPULATION]: 11.0, [CENSUS_REGION]: "South" },
-  { [STATE]: "North Carolina", [ABBR]: "NC", [LON]: -79.4, [LAT]: 35.5, [POPULATION]: 10.8, [CENSUS_REGION]: "South" },
-  { [STATE]: "Michigan", [ABBR]: "MI", [LON]: -85.0, [LAT]: 44.3, [POPULATION]: 10.0, [CENSUS_REGION]: "Midwest" },
-  { [STATE]: "New Jersey", [ABBR]: "NJ", [LON]: -74.7, [LAT]: 40.1, [POPULATION]: 9.3, [CENSUS_REGION]: "Northeast" },
-  { [STATE]: "Virginia", [ABBR]: "VA", [LON]: -78.2, [LAT]: 37.5, [POPULATION]: 8.7, [CENSUS_REGION]: "South" },
-  { [STATE]: "Washington", [ABBR]: "WA", [LON]: -120.4, [LAT]: 47.0, [POPULATION]: 7.8, [CENSUS_REGION]: "West" },
-  { [STATE]: "Arizona", [ABBR]: "AZ", [LON]: -111.4, [LAT]: 34.0, [POPULATION]: 7.4, [CENSUS_REGION]: "West" },
-  { [STATE]: "Tennessee", [ABBR]: "TN", [LON]: -86.3, [LAT]: 35.8, [POPULATION]: 7.1, [CENSUS_REGION]: "South" },
-  { [STATE]: "Massachusetts", [ABBR]: "MA", [LON]: -72.0, [LAT]: 42.4, [POPULATION]: 7.0, [CENSUS_REGION]: "Northeast" },
-  { [STATE]: "Indiana", [ABBR]: "IN", [LON]: -86.1, [LAT]: 39.9, [POPULATION]: 6.8, [CENSUS_REGION]: "Midwest" },
-  { [STATE]: "Maryland", [ABBR]: "MD", [LON]: -76.8, [LAT]: 39.0, [POPULATION]: 6.2, [CENSUS_REGION]: "South" },
-  { [STATE]: "Missouri", [ABBR]: "MO", [LON]: -92.5, [LAT]: 38.5, [POPULATION]: 6.2, [CENSUS_REGION]: "Midwest" },
-  { [STATE]: "Wisconsin", [ABBR]: "WI", [LON]: -89.6, [LAT]: 44.6, [POPULATION]: 5.9, [CENSUS_REGION]: "Midwest" },
-  { [STATE]: "Colorado", [ABBR]: "CO", [LON]: -105.5, [LAT]: 39.0, [POPULATION]: 5.9, [CENSUS_REGION]: "West" },
-  { [STATE]: "Minnesota", [ABBR]: "MN", [LON]: -94.3, [LAT]: 46.0, [POPULATION]: 5.7, [CENSUS_REGION]: "Midwest" },
-  { [STATE]: "South Carolina", [ABBR]: "SC", [LON]: -80.9, [LAT]: 33.9, [POPULATION]: 5.4, [CENSUS_REGION]: "South" },
-  { [STATE]: "Alabama", [ABBR]: "AL", [LON]: -86.8, [LAT]: 32.8, [POPULATION]: 5.1, [CENSUS_REGION]: "South" },
-  { [STATE]: "Louisiana", [ABBR]: "LA", [LON]: -92.0, [LAT]: 31.0, [POPULATION]: 4.6, [CENSUS_REGION]: "South" },
-  { [STATE]: "Kentucky", [ABBR]: "KY", [LON]: -85.3, [LAT]: 37.5, [POPULATION]: 4.5, [CENSUS_REGION]: "South" },
-  { [STATE]: "Oregon", [ABBR]: "OR", [LON]: -120.6, [LAT]: 43.9, [POPULATION]: 4.2, [CENSUS_REGION]: "West" },
-  { [STATE]: "Oklahoma", [ABBR]: "OK", [LON]: -97.5, [LAT]: 35.6, [POPULATION]: 4.1, [CENSUS_REGION]: "South" },
-  { [STATE]: "Connecticut", [ABBR]: "CT", [LON]: -72.7, [LAT]: 41.6, [POPULATION]: 3.6, [CENSUS_REGION]: "Northeast" },
-  { [STATE]: "Utah", [ABBR]: "UT", [LON]: -111.7, [LAT]: 39.3, [POPULATION]: 3.4, [CENSUS_REGION]: "West" },
-  { [STATE]: "Iowa", [ABBR]: "IA", [LON]: -93.5, [LAT]: 42.1, [POPULATION]: 3.2, [CENSUS_REGION]: "Midwest" },
-  { [STATE]: "Nevada", [ABBR]: "NV", [LON]: -116.6, [LAT]: 39.3, [POPULATION]: 3.2, [CENSUS_REGION]: "West" },
-  { [STATE]: "Arkansas", [ABBR]: "AR", [LON]: -92.4, [LAT]: 34.9, [POPULATION]: 3.1, [CENSUS_REGION]: "South" },
-  { [STATE]: "Mississippi", [ABBR]: "MS", [LON]: -89.7, [LAT]: 32.7, [POPULATION]: 2.9, [CENSUS_REGION]: "South" },
-  { [STATE]: "Kansas", [ABBR]: "KS", [LON]: -98.4, [LAT]: 38.5, [POPULATION]: 2.9, [CENSUS_REGION]: "Midwest" },
-  { [STATE]: "New Mexico", [ABBR]: "NM", [LON]: -106.1, [LAT]: 34.4, [POPULATION]: 2.1, [CENSUS_REGION]: "West" },
-  { [STATE]: "Nebraska", [ABBR]: "NE", [LON]: -99.8, [LAT]: 41.5, [POPULATION]: 2.0, [CENSUS_REGION]: "Midwest" },
-  { [STATE]: "Idaho", [ABBR]: "ID", [LON]: -114.6, [LAT]: 44.4, [POPULATION]: 2.0, [CENSUS_REGION]: "West" },
-  { [STATE]: "West Virginia", [ABBR]: "WV", [LON]: -80.6, [LAT]: 38.6, [POPULATION]: 1.8, [CENSUS_REGION]: "South" },
-  { [STATE]: "New Hampshire", [ABBR]: "NH", [LON]: -71.6, [LAT]: 43.7, [POPULATION]: 1.4, [CENSUS_REGION]: "Northeast" },
-  { [STATE]: "Maine", [ABBR]: "ME", [LON]: -69.2, [LAT]: 45.4, [POPULATION]: 1.4, [CENSUS_REGION]: "Northeast" },
-  { [STATE]: "Montana", [ABBR]: "MT", [LON]: -109.6, [LAT]: 47.0, [POPULATION]: 1.1, [CENSUS_REGION]: "West" },
-  { [STATE]: "Rhode Island", [ABBR]: "RI", [LON]: -71.5, [LAT]: 41.7, [POPULATION]: 1.1, [CENSUS_REGION]: "Northeast" },
-  { [STATE]: "Delaware", [ABBR]: "DE", [LON]: -75.5, [LAT]: 39.0, [POPULATION]: 1.0, [CENSUS_REGION]: "South" },
-  { [STATE]: "South Dakota", [ABBR]: "SD", [LON]: -100.2, [LAT]: 44.4, [POPULATION]: 0.9, [CENSUS_REGION]: "Midwest" },
-  { [STATE]: "North Dakota", [ABBR]: "ND", [LON]: -100.5, [LAT]: 47.5, [POPULATION]: 0.8, [CENSUS_REGION]: "Midwest" },
-  { [STATE]: "Vermont", [ABBR]: "VT", [LON]: -72.7, [LAT]: 44.0, [POPULATION]: 0.6, [CENSUS_REGION]: "Northeast" },
-  { [STATE]: "Wyoming", [ABBR]: "WY", [LON]: -107.6, [LAT]: 43.0, [POPULATION]: 0.6, [CENSUS_REGION]: "West" },
+  { [STATE]: "California", [ABBR]: "CA", [LON]: -119.4, [LAT]: 36.8, [POPULATION]: 38.9, [GDP_PC]: 99 },
+  { [STATE]: "Texas", [ABBR]: "TX", [LON]: -99.3, [LAT]: 31.0, [POPULATION]: 30.5, [GDP_PC]: 84 },
+  { [STATE]: "Florida", [ABBR]: "FL", [LON]: -81.6, [LAT]: 27.8, [POPULATION]: 22.6, [GDP_PC]: 70 },
+  { [STATE]: "New York", [ABBR]: "NY", [LON]: -75.5, [LAT]: 43.0, [POPULATION]: 19.6, [GDP_PC]: 110 },
+  { [STATE]: "Pennsylvania", [ABBR]: "PA", [LON]: -77.8, [LAT]: 40.9, [POPULATION]: 13.0, [GDP_PC]: 77 },
+  { [STATE]: "Illinois", [ABBR]: "IL", [LON]: -89.2, [LAT]: 40.0, [POPULATION]: 12.5, [GDP_PC]: 88 },
+  { [STATE]: "Ohio", [ABBR]: "OH", [LON]: -82.8, [LAT]: 40.4, [POPULATION]: 11.8, [GDP_PC]: 70 },
+  { [STATE]: "Georgia", [ABBR]: "GA", [LON]: -83.5, [LAT]: 32.6, [POPULATION]: 11.0, [GDP_PC]: 75 },
+  { [STATE]: "North Carolina", [ABBR]: "NC", [LON]: -79.4, [LAT]: 35.5, [POPULATION]: 10.8, [GDP_PC]: 74 },
+  { [STATE]: "Michigan", [ABBR]: "MI", [LON]: -85.0, [LAT]: 44.3, [POPULATION]: 10.0, [GDP_PC]: 67 },
+  { [STATE]: "New Jersey", [ABBR]: "NJ", [LON]: -74.7, [LAT]: 40.1, [POPULATION]: 9.3, [GDP_PC]: 84 },
+  { [STATE]: "Virginia", [ABBR]: "VA", [LON]: -78.2, [LAT]: 37.5, [POPULATION]: 8.7, [GDP_PC]: 76 },
+  { [STATE]: "Washington", [ABBR]: "WA", [LON]: -120.4, [LAT]: 47.0, [POPULATION]: 7.8, [GDP_PC]: 106 },
+  { [STATE]: "Arizona", [ABBR]: "AZ", [LON]: -111.4, [LAT]: 34.0, [POPULATION]: 7.4, [GDP_PC]: 69 },
+  { [STATE]: "Tennessee", [ABBR]: "TN", [LON]: -86.3, [LAT]: 35.8, [POPULATION]: 7.1, [GDP_PC]: 73 },
+  { [STATE]: "Massachusetts", [ABBR]: "MA", [LON]: -72.0, [LAT]: 42.4, [POPULATION]: 7.0, [GDP_PC]: 118 },
+  { [STATE]: "Indiana", [ABBR]: "IN", [LON]: -86.1, [LAT]: 39.9, [POPULATION]: 6.8, [GDP_PC]: 69 },
+  { [STATE]: "Maryland", [ABBR]: "MD", [LON]: -76.8, [LAT]: 39.0, [POPULATION]: 6.2, [GDP_PC]: 81 },
+  { [STATE]: "Missouri", [ABBR]: "MO", [LON]: -92.5, [LAT]: 38.5, [POPULATION]: 6.2, [GDP_PC]: 68 },
+  { [STATE]: "Wisconsin", [ABBR]: "WI", [LON]: -89.6, [LAT]: 44.6, [POPULATION]: 5.9, [GDP_PC]: 75 },
+  { [STATE]: "Colorado", [ABBR]: "CO", [LON]: -105.5, [LAT]: 39.0, [POPULATION]: 5.9, [GDP_PC]: 90 },
+  { [STATE]: "Minnesota", [ABBR]: "MN", [LON]: -94.3, [LAT]: 46.0, [POPULATION]: 5.7, [GDP_PC]: 86 },
+  { [STATE]: "South Carolina", [ABBR]: "SC", [LON]: -80.9, [LAT]: 33.9, [POPULATION]: 5.4, [GDP_PC]: 61 },
+  { [STATE]: "Alabama", [ABBR]: "AL", [LON]: -86.8, [LAT]: 32.8, [POPULATION]: 5.1, [GDP_PC]: 59 },
+  { [STATE]: "Louisiana", [ABBR]: "LA", [LON]: -92.0, [LAT]: 31.0, [POPULATION]: 4.6, [GDP_PC]: 65 },
+  { [STATE]: "Kentucky", [ABBR]: "KY", [LON]: -85.3, [LAT]: 37.5, [POPULATION]: 4.5, [GDP_PC]: 58 },
+  { [STATE]: "Oregon", [ABBR]: "OR", [LON]: -120.6, [LAT]: 43.9, [POPULATION]: 4.2, [GDP_PC]: 69 },
+  { [STATE]: "Oklahoma", [ABBR]: "OK", [LON]: -97.5, [LAT]: 35.6, [POPULATION]: 4.1, [GDP_PC]: 59 },
+  { [STATE]: "Connecticut", [ABBR]: "CT", [LON]: -72.7, [LAT]: 41.6, [POPULATION]: 3.6, [GDP_PC]: 89 },
+  { [STATE]: "Utah", [ABBR]: "UT", [LON]: -111.7, [LAT]: 39.3, [POPULATION]: 3.4, [GDP_PC]: 73 },
+  { [STATE]: "Iowa", [ABBR]: "IA", [LON]: -93.5, [LAT]: 42.1, [POPULATION]: 3.2, [GDP_PC]: 72 },
+  { [STATE]: "Nevada", [ABBR]: "NV", [LON]: -116.6, [LAT]: 39.3, [POPULATION]: 3.2, [GDP_PC]: 75 },
+  { [STATE]: "Arkansas", [ABBR]: "AR", [LON]: -92.4, [LAT]: 34.9, [POPULATION]: 3.1, [GDP_PC]: 55 },
+  { [STATE]: "Mississippi", [ABBR]: "MS", [LON]: -89.7, [LAT]: 32.7, [POPULATION]: 2.9, [GDP_PC]: 48 },
+  { [STATE]: "Kansas", [ABBR]: "KS", [LON]: -98.4, [LAT]: 38.5, [POPULATION]: 2.9, [GDP_PC]: 69 },
+  { [STATE]: "New Mexico", [ABBR]: "NM", [LON]: -106.1, [LAT]: 34.4, [POPULATION]: 2.1, [GDP_PC]: 57 },
+  { [STATE]: "Nebraska", [ABBR]: "NE", [LON]: -99.8, [LAT]: 41.5, [POPULATION]: 2.0, [GDP_PC]: 80 },
+  { [STATE]: "Idaho", [ABBR]: "ID", [LON]: -114.6, [LAT]: 44.4, [POPULATION]: 2.0, [GDP_PC]: 56 },
+  { [STATE]: "West Virginia", [ABBR]: "WV", [LON]: -80.6, [LAT]: 38.6, [POPULATION]: 1.8, [GDP_PC]: 56 },
+  { [STATE]: "New Hampshire", [ABBR]: "NH", [LON]: -71.6, [LAT]: 43.7, [POPULATION]: 1.4, [GDP_PC]: 79 },
+  { [STATE]: "Maine", [ABBR]: "ME", [LON]: -69.2, [LAT]: 45.4, [POPULATION]: 1.4, [GDP_PC]: 71 },
+  { [STATE]: "Montana", [ABBR]: "MT", [LON]: -109.6, [LAT]: 47.0, [POPULATION]: 1.1, [GDP_PC]: 64 },
+  { [STATE]: "Rhode Island", [ABBR]: "RI", [LON]: -71.5, [LAT]: 41.7, [POPULATION]: 1.1, [GDP_PC]: 64 },
+  { [STATE]: "Delaware", [ABBR]: "DE", [LON]: -75.5, [LAT]: 39.0, [POPULATION]: 1.0, [GDP_PC]: 90 },
+  { [STATE]: "South Dakota", [ABBR]: "SD", [LON]: -100.2, [LAT]: 44.4, [POPULATION]: 0.9, [GDP_PC]: 78 },
+  { [STATE]: "North Dakota", [ABBR]: "ND", [LON]: -100.5, [LAT]: 47.5, [POPULATION]: 0.8, [GDP_PC]: 90 },
+  { [STATE]: "Vermont", [ABBR]: "VT", [LON]: -72.7, [LAT]: 44.0, [POPULATION]: 0.6, [GDP_PC]: 67 },
+  { [STATE]: "Wyoming", [ABBR]: "WY", [LON]: -107.6, [LAT]: 43.0, [POPULATION]: 0.6, [GDP_PC]: 83 },
 ];
 
 // Reference geography: simplified outline of the contiguous United States as a
@@ -99,7 +100,7 @@ const US_OUTLINE: [number, number][] = [
 // Plot: reads only data, the outline and the constants above
 const { width: W, height: H } = window.ANYPLOT_SIZE;
 const TITLE_H = 80;
-const LEGEND_H = 44; // the region legend above the map adds its own height
+const LEGEND_H = 44; // the color legend above the map adds its own height
 const SIZE_LEGEND_W = 230;
 const MARGIN = { top: 16, right: 16, bottom: 24, left: 40 };
 const CHART_W = W - SIZE_LEGEND_W;
@@ -162,38 +163,50 @@ const spanY = (spanX * DRAW_H) / DRAW_W;
 const pxPerUnit = DRAW_W / spanX;
 const maxRadius = Math.max(...radius) * pxPerUnit;
 
-// Census regions in order of first appearance; each label ink is the one with the higher
-// contrast against its region's color
-const regions = [...new Set(data.map((d) => d[CENSUS_REGION]))];
-const labelInk = regions.map((_, i) => {
+// Imprint continuous ramp for marks (the theme's stops), sampled at a value's share of the range
+const rampAt = (stops: [number, string][], v: number) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c: string, k: number) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const gdpMin = Math.min(...data.map((d) => d[GDP_PC]));
+const gdpMax = Math.max(...data.map((d) => d[GDP_PC]));
+const fillOf = (gdp: number) => rampAt(t.seqMarks, (gdp - gdpMin) / (gdpMax - gdpMin));
+
+// Each label ink is the one with the higher contrast against its circle's fill
+const inkOn = (fill: string) => {
   const [r, g, b] = [1, 3, 5]
-    .map((k) => parseInt(t.palette[i].slice(k, k + 2), 16) / 255)
+    .map((k) => parseInt(fill.slice(k, k + 2), 16) / 255)
     .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return (lum + 0.05) / 0.06 >= 0.98 / (lum + 0.05) ? LABEL_DARK : LABEL_LIGHT;
-});
+};
 // Each circle back in longitude and latitude, the coordinates of the axes
 const placed = data.map((d, i) => ({
   state: d[STATE],
   text: d[ABBR],
-  region: d[CENSUS_REGION],
+  gdp: d[GDP_PC],
   value: d[POPULATION],
   lon: pos[i].x / cosMeanLat,
   lat: pos[i].y,
   r: radius[i] * pxPerUnit,
 }));
-const series = regions.map((region, i) => ({
-  type: "scatter" as const,
-  id: `region-${i}`,
-  label: region,
-  color: t.palette[i],
-  sizeAxisId: "value",
-  data: placed.filter((c) => c.region === region).map((c) => ({ id: c.state, x: c.lon, y: c.lat, sizeValue: c.value })),
-  valueFormatter: (v: { id: string; sizeValue: number }) => `${v.id} · ${POPULATION} ${v.sizeValue}`,
-}));
-const labels = placed
-  .filter((c) => c.r >= LABEL_MIN_RADIUS)
-  .map((c) => ({ ...c, ink: labelInk[regions.indexOf(c.region)] }));
+const series = [
+  {
+    type: "scatter" as const,
+    id: "states",
+    label: STATE,
+    colorAxisId: "gdp",
+    sizeAxisId: "value",
+    data: placed.map((c) => ({ id: c.state, x: c.lon, y: c.lat, sizeValue: c.value, colorValue: c.gdp })),
+    valueFormatter: (v: { id: string; sizeValue: number; colorValue: number }) =>
+      `${v.id} · ${POPULATION} ${v.sizeValue} · ${GDP_PC} ${v.colorValue}`,
+  },
+];
+const labels = placed.filter((c) => c.r >= LABEL_MIN_RADIUS).map((c) => ({ ...c, ink: inkOn(fillOf(c.gdp)) }));
 
 // Size legend: three reference values, the largest rounded down to one significant digit
 const magnitude = 10 ** Math.floor(Math.log10(maxValue));
@@ -202,7 +215,7 @@ const sizeRefs = [topRef / 10, topRef / 3, topRef].map((v) => Number(v.toPrecisi
 const sizeRefRadii = sizeRefs.map((v) => maxRadius * Math.sqrt(v / maxValue));
 
 const TITLE = "cartogram-area-distortion · javascript · muix · anyplot.ai";
-const subtitle = `Dorling cartogram of ${data.length} ${STATE.toLowerCase()}s · circle area proportional to ${POPULATION.toLowerCase()} · circles pushed apart from their centroids until none overlap · color by ${CENSUS_REGION.toLowerCase()}`;
+const subtitle = `Dorling cartogram of ${data.length} ${STATE.toLowerCase()}s · circle area proportional to ${POPULATION.toLowerCase()} · circles pushed apart from their centroids until none overlap · color by ${GDP_PC.toLowerCase()}`;
 
 function ReferenceOutline() {
   const xScale = useXScale();
@@ -261,11 +274,26 @@ export default function Chart() {
               id: "value",
               sizeMap: { type: "continuous", min: 0, max: maxValue, size: (share: number) => maxRadius * Math.sqrt(share) },
             },
+            {
+              id: "gdp",
+              min: gdpMin,
+              max: gdpMax,
+              colorMap: { type: "continuous", min: gdpMin, max: gdpMax, color: (share: number) => fillOf(gdpMin + share * (gdpMax - gdpMin)) },
+            },
           ]}
           skipAnimation
         >
           <ChartsWrapper legendPosition={{ vertical: "top", horizontal: "center" }} legendDirection="horizontal">
-            <ChartsLegend sx={{ fontSize: 15, color: t.inkSoft }} />
+            <ContinuousColorLegend
+              axisDirection="z"
+              axisId="gdp"
+              direction="horizontal"
+              labelPosition="extremes"
+              thickness={14}
+              minLabel={`GDP per capita: US$ ${gdpMin}k`}
+              maxLabel={`US$ ${gdpMax}k`}
+              sx={{ width: 760, fontSize: 15, color: t.inkSoft, whiteSpace: "nowrap" }}
+            />
             <ChartsSurface sx={{ "& .MuiScatterChart-marker": { stroke: t.pageBg, strokeWidth: 1.5 } }}>
               <ReferenceOutline />
               <ScatterPlot />
