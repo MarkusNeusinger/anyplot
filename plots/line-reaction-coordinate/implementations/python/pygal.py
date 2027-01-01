@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-reaction-coordinate: Reaction Coordinate Energy Diagram
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: pending | Updated: 2026-12-02
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
