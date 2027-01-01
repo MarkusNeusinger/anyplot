@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-geographic: Geographic Heatmap for Spatial Density
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-22
@@ -10,7 +10,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib import patheffects
+from matplotlib.colors import LinearSegmentedColormap, to_rgb
+from matplotlib.path import Path
 
 
 # Theme tokens
@@ -24,8 +26,16 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette: first series is always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint sequential colormap for density (single polarity)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+# Imprint sequential ramp for fields; its opacity rises from zero with the density,
+# so the basemap shows through and the layer fades out without a hard edge
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list(
+    "imprint_seq", [(pos, (*to_rgb(hex_color), pos**0.7)) for pos, hex_color in SEQ_FIELDS]
+)
 
 sns.set_theme(
     style="ticks",
@@ -65,6 +75,7 @@ DISTRICT = "District"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("checkins.csv")
 rng = np.random.default_rng(42)
+water = Path([*BAY_SHORE, (BAY_EAST, BAY_SHORE[-1][1]), (BAY_EAST, BAY_FLOOR), BAY_SHORE[0]])
 districts = {
     # name: (centre latitude, centre longitude, spread in degrees, check-ins)
     "Shinjuku": (35.690, 139.700, 0.012, 280),
@@ -72,15 +83,16 @@ districts = {
     "Ginza": (35.672, 139.763, 0.008, 180),
     "Akihabara": (35.700, 139.773, 0.007, 140),
 }
-frames = [
-    pd.DataFrame({LATITUDE: rng.normal(lat, spread, count), LONGITUDE: rng.normal(lon, spread, count), DISTRICT: name})
-    for name, (lat, lon, spread, count) in districts.items()
-]
-frames.append(
-    pd.DataFrame(
-        {LATITUDE: rng.uniform(35.63, 35.73, 180), LONGITUDE: rng.uniform(139.67, 139.80, 180), DISTRICT: OUTSIDE}
-    )
-)
+groups = {**districts, OUTSIDE: (None, None, None, 180)}
+frames = []
+for name, (lat, lon, spread, count) in groups.items():
+    # draw extra candidates and keep the first `count` that lie on land
+    if name == OUTSIDE:
+        lats, lons = rng.uniform(35.63, 35.73, count * 3), rng.uniform(139.67, 139.80, count * 3)
+    else:
+        lats, lons = rng.normal(lat, spread, count * 3), rng.normal(lon, spread, count * 3)
+    on_land = ~water.contains_points(np.column_stack([lons, lats]))
+    frames.append(pd.DataFrame({LATITUDE: lats[on_land][:count], LONGITUDE: lons[on_land][:count], DISTRICT: name}))
 df = pd.concat(frames, ignore_index=True)
 
 # Plot
@@ -95,18 +107,7 @@ ax.plot(shore_lon, shore_lat, color=INK_SOFT, linewidth=1.4, zorder=1)
 
 # KDE geographic heatmap, translucent so the shoreline shows through
 sns.kdeplot(
-    data=df,
-    x=LONGITUDE,
-    y=LATITUDE,
-    ax=ax,
-    fill=True,
-    cmap=imprint_seq,
-    levels=30,
-    thresh=0.12,
-    alpha=0.6,
-    zorder=2,
-    cbar=True,
-    cbar_kws={"label": "Check-in density", "shrink": 0.8},
+    data=df, x=LONGITUDE, y=LATITUDE, ax=ax, fill=True, cmap=imprint_seq, levels=30, thresh=0.12, zorder=2, cbar=False
 )
 
 # Scatter overlay: individual check-in locations
@@ -126,6 +127,7 @@ for name, row in centres.iterrows():
         va="center",
         fontweight="semibold",
         zorder=6,
+        path_effects=[patheffects.withStroke(linewidth=2.5, foreground=PAGE_BG)],
     )
 
 # Bay label near the water, offset from the shoreline's east end
@@ -166,11 +168,16 @@ ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
 ax.grid(True, alpha=0.10, linewidth=0.6)
 
-# Colorbar axes: theme-adaptive tick labels and label
-cbar_ax = fig.axes[-1]
+# Colorbar over the full 0-250 scale, with the layer's own norm and ramp
+density_layer = next(c for c in ax.collections if hasattr(c, "levels"))
+density_layer.set_clim(density_layer.get_clim()[0], 250)
+cbar = fig.colorbar(plt.cm.ScalarMappable(norm=density_layer.norm, cmap=imprint_seq), ax=ax, shrink=0.8)
+cbar.set_label("Check-in density")
+cbar_ax = cbar.ax
 cbar_ax.tick_params(labelsize=8, colors=INK_SOFT)
 cbar_ax.yaxis.label.set_color(INK)
 cbar_ax.yaxis.label.set_fontsize(10)
+cbar_ax.set_yticks([50, 100, 150, 200, 250])
 
 fig.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
