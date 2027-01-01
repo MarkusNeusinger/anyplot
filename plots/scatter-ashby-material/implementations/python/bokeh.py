@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 86/100 | Updated: 2026-12-24
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -231,17 +231,6 @@ p.add_layout(
     "above",
 )
 
-p.add_tools(
-    HoverTool(
-        tooltips=[
-            (MATERIAL, f"@{{{MATERIAL}}}"),
-            (FAMILY, f"@{{{FAMILY}}}"),
-            (DENSITY, f"@{{{DENSITY}}}{{0,0}} kg/m³"),
-            (MODULUS, f"@{{{MODULUS}}}{{0.000}} GPa"),
-        ]
-    )
-)
-
 # Performance index guide lines — E/ρ = constant (slope 1 on log-log), labeled near the right edge
 for c_val, label_x in zip(PERFORMANCE_INDICES, [x_hi / 400, x_hi / 100], strict=True):
     p.line(
@@ -320,9 +309,10 @@ for family_name in family_names:
         )
 
 # Scatter points per family — the family names on the envelopes are the color key, so there is no legend
+point_layers = []
 for family_name in family_names:
     source = ColumnDataSource(df[df[FAMILY] == family_name])
-    p.scatter(
+    layer = p.scatter(
         x=DENSITY,
         y=MODULUS,
         source=source,
@@ -332,6 +322,20 @@ for family_name in family_names:
         line_color=PAGE_BG,
         line_width=1.5,
     )
+    point_layers.append(layer)
+
+# Hover only on the point layers, the only layers that carry the material columns
+p.add_tools(
+    HoverTool(
+        renderers=point_layers,
+        tooltips=[
+            (MATERIAL, f"@{{{MATERIAL}}}"),
+            (FAMILY, f"@{{{FAMILY}}}"),
+            (DENSITY, f"@{{{DENSITY}}}{{0,0}} kg/m³"),
+            (MODULUS, f"@{{{MODULUS}}}{{0.000}} GPa"),
+        ],
+    )
+)
 
 # A handful of well-known materials named at their points, subordinate to the family names
 for _, row in df[df[MATERIAL].isin(POINT_LABELS)].iterrows():
