@@ -1,7 +1,7 @@
 """ anyplot.ai
 titration-curve: Acid-Base Titration Curve
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 84/100 | Updated: 2027-01-01
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -99,6 +99,7 @@ chart = pygal.XY(
     margin_right=200,
     margin_bottom=160,
     tooltip_fancy_mode=True,
+    css=["file://style.css", "file://graph.css", "inline:.serie-3 .line { stroke-width: 4px !important; }"],
     x_value_formatter=lambda x: f"{x:.0f}",
     y_value_formatter=lambda y: f"{y:.0f}",
 )
@@ -125,10 +126,14 @@ chart.add(
     [(float(df[VOLUME].min()), NEUTRAL_PH), (float(df[VOLUME].max()), NEUTRAL_PH)],
     stroke_style={"width": 3, "dasharray": "6,10"},
 )
+deriv_points = [{"value": (x, y), "node": {"r": 0}} for x, y in zip(pts[VOLUME].tolist(), dph_dv.tolist(), strict=True)]
+deriv_points[peak]["node"] = {"r": 10}
+deriv_points[peak]["label"] = "dpH/dV (right axis)"  # names the secondary axis: pygal has no title for it
 chart.add(
     "dpH/dV (normalised, right axis)",
-    list(zip(pts[VOLUME].tolist(), dph_dv.tolist(), strict=True)),
+    deriv_points,
     secondary=True,
+    show_dots=True,
     stroke_style={"width": 4, "linecap": "round", "linejoin": "round"},
 )
 

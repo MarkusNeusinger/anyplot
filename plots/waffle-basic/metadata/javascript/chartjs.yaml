@@ -2,32 +2,30 @@ library: chartjs
 language: javascript
 specification_id: waffle-basic
 created: '2026-09-09T21:55:29Z'
-updated: '2026-12-15T13:21:19Z'
+updated: '2027-01-01T09:49:00Z'
 generated_by: claude-sonnet
-workflow_run: 49548573828
+workflow_run: 53120839049
 issue: 998
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waffle-basic/javascript/chartjs/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Chart.js draws the squares itself: one scatter dataset per category with pointStyle
     ''rect'' on a 10x10 lattice, so the native legend (usePointStyle) names each category
-    with its percentage without hand-drawn swatches.'
+    with its percentage'
   - Largest-remainder rounding hands leftover squares to the biggest fractions, so
-    any shares fill exactly 100 whole squares.
-  - Scriptable radius options size each square from chart.chartArea, and the small
-    afterLayout plugin keeps the plot area square, giving even gaps in both directions.
-  - Grid fills the square canvas with title above and a centered two-row legend below;
-    full Imprint compliance and theme-correct chrome in both renders.
+    any shares fill exactly 100 whole squares
+  - Scriptable radius options size each square from chart.chartArea, and the padding
+    correction after new Chart() keeps the plot area square with even gaps without
+    disturbing the legend's click boxes
+  - Full Imprint compliance and theme-correct chrome in both renders; grid fills the
+    square canvas with title above and a centered two-row legend below
   weaknesses:
-  - 'CQ-04 (code): radius (lines 56-61) and hoverRadius (lines 62-67) repeat the same
-    6-line callback → define it once as a const and pass it to both options. Likely
-    cause: the callback was copied instead of named.'
   - 'Suggestion: legend text could use the secondary-text token t.inkSoft to sit one
     step below the title in the hierarchy.'
   image_description: |-
@@ -40,7 +38,7 @@ review:
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and legend text in light ink, fully readable; no dark-on-dark text.
-      Data: identical square colors to the light render; gaps show the dark page; brand green clearly visible.
+      Data: square colors identical to the light render; gaps show the dark page; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -66,15 +64,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 100 squares at ~92% of cell, clearly visible; legend swatches match
-          squares in both themes
+        comment: 100 squares at 92% of a cell, clearly visible; legend swatches match
+          the squares in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Six distinct Imprint hues, no red-green as sole signal, legend names
-          every color
+        comment: Six distinct Imprint hues; the legend names every color, so no hue
+          is the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -87,14 +85,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (position is layout); title and legend text are reader text
+        comment: N/A axes (position is layout); title and legend entries are reader
+          text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'First category #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
-          backgrounds, identical data colors across themes'
+          backgrounds, identical data colors in both themes'
     design_excellence:
       score: 9
       max: 20
@@ -110,8 +109,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: squareArea plugin keeps the lattice exactly square so gaps stay even
-          horizontally and vertically; 8% cell gap chosen for the grid
+        comment: The plot area is held exactly square so the 8% cell gaps are even
+          in both directions, a gap chosen for this grid
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,9 +133,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 10x10 grid (C1), whole-square counts with largest-remainder rounding
-          (C2), contiguous row-by-row blocks (C3), distinct colors and legend with
-          percentages (C4), single grid (C5) all present
+        comment: 10x10 grid (C1), whole-square largest-remainder counts (C2), contiguous
+          row-by-row blocks (C3), distinct colors and legend with percentages (C4),
+          single grid (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -159,8 +158,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows blocks of very different size including a 4-square category
-          and blocks ending mid-row
+        comment: Blocks of very different size, a 4-square category and blocks ending
+          mid-row
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,7 +174,7 @@ review:
         comment: 'Shares sum to 100; counted squares in the render: 32, 24, 18, 14,
           8, 4. No Check values in the Notes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -183,8 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants, Data block, Plot top to bottom; the squareArea object
-          is a Chart.js plugin
+        comment: Constants, Data, Plot top to bottom; a short named radius helper
+          above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,11 +198,11 @@ review:
         comment: No imports beyond the Chart global and tokens
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: radius and hoverRadius carry two identical 6-line callbacks (defect
-          line)
+        passed: true
+        comment: Radius callback named once and passed to radius and hoverRadius;
+          no duplication
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,19 +220,18 @@ review:
         max: 5
         passed: false
         comment: 'Chart.js draws the squares: one scatter dataset per category with
-          pointStyle rect, and the native legend with usePointStyle carries names
-          and percentages'
+          pointStyle rect; the native legend with usePointStyle carries names and
+          percentages, and its click toggling works'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Scriptable radius options reading chart.chartArea and an afterLayout
-          plugin hook to keep the plot area square
+        comment: Scriptable radius options sized from chart.chartArea
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T13:17:57Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-38eccfd85c
+  rendered_at: '2027-01-01T09:45:46Z'
 impl_tags:
   dependencies: []
   techniques:

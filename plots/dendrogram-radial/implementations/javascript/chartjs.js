@@ -1,7 +1,7 @@
 // anyplot.ai
 // dendrogram-radial: Radial Dendrogram
 // Library: chartjs 4.6.1 | JavaScript 22.24.0
-// Quality: 86/100 | Updated: 2027-01-01
+// Quality: 89/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -202,7 +202,7 @@ const dendrogramPlugin = {
     // Ring values: merge distance = maxHeight * (1 - radius), set in the gap
     // between the first two leaves where no branch runs.
     ctx.save();
-    ctx.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    ctx.font = '14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
     ctx.fillStyle = t.inkSoft;
     ctx.strokeStyle = t.pageBg;
     ctx.lineWidth = 4;
@@ -216,6 +216,10 @@ const dendrogramPlugin = {
       ctx.strokeText(label, x, y);
       ctx.fillText(label, x, y);
     });
+    // Name of the ring scale, set horizontally in the branch-free gap between the 8.4 and 5.6 rings.
+    const captionY = cy - px(0.375);
+    ctx.strokeText("Merge distance", cx - 5, captionY);
+    ctx.fillText("Merge distance", cx - 5, captionY);
     ctx.restore();
 
     // Root anchor.
