@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
@@ -8,7 +8,6 @@ import os
 
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
-import matplotlib.ticker as ticker
 import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
@@ -159,13 +158,6 @@ ax.spines["bottom"].set_linewidth(0.7)
 ax.spines["bottom"].set_color(INK_SOFT)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
 ax.xaxis.grid(True, alpha=0.08, linewidth=0.4, color=INK)
-x_ticks = ax.get_xticks()
-x_step = np.min(np.diff(x_ticks))
-x_decimals = 0
-while abs(x_step * 10**x_decimals - round(x_step * 10**x_decimals)) > 1e-6 and x_decimals < 6:
-    x_decimals += 1
-ax.set_xticks(x_ticks)
-ax.xaxis.set_major_formatter(ticker.FormatStrFormatter(f"%.{x_decimals}f"))
 
 # Legend
 leg = ax.legend(fontsize=8, framealpha=0.95, edgecolor=INK_SOFT, loc="upper right", fancybox=False)
