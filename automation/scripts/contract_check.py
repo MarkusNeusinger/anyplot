@@ -432,7 +432,7 @@ BASE_REASONS: dict[str, tuple[str, str, str]] = {
         "text at or above them is never too small.",
     ),
     "unused-name": (
-        "these names are bound at the top level and never read, so delete their lines",
+        "these names are bound at the top level and never read; delete them, and keep any other name their line binds",
         "prompts/plot-generator.md",
         "Aim for the shortest version that reads as well as the longer one: no duplicated blocks, no dead code",
     ),
@@ -1338,6 +1338,8 @@ _JS_DRAWS_RE = re.compile(
 )
 # A component that reads the chart's hooks, and the hooks of a Chart.js plugin.
 _JS_LIBRARY_PART_RE = re.compile(r"\buse[A-Z]\w*\(|\b(?:before|after)[A-Z]\w*\s*[(:]")
+# A function handed to such a hook, or to an ECharts custom series, by its name.
+_JS_HOOK = r"\b(?:renderItem|(?:before|after)[A-Z]\w*)\s*:\s*"
 DRAWING_LINES_MAX = 40
 
 
@@ -1355,7 +1357,7 @@ def drawing_functions(library: str, code: str) -> list[str]:
         text = re.match(r"[^\n]*(?:\n[ \t)][^\n]*)*\n\}", code[match.start() :])
         if text is None or not _JS_DRAWS_RE.search(text[0]) or _JS_LIBRARY_PART_RE.search(text[0]):
             continue
-        if (library == "muix" and name[0].isupper()) or re.search(rf"\brenderItem\s*:\s*{re.escape(name)}\b", code):
+        if (library == "muix" and name[0].isupper()) or re.search(rf"{_JS_HOOK}{re.escape(name)}\b", code):
             continue
         found.append((name, text[0].count("\n") + 1))
     if sum(lines for _, lines in found) <= DRAWING_LINES_MAX:

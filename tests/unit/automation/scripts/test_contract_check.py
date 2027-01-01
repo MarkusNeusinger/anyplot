@@ -445,6 +445,7 @@ def test_the_text_references_are_the_prompts_tick_label_sizes():
         ("javascript", "const dot = (x) => svg.append(x);\n", ["dot"]),
         ("python", "RATIO = 1 if (WIDTH > 2) else (3)\n", ["RATIO"]),
         ("javascript", "const SIZES = {\n  title: 22,\n};\n", ["SIZES"]),
+        ("javascript", "const W = 10, H = 20;\nplot(H);\n", ["W"]),
         # The Data block convention asks for a column constant per role, read or not.
         ("python", 'LIMIT = "Threshold"  # role: threshold\n', []),
         ("python", 'SALES = [\n    "A",\n    "B",\n]  # role: value\n', []),
@@ -485,6 +486,10 @@ def test_drawing_held_by_named_functions_is_counted_together():
         ("muix", _js_function("function TreeMark(props) {", 60, "  <rect x={1} />")),
         ("muix", _js_function("function layer() {\n  const x = useXScale();", 60, "  <rect x={1} />")),
         ("chartjs", _js_function("const plugin = () => {\n  afterDraw(chart) {", 60, "  ctx.fillRect(0, 0, 1, 1);")),
+        (
+            "chartjs",
+            _js_function("function mark(c) {", 60, "  ctx.fillRect(0, 0, 1, 1);") + "p = { afterDraw: mark };\n",
+        ),
         ("echarts", _js_function("function bar(p, api) {", 60, "  api.rect(1);") + "series = [{ renderItem: bar }];\n"),
         ("d3", _js_function("function layout(nodes) {", 60, "  nodes.push(1);")),
         ("d3", 'const note = `\nfunction fake() {\n${"svg.append()"}\n}\n`;\n' + "draw();\n" * 60),
@@ -1674,7 +1679,7 @@ def test_the_selfcheck_asks_to_delete_an_unused_name_and_only_names_small_text_a
         "small-text (advisory): 11 (reference 14px): this text is set clearly below the library's"
     )
     assert lines[1].startswith(
-        "unused-name: these names are bound at the top level and never read, so delete their lines:"
+        "unused-name: these names are bound at the top level and never read; delete them, and keep any other name"
     )
     assert "`MUTED` → prompts/plot-generator.md: “" in lines[1]
     assert lines[2].startswith("drawing-functions (advisory): `drawLegend` 47 lines: these functions hold a large part")
