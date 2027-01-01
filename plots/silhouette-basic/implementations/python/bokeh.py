@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 silhouette-basic: Silhouette Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-20
@@ -11,10 +11,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, Label, Span
+from bokeh.models import ColumnDataSource, HoverTool, Label, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_samples
 
 
 # Theme tokens
@@ -33,24 +35,22 @@ CLUSTER_GAP = 15  # empty rows between two cluster blocks
 BAR_HEIGHT = 0.85  # slightly under one row, leaves a hairline gap between bars
 
 # Columns: set these to your table's column names
-SAMPLE = "Sample"  # role: samples
+READING = "Reading score (points)"  # role: samples
+MATHS = "Maths score (points)"  # role: extra
 CLUSTER = "Cluster"  # role: cluster_labels
 SILHOUETTE = "Silhouette coefficient"  # role: silhouette_values
 
 # Data: replace this block with your own table, for example df = pd.read_csv("silhouette.csv")
-# Simulated silhouette analysis of a customer segmentation (3 clusters)
-np.random.seed(42)
-cluster_sizes = [50, 55, 45]
-# Cluster 0: well separated, Cluster 1: good with some overlap, Cluster 2: ambiguous with negatives
-sil0 = np.clip(np.random.beta(8, 2, cluster_sizes[0]) * 0.6 + 0.35, 0.1, 0.95)
-sil1 = np.clip(np.random.beta(5, 2, cluster_sizes[1]) * 0.5 + 0.25, 0.0, 0.85)
-sil2 = np.clip(np.random.beta(4, 3, cluster_sizes[2]) * 0.8 - 0.1, -0.15, 0.75)
+# 150 invented students by reading and maths score: two tight groups and a loose one between them
+rng = np.random.default_rng(1)
+scores = np.clip(
+    np.vstack([rng.normal((22, 26), 5, (45, 2)), rng.normal((50, 52), 13, (55, 2)), rng.normal((80, 78), 5, (50, 2))]),
+    0,
+    100,
+)
+labels = KMeans(n_clusters=3, n_init=10, random_state=1).fit_predict(scores)
 df = pd.DataFrame(
-    {
-        SAMPLE: np.arange(sum(cluster_sizes)),
-        CLUSTER: np.repeat(np.arange(len(cluster_sizes)), cluster_sizes),
-        SILHOUETTE: np.concatenate([sil0, sil1, sil2]),
-    }
+    {READING: scores[:, 0], MATHS: scores[:, 1], CLUSTER: labels, SILHOUETTE: silhouette_samples(scores, labels)}
 )
 
 # Plot: reads only df and the constants above
@@ -61,7 +61,7 @@ x_hi = SIL_MAX + 0.3
 bars = []
 cluster_info = []
 y_lower = CLUSTER_GAP
-for i, (cluster, rows) in enumerate(df.groupby(CLUSTER, sort=False)):
+for i, (cluster, rows) in enumerate(df.groupby(CLUSTER, sort=True)):
     values = np.sort(rows[SILHOUETTE].to_numpy())
     y = y_lower + np.arange(len(values)) + 0.5
     bars.append(
@@ -72,6 +72,8 @@ for i, (cluster, rows) in enumerate(df.groupby(CLUSTER, sort=False)):
                 "width": np.abs(values),
                 "height": BAR_HEIGHT,
                 "color": IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
+                CLUSTER: f"Cluster {cluster}",
+                SILHOUETTE: values,
             }
         )
     )
@@ -82,7 +84,7 @@ bar_df = pd.concat(bars, ignore_index=True)
 p = figure(
     width=3200,
     height=1800,
-    title="silhouette-basic · python · bokeh · anyplot.ai",
+    title="Student Scores · silhouette-basic · python · bokeh · anyplot.ai",
     x_axis_label=SILHOUETTE,
     y_axis_label="Cluster (samples sorted by silhouette score)",
     x_range=(x_lo, x_hi),
@@ -117,7 +119,14 @@ p.xaxis.major_tick_line_color = INK_SOFT
 
 # One horizontal bar per sample
 source = ColumnDataSource(bar_df)
-p.rect(x="x", y="y", width="width", height="height", color="color", source=source, line_color=None, alpha=0.85)
+bar_glyphs = p.rect(
+    x="x", y="y", width="width", height="height", color="color", source=source, line_color=None, alpha=0.85
+)
+p.add_tools(
+    HoverTool(
+        renderers=[bar_glyphs], tooltips=[(CLUSTER, f"@{{{CLUSTER}}}"), (SILHOUETTE, f"@{{{SILHOUETTE}}}{{0.00}}")]
+    )
+)
 
 # Vertical line at the average silhouette score, and the zero baseline
 p.add_layout(Span(location=avg_silhouette, dimension="height", line_color=INK_SOFT, line_width=5, line_dash="dashed"))
@@ -184,6 +193,9 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
