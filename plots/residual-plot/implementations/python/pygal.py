@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 residual-plot: Residual Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-20
@@ -93,8 +93,16 @@ chart = pygal.XY(
 )
 
 points = list(zip(df[Y_PRED].astype(float), residuals.astype(float), strict=True))
-chart.add("Residuals", [p for p, out in zip(points, is_outlier, strict=True) if not out])
-chart.add(f"Outliers (>{SIGMA_LIMIT}σ)", [p for p, out in zip(points, is_outlier, strict=True) if out])
+
+
+def hover_text(p):
+    return f"{p[1]:+.1f} min residual at {p[0]:.1f} min predicted"
+
+
+chart.add("Residuals", [p for p, out in zip(points, is_outlier, strict=True) if not out], formatter=hover_text)
+chart.add(
+    f"Outliers (>{SIGMA_LIMIT}σ)", [p for p, out in zip(points, is_outlier, strict=True) if out], formatter=hover_text
+)
 chart.add("Zero line", [(x, 0.0) for x in span], stroke=True, show_dots=False, stroke_style={"width": 5})
 chart.add(
     f"+{SIGMA_LIMIT}σ",
