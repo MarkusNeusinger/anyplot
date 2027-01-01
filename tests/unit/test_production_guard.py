@@ -111,12 +111,49 @@ class TestConnections:
             bound.bind(("127.0.0.1", 0))
             assert len(refused_by(connect, bound.getsockname())) == 1
 
-    def test_another_machine_is_refused_on_the_port_of_our_server(self, server: tuple[str, int]) -> None:
-        assert len(refused_by(connect, ("192.0.2.1", server[1]))) == 1
+    def test_a_closed_socket_fails_to_bind_and_leaves_the_guard_working(self, server: tuple[str, int]) -> None:
+        closed = socket.socket()
+        closed.close()
+        with pytest.raises(OSError, match="Bad file descriptor"):
+            closed.bind(("127.0.0.1", 0))
+        connect(server)
+        assert len(refused_by(connect, ("127.0.0.1", server[1] - 1))) == 1
 
-    def test_ipv6_is_checked_too(self) -> None:
-        """Asked directly, because a container without IPv6 cannot create the socket."""
-        assert not production_guard._may_connect(socket.AF_INET6, ("2001:db8::1", 5432, 0, 0))
+    @pytest.mark.parametrize(
+        ("listens_on", "own", "foreign"),
+        [
+            ("127.0.0.1", ["127.0.0.1", "LocalHost", "::ffff:127.0.0.1"], ["127.0.0.2", "::1", "192.0.2.1"]),
+            ("0.0.0.0", ["127.0.0.1", "127.0.0.2", "localhost"], ["::1", "192.0.2.1"]),
+            ("::1", ["::1"], ["127.0.0.1", "localhost", "2001:db8::1"]),
+            ("::", ["::1", "127.0.0.1", "localhost"], ["192.0.2.1", "2001:db8::1"]),
+        ],
+    )
+    def test_the_port_of_our_server_is_ours_only_where_it_listens(
+        self, listens_on: str, own: list[str], foreign: list[str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Another process can have the same port on another address. Asked directly, because a container without IPv6
+        cannot create such a socket."""
+        monkeypatch.setattr(production_guard, "_own_servers", lambda: [(listens_on, 5432)])
+        family = {host: socket.AF_INET6 if ":" in host else socket.AF_INET for host in own + foreign}
+        reached = [host for host in own + foreign if production_guard._may_connect(family[host], (host, 5432))]
+        assert reached == own
+        assert not production_guard._may_connect(family[own[0]], (own[0], 5433))
+
+    def test_a_client_of_localhost_gets_to_the_second_address(self, server: tuple[str, int]) -> None:
+        """Where `localhost` is `::1` first, a client goes on to `127.0.0.1` only after a network error."""
+        with socket.socket() as client, pytest.raises(ConnectionRefusedError):
+            production_guard._guard("socket.connect", (client, ("::1", server[1], 0, 0)))
+        assert production_guard.take_refused() == []
+
+    def test_looking_at_a_server_leaves_it_blocking(self) -> None:
+        """A new socket object puts a default timeout into effect on its descriptor, which the server shares."""
+        with socket.create_server(("127.0.0.1", 0)) as listening:
+            socket.setdefaulttimeout(5)
+            try:
+                connect(listening.getsockname())
+            finally:
+                socket.setdefaulttimeout(None)
+            assert os.get_blocking(listening.fileno())
 
     def test_a_closed_server_is_no_longer_ours(self) -> None:
         with socket.create_server(("127.0.0.1", 0)) as listening:
@@ -136,7 +173,7 @@ class TestConnections:
     ) -> None:
         monkeypatch.setattr(production_guard, "_servers", set())
         for url in (
-            "postgresql+asyncpg://postgres:none@localhost:{}/test",
+            "postgresql+asyncpg://postgres:no#n/e@localhost:{}/test",
             "postgresql://u@/test?host=localhost&port={}",
         ):
             with production_guard.allow_server(url.format(server[1])):
@@ -145,9 +182,10 @@ class TestConnections:
                 assert len(refused_by(connect, ("127.0.0.1", server[1] - 1))) == 1
             assert len(refused_by(connect, server)) == 1
 
-    def test_the_e2e_server_can_be_a_socket_directory(self) -> None:
+    @pytest.mark.parametrize("directory", ["/no/such/directory", "/no/such/directory/"])
+    def test_the_e2e_server_can_be_a_socket_directory(self, directory: str) -> None:
         """The recipe without Docker in `.claude/skills/verify-migrations/SKILL.md` runs PostgreSQL that way."""
-        with production_guard.allow_server("postgresql+asyncpg://postgres@/test?host=/no/such/directory"):
+        with production_guard.allow_server(f"postgresql+asyncpg://postgres@/test?host={directory}"):
             with pytest.raises(FileNotFoundError):
                 connect("/no/such/directory/.s.PGSQL.5432", socket.AF_UNIX)
             assert len(refused_by(connect, "/cloudsql/p:r:i/.s.PGSQL.5432", socket.AF_UNIX)) == 1
@@ -160,13 +198,15 @@ class TestConnections:
         monkeypatch.setenv("DATABASE_URL", PRODUCTION_URL)
         assert e2e_conftest._get_database_url() is None
 
-    def test_an_unknown_e2e_host_is_left_to_the_connection(self) -> None:
+    @pytest.mark.parametrize(
+        "url", ["postgresql://u@Nowhere.example.com/test", "postgresql://u@/?host=Nowhere.example.com"]
+    )
+    def test_an_unknown_e2e_host_is_left_to_the_connection(self, url: str) -> None:
         """Its lookup error makes the E2E tests skip, or fail in CI, with their own message."""
-        with (
-            patch("socket.getaddrinfo", side_effect=socket.gaierror("unknown")),
-            production_guard.allow_server("postgresql://postgres@nowhere.example.com/test"),
-        ):
-            assert production_guard._allowed == {("nowhere.example.com", 5432)}
+        with patch("socket.getaddrinfo", side_effect=socket.gaierror("unknown")), production_guard.allow_server(url):
+            assert production_guard._may_look_up("Nowhere.example.com", 5432)
+            assert production_guard._may_look_up("nowhere.example.com", 5432)
+            assert not production_guard._may_look_up("nowhere.example.com", 5433)
 
 
 SUITE = f'''
@@ -212,6 +252,22 @@ def test_skip():
     pytest.skip("no database here")
 
 
+def test_xfail():
+    swallow()
+    pytest.xfail("known to fail")
+
+
+@pytest.mark.xfail
+def test_xfail_mark():
+    swallow()
+    assert False
+
+
+@pytest.mark.xfail
+def test_xfail_mark_on_a_pass():
+    swallow()
+
+
 def test_other_error():
     swallow()
     assert "its own" == "error"
@@ -230,11 +286,12 @@ def test_clean():
 '''
 
 
-def run_suite(directory: Path, source: str, *, exit_code: pytest.ExitCode) -> str:
+def run_suite(directory: Path, source: str, *options: str, exit_code: pytest.ExitCode) -> str:
     """Run one module in a pytest that loads the suite's conftest, with production in the shell and in `.env`."""
     (directory / "test_it.py").write_text(source)
     (directory / ".env").write_text(f"DATABASE_URL={PRODUCTION_URL}\nADMIN_TOKEN=real\n")
-    command = [sys.executable, "-m", "pytest", "-q", "-rA", "-p", "no:cacheprovider", "-p", "tests.conftest", "."]
+    plugins = ["-p", "no:cacheprovider", "-p", "tests.conftest"]
+    command = [sys.executable, "-m", "pytest", "-q", "-rA", *plugins, *options, "."]
     production = {"DATABASE_URL": PRODUCTION_URL, "INSTANCE_CONNECTION_NAME": "p:r:i", "Admin_Token": "real"}
     env = {**os.environ, **production, "PYTHONPATH": str(REPO_ROOT), "PYTHON_DOTENV_DISABLED": ""}
     run = subprocess.run(command, cwd=directory, env=env, capture_output=True, text=True, timeout=120)
@@ -249,21 +306,30 @@ class TestTheSuite:
         assert outcomes == {
             "FAILED test_it.py::test_call",
             "FAILED test_it.py::test_skip",
+            "FAILED test_it.py::test_xfail",
+            "FAILED test_it.py::test_xfail_mark",
+            "FAILED test_it.py::test_xfail_mark_on_a_pass",
             "FAILED test_it.py::test_other_error",
             "ERROR test_it.py::test_setup",
             "ERROR test_it.py::test_teardown",
         }
         assert "PASSED test_it.py::test_clean" in output
-        assert output.count("the test reached for a real server") >= len(outcomes)
-        assert "socket.connect ('192.0.2.1', 5432)" in output
+        details = output.partition("short test summary info")[0]  # in CI, the summary repeats them in full
+        assert details.count(production_guard.REFUSED) == len(outcomes)
+        assert details.count("socket.connect ('192.0.2.1', 5432)") == len(outcomes)
         assert "assert 'its own' == 'error'" in output, "the refusal hides the test's own error"
 
     def test_a_connection_at_import_is_blamed_on_its_module(self, tmp_path: Path) -> None:
-        source = f"{SUITE}\n\nswallow()\nimport no_such_module\n"
-        output = run_suite(tmp_path, source, exit_code=pytest.ExitCode.INTERRUPTED)
+        output = run_suite(tmp_path, f"{SUITE}\n\nswallow()\n", "--co", exit_code=pytest.ExitCode.INTERRUPTED)
         assert "ERROR collecting test_it.py" in output
         assert "socket.connect ('192.0.2.1', 5432)" in output
-        assert "No module named 'no_such_module'" in output, "the refusal hides the module's own error"
+        assert "no tests collected, 1 error" in output
+
+    def test_a_module_that_fails_by_itself_keeps_its_error(self, tmp_path: Path) -> None:
+        source = f"{SUITE}\n\nswallow()\nimport no_such_module\n"
+        output = run_suite(tmp_path, source, exit_code=pytest.ExitCode.INTERRUPTED)
+        assert "socket.connect ('192.0.2.1', 5432)" in output
+        assert "No module named 'no_such_module'" in output
 
     def test_ctrl_c_still_stops_the_run(self, tmp_path: Path) -> None:
         source = f"{SUITE}\n\ndef test_call():\n    swallow()\n    raise KeyboardInterrupt\n"

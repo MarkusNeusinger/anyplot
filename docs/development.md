@@ -165,9 +165,8 @@ and that module does two things:
   `load_dotenv` off. Processes that a test starts inherit both.
 - It refuses every connection except to a server that the test process itself
   started, and fails the test that tried, even when the code under test catches
-  the error. The report names the address and, unless an async client looked up a
-  host name and the code caught the error, the line that asked for it. Patch the
-  client there.
+  the error. The report names the address and the line that asked for it, except
+  where async code caught the error. Patch the client there.
 
 The E2E tests are the one exception: each may connect to the server in
 `TEST_DATABASE_URL`, and to no other. Point that variable at a throwaway

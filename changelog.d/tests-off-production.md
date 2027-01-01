@@ -4,7 +4,7 @@
   it they derived one from `DATABASE_URL`: the `test` database on the same
   server, which on a developer's machine is the production instance. Now they
   are skipped, and the local recipe is a throwaway container
-  (`docs/development.md`, "Running tests"). CI already worked that way.
+  (`docs/development.md`, "Running tests"). CI already worked that way. (#26052)
 
 ### Fixed
 
@@ -17,4 +17,4 @@
   also refuses every connection except to a server the test process started
   itself, and fails the test that tried, even when the code catches the error.
   The image tests, which tried to download the brand font from Cloud Storage,
-  draw with the fallback font.
+  draw with the fallback font. (#26052)

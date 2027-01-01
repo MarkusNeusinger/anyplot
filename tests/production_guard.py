@@ -15,6 +15,7 @@ of a C library with sockets of its own (gRPC, uvloop). For both, only the empty 
 
 from __future__ import annotations
 
+import errno
 import ipaddress
 import os
 import socket
@@ -24,7 +25,6 @@ from collections.abc import Generator, Iterator
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 
@@ -51,6 +51,12 @@ SETTINGS_VARIABLES = (
 an empty one as unset. `tests/unit/test_production_guard.py` fails when a new one is missing here."""
 
 
+OTHER_LOCALHOST = {"127.0.0.1": "::1", "::1": "127.0.0.1"}
+"""`localhost` stands for both. A client tries them in turn, and goes on to the next only after a network error."""
+
+REFUSED = "the test reached for a real server, which tests/production_guard.py refuses"
+
+
 class RealConnectionError(RuntimeError):
     """A test tried to leave its own process. Not an `OSError`, so no retry loop takes it for a network fault."""
 
@@ -58,8 +64,8 @@ class RealConnectionError(RuntimeError):
 _servers: set[int] = set()
 """The descriptors this process bound. Not the socket objects: TLS and uvloop take the descriptor over and drop them."""
 
-_allowed: set[tuple[str, int]] = set()
-"""Host names, addresses and socket directories, each with its port, that `allow_server` opened."""
+_allowed: set[tuple[str, int] | str] = set()
+"""What `allow_server` opened: host names in lower case and addresses, each with its port, or a socket file."""
 
 _refused: list[str] = []
 """What was refused since the last look, with the line of this repository that asked for it."""
@@ -82,16 +88,21 @@ def empty_production_variables() -> None:
 def allow_server(url: str) -> Iterator[None]:
     """Let connections through to the server of a database URL: for the E2E tests and the database of their own.
 
-    `?host=` and `?port=` win over the part before the path, as in asyncpg. The host can be a socket directory.
+    The URL has to name its host, either before the path or as `?host=` with an optional `&port=`. The host can be a
+    socket directory.
     """
-    parts = urlsplit(url)
-    query = dict(parse_qsl(parts.query))
-    host = query.get("host") or parts.hostname or "localhost"
-    port = int(query.get("port") or parts.port or 5432)
-    _allowed.add((host, port))
+    from sqlalchemy.engine import make_url  # not at the top: nothing comes before the emptied variables
+
+    parts = make_url(url)
+    host = str(parts.query.get("host") or parts.host or "localhost")
+    port = int(str(parts.query.get("port") or parts.port or 5432))
     try:
-        with suppress(OSError):  # a host nobody knows: the connection itself reports that better
-            _allowed.update((info[4][0], port) for info in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM))
+        if host.startswith("/"):
+            _allowed.add(os.path.normpath(f"{host}/.s.PGSQL.{port}"))
+        else:
+            _allowed.add((host.lower(), port))
+            with suppress(OSError):  # a host nobody knows: the connection itself reports that better
+                _allowed.update((info[4][0], port) for info in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM))
         yield
     finally:
         _allowed.clear()
@@ -107,43 +118,62 @@ def take_refused() -> list[str]:
 def _address(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     """The host as an address, or nothing when it is a name."""
     try:
-        return ipaddress.ip_address(host)
+        address = ipaddress.ip_address(host)
     except ValueError:
         return None
+    return getattr(address, "ipv4_mapped", None) or address
 
 
-def _own_ports() -> Iterator[int]:
-    """The TCP ports this process listens on: what a test may connect to."""
+def _own_servers() -> list[tuple[str, int]]:
+    """The addresses on which this process listens: what a test may connect to."""
+    addresses = []
     for descriptor in list(_servers):
         with suppress(OSError):  # closed by now, or reused for something else
+            blocking = os.get_blocking(descriptor)
             server = socket.socket(fileno=descriptor)
             try:
+                os.set_blocking(descriptor, blocking)  # with a default timeout set, the line above turned it off
                 listens = server.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN)
                 if listens and server.family in (socket.AF_INET, socket.AF_INET6):
-                    yield server.getsockname()[1]
+                    addresses.append(server.getsockname()[:2])
             finally:
                 server.detach()  # the descriptor is only borrowed
+    return addresses
+
+
+def _is_own_server(host: str, port: int) -> bool:
+    """Whether this process listens there. The port alone is not enough: another process can have the same one on
+    another loopback address."""
+    target = _address(host)
+    if target is None:
+        return False
+    # A server on `0.0.0.0` answers on every IPv4 address of this machine, one on `::` on those of both families.
+    everywhere = {"0.0.0.0", "::"} if target.version == 4 else {"::"}
+    return any(
+        port == own_port and (target == _address(own_host) or (target.is_loopback and own_host in everywhere))
+        for own_host, own_port in _own_servers()
+    )
 
 
 def _may_connect(family: int, address: Any) -> bool:
     if family == socket.AF_UNIX:
         # multiprocessing talks through such sockets. PostgreSQL's, and so the Cloud SQL proxy's, has a fixed name.
-        directory, name = os.path.split(os.fsdecode(address))
-        return not name.startswith(".s.PGSQL.") or (directory, int(name.rpartition(".")[2])) in _allowed
+        path = os.path.normpath(os.fsdecode(address))
+        return not os.path.basename(path).startswith(".s.PGSQL.") or path in _allowed
     if family not in (socket.AF_INET, socket.AF_INET6):
         return True
-    host, port = address[:2]
+    host, port = address[0].lower(), address[1]
     if (host, port) in _allowed:
         return True
-    numeric = _address(host)
-    on_this_machine = host == "localhost" if numeric is None else numeric.is_loopback
-    return on_this_machine and port in _own_ports()
+    if host == "localhost":
+        host = "127.0.0.1" if family == socket.AF_INET else "::1"
+    return _is_own_server(host, port)
 
 
 def _may_look_up(host: str | bytes | None, port: Any) -> bool:
     """Whether a name may be resolved. Without this, a test that asks for a real host would pass on a machine that is
     offline, where the lookup fails before the connection. An address needs no lookup: its connection is checked."""
-    name = host.decode() if isinstance(host, bytes) else host
+    name = (host.decode() if isinstance(host, bytes) else host or "").lower()
     return not name or name == "localhost" or _address(name) is not None or (name, port) in _allowed
 
 
@@ -159,10 +189,13 @@ def _asked_by() -> str:
 def _guard(event: str, args: tuple[Any, ...]) -> None:
     """The audit hook: remember this process's servers, refuse every other connection and lookup."""
     if event == "socket.bind":
-        _servers.add(args[0].fileno())
+        if (descriptor := args[0].fileno()) != -1:  # a closed socket, which fails to bind
+            _servers.add(descriptor)
         return
     if event == "socket.connect":
         target, allowed = args[1], _may_connect(args[0].family, args[1])
+        if not allowed and _is_own_server(OTHER_LOCALHOST.get(target[0], ""), target[1]):
+            raise ConnectionRefusedError(errno.ECONNREFUSED, f"the test's own server does not listen on {target}")
     elif event == "socket.getaddrinfo":
         target, allowed = args[:2], _may_look_up(args[0], args[1])
     else:
@@ -172,58 +205,31 @@ def _guard(event: str, args: tuple[Any, ...]) -> None:
         raise RealConnectionError(f"the test suite opens no real connection: {event} {target}")
 
 
-def _complaint() -> str | None:
-    refused = take_refused()
-    if not refused:
-        return None
-    return "\n".join(
-        ["the test reached for a real server, which tests/production_guard.py refuses:", *dict.fromkeys(refused)]
-    )
+def _fail_if_refused[Report: (pytest.TestReport, pytest.CollectReport)](report: Report) -> Report:
+    """Fail what the report is about when something in it was refused, whatever came of it: a pass, a skip or an
+    expected failure. A report that failed by itself keeps its own error."""
+    if refused := take_refused():
+        complaint = "\n".join(dict.fromkeys(refused))
+        if report.failed:
+            report.sections.append((REFUSED, complaint))
+        else:
+            report.outcome, report.longrepr = "failed", f"{REFUSED}:\n{complaint}"
+            vars(report).pop("wasxfail", None)
+    return report
 
 
-def _checked() -> Generator[None, Any, Any]:
-    """Run one phase of a test and fail it when something in it was refused, whatever the phase made of that.
-
-    A phase that fails by itself keeps its own error and traceback, with the refusal as a note. So Ctrl-C still stops
-    the run.
-    """
-    try:
-        result = yield
-    except pytest.skip.Exception:
-        if complaint := _complaint():
-            pytest.fail(complaint, pytrace=False)
-        raise
-    except BaseException as error:
-        if complaint := _complaint():
-            error.add_note(complaint)
-        raise
-    if complaint := _complaint():
-        pytest.fail(complaint, pytrace=False)
-    return result
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_makereport() -> Generator[None, pytest.TestReport, pytest.TestReport]:
+    """Runs for the setup, the call and the teardown of each test, after pytest's own handling of skip and xfail."""
+    return _fail_if_refused((yield))
 
 
-@pytest.hookimpl(wrapper=True)
-def pytest_runtest_setup() -> Generator[None, Any, Any]:
-    return (yield from _checked())
-
-
-@pytest.hookimpl(wrapper=True)
-def pytest_runtest_call() -> Generator[None, Any, Any]:
-    return (yield from _checked())
-
-
-@pytest.hookimpl(wrapper=True)
-def pytest_runtest_teardown() -> Generator[None, Any, Any]:
-    return (yield from _checked())
-
-
-@pytest.hookimpl(wrapper=True)
+@pytest.hookimpl(wrapper=True, tryfirst=True)
 def pytest_make_collect_report() -> Generator[None, pytest.CollectReport, pytest.CollectReport]:
     """Blame the module that connects while it is imported, instead of the first test that runs."""
-    report = yield
-    if complaint := _complaint():
-        report.longrepr = f"{report.longrepr}\n\n{complaint}" if report.failed else complaint
-        report.outcome = "failed"
+    report = _fail_if_refused((yield))
+    if report.failed:
+        report.result = []  # pytest would still count its tests as collected
     return report
 
 
