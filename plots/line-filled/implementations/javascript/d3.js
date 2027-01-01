@@ -1,11 +1,11 @@
 // anyplot.ai
 // line-filled: Filled Line Plot
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
-const margin = { top: 110, right: 70, bottom: 90, left: 120 };
+const margin = { top: 110, right: 150, bottom: 90, left: 120 };
 const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
@@ -93,7 +93,11 @@ g.append("path")
 // --- End-point focal marker (emphasizes the overall upward trend) --------------
 const last = points[points.length - 1];
 const first = points[0];
+const dayLabel = d3.utcFormat("%b %-d");
 const growthPct = Math.round(((last.visitors - first.visitors) / first.visitors) * 100);
+const growthText = first.visitors === 0
+  ? d3.format(",.0f")(last.visitors)
+  : `${growthPct < 0 ? "−" : "+"}${Math.abs(growthPct)}% vs. ${dayLabel(first.date)}`;
 g.append("circle")
   .attr("cx", x(last.date))
   .attr("cy", y(last.visitors))
@@ -102,14 +106,27 @@ g.append("circle")
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 2);
 
-g.append("text")
-  .attr("x", x(last.date))
-  .attr("y", y(d3.max(points, (d) => d.visitors)) - 18)
-  .attr("text-anchor", "end")
+const growthLabel = g.append("text")
+  .attr("x", x(last.date) + 16)
+  .attr("y", y(last.visitors))
+  .attr("text-anchor", "start")
   .attr("fill", t.ink)
   .style("font-size", "15px")
-  .style("font-weight", "600")
-  .text(`+${growthPct}% vs. day 1`);
+  .style("font-weight", "600");
+growthLabel.append("tspan").attr("x", x(last.date) + 16).attr("dy", "-0.4em").text(`${dayLabel(last.date)}:`);
+growthLabel.append("tspan").attr("x", x(last.date) + 16).attr("dy", "1.2em").text(growthText);
+
+// --- Invisible hover targets (native <title> tooltip per day) --------------------
+g.selectAll("circle.hover")
+  .data(points)
+  .join("circle")
+  .attr("class", "hover")
+  .attr("cx", (d) => x(d.date))
+  .attr("cy", (d) => y(d.visitors))
+  .attr("r", 10)
+  .attr("fill", "transparent")
+  .append("title")
+  .text((d) => `${dayLabel(d.date)}: ${d3.format(",.0f")(d.visitors)} ${VISITORS.toLowerCase()}`);
 
 // --- Axes -----------------------------------------------------------------------
 const xAxis = g.append("g")
