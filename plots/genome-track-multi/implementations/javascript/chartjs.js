@@ -212,6 +212,7 @@ const datasets = [
   ...varTypes.map((ty) => ({
     type: "bar",
     label: ty === ty.toUpperCase() ? ty : cap(ty),
+    group: ty,
     data: varRows.filter((d) => d[FEATURE] === ty).map((d) => ({ x: d[START], y: [VAR_BASE, varY(d)] })),
     info: varRows.filter((d) => d[FEATURE] === ty).map((d) => varInfo(d)),
     backgroundColor: VARIANT_COLOR[ty],
@@ -223,6 +224,7 @@ const datasets = [
   ...varTypes.map((ty) => ({
     type: "scatter",
     label: `${ty} heads`,
+    group: ty,
     data: varRows.filter((d) => d[FEATURE] === ty).map((d) => ({ x: d[START], y: varY(d) })),
     info: varRows.filter((d) => d[FEATURE] === ty).map((d) => varInfo(d)),
     pointRadius: 7.5,
@@ -340,6 +342,16 @@ new Chart(canvas, {
       },
       legend: {
         position: "bottom",
+        // A variant entry stands for its stems and its heads: show or hide both.
+        onClick: (e, item, legend) => {
+          const chart = legend.chart;
+          const ds = chart.data.datasets[item.datasetIndex];
+          const show = !chart.isDatasetVisible(item.datasetIndex);
+          chart.data.datasets.forEach((other, i) => {
+            if (i === item.datasetIndex || (ds.group != null && other.group === ds.group)) chart.setDatasetVisibility(i, show);
+          });
+          chart.update();
+        },
         labels: {
           color: t.inkSoft,
           font: { size: 14 },
