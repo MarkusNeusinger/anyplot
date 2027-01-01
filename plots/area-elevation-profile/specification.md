@@ -15,7 +15,7 @@ A cross-sectional line plot showing ground elevation along a path or transect li
 
 - `distance` (numeric) - cumulative horizontal distance along the transect in km or miles
 - `elevation` (numeric) - ground elevation at each sample point in meters or feet
-- `start_name`, `end_name` (string) - location names of the start and end points of the transect
+- `start_name`, `end_name` (string) - location names of the start and end points of the transect; invented names, or real ones with their real distances and elevations
 - `landmark_name` (string, optional) - name of notable feature at that point (e.g., summit, pass, town)
 - `landmark_distance` (numeric, optional) - distance value where the landmark is located
 - `landmark_elevation` (numeric, optional) - elevation value where the landmark is located
@@ -27,7 +27,7 @@ A cross-sectional line plot showing ground elevation along a path or transect li
 - The area below the profile line should be filled with a solid or gradient fill to create the terrain silhouette effect
 - Label start and end points with location names and elevations
 - Annotate key landmarks (summits, passes, river crossings) with vertical marker lines and text labels
-- Use a vertical exaggeration factor (e.g., 10x) and note it on the plot to make terrain features visible
+- Use vertical exaggeration to make terrain features visible and note its factor on the plot, computed from the axes as drawn: length per meter of elevation divided by length per meter of distance
 - Optional: color the profile line or fill by slope steepness, on a sequential colormap or in a few steepness classes (green for flat, red for steep)
 - The x-axis should show distance units, y-axis should show elevation units with appropriate tick spacing
 

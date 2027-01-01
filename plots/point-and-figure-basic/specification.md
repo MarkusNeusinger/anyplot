@@ -28,7 +28,7 @@ A Point and Figure (P&F) chart is a price-action focused visualization that uses
 - Each column contains only X's or only O's - never mixed
 - A new column starts only when price reverses by the reversal amount (e.g., 3 boxes)
 - The X-axis represents columns (reversals), not time - this is a key feature of P&F charts
-- Draw support trend lines connecting ascending lows (45-degree up) and resistance trend lines connecting descending highs (45-degree down)
+- Draw support trend lines connecting ascending lows (45-degree up) and resistance trend lines connecting descending highs (45-degree down); a line starts one box below a low or one box above a high, clear of the symbols
 - Box size significantly impacts chart appearance: smaller boxes show more detail, larger boxes emphasize major trends
 - Consider adding a price scale on the Y-axis with grid lines at box size intervals
 

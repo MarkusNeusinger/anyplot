@@ -17,7 +17,7 @@ A pressure-temperature (P-T) phase diagram showing the boundaries between solid,
 - `phase_boundary` (categorical) - Identifies which boundary the point belongs to: solid-liquid, liquid-gas, or solid-gas
 - Triple point and critical point: taken from the boundary data, the triple point where the three curves meet and the critical point at the high-temperature end of the liquid-gas curve
 - Size: 50-200 points per boundary curve
-- Example: Water phase diagram with triple point at 273.16 K / 611.73 Pa and critical point at 647.1 K / 22.064 MPa
+- Example: Water phase diagram with triple point at 273.16 K / 611.73 Pa and critical point at 647.1 K / 22.064 MPa; for carbon dioxide they lie at 216.6 K / 518 kPa (5.11 atm) and 304.1 K / 7.38 MPa (72.8 atm)
 
 ## Notes
 
@@ -26,7 +26,7 @@ A pressure-temperature (P-T) phase diagram showing the boundaries between solid,
 - The liquid-gas boundary terminates at the critical point; beyond it lies the supercritical fluid region
 - A logarithmic pressure axis is common to accommodate the wide range of pressures
 - Use representative data (e.g., water or CO2) rather than purely synthetic curves for realism
-- The solid-liquid boundary is nearly vertical for most substances (positive slope); water is a notable exception with a negative slope
+- The solid-liquid boundary is nearly vertical for most substances (positive slope); water is a notable exception with a negative slope, and the line of its ordinary ice ends at about 251 K and 210 MPa
 
 ## What a good version looks like
 

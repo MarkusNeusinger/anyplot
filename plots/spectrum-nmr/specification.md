@@ -20,7 +20,7 @@ An NMR spectrum plots signal intensity versus chemical shift (in ppm) to reveal 
 ## Notes
 
 - The x-axis must be reversed so that higher ppm values appear on the left (standard NMR convention)
-- Peaks should be sharp and well-resolved with realistic splitting patterns (singlet, doublet, triplet, quartet)
+- Peaks should be sharp and well-resolved with realistic splitting patterns (singlet, doublet, triplet, quartet); the line spacing in ppm is the coupling in Hz, about 7 Hz for ethanol, divided by the spectrometer frequency in MHz, where one is stated
 - Label key peaks with their chemical shift values
 - Include a reference peak at 0 ppm (TMS internal standard)
 - Use a clean baseline with minimal noise to emphasize peak clarity
