@@ -2,121 +2,111 @@ library: d3
 language: javascript
 specification_id: cartogram-area-distortion
 created: '2026-06-08T04:02:52Z'
-updated: '2026-11-08T20:41:27Z'
+updated: '2027-01-01T02:55:26Z'
 generated_by: claude-sonnet
-adopted_from: main (473023d4fa28ccfd1f6a8ce6f718720f5313a7e0)
-workflow_run: 42520522276
+workflow_run: 53078171368
 issue: 4671
-language_version: 22.23.4
-library_version: 7.9.0
+language_version: 22.24.0
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/cartogram-area-distortion/javascript/d3/plot-dark.html
-quality_score: 82
+quality_score: 89
 review:
   strengths:
-  - 'Dorling cartogram built the d3 way: d3.forceSimulation with forceX/forceY anchors
-    and forceCollide on geoAlbersUsa-projected centroids, so the circles never overlap
-    and keep their rough geographic position (Pacific Northwest top left, NY/PA/NJ
-    cluster top right, AK and HI in their conventional insets)'
-  - 'Circle area really is proportional to population: d3.scaleSqrt on radius, and
-    the nested dashed size legend (1M, 10M, 30M) uses the same rScale, so the legend
-    matches the map'
-  - 'Theme tokens reach every chrome element: the title, subtitle, legend titles and
-    color-axis ticks read cleanly on #FAF8F1 and #1A1A17, the circle labels switch
-    to page-colored text, and the pageBg circle strokes separate neighbors in both
-    themes'
-  - Real, neutral data (2023 state populations, 2022 GDP per capita) for all 50 states
-    plus D.C., with a subtitle that says what area and color encode
+  - 'Dorling layout from d3.forceSimulation with forceX/forceY plus forceCollide on
+    geoAlbersUsa-projected centroids: circles never overlap, keep their rough position,
+    AK and HI sit in the conventional insets'
+  - Circle area proportional to population via d3.scaleSqrt, and the nested dashed
+    size key (1M, 10M, 30M) uses the same rScale as the map
+  - imprint_seq marks stops keep every circle at least 3:1 against the page in both
+    themes
+  - The color domain ends at the 95th percentile with a clamp note ('top color = $100k
+    and above'), so the D.C. outlier does not flatten the ramp
+  - Circle abbreviations pick dark or light ink per fill by Lab lightness, legible
+    on every fill in both themes
+  - Legends and the 'Actual geography' reference sit in their own column; native <title>
+    tooltips give each state's exact values in the HTML
+  - The 'Actual geography' inset sizes each state's circle by its land area (d3.scaleSqrt),
+    so the distortion reads against the real geography
   weaknesses:
-  - 'VQ-02, VQ-05 (both): the ''Geographic reference (equal-size dots)'' inset box
-    sits on top of the Florida circle, cutting the FL circle in half and hiding most
-    of its ''FL'' label → keep the reference inset out of the map area entirely (e.g.
-    in the right legend column below the size legend). Likely cause: the inset placed
-    at the bottom right of the inner plot area. Note for the pipeline: the PNG and
-    HTML in plot_images/ come from the code before commit a285c8eaf (the HTML still
-    holds the ''Geographic reference inset (bottom-right of inner plot)'' block);
-    the current source already moves the inset to an ''Actual geography'' column,
-    so these findings may describe a stale render, and the render step needs checking.'
-  - 'SC-02 (both): the D.C. outlier ($234.8k) stretches the GDP-per-capita color domain
-    so that 49 of 51 circles land in nearly the same teal and the secondary-variable
-    color scale tells the states apart only for D.C. and NY/CA → a clamped or quantile-limited
-    domain (top stop near the 95th percentile, with the clamp noted in the legend)
-    so the states'' range of about $50k–$100k spans the ramp. Likely cause: colorScale
-    domain set to d3.extent of all values.'
+  - 'VQ-01 (both): the abbreviations on the smallest labelled circles (MT, ME, NH,
+    RI, DE, WV, HI) render at 11 px, below the 14 px tick/legend reference of the
+    d3 prompt, and read small beside the 18 px labels → at least 13-14 px (+2 to +3
+    px), leaving circles too small for that unlabeled. Likely cause: font-size Math.max(11,
+    ...) with minLabelR = 11.'
   - 'Suggestion: the western states spread far apart with wide empty gaps (MT, WY,
-    ND, SD); a slightly larger maxR or a weaker attract strength would pack neighbors
-    closer, as the characteristic section asks.'
-  - 'Suggestion: a faint outline of the US (geoAlbersUsa path of a states or nation
-    boundary) behind the inset dots would make the reference geography easier to read
-    than dots alone.'
+    ND, SD); a slightly larger maxR would pack neighbors closer.'
+  - 'Suggestion: naming the data years (2023 population, 2022 GDP per capita) in the
+    subtitle would put the source year in the picture.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white, around #FAF8F1.
-      Chrome: centered bold title "US Population Cartogram · cartogram-area-distortion · javascript · d3 · anyplot.ai" in dark ink (about 43 % of the width); left-aligned subtitle "Circle area ∝ population (2023, millions) · Color = GDP per capita (USD, 2022)" in soft ink. Right column: a "GDP / capita" vertical gradient legend ($50k to $200k ticks, top near $235k), and a "Population" size legend of nested dashed circles labelled 1M, 10M and 30M. Everything is readable.
-      Data: 51 Dorling circles at geoAlbersUsa positions, each with page-colored bold abbreviations (CA, TX, FL, NY largest; WY, VT and RI smallest). Almost every circle renders in the same teal from #009E73 to a slightly bluer teal (CA, NY, WA, MA a bit bluer); only DC is clearly blue. A bottom-right inset box "Geographic reference (equal-size dots)" on an elevated surface shows equal-size dots at the true positions. It sits on top of the FL circle, hiding half of it and most of its "FL" label.
-      Legibility verdict: PASS (all chrome readable; the FL label is hidden by the inset, which is an overlap, not a theme failure)
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'US Population Cartogram · cartogram-area-distortion · javascript · d3 · anyplot.ai' centered in dark ink; soft-ink subtitle 'Circle area ∝ population (millions) · Color = GDP per capita (USD)'; right column with 'GDP / capita' gradient key ($50k-$90k ticks, clamp note '$100k and above'), dashed nested 'Population' key (1M, 10M, 30M) and a framed 'Actual geography' inset captioned 'Circle area ∝ land area'. All readable.
+      Data: 51 Dorling circles in the imprint_seq marks ramp (brand green #009E73 low → deep blue → dark violet for CA, WA, NY, MA); abbreviations in white or dark ink per fill; AK and HI as small circles in the lower left; inset circles sized by land area (AK and TX largest).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black, around #1A1A17.
-      Chrome: title, subtitle, legend titles, gradient ticks and size-legend labels all switch to light ink and are clearly readable. No dark-on-dark text; the dashed size circles are light gray and visible.
-      Data: circle colors are identical to the light render. Circle labels are now dark (#1A1A17) on teal and stay readable. The inset box takes a slightly elevated dark surface and again covers the FL circle and its label.
-      Legibility verdict: PASS (same FL overlap as in the light render)
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, legend titles and ticks in light ink, all readable; no dark-on-dark text.
+      Data: same layout; the continuous ramp takes the dark marks stops (olive #6F7E20 → brand green → pale blue #CDD9FF for CA, NY, WA, MA); abbreviations switch to dark ink on the pale fills; inset on the elevated dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All chrome readable in both themes; major-region labels 13-18 px
-          bold; smallest labels sit on regions the spec lets stay unlabeled
+        passed: false
+        comment: Title, subtitle, legend titles and ticks readable in both themes;
+          abbreviation ink switches by fill lightness, but the smallest labelled circles
+          carry 11 px abbreviations, below the 14 px tick reference (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: The reference inset box covers the FL circle and hides most of its
-          label (defect line)
+        passed: true
+        comment: Legends and reference inset sit in their own right column; no text
+          collides with circles or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circles, dashed size-legend circles and inset dots visible in both
-          themes
+        comment: 51 opaque circles with page-colored strokes, dashed nested size key
+          and inset circles visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential ramp, no red-green signal
+        comment: Sequential ramp changes in hue and lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: The inset intrudes into the map area over FL (defect line); otherwise
-          balanced with a right legend column
+        passed: true
+        comment: Map fills the inner area, legend column on the right, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: The subtitle states both encodings with units and years
+        comment: Subtitle states both encodings with units (millions, USD)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Continuous color from imprint_seq (t.seq); backgrounds correct in
-          both themes
+        comment: imprint_seq marks stops (t.seqMarks) on the circles, theme backgrounds
+          correct
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -124,23 +114,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Clear hierarchy: bold title, soft-ink subtitle stating the encodings,
-          bold legend titles; labels scaled to the circle radius'
+        comment: Label size scales with circle radius (11-18 px), ink chosen per fill
+          by Lab lightness, bold legend titles over soft-ink ticks
       - id: DE-02
         name: Visual Refinement
+        score: 4
+        max: 6
+        passed: false
+        comment: Dedicated legend column keeps the map free; nested size key with
+          leader lines; clamp note under the color key; framed inset on the elevated
+          surface
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: pageBg circle strokes separate touching neighbors; nested dashed
-          size legend with leader lines
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: Data displayed; the flat color ramp leaves no secondary story
+        comment: The 95th-percentile color domain brings out the high-GDP coastal
+          states (CA, WA, NY, MA) against the South
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,26 +143,26 @@ review:
         comment: Dorling cartogram, the non-contiguous form the Notes accept
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Reference inset, size + color legends and abbreviations present;
-          the color scale barely separates the states because D.C. stretches the domain
-          (defect line)
+        passed: true
+        comment: Color scale, size and color legends, abbreviations and an 'Actual
+          geography' inset with circles sized by land area all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Area ∝ population via scaleSqrt; collision layout is the Dorling
-          type itself (layout-positioned, and the spec expects moved regions)
+        comment: Area proportional to population via scaleSqrt; the collision layout
+          is the Dorling type itself (layout-positioned); size key uses the map's
+          rScale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Descriptive prefix + mandated title; legend titles read 'GDP / capita'
-          and 'Population'
+        comment: Descriptive prefix + mandated title; 'GDP / capita' and 'Population'
+          legend titles
     data_quality:
       score: 15
       max: 15
@@ -180,21 +172,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Size variation from 0.58M to 39M plus a secondary variable shows
-          every aspect of the type
+        comment: Sizes from 0.58M to 39M plus a secondary variable show every aspect
+          of the type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real 2023 state populations and 2022 GDP per capita; neutral
+        comment: Real US state populations (2023) and GDP per capita (2022), years
+          named in the code; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked CA 39.0M, TX ~30.5M, WY 0.58M, DC $234.8k against known values;
-          plausible
+        comment: Checked CA 39.0M, TX 30.1M, WY 0.58M, D.C. $234.8k, land areas TX
+          261.2k and AK 570.6k sq mi; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -204,34 +197,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; only a tiny legendTitle arrow helper
+        comment: Linear script; only a small legendTitle helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data and a fixed-tick force simulation
+        comment: Fixed data and a fixed 350-tick simulation
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses the d3 global
+        comment: No imports; d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Library calls for projection, collision and legend axis
+        comment: Projection, collision, scales and axis all from d3 calls
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container with ANYPLOT_SIZE; no animation; current
-          d3 v7 API'
+        comment: 'Renders into #container at ANYPLOT_SIZE; no animation; d3 v7 API'
     library_mastery:
-      score: 7
+      score: 8
       max: 10
       items:
       - id: LM-01
@@ -239,31 +231,32 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Data joins with selection.join, scaleSqrt, d3.axisRight reused for
-          the color legend
+        comment: selection.join data joins, scaleSqrt for area, d3.axisRight reused
+          for the color key, d3.lab for label contrast
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: d3.geoAlbersUsa composite projection with fitExtent, and forceSimulation
+        comment: d3.geoAlbersUsa composite projection with fitExtent, forceSimulation
           + forceCollide for the Dorling layout
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-53e2d5557c
-  rendered_at: '2026-11-08T20:32:26Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-034cba5aa3
+  rendered_at: '2027-01-01T02:51:55Z'
 impl_tags:
   dependencies: []
   techniques:
-  - force-layout
+  - colorbar
   - custom-legend
-  - inset-plot
-  - geographic-projection
-  patterns:
-  - explicit-data
-  - columns-to-constants
+  - inset-axes
+  - hover-tooltips
+  - html-export
+  patterns: []
   dataprep:
-  - percentile-clamping
+  - normalization
   styling:
-  - theme-tokens
   - minimal-chrome
+  - custom-colormap
+  - edge-highlighting
+  - gradient-fill
