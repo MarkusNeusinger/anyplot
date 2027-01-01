@@ -2,55 +2,55 @@ library: bokeh
 language: python
 specification_id: shap-summary
 created: '2026-05-14T12:59:23Z'
-updated: '2026-11-21T16:25:04Z'
+updated: '2027-01-01T15:47:49Z'
 generated_by: claude-sonnet
-workflow_run: 44923704166
+workflow_run: 53159810687
 issue: 2923
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/bokeh/plot-dark.html
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - Color mapping uses a Bokeh field transform with a LinearColorMapper, and the ColorBar
-    shares the same mapper with Low/High label overrides
-  - Per-feature min-max normalization via groupby.transform colors every row across
-    the full blue-to-red range
+  - 'Each SHAP value is computed from its feature''s own value, so every row shows
+    how its feature acts: Square Footage, Lot Size, Bathrooms and Condition Score
+    with low values left and high values right, Distance to Center reversed, and Age
+    (years) U-shaped with new and old houses both to the right of zero'
+  - 'Color is a Bokeh field transform ({''field'': ''relative'', ''transform'': LinearColorMapper})
+    over the imprint_div marks ramp with the grey midpoint, and the ColorBar shares
+    that mapper with Low/High label overrides; mid-scale dots stay solid grey and
+    visible on both pages'
+  - Features are normalized one by one with groupby().transform before coloring, as
+    the Notes ask, while the raw value stays in the ColumnDataSource for the HoverTool,
+    which is limited to the scatter renderer and names the feature, the SHAP value
+    in thousand USD and the feature value in its own unit
   - Rows sit on FixedTicker positions with major_label_overrides, sorted by mean |SHAP|
-    with the most important feature on top
-  - Theme tokens are threaded through every chrome element; both renders read cleanly
+    with Square Footage on top; the dashed zero Span is drawn at level='underlay'
+    behind the dots
+  - Feature values are plausible in their own units (whole bedrooms, half bathrooms,
+    parking spaces 0-4, Year Built = 2025 - age) and the x-axis is symmetric around
+    zero
   weaknesses:
-  - 'DQ-01 (both): SHAP values are drawn independently of the feature values, so in
-    every row blue and red dots scatter evenly on both sides of zero and no feature
-    shows a direction of effect → derive each feature''s SHAP value from its standardized
-    feature value (monotone for most features, one non-linear) plus noise. Likely
-    cause: shap_matrix = np.random.normal(...) generated separately from value_matrix.'
-  - 'VQ-07 (both): the diverging ramp for the dots uses the page color as its midpoint
-    (the fields ramp), so mid-value dots fill with #FAF8F1 / #1A1A17 and read only
-    as outlined rings, most visibly on dark → the marks ramp DIV_MARKS with the grey
-    midpoint #6B6A63 (light) / #686762 (dark), sampled with ramp_color. Likely cause:
-    IMPRINT_DIV256 built from lerp_hex(..., PAGE_BG, ...) instead of the library prompt''s
-    DIV_MARKS.'
-  - 'Suggestion: a HoverTool with feature, SHAP value and raw feature value would
-    add inspection in the HTML output.'
+  - 'Suggestion: the color bar could run the full height of the plot area instead
+    of its upper 40 %, so it lines up with the feature rows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct
-      Chrome: bold 50pt title 'shap-summary · python · bokeh · anyplot.ai' top-left; italic axis titles 'SHAP value (impact on predicted price)' and 'Feature'; ten feature names as y ticks (Age (years) top, Square Footage ... Lot Size bottom); x ticks -4..4; dark ink, all readable; thin frame, grid at 10% ink
-      Data: ~1,500 outlined dots in ten jittered rows, colored blue (#4467A3, low) through a page-colored midpoint to red (#AE3030, high); in every row blue and red dots scatter evenly on both sides of zero with similar widths; dashed ink zero line; vertical color bar right, Low/High, title 'Feature value'
+      Background: warm off-white #FAF8F1 across plot and border, correct
+      Chrome: bold 50pt title 'shap-summary · python · bokeh · anyplot.ai' top-left; italic axis titles 'SHAP value (impact on predicted price, thousand USD)' and 'Feature'; ten feature names as y ticks from Square Footage (top) to Year Built (bottom); x ticks -100, -50, 0, 50, 100; thin INK_SOFT frame, grid at 10 % ink; all text dark and readable
+      Data: 1,500 dots (150 per row) jittered within their rows, colored on imprint_div marks from blue #4467A3 (low) through grey #6B6A63 to red #AE3030 (high), thin soft outline. Square Footage spreads about -105 to +122, blue left and red right; Distance to Center reversed (red left, blue right); Age (years) U-shaped with both blue and red dots right of zero and mid grey on the left; lower rows tighten toward zero. Dashed ink zero line behind the dots. Vertical color bar top-right titled 'Feature value' with Low/High labels
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct
-      Chrome: title and axis titles in light ink, ticks in soft light ink; all readable, no dark-on-dark text
-      Data: same blue and red poles as light; the page-colored midpoint is near-black, so mid-value dots read as outlined rings; light dashed zero line; color bar with a dark middle
+      Chrome: title and axis titles in light ink #F0EFE8, ticks in #B8B7B0, frame and grid subtle; no dark-on-dark text
+      Data: same dot positions and the same blue and red poles; the midpoint is the dark-theme grey #686762, so mid-value dots are solid grey and clearly visible on the dark page; light dashed zero line behind the dots; color bar with the same Low/High ends
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,28 +58,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis titles 42pt, ticks 34pt, color-bar labels 28-30pt;
-          ink tokens read on both pages
+        comment: Title 50pt, axis titles 42pt, ticks 34pt, color-bar title 30pt and
+          labels 28pt; ink tokens read on both pages
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; dot overlap in dense rows is permitted (C5) and
-          handled with alpha and a thin outline
+        comment: No text collisions; dot overlap in the dense lower rows is permitted
+          (C5) and handled with alpha 0.85 and a thin outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1,500 dots at size 15 with a 1.2 px INK_SOFT outline; every dot findable
+        comment: 1,500 dots at size 15 with a soft outline; mid-scale grey dots visible
           in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-to-red diverging scale, CVD-safe, no red-green signal
+        comment: Blue-grey-red diverging ramp, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -92,17 +92,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''SHAP value (impact on predicted price)'' and ''Feature'' are reader
-          text with context'
+        comment: '''SHAP value (impact on predicted price, thousand USD)'' with unit;
+          ''Feature'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'imprint_div built with the page color as midpoint (the fields ramp);
-          the marks ramp needs the grey midpoint #6B6A63 / #686762, so mid-value dots
-          fade into the page (defect line). Poles, direction low=blue high=red and
-          backgrounds are correct'
+        passed: true
+        comment: 'imprint_div marks stops (#4467A3 / grey #6B6A63 or #686762 / #AE3030),
+          low=blue high=red; backgrounds correct in both themes'
     design_excellence:
       score: 9
       max: 20
@@ -118,8 +116,9 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Symmetric x-range centred on zero so the zero line sits mid-plot;
-          color bar captioned Low/High instead of raw normalized numbers
+        comment: Symmetric x-range centred on zero puts the zero line mid-plot; zero
+          line sent behind the dots; color bar captioned Low/High instead of normalized
+          numbers
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,33 +140,35 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 sorted by mean |SHAP|, top first; C2 layout jitter within rows;
-          C3 blue-to-red with Low/High color bar; C4 dashed zero line
+        comment: C1 sorted by mean |SHAP|, top first; C2 layout-only jitter within
+          rows; C3 per-feature blue-to-red with Low/High color bar and visible mid
+          dots; C4 dashed zero line behind the dots; hover names feature, SHAP and
+          raw value
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = SHAP value, jitter only on the categorical row axis; full range
-          shown
+        comment: x = SHAP value at its data value, jitter only on the row axis; full
+          range shown with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: '''shap-summary · python · bokeh · anyplot.ai''; color bar titled
-          ''Feature value'''
+          ''Feature value'' with Low/High'
     data_quality:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: SHAP values drawn independently of the feature values, so no row
-          shows a direction of effect (defect line)
+        passed: true
+        comment: Steady positive effects, one reversed (Distance to Center), one U-shaped
+          (Age), importance spread from wide top row to tight clumps
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,8 +180,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Feature values plausible (2500 sq ft, 3.5 bedrooms, built ~1995);
-          SHAP spread within about ±5. No Check values in the spec
+        comment: 'Checked in code: feature values clipped to their possible ranges
+          (bedrooms 1-6 whole, bathrooms in halves, parking 0-4, ages 1-90); Square
+          Footage SHAP about -105 to +122 thousand USD read off the axis. No Check
+          values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -190,13 +193,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear zones; lerp_hex is a short palette helper above its use
+        comment: Linear Imports -> Data -> Plot -> Save; ramp_color is the library
+          prompt's palette helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: default_rng(42) for data, default_rng(7) for jitter
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -208,13 +212,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Per-feature normalization via groupby.transform; no hand-rolled algorithm
+        comment: groupby.transform normalization; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, current scatter API
+        comment: plot-{THEME}.html and .png via Selenium, current scatter API
     library_mastery:
       score: 6
       max: 10
@@ -223,41 +227,35 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'ColumnDataSource with a {''field'',''transform'': LinearColorMapper}
-          fill, Span for the zero line, FixedTicker + major_label_overrides for the
-          feature rows'
+        passed: true
+        comment: ColumnDataSource with a field/transform fill, Span for the zero line
+          at level='underlay', FixedTicker + major_label_overrides for the rows, HoverTool
+          limited to the data renderer
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: ColorBar bound to the same LinearColorMapper with Low/High label
-          overrides
+        comment: ColorBar bound to the same LinearColorMapper with Low/High major_label_overrides
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-11-21T16:21:01Z'
-  last_kept:
-    pr: 17769
-    code: no_defect_improvement
-    note: '#17769 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
+  rendered_at: '2027-01-01T15:43:16Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - colorbar
-  - manual-ticks
+  - hover-tooltips
   - html-export
+  - custom-colormap
+  - manual-ticks
   patterns:
   - data-generation
+  - iteration-over-groups
   - columndatasource
-  - groupby-aggregation
   dataprep:
   - normalization
   styling:
-  - custom-colormap
   - alpha-blending
   - edge-highlighting
-  - grid-styling
