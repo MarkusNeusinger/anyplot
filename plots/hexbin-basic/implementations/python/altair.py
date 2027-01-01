@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 hexbin-basic: Basic Hexbin Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-27
@@ -30,8 +30,8 @@ SEQ_FIELDS = (
 )
 
 # Constants
-HEX_ACROSS = 30  # hexagons across the width of the plotting area (bin resolution)
-VIEW_W, VIEW_H = 640, 340  # approximate plotting-area size in px, used to keep hexagons regular on screen
+HEX_ACROSS = 27  # hexagons across the width of the plotting area (bin resolution)
+VIEW_W, VIEW_H = 575, 375  # approximate plotting-area size in px, used to keep hexagons regular on screen
 HEX_PATH = "M0,-1L0.866,-0.5L0.866,0.5L0,1L-0.866,0.5L-0.866,-0.5Z"  # pointy-top hexagon outline
 
 # Columns: set these to your table's column names
@@ -80,9 +80,19 @@ lat_lo, lat_hi = lat_min - lat_pad, lat_max + lat_pad
 valid = df[[LONGITUDE, LATITUDE]].dropna()  # a missing coordinate cannot fall in any hexagon
 px = (valid[LONGITUDE] - lon_lo) / (lon_hi - lon_lo) * VIEW_W
 py = (valid[LATITUDE] - lat_lo) / (lat_hi - lat_lo) * VIEW_H
-row = np.round(py / (1.5 * hex_r_px)).astype(int)
+row_h = 1.5 * hex_r_px  # vertical distance between hexagon rows
+# Each point belongs to the hexagon whose center is nearest: try the nearest center of the
+# even-row lattice and of the odd-row lattice, and keep the closer of the two
+row_even = 2 * np.round(py / (2 * row_h)).astype(int)
+col_even = np.round(px / hex_w_px).astype(int)
+row_odd = 2 * np.round((py / row_h - 1) / 2).astype(int) + 1
+col_odd = np.round(px / hex_w_px - 0.5).astype(int)
+dist_even = (px - col_even * hex_w_px) ** 2 + (py - row_even * row_h) ** 2
+dist_odd = (px - (col_odd + 0.5) * hex_w_px) ** 2 + (py - row_odd * row_h) ** 2
+use_even = dist_even <= dist_odd
+row = np.where(use_even, row_even, row_odd)
+col = np.where(use_even, col_even, col_odd)
 shift = (row % 2) * 0.5
-col = np.round(px / hex_w_px - shift).astype(int)
 hexbins = (
     pd.DataFrame({"col": col, "row": row, "shift": shift})
     .groupby(["col", "row", "shift"])
@@ -99,8 +109,8 @@ color_domain = [float(np.expm1(log_lo + p * (log_hi - log_lo))) for p, _ in SEQ_
 # Round colorbar ticks (1, 3, 10, 30, ...) that fall inside the data's count range
 legend_ticks = [m * 10**k for k in range(int(np.log10(hi)) + 1) for m in (1, 3) if lo <= m * 10**k <= hi]
 
-# Marker area in px^2: the symbol path spans +-1, so a hexagon of flat width hex_w_px
-# fills a square of side hex_w_px * 2 / sqrt(3) * ... (calibrated by render)
+# Marker area in px^2: the symbol path spans +-1 inside a square of side sqrt(area), so the
+# corner-to-corner height of a hexagon (2 * hex_r_px) is that side
 hex_area = (hex_r_px * 2) ** 2
 
 chart = (
