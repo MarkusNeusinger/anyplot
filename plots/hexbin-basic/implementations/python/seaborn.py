@@ -1,7 +1,7 @@
 """ anyplot.ai
 hexbin-basic: Basic Hexbin Plot
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-27
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 78/100 | Updated: 2027-01-01
 """
 
 import os
@@ -29,7 +29,8 @@ SEQ_FIELDS = (
 imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 # Constants
-GRIDSIZE = 35
+# 35 hexagons across; 12 lattice rows interleave to ~25 visible rows, so hexagons look regular (w/h ~ 0.87)
+GRIDSIZE = (35, 12)
 
 # Columns
 LONGITUDE = "Longitude (°E)"  # role: x
