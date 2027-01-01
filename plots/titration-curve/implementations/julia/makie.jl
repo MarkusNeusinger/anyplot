@@ -1,7 +1,7 @@
 # anyplot.ai
 # titration-curve: Acid-Base Titration Curve
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 86/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -33,7 +33,11 @@ const PH     = "pH"                         # role: ph
 Random.seed!(42)
 c_acid, v_acid, c_base = 0.1, 25.0, 0.1
 v_eq = c_acid * v_acid / c_base
-volumes = collect(range(0.0, 2 * v_eq; length = 200))
+volumes = sort(unique(round.(vcat(
+    range(0.0, 2 * v_eq; step = 0.5),
+    range(v_eq - 4.0, v_eq + 4.0; step = 0.1),
+    v_eq,
+); digits = 2)))
 ph = clamp.([
     v < v_eq - 1e-4 ? -log10((v_eq - v) * c_base / (v_acid + v)) :
     v > v_eq + 1e-4 ? 14.0 + log10((v - v_eq) * c_base / (v_acid + v)) :
@@ -51,7 +55,7 @@ x_min, x_max = extrema(filter(isfinite, vol))
 dph_max = maximum(filter(isfinite, dph))
 eq_idx = argmax(replace(dph, NaN => -Inf))
 eq_volume = vol[eq_idx]
-eq_ph = sum(extrema(filter(isfinite, phs))) / 2  # midpoint of the jump
+eq_ph = phs[eq_idx]
 zone = 0.04 * (x_max - x_min)
 dph_label = "dpH/dV (pH·mL⁻¹)"
 
@@ -126,15 +130,10 @@ ylims!(ax, 0, 14)
 ylims!(ax2, -0.1 * dph_max, 1.1 * dph_max)
 
 # Rapid transition zone highlight (±2 mL around equivalence point)
-poly!(
-    ax,
-    [Point2f(eq_volume - zone, 0), Point2f(eq_volume + zone, 0), Point2f(eq_volume + zone, 14), Point2f(eq_volume - zone, 14)];
-    color       = (IMPRINT_PALETTE[6], 0.15),
-    strokewidth = 0,
-)
+vspan!(ax, eq_volume - zone, eq_volume + zone; color = (IMPRINT_PALETTE[6], 0.15))
 
 # pH=7 reference line — marks neutral point at strong acid/base equivalence
-hlines!(ax, [7.0];
+neutral_line = hlines!(ax, [7.0];
     color     = (INK_MUTED, 0.5),
     linewidth = 1.0,
     linestyle = :dot,
@@ -173,8 +172,8 @@ poly_elem = PolyElement(color = (IMPRINT_PALETTE[6], 0.15), strokewidth = 0)
 
 Legend(
     fig[1, 1],
-    [ph_line, deriv_line, poly_elem],
-    ["pH curve", "dpH/dV (derivative)", "Transition zone"];
+    [ph_line, deriv_line, poly_elem, neutral_line],
+    ["pH curve", "dpH/dV (derivative)", "Transition zone", "Neutral pH 7"];
     tellheight      = false,
     tellwidth       = false,
     halign          = :left,
