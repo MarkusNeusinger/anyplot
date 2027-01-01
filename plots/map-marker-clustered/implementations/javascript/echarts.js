@@ -277,9 +277,18 @@ function clusterStores(xMin, xMax, yMin, yMax) {
 
 const clusterSize = (count) => 26 + Math.sqrt(count) * 7;
 
-function seriesFor(xMin, xMax, yMin, yMax) {
-  const { clusters, singles } = clusterStores(xMin, xMax, yMin, yMax);
-  return [
+// The current clustering; the dataZoom handler below replaces it and the data arrays.
+let { clusters, singles } = clusterStores(FULL_X_MIN, FULL_X_MAX, FULL_Y_MIN, FULL_Y_MAX);
+
+const storeData = () =>
+  singles.map((p) => ({
+    value: [p.x, p.y],
+    category: p.category.name,
+    itemStyle: { color: p.category.color },
+  }));
+const clusterData = () => clusters.map((c) => ({ value: [c.x, c.y], count: c.count, breakdown: c.breakdown }));
+
+const series = [
     {
       // Basemap: one faint polygon per state ring, quieter than the markers.
       name: "Basemap",
@@ -304,11 +313,7 @@ function seriesFor(xMin, xMax, yMin, yMax) {
       type: "scatter",
       coordinateSystem: "cartesian2d",
       clip: true,
-      data: singles.map((p) => ({
-        value: [p.x, p.y],
-        category: p.category.name,
-        itemStyle: { color: p.category.color },
-      })),
+      data: storeData(),
       encode: { x: 0, y: 1 },
       symbolSize: 12,
       itemStyle: { borderColor: t.pageBg, borderWidth: 1.5, opacity: 1 },
@@ -356,13 +361,12 @@ function seriesFor(xMin, xMax, yMin, yMax) {
         });
         return { type: "group", children };
       },
-      data: clusters.map((c) => ({ value: [c.x, c.y], count: c.count, breakdown: c.breakdown })),
+      data: clusterData(),
       encode: { x: 0, y: 1 },
       cursor: "pointer",
       z: 3,
     },
-  ];
-}
+];
 
 // Category color key: a manual key rather than the `legend` component, because
 // the categories are per-point values split across series, not series of their own.
@@ -372,7 +376,7 @@ const keyGraphics = [
     type: "text",
     left: KEY_X,
     top: 150,
-    style: { text: STORE_TYPE, fill: t.inkSoft, fontSize: 13, fontWeight: 500 },
+    style: { text: STORE_TYPE, fill: t.inkSoft, fontSize: 14, fontWeight: 500 },
   },
 ];
 CATEGORIES.forEach((cat, i) => {
@@ -396,8 +400,8 @@ keyGraphics.push({
   style: {
     text: "Ring segments show the\ncategory mix per cluster;\ncenter number = store count\n\nOutlines: Natural Earth",
     fill: t.inkSoft,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 14,
+    lineHeight: 19,
   },
 });
 
@@ -434,7 +438,7 @@ chart.setOption({
     { type: "inside", xAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, filterMode: "none" },
     { type: "inside", yAxisIndex: 0, zoomOnMouseWheel: true, moveOnMouseMove: true, filterMode: "none" },
   ],
-  series: seriesFor(FULL_X_MIN, FULL_X_MAX, FULL_Y_MIN, FULL_Y_MAX),
+  series,
 });
 
 // Current visible window in data units, from the dataZoom start/end percentages.
@@ -450,7 +454,8 @@ function currentWindow() {
 // Re-cluster whenever the visible window changes (scroll-zoom or pan).
 chart.on("dataZoom", () => {
   const { xMin, xMax, yMin, yMax } = currentWindow();
-  chart.setOption({ series: seriesFor(xMin, xMax, yMin, yMax) });
+  ({ clusters, singles } = clusterStores(xMin, xMax, yMin, yMax));
+  chart.setOption({ series: [{}, { data: storeData() }, { data: clusterData() }] });
 });
 
 // Click a cluster to zoom into its neighborhood with a real dataZoom action.
