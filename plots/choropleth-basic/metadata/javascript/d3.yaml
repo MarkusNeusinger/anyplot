@@ -2,9 +2,9 @@ library: d3
 language: javascript
 specification_id: choropleth-basic
 created: '2026-09-02T15:35:25Z'
-updated: '2026-12-27T02:46:18Z'
+updated: '2027-01-01T03:29:28Z'
 generated_by: claude-sonnet
-workflow_run: 52045364259
+workflow_run: 53081497906
 issue: 3069
 language_version: 22.24.0
 library_version: 7.9.2
@@ -12,101 +12,92 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/choroplet
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/choropleth-basic/javascript/d3/plot-dark.html
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - Real U.S. state outlines through d3.geoPath with d3.geoAlbersUsa (Alaska/Hawaii
-    insets) fitted with fitExtent, using the landscape canvas well
-  - t.seqFields with its stop positions in a d3.scaleLinear, light->dark on the light
-    page and dark->bright on the dark page, with the legend gradient on the same stops
-  - Legend color bar ticked every 20 % with d3.axisBottom plus a matching gray 'No
-    data' swatch
-  - Codes placed at path.centroid only where path.area leaves room
+  - Real Natural Earth country outlines drawn with d3.geoPath in a rotated d3.geoAzimuthalEqualArea
+    fitted with fitExtent, an equal-area projection suited to Africa
+  - Real World Bank WDI 2023 values with the source and licence named in the code;
+    Western Sahara, which the source lacks, stays gray with a 'No data' entry
+  - t.seqFields with its stop positions in a d3.scaleLinear anchored at 0 %, light
+    to dark on the light page and dark to bright on the dark page, the key gradient
+    on the same stops and ticked every 20 % with d3.axisBottom
+  - Thin page-colored boundaries keep neighbours of similar shade apart in both themes
+    without competing with the fills
+  - Native SVG <title> tooltips give each country's name and value in the HTML view
   weaknesses:
-  - 'DQ-02 (both): real U.S. states carry invented values: the code calls the shares
-    ''illustrative'' and names no source, and WY and SC are blanked as ''no reported
-    value'' though published figures exist → each state''s published renewable share
-    for one year from an openly usable source named in the code (e.g. EIA). Likely
-    cause: the hand-typed `shares` object.'
-  - 'SC-02 (both): the C1 property (each real region with its published value) is
-    missed and C4''s no-data gray is put on WY and SC, which have values in any source
-    → published values, gray only where the named source has none. Likely cause: the
-    illustrative `shares` object with two nulls.'
-  - 'VQ-01 (light): white state codes on the mid-mint fills of TX (31,179,134), UT
-    (50,191,146) and NE read at about 2.5:1 → dark #1A1A17 ink, about 7:1. Likely
-    cause: labelInk''s RGB-weighted threshold `luminance > 150`; compare WCAG contrast
-    of both inks instead.'
-  - 'VQ-02 (both): the ''LA'' code sits on Louisiana''s centroid, where the Louisiana/Mississippi
-    boundary runs through the ''A'' → a label point whose text box lies inside the
-    state. Likely cause: path.centroid of the concave Louisiana outline.'
-  - 'Suggestion: the small northeastern states (CT, RI, MA, NJ, DE, MD) carry no code;
-    short labels just offshore would name them without crowding.'
+  - 'Suggestion: plain names on the largest countries, which the spec allows, would
+    help readers who do not know the map of Africa.'
+  - 'Suggestion: bind the features themselves in the data join (with the values in
+    their properties) instead of indexing features[i] inside the d accessor.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'Renewable Electricity Share · choropleth-basic · javascript · d3 · anyplot.ai' top center (~58 % of width); top-right legend titled 'Renewable electricity share (%)', gradient bar pale mint -> brand green -> navy -> dark violet ticked 20 %-80 %, and a gray 'No data' swatch. All chrome text dark and readable.
-      Data: 50 U.S. states as real outlines in Albers USA with Alaska and Hawaii insets bottom-left; dark navy/violet WA, OR, ID, SD, VT; teal MT, IA, ME, CA; mid green Plains and Southwest; pale mint Southeast and Ohio Valley; WY and SC muted gray #6B6A63. Thin page-colored boundaries. Bold two-letter codes on larger states: white on dark fills, dark on the palest, but white on the mid-mint TX, UT, NE at low contrast; the 'A' of LA is crossed by the Louisiana/Mississippi boundary.
-      Legibility verdict: PASS (TX/UT/NE codes low-contrast but readable)
+      Chrome: bold dark title 'Access to Electricity · choropleth-basic · javascript · d3 · anyplot.ai' centred at the top (~74 % of width); below it a centred key: title 'Access to electricity, 2023 (% of people)', a gradient bar pale mint -> brand green -> navy -> dark violet ticked 0 %-100 % every 20 %, and a gray 'No data' swatch. All chrome text dark and readable.
+      Data: 51 African countries as Natural Earth outlines in a Lambert azimuthal equal-area projection, filling the square canvas width below the key: dark violet Maghreb and Egypt (100 %), navy South Africa, Ghana, Gabon, Kenya, Botswana; teal-green Sahel and East Africa; pale mint Chad, South Sudan, CAR, DR Congo, Niger, Burkina Faso, Malawi, Burundi; Western Sahara in muted gray #6B6A63. Thin page-colored boundaries separate all neighbours, small countries included. No text on the map.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same title, legend title, ticks and 'No data' caption in light ink, all readable; no dark-on-dark text.
-      Data: same map with the dark field stops (dark olive -> brand green -> pale blue): high shares (WA, OR, SD, VT) bright, low shares (LA, PA, OH) dark olive, still distinct from the page; boundaries in the page color; labels switch ink per fill and all read; WY and SC light gray #A8A79F.
+      Chrome: same title, key title, ticks and 'No data' caption in light ink, all readable; no dark-on-dark text.
+      Data: same map with the dark field stops (dark olive -> brand green -> pale blue): South Sudan and Chad dark olive but distinct from the page, North Africa pale lavender-blue; Western Sahara light gray #A8A79F, distinct from the pale top of the ramp; boundaries in the page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Explicit sizes, all readable, but in the light render white codes
-          on mid-mint fills (TX, UT, NE) read at about 2.5:1 (defect line)
+        passed: true
+        comment: Explicit px sizes (28 px title, 18 px key title, 16 px ticks and
+          no-data caption on the 1200 px CSS canvas); all text reads in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: No text collisions except the 'LA' code, whose 'A' is crossed by
-          the Louisiana/Mississippi boundary (defect line)
+        passed: true
+        comment: No text collides with other text or with regions; the key sits clear
+          above the map
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 50 states visible incl. Alaska/Hawaii insets; gradient bar and
-          no-data swatch visible in both themes
+        comment: All 51 regions visible, small ones (Gambia, Rwanda, Burundi, Eswatini,
+          Lesotho, Djibouti) still filled; gradient bar and no-data swatch visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp varies in lightness as well as hue; no-data gray separated from
-          every ramp color in both themes; no red-green signal
+        comment: Ramp varies in lightness as well as hue; no-data gray set off from
+          every ramp color and from the page in both themes; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Albers USA fitted with fitExtent below the header; the map uses the
-          landscape canvas well, nothing cut off
+        comment: Square canvas chosen for Africa; the map spans the width between
+          the margins with the key above it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Legend title 'Renewable electricity share (%)' with unit; no axes
-          on a map
+        comment: Key titled 'Access to electricity, 2023 (% of people)' with measure,
+          year and unit; no axes on a map
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: t.seqFields with its stop positions in both themes; backgrounds and
-          chrome theme-correct
+        comment: t.seqFields with its stop positions in both themes (mint to violet
+          on light, olive to pale blue on dark); muted gray for no data; backgrounds
+          and chrome theme-correct
     design_excellence:
       score: 10
       max: 20
@@ -115,26 +106,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: label ink chosen per fill, title/legend/map hierarchy
-          with legend title, bar and no-data swatch on one aligned row'
+        passed: true
+        comment: 'Beyond the baseline: a centred header stack (title, key title, bar,
+          no-data swatch) aligned on one axis above the map, with a clear size hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Codes thinned by projected area so small northeastern states stay
-          unlabelled; legend right edge on the 40 px margin; round-joined page-colored
-          boundaries
+        comment: Round-joined 1 px page-colored boundaries and a key placed in the
+          header band so the map keeps the full width; spacing between the header
+          rows is even
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Regional pattern reads from the fills; no hierarchy chosen beyond
+        comment: The regional pattern reads from the fills; no hierarchy chosen beyond
           the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,31 +133,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Choropleth of real state outlines; single shaded layer
+        comment: Choropleth of real country outlines, one shaded layer, no overlays
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 missed: real states carry made-up shares, not published values,
-          and C4''s no-data style is put on WY and SC, which have published values
-          (defect line); C2, C3, C5 met'
+        passed: true
+        comment: 'All Notes met: legend with measure, unit and year, equal-area projection,
+          sequential scale, quiet boundaries, Western Sahara gray with a ''No data''
+          entry; C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each state filled by its own value; ramp domain fitted to the 5-95
-          % extent; ticks every 20 %
+        comment: Each country filled by its own value; domain 0-100 anchored at zero
+          with ticks every 20 %
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Renewable Electricity Share · choropleth-basic · javascript
-          · d3 · anyplot.ai' correct; legend reads for a reader
+        comment: Title 'Access to Electricity · choropleth-basic · javascript · d3
+          · anyplot.ai' in the required format; key reads for a reader
     data_quality:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -174,22 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '50 regions, continuous legend, missing-data regions: every aspect
-          shown'
+        comment: '51 regions, continuous key, a no-data region: every aspect of the
+          plot type shown'
       - id: DQ-02
         name: Realistic Context
-        score: 1
+        score: 5
         max: 5
-        passed: false
-        comment: Real U.S. states carry invented 'illustrative' renewable shares,
-          with no source (defect line)
+        passed: true
+        comment: Real World Bank WDI 2023 electricity-access shares (CC BY 4.0) named
+          in the code, a neutral development topic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 5-95 % is a sensible range for a renewable share; no Check values
-          in the spec
+        comment: No Check values in the spec; checked values against the change request's
+          list (all 49 match) and their plausibility (North Africa 100 %, South Sudan
+          5 %, Chad and Burundi 12 %)
     code_quality:
       score: 10
       max: 10
@@ -199,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script; one short labelInk helper
+        comment: Flat script top to bottom; fillOf is a one-line accessor
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,8 +209,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Length is the hard-coded outlines the offline renderer needs; plot
-          code compact, no fake UI
+        comment: Length is the Natural Earth outlines the offline renderer needs;
+          plot code compact, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -227,44 +219,38 @@ review:
         comment: 'Renders into #container sized from ANYPLOT_SIZE; harness saves plot-{theme}.png/html;
           current d3 7 API'
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Data join of one group per country, d3.geoPath over GeoJSON features,
+        passed: true
+        comment: Data join of one path per country, d3.geoPath over GeoJSON features,
           projection.fitExtent, scaleLinear over the ramp stops, axisBottom for the
           color bar
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: 'd3-geo: geoAlbersUsa with its Alaska/Hawaii insets fitted via fitExtent,
-          path.area to thin labels and path.centroid to place them'
+        comment: 'd3-geo: geoAzimuthalEqualArea rotated onto Africa and fitted with
+          fitExtent; native SVG <title> tooltips per country'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-034cba5aa3
-  rendered_at: '2026-12-27T02:42:17Z'
-  last_kept:
-    pr: 25110
-    code: regression
-    note: '#25110 was kept because the review found it worse than the live version
-      here: Canvas use: the near-square Africa map sits in the middle ~45 % of the
-      landscape canvas with empty side strips, where the U.S. map filled the width
-      (whole canvas, both renders). Keep these as the live version has them.'
+  rendered_at: '2027-01-01T03:25:13Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - annotations
-  - custom-legend
+  - hover-tooltips
   - html-export
-  patterns:
-  - data-generation
+  patterns: []
   dataprep: []
   styling:
-  - publication-ready
+  - custom-colormap
+  - minimal-chrome
+  - edge-highlighting
+  - gradient-fill
