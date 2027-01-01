@@ -1,78 +1,114 @@
 // anyplot.ai
 // silhouette-basic: Silhouette Plot
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
-const SAMPLE = "Sample"; // role: samples
+const DANCEABILITY = "Danceability (0-100)"; // role: samples
+const ENERGY = "Energy (0-100)";
 const CLUSTER = "Cluster"; // role: cluster_labels
 const SILHOUETTE = "Silhouette coefficient"; // role: silhouette_values
 
 // Data: replace this block with your own records, one object per row
-// Silhouette coefficients for a k=3 clustering of an iris-like dataset, one row per sample.
+// 144 invented songs by danceability and energy, k-means with k = 3; each
+// song's silhouette coefficient is computed from the points and their labels.
 const data = (() => {
-  const rows = [];
+  const K = 3;
   // No seeded RNG in the browser: a tiny fixed-seed LCG keeps the sample deterministic.
-  let seed = 42;
+  let seed = 7;
   const nextRandom = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
+    return (seed + 0.5) / 4294967296;
   };
-  const clusterDefs = [
-    { count: 55, meanScore: 0.72, spread: 0.26, misclassifiedTail: false },
-    { count: 50, meanScore: 0.46, spread: 0.42, misclassifiedTail: false },
-    { count: 40, meanScore: 0.27, spread: 0.5, misclassifiedTail: true },
+  const nextNormal = () => Math.sqrt(-2 * Math.log(nextRandom())) * Math.cos(2 * Math.PI * nextRandom());
+  const clamp = (v) => Math.round(Math.max(0, Math.min(100, v)) * 10) / 10;
+
+  // Three styles of song: tight, medium and loose
+  const styles = [
+    { count: 52, dance: 82, energy: 86, spread: 5 },
+    { count: 50, dance: 44, energy: 76, spread: 9 },
+    { count: 42, dance: 52, energy: 40, spread: 17 },
   ];
-  clusterDefs.forEach((cluster, label) => {
-    for (let i = 0; i < cluster.count; i++) {
-      let score = cluster.meanScore + (nextRandom() - 0.5) * cluster.spread;
-      if (cluster.misclassifiedTail && i >= cluster.count - Math.round(cluster.count * 0.1)) {
-        score -= nextRandom() * 0.6;
-      }
-      rows.push({
-        [SAMPLE]: rows.length,
-        [CLUSTER]: label,
-        [SILHOUETTE]: Math.round(Math.max(-1, Math.min(1, score)) * 1000) / 1000,
-      });
+  const points = [];
+  styles.forEach((s) => {
+    for (let i = 0; i < s.count; i++) {
+      points.push([clamp(s.dance + nextNormal() * s.spread), clamp(s.energy + nextNormal() * s.spread)]);
     }
   });
-  return rows;
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+  // k-means (Lloyd) from a farthest-first start
+  const centers = [points[0]];
+  while (centers.length < K) {
+    const gap = (p) => Math.min(...centers.map((c) => dist(p, c)));
+    centers.push(points.reduce((best, p) => (gap(p) > gap(best) ? p : best)));
+  }
+  let labels = points.map(() => -1);
+  for (let step = 0; step < 100; step++) {
+    const next = points.map((p) => centers.reduce((best, c, k) => (dist(p, c) < dist(p, centers[best]) ? k : best), 0));
+    if (next.every((l, i) => l === labels[i])) break;
+    labels = next;
+    centers.forEach((_, k) => {
+      const members = points.filter((_, i) => labels[i] === k);
+      if (members.length) {
+        centers[k] = [members.reduce((s, p) => s + p[0], 0) / members.length, members.reduce((s, p) => s + p[1], 0) / members.length];
+      }
+    });
+  }
+
+  // Silhouette s = (b - a) / max(a, b); a cluster of one scores 0
+  const meanDist = (i, k) => {
+    const others = points.filter((_, j) => labels[j] === k && j !== i);
+    return others.reduce((s, p) => s + dist(points[i], p), 0) / others.length;
+  };
+  const scores = points.map((_, i) => {
+    const own = labels.filter((l) => l === labels[i]).length;
+    if (own < 2) return 0;
+    const a = meanDist(i, labels[i]);
+    const b = Math.min(...[...Array(K).keys()].filter((k) => k !== labels[i] && labels.includes(k)).map((k) => meanDist(i, k)));
+    return (b - a) / Math.max(a, b);
+  });
+
+  // Number the clusters from the tightest (mean score) to the loosest
+  const meanScore = (k) => {
+    const s = scores.filter((_, i) => labels[i] === k);
+    return s.reduce((x, y) => x + y, 0) / s.length;
+  };
+  const order = [...Array(K).keys()].sort((p, q) => meanScore(q) - meanScore(p));
+  return points.map((p, i) => ({
+    [DANCEABILITY]: p[0],
+    [ENERGY]: p[1],
+    [CLUSTER]: order.indexOf(labels[i]) + 1,
+    [SILHOUETTE]: Math.round(scores[i] * 1000) / 1000,
+  }));
 })();
 
 // Plot: reads only data and the constants above
-function hexToRgba(hex, alpha) {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
 const rows = data.filter((d) => d[SILHOUETTE] != null);
-const labels = [...new Set(rows.map((d) => d[CLUSTER]))].sort((a, b) => a - b);
+const clusterIds = [...new Set(rows.map((d) => d[CLUSTER]))].sort((a, b) => a - b);
 
-// Samples sorted descending within each cluster, one empty slot between clusters
+// Songs sorted descending within each cluster, one empty slot between clusters
 const points = [];
 const plotBands = [];
-labels.forEach((label, clusterIndex) => {
-  const scores = rows
-    .filter((d) => d[CLUSTER] === label)
-    .map((d) => d[SILHOUETTE])
-    .sort((a, b) => b - a);
+clusterIds.forEach((id, clusterIndex) => {
+  const members = rows.filter((d) => d[CLUSTER] === id).sort((a, b) => b[SILHOUETTE] - a[SILHOUETTE]);
   const color = t.palette[clusterIndex % t.palette.length];
   const start = points.length;
-  scores.forEach((score) => points.push({ y: score, color }));
-  const clusterAvg = scores.reduce((sum, v) => sum + v, 0) / scores.length;
+  members.forEach((d) => points.push({ y: d[SILHOUETTE], color, cluster: id, dance: d[DANCEABILITY], energy: d[ENERGY] }));
+  const clusterAvg = members.reduce((sum, d) => sum + d[SILHOUETTE], 0) / members.length;
+  // An uncolored band only anchors the label beside its block
   plotBands.push({
     from: start - 0.5,
     to: points.length - 0.5,
-    color: hexToRgba(color, 0.08),
+    color: "transparent",
     label: {
-      text: `Cluster ${label} · avg ${clusterAvg.toFixed(2)}`,
+      text: `Cluster ${id} · avg ${clusterAvg.toFixed(2)}`,
       align: "right",
+      verticalAlign: "bottom",
       x: -10,
-      y: 16,
+      y: -8,
       useHTML: true,
       style: {
         color: t.inkSoft,
@@ -83,7 +119,7 @@ labels.forEach((label, clusterIndex) => {
       },
     },
   });
-  if (clusterIndex < labels.length - 1) {
+  if (clusterIndex < clusterIds.length - 1) {
     points.push(null);
   }
 });
@@ -107,7 +143,7 @@ Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: `Iris-like dataset · k-means, k = ${labels.length} · samples sorted by silhouette score within cluster`,
+    text: `${rows.length} invented songs by danceability and energy · k-means, k = ${clusterIds.length} · samples sorted by silhouette score within cluster`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: {
@@ -115,7 +151,7 @@ Highcharts.chart("container", {
     labels: { enabled: false },
     lineColor: t.inkSoft,
     tickLength: 0,
-    title: { text: "Samples (grouped by cluster)", style: { color: t.inkSoft, fontSize: "16px" } },
+    title: { text: "Songs (grouped by cluster)", style: { color: t.inkSoft, fontSize: "16px" } },
     plotBands,
   },
   yAxis: {
@@ -166,7 +202,8 @@ Highcharts.chart("container", {
     bar: { borderWidth: 0 },
   },
   tooltip: {
-    pointFormat: "Silhouette score: <b>{point.y:.2f}</b>",
+    headerFormat: "",
+    pointFormat: `Cluster {point.cluster}<br>${DANCEABILITY}: {point.dance}<br>${ENERGY}: {point.energy}<br>Silhouette score: <b>{point.y:.2f}</b>`,
   },
   series: [
     {

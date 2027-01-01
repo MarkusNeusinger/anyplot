@@ -1,7 +1,7 @@
 // anyplot.ai
 // silhouette-basic: Silhouette Plot
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -11,12 +11,15 @@ const iw = width - margin.left - margin.right;
 const ih = height - margin.top - margin.bottom;
 
 // Columns: set these to your data's column names
-const SAMPLE = "Sample";  // role: samples
+const LENGTH = "Length (mm)";  // role: samples
+const WIDTH = "Width (mm)";  // second feature of the samples
 const CLUSTER = "Cluster";  // role: cluster_labels
 const SILHOUETTE = "Silhouette Coefficient";  // role: silhouette_values
 
 // Data: replace this block with your own records, one object per sample
-// (iris k-means; fixed-seed LCG in place of a seeded RNG, which the browser lacks)
+// (invented metal brackets, k-means with k = 3, silhouette computed from the
+// points and their labels; fixed-seed LCG in place of a seeded RNG, which the
+// browser lacks)
 let seed = 42;
 function rand() {
   seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -28,18 +31,58 @@ function randNormal(mean, std) {
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + z * std;
 }
-const clusterSpecs = [
-  { label: "Cluster 0 · setosa", count: 50, mean: 0.8, std: 0.07 },
-  { label: "Cluster 1 · versicolor", count: 47, mean: 0.42, std: 0.2 },
-  { label: "Cluster 2 · virginica", count: 53, mean: 0.33, std: 0.22 },
+const K = 3;
+const groups = [
+  { count: 45, length: [72, 6], width: [38, 4.5] },
+  { count: 50, length: [108, 15], width: [68, 12] },
+  { count: 45, length: [142, 6], width: [98, 5] },
 ];
-const data = clusterSpecs.flatMap((spec, i) =>
-  Array.from({ length: spec.count }, (_, j) => ({
-    [SAMPLE]: i * 1000 + j,
-    [CLUSTER]: spec.label,
-    [SILHOUETTE]: Math.max(-1, Math.min(1, randNormal(spec.mean, spec.std))),
-  })),
+const points = groups.flatMap((g) =>
+  Array.from({ length: g.count }, () => [
+    Math.max(50, Math.min(165, randNormal(...g.length))),
+    Math.max(25, Math.min(115, randNormal(...g.width))),
+  ]),
 );
+const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+
+// k-means: deterministic farthest-first start, then Lloyd iterations
+const centroids = [points[0]];
+while (centroids.length < K) {
+  centroids.push(
+    d3.greatest(points, (p) => d3.min(centroids, (c) => dist(p, c))),
+  );
+}
+let labels = [];
+for (let iter = 0; iter < 50; iter++) {
+  labels = points.map((p) => d3.leastIndex(centroids, (c) => dist(p, c)));
+  for (let k = 0; k < K; k++) {
+    const members = points.filter((_, i) => labels[i] === k);
+    centroids[k] = [d3.mean(members, (p) => p[0]), d3.mean(members, (p) => p[1])];
+  }
+}
+
+// number the clusters by centroid length, so Cluster 0 is the shortest brackets
+const rank = d3.sort(d3.range(K), (k) => centroids[k][0]);
+labels = labels.map((k) => rank.indexOf(k));
+
+// silhouette s =(b - a) / max(a, b); 0 for a cluster of one
+const silhouettes = points.map((p, i) => {
+  const mean = Array.from({ length: K }, (_, k) => {
+    const others = points.filter((q, j) => labels[j] === k && j !== i);
+    return others.length ? d3.mean(others, (q) => dist(p, q)) : NaN;
+  });
+  const a = mean[labels[i]];
+  if (Number.isNaN(a)) return 0;
+  const b = d3.min(mean.filter((m, k) => k !== labels[i] && !Number.isNaN(m)));
+  return (b - a) / Math.max(a, b);
+});
+
+const data = points.map((p, i) => ({
+  [LENGTH]: p[0],
+  [WIDTH]: p[1],
+  [CLUSTER]: `Cluster ${labels[i]}`,
+  [SILHOUETTE]: silhouettes[i],
+}));
 
 // Plot: reads only data and the constants above
 const valid = data.filter((d) => d[SILHOUETTE] != null);
@@ -113,7 +156,9 @@ g.selectAll("rect")
   .attr("y", (d) => y(d.y0))
   .attr("height", (d) => y(d.y1) - y(d.y0) + 0.5)
   .attr("shape-rendering", "crispEdges")
-  .attr("fill", (d) => t.palette[d.cluster.index]);
+  .attr("fill", (d) => t.palette[d.cluster.index])
+  .append("title")
+  .text((d) => `${d.cluster.label}: silhouette ${d.val.toFixed(2)}`);
 
 // --- Overall average reference line -----------------------------------------
 g.append("line")
@@ -196,4 +241,4 @@ svg
   .attr("fill", t.ink)
   .style("font-size", "22px")
   .style("font-weight", "600")
-  .text("silhouette-basic · javascript · d3 · anyplot.ai");
+  .text("Metal Brackets · silhouette-basic · javascript · d3 · anyplot.ai");
