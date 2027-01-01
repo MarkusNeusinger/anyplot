@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
@@ -180,20 +180,20 @@ cumulative_svg = f'''
 for i, (cx, cy) in enumerate(cum_points):
     pct_val = cumulative_pct[i]
     # Above left of the marker: the line arrives from below left and leaves up right
-    lx = cx - 22
-    ly = cy - 28
+    lx = cx - 24
+    ly = cy - 30
     anchor = "end"
     # Below right where the dashed 80% line would meet the label
     if ly - 30 < y_80 + 10 and ly + 10 > y_80 - 10:
         lx = cx + 22
-        ly = cy + 42
+        ly = cy + 48
         anchor = "start"
     cumulative_svg += f'''
   <circle cx="{cx:.1f}" cy="{cy:.1f}" r="10"
     fill="{COLOR_LINE}" stroke="{PAGE_BG}" stroke-width="3" />
   <text x="{lx:.1f}" y="{ly:.1f}"
     text-anchor="{anchor}" fill="{INK}"
-    font-size="32" font-family="sans-serif" font-weight="bold"
+    font-size="36" font-family="sans-serif" font-weight="bold"
     stroke="{PAGE_BG}" stroke-width="8" paint-order="stroke">{pct_val:.0f}%</text>
 '''
 
@@ -234,31 +234,33 @@ sec_axis_svg += "</g>"
 legend_cx = plot_dx + (bar_centers_x[0] + bar_centers_x[-1]) / 2
 legend_y = 1730
 
+legend_x0 = legend_cx - 760
+
 legend_svg = f'''
 <g id="pareto-legend">
-  <rect x="{legend_cx - 510:.1f}" y="{legend_y - 14:.1f}"
-    width="28" height="28" rx="4" fill="{COLOR_VITAL}" />
-  <text x="{legend_cx - 472:.1f}" y="{legend_y + 10:.1f}"
-    fill="{INK}" font-size="32" font-family="sans-serif">Vital Few</text>
+  <rect x="{legend_x0:.1f}" y="{legend_y - 16:.1f}"
+    width="32" height="32" rx="4" fill="{COLOR_VITAL}" />
+  <text x="{legend_x0 + 46:.1f}" y="{legend_y + 15:.1f}"
+    fill="{INK}" font-size="44" font-family="sans-serif">Vital Few</text>
 
-  <rect x="{legend_cx - 306:.1f}" y="{legend_y - 14:.1f}"
-    width="28" height="28" rx="4" fill="{COLOR_TRIVIAL}" />
-  <text x="{legend_cx - 268:.1f}" y="{legend_y + 10:.1f}"
-    fill="{INK}" font-size="32" font-family="sans-serif">Trivial Many</text>
+  <rect x="{legend_x0 + 320:.1f}" y="{legend_y - 16:.1f}"
+    width="32" height="32" rx="4" fill="{COLOR_TRIVIAL}" />
+  <text x="{legend_x0 + 366:.1f}" y="{legend_y + 15:.1f}"
+    fill="{INK}" font-size="44" font-family="sans-serif">Trivial Many</text>
 
-  <line x1="{legend_cx - 38:.1f}" y1="{legend_y:.1f}"
-    x2="{legend_cx + 10:.1f}" y2="{legend_y:.1f}"
+  <line x1="{legend_x0 + 720:.1f}" y1="{legend_y:.1f}"
+    x2="{legend_x0 + 776:.1f}" y2="{legend_y:.1f}"
     stroke="{COLOR_LINE}" stroke-width="4" />
-  <circle cx="{legend_cx - 14:.1f}" cy="{legend_y:.1f}" r="7"
+  <circle cx="{legend_x0 + 748:.1f}" cy="{legend_y:.1f}" r="8"
     fill="{COLOR_LINE}" stroke="{PAGE_BG}" stroke-width="2" />
-  <text x="{legend_cx + 22:.1f}" y="{legend_y + 10:.1f}"
-    fill="{INK}" font-size="32" font-family="sans-serif">Cumulative %</text>
+  <text x="{legend_x0 + 792:.1f}" y="{legend_y + 15:.1f}"
+    fill="{INK}" font-size="44" font-family="sans-serif">Cumulative %</text>
 
-  <line x1="{legend_cx + 280:.1f}" y1="{legend_y:.1f}"
-    x2="{legend_cx + 330:.1f}" y2="{legend_y:.1f}"
+  <line x1="{legend_x0 + 1150:.1f}" y1="{legend_y:.1f}"
+    x2="{legend_x0 + 1206:.1f}" y2="{legend_y:.1f}"
     stroke="{COLOR_THRESHOLD}" stroke-width="7" stroke-dasharray="14,8" />
-  <text x="{legend_cx + 342:.1f}" y="{legend_y + 10:.1f}"
-    fill="{INK}" font-size="32" font-family="sans-serif">80% Threshold</text>
+  <text x="{legend_x0 + 1222:.1f}" y="{legend_y + 15:.1f}"
+    fill="{INK}" font-size="44" font-family="sans-serif">80% Threshold</text>
 </g>
 '''
 
