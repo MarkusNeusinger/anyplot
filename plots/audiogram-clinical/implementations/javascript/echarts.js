@@ -1,7 +1,7 @@
 // anyplot.ai
 // audiogram-clinical: Clinical Audiogram
 // Library: echarts 6.1.0 | JavaScript 22.24.0
-// Quality: 85/100 | Updated: 2027-01-01
+// Quality: 86/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: square
 
@@ -70,7 +70,7 @@ chart.setOption({
 
   tooltip: {
     trigger: "item",
-    backgroundColor: t.bg,
+    backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     textStyle: { color: t.ink },
     formatter: (p) => `${p.seriesName}<br/>${p.name} Hz: ${p.value} dB HL`,

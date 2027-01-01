@@ -2,9 +2,9 @@ library: echarts
 language: javascript
 specification_id: audiogram-clinical
 created: '2026-06-15T00:18:17Z'
-updated: '2027-01-01T12:03:47Z'
+updated: '2027-01-01T12:12:10Z'
 generated_by: claude-sonnet
-workflow_run: 53134878501
+workflow_run: 53135982824
 issue: 8655
 language_version: 22.24.0
 library_version: 6.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/audiogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/javascript/echarts/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - ECharts markArea pairs with insideTopLeft labels shade and name all six severity
@@ -25,16 +25,12 @@ review:
   - A silent carrier series holds the bands and the seven frequency lines outside
     the legend, so hiding an ear in the HTML leaves the frame intact
   weaknesses:
-  - 'CQ-05 (code): tooltip.backgroundColor reads t.bg, which window.ANYPLOT_TOKENS
-    does not define, so in the dark HTML the tooltip falls back to ECharts'' white
-    box with the light t.ink text on it → backgroundColor: t.elevatedBg (or t.pageBg).
-    Likely cause: the token name bg instead of elevatedBg/pageBg.'
   - 'Suggestion: the band labels could sit on the right edge, where the low-frequency
     traces of a flat loss would otherwise pass close to them.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; the plot area is filled by six opaque severity tints stepping from pale green (Normal) through beige and ochre to rose (Profound)
-      Chrome: bold dark title 'audiogram-clinical · javascript · echarts · anyplot.ai' centered; y-axis title 'Hearing Level (dB HL)', inverted -10 at top to 120 at bottom in 10 dB steps; x-axis title 'Frequency (Hz)' with evenly spaced ticks 125, 250, 500, 1k, 2k, 4k, 8k; thin grey grid, horizontal every 10 dB plus one vertical line at each test frequency; 0 dB line the same weight as the others; band labels top-left in each band; legend at the bottom. All text readable.
+      Chrome: bold dark title 'audiogram-clinical · javascript · echarts · anyplot.ai' centered; y-axis title 'Hearing Level (dB HL)', inverted -10 at top to 120 at bottom in 10 dB steps; x-axis title 'Frequency (Hz)' with evenly spaced ticks 125, 250, 500, 1k, 2k, 4k, 8k; thin grey grid, horizontal every 10 dB plus one vertical line per test frequency; band labels top-left in each band; legend at the bottom. All text readable.
       Data: right ear #AE3030 solid line with hollow circles, left ear #4467A3 dashed line with two-stroke X crosses, both 3.5 px; slope down to a 4 kHz notch (60/65 dB) recovering at 8 kHz (50/55 dB); ears coincide at 250 Hz (15 dB). Markers and lines clearly visible in every band.
       Legibility verdict: PASS
 
@@ -53,15 +49,16 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 bold, axis names 16, ticks 14, band labels 12, all explicit;
-          band labels in inkSoft readable on every tint in both themes
+        comment: Title 22 bold, axis names 16, ticks 14, band labels 12, all set explicitly;
+          band labels in inkSoft read on every tint in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Band labels sit in the empty low-frequency corner of each band; O
-          and X coincide only at 250 Hz where both ears share 15 dB (permitted)
+        comment: Band labels sit in the empty top-left corner of each band; O and
+          X coincide only at 250 Hz where both ears share 15 dB (permitted by the
+          spec)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -74,8 +71,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Ears separated by shape (O/X) and line style (solid/dashed), not
-          color alone; neighbouring band tints distinguishable in both themes
+        comment: Ears told apart by shape (O/X) and line style (solid/dashed), not
+          by color alone; neighbouring band tints distinguishable in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -88,15 +85,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Frequency (Hz) and Hearing Level (dB HL) as the spec asks
+        comment: Frequency (Hz) and Hearing Level (dB HL), as the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Clinical red/blue semantic exception from Imprint; severity bands
-          step green → ochre → red in severity order with separate light and dark
-          stops; chrome theme-correct
+        comment: 'Clinical red/blue as a semantic exception with Imprint #AE3030/#4467A3;
+          bands step green -> ochre -> red in severity order with separate light and
+          dark stops; chrome theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -106,16 +103,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Hollow clinical O and a two-stroke path X at matched 3.5 px weight
-          give the chart a true clinical-form look
+        comment: Hollow clinical O and a two-stroke path X at a matched 3.5 px weight
+          give the chart a real clinical-form look beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Vertical grid lines only at the seven test frequencies (none between
-          them) and the 0 dB line kept like the other 10 dB lines; band labels tucked
-          into the empty top-left corner of each band
+        comment: Vertical grid lines only at the seven test frequencies, none between
+          them, and band labels tucked into the empty top-left corner of each band
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -139,16 +135,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Inverted axis -10..120 with 10 dB grid, octave ticks 125..8k, red
+        comment: Inverted -10..120 axis with 10 dB grid, octave ticks 125..8k, red
           O solid / blue X dashed, six labeled bands in severity order, legend, axis
-          titles; C1–C5 all shown
+          titles; C1-C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Every threshold at its frequency and dB level; octaves evenly spaced
-          (log-equivalent); full -10..120 range
+          (log-equivalent for octave frequencies); full -10..120 range
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,24 +161,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both ears, seven octave frequencies, inter-ear asymmetry, shared
+        comment: Both ears, seven octave frequencies, inter-ear asymmetry, a shared
           threshold at 250 Hz, traces crossing four bands, notch and recovery
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Noise-induced 4 kHz notch with 8 kHz recovery, a textbook neutral
+        comment: Noise-induced 4 kHz notch recovering at 8 kHz, a textbook neutral
           clinical pattern
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Thresholds 10–65 dB HL on the standard -10..120 range; band limits
+        comment: Thresholds 10-65 dB HL on the standard -10..120 range; band limits
           25/40/55/70/90 match the Notes; the spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -208,15 +204,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Bands and frequency lines each built with one .map into markArea/markLine
+        comment: Bands and frequency lines each built with one .map into markArea/markLine;
+          markLine needed because category splitLines fall between categories
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: tooltip.backgroundColor reads t.bg, which ANYPLOT_TOKENS does not
-          define, so the dark HTML tooltip falls back to ECharts' white box under
-          light ink text (defect line)
+        passed: true
+        comment: 'Harness mount contract, animation: false, tooltip reads the defined
+          t.elevatedBg token'
     library_mastery:
       score: 6
       max: 10
@@ -239,14 +235,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
-  rendered_at: '2027-01-01T11:59:53Z'
+  rendered_at: '2027-01-01T12:08:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - grid-styling
+  - linewidth
