@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-30
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from bokeh.io import output_file, save
-from bokeh.models import Arrow, Label, NormalHead, Range1d
+from bokeh.models import Arrow, ColumnDataSource, HoverTool, Label, NormalHead, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -39,13 +39,16 @@ v2 = (7.0, 3.75)  # virtual Z*/γ endpoint + ZH-splitting vertex
 v3 = (10.5, 5.8)  # Z → μ⁻μ⁺ decay vertex
 v4 = (10.5, 1.7)  # H → bb̄ decay vertex
 v5 = (11.06, 1.5)  # gluon radiated from the b̄ line (valid b̄-b̄-g vertex)
+v6 = (0.975, 6.1875)  # photon radiated from the e⁻ line, a quarter of the way in (valid e⁻-e⁻-γ vertex)
 
 propagators = [
     # Incoming fermions
     {"start": (0.3, 7.0), "end": v1, "type": "fermion", "label": "e⁻", "arrow": "forward"},
     {"start": (0.3, 0.5), "end": v1, "type": "fermion", "label": "e⁺", "arrow": "backward"},
     # Virtual and real vector bosons (wavy)
-    {"start": v1, "end": v2, "type": "photon", "label": "Z*/γ"},
+    {"start": v1, "end": v2, "type": "photon", "label": "Z*"},
+    # Radiated photon: leaves the e⁻ line at v6 and ends free above the Z* line
+    {"start": v6, "end": (4.8, 6.3), "type": "photon", "label": "γ"},
     {"start": v2, "end": v3, "type": "photon", "label": "Z"},
     # Scalar Higgs (dashed)
     {"start": v2, "end": v4, "type": "boson", "label": "H"},
@@ -158,9 +161,22 @@ for prop in propagators:
         )
     )
 
+# Hover targets: invisible points along each propagator name the particle and its line type
+hover_x, hover_y, hover_name, hover_kind = [], [], [], []
+kind_names = {"fermion": "fermion", "photon": "photon / Z boson", "boson": "Higgs boson", "gluon": "gluon"}
+for prop in propagators:
+    s = np.linspace(0.05, 0.95, 24)
+    hover_x += (prop["start"][0] + s * (prop["end"][0] - prop["start"][0])).tolist()
+    hover_y += (prop["start"][1] + s * (prop["end"][1] - prop["start"][1])).tolist()
+    hover_name += [prop["label"]] * len(s)
+    hover_kind += [kind_names[prop["type"]]] * len(s)
+hover_src = ColumnDataSource({"x": hover_x, "y": hover_y, "name": hover_name, "kind": hover_kind})
+hover_pts = p.scatter("x", "y", size=36, fill_alpha=0, line_alpha=0, source=hover_src)
+p.add_tools(HoverTool(renderers=[hover_pts], tooltips=[("particle", "@name"), ("line type", "@kind")]))
+
 # Vertex dots (white-bordered filled circles)
-verts_x = [v1[0], v2[0], v3[0], v4[0], v5[0]]
-verts_y = [v1[1], v2[1], v3[1], v4[1], v5[1]]
+verts_x = [v1[0], v2[0], v3[0], v4[0], v5[0], v6[0]]
+verts_y = [v1[1], v2[1], v3[1], v4[1], v5[1], v6[1]]
 p.scatter(verts_x, verts_y, size=28, color=INK, line_color=PAGE_BG, line_width=4)
 
 # Legend — upper-right corner, past the outgoing particle endpoints
