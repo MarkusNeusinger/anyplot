@@ -249,6 +249,11 @@ review:
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
   rendered_at: '2027-01-01T05:46:00Z'
   drawn_by_file: file
+  last_kept:
+    pr: 25416
+    code: readiness_regression
+    note: '#25416 was kept because the agent chat''s validator refused its source
+      for security:banned-attribute, which it does not refuse the live version for.'
 impl_tags:
   dependencies: []
   techniques:
