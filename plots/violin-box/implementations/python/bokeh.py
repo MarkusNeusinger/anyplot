@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 violin-box: Violin Plot with Embedded Box Plot
-Library: bokeh 3.10.1 | Python 3.14.10
-Quality: pending | Updated: 2026-11-09
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
