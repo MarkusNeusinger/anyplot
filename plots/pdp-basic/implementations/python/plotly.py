@@ -68,7 +68,14 @@ fig.add_trace(
 
 # Partial dependence line
 fig.add_trace(
-    go.Scatter(x=x, y=df[PARTIAL_DEPENDENCE], mode="lines", line=dict(color=BRAND, width=3), name="Partial Dependence")
+    go.Scatter(
+        x=x,
+        y=df[PARTIAL_DEPENDENCE],
+        mode="lines",
+        line=dict(color=BRAND, width=3),
+        name="Partial Dependence",
+        hovertemplate=f"{FEATURE}: %{{x:.3g}}<br>{PARTIAL_DEPENDENCE}: %{{y:.2f}}<extra></extra>",
+    )
 )
 
 # Style
