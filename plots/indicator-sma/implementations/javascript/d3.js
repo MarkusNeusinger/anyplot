@@ -42,12 +42,7 @@ const data = (() => {
     price *= 1 + 0.0006 + 0.014 * gaussian();
     return price;
   });
-  const sma = (i, period) => {
-    if (i < period - 1) return null;
-    let sum = 0;
-    for (let j = i - period + 1; j <= i; j++) sum += closes[j];
-    return sum / period;
-  };
+  const sma = (i, period) => (i < period - 1 ? null : d3.mean(closes.slice(i - period + 1, i + 1)));
   return days.map((day, i) => ({
     [DATE]: day,
     [CLOSE]: closes[i],
