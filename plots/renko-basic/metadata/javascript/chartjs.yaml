@@ -2,11 +2,11 @@ library: chartjs
 language: javascript
 specification_id: renko-basic
 created: '2026-09-02T05:25:58Z'
-updated: '2026-12-15T11:09:45Z'
+updated: '2027-01-01T01:10:25Z'
 generated_by: claude-sonnet
-workflow_run: 49525187685
+workflow_run: 53066326993
 issue: 3294
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/renko-basic/javascript/chartjs/plot-dark.png
@@ -15,31 +15,35 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/renko-bas
 quality_score: 85
 review:
   strengths:
-  - 'Bricks drawn natively with Chart.js floating-bar [min, max] data: one even column
-    per brick, each exactly $2 tall with a clear gap, in both themes'
+  - 'Bricks drawn natively as Chart.js floating bars ([min, max] data): one even column
+    per brick, each exactly $2 tall with a clear gap (barPercentage 0.82 / categoryPercentage
+    0.92), in both themes'
   - Standard Renko reversal rule (2 x brick size from the last close, the reversal
-    brick opening at the prior brick's open), so every column steps one brick higher
-    or lower and runs read as clean diagonal staircases
-  - 'Finance semantic colors: bullish #009E73 (palette[0]), bearish Imprint red (palette[4]),
-    identical in both renders, keyed by a legend built with generateLabels'
-  - Y-axis bounds rounded to the $5 tick step (85-115), with a horizontal-only price
-    grid matching an x-axis that is construction rather than time
-  - 'Basic variant kept clean: bricks and grid alone, the brick size stated in a soft
-    italic subtitle'
+    brick opening at the previous brick's open), so every turn steps one brick lower
+    or higher and runs read as clean diagonal staircases
+  - 'Finance semantic colors: bullish #009E73 (palette[0]) and bearish Imprint matte
+    red (palette[4]), identical in both renders and keyed by a generateLabels legend
+    whose click is now a no-op instead of an error'
+  - 'Tooltip callbacks turn the raw [min, max] pair into ''Bullish: open $X, close
+    $Y'' with the brick''s close date on the interactive page'
+  - Y-axis fitted to the brick range and rounded to the $5 tick step (85-115); horizontal-only
+    price grid because x is construction, not time
+  - 'Basic variant kept clean: bricks and grid only, brick size named in a soft italic
+    subtitle'
   weaknesses:
   - 'Suggestion: name the instrument in the subtitle (for example a fictional ticker)
     so the price series reads as a concrete stock.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'renko-basic · javascript · chartjs · anyplot.ai', italic soft subtitle 'Brick size: $2', centered legend 'Bullish (up)' / 'Bearish (down)' with green/red swatches, axis titles 'Brick close date (est.)' and 'Price ($)', date ticks Jan 14 .. Sep 8 and price ticks 85, 90 .. 115 at a $5 step - all dark and readable. Subtle horizontal grid only.
-      Data: about 37 floating bricks, each exactly $2 tall with even gaps, in diagonal staircases from ~$100 up to $112, down to $94, up to $102, down to $90, up to $100, down to $86 and a final green brick $88-$90. Every reversal brick sits one brick beyond the previous one, no column doubles back. Bullish #009E73, bearish matte Imprint red.
+      Chrome: dark bold title 'renko-basic · javascript · chartjs · anyplot.ai', soft italic subtitle 'Brick size: $2', centered legend 'Bullish (up)' / 'Bearish (down)' with green and red swatches, axis titles 'Brick close date (est.)' and 'Price ($)', date ticks Jan 14 … Sep 8 and price ticks 85-115 at a $5 step. All readable; subtle horizontal grid only.
+      Data: 37 floating bricks, each exactly $2 tall with even gaps, in diagonal staircases: up from $100 to $112, down to $94, up to $102, down to $90, up to $100, down to $90, a short rise to $96, down to $86, then one green brick $88-$90. Every reversal brick sits one brick beyond the last; no column shares a level with its neighbour. Bullish #009E73, bearish matte red #AE3030.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout; title, subtitle, legend text, axis titles and ticks in light ink and readable; grid lines subtle but visible; no dark-on-dark text.
-      Data: brick colors identical to the light render; only chrome flipped. Green and red both read well on the dark surface.
+      Chrome: same layout; title, subtitle, legend text, axis titles and ticks in light ink and readable; grid subtle but visible; no dark-on-dark text.
+      Data: brick colors identical to the light render; only chrome flipped. Green and red both stand out from the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -51,8 +55,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22, legend/axis titles 16, ticks 14 set explicitly; all readable
-          in both themes
+        comment: Title 22, legend and axis titles 16, ticks 14 set explicitly; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -64,15 +68,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Sparse bricks large and clear; legend swatches match the bricks in
-          both themes
+        comment: 37 sparse bricks large and clear; legend swatches match the bricks
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Green/red is the finance convention, also separated by lightness
-          and backed by the stair direction and legend
+          and backed by the stair direction and the legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -84,13 +88,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Price ($) and Brick close date (est.) are descriptive, with unit
+        comment: '''Price ($)'' and ''Brick close date (est.)'' are descriptive, with
+          unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bullish #009E73 (palette[0]), bearish palette[4] red via the finance
+        comment: 'Bullish #009E73 (palette[0]), bearish palette[4] via the finance
           semantic exception; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 9
@@ -101,15 +106,16 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline with an italic soft-ink subtitle; nothing beyond
-          the default typographic hierarchy
+        comment: Style-guide baseline typography with a soft italic subtitle; nothing
+          beyond the default hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Grid chosen for this chart: horizontal price-level grid only, vertical
-          grid off because x is construction; brick gaps tuned with barPercentage/categoryPercentage'
+        comment: 'Grid chosen for this chart: horizontal price grid only, vertical
+          grid off because x is construction; brick gaps tuned with barPercentage/categoryPercentage;
+          y-range rounded to the $5 step'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -131,23 +137,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Green/red, uniform bricks with gaps, estimated dates on x, subtle
-          grid; every brick one step higher or lower than the last (C2), reversals
-          included
+        comment: Green/red (C3), uniform bricks with gaps (C1), estimated dates on
+          x (C4), subtle grid, every brick one step higher or lower including reversals
+          (C2), bricks alone (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bricks at their computed levels; y-axis rounded to the $5 tick step
-          (85-115)
+        comment: Bricks at their computed levels; y-axis fitted to the brick range
+          with readable $5 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend Bullish (up) / Bearish (down) reads
-          for a reader
+        comment: Title in the mandated format; legend 'Bullish (up)' / 'Bearish (down)'
+          reads for a reader
     data_quality:
       score: 15
       max: 15
@@ -169,8 +175,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 260 observations (100-500), about 37 bricks (20-50), $2
-          brick on a ~$100 price, every brick spans exactly $2 on the axis'
+        comment: 'Checked: 260 observations (100-500), 37 bricks (20-50), $2 brick
+          on a ~$100 price, every brick spans exactly $2 on the axis, reversal bricks
+          one level beyond the last (e.g. peak $110-112 then $108-110)'
     code_quality:
       score: 10
       max: 10
@@ -205,7 +212,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts into #container, animation: false, Chart.js 4 API'
+        comment: 'Mounts into #container, animation: false, Chart.js 4 API; custom
+          legend click is a no-op, so the interactive page throws no error'
     library_mastery:
       score: 6
       max: 10
@@ -215,27 +223,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Floating-bar [min, max] data, scriptable backgroundColor, built-in
-          subtitle plugin and legend generateLabels: idiomatic Chart.js'
+        comment: Floating-bar [min, max] data, scriptable backgroundColor, built-in
+          subtitle plugin, legend generateLabels and tooltip callbacks
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Floating bars are a distinctive Chart.js data format used to draw
-          bricks natively
+        passed: false
+        comment: Floating bars, a distinctive Chart.js data format, draw the bricks
+          natively
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T11:06:53Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7943863565
+  rendered_at: '2027-01-01T01:06:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
+  - hover-tooltips
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
-  - binning
+  - time-series
   styling:
-  - minimal-chrome
+  - grid-styling
