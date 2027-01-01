@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lift-curve: Model Lift Chart
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -87,7 +87,7 @@ plot = (
     + geom_line(aes(x=POP, y=LIFT), data=reference, color=INK_SOFT, size=1.0, linetype="dashed")
     + geom_line(color=IMPRINT_PALETTE[0], size=1.4)
     + geom_point(data=deciles, color=IMPRINT_PALETTE[0], fill=PAGE_BG, shape=21, size=4, stroke=1.5)
-    + geom_text(aes(x=POP, y=LIFT, label="label"), data=ref_label, size=4, color=INK_SOFT, hjust="right")
+    + geom_text(aes(x=POP, y=LIFT, label="label"), data=ref_label, size=5.5, color=INK_SOFT, hjust="right")
     + scale_x_continuous(breaks=list(range(0, 101, 10)), limits=[0, 100], expand=[0.01, 0])
     + scale_y_continuous(limits=[0, top * 1.08], expand=[0, 0])
     + labs(title=title)
