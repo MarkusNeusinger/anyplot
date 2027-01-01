@@ -1,7 +1,7 @@
 """ anyplot.ai
 voronoi-basic: Voronoi Diagram for Spatial Partitioning
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -35,6 +35,10 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 BOX_PAD = 0.08  # margin around the seeds, as a share of their span, that makes the clipping box
+VIEW = 505  # side of the square plot area in chart px (x4 scale factor = 2020 px)
+LABEL_SIZE = 11  # seed label font size
+MARKER_GAP = 11  # px between a seed and its label box
+EDGE_GAP = 6  # px between a label box and the nearest cell edge
 
 # Columns: set these to your table's column names
 X = "X coordinate"  # role: x
@@ -57,8 +61,11 @@ ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 df = df.dropna(subset=[X, Y]).reset_index(drop=True)
 points = df[[X, Y]].to_numpy()
 low, high = points.min(axis=0), points.max(axis=0)
-box_min, box_max = low - BOX_PAD * (high - low), high + BOX_PAD * (high - low)
+# Square clipping box around the seeds: one unit is equally long on both axes
+half_side = (high - low).max() / 2 * (1 + 2 * BOX_PAD)
+box_min, box_max = (low + high) / 2 - half_side, (low + high) / 2 + half_side
 n = len(points)
+names = df[STATION].astype(object).where(df[STATION].notna(), "").astype(str).to_numpy()
 
 # Mirror every seed across the four box edges: the cells of the real seeds are then
 # bounded exactly by the box, corners included, and need no clipping afterwards.
@@ -84,13 +91,41 @@ for i in range(n):
     cell_color.append(next(c for c in range(len(IMPRINT_PALETTE)) if c not in used))
 
 rows = []
+rings = []
 for i in range(n):
     verts = vor.vertices[vor.regions[vor.point_region[i]]]
     center = verts.mean(axis=0)
     ring = verts[np.argsort(np.arctan2(verts[:, 1] - center[1], verts[:, 0] - center[0]))]
+    rings.append(ring)
     for k, (vx, vy) in enumerate(ring):
-        rows.append({"vx": vx, "vy": vy, "order": k, "cell": df[STATION][i], "fill": IMPRINT_PALETTE[cell_color[i]]})
+        rows.append({"vx": vx, "vy": vy, "order": k, "cell": i, "fill": IMPRINT_PALETTE[cell_color[i]]})
 cells = pd.DataFrame(rows)
+
+# Label placement: the text box sits right beside its seed, whole inside its own (convex) cell,
+# clear of every edge line and of the seed marker. Work in chart pixels (equal units on both axes).
+px = VIEW / (box_max[0] - box_min[0])
+angles = np.deg2rad(np.arange(0, 360, 10))
+directions = np.column_stack([np.cos(angles), np.sin(angles)])
+label_xy = np.zeros((n, 2))
+for i in range(n):
+    half = np.array([0.5 * 0.64 * LABEL_SIZE * max(len(names[i]), 1), 0.6 * LABEL_SIZE])
+    seed = points[i] * px
+    ring = rings[i] * px
+    edge = np.roll(ring, -1, axis=0) - ring
+    t = np.arange(0, 120, 0.5)
+    best = None
+    for u in directions:
+        centers = seed + t[:, None] * u
+        gap = np.hypot(*np.maximum(np.abs(centers - seed) - half, 0).T)
+        center = centers[np.argmax(gap >= MARKER_GAP)]
+        corners = center + half * np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]])
+        rel = corners[:, None, :] - ring[None, :, :]
+        clearance = ((edge[:, 0] * rel[..., 1] - edge[:, 1] * rel[..., 0]) / np.hypot(*edge.T)).min()
+        key = (clearance < EDGE_GAP, np.hypot(*(center - seed)) if clearance >= EDGE_GAP else -clearance)
+        if best is None or key < best[0]:
+            best = (key, center)
+    label_xy[i] = best[1] / px
+label_df = df.assign(label_x=label_xy[:, 0], label_y=label_xy[:, 1], label_text=names)
 
 x_scale = alt.Scale(domain=[box_min[0], box_max[0]], nice=False)
 y_scale = alt.Scale(domain=[box_min[1], box_max[1]], nice=False)
@@ -118,31 +153,21 @@ seed_layer = (
         ],
     )
 )
-# Each label is centered above its seed, or below it when the nearest other seed is higher,
-# so labels of close seeds go to opposite sides instead of colliding
-dist = np.linalg.norm(points[:, None] - points[None, :], axis=2)
-np.fill_diagonal(dist, np.inf)
-neighbour_above = points[dist.argmin(axis=1), 1] > points[:, 1]
-label_df = df.assign(side=np.where(neighbour_above, "below", "above"))
-
-
-def label_layer(side, dy):
-    return (
-        alt.Chart(label_df[label_df["side"] == side])
-        .mark_text(dy=dy, fontSize=11, fontWeight="bold", color=INK)
-        .encode(
-            x=alt.X(X.translate(ESCAPE), type="quantitative"),
-            y=alt.Y(Y.translate(ESCAPE), type="quantitative"),
-            text=alt.Text(STATION.translate(ESCAPE), type="nominal"),
-        )
+label_layer = (
+    alt.Chart(label_df)
+    .mark_text(fontSize=LABEL_SIZE, fontWeight="bold", color=INK, align="center", baseline="middle")
+    .encode(
+        x=alt.X("label_x", type="quantitative"),
+        y=alt.Y("label_y", type="quantitative"),
+        text=alt.Text("label_text", type="nominal"),
     )
-
+)
 
 chart = (
-    (cell_layer + seed_layer + label_layer("above", -14) + label_layer("below", 16))
+    (cell_layer + seed_layer + label_layer)
     .properties(
-        width=440,
-        height=440,
+        width=VIEW,
+        height=VIEW,
         background=PAGE_BG,
         title=alt.Title("voronoi-basic · python · altair · anyplot.ai", fontSize=20, anchor="middle"),
     )
@@ -164,7 +189,9 @@ TARGET = (2400, 2400)
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
 if img.width > TARGET[0] or img.height > TARGET[1]:
-    raise SystemExit(f"altair rendered {img.size}, larger than {TARGET}; shrink width/height")
+    # Long tick labels can push the chart past the canvas: scale it down as a whole, never crop
+    scale = min(TARGET[0] / img.width, TARGET[1] / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
 canvas = Image.new("RGB", TARGET, PAGE_BG)
 canvas.paste(img, ((TARGET[0] - img.width) // 2, (TARGET[1] - img.height) // 2))
 canvas.save(f"plot-{THEME}.png")
