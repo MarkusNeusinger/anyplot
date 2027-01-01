@@ -138,7 +138,7 @@ for column, r in zip(mixing.T, MIXING_RATIOS, strict=True):
     x_best, lp_best = anchors[np.argmax(gap)]
     mixing_labels.append({"value": (float(x_best), float(lp_best)), "label": f"{r:g}"})
 
-LABEL_FS = 34
+LABEL_FS = 44
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
