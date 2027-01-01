@@ -149,6 +149,16 @@ Highcharts.chart("container", {
             plotLines: [{ value: REF_PHASE, color: t.inkSoft, dashStyle: "Dot", width: 1.5, zIndex: 2, label: refLabel(REF_PHASE.toString().replace("-", "−") + "°") }]
         }
     ],
+    tooltip: {
+        useHTML: false,
+        formatter() {
+            const isMag = this.series.yAxis.options.index === 0;
+            const f = Number(this.x.toPrecision(3));
+            const v = Math.round(this.y * 100) / 100;
+            const minus = (s) => String(s).replace("-", "−");
+            return `${this.series.name}<br/>Frequency: ${f} Hz<br/>${isMag ? "Magnitude: " + minus(v) + " dB" : "Phase: " + minus(v) + "°"}`;
+        }
+    },
     plotOptions: {
         series: {
             animation: false,
