@@ -181,31 +181,33 @@ const smooth = (line) => {
   out.push(line[line.length - 1]);
   return out;
 };
+// Rounded coordinate key that identifies a shared segment end point.
+const pointKey = (p) => `${Math.round(p.x * 1e7)},${Math.round(p.y * 1e7)}`;
+// Extend a polyline from one tip through unused segments that share that end point.
+const walkChain = (line, forward, segs, ends, used) => {
+  for (;;) {
+    const tip = forward ? line[line.length - 1] : line[0];
+    const next = (ends.get(pointKey(tip)) ?? []).find((k) => !used.has(k));
+    if (next === undefined) return;
+    used.add(next);
+    const [a, b] = segs[next];
+    const far = pointKey(a) === pointKey(tip) ? b : a;
+    if (forward) line.push(far);
+    else line.unshift(far);
+  }
+};
 // Join segments that share an end point into continuous polylines.
 const chainSegments = (segs) => {
-  const key = (p) => `${Math.round(p.x * 1e7)},${Math.round(p.y * 1e7)}`;
   const ends = new Map();
-  segs.forEach((s, k) => s.forEach((p) => ends.set(key(p), [...(ends.get(key(p)) ?? []), k])));
+  segs.forEach((s, k) => s.forEach((p) => ends.set(pointKey(p), [...(ends.get(pointKey(p)) ?? []), k])));
   const used = new Set();
   const lines = [];
-  const walk = (line, forward) => {
-    for (;;) {
-      const tip = forward ? line[line.length - 1] : line[0];
-      const next = (ends.get(key(tip)) ?? []).find((k) => !used.has(k));
-      if (next === undefined) return;
-      used.add(next);
-      const [a, b] = segs[next];
-      const far = key(a) === key(tip) ? b : a;
-      if (forward) line.push(far);
-      else line.unshift(far);
-    }
-  };
   segs.forEach((s, k) => {
     if (used.has(k)) return;
     used.add(k);
     const line = [s[0], s[1]];
-    walk(line, true);
-    walk(line, false);
+    walkChain(line, true, segs, ends, used);
+    walkChain(line, false, segs, ends, used);
     lines.push(line);
   });
   return lines.filter((l) => l.length >= 12).map(smooth).map(smooth);
