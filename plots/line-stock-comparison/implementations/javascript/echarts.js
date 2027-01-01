@@ -111,7 +111,7 @@ chart.setOption({
     type: "value",
     min: yMin,
     max: yMax,
-    name: `Rebased Price (Start = ${BASE})`,
+    name: `Performance index (start = ${BASE})`,
     nameLocation: "middle",
     nameGap: 60,
     nameRotate: 90,
