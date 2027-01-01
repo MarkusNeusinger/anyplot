@@ -2,7 +2,7 @@ library: highcharts
 language: javascript
 specification_id: sheet-music-melody
 created: '2027-01-01T00:17:27Z'
-updated: '2027-01-01T00:22:31Z'
+updated: '2027-01-01T00:28:15Z'
 generated_by: claude-opus
 workflow_run: 53059646727
 issue: 25062
@@ -12,46 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sheet-mus
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - Note heads and rests are custom Highcharts marker symbols registered on SVGRenderer.prototype.symbols,
-    so every head is a real data point of a scatter series with a tooltip naming pitch,
-    length, measure and beat
-  - Staff positions are computed from letter and octave alone (pos = 7*(oct-4)+step-2);
-    all spec check values fall out of the formula
-  - Accidentals derive from the key signature and a per-measure state, so the C#5
-    in D major correctly prints without a sign, and the key signature sits on F5 and
-    C5 on every staff
-  - Stem rules, shared beam direction for eighth pairs, hollow half-note heads and
-    the thin + thick final bar all follow engraving conventions
-  - Length-weighted spacing stretched to equal staff widths keeps every measure whole
-    on its staff with no head touching a bar line
-  - The returning measure 5 is detected from the data and marked in Imprint green
-    with a short key; everything else stays in the theme's ink
-  - Theme tokens are threaded through every element; both renders are fully readable
+  - 'Pitch heights are computed from letter and octave only (parsePitch: 7*(octave-4)+step-2),
+    so E4 sits on the bottom line, F♯4 in the first space, G4 on the G line, B4 on
+    the middle line and D4 just below the staff. The check values come from the data
+    and are not placed by hand'
+  - 'Correct engraving rules in both themes: stems up on the right below the middle
+    line and down on the left from it, each eighth pair in one beat shares a sloped
+    beam and the stem direction of the farther note, half notes are hollow, and the
+    piece ends with a thin and a thick line'
+  - Key signature with F♯ on the top line and C♯ in the third space on every staff,
+    and a stacked serif 4/4 on the first staff only
+  - Highcharts marker symbols are extended through SVGRenderer.prototype.symbols (tilted
+    filled and hollow note heads, rest shapes), so every note is a real scatter point
+    of the library with a per-point marker
+  - The measure that repeats measure 1 is found from the data and drawn in Imprint
+    green (#009E73), with a short key that says so; everything else stays in the theme's
+    ink
+  - Tooltips give each note's name, length, measure and beat through pointFormat and
+    custom point fields; static marks have mouse tracking turned off
+  - A well-known melody free of rights (Drunken Sailor, a traditional sea shanty)
+    written note for note, with its origin small at the right above the first staff
+    and measure numbers above each staff
   weaknesses:
-  - 'DQ-03 (both): measure 2, beat 3 is F#4 (position 1), but Drunken Sailor''s second
-    measure outlines the minor tonic triad (D–F–A in the usual D Dorian, E–G–B in
-    this E Dorian transposition) → G4 at position 2 (+1 half line distance), so the
-    measure reads B4 E4 G4 B4. Likely cause: the data row [2, 3, "F#4", 1] in the
-    verse array.'
-  - 'Suggestion: the hand-drawn treble clef wobbles at its top loop and lower tail;
-    a smoother point set (fewer, evenly spaced control points along one continuous
-    curve) would read closer to an engraved clef.'
-  - 'Suggestion: the beams'' rounded caps overhang the outer stems slightly; ending
-    them flush at the stems would look more engraved.'
+  - 'Suggestion: the hand-drawn treble clef is a spline through 27 coarse points,
+    with a pointed top and an uneven lower curl; more control points would make it
+    read closer to an engraved clef.'
+  - 'Suggestion: the gap between the two staves is about twice a staff''s height;
+    a tighter gap would make the two lines read as one sheet.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes or grid.
-      Chrome: title "Drunken Sailor · sheet-music-melody · javascript · highcharts · anyplot.ai" centred in dark bold text; italic ink-soft "Traditional sea shanty, British Isles" at the right above staff 1; legend "Repeats measure 1 note for note" with a green head at the top left; measure numbers 1 and 5 small above each staff start. All readable.
-      Data: two five-line staves in ink, each with a drawn treble clef (curl around the G line, reaching above and below the staff) and two sharps on F5 and C5; a bold serif 4/4 stacked on staff 1 only. Measures 1–4 on staff 1, 5–8 on staff 2; filled heads with stems down-left on B4 and up-right below it, beamed eighth pairs (down on B4, up on A4), D4 below the staff without a ledger, hollow half notes E4 in measure 8, thin bar lines and a thin + thick final bar. Measure 5 (repeat of measure 1) is drawn in #009E73.
+      Background: warm off-white #FAF8F1, full 3200x1800 landscape canvas.
+      Chrome: bold ink title "Drunken Sailor · sheet-music-melody · javascript · highcharts · anyplot.ai" centered at the top, at about 45 % of the width; an italic secondary-ink "Traditional sea shanty, British Isles" at the right above staff 1; a key at the top left (a green note head, "Repeats measure 1 note for note"); small measure numbers "1" and "5" above the staff starts. No axes, ticks or grid. All text is readable.
+      Data: two equally wide five-line staves, four measures each. Each starts with a hand-drawn treble clef and two sharps (F♯ on the top line, C♯ in the third space); a stacked bold serif 4/4 stands on staff 1 only. The notes are dark ink, with filled tilted heads for quarters and eighths, beamed eighth pairs, and hollow half notes in measure 8. Stems point the right way, and there are thin bar lines and a thin-plus-thick final line. Measure 5, the repeat of measure 1, is drawn in Imprint green #009E73 (heads, stems, beams).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, origin line, legend text and measure numbers in light ink / ink-soft; no dark-on-dark text.
-      Data: staff lines, clef, sharps, time signature, heads, stems and beams flip to light ink; measure 5 stays the identical #009E73 green as in the light render.
+      Chrome: the title and notation flip to light ink; the origin line, key label and measure numbers are in light secondary ink. No dark-on-dark text anywhere.
+      Data: the same layout. The staff lines, clef, sharps, time signature, heads, stems and beams are in light ink, and measure 5 stays the same #009E73 green as in the light render. Only the chrome and ink flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,51 +64,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 20 px (scaled for its length), origin and legend 15 px in the
-          ink-soft token, time-signature digits large and serif; measure numbers 13
-          px, which the spec allows to stand small. All readable in both themes
+        comment: Title 22px, origin and key 15px, measure numbers 13px ('small' as
+          the spec asks); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with marks; legend and origin line sit clear above
-          staff 1, accidentals clear of clef and time signature
+        comment: No head, beam or sign touches a bar line or a neighbour; key and
+          origin clear of the clef
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heads, stems, beams, bar lines, clef and final double bar all clearly
-          visible in both themes; legend glyph is a filled green head matching the
-          colored marks
+        comment: Heads about one space high, stems and beams are clear, and the legend
+          glyph matches the green heads
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ink on page everywhere; the single green accent is an extra cue,
-          the legend names it
+        comment: Ink on the page has high contrast; the one accent is green against
+          neutral ink
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Staves use the full width, two staves evenly spaced over the height;
-          nothing cut off (canvas gate passed)
+        comment: The staves fill the full width (width-bound scale) and are centered
+          vertically; nothing is cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for axes (the spec forbids them); title carries the tune's name
+        comment: No axes by spec; the title names the tune
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Notation in t.ink, the returning measure in #009E73 (first Imprint
-          position), #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
+        comment: 'Notation in theme ink, the accent is #009E73, and both backgrounds
+          are correct'
     design_excellence:
       score: 11
       max: 20
@@ -117,25 +116,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Evidence beyond baseline: custom tilted-ellipse note heads registered
-          as marker symbols, a bold serif for the stacked time signature set apart
-          from the sans chrome, italic ink-soft origin line giving a clear print-like
-          hierarchy'
+        comment: Tilted engraved-style heads and a bold serif time signature with
+          an italic origin line add typographic care beyond the baseline; the coarse
+          hand-drawn clef holds it back
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Evidence: length-weighted spacing (power 0.6) stretched so every
-          staff fills the same width, beams sloped and clamped with minimum stem length;
-          the hand-drawn clef stays rather wobbly'
+        comment: Measures stretch to equal staff widths, beams slope gently with a
+          minimum stem length, and spacing follows length to the power 0.6
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Evidence: the repeat of measure 1 is detected from the data and
-          made the one colored focal phrase with a short key; the rest stays in ink'
+        comment: The repeated measure is detected from the data and made the single
+          colored focal point, with a key
     spec_compliance:
       score: 15
       max: 15
@@ -145,35 +142,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Sheet music on five-line staves, one voice, treble clef; nothing
-          the spec excludes
+        comment: Single-voice melody on treble staves
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: clef on every staff circling the G line and reaching beyond
-          the staff, key signature F#5/C#5 on every staff, 4/4 stacked on staff 1
-          only, heads filled/hollow by length, stems up-right below and down-left
-          from the middle line, eighth pairs beamed in a shared direction, thin bar
-          lines, thin + thick final bar, origin small at the right above staff 1,
-          hover shows name, length, measure and beat'
+        comment: 'All ''A good version shows'' bullets are met: clef, key signature,
+          stacked time signature on staff 1 only, heads, stems, beams, bar lines,
+          final double bar, ink color with a keyed accent, origin line'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Heights from letter and octave (pos = 7*(oct-4)+step-2), order by
-          beat; no axes by design
+        comment: Heights follow the staff positions, the order follows the beats,
+          and no mark is displaced
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: '''Drunken Sailor · sheet-music-melody · javascript · highcharts
-          · anyplot.ai''; the only color has a key (''Repeats measure 1 note for note'')'
+          · anyplot.ai''; the color key is plain text for a reader'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -181,24 +174,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 8 measures, 36 rows, quarter, eighth and half notes, beams and a
-          below-staff note; the missing dot, rest, accidental and ledger line are
-          preferences the spec permits to be absent
+        comment: 8 measures, 36 rows, three lengths including eighths; the tune has
+          no rest, accidental or ledger line, which the spec permits
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Drunken Sailor, a traditional sea shanty, free of rights and widely
-          known; no lyrics
+        comment: A well-known traditional sea shanty, free of rights
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Checked in parsePitch: E4=0, F#4=1, G4=2, B4=4, F5=8, D4=-1, C4=-2,
-          A3=-4 all fall out of the formula; every measure sums to 4. But measure
-          2, beat 3 is F#4 where the tune has the minor third G4 (defect line)'
+        comment: 'Checked in the render and the code: E4=0 bottom line (m8), F♯4=1
+          (m4, m7), G4=2, B4=4 middle line, D4=-1 below the staff (m4); every measure
+          adds up to 4 quarters'
     code_quality:
       score: 10
       max: 10
@@ -208,34 +199,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: symbols, constants, columns, data, layout, marks,
-          chart; only short helpers and the library''s symbol registrations'
+        comment: Constants, then columns, data, layout and chart; the helpers are
+          short and the marker symbols are a library API
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded melody
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only window tokens and Highcharts
+        comment: 'N/A: uses the harness global only'
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity fits a notation engine Highcharts does not ship; no fake
-          UI
+        comment: The complexity fits the engraving rules; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Renders into #container, animation disabled, current Highcharts
-          API'
+        comment: 'Renders into #container with animation: false; Highcharts 13 API'
     library_mastery:
       score: 7
       max: 10
@@ -245,29 +234,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Null-separated line series for staff, bar, ledger and stem paths;
-          scatter series with per-point marker options; tooltip pointFormat reading
-          a custom point property
+        comment: Notation is built from Highcharts line, spline and scatter series
+          with null-separated paths and per-point marker options
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Custom marker symbols registered on Highcharts.SVGRenderer.prototype.symbols
-          for heads and rests; spline series for the clef and flags; dataLabels as
-          glyph carriers
-  verdict: REJECTED
+        comment: Custom marker symbols registered on SVGRenderer.prototype.symbols,
+          plus tooltip pointFormat with custom point fields
+  verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
-  rendered_at: '2027-01-01T00:17:56Z'
+  rendered_at: '2027-01-01T00:24:49Z'
 impl_tags:
   dependencies: []
   techniques:
-  - hover-tooltips
-  - html-export
-  - layer-composition
+  - custom-markers
   - annotations
-  patterns: []
+  - hover-tooltips
+  - custom-legend
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  - columnar-data
   dataprep: []
   styling:
   - minimal-chrome
+  - publication-ready
