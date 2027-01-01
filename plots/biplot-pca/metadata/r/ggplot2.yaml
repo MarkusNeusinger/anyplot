@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: biplot-pca
 created: '2026-05-17T17:45:09Z'
-updated: '2026-12-06T17:37:51Z'
+updated: '2027-01-01T17:26:32Z'
 generated_by: claude-sonnet
-workflow_run: 47679626482
+workflow_run: 53172122170
 issue: 3417
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,45 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/biplot-pc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/biplot-pca/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - PCA on the standardized features with prcomp(scale. = TRUE); the axis titles read
-    PC1 (73.0%) and PC2 (22.9%), taken from summary()$importance
-  - One common LOADING_SCALE (3.2) scales every loading. The dashed reference circle
-    uses the same radius, so it marks loading magnitude 1 and stays round under coord_fixed()
-  - 'The style-guide baseline: an L-shaped axis.line frame with no panel border, and
-    a subtle major-only grid'
-  - Arrow labels are plain italic geom_text just beyond each tip, so every name sits
-    at its own arrow and no label backing hides a score point
-  - 'Theme tokens reach every chrome element: no dark-on-dark text, and the Imprint
-    species colors are identical in both renders'
+  - 'Correlation biplot done right: rotation times sdev gives each variable''s correlations
+    with PC1 and PC2, and one LOADING_SCALE enlarges arrows and the dashed circle
+    alike, so the circle genuinely marks correlation 1 and stays round under coord_fixed()'
+  - PCA computed by prcomp(scale. = TRUE); axis titles PC1 (73.0%) and PC2 (22.9%)
+    come from summary()$importance
+  - Arrow names are anchored by their tip angle and stacked apart per side, and the
+    axis limits are fitted to the names with expand = FALSE, so every name stands
+    whole at its own arrow, clear of points and the circle
+  - 'Theme tokens reach every chrome element including the caption: no dark-on-dark
+    text, and the Imprint species colors are identical in both renders'
   weaknesses:
-  - 'VQ-02 (both): the italic Petal.Width label (PC1 ≈ 1.9 to 3.0, PC2 ≈ -0.22) runs
-    across two virginica score points near PC1 ≈ 2.3 and 2.9, and the letters sit
-    on top of the points → keep the label text clear of the score points. Likely cause:
-    the label anchor at the arrow tip plus a -0.22 vertical offset that lands the
-    text inside the virginica cluster; a smaller label size (about 3.0 mm) or an anchor
-    that ends before the cluster avoids the collision.'
   - 'Suggestion: write the arrow labels for a reader ("Petal length") instead of the
     R column names with dots.'
   - 'Suggestion: drop the legend''s INK_SOFT frame (legend.background color = NA),
-    as the library prompt''s theme and the style guide''s decoration checklist suggest.'
+    as the library prompt''s theme template does.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on a square 2400x2400 canvas.
-      Chrome: the title 'biplot-pca · r · ggplot2 · anyplot.ai' is centered in dark ink. Axis titles read 'PC1 (73.0%)' and 'PC2 (22.9%)'. The -2/0/2 ticks are INK_SOFT. The frame is L-shaped (left and bottom axis lines only) over a faint major grid. The 'Species' legend (setosa, versicolor, virginica) sits in an elevated box with a thin frame below the panel. All text is readable.
-      Data: 150 score points at alpha 0.65. Setosa (#009E73) is on the left; versicolor (#C475FD) and virginica (#4467A3) overlap on the right. Four dark-gray closed arrows start at the origin, three pointing right and Sepal.Width down-left, each with an italic plain-text name at its tip. A dashed gray circle of radius 3.2 is centered and round. The Petal.Width text crosses two virginica points.
+      Chrome: centered title 'biplot-pca · r · ggplot2 · anyplot.ai' in dark ink; axis titles 'PC1 (73.0%)' and 'PC2 (22.9%)'; ticks -2/0/2/4 and -2/0/2 in INK_SOFT; L-shaped axis-line frame over a faint major grid; 'Species' legend (setosa, versicolor, virginica) in a framed elevated box below the panel; a caption underneath reads 'Arrows: correlations of each variable with PC1 and PC2; the dashed circle marks 1.' All text readable.
+      Data: 150 score points at alpha 0.65 - setosa #009E73 on the left, versicolor #C475FD and virginica #4467A3 overlapping on the right. Four dark-gray closed arrows from the origin: Petal.Length and Petal.Width almost on the circle pointing right, Sepal.Length down-right, Sepal.Width down-left, each reaching close to the round dashed gray correlation circle. Italic names stand beyond each tip, clear of points; PC1 runs to about 5.2 to fit the names.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: the title, axis titles and arrow labels are in light ink, and the ticks and legend entries in light gray. The axis lines are light gray, the legend box is #242420 with a light frame, and the grid is faint but visible. No text is dark on dark.
-      Data: the species colors are identical to the light render, the arrows are light gray, and the dashed circle is faint but visible.
+      Chrome: title, axis titles, legend title and arrow names in light ink; ticks, legend entries and caption in light gray; axis lines light gray; legend box #242420 with a light frame; grid faint but visible. No dark-on-dark text.
+      Data: species colors identical to the light render; arrows light gray; dashed circle faint but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,50 +52,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, and arrow
-          labels 3.4 mm (about 9.7 pt). Readable in both themes.
+        comment: Title 12 pt, axis titles and legend title 10 pt, ticks, legend entries
+          and caption 8 pt, arrow names 3.4 mm (about 9.7 pt). All readable in both
+          themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The Petal.Width label text runs over two virginica points (defect
-          line).
+        comment: Every arrow name stands whole beyond its tip, clear of points, arrows,
+          the circle line and each other; the virginica point at PC1 about 3.3 sits
+          just left of Petal.Length without touching it.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 150 points at size 2.2 and alpha 0.65; the arrows, circle and legend
-          glyphs are visible in both themes.
+        comment: 150 points at size 2.2 and alpha 0.65, closed arrows at 0.7 mm, a
+          faint but visible dashed circle; legend glyphs match the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are CVD-distinct, and chrome contrast is
-          adequate.
+        comment: Green, lavender and blue are CVD-distinct; no red-green signal; chrome
+          contrast adequate.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas; the equal-aspect panel fills it with the legend below.
+        comment: Square 2400x2400 canvas; the equal-aspect panel, fitted to the names
+          with expand = FALSE, fills it, with the legend and caption below. Nothing
+          cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: PC1 (73.0%) and PC2 (22.9%) name the component and its variance.
+        comment: PC1 (73.0%) and PC2 (22.9%) name each component with its variance.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Setosa is #009E73 in Imprint order; backgrounds are #FAF8F1 and
-          #1A1A17; chrome flips correctly.'
+        comment: 'Setosa #009E73, then #C475FD and #4467A3 in Imprint order, identical
+          in both renders; backgrounds #FAF8F1 and #1A1A17; chrome flips correctly.'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -109,21 +107,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline; italic arrow labels are the only typographic
-          choice beyond it.
+        comment: Style-guide baseline; italic arrow names and a quiet caption in INK_SOFT
+          are small typographic choices, not a hierarchy beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: L-shaped frame and a subtle major-only grid meet the baseline, and
-          nothing goes beyond it.
+        passed: true
+        comment: 'Beyond the baseline: the arrow names are anchored by their tip angle
+          (hjust/vjust from cos/sin), stacked apart per side, and the axis limits
+          are fitted to the names with expand = FALSE, so the panel carries no dead
+          margin; ticks every 2 units chosen for this chart.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The data is displayed; no hierarchy is chosen beyond the Notes.
+        comment: Data displayed; no focal point or hierarchy chosen beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +133,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'PCA biplot: scores as points, loadings as arrows from the origin.'
+        comment: 'PCA biplot: scores as points and loadings as arrows from the origin.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: PC1 vs PC2, scores colored by group with a legend, arrows from the
-          origin labelled at their tips, one common loading scale, variance in the
-          axis labels, and a round centered circle. C1 to C5 are met.
+        comment: PC1 vs PC2; scores colored by species with a legend (C1); arrows
+          from the origin on coord_fixed axes (C2); names at their own tips (C3);
+          one common factor 3.2 on correlations, with the circle enlarged by the same
+          factor, i.e. a correct correlation circle (C4); variance in the axis titles
+          (C5). All met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points sit at their scores (only the labels are offset); the circle
-          radius equals the loading scale.
+        comment: Points at their prcomp scores, unmoved; only labels are placed. Axes
+          show all data; ticks readable.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; the 'Species' legend names the three groups.
+        comment: Title 'biplot-pca · r · ggplot2 · anyplot.ai' is correct; the Species
+          legend names the groups; the caption keys the dashed circle and the arrows.
     data_quality:
       score: 15
       max: 15
@@ -164,22 +167,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Group separation, correlated petal arrows and a near-orthogonal Sepal.Width
-          arrow.
+        comment: Three groups with clear setosa separation, a bunched petal pair,
+          Sepal.Length at a moderate angle and Sepal.Width opposed - all biplot aspects
+          visible.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Iris measurements: real and neutral.'
+        comment: 'Iris measurements: real, well-known and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: prcomp(scale.=TRUE) on iris gives PC1 73.0% and PC2 22.9%,
-          computed by summary() and read off the axis titles. The Notes have no Check
-          values.'
+        comment: 'Checked: PC1 73.0% and PC2 22.9% from summary(prcomp(scale.=TRUE))
+          on iris; Petal.Length''s correlation vector has length about 0.99 and Sepal.Length
+          about 0.96 of the circle, about 21 degrees apart - matching the computed
+          correlations (rotation times sdev), read off the render.'
     code_quality:
       score: 10
       max: 10
@@ -189,13 +194,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports, column constants, data block, plot, save.'
+        comment: Flat script top to bottom (imports, tokens, columns, data, PCA, label
+          layout, theme, plot, save); tick_step is a short one-line helper above its
+          use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic (iris), with set.seed as the library prompt mandates.
+        comment: Deterministic iris data, with set.seed as mandated.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -207,13 +214,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: prcomp and summary compute the PCA; complexity fits the plot.
+        comment: prcomp and summary compute the PCA; the label stacking loop has no
+          available library call to replace it (ggrepel is not in the runtime's list).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave writes plot-{THEME}.png with ragg at 6x6 in and 400 dpi.
+        comment: ggsave writes plot-{THEME}.png via ragg at 6x6 in, 400 dpi.
     library_mastery:
       score: 4
       max: 10
@@ -222,8 +230,9 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Layered geoms, the .data[[ ]] pronoun and coord_fixed: the default.'
+        passed: false
+        comment: 'Layered geoms, .data[[ ]] pronoun, hjust/vjust mapped as aesthetics,
+          coord_fixed with xlim/ylim: the default idiomatic level.'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -232,12 +241,14 @@ review:
         comment: Nothing beyond what the library prompt mandates.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T17:34:44Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2027-01-01T17:22:57Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
+  - manual-ticks
   patterns:
   - dataset-loading
   dataprep:
@@ -245,3 +256,4 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
+  - grid-styling
