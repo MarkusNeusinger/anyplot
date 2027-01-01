@@ -19,7 +19,7 @@ A geographic scatter plot that displays data points on a world or regional map, 
 - `size` (numeric, optional) - Variable for point size encoding (e.g., magnitude, count)
 - `label` (string, optional) - Point label or identifier for tooltips
 - Size: 20-500 points (works well with moderate density; too many points may require clustering)
-- Example: City locations with population and region, or earthquakes with magnitude and depth; invented values fit their place, such as city sensors on land and deep earthquakes only where one plate sinks below another, and a real event keeps its real values
+- Example: City locations with published population and region, or cataloged earthquakes with magnitude and depth; a real place carries real values, and invented values belong on an invented map
 
 ## Notes
 

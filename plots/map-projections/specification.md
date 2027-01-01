@@ -17,7 +17,7 @@ A world map demonstrating different cartographic projections and their distortio
 - `country` (string) - Country identifier or ISO code
 - `value` (numeric, optional) - Data variable for choropleth coloring
 - Size: ~200 countries (world boundaries dataset)
-- Example: Natural Earth world boundaries, country-level statistics
+- Example: Natural Earth world boundaries, with Crimea joined to Ukraine, because the file draws it as part of Russia; published country-level statistics
 
 ## Notes
 

@@ -2,46 +2,47 @@ library: chartjs
 language: javascript
 specification_id: candlestick-volume
 created: '2026-09-02T14:19:28Z'
-updated: '2026-12-15T06:03:24Z'
+updated: '2027-01-01T19:08:36Z'
 generated_by: claude-sonnet
-workflow_run: 49475219988
+workflow_run: 53184607554
 issue: 3068
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/javascript/chartjs/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Candlesticks drawn with the idiomatic core Chart.js floating-bar technique: a
     [low, high] wick dataset and a [min(open, close), max(open, close)] body dataset
-    overlaid with grouped: false'
-  - Both panes pin their y-axis width with afterFit and prune identical tick indices
-    with afterBuildTicks, so vertical grid lines align across panes and every volume
-    bar sits beneath its candle
+    overlaid with grouped: false, the wick centered on its body'
+  - Body and volume bar share one BODY_SHARE barPercentage with categoryPercentage
+    1, so wick, body and volume bar of a day sit on one center line at any period
+    count
+  - 'Both panes pin their y-axis width with afterFit, prune identical tick indices
+    with afterBuildTicks and set grid.offset: false, so every vertical grid line runs
+    through both panes at a labelled date'
+  - One tooltip configuration shared by both panes shows the full date, the four prices
+    with two decimals and the volume in millions, and a plugin (afterEvent/afterDraw)
+    syncs a dashed crosshair across both chart instances in the HTML without touching
+    the static PNG
   - Legend text, ticks and axis titles take the theme tokens, so the light and dark
     renders are both fully readable
-  - A Chart.js plugin (afterEvent/afterDraw) syncs a dashed crosshair across both
-    chart instances in the HTML and never appears in the static PNG
-  - Column constants with role comments and a single Data block make the file adaptable
-    to a user's own OHLCV table
   weaknesses:
-  - 'Suggestion: the vertical grid lines fall midway between the date labels (offset
-    grid on pruned ticks); grid.offset: false would put them on the labelled dates.'
   - 'Suggestion: a focal cue for the late-March pullback would give the chart a reading
     order.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'TechNova Inc. (TCNV) · candlestick-volume · javascript · chartjs · anyplot.ai' in dark ink centered at top (~40% width); legend top-right with green 'Bullish (close ≥ open)' and red 'Bearish (close < open)' swatches; price axis $170-$205 with 'Price (USD)'; volume axis 0.0M-3.0M with 'Volume (shares)'; date ticks Jan 2 … Mar 21 under 'Trading Date' on the bottom pane only. Subtle grid aligned across panes. A right margin now separates the last candle (Mar 27), its volume bar and the legend from the canvas edge. All text readable.
-      Data: 60 candles (#009E73 up, #AE3030 down) with thin wicks, rising from ~$176 in mid-January to ~$201 in mid-March, then pulling back to ~$192; doji-like days present. Volume bars beneath in matching colors, 1.2-2.3M.
+      Chrome: title 'Ombrivale Inc. (OMBV) · candlestick-volume · javascript · chartjs · anyplot.ai' in dark ink centered at top; legend top-right with green 'Bullish (close ≥ open)' and red 'Bearish (close < open)' swatches; price axis $170-$205 titled 'Price (USD)'; volume axis 0.0M-3.0M titled 'Volume (shares)'; date ticks Jan 2, Jan 14, Jan 24, Feb 5, Feb 17, Feb 27, Mar 11, Mar 21 under 'Trading Date' on the bottom pane only. Subtle grey grid; every vertical grid line runs through both panes at a labelled date. All text readable.
+      Data: 60 candles (#009E73 up, #AE3030 down), each thin wick centered on its body, rising from ~$176 in mid-January to ~$201 in mid-March and pulling back to ~$192; doji-like days present. Volume bars in matching colors, 1.2-2.3M, each directly beneath its candle on the same center line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks and legend labels in light ink, readable; grid lines faint light. No dark-on-dark text.
+      Chrome: title, axis titles, ticks and legend labels in light ink, all readable; grid lines faint light grey and aligned as in the light render. No dark-on-dark text.
       Data: candle and volume colors identical to the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
@@ -54,29 +55,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set (title ~19 px scaled to its length, ticks 13-14
-          px, axis titles 14-16 px); title, legend, ticks and axis titles readable
-          in both themes
+        comment: All font sizes set (title scaled to its length, ticks 13-14 px, axis
+          titles 14-16 px); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or data in either pane; legend sits above
-          the plot area
+        comment: No text collides with text or data; legend sits above the plot area
+          top-right
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Candle bodies (13 px), 2 px wicks and volume bars sized well for
-          60 periods; legend swatches match the marks in both themes
+        comment: Candle bodies, 2 px wicks and volume bars sized well for 60 periods;
+          legend swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green/red finance pair (#009E73 / #AE3030) differs in luminance;
+        comment: 'Green #009E73 / red #AE3030 finance pair differs in luminance; the
           legend names the direction'
       - id: VQ-05
         name: Layout & Canvas
@@ -84,7 +84,7 @@ review:
         max: 4
         passed: true
         comment: 72/28 pane split fills the canvas; 28 px right padding keeps the
-          last candle, last volume bar and legend clear of the right edge
+          last candle, bar and legend off the edge
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -106,15 +106,14 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond the baseline: $-prefixed price ticks, M-scaled volume ticks,
-          a title font scaled to its length, legend placed top-right clear of the
-          data'
+          a title font scaled to its length, legend top-right clear of the data'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Pinned y-axis widths (afterFit 76 px) keep both plot areas flush;
           duplicate x labels hidden on the price pane; x ticks pruned to every 8th
           day
@@ -141,22 +140,23 @@ review:
         max: 4
         passed: true
         comment: Shared x-axis with Mon-day dates, matching up/down volume colors,
-          72/28 split, aligned subtle grid, cross-pane crosshair plugin in the HTML
-          (C1-C5 met)
+          72/28 split, wicks centered on bodies, each bar beneath its candle, vertical
+          grid on the labelled dates, one crosshair and one tooltip with date, OHLC
+          and volume in the HTML (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Candles at their OHLC values on a fitted price axis; volume from
-          a zero baseline, one bar beneath each candle
+          a zero baseline; one bar directly beneath each candle on one center line
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with descriptive prefix; legend 'Bullish (close ≥
-          open)' / 'Bearish (close < open)'
+        comment: Mandated title with a descriptive prefix; legend 'Bullish (close
+          ≥ open)' / 'Bearish (close < open)'
     data_quality:
       score: 15
       max: 15
@@ -173,15 +173,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Neutral fictional ticker TechNova Inc. (TCNV) over plausible weekday
+        comment: Neutral invented ticker Ombrivale Inc. (OMBV) over plausible weekday
           trading dates
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Prices ~$174-$201 and 1.2-2.3M daily shares are plausible; no Check
-          values in the Notes
+        comment: Prices ~$174-$201 and 1.2-2.3M daily shares are plausible; the Notes
+          carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -192,7 +192,7 @@ review:
         max: 3
         passed: true
         comment: Top to bottom; LCG IIFE in the Data block, pruneTicks short helper,
-          syncCrosshair is a Chart.js plugin object the library asks for
+          syncCrosshair is the Chart.js plugin object the library asks for
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,37 +219,39 @@ review:
         passed: true
         comment: 'Renders into #container, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Floating-bar [low, high] / [min, max] datasets with grouped: false
           are the idiomatic core-Chart.js candlestick; afterFit/afterBuildTicks scale
-          hooks'
+          hooks; tooltip filter and callbacks shared by both charts'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: 'Default: the plugin crosshair (afterEvent/afterDraw) is the feature
-          the Notes require, nothing beyond it'
+        comment: 'Beyond the default: afterFit/afterBuildTicks scale hooks pin and
+          prune both panes in step, and a plugin''s afterEvent/afterDraw syncs two
+          Chart instances'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-5ee43a5243
-  rendered_at: '2026-12-15T06:00:08Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-b1e3579983
+  rendered_at: '2027-01-01T19:04:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
+  - layer-composition
   - custom-legend
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep:
-  - time-series
-  styling: []
+  dataprep: []
+  styling:
+  - grid-styling

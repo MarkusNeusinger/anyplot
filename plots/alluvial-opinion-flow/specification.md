@@ -6,7 +6,7 @@ An alluvial/Sankey-style diagram showing how opinions or group memberships shift
 
 ## Applications
 
-- Tracking voter preference changes between election polls across multiple survey waves
+- Tracking how employees' opinions of a new office layout change across multiple survey waves
 - Monitoring brand perception shifts over marketing campaigns using repeated consumer surveys
 - Analyzing patient treatment response transitions in longitudinal clinical studies
 - Studying opinion polarization in longitudinal survey data across demographic groups
@@ -18,7 +18,7 @@ An alluvial/Sankey-style diagram showing how opinions or group memberships shift
 - `target_category` (categorical) — opinion or group membership in the target wave
 - `flow_count` (numeric) — number of respondents transitioning between categories
 - Size: 3-5 waves with 3-7 opinion categories each, producing 20-80 flow connections
-- Example: Political opinion survey tracking 1000 respondents across 4 quarterly waves with categories like "Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"
+- Example: Invented survey on an everyday topic, such as a canteen menu, tracking 1000 respondents across 4 quarterly waves with categories like "Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"
 
 ## Notes
 

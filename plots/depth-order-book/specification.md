@@ -17,7 +17,7 @@ A market depth chart visualizes a snapshot of an exchange order book as two cumu
 - `side` (categorical) - Whether the level is a `bid` (buy) or `ask` (sell)
 - Derived `cumulative_quantity` (numeric) - Running sum of quantity from the mid price outward, plotted on the y-axis
 - Size: 20-100 price levels per side
-- Example: A single order-book snapshot for a BTC/USD pair, with ~50 bid levels below and ~50 ask levels above a mid price near 60,000
+- Example: A single order-book snapshot for an invented coin against the US dollar, with ~50 bid levels below and ~50 ask levels above a mid price near 60,000
 
 ## Notes
 

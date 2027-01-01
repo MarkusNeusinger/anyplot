@@ -6,7 +6,7 @@ An origin-destination flow map visualizes movement or transfer between geographi
 
 ## Applications
 
-- Visualizing international migration flows showing population movement between countries or regions
+- Visualizing how many air passengers travel between countries or regions, from published counts or between invented places
 - Analyzing trade routes displaying import/export volumes between ports or economic centers
 - Mapping commuter patterns showing daily travel flows between residential areas and employment centers
 - Displaying supply chain logistics illustrating shipment volumes between distribution centers and retail locations
@@ -21,7 +21,7 @@ An origin-destination flow map visualizes movement or transfer between geographi
 - `origin_name` (string, optional) - Label for origin location
 - `dest_name` (string, optional) - Label for destination location
 - Size: 20-200 flows (fewer flows for clarity; too many obscure patterns)
-- Example: Migration flows between countries, drawn from capital to capital, or trade volumes between major ports, with published figures and their source, or with figures the picture calls illustrative
+- Example: Published flows between real places with their source, such as air passengers between airports or trade between ports, or invented flows between invented places
 
 ## Notes
 
