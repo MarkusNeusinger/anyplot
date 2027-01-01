@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-map-geographic: Scatter Map with Geographic Points
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 77/100 | Updated: 2026-05-18
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -14,6 +14,7 @@ while script_dir in sys.path:
 
 import altair as alt  # noqa: E402
 import pandas as pd  # noqa: E402
+from PIL import Image  # noqa: E402
 
 
 # Theme tokens
@@ -24,317 +25,151 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BASEMAP_FILL = "#E5E3D8" if THEME == "light" else "#3A3935"
 BASEMAP_STROKE = "#9C9A91" if THEME == "light" else "#5A5855"
 
-# Data: Major world cities with population and region
-cities_data = {
-    "city": [
-        "Tokyo",
-        "Delhi",
-        "Shanghai",
-        "São Paulo",
-        "Mexico City",
-        "Cairo",
-        "Mumbai",
-        "Beijing",
-        "Dhaka",
-        "Osaka",
-        "New York",
-        "Karachi",
-        "Buenos Aires",
-        "Chongqing",
-        "Istanbul",
-        "Kolkata",
-        "Manila",
-        "Lagos",
-        "Rio de Janeiro",
-        "Tianjin",
-        "Kinshasa",
-        "Guangzhou",
-        "Los Angeles",
-        "Moscow",
-        "Shenzhen",
-        "Lahore",
-        "Bangalore",
-        "Paris",
-        "Bogotá",
-        "Jakarta",
-        "Lima",
-        "Bangkok",
-        "London",
-        "Chennai",
-        "Hyderabad",
-        "Nagoya",
-        "Ho Chi Minh City",
-        "Johannesburg",
-        "Toronto",
-        "Sydney",
-        "Casablanca",
-        "Addis Ababa",
-        "Nairobi",
-        "Dar es Salaam",
-    ],
-    "latitude": [
-        35.6762,
-        28.7041,
-        31.2304,
-        -23.5505,
-        19.4326,
-        30.0444,
-        19.0760,
-        39.9042,
-        23.8103,
-        34.6937,
-        40.7128,
-        24.8607,
-        -34.6037,
-        29.4316,
-        41.0082,
-        22.5726,
-        14.5995,
-        6.5244,
-        -22.9068,
-        39.3434,
-        -4.4419,
-        23.1291,
-        34.0522,
-        55.7558,
-        22.5431,
-        31.5497,
-        12.9716,
-        48.8566,
-        4.7110,
-        -6.2088,
-        -12.0464,
-        13.7563,
-        51.5074,
-        13.0827,
-        17.3850,
-        35.1815,
-        10.8231,
-        -26.2041,
-        43.6532,
-        -33.8688,
-        33.5731,
-        9.0320,
-        -1.2921,
-        -6.8000,
-    ],
-    "longitude": [
-        139.6503,
-        77.1025,
-        121.4737,
-        -46.6333,
-        -99.1332,
-        31.2357,
-        72.8777,
-        116.4074,
-        90.4125,
-        135.5023,
-        -74.0060,
-        67.0011,
-        -58.3816,
-        106.9123,
-        28.9784,
-        88.3639,
-        120.9842,
-        3.3792,
-        -43.1729,
-        117.3616,
-        15.2663,
-        113.2644,
-        -118.2437,
-        37.6173,
-        114.0579,
-        74.3436,
-        77.5946,
-        2.3522,
-        -74.0721,
-        106.8456,
-        -77.0428,
-        100.5018,
-        -0.1278,
-        80.2707,
-        78.4867,
-        136.9066,
-        106.6297,
-        28.0473,
-        -79.3832,
-        151.2093,
-        -7.5898,
-        38.7469,
-        36.8219,
-        39.2069,
-    ],
-    "population_millions": [
-        37.4,
-        32.9,
-        29.2,
-        22.4,
-        21.9,
-        21.3,
-        21.0,
-        20.9,
-        20.3,
-        19.2,
-        18.8,
-        16.5,
-        15.4,
-        15.4,
-        15.2,
-        14.9,
-        14.2,
-        14.1,
-        13.6,
-        13.6,
-        13.2,
-        13.0,
-        12.5,
-        12.5,
-        12.4,
-        12.3,
-        12.2,
-        11.0,
-        10.9,
-        10.8,
-        10.7,
-        10.5,
-        9.5,
-        9.3,
-        9.2,
-        9.1,
-        8.8,
-        5.8,
-        6.2,
-        5.3,
-        3.9,
-        4.4,
-        4.0,
-        4.7,
-    ],
-    "region": [
-        "Asia",
-        "Asia",
-        "Asia",
-        "South America",
-        "North America",
-        "Africa",
-        "Asia",
-        "Asia",
-        "Asia",
-        "Asia",
-        "North America",
-        "Asia",
-        "South America",
-        "Asia",
-        "Europe",
-        "Asia",
-        "Asia",
-        "Africa",
-        "South America",
-        "Asia",
-        "Africa",
-        "Asia",
-        "North America",
-        "Europe",
-        "Asia",
-        "Asia",
-        "Asia",
-        "Europe",
-        "South America",
-        "Asia",
-        "South America",
-        "Asia",
-        "Europe",
-        "Asia",
-        "Asia",
-        "Asia",
-        "Asia",
-        "Africa",
-        "North America",
-        "Oceania",
-        "Africa",
-        "Africa",
-        "Africa",
-        "Africa",
-    ],
-}
+# Imprint palette: all eight positions, one per region in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-df = pd.DataFrame(cities_data)
+# Columns: set these to your table's column names
+CITY = "City"  # role: label
+LATITUDE = "Latitude"  # role: latitude
+LONGITUDE = "Longitude"  # role: longitude
+POPULATION = "Population (millions)"  # role: size
+REGION = "Region"  # role: value
 
-# Load world basemap
-world = alt.topo_feature("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json", "countries")
-
-# Create basemap layer
-basemap = (
-    alt.Chart(world)
-    .mark_geoshape(fill=BASEMAP_FILL, stroke=BASEMAP_STROKE, strokeWidth=0.5)
-    .project(type="naturalEarth1")
-    .properties(width=1600, height=900)
+# Data: replace this block with your own table, for example df = pd.read_csv("cities.csv")
+df = pd.DataFrame(
+    [
+        ("Tokyo", 35.6762, 139.6503, 37.4, "Asia"),
+        ("Delhi", 28.7041, 77.1025, 32.9, "Asia"),
+        ("Shanghai", 31.2304, 121.4737, 29.2, "Asia"),
+        ("Mumbai", 19.076, 72.8777, 21.0, "Asia"),
+        ("Beijing", 39.9042, 116.4074, 20.9, "Asia"),
+        ("Dhaka", 23.8103, 90.4125, 20.3, "Asia"),
+        ("Osaka", 34.6937, 135.5023, 19.2, "Asia"),
+        ("Karachi", 24.8607, 67.0011, 16.5, "Asia"),
+        ("Chongqing", 29.4316, 106.9123, 15.4, "Asia"),
+        ("Kolkata", 22.5726, 88.3639, 14.9, "Asia"),
+        ("Manila", 14.5995, 120.9842, 14.2, "Asia"),
+        ("Tianjin", 39.3434, 117.3616, 13.6, "Asia"),
+        ("Guangzhou", 23.1291, 113.2644, 13.0, "Asia"),
+        ("Shenzhen", 22.5431, 114.0579, 12.4, "Asia"),
+        ("Lahore", 31.5497, 74.3436, 12.3, "Asia"),
+        ("Bangalore", 12.9716, 77.5946, 12.2, "Asia"),
+        ("Jakarta", -6.2088, 106.8456, 10.8, "Asia"),
+        ("Bangkok", 13.7563, 100.5018, 10.5, "Asia"),
+        ("Chennai", 13.0827, 80.2707, 9.3, "Asia"),
+        ("Hyderabad", 17.385, 78.4867, 9.2, "Asia"),
+        ("Nagoya", 35.1815, 136.9066, 9.1, "Asia"),
+        ("Ho Chi Minh City", 10.8231, 106.6297, 8.8, "Asia"),
+        ("Cairo", 30.0444, 31.2357, 21.3, "Africa"),
+        ("Lagos", 6.5244, 3.3792, 14.1, "Africa"),
+        ("Kinshasa", -4.4419, 15.2663, 13.2, "Africa"),
+        ("Johannesburg", -26.2041, 28.0473, 5.8, "Africa"),
+        ("Casablanca", 33.5731, -7.5898, 3.9, "Africa"),
+        ("Addis Ababa", 9.032, 38.7469, 4.4, "Africa"),
+        ("Nairobi", -1.2921, 36.8219, 4.0, "Africa"),
+        ("Dar es Salaam", -6.8, 39.2069, 4.7, "Africa"),
+        ("Istanbul", 41.0082, 28.9784, 15.2, "Europe"),
+        ("Moscow", 55.7558, 37.6173, 12.5, "Europe"),
+        ("Paris", 48.8566, 2.3522, 11.0, "Europe"),
+        ("London", 51.5074, -0.1278, 9.5, "Europe"),
+        ("Mexico City", 19.4326, -99.1332, 21.9, "North America"),
+        ("New York", 40.7128, -74.006, 18.8, "North America"),
+        ("Los Angeles", 34.0522, -118.2437, 12.5, "North America"),
+        ("Toronto", 43.6532, -79.3832, 6.2, "North America"),
+        ("São Paulo", -23.5505, -46.6333, 22.4, "South America"),
+        ("Buenos Aires", -34.6037, -58.3816, 15.4, "South America"),
+        ("Rio de Janeiro", -22.9068, -43.1729, 13.6, "South America"),
+        ("Bogotá", 4.711, -74.0721, 10.9, "South America"),
+        ("Lima", -12.0464, -77.0428, 10.7, "South America"),
+        ("Sydney", -33.8688, 151.2093, 5.3, "Oceania"),
+    ],
+    columns=[CITY, LATITUDE, LONGITUDE, POPULATION, REGION],
 )
 
-# Define color scale for regions using Okabe-Ito palette positions
-region_colors = {
-    "Asia": "#009E73",  # OI position 1 (brand green)
-    "Africa": "#C475FD",  # OI position 2 (vermillion)
-    "Europe": "#4467A3",  # OI position 3 (blue)
-    "North America": "#BD8233",  # OI position 4 (reddish purple)
-    "South America": "#AE3030",  # OI position 5 (orange)
-    "Oceania": "#2ABCCD",  # OI position 6 (sky blue)
-}
+# Plot
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+title = "World Major Cities · scatter-map-geographic · python · altair · anyplot.ai"
+title_fontsize = round(16 * min(1.0, 67 / len(title)))
+size_legend_values = list(range(10, int(df[POPULATION].max()) + 1, 10))
 
-# Create scatter points layer
+# Country outlines: Natural Earth 110m via vega-datasets (Crimea is part of Ukraine there)
+world = alt.topo_feature("https://cdn.jsdelivr.net/npm/vega-datasets@2/data/world-110m.json", "countries")
+
+basemap = alt.Chart(world).mark_geoshape(fill=BASEMAP_FILL, stroke=BASEMAP_STROKE, strokeWidth=0.25)
+
 points = (
     alt.Chart(df)
-    .mark_circle(opacity=0.75, stroke=PAGE_BG, strokeWidth=1.5)
+    .mark_circle(opacity=0.75, stroke=PAGE_BG, strokeWidth=0.75)
     .encode(
-        longitude="longitude:Q",
-        latitude="latitude:Q",
+        longitude=alt.Longitude(LONGITUDE.translate(ESCAPE), type="quantitative"),
+        latitude=alt.Latitude(LATITUDE.translate(ESCAPE), type="quantitative"),
         size=alt.Size(
-            "population_millions:Q",
-            scale=alt.Scale(range=[150, 2000]),
+            POPULATION.translate(ESCAPE),
+            type="quantitative",
+            title=POPULATION,
+            scale=alt.Scale(range=[35, 500]),
             legend=alt.Legend(
-                title="Population (millions)", titleFontSize=18, labelFontSize=16, orient="bottom-left", offset=20
+                title=POPULATION,
+                values=size_legend_values,
+                symbolFillColor=INK_SOFT,
+                symbolOpacity=1,
+                orient="none",
+                legendX=8,
+                legendY=314,
             ),
         ),
         color=alt.Color(
-            "region:N",
-            scale=alt.Scale(domain=list(region_colors.keys()), range=list(region_colors.values())),
-            legend=alt.Legend(title="Region", titleFontSize=18, labelFontSize=16, orient="bottom-right", offset=20),
+            REGION.translate(ESCAPE),
+            type="nominal",
+            title=REGION,
+            sort=None,
+            scale=alt.Scale(domain=df[REGION].unique().tolist(), range=IMPRINT_PALETTE),
+            legend=alt.Legend(title=REGION, orient="none", legendX=8, legendY=182),
         ),
-        tooltip=["city:N", "population_millions:Q", "region:N"],
+        tooltip=[
+            alt.Tooltip(CITY.translate(ESCAPE), type="nominal", title=CITY),
+            alt.Tooltip(POPULATION.translate(ESCAPE), type="quantitative", title=POPULATION),
+            alt.Tooltip(REGION.translate(ESCAPE), type="nominal", title=REGION),
+        ],
     )
-    .project(type="naturalEarth1")
-    .properties(width=1600, height=900)
 )
 
-# Combine layers with theme-adaptive styling
 chart = (
     alt.layer(basemap, points)
+    .project(type="naturalEarth1")
     .properties(
-        title=alt.Title(
-            text="World Major Cities · scatter-map-geographic · python · altair · anyplot.ai",
-            fontSize=28,
-            anchor="middle",
-            color=INK,
-        ),
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
+        title=alt.Title(text=title, fontSize=title_fontsize, anchor="middle", color=INK),
         background=PAGE_BG,
     )
     .configure_view(stroke=None, fill=PAGE_BG)
     .configure_legend(
-        padding=15,
+        padding=6,
         cornerRadius=0,
-        fillColor="transparent",
+        fillColor=PAGE_BG,
         strokeColor=INK_SOFT,
-        strokeWidth=1,
+        strokeWidth=0.5,
         labelColor=INK_SOFT,
         titleColor=INK,
+        labelFontSize=10,
+        titleFontSize=11,
     )
-    .configure_axis(labelColor=INK_SOFT, titleColor=INK)
     .configure_title(color=INK)
 )
 
-# Save as PNG and HTML with theme-suffixed filenames
-script_dir = os.path.dirname(os.path.abspath(__file__))
-png_path = os.path.join(script_dir, f"plot-{THEME}.png")
-html_path = os.path.join(script_dir, f"plot-{THEME}.html")
-chart.save(png_path, scale_factor=3.0)
-chart.save(html_path)
+# Save
+chart.save(f"plot-{THEME}.png", scale_factor=4.0)
+
+TW, TH = 3200, 1800
+_img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
+    _canvas.save(f"plot-{THEME}.png")
+
+chart.save(f"plot-{THEME}.html")
