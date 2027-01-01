@@ -37,10 +37,12 @@ You need to do this once, after `/health/ready` is live. The script checks that
 before it changes anything.
 
 1. Open [Cloud Shell](https://shell.cloud.google.com/?project=anyplot) and run the
-   script with a test mail:
+   script with a test mail. Replace `COMMIT` with the full ID of the newest commit
+   in the [history of this folder](https://github.com/MarkusNeusinger/anyplot/commits/main/infra/monitoring),
+   so that what runs with your login is the version you looked at:
 
    ```bash
-   curl -fsSO https://raw.githubusercontent.com/MarkusNeusinger/anyplot/main/infra/monitoring/setup.sh
+   curl -fsSO https://raw.githubusercontent.com/MarkusNeusinger/anyplot/COMMIT/infra/monitoring/setup.sh
    bash setup.sh --test-mail
    ```
 
