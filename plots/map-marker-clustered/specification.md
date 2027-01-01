@@ -18,7 +18,7 @@ A geographic map that dynamically clusters nearby markers based on the current z
 - `label` (string, optional) - Display label for individual markers when expanded
 - `category` (string, optional) - Category for color-coding markers and clusters
 - Size: 100-5000 points (clustering enables effective display of large datasets)
-- Example: Store locations with name and type, event venues with event name and category
+- Example: Real places with name and type from a public register, such as airports by size or waterfalls and springs; invented shops belong on an invented map
 
 ## Notes
 

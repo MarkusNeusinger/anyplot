@@ -15,7 +15,7 @@ Andrews curves visualization transforms multivariate observations into smooth Fo
 - `variable_1` through `variable_n` (numeric) - Multiple numeric attributes for each observation
 - `category` (categorical, optional) - Group identifier for color coding curves
 - Size: 30-150 observations with 4-8 dimensions recommended
-- Example: Iris dataset with sepal length, sepal width, petal length, petal width by species
+- Example: The true rows of the Iris dataset with sepal length, sepal width, petal length, petal width by species, or simulated measurements of groups with invented names
 
 ## Notes
 

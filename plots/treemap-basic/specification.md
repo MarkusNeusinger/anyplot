@@ -8,7 +8,7 @@ A treemap displaying hierarchical data as nested rectangles, where each rectangl
 
 - Disk space usage visualization by folder and file size
 - Budget allocation breakdown by department and project
-- Market capitalization comparison by sector and company
+- Comparing the positions of a portfolio by sector
 - Website traffic analysis by country and city
 
 ## Data
