@@ -2,65 +2,50 @@ library: letsplot
 language: python
 specification_id: surface-basic
 created: '2025-12-23T22:01:09Z'
-updated: '2026-12-01T19:40:13Z'
+updated: '2027-01-01T06:53:10Z'
 generated_by: claude-sonnet
-workflow_run: 46727471380
+workflow_run: 53101613910
 issue: 1013
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/surface-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/surface-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/python/letsplot/plot-dark.html
-quality_score: 79
+quality_score: 84
 review:
   strengths:
-  - Builds one continuous, gap-free surface from geom_polygon facets with a group
-    aesthetic, depth-sorted back to front so nearer ridges correctly hide farther
-    slopes in both renders
-  - imprint_div fields ramp via scale_fill_gradient2 with midpoint=0 and the theme's
-    page-colored midpoint, so color and height tell the same story
-  - 'Full theme-adaptive chrome: no dark-on-dark or light-on-light text; mesh edges
-    switch from INK_SOFT dark to light with the theme'
-  - layer_tooltips().line() with a formatted z read-out gives exact facet values in
-    the HTML
-  - Single surface with no callouts or extra layers, true to the basic variant; tidy
-    df with column constants and a replaceable Data block
+  - One continuous, gap-free surface from geom_polygon facets with a group aesthetic,
+    depth-sorted back to front so nearer ridges hide farther slopes in both renders
+  - Three axes drawn in the same projection (x along the front-right edge, y along
+    the front-left edge, z up the left corner) with round data-value ticks, so crests
+    read near 1 and troughs near -1
+  - imprint_div field ramp via scale_fill_gradient2 with midpoint=0 and the theme's
+    page-colored midpoint; color bar titled z
+  - 'Full theme-adaptive chrome: axis lines, ticks, labels and mesh switch with the
+    theme; no dark-on-dark or light-on-light text'
+  - layer_tooltips label|value lines give each cell's x, y and z with two decimals
+    in the HTML, with axis tooltips switched off
+  - Columns are scaled into a fixed box (to_box), so another table with other names
+    and ranges still fills the view
   weaknesses:
-  - 'SC-02 (both): only two flat cartesian axes are drawn — a horizontal ''X (projected)''
-    screen coordinate mixing x and y and a vertical projected coordinate — with no
-    y axis and no z axis in the projection, so C3 ''all three axes drawn and labeled''
-    is unmet, and the Notes'' rotation bullet for interactive libraries is unmet (the
-    HTML offers hover only) → draw the x, y and z axes of the 3D box in the same projection
-    (axis lines with tick labels as geom_segment/geom_text layers from the projected
-    corner coordinates) and blank the cartesian axes. Likely cause: theme_minimal
-    cartesian axes kept as the only axes (axis_line=element_blank(), labs on projected
-    columns).'
-  - 'SC-03 (both): the vertical axis titled ''Z (height)'' carries Y_rot·sin(25°)+z·cos(25°),
-    so its ticks run −1.5…1.5 while z spans −1…1 and no z value can be read off it
-    (the z=+1 peak sits at the 1.5 tick) → ticks that read z, on a projected z axis
-    with ticks at −1, −0.5, 0, 0.5, 1. Likely cause: labs(y=''Z (height)'') on the
-    z_projected column with its default breaks.'
-  - 'VQ-06 (both): axis titles ''X (projected)'' and ''Z (height)'' name projection
-    internals instead of the plotted quantities → label each drawn axis with its data
-    quantity (x, y, z). Likely cause: labs(x=''X (projected)'', y=''Z (height)'').'
-  - 'Suggestion: a slightly higher elevation (about 30–35°) would separate the far
+  - 'Suggestion: a slightly higher elevation (about 30-35°) would separate the far
     ridge from the near trough at the centre.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas, no panel frame.
-      Chrome: title 'surface-basic · python · letsplot · anyplot.ai' top-left in dark ink (~48% of width); axis titles 'X (projected)' and 'Z (height)' in dark ink; tick labels -4..4 and -1.5..1.5 in soft dark ink; color bar 'Z Value' (-0.5, 0, 0.5) in a light elevated box at right. All readable.
-      Data: a 39x39-facet projected surface of sin(x)cos(y) at 25° elevation / 45° azimuth: blue ridges, red troughs, page-colored band at z=0, thin dark mesh edges; no annotations. Far slopes partly hidden behind near ridges (expected).
+      Background: warm off-white #FAF8F1 across the canvas, no panel frame or cartesian axes.
+      Chrome: title 'surface-basic · python · letsplot · anyplot.ai' top-left in dark ink (~44% of width); three projected axes in soft dark ink: y along the front-left edge (-3..3), x along the front-right edge (-3..3), z up the left corner (-1, -0.5, 0, 0.5, 1) with outward ticks and bold dark axis names x, y, z; color bar 'z' (-0.5, 0, 0.5) in a light elevated box at right. All readable.
+      Data: 39x39 facets of sin(x)cos(y) at 25° elevation / 45° azimuth: blue crests, red troughs, page-colored band at z=0, thin dark mesh; no annotations. Far slopes partly hidden behind near ridges (expected).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, no panel frame.
-      Chrome: title, axis titles in light ink; ticks in soft light ink; color bar in a #242420 box with light labels. No dark-on-dark text.
-      Data: same geometry; the same red and blue poles, with the ramp's midpoint switched to the dark page color so near-zero facets read dark; mesh edges light grey. Peaks and troughs stand out clearly.
+      Background: warm near-black #1A1A17, no frame.
+      Chrome: title, axis names in light ink; axis lines, ticks and tick labels in soft light grey; color bar in a #242420 box with light labels. No dark-on-dark text.
+      Data: same geometry and the same red and blue poles; the ramp's midpoint switches to the dark page color so near-zero facets read dark, with light grey mesh edges keeping the surface visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,22 +53,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks and legend text 10 set explicitly;
-          all text readable in both themes (light ink on dark, dark ink on light).
+        comment: Title 16, axis-name geom_text 7.5 bold, tick labels 5.5 (about 10
+          pt), legend 10/12 set explicitly; all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or with the surface; the color bar sits
-          clear of the surface.
+        comment: Tick labels and axis names sit on the outward normal of their offset
+          axis lines, clear of the surface and of each other; color bar clear of the
+          surface.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 39x39 opaque facets with thin mesh edges; the surface, its ridges
-          and troughs are clearly visible in both renders, as is the color bar.
+        comment: 39x39 opaque facets with thin mesh edges; surface, axis lines, ticks
+          and color bar clearly visible in both renders.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -95,23 +81,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Surface fills the canvas with balanced margins; nothing cut off;
-          canvas gate passed (3200x1800).
+        comment: Surface and its three axes fill the 3200x1800 canvas with balanced
+          margins (data-fitted limits with PAD); nothing cut off; canvas gate passed.
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Axis titles 'X (projected)' and 'Z (height)' describe projection
-          internals, not the plotted quantities x, y, z (defect line).
+        passed: true
+        comment: Each drawn axis is named by its data quantity (x, y, z); the color
+          bar is titled z.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div fields ramp: #AE3030 -> page color midpoint (#FAF8F1
-          / #1A1A17) -> #4467A3, midpoint at 0; backgrounds correct in both themes;
-          chrome theme-adaptive.'
+        comment: 'imprint_div: #AE3030 -> page-color midpoint (#FAF8F1 / #1A1A17)
+          -> #4467A3 centred at 0; backgrounds and chrome theme-correct in both renders.'
     design_excellence:
       score: 9
       max: 20
@@ -122,14 +107,15 @@ review:
         max: 8
         passed: false
         comment: 'The style-guide baseline: theme tokens, Imprint diverging ramp,
-          explicit sizes; nothing beyond.'
+          explicit sizes; nothing decided beyond it.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: The mesh edge weight (0.15, INK_SOFT) is tuned so the 39x39 mesh
-          shows the curvature without hiding the color; no panel frame (+1).
+        comment: 'Beyond the baseline: the three axis lines are offset from the box
+          by a fixed gap with outward ticks and labels placed along each axis''s outward
+          normal, so the axes frame the surface without touching it (+1).'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,7 +124,7 @@ review:
         comment: The diverging ramp centred at 0 is the spec's colormap; no hierarchy
           chosen beyond the Notes.
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -146,31 +132,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: A single continuous 3D surface; no callouts, contours or other additions.
+        comment: One continuous 3D surface; no contours, reference planes, callouts
+          or other additions.
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 missed: only two flat cartesian axes, no y axis and no z axis
-          drawn in the projection; the Notes'' interactive-rotation bullet unmet (HTML
-          has hover only); C1''s ''z axis with ticks'' is not a z axis (defect lines).
-          C2, C4 met.'
+        passed: true
+        comment: C1 (gap-free surface, near slopes hide far ones, z axis with ticks),
+          C2 (smooth colormap, color bar names z), C3 (x, y, z axes drawn and labelled,
+          value ticks, oblique 25/45 view), C4 (40x40 grid, light mesh) all met. The
+          rotation bullet has no lets-plot equivalent (no 3D coordinate system), so
+          it is not scored.
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: The vertical axis titled 'Z (height)' carries the projected coordinate
-          Y_rot*sin(25)+z*cos(25); its ticks -1.5..1.5 cannot be read as z (defect
-          line).
+        passed: true
+        comment: 'Ticks are data values at round steps: x and y -3..3 by 1, z -1..1
+          by 0.5; axes span the data; facets sit at their projected values.'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches 'surface-basic · python · letsplot · anyplot.ai'; color
-          bar titled 'Z Value' names the quantity.
+        comment: Title 'surface-basic · python · letsplot · anyplot.ai' correct; color
+          bar titled z names the quantity.
     data_quality:
       score: 15
       max: 15
@@ -180,7 +167,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: sin(x)*cos(y) on [-3,3]^2 shows peaks, valleys and saddles together.
+        comment: sin(x)*cos(y) on [-3,3]^2 shows peaks, troughs and saddles together.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -192,8 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: z spans -1..1 as sin*cos must; 40x40 grid inside the spec's 30-50
-          range. No check values in the spec.
+        comment: z spans about -0.98..0.98 as sin*cos on the grid must, read on the
+          z axis near +1/-1 at crests and troughs; 40x40 grid inside the 30-50 range.
+          No check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -203,14 +191,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-down: imports, tokens, constants, Data block, projection, quad
-          loop, plot, save; no functions or classes (sort key lambda is no deduction).'
+        comment: Top-down; to_box, project and nice_ticks are short pure math helpers
+          above first use; the position lambdas in the axes table are one-line data.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic analytic function.
+        comment: Deterministic analytic function.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -222,8 +210,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: The painter's-algorithm projection has no library call that replaces
-          it; nothing dead.
+        comment: The projection, painter's sort and 3D axes have no available call
+          that computes them; nice_ticks is a handful of lines. Growth from 116 to
+          206 lines carries the visible axes.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -239,33 +228,35 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'geom_polygon with a group aesthetic over a tidy frame, scale_fill_gradient2
-          with midpoint, theme()/element_* and ggsize+ggsave: idiomatic at the default
-          level.'
+        comment: 'geom_polygon with a group aesthetic, geom_segment/geom_text layers
+          with their own data frames, scale_fill_gradient2 and data-fitted scale limits:
+          idiomatic at the default level.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips().line() with a formatted '@z{.3f}' read-out written
-          for the value the facets show (+1).
+        comment: layer_tooltips().line('x|@hover_x') label|value lines written for
+          the cell's x, y and z, with axis_tooltip blanked so only the cell read-out
+          shows (+1).
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-01T19:36:23Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
+  rendered_at: '2027-01-01T06:48:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - 3d-projection
+  - layer-composition
+  - manual-ticks
   - colorbar
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - long-to-wide
-  - matrix-construction
   dataprep: []
   styling:
   - custom-colormap
-  - edge-highlighting
   - minimal-chrome
+  - edge-highlighting

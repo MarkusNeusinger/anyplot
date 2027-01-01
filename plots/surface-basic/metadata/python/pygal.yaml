@@ -12,54 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/surface-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/surface-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/surface-basic/python/pygal/plot-dark.html
-quality_score: 78
+quality_score: 76
 review:
   strengths:
-  - Projects the 31x31 grid obliquely onto pygal.XY, so a library without 3D shows
-    peaks and valleys together from a 35° azimuth / 32° elevation view
-  - 'Continuous height uses the imprint_seq ramp (#009E73 -> #4467A3) on both mesh
-    and colour bar, identical in both themes'
+  - Projects the 31x31 grid obliquely onto pygal.XY, showing peaks and valleys together
+    from a 35° azimuth / 32° elevation view
   - 'Theme tokens drive all chrome; text readable on #FAF8F1 and #1A1A17'
   - Overrides pygal's fixed 10 px print_labels stylesheet through inline CSS so tick
     text matches the tick size
-  - Data block ends in a tidy long df with column-role constants; the plot reads only
-    df and the constants
   weaknesses:
-  - 'SC-02 (both): the surface is a see-through wireframe — every grid cell is open
-    page colour and the far mesh shows through the near slopes, so it does not read
-    as one continuous surface without gaps between facets (C1) → fill each grid cell
-    as a polygon in its height colour, drawn far to near so near faces cover far ones.
-    Likely cause: edges added as two-point line series only (lines 86-97), no filled
-    cells.'
+  - 'SC-02 (both): the surface is a see-through wireframe, every grid cell open page
+    colour with the far mesh showing through (C1) → fill each cell in its height colour,
+    drawn far to near. Likely cause: edges added as two-point line series only (lines
+    86-97).'
   - 'SC-04 (both): title ''surface-basic · pygal · anyplot.ai'' lacks the language
     segment → ''surface-basic · python · pygal · anyplot.ai''. Likely cause: title
     string on line 178.'
-  - 'SC-03 (both): z-axis ticks labelled ''0.3'' and ''-0.3'' sit at +/-0.333 (np.linspace(z_lo,
-    z_hi, 4)), so the labels misstate their positions by 0.03 → place ticks at round
-    values (e.g. -1, -0.5, 0, 0.5, 1). Likely cause: np.linspace tick positions with
-    one-decimal rounding in tick(), lines 109-112.'
-  - 'CQ-04 (code): the colour bar is 192 separate series (12 bins x 16 parallel 2-point
-    strokes, lines 142-145) → one series per bin with a wide stroke via stroke_style={''width'':
-    ...}. Likely cause: hand-filled bar from hairlines.'
-  - 'CQ-01 (code): four helper functions, of which tick() and bin_of() are one-line
-    expressions → inline those two. Likely cause: helper defs at lines 77-83.'
-  - 'Suggestion: the x and y ''-5'' ticks sit next to each other at the front corner;
-    nudging their offsets apart would make it clearer which axis each belongs to.'
+  - 'SC-03 (both): z ticks labelled 0.3 and -0.3 sit at +/-0.333, and the colour-bar
+    labels 1 and -1 sit about 45 px below the bar''s ends → round ticks (-1, -0.5,
+    0, 0.5, 1) with each number level with its position. Likely cause: np.linspace
+    tick positions (line 109) and pygal''s label offset not compensated (lines 136-140).'
+  - 'CQ-04 (code): the colour bar is 192 separate series (12 bins x 16 parallel strokes,
+    lines 142-145) → one series per bin with a wide stroke via stroke_style={''width'':
+    ...}. Likely cause: bar filled from hairlines.'
+  - 'VQ-07 (both): the height ramp is the legacy two-stop #009E73 -> #4467A3, not
+    the imprint_seq fields stops of each theme → SEQ_FIELDS per theme sampled with
+    ramp_color. Likely cause: SEQ_START, SEQ_END on line 30.'
+  - 'Suggestion: the x and y ''-5'' numbers sit next to each other at the front corner;
+    tick marks would make clear which axis each belongs to.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas, no guides.
-      Chrome: title 'surface-basic · pygal · anyplot.ai' centred at top in dark ink; muted grey base box and z axis with ticks 1 / 0.3 / -0.3 / -1, x and y ticks -5 / 0 / 5 along the front edges, axis letters x, y, z, and a colour bar on the right labelled z with 1 / 0 / -1. All text dark and readable.
-      Data: wireframe mesh of z = sin(r)*cos(x/2) over a 31x31 grid, oblique view; strokes coloured by height from brand green #009E73 (valleys) to blue #4467A3 (peaks). The wireframe is see-through: far mesh lines show through near slopes, cells are open.
+      Background: warm off-white #FAF8F1, no guides.
+      Chrome: title 'surface-basic · pygal · anyplot.ai' in dark ink; muted base box and z axis with ticks 1 / 0.3 / -0.3 / -1; x and y numbers -5 / 0 / 5 near the front edges without tick marks; axis letters x, y, z; colour bar on the right titled z with labels 1 / 0 / -1. All text readable.
+      Data: see-through wireframe of z = sin(r)*cos(x/2) over a 31x31 grid, oblique view; strokes coloured from brand green (valleys) to blue #4467A3 (peaks); far mesh shows through near slopes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, ticks, axis letters and colour-bar labels in light ink #F0EFE8; base box and z axis in light grey. No dark-on-dark text.
-      Data: same green-to-blue ramp and mesh, identical to the light render; brand green clearly visible.
+      Chrome: title, ticks and labels in light ink; base box and z axis light grey. No dark-on-dark text.
+      Data: same green-to-blue mesh, identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -67,47 +62,44 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 56 px, ticks and axis letters 44 px; all readable in both themes
+        comment: Title 56 px, ticks 44 px; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or mesh; mesh crossings are inherent to
-          the 3D view (C5)
+        comment: No text collisions; mesh crossings inherent to 3D (C5)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4 px mesh strokes on a 31x31 grid read clearly; colour-bar steps
-          visible in both themes
+        comment: 4 px mesh strokes on a 31x31 grid read clearly
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp, no red-green signal, good contrast on both surfaces
+        comment: Green-to-blue ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; surface and colour bar balanced, nothing clipped
+        comment: Surface and colour bar fill the canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes named x, y, z — the function's own variables; dimensionless,
-          so no units
+        comment: Axes named x, y, z, dimensionless
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Continuous height uses imprint_seq #009E73 -> #4467A3; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct'
+        passed: false
+        comment: 'Legacy two-stop #009E73 -> #4467A3 ramp instead of imprint_seq fields
+          stops (defect line)'
     design_excellence:
       score: 8
       max: 20
@@ -117,21 +109,21 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes; nothing beyond'
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: No guides, muted base frame — the style-guide baseline
+        comment: 'No guides, muted base frame: the baseline'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Surface displayed; no hierarchy chosen beyond the Notes
+        comment: Surface displayed; no hierarchy beyond the Notes
     spec_compliance:
-      score: 12
+      score: 11
       max: 15
       items:
       - id: SC-01
@@ -139,30 +131,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 3D surface via oblique projection of the grid onto pygal.XY; no unasked
-          layers
+        comment: 3D surface via oblique projection; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
         passed: false
-        comment: 'Smooth colormap, x/y/z labels, colour bar, oblique view (C3) present;
-          C1 missed: see-through wireframe with open cells, no filled continuous surface
-          (defect line). Rotation is not available in pygal'
+        comment: 'C1 missed: see-through wireframe, no filled surface (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: Grid points sit at their projected (x, y, z); z-axis ticks labelled
-          0.3/-0.3 sit at +/-0.333 (defect line)
+        comment: z ticks labelled 0.3/-0.3 sit at +/-0.333; colour-bar and x/y numbers
+          not level with their positions (defect line)
       - id: SC-04
         name: Title & Legend
         score: 2
         max: 3
         passed: false
-        comment: Title lacks the python language segment (defect line); no legend
-          needed (colour bar instead)
+        comment: Title lacks the python segment (defect line)
     data_quality:
       score: 15
       max: 15
@@ -172,39 +160,35 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Peaks, ridges and valleys of sin(r)*cos(x/2) all shown over a 31x31
-          grid
+        comment: Peaks, ridges and valleys shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mathematical test function, one of the spec's named applications;
-          neutral
+        comment: Mathematical test function; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: x, y in [-5, 5], z in about [-1, 1] as the function yields; no Check
-          values in the spec
+        comment: x, y in [-5, 5], z in about [-1, 1]
     code_quality:
-      score: 8
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Four helper functions (lerp_hex, project, tick, bin_of); tick and
-          bin_of are one-liners (defect line)
+        passed: true
+        comment: Short helpers only (lerp_hex, project, tick, bin_of)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic grid
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -216,16 +200,15 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: Colour bar built from 192 one-line series (12 bins x 16 parallel
-          strokes), lines 142-145 (defect line)
+        comment: Colour bar built from 192 hairline series (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current pygal 3 API
+        comment: Saves png and html, current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -233,19 +216,24 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: pygal.XY with Style, per-series options; projection math is necessarily
-          hand-rolled
+        comment: pygal.XY with Style; projection hand-rolled
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: print_labels with dict values and inline CSS override of pygal's
-          label stylesheet, lines 171-174
+        comment: print_labels with inline CSS override, nothing beyond
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-9afec7eaef
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
   rendered_at: '2026-11-11T02:49:08Z'
+  last_kept:
+    pr: 25452
+    code: regression
+    note: '#25452 was kept because the review found it worse than the live version
+      here: The drawing uses less of the canvas: smaller surface with an empty band
+      under the title and wider side margins (overall layout, both renders). Keep
+      these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
