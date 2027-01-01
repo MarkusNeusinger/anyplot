@@ -1,7 +1,7 @@
 """ anyplot.ai
 subplot-grid: Subplot Grid Layout
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-21
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 78/100 | Updated: 2027-01-01
 """
 
 import os
@@ -103,27 +103,33 @@ monthly = df.groupby(MONTH, sort=False)[REVENUE].sum()
 line_chart = make_cell(pygal.Line, "Monthly revenue", MONTH, REVENUE)
 line_chart.dots_size = 8
 line_chart.x_labels = monthly.index.tolist()
-line_chart.add("Revenue", monthly.tolist())
+line_chart.add("Revenue", monthly.tolist(), formatter=lambda v: f"{v:,.0f} $K")
 
 # Top-right: bar chart of revenue by category
 by_category = df.groupby(CATEGORY)[REVENUE].sum().sort_values(ascending=False)
 bar_chart = make_cell(pygal.Bar, "Revenue by category", CATEGORY, REVENUE)
 bar_chart.spacing = 20
 bar_chart.x_labels = by_category.index.tolist()
-bar_chart.add("Revenue", by_category.tolist())
+bar_chart.add("Revenue", by_category.tolist(), formatter=lambda v: f"{v:,.0f} $K")
 
 # Bottom-left: scatter of ad spend against ROI
 scatter_chart = make_cell(pygal.XY, "Ad spend vs return", AD_SPEND, ROI)
 scatter_chart.show_x_guides = True
 scatter_chart.stroke = False
 scatter_chart.dots_size = 7
-scatter_chart.add("Days", list(zip(df[AD_SPEND].tolist(), df[ROI].tolist(), strict=True)))
+scatter_chart.add(
+    "Days",
+    list(zip(df[AD_SPEND].tolist(), df[ROI].tolist(), strict=True)),
+    formatter=lambda v: f"{v[0]:.1f} $K ad spend, {v[1]:.1f} % ROI",
+)
 
 # Bottom-right: histogram of daily orders
 counts, edges = np.histogram(df[ORDERS].dropna(), bins=int(np.sqrt(len(df))))
 hist_chart = make_cell(pygal.Histogram, "Daily order volume", ORDERS, "Days")
 hist_chart.add(
-    "Days", [(int(c), float(lo), float(hi)) for c, lo, hi in zip(counts, edges[:-1], edges[1:], strict=True)]
+    "Days",
+    [(int(c), float(lo), float(hi)) for c, lo, hi in zip(counts, edges[:-1], edges[1:], strict=True)],
+    formatter=lambda v: f"{v[0]} days, {v[1]:.0f}–{v[2]:.0f} orders per day",
 )
 
 # Nest the four chart SVGs into a single canvas SVG
