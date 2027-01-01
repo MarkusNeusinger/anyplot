@@ -62,17 +62,39 @@ function getSearchInput() {
  * The page around the search: it owns the chips, and its contextual counts
  * stay those of the filtered response until a refetch, as on /plots.
  */
-function SearchWithChips({ onAddFilter }: { onAddFilter: (c: string, v: string) => void }) {
-  const [activeFilters, setActiveFilters] = useState<ActiveFilters>(seabornFilters);
+function SearchWithChips({
+  initialFilters = seabornFilters,
+  onAddFilter,
+}: {
+  initialFilters?: ActiveFilters;
+  onAddFilter: (c: string, v: string) => void;
+}) {
+  const [activeFilters, setActiveFilters] = useState<ActiveFilters>(initialFilters);
   return (
     <FilterSearch
       {...defaultProps}
       activeFilters={activeFilters}
       filterCounts={seabornCounts}
-      onAddFilter={onAddFilter}
+      onAddFilter={(category, value) => {
+        onAddFilter(category, value);
+        setActiveFilters(prev => [...prev, { category, values: [value] }]);
+      }}
       onClearFilters={() => setActiveFilters([])}
     />
   );
+}
+
+/** Types into the focused field, as a visitor does before a pick. */
+async function typeSearch(text: string) {
+  const input = getSearchInput();
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: text } });
+  await screen.findByRole('menu');
+  return input;
+}
+
+async function expectMenuClosed() {
+  await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
 }
 
 describe('FilterSearch', () => {
@@ -136,6 +158,59 @@ describe('FilterSearch', () => {
 
     expect(defaultProps.onAddFilter).toHaveBeenCalledWith('lib', 'matplotlib');
     expect(defaultProps.onTrackEvent).not.toHaveBeenCalledWith('search', expect.anything());
+  });
+
+  it('closes the menu and collapses the field after a click on a value', async () => {
+    const onAddFilter = vi.fn();
+    render(<SearchWithChips initialFilters={[]} onAddFilter={onAddFilter} />);
+    const input = await typeSearch('scatter');
+    fireEvent.click(screen.getByText('scatter'));
+
+    expect(onAddFilter).toHaveBeenCalledExactlyOnceWith('plot', 'scatter');
+    await expectMenuClosed();
+    expect(screen.getByRole('button', { name: 'Open filter search' })).toBeInTheDocument();
+    expect(input).toHaveValue('');
+    await waitFor(() => expect(input).not.toHaveFocus());
+  });
+
+  it('closes the menu and keeps the field after a pick with Enter', async () => {
+    const onAddFilter = vi.fn();
+    render(<SearchWithChips initialFilters={[]} onAddFilter={onAddFilter} />);
+    const input = await typeSearch('scatter');
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await expectMenuClosed();
+    expect(screen.queryByRole('button', { name: 'Open filter search' })).not.toBeInTheDocument();
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+
+    // No entry is on screen, so another Enter picks none and opens nothing
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(onAddFilter).toHaveBeenCalledExactlyOnceWith('plot', 'scatter');
+  });
+
+  it.each([
+    [
+      'typing',
+      (input: HTMLElement) => fireEvent.change(input, { target: { value: 'seaborn' } }),
+      'seaborn',
+    ],
+    ['a click in the field', (input: HTMLElement) => fireEvent.click(input), 'library'],
+    [
+      'ArrowDown',
+      (input: HTMLElement) => fireEvent.keyDown(input, { key: 'ArrowDown' }),
+      'library',
+    ],
+  ])('opens the menu again after a pick on %s', async (_, reopen, entry) => {
+    render(<SearchWithChips initialFilters={[]} onAddFilter={vi.fn()} />);
+    const input = await typeSearch('scatter');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await expectMenuClosed();
+
+    reopen(input);
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    expect(screen.getByText(entry)).toBeInTheDocument();
   });
 
   it('collapses to an icon button when filters are active', () => {
