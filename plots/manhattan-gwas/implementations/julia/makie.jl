@@ -64,7 +64,8 @@ df = DataFrame(
     CHROMOSOME => chrom_ids,
     POSITION => bp,
     P_VALUE => p_values,
-    SNP_ID => ["rs" * string(10_000_000 + 7 * i) for i in eachindex(chrom_ids)],
+    # simulated variants carry their place as ID; a real table shows its rs numbers here
+    SNP_ID => ["chr$(c): $(round(b / 1e6; digits = 1)) Mb" for (c, b) in zip(chrom_ids, bp)],
 )
 
 # Plot: reads only df and the constants above
