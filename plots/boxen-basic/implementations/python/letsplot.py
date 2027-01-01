@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 boxen-basic: Basic Boxen Plot (Letter-Value Plot)
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-09
@@ -22,6 +22,7 @@ from lets_plot import (
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_fill_manual,
     scale_x_continuous,
     scale_y_log10,
@@ -103,25 +104,23 @@ for x_pos, group in enumerate(groups):
 
     deepest = 0.5 ** (k + 1)
     low, high = np.quantile(values, deepest), np.quantile(values, 1 - deepest)
-    outlier_rows.extend({X_POS: x_pos, Y_POS: v} for v in values[(values < low) | (values > high)])
+    outlier_rows.extend(
+        {X_POS: x_pos, ENDPOINT: group, RESPONSE_TIME: v} for v in values[(values < low) | (values > high)]
+    )
 
 # Level names give the share of observations each box spans; colors step along imprint_seq
 # and lighten toward the tails, so neighbouring levels differ in hue and in shade
 level_names = [f"{100 * (1 - 0.5 ** (i + 1)):.4g}%" for i in range(n_levels)]
 start, end = (np.array([int(c[j : j + 2], 16) for j in (1, 3, 5)]) for c in IMPRINT_SEQ)
 steps = np.linspace(0, 1, n_levels) if n_levels > 1 else np.zeros(1)
-level_colors = [
-    "#{:02X}{:02X}{:02X}".format(
-        *np.round((start + t * (end - start)) * (1 - MAX_TINT * t) + 255 * MAX_TINT * t).astype(int)
-    )
-    for t in steps
-]
+level_rgb = [np.round((start + t * (end - start)) * (1 - MAX_TINT * t) + 255 * MAX_TINT * t).astype(int) for t in steps]
+level_colors = [f"#{r:02X}{g:02X}{b:02X}" for r, g, b in level_rgb]
 
 # Deepest (narrowest, tallest) boxes first, so each wider inner box stays on top
 box_df = pd.DataFrame(box_rows).sort_values(LEVEL, ascending=False, kind="stable")
 box_df[LEVEL] = box_df[LEVEL].map(dict(enumerate(level_names)))
 median_df = pd.DataFrame(median_rows)
-outlier_df = pd.DataFrame(outlier_rows, columns=[X_POS, Y_POS])
+outlier_df = pd.DataFrame(outlier_rows, columns=[X_POS, ENDPOINT, RESPONSE_TIME])
 
 plot = (
     ggplot()
@@ -140,6 +139,7 @@ plot = (
         axis_title=element_text(size=12, color=INK),
         axis_text=element_text(size=10, color=INK_SOFT),
         axis_line=element_line(color=INK_SOFT),
+        axis_tooltip=element_blank(),
         plot_title=element_text(size=16, color=INK),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_title=element_text(size=11, color=INK),
@@ -149,7 +149,10 @@ plot = (
 )
 
 if not outlier_df.empty:
-    plot = plot + geom_point(aes(x=X_POS, y=Y_POS), data=outlier_df, color=INK_SOFT, size=1.8, alpha=0.6)
+    outlier_tooltip = layer_tooltips().title(f"@{{{ENDPOINT}}}").line(f"{RESPONSE_TIME}|^y")
+    plot = plot + geom_point(
+        aes(x=X_POS, y=RESPONSE_TIME), data=outlier_df, color=INK_SOFT, size=1.8, alpha=0.6, tooltips=outlier_tooltip
+    )
 
 # Save
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
