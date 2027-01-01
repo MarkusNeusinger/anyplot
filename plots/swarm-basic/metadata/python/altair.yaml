@@ -2,17 +2,17 @@ library: altair
 language: python
 specification_id: swarm-basic
 created: '2025-12-23T21:54:54Z'
-updated: '2026-12-02T16:22:07Z'
+updated: '2027-01-01T06:46:00Z'
 generated_by: claude-sonnet
-workflow_run: 46923194822
+workflow_run: 53101895688
 issue: 974
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swarm-basic/python/altair/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
   - 'Genuine beeswarm: points are placed in value order at the smallest sideways offset
@@ -23,7 +23,9 @@ review:
   - Theme tokens threaded through configure_axis/view/title/legend; both renders fully
     legible, Imprint colors identical across themes
   - Vega expression labelExpr turns the quantitative swarm axis back into department
-    labels; HTML tooltips show department, score and the formatted mean
+    labels
+  - HTML hover boxes name every field and round the scores with format='.1f' on both
+    layers (point score and mean)
   - Flat, seeded script with column-role constants so the data block can be swapped
     for a real table
   weaknesses:
@@ -32,13 +34,13 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: bold dark title 'swarm-basic · python · altair · anyplot.ai' centered; 'Performance Score' (y) and 'Department' (x) titles in dark ink; soft-gray ticks 45-95 and department labels; subtle horizontal grid only; legend top-right on an elevated off-white box whose padding keeps the bold 'Department' title and every label inside the frame.
-      Data: four beeswarms of ~11 px circles: Engineering #009E73, Marketing lavender #C475FD, Sales blue #4467A3, HR ochre #BD8233. Swarms widen where values are dense (Sales bimodal at ~63 and ~83, HR outliers at 45/49/53 and 92-95 as single columns). Small dark diamonds mark each department mean. Clear gaps between swarms.
+      Chrome: bold dark title 'swarm-basic · python · altair · anyplot.ai' centered; 'Performance Score' (y) and 'Department' (x) titles in dark ink; soft-gray ticks 45-95 and department labels; subtle horizontal grid only; legend at the right on an elevated off-white box with the bold 'Department' title and four labels inside the frame.
+      Data: four beeswarms of ~11 px circles: Engineering #009E73, Marketing lavender #C475FD, Sales blue #4467A3, HR ochre #BD8233. Swarms widen where values are dense (Sales bimodal around 63 and 83, HR outliers at 45/49/53 and 92-95 as single columns). Small dark diamonds mark each department mean. Clear gaps between swarms.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, tick labels in light soft gray, grid subtle but visible, legend on the #242420 elevated box with light text inside a padded frame; no dark-on-dark text.
+      Chrome: title and axis titles in light ink, tick labels in light soft gray, grid subtle but visible, legend on the #242420 elevated box with light text inside the frame; no dark-on-dark text.
       Data: identical categorical colors and positions to the light render; the mean diamonds flip to light ink.
       Legibility verdict: PASS
   criteria_checklist:
@@ -58,15 +60,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides; the legend title and labels sit inside the padded
-          frame in both themes
+        comment: No text collisions; mean diamonds sit on swarm points but the points
+          under them stay visible (page-colored outline)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 170 points at ~11 px with a page-colored hairline; no point hides
-          another; mean diamonds visible in both themes
+        comment: 170 points at ~11 px with a page-colored hairline, none hidden; mean
+          diamonds visible in both themes; legend swatches match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,7 +88,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Department'' and ''Performance Score'' read as text for a reader'
+        comment: '''Department'' and ''Performance Score'' read as reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -95,7 +97,7 @@ review:
         comment: 'Engineering #009E73 first, Imprint order; #FAF8F1 / #1A1A17 backgrounds;
           colors identical across themes'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -103,13 +105,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: Style-guide baseline (theme tokens, elevated legend box), nothing
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: 'Grid density chosen for this chart: x grid switched off on the categorical
+          swarm axis, only horizontal value gridlines; generous gaps between swarms'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -141,7 +145,7 @@ review:
         max: 3
         passed: true
         comment: Values on y at their data values; sideways offsets are categorical
-          swarm layout (exempt); y domain fitted with padding
+          swarm layout (exempt); y domain fitted with padding, readable 5-point ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -216,31 +220,32 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Layered alt.Chart composition with typed encodings and configure_*
-          theming; the default level
+        comment: Layered alt.Chart composition with typed encodings, configure_* theming
+          and tooltips formatted per the library prompt; the default level
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Vega expression labelExpr maps the quantitative swarm axis back to
-          category names; HTML tooltips with a formatted mean
+          category names
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-a306e81753.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-02T16:13:35Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-18bb9e5e9e
+  rendered_at: '2027-01-01T06:42:48Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - manual-ticks
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
   - alpha-blending
   - edge-highlighting
