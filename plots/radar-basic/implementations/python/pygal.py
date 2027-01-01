@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-basic: Basic Radar Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 78/100 | Updated: 2027-01-01
@@ -28,27 +28,23 @@ IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 COMPETENCY = "Competency"  # role: category
-EMPLOYEES = [
-    "Employee A — Technical Expert",
-    "Employee B — Team Leader",
-    "Employee C — Creative Visionary",
-]  # role: value
+EMPLOYEES = ["Harbor Roast", "Ridge Blend", "Meadow Light"]  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("reviews.csv")
-# Three employees with distinct competency profiles: technical expert,
-# collaborative leader, and creative visionary, to highlight trade-offs.
+# Mean score (0-100) that a tasting panel gave three invented coffee blends;
+# each blend has its own strengths and weaknesses.
 df = pd.DataFrame(
     {
-        COMPETENCY: ["Technical Skills", "Teamwork", "Problem Solving", "Leadership", "Creativity", "Communication"],
-        EMPLOYEES[0]: [92, 78, 88, 72, 80, 85],
-        EMPLOYEES[1]: [68, 92, 82, 88, 74, 80],
-        EMPLOYEES[2]: [76, 70, 74, 85, 95, 72],
+        COMPETENCY: ["Aroma", "Sweetness", "Acidity", "Body", "Low Bitterness", "Aftertaste"],
+        EMPLOYEES[0]: [88, 35, 28, 92, 30, 75],
+        EMPLOYEES[1]: [62, 80, 45, 55, 78, 40],
+        EMPLOYEES[2]: [72, 58, 90, 22, 85, 68],
     }
 )
 
 # Plot: reads only df and the constants above
 table = df.set_index(COMPETENCY)[EMPLOYEES]
-title = "radar-basic · python · pygal · anyplot.ai"
+title = "Mean Tasting Score (0–100) · radar-basic · python · pygal · anyplot.ai"
 
 # Style — native-pixel font sizes targeting ~67 source-px title height at the
 # canonical 2400x2400 square canvas (see default-style-guide.md "Proportional
@@ -64,14 +60,14 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     colors=IMPRINT_PALETTE,
-    title_font_size=66,
+    title_font_size=52,
     label_font_size=56,
     major_label_font_size=56,
     legend_font_size=44,
     value_font_size=36,
-    opacity=0.22,
+    opacity=0.12,
     opacity_hover=0.55,
-    stroke_opacity=0.9,
+    stroke_opacity=1,
     guide_stroke_color=INK_FAINT,
     guide_stroke_dasharray="2,6",
     major_guide_stroke_color=INK_MUTED,
@@ -88,8 +84,8 @@ chart = pygal.Radar(
     legend_at_bottom=True,
     legend_at_bottom_columns=1,
     fill=True,
-    dots_size=5,
-    stroke_style={"width": 3, "linecap": "round", "linejoin": "round", "dasharray": "14,6"},
+    dots_size=7,
+    stroke_style={"width": 7, "linecap": "round", "linejoin": "round"},
     show_y_guides=True,
     y_labels_major_every=2,
     range=(0, 100),
@@ -97,9 +93,13 @@ chart = pygal.Radar(
     margin_top=60,
     spacing=16,
     legend_box_size=44,
-    # pygal's default stylesheets plus one rule: only the data answers the pointer,
+    # pygal's default stylesheets plus two rules: outlines keep their width (pygal's .reactive rule resets it to 1); only the data answers the pointer,
     # not the axis labels (which would show their raw position).
-    css=["file://style.css", "file://graph.css", "inline:.axis { pointer-events: none; }"],
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.axis { pointer-events: none; } .series path.reactive { stroke-width: 7px !important; }",
+    ],
 )
 
 chart.x_labels = table.index.tolist()
