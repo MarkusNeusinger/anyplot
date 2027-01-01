@@ -1,10 +1,11 @@
 """ anyplot.ai
 network-basic: Basic Network Graph
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-05
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
+import re
 import sys
 
 
@@ -132,6 +133,8 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=(INK_MUTED, *IMPRINT_PALETTE),
     # pygal picks black or white per series for value text; force the theme ink instead
     value_colors=(INK,) * (len(IMPRINT_PALETTE) + 1),
@@ -147,37 +150,104 @@ custom_style = Style(
     opacity_hover=1,
 )
 
-chart = pygal.XY(
-    width=3200,
-    height=1800,
-    style=custom_style,
-    title="network-basic · python · pygal · anyplot.ai",
-    show_legend=True,
-    show_x_guides=False,
-    show_y_guides=False,
-    show_x_labels=False,
-    show_y_labels=False,
-    stroke=True,
-    allow_interruptions=True,
-    dots_size=22,
-    legend_at_bottom=True,
-    legend_at_bottom_columns=len(groups),
-    range=(0, 9),
-    xrange=(0, 16),
-    print_labels=True,
-    print_values=False,
-)
+DOT_RADIUS = 22
+LABEL_FONT = 34
+chart_options = {
+    "width": 3200,
+    "height": 1800,
+    "style": custom_style,
+    "title": "network-basic · python · pygal · anyplot.ai",
+    "show_legend": True,
+    "show_x_guides": False,
+    "show_y_guides": False,
+    "show_x_labels": False,
+    "show_y_labels": False,
+    "stroke": True,
+    "allow_interruptions": True,
+    "dots_size": DOT_RADIUS,
+    "legend_at_bottom": True,
+    "legend_at_bottom_columns": len(groups),
+    "range": (0, 9),
+    "xrange": (0, 16),
+    "print_labels": True,
+    "print_values": False,
+}
 
 # One thin muted series holds every edge; None breaks the line between edges
 edge_points = []
 for src, tgt in edges:
     edge_points += [(xs[src], ys[src]), (xs[tgt], ys[tgt]), None]
-chart.add(None, edge_points, show_dots=False, fill=False, stroke_style={"width": 2.5, "linecap": "round"})
+edge_style = {"show_dots": False, "fill": False, "stroke_style": {"width": 2.5, "linecap": "round"}}
+members_of = {group: [i for i in range(n) if nodes["group"][i] == group] for group in groups}
 
-# One series of named dots per group
+# A probe chart with the same layout gives the data-to-pixel mapping of the plot area
+probe = pygal.XY(**chart_options)
+probe.add(None, edge_points, **edge_style)
 for group in groups:
-    members = [i for i in range(n) if nodes["group"][i] == group]
-    chart.add(group, [{"value": (xs[i], ys[i]), "label": nodes["name"][i]} for i in members], stroke=False)
+    probe.add(group, [(xs[i], ys[i]) for i in members_of[group]], stroke=False)
+dot_px = np.array(
+    re.findall(r'<circle[^>]*cx="([\d.]+)" cy="([\d.]+)"[^>]*class="dot', probe.render().decode()), dtype=float
+)
+order = [i for group in groups for i in members_of[group]]
+fit_x = np.polyfit(xs[order], dot_px[:, 0], 1)
+fit_y = np.polyfit(ys[order], dot_px[:, 1], 1)
+node_px = np.column_stack([np.polyval(fit_x, xs), np.polyval(fit_y, ys)])
+
+# Place every name beside its own node, on a side free of edges, other nodes and other names
+edge_samples = np.concatenate(
+    [node_px[s] + np.linspace(0, 1, 60)[:, None] * (node_px[t] - node_px[s]) for s, t in edges]
+)
+directions = [(1, 0), (-1, 0), (0, -1), (0, 1), (1, -1), (-1, -1), (1, 1), (-1, 1)]
+pad = 8
+label_boxes = []
+label_px = []
+for i in range(n):
+    half = np.array([0.30 * LABEL_FONT * len(nodes["name"][i]) + 4, 0.38 * LABEL_FONT])
+    best = None
+    for gap in (12, 26, 44):
+        for dx, dy in directions:
+            center = node_px[i] + np.array([dx, dy]) * (DOT_RADIUS + gap + half)
+            lo, hi = center - half - pad, center + half + pad
+            inside = (edge_samples >= lo) & (edge_samples <= hi)
+            edge_hits = int(inside.all(axis=1).sum())
+            nearest = np.clip(node_px, lo, hi)
+            node_hits = int((np.linalg.norm(node_px - nearest, axis=1) < DOT_RADIUS + pad).sum())
+            box_hits = sum(bool(np.all(lo < b_hi) and np.all(b_lo < hi)) for b_lo, b_hi in label_boxes)
+            off_canvas = bool(np.any(lo < [30, 110]) or np.any(hi > [3170, 1560]))
+            cost = edge_hits + 1000 * (node_hits + box_hits + off_canvas)
+            if best is None or cost < best[0]:
+                best = (cost, center, half)
+        if best[0] == 0:
+            break
+    label_boxes.append((best[1] - best[2] - pad, best[1] + best[2] + pad))
+    label_px.append(best[1])
+
+# pygal writes a name at a fixed offset from its dot: so an unseen dot of the same group carries it to its place
+name_half_width = np.array([0.30 * LABEL_FONT * len(name) + 4 for name in nodes["name"]])
+value_font = custom_style.value_font_size
+label_dots = np.column_stack(
+    [
+        np.array(label_px)[:, 0] - name_half_width - value_font,
+        np.array(label_px)[:, 1] - value_font - value_font / 3 + 0.35 * LABEL_FONT,
+    ]
+)
+label_xy = np.column_stack([(label_dots[:, 0] - fit_x[1]) / fit_x[0], (label_dots[:, 1] - fit_y[1]) / fit_y[0]])
+degree = pd.concat([df[SOURCE], df[TARGET]]).value_counts()
+
+chart = pygal.XY(**chart_options)
+chart.add(None, edge_points, **edge_style)
+
+# One series of dots per group: the nodes answer the hover with name and connections, the unseen dots carry the names
+for group in groups:
+    points = [
+        {
+            "value": (xs[i], ys[i]),
+            "formatter": lambda _, text=f"{nodes['name'][i]}: {degree[nodes['name'][i]]} connections": text,
+        }
+        for i in members_of[group]
+    ]
+    points += [{"value": tuple(label_xy[i]), "label": nodes["name"][i], "node": {"r": 0}} for i in members_of[group]]
+    chart.add(group, points, stroke=False)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
