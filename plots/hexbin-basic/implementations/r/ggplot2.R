@@ -88,6 +88,7 @@ p <- ggplot(hexes, aes(x = px, y = py, group = cell, fill = n)) +
             ticks     = FALSE
         )
     ) +
+    coord_fixed(ratio = 1) +
     labs(title = plot_title, x = EASTING, y = NORTHING, fill = "Count") +
     theme_minimal(base_size = 8) +
     theme(
