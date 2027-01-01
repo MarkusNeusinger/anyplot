@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lift-curve: Model Lift Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-20
@@ -25,7 +25,6 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 BASELINE_LIFT = 1.0  # lift of random selection
 CALLOUT_SHARE = 0.10  # the share of the population the callout names
-MARKER_STEP = 10  # one marker per this many ranked cases
 
 # Columns: set these to your table's column names
 Y_TRUE = "Responded (0/1)"  # role: y_true
@@ -41,23 +40,24 @@ responded = (np.random.rand(n_samples) < 0.3 * score + 0.1).astype(int)
 df = pd.DataFrame({Y_TRUE: responded, Y_SCORE: score})
 
 # Plot: reads only df and the constants above
-ranked = df.sort_values(Y_SCORE, ascending=False, kind="stable")
-n = len(ranked)
-hits = ranked[Y_TRUE].to_numpy()
+scored = df.dropna(subset=[Y_TRUE, Y_SCORE]).sort_values(Y_SCORE, ascending=False, kind="stable")
+n = len(scored)
+hits = scored[Y_TRUE].to_numpy()
 cumulative = np.cumsum(hits)
-cases = np.arange(1, n + 1)
-percentile = cases / n * 100
-lift = cumulative / (cases * hits.sum() / n)
+neg_scores = -scored[Y_SCORE].to_numpy()
 
-# Markers at every MARKER_STEP-th case, plus the first and last
-picks = np.unique(np.r_[0, np.arange(MARKER_STEP - 1, n, MARKER_STEP), n - 1])
-callout_idx = max(int(n * CALLOUT_SHARE) - 1, 0)
+# One point per whole percent of the population, from 1 % to 100 %; cases with equal scores go in together
+percentile = np.arange(1, 101)
+top_k = np.ceil(n * percentile / 100).astype(int)
+taken = np.searchsorted(neg_scores, neg_scores[top_k - 1], side="right")
+lift = cumulative[taken - 1] / (taken * hits.sum() / n)
+callout_idx = int(round(CALLOUT_SHARE * 100)) - 1
 
 fig = go.Figure()
 fig.add_trace(
     go.Scatter(
-        x=percentile[picks],
-        y=lift[picks],
+        x=percentile,
+        y=lift,
         mode="lines+markers",
         name="Model Lift",
         line={"color": IMPRINT_PALETTE[0], "width": 2.5},
@@ -118,7 +118,7 @@ fig.update_layout(
     yaxis={
         "title": {"text": "Cumulative Lift Ratio", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [0, max(lift[picks].max(), BASELINE_LIFT) * 1.1],
+        "range": [0, max(lift.max(), BASELINE_LIFT) * 1.1],
         "showgrid": True,
         "gridcolor": GRID,
         "gridwidth": 1,
