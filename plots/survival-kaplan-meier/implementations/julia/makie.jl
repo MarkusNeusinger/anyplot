@@ -185,7 +185,8 @@ ax = Axis(
     xminorgridvisible = false,
     yminorgridvisible = false,
     limits            = (-time_pad, t_end + time_pad, 0.0, 1.05),
-    xticks = (risk_times, [isinteger(t) ? string(Int(t)) : string(round(t; sigdigits = 3)) for t in risk_times]),
+    yticks            = 0.0:0.2:1.0,
+    xticks =(risk_times, [isinteger(t) ? string(Int(t)) : string(round(t; sigdigits = 3)) for t in risk_times]),
 )
 
 # 95% confidence bands (Greenwood's formula) — drawn first, behind the curves
