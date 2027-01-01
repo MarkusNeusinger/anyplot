@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 calibration-curve: Calibration Curve
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
+from sklearn.calibration import calibration_curve
+from sklearn.metrics import brier_score_loss
 
 
 # Theme tokens
@@ -28,21 +30,19 @@ N_BINS = 10  # equal-width probability bins, as the spec asks
 MARKERS = ["circle", "diamond", "square", "triangle-up", "cross", "x", "star", "hexagon"]
 
 # Columns: set these to your table's column names
-Y_TRUE = "Actual outcome"  # role: y_true
-Y_PROB = ["Calibrated model", "Overconfident model"]  # role: y_prob
+Y_TRUE = "Loan defaulted"  # role: y_true
+Y_PROB = ["Logistic regression (credit default)", "Boosted trees (credit default)"]  # role: y_prob
 
 # Data: replace this block with your own table, for example df = pd.read_csv("predictions.csv")
 rng = np.random.default_rng(42)
 n_samples = 2000
-true_risk = rng.uniform(0.1, 0.9, n_samples)
-outcome = (rng.random(n_samples) < true_risk).astype(int)
-calibrated = np.clip(true_risk + rng.normal(0, 0.1, n_samples), 0.01, 0.99)
-overconfident = np.clip(0.5 + (true_risk - 0.5) * 1.8 + rng.normal(0, 0.05, n_samples), 0.01, 0.99)
+calibrated = rng.beta(0.8, 1.6, n_samples).clip(0.01, 0.99)
+outcome = (rng.random(n_samples) < calibrated).astype(int)
+logit = np.log(calibrated / (1 - calibrated))
+overconfident = (1 / (1 + np.exp(-2.2 * logit))).clip(0.01, 0.99)
 df = pd.DataFrame(dict(zip([Y_TRUE, *Y_PROB], [outcome, calibrated, overconfident], strict=True)))
 
 # Plot: reads only df and the constants above
-edges = np.linspace(0, 1, N_BINS + 1)
-
 fig = make_subplots(rows=2, cols=1, row_heights=[0.72, 0.28], vertical_spacing=0.13)
 
 fig.add_trace(
@@ -59,13 +59,12 @@ fig.add_trace(
 )
 
 for i, model in enumerate(Y_PROB):
-    prob = df[model].to_numpy()
-    truth = df[Y_TRUE].to_numpy()
-    bin_idx = np.clip(np.digitize(prob, edges[1:-1]), 0, N_BINS - 1)
-    filled = [b for b in range(N_BINS) if (bin_idx == b).any()]
-    mean_pred = [prob[bin_idx == b].mean() for b in filled]
-    frac_pos = [truth[bin_idx == b].mean() for b in filled]
-    brier = np.mean((prob - truth) ** 2)
+    valid = df[[Y_TRUE, model]].dropna()
+    prob = valid[model].to_numpy()
+    prob = np.clip(prob / max(prob.max(), 1.0), 0, 1)  # probabilities stay within [0, 1]
+    truth = (valid[Y_TRUE] > valid[Y_TRUE].min()).astype(int).to_numpy()
+    frac_pos, mean_pred = calibration_curve(truth, prob, n_bins=N_BINS, strategy="uniform")
+    brier = brier_score_loss(truth, prob)
 
     fig.add_trace(
         go.Scatter(
