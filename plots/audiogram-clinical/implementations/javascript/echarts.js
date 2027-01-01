@@ -17,13 +17,15 @@ const DB_MIN = -10;
 const DB_MAX = 120;
 
 // Severity grading bands (WHO/ASHA, dB HL ranges)
+// Opaque tints of Imprint green → ochre → red, drawn below the grid (light, dark)
+const isDark = window.ANYPLOT_THEME === "dark";
 const severityBands = [
-  { name: "Normal (≤25 dB)",       yMin: DB_MIN, yMax: 25,     fill: "rgba(0,158,115,0.07)"   },
-  { name: "Mild (26–40 dB)",        yMin: 25,     yMax: 40,     fill: "rgba(189,130,51,0.09)"  },
-  { name: "Moderate (41–55 dB)",    yMin: 40,     yMax: 55,     fill: "rgba(221,204,119,0.12)" },
-  { name: "Mod. Severe (56–70 dB)", yMin: 55,     yMax: 70,     fill: "rgba(196,117,253,0.09)" },
-  { name: "Severe (71–90 dB)",      yMin: 70,     yMax: 90,     fill: "rgba(174,48,48,0.09)"   },
-  { name: "Profound (>90 dB)",      yMin: 90,     yMax: DB_MAX, fill: "rgba(68,103,163,0.10)"  },
+  { name: "Normal (≤25 dB)",       yMin: DB_MIN, yMax: 25,     fill: isDark ? "#162B23" : "#D4EADE" },
+  { name: "Mild (26–40 dB)",        yMin: 25,     yMax: 40,     fill: isDark ? "#272B1D" : "#E1E6D5" },
+  { name: "Moderate (41–55 dB)",    yMin: 40,     yMax: 55,     fill: isDark ? "#33291A" : "#ECDFCA" },
+  { name: "Mod. Severe (56–70 dB)", yMin: 55,     yMax: 70,     fill: isDark ? "#3F2A1C" : "#E9D2BF" },
+  { name: "Severe (71–90 dB)",      yMin: 70,     yMax: 90,     fill: isDark ? "#48261E" : "#E5C4B7" },
+  { name: "Profound (>90 dB)",      yMin: 90,     yMax: DB_MAX, fill: isDark ? "#562221" : "#E0B4AF" },
 ];
 
 // X-cross symbol: two diagonal strokes — faithful to clinical audiogram convention
@@ -60,6 +62,14 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22, fontWeight: "bold" },
   },
 
+  tooltip: {
+    trigger: "item",
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink },
+    formatter: (p) => `${p.seriesName}<br/>${p.name} Hz: <b>${p.value} dB HL</b>`,
+  },
+
   legend: {
     data: [RIGHT, LEFT],
     bottom: 32,
@@ -82,9 +92,9 @@ chart.setOption({
     nameGap: 52,
     nameTextStyle: { color: t.ink, fontSize: 16 },
     axisLabel: { color: t.inkSoft, fontSize: 14 },
-    axisLine: { lineStyle: { color: t.inkSoft } },
-    axisTick: { lineStyle: { color: t.inkSoft } },
-    splitLine: { show: false },
+    axisLine: { onZero: false, lineStyle: { color: t.inkSoft } },
+    axisTick: { alignWithLabel: true, lineStyle: { color: t.inkSoft } },
+    splitLine: { show: true, lineStyle: { color: t.grid, width: 1 } },
   },
 
   yAxis: {
@@ -101,25 +111,25 @@ chart.setOption({
     axisLabel: { color: t.inkSoft, fontSize: 14, formatter: "{value}" },
     axisLine: { lineStyle: { color: t.inkSoft } },
     axisTick: { lineStyle: { color: t.inkSoft } },
-    splitLine: { lineStyle: { color: t.grid } },
+    splitLine: { lineStyle: { color: t.grid, width: 1 } },
   },
 
   series: [
     {
-      name: RIGHT,
+      // Band carrier: not in the legend, so hiding an ear leaves the bands in place
+      name: "Severity bands",
       type: "line",
-      data: data.map((d) => d[RIGHT]),
-      symbol: "circle",
-      symbolSize: 16,
-      lineStyle: { color: RED, width: 2.5 },
-      itemStyle: { color: "transparent", borderColor: RED, borderWidth: 2.5 },
+      data: [],
+      silent: true,
       markArea: {
         silent: true,
+        z: -1,
+        zlevel: 0,
         itemStyle: { borderWidth: 0 },
         data: severityBands.map(b => [
           {
             yAxis: b.yMin,
-            itemStyle: { color: b.fill },
+            itemStyle: { color: b.fill, opacity: 1 },
             label: {
               show: true,
               position: "insideTopLeft",
@@ -133,13 +143,22 @@ chart.setOption({
       },
     },
     {
+      name: RIGHT,
+      type: "line",
+      data: data.map((d) => d[RIGHT]),
+      symbol: "circle",
+      symbolSize: 16,
+      lineStyle: { color: RED, width: 3.5 },
+      itemStyle: { color: "transparent", borderColor: RED, borderWidth: 3.5 },
+    },
+    {
       name: LEFT,
       type: "line",
       data: data.map((d) => d[LEFT]),
       symbol: crossPath,
       symbolSize: 20,
-      lineStyle: { color: BLUE, width: 2.5, type: "dashed" },
-      itemStyle: { color: "transparent", borderColor: BLUE, borderWidth: 2.5 },
+      lineStyle: { color: BLUE, width: 3.5, type: "dashed" },
+      itemStyle: { color: "transparent", borderColor: BLUE, borderWidth: 3.5 },
     },
   ],
 });
