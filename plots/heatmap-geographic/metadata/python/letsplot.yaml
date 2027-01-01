@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: heatmap-geographic
 created: '2026-01-10T08:17:01Z'
-updated: '2027-01-01T13:00:31Z'
+updated: '2027-01-01T13:07:53Z'
 generated_by: claude-sonnet
-workflow_run: 53141140306
+workflow_run: 53142115291
 issue: 3638
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,43 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-g
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - geom_contourf on a gaussian_kde grid with fill and alpha both mapped to ..level..
-    gives a smooth layer that fades from zero without a hard edge
-  - Uses the current Imprint sequential fields ramp with each theme's stops, sampled
-    with ramp_color for scale_fill_gradientn
+    gives a smooth density layer whose opacity rises from zero, so it fades out without
+    a hard edge and the coastline stays readable
+  - Uses the Imprint sequential fields ramp with each theme's own stops, sampled with
+    the prescribed ramp_color helper for scale_fill_gradientn
   - coord_fixed(ratio=1/cos(mid latitude)) keeps 1 km equal east-west and north-south
-    in a square panel
+    while the widened ranges make the panel fill the square canvas
   - City markers at their real positions with offshore names on thin leader lines
-    locate both hot spots
+    locate both hot spots without covering the events
+  - 'The Magnitude size legend uses guide_legend(override_aes={''alpha'': 0.25}) so
+    its glyphs match the translucent event markers in both themes'
   - Formatted layer_tooltips (lat, lon, magnitude) and the ggtb toolbar add per-event
     inspection and zoom in the HTML output
   weaknesses:
-  - 'VQ-03 (both): the Magnitude legend glyphs are drawn opaque (solid #AE3030 fill,
-    #4467A3 ring) while the map markers are at alpha 0.25, so the key does not match
-    the marks it explains → draw the legend glyphs at the marks'' alpha 0.25. Likely
-    cause: scale_size without guides(size=guide_legend(override_aes={''alpha'': 0.25})).'
+  - 'Suggestion: a unit (events per degree² or per km²) or a sparse-to-dense wording
+    on the color bar would say more than raw KDE values.'
   - 'Suggestion: a state border alongside the coastline would give the basemap more
     geographic context.'
-  - 'Suggestion: a unit or a sparse-to-dense wording on the color bar would say more
-    than raw KDE values.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas; no panel border
-      Chrome: bold title 'Seismic Activity Density · heatmap-geographic · python · letsplot · anyplot.ai' at about 80 % of the width; Latitude/Longitude axis titles and ticks in dark ink; subtle grid; bold 'San Francisco' and 'Los Angeles' names offshore on thin leader lines to ring markers at the cities; Event Density color bar (0-0.25) and Magnitude size legend (2-7) stacked below in framed boxes. All readable.
-      Data: filled KDE contours (24 bins) in the imprint_seq fields ramp (mint -> #009E73 -> deep blue -> violet) with opacity rising from zero, so the layer fades out softly; SF hot spot darkest, LA second, a faint Central Valley band between; dark-grey coastline; 600 event markers (#4467A3 ring, #AE3030 fill, alpha 0.25) sized by magnitude.
+      Chrome: bold title 'Seismic Activity Density · heatmap-geographic · python · letsplot · anyplot.ai' at about 80 % of the width; Latitude/Longitude axis titles and ticks in dark ink; subtle grid; bold 'San Francisco' and 'Los Angeles' offshore on thin leader lines to page-filled ring markers at the cities; Event Density color bar (0-0.25) and Magnitude size legend (2-7) stacked below in framed boxes. All text readable.
+      Data: filled KDE contours (24 bins) in the imprint_seq fields ramp (mint -> #009E73 -> deep blue -> violet) with opacity rising from zero; SF hot spot darkest, LA second, a faint Central Valley band between; dark-grey coastline; 600 event markers (#4467A3 ring, #AE3030 fill, alpha 0.25) sized by magnitude; the size-legend glyphs are now translucent and match the markers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles, ticks, city names, leader lines and legend text in light ink; legend boxes on #242420; no dark-on-dark text.
-      Data: dark fields stops (olive -> brand green -> pale blue) fading from zero opacity; SF peak pale blue; marker colors identical to the light render.
+      Chrome: title, axis titles, ticks, city names, leader lines and legend text in light ink; legend boxes on #242420; grid subtle; no dark-on-dark text.
+      Data: dark fields stops (olive -> brand green -> pale blue) fading from zero opacity; SF peak pale blue, LA green-teal; light-grey coastline; event marker colors identical to the light render; translucent size-legend glyphs match the markers and stay distinguishable on the legend box.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,14 +62,14 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; event-marker overlap is handled with alpha 0.25
+        comment: No text collisions; event-marker overlap handled with alpha 0.25
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers at alpha 0.25 sized 1-4, but the Magnitude legend glyphs
-          are drawn opaque and do not match the marks (defect line)
+        comment: 600 markers at alpha 0.25 sized 1-4 suit the density; the Magnitude
+          legend glyphs match the translucent marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,15 +81,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square panel inside the square canvas, legends below, nothing cut
+        comment: Square panel fills the square canvas, legends below, nothing cut
           off; empty map area is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Latitude / Longitude axis titles and a descriptive title prefix;
-          color bar titled Event Density
+        comment: Latitude / Longitude axis titles, descriptive title prefix, color
+          bar titled Event Density
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -107,15 +106,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'City markers as page-filled rings with thin leader lines to offshore
-          names: a typographic hierarchy beyond the baseline'
+        comment: 'Page-filled city rings with thin leader lines to bold offshore names:
+          a typographic hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Opacity mapped to the contour level so the layer fades out without
-          a hard edge; labels placed offshore clear of events and coastline
+        comment: City names placed offshore in a reserved strip of ocean clear of
+          events and coastline
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -139,9 +138,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: KDE, sequential ramp with opacity rising from zero, named color bar,
-          coastline basemap, tuned bandwidth, ggtb zoom, true-distance aspect; all
-          present
+        comment: 'KDE, sequential ramp with opacity rising from zero, named color
+          bar, coastline basemap, tuned bandwidth, ggtb zoom, true-distance aspect:
+          all present; C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -178,8 +177,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: coordinates within California, city markers at 37.77 N
-          122.42 W and 34.05 N 118.25 W, magnitudes 1.2-7.5'
+        comment: 'Checked: coordinates within California and its offshore, city markers
+          at 37.77 N 122.42 W and 34.05 N 118.25 W, magnitudes 1.2-7.5'
     code_quality:
       score: 10
       max: 10
@@ -224,8 +223,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: geom_contourf with the computed ..level.. stat and formatted layer_tooltips
-          go beyond the prompt's mandates
+        comment: geom_contourf with the computed ..level.. stat mapped to fill and
+          alpha, and formatted layer_tooltips, beyond the prompt's mandates
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -236,19 +235,23 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e7a8e5a653
-  rendered_at: '2027-01-01T12:56:53Z'
+  rendered_at: '2027-01-01T13:04:41Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - colorbar
   - annotations
+  - custom-legend
   - hover-tooltips
-  - contour
+  - html-export
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - kde
   styling:
   - alpha-blending
   - custom-colormap
+  - minimal-chrome
