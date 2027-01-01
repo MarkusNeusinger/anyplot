@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-multi: Multi-Series Radar Chart
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 81/100 | Updated: 2027-01-01
@@ -103,7 +103,7 @@ p.add_layout(
         y="y",
         text="text",
         source=label_source,
-        text_font_size="24pt",
+        text_font_size="36pt",
         text_align="center",
         text_baseline="middle",
         text_color=INK,
@@ -147,7 +147,7 @@ p.text(
     x=[gv * np.cos(label_angle) for gv in grid_values],
     y=[gv * np.sin(label_angle) for gv in grid_values],
     text=[f"{gv:g}" for gv in grid_values],
-    text_font_size="24pt",
+    text_font_size="32pt",
     text_font_style="bold",
     text_color=INK_SOFT,
     text_align="center",
@@ -165,7 +165,7 @@ p.add_tools(
 legend = Legend(
     items=legend_items,
     location="top_right",
-    label_text_font_size="22pt",
+    label_text_font_size="32pt",
     glyph_height=40,
     glyph_width=40,
     spacing=20,
