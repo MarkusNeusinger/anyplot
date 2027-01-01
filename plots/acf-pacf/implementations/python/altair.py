@@ -1,7 +1,7 @@
 """anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 87/100 | Updated: 2027-01-01
+Quality: pending | Updated: 2027-01-01
 """
 
 import os
