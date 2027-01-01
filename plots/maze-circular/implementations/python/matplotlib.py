@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 maze-circular: Circular Maze Puzzle
 Library: matplotlib 3.11.2 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
@@ -31,8 +31,8 @@ SIDE, INWARD, GOAL, ENTRY = "side", "inward", "goal", "entry"  # values of the k
 
 # Columns of the opening table
 RING = "ring"  # role: rings
-SECTOR = "sector"  # role: difficulty
-KIND = "kind"  # role: seed
+SECTOR = "sector"  # role: extra
+KIND = "kind"  # role: extra
 
 # Data: a random spanning tree over the cells leaves exactly one route between any two cells
 rings = len(SECTORS)
