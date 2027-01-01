@@ -1,7 +1,7 @@
 # anyplot.ai
 # radar-multi: Multi-Series Radar Chart
 # Library: makie 0.24.16 | Julia 1.13.6
-# Quality: 82/100 | Updated: 2027-01-01
+# Quality: 83/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -12,7 +12,6 @@ const THEME    = get(ENV, "ANYPLOT_THEME", "light")
 const PAGE_BG  = THEME == "light" ? colorant"#FAF8F1" : colorant"#1A1A17"
 const INK      = THEME == "light" ? colorant"#1A1A17" : colorant"#F0EFE8"
 const INK_SOFT = THEME == "light" ? colorant"#4A4A44" : colorant"#B8B7B0"
-const INK_MUTED = THEME == "light" ? colorant"#6B6A63" : colorant"#A8A79F"
 
 # Imprint palette — 8 hues, theme-independent
 const IMPRINT_PALETTE = [

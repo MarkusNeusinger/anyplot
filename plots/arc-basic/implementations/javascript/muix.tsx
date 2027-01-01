@@ -1,7 +1,7 @@
 // anyplot.ai
 // arc-basic: Basic Arc Diagram
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 79/100 | Updated: 2027-01-01
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
@@ -12,10 +12,9 @@ const t = window.ANYPLOT_TOKENS;
 const NODE_RADIUS = 8;
 const X_PAD_SHARE = 0.04;
 const Y_DOMAIN_MAX = 1.05;
-const MIN_ARC_HEIGHT = 0.12;
-const MAX_ARC_SPAN = 0.88;
-const STROKE_MIN_PX = 2.6;
-const STROKE_MAX_PX = 3.8;
+const LONGEST_ARC_HEIGHT = 1; // the longest arc fills this share of the y domain
+const STROKE_PX_PER_STRENGTH = 2;
+const STROKE_FLOOR_PX = 1;
 const STROKE_ALPHA_MIN = 0.85;
 const STROKE_ALPHA_MAX = 0.9;
 const SEMANTIC_COLORS: Record<string, string> = {
@@ -62,6 +61,9 @@ const nodes = [
 ];
 const nodeIndex = Object.fromEntries(nodes.map((n, i) => [n, i]));
 const maxDistance = nodes.length - 1;
+const longestSpan = Math.max(
+  ...data.map((d) => Math.abs(nodeIndex[d[TARGET]] - nodeIndex[d[SOURCE]])),
+);
 
 const types = [...new Set(data.map((d) => d[INTERACTION_TYPE]))];
 const usedColors = new Set(
@@ -95,8 +97,7 @@ function ArcLayer() {
         const kind = row[INTERACTION_TYPE];
         const x1 = xScale(a);
         const x2 = xScale(b);
-        const archH =
-          MIN_ARC_HEIGHT + MAX_ARC_SPAN * (Math.abs(b - a) / maxDistance);
+        const archH = LONGEST_ARC_HEIGHT * (Math.abs(b - a) / longestSpan);
         const apexY = yScale(archH);
         const controlY = baselineY - 2 * (baselineY - apexY);
         return (
@@ -105,12 +106,17 @@ function ArcLayer() {
             d={`M ${x1} ${baselineY} Q ${(x1 + x2) / 2} ${controlY} ${x2} ${baselineY}`}
             fill="none"
             stroke={typeColor[kind]}
-            strokeWidth={STROKE_MIN_PX + strength * (STROKE_MAX_PX - STROKE_MIN_PX)}
+            strokeWidth={Math.max(
+              STROKE_FLOOR_PX,
+              STROKE_PX_PER_STRENGTH * row[WEIGHT],
+            )}
             strokeOpacity={
               STROKE_ALPHA_MIN + strength * (STROKE_ALPHA_MAX - STROKE_ALPHA_MIN)
             }
             strokeDasharray={typeDash[kind]}
-          />
+          >
+            <title>{`${row[SOURCE]} → ${row[TARGET]} · ${kind} · ${WEIGHT}: ${row[WEIGHT]}`}</title>
+          </path>
         );
       })}
       {nodes.map((name, i) => {
