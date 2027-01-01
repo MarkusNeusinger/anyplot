@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: line-growth-percentile
 created: '2026-03-19T19:54:31Z'
-updated: '2027-01-01T16:25:40Z'
+updated: '2027-01-01T16:36:13Z'
 generated_by: claude-sonnet
-workflow_run: 53164456246
+workflow_run: 53165806922
 issue: 4555
 language_version: 3.14.11
 library_version: 0.13.2
@@ -12,35 +12,31 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-grow
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - 'Reference curves from one smooth median formula and one log-scale spread formula:
-    all seven curves are smooth, flatten steadily, never cross and are wider above
-    the median than below, as the boys'' standard is'
-  - 'Wide table melted to long format and drawn by one sns.lineplot with hue and size
-    mapped to the percentile and a sizes dict that thickens the median: idiomatic
+  - 'Reference curves come from one smooth median formula and one log-scale spread
+    formula whose lower tail starts wider and narrows over the first months: all seven
+    curves are smooth, never cross, and hit the Notes'' WHO boys'' values within about
+    3 % (P3 at birth exactly 2.5 kg)'
+  - 'The wide table is melted to long format and drawn by one sns.lineplot with hue
+    and size mapped to the percentile and a sizes dict that thickens the median: idiomatic
     seaborn semantic mapping'
-  - Graduated band fills darker at the extremes and lighter around the median, with
-    stronger alphas on the dark theme so the band steps stay distinguishable
-  - P50 emphasized by a thick opaque line and a bold blue right-margin label; P3–P97
-    labels sit beside their own curve ends on clean page, as the grid ends at the
-    last age
-  - Patient trajectory in Imprint matte red with page-colored marker edges, named
-    by a small legend in the empty upper-left corner
+  - Graduated band fills are darker at the extremes and lighter around the median,
+    with stronger alphas on the dark theme so the band steps stay distinguishable
+  - P50 is emphasized by a thick opaque line and a bold blue right-margin label; the
+    P3–P97 labels sit beside their own curve ends on clean page because the grid ends
+    at the last age
+  - The patient trajectory is drawn in Imprint matte red with page-colored marker
+    edges and named by a small legend in the empty upper-left corner
   weaknesses:
-  - 'DQ-03 (code): P3 at birth is 2.70 kg against the WHO boys'' 2.5 kg the Notes
-    give (+0.2 kg, about +8 %), and P3 at 3 months 5.29 against 5.1 (+0.19 kg) → about
-    2.5 and 5.1 kg (−0.2 kg). Likely cause: the symmetric 0.115 log-spread is too
-    narrow below the median at the youngest ages; a slightly larger lower spread or
-    an age-dependent coefficient in line 64.'
   - 'Suggestion: x ticks every 6 months would lighten the axis while keeping the visit
     ages readable.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "line-growth-percentile · python · seaborn · anyplot.ai" in dark ink at about 55 % of the width; axis titles "Age (months)" and "Weight (kg)" in dark ink; ticks 0–36 (step 3) and 2–18 kg in INK_SOFT; horizontal grid faint and ending at 36 months; top and right spines removed. Right-margin labels P97…P3 in gray with P50 bold blue, each beside its curve end on clean page. Legend "Patient (boy)" with a red line-and-marker glyph in the upper left on an elevated frame. All text readable.
-      Data: six Imprint-blue (#4467A3) bands between seven smooth percentile curves that rise steeply and flatten steadily, darker outer bands, lighter centre; P50 thick and opaque. Patient: twelve matte-red (#AE3030) markers with off-white edges joined by a thick red line, from near P50 at birth drifting to P10 at 36 months; the last marker is whole.
+      Chrome: title "line-growth-percentile · python · seaborn · anyplot.ai" in dark ink at about 55 % of the width; axis titles "Age (months)" and "Weight (kg)" in dark ink; ticks 0–36 (step 3) and 2–18 kg in INK_SOFT; faint horizontal grid ending at 36 months; top and right spines removed. Right-margin labels P97…P3 in gray with P50 bold blue, each beside its curve end. Legend "Patient (boy)" with a red line-and-marker glyph in the upper left on an elevated frame. All text readable.
+      Data: six Imprint-blue (#4467A3) bands between seven smooth percentile curves that rise steeply and flatten; the lower tail fans out from P3 at 2.5 kg at birth; darker outer bands, lighter centre; P50 thick and opaque. Patient: twelve matte-red (#AE3030) markers with off-white edges joined by a thick red line, from near P50 at birth drifting to P10 at 36 months; the last marker is whole.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -65,16 +61,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Grid lines end at 36 months so none crosses the P3–P97 labels; the
-          legend sits in the empty upper left; no collisions
+        comment: Grid lines end at 36 months so none crosses the P3–P97 labels; legend
+          sits in the empty upper left; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 sparse patient markers at s=80 with page-colored edges; thin curve
-          lines and the thick median visible in both themes; legend glyph matches
-          the marks
+        comment: 12 sparse patient markers at s=80 with page-colored edges; thin curves
+          and the thick median visible in both themes; legend glyph matches the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -88,7 +83,7 @@ review:
         max: 4
         passed: true
         comment: 3200x1800; plot fills the canvas, x range extended just enough for
-          the margin labels; nothing cut off, last marker whole (clip_on=False)
+          the margin labels; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -159,10 +154,10 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend names the patient ('Patient (boy)');
-          curves keyed by direct labels
+        comment: Title format correct; legend names the patient; curves keyed by direct
+          labels
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -181,13 +176,13 @@ review:
           in the code; plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked the Notes values from the formula (lines 60–64): P50 3.30/6.47/7.83/9.63/12.19/14.28,
-          P97 4.16/8.15/9.86/12.13/15.34/17.98, P3 6.40 at 6 m and 11.67 at 36 m all
-          within about 3 %; P3 at birth 2.70 against 2.5 (+0.2 kg) misses (defect
-          line)'
+        passed: true
+        comment: 'Checked the Notes values from the formula (lines 59–65): P3/P50/P97
+          2.50/3.30/4.16 at birth, 5.17/6.47/8.15 at 3 m, 6.36/7.83/9.86 at 6 m, 7.86/9.63/12.13
+          at 12 m, 9.96/12.19/15.34 at 24 m, 11.67/14.28/17.98 at 36 m; all within
+          about 3 % of the WHO boys'' values, P3 at birth exact'
     code_quality:
       score: 10
       max: 10
@@ -245,18 +240,22 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2027-01-01T16:21:10Z'
+  rendered_at: '2027-01-01T16:33:04Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - annotations
   - custom-legend
+  - annotations
+  - layer-composition
   - manual-ticks
   patterns:
   - data-generation
   - wide-to-long
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling
+  - dark-theme
+  - publication-ready
