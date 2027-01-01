@@ -12,44 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-g
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/javascript/chartjs/plot-dark.html
-quality_score: 80
+quality_score: 76
 review:
   strengths:
-  - 'Library draws the data: one bubble dataset whose per-point backgroundColor carries
-    the KDE density, with radius scaled alongside'
-  - Continuous colorbar built from the same Imprint field stops as the cells, with
-    a 'Density' header and Low/Medium/High relative scale
-  - Inline Chart.js plugins (beforeDatasetsDraw basemap, afterDraw colorbar) and native
-    wheel-zoom / drag-pan on the linear scales without the uninstalled zoom plugin
-  - Theme-adaptive chrome correct in both renders; the ramp uses each theme's own
-    field stops so density reads light-to-dark on cream and dark-to-light on near-black
+  - One bubble dataset carries the KDE density through per-point backgroundColor
+  - Colorbar built from the same Imprint field stops as the cells, with a relative
+    Low/Medium/High scale
+  - Theme-adaptive chrome correct in both renders; the ramp uses each theme's field
+    stops
   weaknesses:
-  - 'SC-02 (both): the density layer is a grid of 28x16 separate circles with visible
+  - 'SC-02 (both): the density layer is a 28x16 grid of separate circles with visible
     gaps, so it reads as dots, not the smooth continuous surface C1 asks for → contiguous
-    cells that touch (pointStyle ''rect'' sized to the grid spacing, or radius >=
-    half the cell pitch at every density). Likely cause: CELL_RADIUS 21 scaled by
-    0.6+0.4*d leaves gaps between cells.'
-  - 'SC-02 (both): the basemap is a six-point schematic coastline at the far western
-    edge, about 0.08 degrees from the nearest hot spot, so it locates none of them
-    (C4) → street or neighbourhood outlines through the hot-spot area. Likely cause:
-    COASTLINE is the only basemap geometry.'
-  - 'DQ-01 (both): the four generated clusters (downtown, financial district, tenderloin,
-    transit hub) merge into one blob, so separate hot spots are not shown (C5) → bandwidth
-    about range/20 (about -55 %) with a finer grid. Likely cause: bwLon/bwLat = range/9
-    ≈ 0.016 degrees, wider than the 0.008-0.02 degree cluster spacing.'
-  - 'Suggestion: drop the radius encoding so only color carries density, as on a true
-    heatmap.'
+    cells that touch (pointStyle ''rect'' sized to the grid pitch). Likely cause:
+    CELL_RADIUS 21 scaled by 0.6+0.4*d leaves gaps.'
+  - 'SC-02 (both): the basemap is a six-point coastline at the western edge, about
+    0.08° from the nearest hot spot, so it locates none of them (C4) → streets or
+    district outlines through the hot-spot area. Likely cause: COASTLINE is the only
+    basemap geometry.'
+  - 'SC-02 (both): the plot area maps 0.14° lon (≈12.3 km) and 0.08° lat (≈8.9 km)
+    onto roughly 1760x950 px, so 1 km is about 1.34 times longer east-west than north-south,
+    against the Notes'' equal-km projection → size the plot area to the km proportions.
+    Likely cause: maintainAspectRatio false with no aspect correction.'
+  - 'DQ-01 (both): the four generated clusters merge into one hot spot, so separate
+    hot spots are not shown (C5) → bandwidth about range/20 (about -55 %) on a finer
+    grid. Likely cause: bwLon/bwLat = range/9 ≈ 0.016°, wider than the cluster spacing.'
+  - 'Suggestion: drop the radius encoding so only color carries density.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'heatmap-geographic · javascript · chartjs · anyplot.ai' dark and centred; Longitude/Latitude axis titles and degree ticks dark and readable; subtle grid; colorbar at right with 'Density' header and High/Medium/Low ticks; grey-blue water tint with italic 'Pacific Ocean' label at the western edge.
-      Data: grid of circles in the eastern 60 % of the box, mint at low density through teal and blue to deep purple at the single central hot spot near -122.41/37.785; radius grows with density.
+      Chrome: title 'heatmap-geographic · javascript · chartjs · anyplot.ai' dark and centred; Longitude/Latitude axis titles and degree ticks dark and readable; subtle grid; colorbar at right headed 'Density' with High/Medium/Low ticks; grey water tint with a six-point coastline and an italic 'Pacific Ocean' label at the western edge.
+      Data: a grid of separate circles in the eastern 60 % of the box, mint at low density through teal and blue to deep purple at one central hot spot near -122.41/37.785; radius grows with density; gaps between circles.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title, axis titles, ticks, colorbar labels and 'Pacific Ocean' all light and readable; no dark-on-dark text.
-      Data: same circle layout; the continuous ramp uses the dark field stops, dark olive at low density through green and teal to pale lavender at the hot spot; low-density edge cells dim but visible.
+      Data: same circle layout; the ramp uses the dark field stops, dark olive at low density through green and teal to pale lavender at the hot spot.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,35 +59,33 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, axis titles 16 px, ticks 14 px and colorbar labels 13
-          px, all at the library prompt's reference sizes and readable in both themes
+        comment: Title 22 px, axis titles 16 px, ticks 14 px, colorbar labels 13 px,
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the colorbar sits in the reserved right padding
+        comment: No text collisions; colorbar in the reserved right padding
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells scale with density and stay visible at the low end in both
-          themes
+        comment: Cells scale with density and stay visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-hue-family sequential ramp, lightness rises monotonically;
-          no red-green signal
+        comment: Single sequential ramp, monotonic lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800, nothing clipped; the empty western area is permitted
-          by the spec
+        comment: Landscape 3200x1800, nothing clipped; the uncolored western area
+          is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,10 +97,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint sequential ramp with the theme''s field stops (t.seqFields);
-          backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Imprint sequential field stops per theme; backgrounds #FAF8F1 /
+          #1A1A17'
     design_excellence:
-      score: 9
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -116,19 +112,18 @@ review:
           beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Degree-formatted ticks and a colorbar aligned exactly to the chart
-          area's height, restrained 10 % water tint
+        passed: false
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Density shown, no hierarchy chosen beyond the Notes
+        comment: Density displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -136,16 +131,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Gridded density layer on lon/lat axes: a geographic density heatmap
-          approximated with Chart.js core types'
+        comment: 'Gridded KDE density on lon/lat axes: a geographic density heatmap'
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 1
         max: 4
-        passed: true
-        comment: C1 missed (separate circles, not a continuous surface) and C4 missed
-          (a schematic coastline far from the hot spots locates none of them); colorbar
-          and transparency present (defect lines)
+        passed: false
+        comment: C1 missed (separate circles, not a continuous surface), C4 missed
+          (a coastline at the western edge locates no hot spot), and the Notes' equal-km
+          projection missed (defect lines); colorbar, transparency and zoom present
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -158,33 +152,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; colorbar titled Density with Low/Medium/High
-          relative scale, legend correctly hidden for the single layer
+        comment: Title format correct; colorbar titled Density with a Low/Medium/High
+          relative scale
     data_quality:
-      score: 13
+      score: 12
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'C5: the four generated clusters merge into one blob at this bandwidth,
-          so separate hot spots are not shown (defect line)'
+        comment: 'C5: the four generated clusters merge into one hot spot at this
+          bandwidth (defect line)'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral downtown incident-report scenario in a real city bounding
-          box
+        comment: Neutral incident-report scenario in a real city bounding box
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 900 points inside the 100-10,000 range; plausible 0.14 x 0.08 degree
-          city extent
+        comment: 900 points inside 100-10,000; plausible 0.14 x 0.08 degree city extent
     code_quality:
       score: 10
       max: 10
@@ -194,8 +186,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom; short helpers (rand, gaussian, rampAt, hexToRgba)
-          and Chart.js plugins cost nothing
+        comment: Flat top to bottom; short helpers and Chart.js plugin objects cost
+          nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,14 +199,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports, globals only
+        comment: No imports; globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: KDE and zoom/pan written out because no installed call provides them;
-          appropriate
+        comment: KDE and zoom/pan written out because Chart.js provides neither
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,7 +213,7 @@ review:
         passed: true
         comment: 'Mounts into #container, animation: false, current Chart.js 4 API'
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -231,26 +222,24 @@ review:
         max: 5
         passed: true
         comment: 'Bubble dataset with per-point backgroundColor and scale options:
-          the default'
+          correct default usage'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Inline plugins on the beforeDatasetsDraw/afterDraw lifecycle hooks
-          and scale getPixelForValue/getValueForPixel driving native zoom/pan
+        comment: Generic usage; the plugins and hand-wired zoom are the file's extras
+          and earn nothing
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d5bdf09d92
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-38eccfd85c
   rendered_at: '2026-12-23T02:44:21Z'
   last_kept:
-    pr: 23013
-    code: regression
-    note: '#23013 was kept because the review found it worse than the live version
-      here: Axis bounds now sit at unrounded data extents: odd end ticks 37.753° and
-      37.812° crowding 37.810°, and ''-122.46°'' for -122.4596 with an uneven gap
-      to -122.44°, where the predecessor had round, evenly. Keep these as the live
-      version has them.'
+    pr: 25723
+    code: route_regression
+    note: '#25723 was kept because its file draws the data itself, which the review
+      did not find in the live version. Hand the values to the library and let it
+      draw the marks.'
 impl_tags:
   dependencies: []
   techniques:

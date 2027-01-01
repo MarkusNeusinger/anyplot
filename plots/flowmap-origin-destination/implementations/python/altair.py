@@ -124,6 +124,27 @@ proj = {"type": "mercator", "scale": 700, "center": [4.5, 47.5]}
 
 base = alt.Chart(world).mark_geoshape(fill=MAP_FILL, stroke=PAGE_BG, strokeWidth=0.5).project(**proj)
 
+# The 110m basemap draws a border across the Perekop isthmus and cuts Crimea off from Ukraine; one thin land-colored line covers it
+crimea_join = {
+    "type": "Feature",
+    "geometry": {
+        "type": "LineString",
+        "coordinates": [
+            [33.435, 45.972],
+            [33.698, 46.219],
+            [34.411, 46.004],
+            [34.731, 45.965],
+            [34.861, 45.767],
+            [35.012, 45.737],
+        ],
+    },
+}
+crimea_cover = (
+    alt.Chart(alt.Data(values=[crimea_join]))
+    .mark_geoshape(filled=False, stroke=MAP_FILL, strokeWidth=1.2)
+    .project(**proj)
+)
+
 arcs = (
     alt.Chart(arcs_df)
     .mark_line(opacity=0.65, strokeCap="round")
@@ -179,7 +200,7 @@ label_layers = [
 ]
 
 chart = (
-    alt.layer(base, arcs, points, *label_layers)
+    alt.layer(base, crimea_cover, arcs, points, *label_layers)
     .properties(
         width=800,
         height=450,
