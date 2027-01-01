@@ -12,40 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-tana
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-tanabe-sugano/javascript/echarts/plot-dark.html
-quality_score: 84
+quality_score: 83
 review:
   strengths:
   - 'Term energies come from diagonalizing the Tanabe-Sugano d3 matrices at C/B =
-    4.5 with a Jacobi sweep, not splines: 4T1g(P) starts at E/B = 15 and 4T2g rises
-    as exactly Δo/B.'
-  - ECharts line-series endLabel with a rich-text formatter typesets every term symbol
-    at its curve end with true superscript multiplicity and subscript Mulliken label,
-    in the curve's own color.
-  - The two 4T1g curves are the two roots of one 2x2 block, so the same-symmetry pair
-    never crosses or swaps identity.
-  - 'Spin classes read twice over: 4.5 px solid quartets against 2.4 px dashed doublets,
-    keyed in the subtitle together with configuration and C/B.'
+    4.5 with a Jacobi sweep: 4T1g(P) starts at E/B = 15 and 4T2g rises as exactly
+    Δo/B.'
+  - Each line series' endLabel with a rich-text formatter typesets every term symbol
+    at its curve end with superscript multiplicity and subscript label in the curve's
+    color.
+  - The two 4T1g curves are the two roots of one 2x2 block, so that pair never crosses
+    or swaps.
+  - Spin classes read as 4.5 px solid quartets against 2.4 px dashed doublets, keyed
+    in the subtitle with configuration and C/B.
   weaknesses:
   - 'DQ-01 (both): only the lowest root of each doublet block becomes a curve (doubletE[0],
-    doubletT1[0], doubletT2[0]), although twelve higher roots of the same blocks (from
-    2H, 2P, 2D, 2F and 2D'', starting at E/B 22.5–60 at Δo/B = 0) fall inside the
-    plotted 0–90 range, so the avoided crossings show one curve instead of both →
-    keep every root of each block in range as its own dashed curve with a unique key
-    such as 2T1g(2). Likely cause: the energies array indexes only element [0] of
-    each doublet eigenvalue list.'
+    doubletT1[0], doubletT2[0]) and the 2A2g term is absent, although 12 more doublet
+    terms (starting at E/B 22.5–60 at Δo/B = 0) fall inside the plotted 0–90 range,
+    so the avoided crossings show one curve instead of both → draw every in-range
+    root of each block as its own dashed curve with a unique key such as 2T1g(2),
+    plus 2A2g (37.5 → 77.5). Likely cause: the energies array indexes only element
+    [0] of each doublet eigenvalue list.'
   - 'Suggestion: an axis-triggered tooltip would let readers of the HTML output read
-    E/B for every term at one Δo/B, the reverse reading the spec describes.'
+    E/B for every term at one Δo/B.'
   image_description: |-
     Light render (plot-light.png), 2400x2400 square:
-      Background: warm off-white #FAF8F1 across the canvas.
-      Chrome: centered near-black title "line-tanabe-sugano · javascript · echarts · anyplot.ai", two soft-grey subtitle lines with configuration, C/B = 4.5 and the solid/dashed key. X axis "Δₒ / B   ligand-field strength" 0–40 by 5, Y axis "E / B   term energy above ground" 0–90 by 10, no tick marks, light grid. All text readable; nothing clipped.
-      Data: eight curves. Ground term 4A2g a thick brand-green line on E/B = 0; thick solid lavender 4T2g to 40, blue 4T1g(F) to ~51, ochre 4T1g(P) from 15 to ~84. Thin dashed red 2Eg and cyan 2T1g nearly flat at 21–22, rose 2T2g bending to ~33, lime 2A1g rising to 57.5. Each curve carries its term symbol at its right end in its color with superscript multiplicity and subscript label; 2T1g and 2Eg labels kept apart.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered near-black title 'line-tanabe-sugano · javascript · echarts · anyplot.ai', two soft-grey subtitle lines with d³ (Cr³⁺), C/B = 4.5 and the solid/dashed key. X axis 'Δₒ / B   ligand-field strength' 0–40, Y axis 'E / B   term energy above ground' 0–90, light grid. All text readable; nothing clipped.
+      Data: eight curves. 4A2g thick brand green on E/B = 0, 4T2g lavender to 40, 4T1g(F) blue to ~51, 4T1g(P) ochre from 15 to ~84; dashed 2Eg red and 2T1g cyan flat near 21–22, 2T2g mauve bending to ~33, 2A1g olive rising to 57.5. Typeset end labels at each curve's right end in its color.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png), 2400x2400 square:
       Background: warm near-black #1A1A17, identical geometry.
-      Chrome: light title, light-grey subtitles, axis names and ticks; subtle grid; no dark-on-dark text.
-      Data: the same eight Imprint colors as the light render; green ground line visible; dashed doublets and their labels readable.
+      Chrome: light title, subtitles, axis names and ticks; subtle grid; no dark-on-dark text.
+      Data: same eight Imprint colors as the light render; ground line and dashed doublets readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,50 +57,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (title 22, subtitle 15, axis names 17, ticks 15, term
-          labels 20 with 16 px super/subscripts); every text readable in both themes
+        comment: All sizes set (title 22, subtitle 15, axis names 17, ticks 15, end
+          labels 20 with 16 px super/subscripts); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides; the close 2T1g/2Eg end labels are kept apart by
-          the computed label gap
+        comment: No text collides; the close 2T1g/2Eg end labels kept apart by the
+          computed gap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4.5 px solid quartets and 2.4 px dashed doublets visible on both
-          surfaces; ground term a visible green line
+        comment: Solid quartets and dashed doublets visible on both surfaces; ground
+          line visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Eight Imprint colors backed by direct labels and the solid/dashed
-          spin split
+          split
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square, near-square plot area, margins sized for the end
-          labels, nothing cut off
+        comment: 2400x2400 square, near-square plot area, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Δₒ / B   ligand-field strength'' and ''E / B   term energy above
-          ground'': reduced quantities with their meaning'
+        comment: Reduced quantities Δₒ/B and E/B with their meaning
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Ground term 4A2g on #009E73, eight curves in canonical Imprint order
-          identical in both renders, backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Ground term on #009E73, eight curves in canonical Imprint order,
+          identical in both themes'
     design_excellence:
       score: 10
       max: 20
@@ -110,22 +108,20 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Medium-weight title over a two-line soft-ink subtitle with configuration
-          and line-style key, end labels in each curve's own color
+        comment: Medium-weight title over a two-line soft-ink subtitle, rich-text
+          end labels in each curve's color
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Tick marks dropped, a 5/10 grid for ruler reading, end-label spacing
-          from the pixel scale
+        comment: Tick marks dropped, end-label spacing computed from the pixel scale
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The spin emphasis is what the Notes prescribe; no further hierarchy
-          chosen
+        comment: Spin emphasis is what the Notes prescribe; no further hierarchy
     spec_compliance:
       score: 15
       max: 15
@@ -135,31 +131,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'A genuine Tanabe-Sugano diagram: E/B term curves against Δo/B for
-          d3'
+        comment: A genuine Tanabe-Sugano diagram for d3
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Configuration and C/B in the subtitle, diagonalized matrices, flat
-          visible ground term, solid/dashed spin classes, rich-text labels at the
-          right edge, near-square area with axes at 0 and a light grid; the missing
-          higher roots are a data gap (DQ-01)
+        comment: Config and C/B in subtitle, diagonalized matrices, flat ground term,
+          spin classes, typeset right-edge labels, square area, axes at 0, light grid;
+          the missing roots are a data gap (DQ-01)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X 0–40, Y 0–90 covering the 84 maximum; curves at their computed
-          values; only labels offset
+        comment: X 0–40, Y 0–90; curves at computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'line-tanabe-sugano · javascript · echarts · anyplot.ai';
-          colors keyed by direct labels, line styles keyed in the subtitle
+        comment: Title correct; direct labels and subtitle key
     data_quality:
       score: 12
       max: 15
@@ -168,23 +160,23 @@ review:
         name: Feature Coverage
         score: 3
         max: 6
-        passed: true
-        comment: Only the lowest root of each doublet block becomes a curve, so 12
-          in-range roots and the avoided crossings with them are missing (defect line)
+        passed: false
+        comment: 'Only the lowest root of each doublet block becomes a curve, and
+          2A2g is missing: 12 in-range curves and their avoided crossings absent (defect
+          line)'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: d3 (Cr3+) at C/B = 4.5, the canonical textbook case, neutral
+        comment: d3 Cr3+ at C/B = 4.5, canonical textbook case
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 4T1g(P) at E/B = 15 at Δo/B = 0 (check value 1), 4T2g =
-          Δo/B, 2A1g from 2G at 17.5 rising as Δo/B to 57.5; d7 and d2 check values
-          do not apply'
+        comment: 'Checked: 4T1g(P) at E/B = 15 at Δo/B = 0 (check value 1); 4T2g =
+          Δo/B; 2A1g 17.5 → 57.5'
     code_quality:
       score: 10
       max: 10
@@ -194,36 +186,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → Data (IIFE with the matrix helpers) → Plot top to bottom;
-          short parts() helper above its use
+        comment: Constants → Data IIFE → Plot; short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic closed-form matrices on a fixed 321-point grid
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the echarts and ANYPLOT_TOKENS globals
+        comment: No imports
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Jacobi eigensolver written out because the browser offers none; no
-          dead code, no fake UI
+        comment: Jacobi solver written out as the browser offers none; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'echarts.init on #container without size, animation: false, current
-          option API'
+        comment: Current API, animation off
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -231,23 +220,22 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'One declarative setOption, top-level color, shared axis object,
-          showSymbol: false, and the term labels through the line series'' own endLabel'
+        comment: Declarative setOption, top-level color, term labels through each
+          line series' own endLabel
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: endLabel with a rich-text formatter and per-fragment verticalAlign
-          for true super/subscript term symbols, endLabel.offset for spacing
+        passed: false
+        comment: endLabel with rich-text formatter and endLabel.offset for spacing
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
   rendered_at: '2026-12-13T20:14:42Z'
   last_kept:
-    pr: 25605
+    pr: 25628
     code: no_defect_improvement
-    note: '#25605 was kept because none of its visible changes fixed a defect the
+    note: '#25628 was kept because none of its visible changes fixed a defect the
       review named or a property the spec asks for.'
 impl_tags:
   dependencies: []

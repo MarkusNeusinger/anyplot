@@ -1,7 +1,7 @@
 """ anyplot.ai
 indicator-sma: Simple Moving Average (SMA) Indicator Chart
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-22
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -115,9 +115,33 @@ plot = (
     )
 )
 
-# Mark crossover signals with vertical dashed lines
-for _, row in crossovers.iterrows():
+# Mark crossover signals with vertical dashed lines, each named beside its upper end
+LABEL_DAYS = 36  # horizontal room a two-line label needs, in days
+LABEL_GAP = pd.Timedelta(days=2)
+value_max = df[series_order].max().max()
+value_min = df[series_order].min().min()
+panel_top = value_max + 0.05 * (value_max - value_min)  # top of the default 5 % expansion
+line_step = 0.17 * (value_max - value_min)  # height of a two-line label, used to stagger close crossings
+crossing_dates = list(crossovers[DATE])
+staggered = False
+for i, (_, row) in enumerate(crossovers.iterrows()):
     color = GOLDEN_COLOR if row["golden"] else DEATH_COLOR
     plot = plot + annotate("vline", xintercept=row[DATE], color=color, size=0.5, alpha=0.8, linetype="dashed")
+
+    near_edge = row[DATE] + pd.Timedelta(days=LABEL_DAYS) > df[DATE].max()
+    crowded = i > 0 and (row[DATE] - crossing_dates[i - 1]).days < LABEL_DAYS + 5
+    level = 1 if crowded and not staggered else 0  # a label that follows a close one sits lower
+    staggered = level == 1
+    plot = plot + annotate(
+        "text",
+        x=row[DATE] - LABEL_GAP if near_edge else row[DATE] + LABEL_GAP,
+        y=panel_top - level * line_step,
+        label="Golden\ncross" if row["golden"] else "Death\ncross",
+        ha="right" if near_edge else "left",
+        va="top",
+        size=8,
+        color=INK_SOFT,
+        lineheight=1.0,
+    )
 
 plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in")
