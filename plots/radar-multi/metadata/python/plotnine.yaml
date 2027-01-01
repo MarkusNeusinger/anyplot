@@ -2,114 +2,105 @@ library: plotnine
 language: python
 specification_id: radar-multi
 created: '2025-12-25T19:07:26Z'
-updated: '2026-12-05T22:25:33Z'
-generated_by: claude-opus-5-5
-adopted_from: fd47781dd0f825ef9326ef2d98c596aeabe86ae6 (fd47781dd0f825ef9326ef2d98c596aeabe86ae6)
-workflow_run: 47575578521
+updated: '2027-01-01T17:51:20Z'
+generated_by: claude-sonnet
+workflow_run: 53174964318
 issue: 2026
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/radar-multi/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - Each series is one geom_polygon fed the data's own vertices with a translucent
-    fill (alpha 0.2) and a full-color outline, plus geom_point vertices, so every
-    polygon and its value points stay readable where four series overlap (SC-02, spec
-    Notes).
+  - Each series is one geom_polygon fed the data's own vertices with a light fill
+    (alpha 0.2) and a full-color outline plus geom_point vertices, so all four outlines
+    can be followed through the overlap in both themes.
   - 'Hues come from scale_fill_manual/scale_color_manual with limits taken from df,
-    so the Imprint order follows the data and Aero 14 gets #009E73 in both themes;
-    the categorical colors are identical between renders.'
-  - Ring values sit on page-colored geom_label chips along the bisector of the first
-    two spokes, clear of every vertex, and the outer ring is derived from the data
-    (next multiple of 20), not typed.
+    so the Imprint order follows the data and Halbren 14 gets #009E73; categorical
+    colors are identical between renders.'
+  - Ring values at 8 pt sit on page-colored geom_label chips on their own rings along
+    the Durability-Support bisector, where no outline or vertex passes under a chip;
+    the outer ring is derived from the data.
   - Polar-to-cartesian conversion with coord_fixed and per-layer data= frames (rings,
     spokes, labels) is a clean grammar-of-graphics answer to plotnine having no coord_polar.
-  - 'Theme tokens are threaded through every element: bold spoke labels in INK, ring
-    values in INK_SOFT, legend on the ELEVATED_BG surface; no dark-on-dark text in
-    the dark render.'
+  - 'Theme tokens reach every element: bold spoke labels in INK, ring values in INK_SOFT,
+    legend on ELEVATED_BG; no dark-on-dark text.'
   weaknesses:
-  - 'VQ-01 (both): the ring-value labels (20–100) are set at 7 pt, below the style
-    guide''s 8 pt tick-label reference, and read small beside the 10 pt bold spoke
-    labels and 9 pt legend → 8 pt (+1 pt). Likely cause: geom_label(size=7) for ring_df.'
-  - 'DQ-02 (both): the series names "Aero 14" and "Titan 16" echo real laptop lines
-    (Gigabyte Aero 14, MSI Titan) while carrying invented review scores → clearly
-    fictional model names. Likely cause: the keys of the laptops dict.'
   - 'Suggestion: a descriptive title prefix such as "Laptop Reviewer Scores (0–100)"
     would tell the reader what the ring values measure.'
-  - 'Suggestion: a single focal series (for example the overall leader drawn with
-    a slightly heavier outline) would give the comparison a starting point.'
+  - 'Suggestion: a single focal series (for example the overall leader with a slightly
+    heavier outline) would give the comparison a starting point.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and panel, square 2400x2400.
-      Chrome: title "radar-multi · python · plotnine · anyplot.ai" centered in dark ink (~58% width); six bold spoke labels (Price, Quality, Durability, Support, Features, Design) outside the outer ring; ring values 20/40/60/80/100 in soft ink on page-colored chips along the Price–Quality bisector; legend "Laptop" at the bottom on the elevated surface with fill+outline+point keys. All readable.
-      Data: four closed hexagonal polygons with translucent fills and full-color outlines and vertex dots — Aero 14 #009E73, Titan 16 #C475FD, Nimbus 13 #4467A3, Forge 15 #BD8233. Circular gridlines at 20–100 and six spokes in faint soft ink stay visible through the fills; the overlapping core turns a muted grey-mauve.
+      Chrome: title "radar-multi · python · plotnine · anyplot.ai" centered in dark ink (~58% width); six bold spoke labels (Value for money, Quality, Durability, Support, Features, Design) outside the outer ring; ring values 20/40/60/80/100 in soft ink on page-colored chips, each on its own ring along the Durability-Support bisector; legend "Laptop" in one row at the bottom on the elevated surface with fill+outline+dot keys. All readable.
+      Data: four closed hexagons with alpha-0.2 fills, full-color outlines and vertex dots — Halbren 14 #009E73, Drovik 16 #C475FD, Nimbus 13 #4467A3, Forge 15 #BD8233. Circular rings 20–100 and six spokes in faint soft ink stay visible through the grey-mauve core; no chip covers an outline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and spoke labels in light ink, ring values in light soft ink on dark chips, legend on the #242420 elevated surface with light text. No dark-on-dark text.
-      Data: same four Imprint colors as the light render (identical hues); fills read as darker tints, outlines and vertex dots clearly visible; grid rings and spokes subtle but visible.
+      Chrome: title and spoke labels in light ink, ring values in light soft ink on dark chips, legend on the #242420 surface with light text. No dark-on-dark text.
+      Data: the same four Imprint hues as the light render; fills read as dark tints, outlines and dots clearly visible; rings and spokes subtle but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, spoke labels 10 pt bold, legend 9 pt; ring values at
-          7 pt below the 8 pt reference (defect line)
+        comment: Title 12 pt, bold spoke labels 10 pt, legend 9 pt, ring values 8
+          pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; ring-value chips mask the outlines beneath them;
-          polygon overlap is permitted by the spec
+        comment: No text collisions; ring-value chips sit between Durability and Support
+          where no outline crosses them; polygon overlap is permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Outlines, vertex dots and legend keys visible in both themes and
-          matching the marks
+        comment: Outlines, vertex dots and legend keys (fill + outline + dot) visible
+          in both themes and matching the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lilac, blue, ochre are distinct in hue and lightness; no red-green
+        comment: Green, lilac, blue and ochre differ in hue and lightness; no red-green
           pair
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas used well; radar, labels and legend fit with balanced
-          margins
+        comment: Square 2400x2400 canvas used well; radar, spoke labels and one-row
+          legend fit with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Spoke labels readable category names; ring values labeled; legend
-          title 'Laptop'
+        comment: Spoke labels are reader-facing attribute names; legend title 'Laptop';
+          ring values printed
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint in canonical order, first series #009E73; backgrounds and
-          chrome theme-correct'
+        comment: 'Imprint in canonical order, first series #009E73; #FAF8F1 / #1A1A17
+          backgrounds, chrome theme-correct'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -117,22 +108,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy chosen beyond the baseline: bold spoke labels
-          vs soft ring values on page-colored chips; legend keys combine fill, outline
-          and dot'
+        comment: 'Typographic hierarchy beyond the baseline: bold ink spoke labels
+          against soft-ink ring values on page-colored chips; legend keys combine
+          fill, outline and dot'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Ring values placed on the bisector clear of every vertex; spokes
-          stop just past the outer ring with labels beyond
+        comment: Ring values placed on the Durability-Support bisector where no outline
+          or vertex sits under a chip; spokes stop just past the outer ring with labels
+          beyond
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed evenly; no focal series or hierarchy chosen
+        comment: Data shown evenly; no focal series or hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -142,30 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-series radar with filled polygons, no unasked layers
+        comment: Multi-series radar with closed polygons, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alpha 0.2 fills plus outlines, distinct colors, legend, gridlines
-          at 20-100 with values, labels at outer edge, closed polygons; all good-version
-          bullets met
+        comment: Light fills with full outlines, distinct colors, legend, rings at
+          20-100 with each value on its own ring, labels at the outer edge, closed
+          polygons, 'Value for money' axis name; all good-version bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices at their values on evenly spaced spokes from a common center;
-          outer ring 100 derived from data
+        comment: Vertices at their values on evenly spaced spokes from one center;
+          outer ring 100 derived from the data, no ring beyond it
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend 'Laptop' names each series
+        comment: Mandated title format; legend 'Laptop' names each series by color
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -176,17 +168,17 @@ review:
         comment: 4 series x 6 axes with crossing outlines and distinct strength profiles
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible laptop review scenario, but two names echo real product
-          lines (defect line)
+        comment: Plausible laptop review scores with clearly fictional model names;
+          high is good on every axis
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores 60-95 on a 0-100 scale; spec has no Check values
+        comment: Scores 60-95 on a 0-100 scale; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -214,13 +206,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Manual polar conversion justified (plotnine has no coord_polar)
+        comment: 'Manual polar-to-cartesian conversion is justified: plotnine has
+          no coord_polar'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save('plot-{THEME}.png', dpi=400) at 6x6 in
+        comment: plot.save('plot-{THEME}.png', dpi=400) at 6x6 in, current API
     library_mastery:
       score: 6
       max: 10
@@ -230,28 +223,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered grammar with per-layer data=, group aesthetics, manual scales
-          with data-derived limits, guides()
+        comment: Layered grammar with per-layer data= frames, group aesthetics, manual
+          scales with limits from df, guides(guide_legend(nrow=1))
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: geom_label with label_size=0 as page-colored value chips; coord_fixed
-          for a true-circle radar
+          for true-circle rings
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-05T22:22:42Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8828887121
+  rendered_at: '2027-01-01T17:47:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - layer-composition
-  - manual-ticks
-  patterns:
-  - data-generation
-  - wide-to-long
+  - annotations
+  patterns: []
   dataprep: []
   styling:
   - alpha-blending

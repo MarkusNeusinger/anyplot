@@ -32,7 +32,7 @@ A geographic bubble map where markers are sized proportionally to quantitative d
 
 ## What a good version looks like
 
-- A good version shows: every bubble centered on its latitude and longitude over a basemap of country boundaries or coastlines, as the Notes ask, with the basemap quieter than the bubbles and no bubble moved off its location to reduce overlap.
+- A good version shows: every bubble centered on its latitude and longitude over a basemap of real, not hand-drawn, country boundaries or coastlines, as the Notes ask, with the basemap quieter than the bubbles and no bubble moved off its location to reduce overlap.
 - A good version shows: bubble area, not radius, proportional to the value, as the Notes ask, so a value twice as large has twice the area; a minimum bubble size, if used as the Notes suggest, keeps the smallest values visible.
 - A good version shows: a size legend, as the Notes ask, with a few reference bubbles drawn like the data marks and labeled in the value's units.
 - A good version shows: translucent fills where bubbles overlap, as the Notes ask, so that a small bubble is never hidden inside a large one; drawing smaller bubbles above larger ones or adding a thin outline helps where the overlap is dense.
