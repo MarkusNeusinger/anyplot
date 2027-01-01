@@ -1,7 +1,7 @@
 """ anyplot.ai
 lollipop-basic: Basic Lollipop Chart
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-02
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -50,6 +50,7 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
+    tooltip_font_size=44,
     stroke_width=6,
     opacity=1,
     opacity_hover=0.9,
@@ -73,7 +74,11 @@ chart = pygal.XY(
     y_labels=[{"label": cat, "value": n - i} for i, cat in enumerate(categories)],
 )
 for i, (cat, val) in enumerate(zip(categories, values, strict=True)):
-    chart.add(cat, [{"value": (0, n - i), "node": {"r": 0}}, (val, n - i)])
+    tip = {
+        "label": cat,
+        "formatter": lambda _, name=VALUE, v=val: f"{name}: {v:g}",
+    }  # hover: category over "Column: value"
+    chart.add(cat, [{"value": (0, n - i), "node": {"r": 0}, **tip}, {"value": (val, n - i), **tip}])
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
