@@ -1,7 +1,7 @@
 """anyplot.ai
 histogram-kde: Histogram with KDE Overlay
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 89/100 | Updated: 2026-12-02
+Quality: pending | Updated: 2026-12-02
 """
 
 import os
