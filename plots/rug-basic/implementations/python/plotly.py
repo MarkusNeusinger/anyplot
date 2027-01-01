@@ -1,7 +1,7 @@
 """ anyplot.ai
 rug-basic: Basic Rug Plot
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-04
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -35,9 +35,14 @@ df = pd.DataFrame({RESPONSE_TIME: np.concatenate([cache_hit, computed, cold_star
 
 # Plot
 values = df[RESPONSE_TIME].dropna().to_numpy()
-x_kde = np.linspace(values.min() - 5, values.max() + 5, 400)
-kde = stats.gaussian_kde(values, bw_method="scott")
+x_start = 0 if values.min() >= 0 else values.min() - 5
+x_kde = np.linspace(x_start, values.max() + 10, 600)
+kde = stats.gaussian_kde(values, bw_method=0.1)
 density = kde(x_kde)
+raw_step = density.max() / 5
+magnitude = 10 ** np.floor(np.log10(raw_step))
+tick_step = next(m * magnitude for m in (1, 2, 5, 10) if m * magnitude >= raw_step)
+density_ticks = np.arange(0, density.max() * 1.15, tick_step)
 rug_y = np.full_like(values, -density.max() * 0.06)
 
 # Figure
@@ -63,8 +68,7 @@ fig.add_trace(
         x=values,
         y=rug_y,
         mode="markers",
-        marker=dict(symbol="line-ns", size=20, line=dict(width=1.5, color=BRAND), color=BRAND),
-        opacity=0.5,
+        marker=dict(symbol="line-ns", size=20, line=dict(width=1.5, color=BRAND), color=BRAND, opacity=0.5),
         name="Observations",
         hovertemplate="Response Time: %{x:.2f} ms<extra></extra>",
     )
@@ -88,6 +92,8 @@ fig.update_layout(
         title=dict(text="Density", font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
         showgrid=False,
+        tickmode="array",
+        tickvals=density_ticks,
         zeroline=True,
         zerolinecolor=INK_SOFT,
         zerolinewidth=1,

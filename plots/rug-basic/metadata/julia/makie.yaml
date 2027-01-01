@@ -2,48 +2,51 @@ library: makie
 language: julia
 specification_id: rug-basic
 created: '2026-07-25T07:00:10Z'
-updated: '2026-12-09T03:49:14Z'
+updated: '2027-01-01T18:29:02Z'
 generated_by: claude-sonnet
-workflow_run: 48221463802
+workflow_run: 53179405585
 issue: 978
-language_version: 1.13.4
+language_version: 1.13.6
 library_version: 0.24.16
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/rug-basic/julia/makie/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/rug-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - Rug and histogram stacked on one linked x axis (linkxaxes!, rowsize! Relative(0.14))
-    with the histogram's duplicate tick row hidden, so the two panels read as one
-    chart
-  - Ticks at alpha 0.45 stay visible on both backgrounds while dense clusters read
-    darker
-  - Theme tokens threaded through every text element; legible in both renders
-  - Data block ends in a tidy DataFrame with a column constant and passes the adaptability
-    smoke checks
-  - Realistic bimodal commute data, seeded and reproducible
+  - Rug and histogram stacked as one chart on a linked x axis (linkxaxes!, rowsize!(fig.layout,
+    2, Relative(0.14)), rowgap! 6) with the histogram's duplicate tick row hidden
+    via hidexdecorations!(ax_hist; grid = false)
+  - 'Rug drawn with the native vlines!(…; ymin = 0.15, ymax = 0.85) call: one consistent,
+    small tick per observation at alpha 0.45, so the clusters near 17 and 33 minutes
+    read darker in both themes'
+  - 'The histogram counts every observation: bin edges sit a hair above the maximum,
+    so the 16 bars sum to all 180 days and the 38–40 minute bar matches the 7 ticks
+    beneath it'
+  - Round x ticks every 5 minutes from 15 to 40 let the reader place both clusters;
+    the rug strip carries only the ticks, no grid
+  - 'Theme tokens threaded through every text element; all text legible on both #FAF8F1
+    and #1A1A17'
+  - Realistic bimodal commute-duration data, seeded and kept in a tidy DataFrame keyed
+    by a column constant
   weaknesses:
-  - 'CQ-04 (code): lines 82-87 preallocate a Point2f vector and fill it in a loop
-    to draw the rug → one call, vlines!(ax_rug, commute_minutes; ymin = 0.15, ymax
-    = 0.85, color = (BRAND, 0.45), linewidth = 1.5), with the same render. Likely
-    cause: the rug drawn as hand-built linesegments! pairs.'
-  - 'Suggestion: a few more x ticks (every 5 minutes) would let the reader place the
-    left cluster, which currently has no tick below 20.'
-  - 'Suggestion: drop the faint vertical grid lines in the rug strip so the strip
-    carries only the ticks.'
+  - 'Suggestion: hist!(ax_hist, commute_minutes; bins = 16) already widens the last
+    edge by a float step and handles a single value, so lines 81–83 could shrink to
+    the bins argument (lo and hi are still needed for the tick step).'
+  - 'Suggestion: the rug ticks at alpha 0.45 read a little dim on the dark page; a
+    slightly higher alpha or linewidth would give isolated ticks more presence there.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold title 'Daily Commute Duration · rug-basic · julia · makie · anyplot.ai' centred, about 36% of width; y label 'Number of Days', x label 'Commute Duration (minutes)' in dark ink; INK_SOFT tick labels; subtle horizontal grid on the histogram only; a single x tick row (20/30/40) under the rug strip.
-      Data: 16-bin histogram in #009E73 at alpha 0.6 with page-colored bin strokes, bimodal (peak about 17 min, second about 33 min); below it a short rug strip of green vertical ticks, one per observation, darker where clustered.
+      Background: warm off-white #FAF8F1 across figure and both panels.
+      Chrome: bold title 'Daily Commute Duration · rug-basic · julia · makie · anyplot.ai' centred (about 36% of the width); y label 'Number of Days' and x label 'Commute Duration (minutes)' in dark ink; INK_SOFT tick labels, y at 0/5/10/15/20 and x at 15/20/25/30/35/40; subtle horizontal grid on the histogram only; the rug strip has no grid; left spine on the histogram, bottom spine under the rug.
+      Data: 16-bin histogram in #009E73 at alpha 0.6 with page-colored bin strokes, bimodal (peak 23 at about 17–19 min, second peak 17 at about 33–34 min, dip to 2 near 24–26 min), last bar 7; below it a short rug strip of green vertical ticks, one per observation, darker where clustered, isolated ticks at both edges.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and labels in light ink, ticks in light soft ink; no dark-on-dark text; grid subtle.
-      Data: identical green histogram and rug ticks (the alpha blends darker on the dark page as expected); ticks remain visible.
+      Chrome: title and axis labels in light ink, tick labels in light soft ink; grid subtle; no dark-on-dark text.
+      Data: the same #009E73 histogram and rug ticks (alpha blends darker on the dark page, as expected; hue identical to the light render); bin strokes now in the dark page color; ticks stay visible, clusters read brighter.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,13 +65,13 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the duplicate tick row between panels is hidden
+        comment: No text collisions; the histogram's duplicate tick row is hidden
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Rug ticks at alpha 0.45, linewidth 1.5 visible on both backgrounds;
+        comment: 180 rug ticks at linewidth 1.5, alpha 0.45, visible on both pages;
           clusters read darker
       - id: VQ-04
         name: Color Accessibility
@@ -81,8 +84,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, histogram plus 14% rug strip fill the canvas, nothing
-          cut off
+        comment: 3200x1800; histogram plus 14% rug strip fill the canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,15 +108,16 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: clean single-hue composition, nothing beyond
-          it'
+        comment: 'The style-guide baseline: clean single-hue composition, nothing
+          decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Page-colored strokes between bins, rug strip with hidden y decorations
-          and a 6 px row gap aligned under the histogram
+          aligned under the histogram by a 6 px row gap, grid only where values are
+          read
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -129,21 +133,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Rug paired with a histogram as the Notes allow; no reference lines
-          or callouts
+        comment: Rug complementing a histogram, as the Notes allow; no reference lines,
+          highlights or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C4 met: one perpendicular tick per observation, consistent small
-          height, alpha for overlap, no extra layers'
+        comment: C1-C4 met; the histogram counts every observation (16 bars sum to
+          180, last bar 7), as the Notes' complement bullet asks
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Ticks at exact values, x linked between panels via linkxaxes!
+        comment: Ticks at exact values on linked x axes; round ticks every 5 min from
+          15 to 40 cover the data range
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -161,21 +166,22 @@ review:
         max: 6
         passed: true
         comment: Two clusters, a sparse gap near 24-28 min and isolated edge ticks
-          are all visible
+          are visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral commute durations
+        comment: 'Real, neutral scenario: daily commute durations'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: About 12-40 minutes for 180 days; no Check values in the spec
+        comment: 'Checked: values about 12-40 min for 180 days; bar heights sum to
+          180 (8+13+22+23+20+18+7+2+6+5+12+9+17+8+3+7); no Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -198,19 +204,19 @@ review:
         comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-built segment loop (lines 82-87) that vlines! with ymin/ymax
-          replaces (defect line)
+        passed: true
+        comment: Appropriate complexity; the 3-line bin-edge block that bins = 16
+          would replace is a suggestion only
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2)
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2), current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -218,30 +224,31 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: hist! with explicit bin edges, Axis grid layout, hidexdecorations!(;
-          grid=false) to share the axis cleanly
+        comment: vlines! with ymin/ymax for the rug, hist! with explicit edges, hidexdecorations!(;
+          grid = false) to share one axis cleanly
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: 'Makie layout system: linkxaxes!, rowsize!(..., Relative(0.14)),
           rowgap! for a marginal rug strip'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-f40e3d5f80
-  rendered_at: '2026-12-09T03:45:53Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-088727901d
+  rendered_at: '2027-01-01T18:25:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - shared-axes
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  - columns-constant
+  - explicit-figure
   dataprep:
   - binning
   styling:
   - alpha-blending
-  - minimal-chrome
+  - edge-highlighting
+  - grid-styling
