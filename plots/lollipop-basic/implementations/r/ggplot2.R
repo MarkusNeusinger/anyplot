@@ -10,7 +10,6 @@ library(ragg)
 # Theme tokens — Imprint palette (prompts/default-style-guide.md)
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
 PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
-ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 GRID        <- alpha(INK, 0.15)
@@ -21,17 +20,17 @@ IMPRINT_PALETTE <- c(
 
 # Columns: set these to your table's column names
 DISCIPLINE <- "Sport discipline"   # role: category
-FITNESS    <- "Aerobic Fitness Index"  # role: value
+FITNESS    <- "Typical maximal oxygen uptake of elite men (ml/kg/min)"  # role: value
 
 # Data: replace this block with your own table, for example df <- read.csv("fitness.csv", check.names = FALSE)
 set.seed(42)
 df <- tibble::tibble(
   !!DISCIPLINE := c(
-    "Triathlon", "Running", "Gymnastics", "Swimming", "Rowing",
-    "Cycling", "Soccer", "Skiing", "Basketball", "Tennis",
-    "Volleyball", "Hiking"
+    "Cross-country skiing", "Distance running", "Cycling", "Triathlon",
+    "Rowing", "Swimming", "Soccer", "Tennis", "Basketball",
+    "Gymnastics", "Volleyball", "Weightlifting"
   ),
-  !!FITNESS := c(94, 91, 89, 87, 85, 83, 80, 78, 76, 74, 71, 67)
+  !!FITNESS := c(80, 75, 74, 73, 70, 65, 62, 59, 55, 52, 50, 45)
 )
 
 # Plot: reads only df and the constants above
@@ -43,7 +42,7 @@ value_max <- max(df[[FITNESS]], na.rm = TRUE)
 p <- ggplot(df, aes(x = .data[[FITNESS]], y = .data[[DISCIPLINE]])) +
   geom_segment(
     aes(x = 0, xend = .data[[FITNESS]], yend = .data[[DISCIPLINE]]),
-    color     = INK_SOFT,
+    color     = IMPRINT_PALETTE[1],
     linewidth = 0.5
   ) +
   geom_point(
