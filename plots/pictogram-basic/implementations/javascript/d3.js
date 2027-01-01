@@ -1,7 +1,7 @@
 // anyplot.ai
 // pictogram-basic: Pictogram Chart (Isotype Visualization)
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 83/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 83/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -51,7 +51,8 @@ for (let i = 1; i < data.length; i++) {
 data.forEach((d, i) => {
   const fullIcons = Math.floor(d[PRODUCTION] / UNIT);
   const frac = (d[PRODUCTION] % UNIT) / UNIT;
-  const color = t.palette[i % t.palette.length];
+  const color = t.palette[0];
+  const nIcons = Math.ceil(d[PRODUCTION] / UNIT);
   const cy = i * rowH + rowH / 2;
 
   // Category label
@@ -66,15 +67,16 @@ data.forEach((d, i) => {
     .text(d[FRUIT]);
 
   // Draw icons
-  for (let j = 0; j < maxIcons; j++) {
+  for (let j = 0; j < nIcons; j++) {
     const cx = j * iconSpacing + iconR;
 
     if (j < fullIcons) {
       // Full filled icon
       g.append("circle")
         .attr("cx", cx).attr("cy", cy).attr("r", iconR)
-        .attr("fill", color);
-    } else if (j === fullIcons && frac > 0) {
+        .attr("fill", color)
+        .append("title").text(`${d[FRUIT]}: 1 icon = ${UNIT},000 tonnes (total ${d[PRODUCTION]},000 tonnes)`);
+    } else {
       // Partial icon using clipPath (coordinates in the translated group's space)
       const clipId = `clip-${i}-${j}`;
       defs.append("clipPath").attr("id", clipId)
@@ -95,20 +97,13 @@ data.forEach((d, i) => {
       g.append("circle")
         .attr("cx", cx).attr("cy", cy).attr("r", iconR)
         .attr("fill", color)
-        .attr("clip-path", `url(#${clipId})`);
-    } else {
-      // Empty slot — shows the maximum scale context
-      g.append("circle")
-        .attr("cx", cx).attr("cy", cy).attr("r", iconR)
-        .attr("fill", "none")
-        .attr("stroke", t.inkSoft)
-        .attr("stroke-width", 1)
-        .attr("opacity", 0.22);
+        .attr("clip-path", `url(#${clipId})`)
+        .append("title").text(`${d[FRUIT]}: ${(frac * UNIT * 1000).toLocaleString("en-US")} tonnes in the last icon (total ${d[PRODUCTION]},000 tonnes)`);
     }
   }
 
-  // Value label after icon row
-  const labelX = (maxIcons - 1) * iconSpacing + iconR * 2 + 16;
+  // Value label right beside the row's last icon
+  const labelX = (nIcons - 1) * iconSpacing + iconR * 2 + 16;
   g.append("text")
     .attr("x", labelX)
     .attr("y", cy)
@@ -126,7 +121,7 @@ const legendR = iconR * 0.72;
 g.append("circle")
   .attr("cx", 0).attr("cy", legendY)
   .attr("r", legendR)
-  .attr("fill", t.inkSoft);
+  .attr("fill", t.palette[0]);
 
 g.append("text")
   .attr("x", legendR + 10).attr("y", legendY)

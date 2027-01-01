@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-annotated: Annotated Scatter Plot with Text Labels
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 82/100 | Updated: 2027-01-01
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, LabelSet, Range1d
+from bokeh.models import ColumnDataSource, HoverTool, LabelSet, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -76,14 +76,68 @@ p = figure(
     min_border_right=50,
 )
 
-# Label placement: the data sits on a rising diagonal, so labels alternate
-# between the lower-right and upper-left side of their point, ordered by x.
-# Points never move; only the labels do, joined to their point by a leader line.
-order = np.argsort(np.argsort(df[REVENUE].to_numpy()))
-right_side = order % 2 == 0
-dx = np.where(right_side, 1, -1) * x_max * 0.012
-dy = np.where(right_side, -1, 1) * y_max * 0.035
-labels = df.assign(lx=df[REVENUE] + dx, ly=df[MARKET_CAP] + dy)
+# Label placement: points never move, only labels do, each joined to its point by a leader.
+# Every label tries six positions around its point (measured in canvas pixels) and takes the
+# first free one; the crowded points choose first.
+PX_X = (W - 230) / x_max  # approximate pixels per data unit
+PX_Y = (H - 270) / y_max
+CHAR_W, TEXT_H, MARKER_R = 21, 38, 22
+SPOTS = [(1, -1), (-1, 1), (1, 0), (-1, 0), (1, 1), (-1, -1)]  # (side, vertical) of the label
+px = np.column_stack([df[REVENUE] * PX_X, df[MARKET_CAP] * PX_Y])
+
+
+def hits(a, b):
+    """Overlap area of two boxes (x0, y0, x1, y1)."""
+    return max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+
+
+def crosses(p1, p2, p3, p4):
+    """True when segment p1-p2 crosses segment p3-p4."""
+
+    def turn(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    return turn(p1, p2, p3) * turn(p1, p2, p4) < 0 and turn(p3, p4, p1) * turn(p3, p4, p2) < 0
+
+
+dist = np.linalg.norm(px[:, None] - px[None], axis=2) + np.eye(len(px)) * 1e9
+spot_of, boxes, leaders = {}, {}, {}
+for i in np.argsort(dist.min(axis=1)):
+    name, (cx, cy) = df[COMPANY][i], px[i]
+    w = len(str(name)) * CHAR_W
+    best = None
+    for rank, (side, vert) in enumerate(SPOTS):
+        ax, ay = cx + side * (44 if vert == 0 else 36), cy + vert * 46
+        box = (
+            ax if side > 0 else ax - w,
+            ay - TEXT_H if vert <= 0 else ay,
+            ax + w if side > 0 else ax,
+            ay if vert <= 0 else ay + TEXT_H,
+        )
+        if vert == 0:
+            box = (box[0], ay - TEXT_H / 2, box[2], ay + TEXT_H / 2)
+        cost = rank * 0.01
+        cost += 1e6 * (box[0] < 0 or box[2] > W - 230 or box[1] < 0 or box[3] > H - 270)
+        for j, (ox, oy) in enumerate(px):
+            marker = (ox - MARKER_R, oy - MARKER_R, ox + MARKER_R, oy + MARKER_R)
+            cost += 10 * hits(box, marker) * (j != i)
+            for t in np.linspace(0.15, 1, 8) * (j != i):  # leader passing over another marker
+                cost += 1e4 * (t > 0 and np.hypot(cx + t * (ax - cx) - ox, cy + t * (ay - cy) - oy) < MARKER_R)
+        for k, other in boxes.items():
+            cost += 10 * hits(box, other) + 1e5 * crosses((cx, cy), (ax, ay), px[k], leaders[k])
+            cost += 1e4 * any(
+                other[0] < cx + t * (ax - cx) < other[2] and other[1] < cy + t * (ay - cy) < other[3]
+                for t in np.linspace(0, 1, 12)
+            )
+        if best is None or cost < best[0]:
+            best = (cost, box, (ax, ay), (side, vert))
+    _, boxes[i], leaders[i], spot_of[i] = best
+labels = df.assign(
+    lx=[leaders[i][0] / PX_X for i in df.index],
+    ly=[leaders[i][1] / PX_Y for i in df.index],
+    align=[("left" if spot_of[i][0] > 0 else "right") for i in df.index],
+    base=[("top" if spot_of[i][1] < 0 else "bottom" if spot_of[i][1] > 0 else "middle") for i in df.index],
+)
 
 # Leader lines first, so markers and text sit on top of them
 p.segment(
@@ -98,7 +152,7 @@ p.segment(
 )
 
 # Translucent markers at their exact data values
-p.scatter(
+markers = p.scatter(
     x=REVENUE,
     y=MARKET_CAP,
     source=ColumnDataSource(df),
@@ -109,8 +163,19 @@ p.scatter(
     line_width=3,
 )
 
-# Text labels: one LabelSet per side so the text grows away from its point
-for align, rows in ((("left", "top"), labels[right_side]), (("right", "bottom"), labels[~right_side])):
+p.add_tools(
+    HoverTool(
+        renderers=[markers],
+        tooltips=[
+            (COMPANY, f"@{{{COMPANY}}}"),
+            (REVENUE, f"@{{{REVENUE}}}{{0.0}}"),
+            (MARKET_CAP, f"@{{{MARKET_CAP}}}{{0.0}}"),
+        ],
+    )
+)
+
+# Text labels: one LabelSet per anchor so the text grows away from its point
+for (align, base), rows in labels.groupby(["align", "base"]):
     p.add_layout(
         LabelSet(
             x="lx",
@@ -119,8 +184,8 @@ for align, rows in ((("left", "top"), labels[right_side]), (("right", "bottom"),
             source=ColumnDataSource(rows),
             text_font_size="28pt",
             text_color=INK,
-            text_align=align[0],
-            text_baseline=align[1],
+            text_align=align,
+            text_baseline=base,
         )
     )
 
@@ -171,6 +236,9 @@ driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
