@@ -164,6 +164,11 @@ Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
+  tooltip: {
+    shared: true,
+    xDateFormat: "%A, %b %e, %Y",
+    valueDecimals: 2,
+  },
   plotOptions: {
     series: { animation: false },
     column: { borderWidth: 0, pointPadding: 0.05, groupPadding: 0 },
