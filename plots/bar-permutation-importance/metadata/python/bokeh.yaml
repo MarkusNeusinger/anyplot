@@ -2,52 +2,57 @@ library: bokeh
 language: python
 specification_id: bar-permutation-importance
 created: '2025-12-31T10:55:17Z'
-updated: '2026-11-22T05:49:22Z'
+updated: '2027-01-01T11:01:39Z'
 generated_by: claude-sonnet
-workflow_run: 44990439128
+workflow_run: 53128123568
 issue: 2998
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-permutation-importance/python/bokeh/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - Whisker annotation with dimension='width' draws the error bars natively from upper/lower
-    columns
-  - Span model gives a zero reference line over the full plot height in both themes
-  - Imprint sequential ramp mapped through LinearColorMapper so color and bar length
-    tell the same ranking, weakest bars still distinct on both backgrounds
-  - Theme tokens threaded through every chrome element; both renders fully readable
-  - HoverTool exposes feature, mean and std in the HTML view
-  - Column constants and a clean Data block make the table swappable
+  - Every bar carries a Whisker annotation with TeeHead caps at both ends, drawn at
+    level='overlay' over a page-colored 9 px edge layer, so the full error bar from
+    lower to upper reads against both the bar fill and the page in both themes (e.g.
+    Square Footage 0.157 to 0.207, Public Transit Access -0.012 to -0.004)
+  - Bars are hbar glyphs from a ColumnDataSource with a LinearColorMapper field transform,
+    so color and length tell the same ranking and the weakest blue bars stay distinct
+    from both pages
+  - Span annotation at level='overlay' gives a dashed zero line over the full plot
+    height, drawn above the bars so the two negative features separate at a glance
+  - Themed HTML HoverTool template shows feature, mean decrease and standard deviation
+    at 34 pt in the page's ink on the page's ground
+  - interp_palette computes the 256-step ramp instead of a hand-written interpolation
+  - Theme tokens reach every chrome element; both renders fully readable, y tick marks
+    and plot outline dropped so names sit directly beside their bars
   weaknesses:
-  - 'CQ-01 (code): a lerp_hex helper function (lines 80-83) breaks the linear Imports
-    -> Data -> Plot -> Save structure → no function definitions. Likely cause: the
-    color ramp built with a custom interpolation helper.'
-  - 'CQ-04 (code): lines 80-86 write out hex color interpolation for the 256-step
-    ramp that an available call computes → bokeh.palettes.interp_palette((SEQ_START,
-    SEQ_END), 256) or matplotlib.colors.LinearSegmentedColormap.from_list with to_hex.
-    Likely cause: the lerp_hex helper and the seq256 list comprehension.'
-  - 'Suggestion: a slightly thicker zero reference line would separate the two negative
-    bars more clearly at a glance.'
+  - 'VQ-07 (both): the bars use the earlier two-stop ramp #4467A3 -> #009E73, identical
+    in both themes, which the style guide no longer lists → the imprint_seq marks
+    stops of each theme (light: #009E73 at 0, #024582 at 0.687, #351E45 at 1; dark:
+    #6F7E20 at 0, #009E73 at 0.21, #CDD9FF at 1), sampled at 256 steps with the library
+    prompt''s ramp_color(SEQ_MARKS, k/255). Likely cause: SEQ_START, SEQ_END and interp_palette
+    at lines 83-86.'
+  - 'Suggestion: line 162 sets p.yaxis.major_tick_line_color = INK_SOFT and line 163
+    immediately overrides it with None; drop line 162.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
-      Chrome: bold title 'bar-permutation-importance · python · bokeh · anyplot.ai' (~56% width), feature names at 34pt in INK_SOFT, x ticks 0-0.2 and x-axis title 'Mean decrease in model score' in dark ink; subtle x grid; all readable
-      Data: 15 horizontal bars sorted highest on top, imprint_seq ramp from brand green #009E73 (Square Footage) to blue #4467A3 (Public Transit Access), thin dark outline, black 4px whiskers centred on bar ends, dashed dark zero line full height; two negative bars extend left
+      Background: warm off-white #FAF8F1 over the whole canvas
+      Chrome: bold title 'bar-permutation-importance · python · bokeh · anyplot.ai' (~56% of width), 15 feature names in full at 34pt INK_SOFT, x ticks 0 to 0.2, x-axis title 'Mean decrease in model score'; faint vertical grid, no y tick marks, no outline; all readable
+      Data: 15 horizontal bars sorted highest (Square Footage, brand green #009E73) at top to lowest (Public Transit Access, blue #4467A3) at bottom via a two-stop blue-to-green gradient with a thin INK_SOFT outline; each bar carries a black 4px error bar with tee caps at both ends and a thin page-colored edge, fully visible across the bar fill and onto the page; Walk Score and Public Transit Access extend left of zero; dashed dark zero line runs the full plot height above the bars
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, ticks, names and axis title in light ink; no dark-on-dark text
-      Data: bar colors identical to the light render; whiskers and zero line flip to light ink and stay visible; weakest blue bars clearly distinct from the page
+      Chrome: title, names, ticks and axis title in light ink; no dark-on-dark text
+      Data: bar colors identical to the light render (the ramp does not flip per theme); error bars and caps flip to light ink with a dark page-colored edge and remain visible on every fill and on the page; dashed zero line in light ink over the full height; weakest blue bars distinct from the page
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -55,49 +60,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, axis title 42pt, ticks 34pt (style-guide sizes); all
-          text readable in both themes
+        comment: Title 50pt, axis title 42pt, ticks and names 34pt; all readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; whiskers sit at bar ends without touching labels
+        comment: No text collisions; caps clear of labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 bars at height 0.7 with 2px INK_SOFT outline; 4px whiskers visible
-          on fill and page in both themes
+        comment: Bars at height 0.7 with outline; error bars visible on fill and page
+          thanks to the page-colored edge layer in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-to-green ramp is CVD-safe and doubled by bar length; no red-green
-          signal
+        comment: Blue-to-green ramp doubled by bar length; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, balanced margins, title ~56% width, nothing cut
-          off
+        comment: 3200x1800, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: x-axis 'Mean decrease in model score' (unitless score); feature names
-          on y need no title
+        comment: '''Mean decrease in model score'' is reader text; names on y need
+          no title'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq ramp #4467A3 -> #009E73, strongest bar brand green;
-          backgrounds #FAF8F1 / #1A1A17'
+        passed: false
+        comment: 'Earlier two-stop ramp #4467A3 -> #009E73, same in both themes, instead
+          of the imprint_seq marks stops per theme (defect line); chrome correct'
     design_excellence:
       score: 9
       max: 20
@@ -107,16 +110,15 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: explicit sizes, theme tokens, bold title;
-          nothing beyond it'
+        comment: 'Style-guide baseline: explicit sizes, theme tokens, bold title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond the spine/grid rules: y tick marks dropped so names sit directly
-          beside bars, plot outline removed, x range padded asymmetrically (4%/6%)
-          to fit the whisker ends'
+        comment: 'Beyond spine/grid rules: page-colored edge layer under the error
+          bars so they separate from any fill, y tick marks dropped, asymmetric x
+          padding for the whisker ends'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,28 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Horizontal bar permutation-importance chart with no unasked layers
+        comment: Horizontal permutation-importance bar chart, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sorted highest on top, horizontal error bars, sequential gradient,
-          dashed zero line full height; all C bullets met
+        comment: Sorted highest on top, horizontal error bars centered on bar ends
+          and visible on the fill, sequential gradient, zero line over full height;
+          C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from 0 to mean, negatives extend left, whiskers centred on bar
-          ends; x range shows all whiskers
+        comment: Bars from 0 to mean, negatives extend left, x range fits all whiskers,
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'bar-permutation-importance · python · bokeh · anyplot.ai';
-          single series, no legend needed (N/A)
+        comment: Title format correct; single series, no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -164,38 +166,37 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 15 features with a long near-zero tail, two negatives and a whisker
-          crossing zero
+        comment: 15 features, long near-zero tail, two negatives, whiskers crossing
+          zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Housing-price model features, plausible and neutral
+        comment: House-price model features, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Importances 0.182 to -0.008 with std 0.004-0.025, plausible score
-          decreases
+        comment: Score decreases 0.182 to -0.008, std 0.004-0.025; no Check values
+          in the spec
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: A lerp_hex helper function breaks the linear Imports -> Data -> Plot
-          -> Save flow (defect line)
+        passed: true
+        comment: Imports -> Data -> Plot -> Save at top level, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded table
+        comment: Deterministic table
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -204,53 +205,51 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 80-86 hand-roll hex interpolation that an available call computes
-          (defect line)
+        passed: true
+        comment: interp_palette replaces the hand-rolled interpolation; two-layer
+          Whisker loop is compact
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current bokeh 3 API
+        comment: plot-{THEME}.html + plot-{THEME}.png via Selenium; current bokeh
+          3 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: Idiomatic ColumnDataSource + hbar with field transform, Whisker and
-          Span annotations, Range1d
+        passed: true
+        comment: ColumnDataSource + hbar with a LinearColorMapper field transform,
+          Whisker/Span annotations, Range1d, interp_palette
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Whisker annotation with dimension='width' and a Span model for the
-          full-height zero line, HoverTool for the HTML view
+        comment: Whisker annotation with TeeHead heads and render levels for a haloed
+          error bar, themed HTML HoverTool template
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-3b9198ae16
-  rendered_at: '2026-11-22T05:45:21Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-ab6b8d515e
+  rendered_at: '2027-01-01T10:57:53Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - error-bars
-  - colormap
-  - reference-line
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
-  - explicit-figure
   - columndatasource
-  dataprep:
-  - sorting
+  dataprep: []
   styling:
-  - theme-adaptive
+  - custom-colormap
+  - edge-highlighting
   - grid-styling

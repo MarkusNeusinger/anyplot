@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-permutation-importance: Permutation Feature Importance Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -63,13 +63,19 @@ function renderErrorBar(params, api) {
   const lowPt = api.coord([mean - std, idx]);
   const highPt = api.coord([mean + std, idx]);
   const capHalf = Math.max(6, api.size([0, 1])[1] * 0.16);
-  const style = { stroke: t.inkSoft, lineWidth: 2, lineCap: "round" };
+  // Page-colored edge under the ink line keeps the whisker visible on any bar fill
+  const edge = { stroke: t.pageBg, lineWidth: 5, lineCap: "butt" };
+  const ink = { stroke: t.ink, lineWidth: 2, lineCap: "butt" };
+  const shapes = [
+    { x1: lowPt[0], y1: y, x2: highPt[0], y2: y },
+    { x1: lowPt[0], y1: y - capHalf, x2: lowPt[0], y2: y + capHalf },
+    { x1: highPt[0], y1: y - capHalf, x2: highPt[0], y2: y + capHalf },
+  ];
   return {
     type: "group",
     children: [
-      { type: "line", shape: { x1: lowPt[0], y1: y, x2: highPt[0], y2: y }, style },
-      { type: "line", shape: { x1: lowPt[0], y1: y - capHalf, x2: lowPt[0], y2: y + capHalf }, style },
-      { type: "line", shape: { x1: highPt[0], y1: y - capHalf, x2: highPt[0], y2: y + capHalf }, style },
+      ...shapes.map((shape) => ({ type: "line", shape, style: edge })),
+      ...shapes.map((shape) => ({ type: "line", shape, style: ink })),
     ],
   };
 }
@@ -81,6 +87,14 @@ chart.setOption({
     text: "bar-permutation-importance · javascript · echarts · anyplot.ai",
     left: "center",
     textStyle: { color: t.ink, fontSize: 22 },
+  },
+  tooltip: {
+    trigger: "axis",
+    axisPointer: { type: "none" },
+    formatter: (ps) => {
+      const d = rows[ps[0].dataIndex];
+      return `${d[FEATURE]}<br/>Importance: ${d[IMPORTANCE_MEAN].toFixed(3)} ± ${d[IMPORTANCE_STD].toFixed(3)} (SD)`;
+    },
   },
   grid: { left: 260, right: 170, top: 100, bottom: 90 },
   xAxis: {
@@ -128,6 +142,8 @@ chart.setOption({
       z: 2,
       markLine: {
         silent: true,
+        z: 4,
+        zlevel: 0,
         symbol: "none",
         lineStyle: { color: t.ink, type: "dashed", width: 1.5 },
         label: { show: false },
