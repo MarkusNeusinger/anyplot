@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-diverging: Diverging Bar Chart
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
@@ -93,8 +93,8 @@ chart = pygal.HorizontalStackedBar(
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=2,
-    show_x_guides=True,
-    show_y_guides=False,
+    show_x_guides=False,
+    show_y_guides=True,
     print_values=True,
     print_values_position="center",
     value_formatter=lambda x: f"{x:+.0f}" if x else "0",
