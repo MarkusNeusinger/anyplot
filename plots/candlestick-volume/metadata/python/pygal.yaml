@@ -12,44 +12,50 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/candlesti
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/candlestick-volume/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 77
 review:
   strengths:
-  - 'True candlesticks: 36 px bodies from open to close and 6 px wicks from low to
-    high, at their data values, in both themes'
-  - Volume bars rise from a zero baseline directly beneath each candle and carry the
-    candle's up/down color
-  - One coordinate system split into a ~70 % price pane and a ~25 % volume pane with
-    per-pane custom y_labels (USD and M shares), so grid lines align across both panes
-  - Theme tokens threaded through the pygal Style; chrome flips cleanly, data colors
-    identical in light and dark
-  - Interactive HTML output with pygal tooltips per series
+  - 'True candlesticks: bodies open to close and thin wicks low to high at their data
+    values in both themes'
+  - Volume bars rise from a zero baseline directly beneath each candle in the candle's
+    color
+  - One coordinate system split into a ~70 % price pane and ~25 % volume pane with
+    per-pane dict y_labels, so grid lines align across both panes
+  - Theme tokens threaded through the pygal Style; chrome flips cleanly
   weaknesses:
-  - 'DQ-02 (both): the title names the real company Tesla but the prices (about $96-112)
-    and volumes are invented; Tesla traded near $240 in early 2024 → a fictional ticker
-    (for example ''Northwind Robotics'') or a generic large-cap label. Likely cause:
-    the title string.'
-  - 'CQ-01, CQ-04 (code): the helper segments() (lines 73-78) and the array vol_zero
-    are defined but never used → delete both. Likely cause: an approach with None-separated
-    series that was replaced by one series per candle part but not removed.'
-  - 'Suggestion: the x-axis title doubles as the color key; a short legend-like note
-    outside the axis title would keep ''Date'' as a plain axis name.'
+  - 'VQ-07 (both): candles and volume bars are drawn at pygal''s default 0.8 stroke
+    opacity, so the green and red read lighter than #009E73 / #AE3030 on the light
+    page and dimmed on the dark page → full opacity. Likely cause: Style without stroke_opacity=1.'
+  - 'DQ-01 (both): each day''s open is drawn around that day''s own close, so most
+    candles open far from the previous close and the jump between candles exceeds
+    their bodies, against the spec''s Data bullet → open each day within a fraction
+    of a dollar of the previous close. Likely cause: open_prices = close_prices +
+    normal(0, 0.4) on a close random walk with sd 1.5.'
+  - 'DQ-02 (both): the title names the real company Tesla with invented prices around
+    $100 and invented volumes → a fictional company name. Likely cause: the title
+    string.'
+  - 'SC-02 (code): show_dots=False on every series leaves the HTML page without any
+    hover, though the Notes ask for date, four prices and volume where the library
+    supports interaction → invisible dots carrying a formatted label. Likely cause:
+    chart.add(..., show_dots=False).'
+  - 'CQ-04 (code): the helper segments() (lines 73-78) and the array vol_zero (line
+    84) are never used → delete both. Likely cause: a replaced None-separated approach.'
   - 'Suggestion: a volume tick at the 4M level would label the tallest bars directly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas
-      Chrome: title 'Tesla Stock OHLC with Volume · candlestick-volume · python · pygal · anyplot.ai' at top in dark ink; y title 'Volume (shares) · Price (USD)'; price ticks 96-112 in the upper pane, 0M-3M in the lower pane; dates Jan 02 ... Mar 12 every ten sessions; x title 'Date · green: close at or above open, red: close below open'; dotted subtle guides; all readable
-      Data: 60 candlesticks, up in #009E73, down in #AE3030, thin wicks and wide bodies; 60 volume bars below in the matching colors, rising from 0
+      Background: warm off-white #FAF8F1 across the canvas
+      Chrome: title 'Tesla Stock OHLC with Volume · candlestick-volume · python · pygal · anyplot.ai' in dark ink; y title 'Volume (shares) · Price (USD)'; price ticks 96-112 in the upper pane, 0M-3M in the lower pane; dates Jan 02 ... Mar 12 every ten sessions; x title 'Date · green: close at or above open, red: close below open'; dotted subtle guides; all readable
+      Data: 60 candles in green and red drawn at pygal's default 80 % stroke opacity, so they read lighter than #009E73 / #AE3030; many bodies collapse to thin lines and most candles open far from the previous close; 60 volume bars below in matching colors from the 0M baseline
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: same title, axis titles and ticks in light ink; dotted guides subtle but visible; no dark-on-dark text
-      Data: same candles and volume bars with identical green and red colors as the light render
+      Data: same candles and bars, the same hues but dimmed by the partial opacity against the dark page
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -57,48 +63,44 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 52 px, axis titles 40 px, ticks 38 px on 3200x1800; all text
-          readable in both themes
+        comment: All font sizes set; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; candles, wicks and volume bars separate cleanly
+        comment: No text collisions; marks separate cleanly
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '36 px bodies and volume bars, 6 px wicks: clearly visible for 60
-          periods; no legend needed (color key in the x title)'
+        comment: 36 px bodies and bars, 6 px wicks, visible for 60 periods
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green against Imprint red differ in lightness; the x title
-          spells out the up/down mapping
+        comment: Green and red differ in lightness; mapping spelled out in the x title
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Price pane about 70 %, volume pane about 25 % with a gap; no overflow,
-          title about 76 % width (mandated length)
+        comment: ~70/25 panes with a gap; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Date, Price (USD) and Volume (shares) named with units
+        comment: Date, Volume (shares), Price (USD) with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Up #009E73, down #AE3030 (Imprint red, semantic); backgrounds #FAF8F1
-          / #1A1A17; chrome flips correctly'
+        passed: false
+        comment: Marks at pygal's 80 % stroke opacity render lighter / dimmer than
+          the Imprint hex values (defect line)
     design_excellence:
       score: 10
       max: 20
@@ -108,15 +110,13 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: dotted 2,8 guides in INK_MUTED, butt linecaps for
-          crisp bar ends, compact M-suffixed volume ticks; otherwise style-guide typography'
+        comment: Dotted 2,8 guides in INK_MUTED and butt linecaps beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Tight custom margins and a clean gap between the two panes so the
-          volume ticks sit apart from the price ticks
+        comment: Tight custom margins and a clean gap between the panes
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -124,7 +124,7 @@ review:
         passed: false
         comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,43 +132,43 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dual-pane candlestick chart with volume
+        comment: Dual-pane candlestick chart with volume
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Shared x-axis with 'Jan 02' dates, matching up/down volume colors,
-          ~70/25 split, subtle aligned grid; pygal has no crosshair so the C5 cursor
-          part does not apply (tooltips in HTML)
+        passed: false
+        comment: Shared dates, matching colors, ~70/25 split and aligned grid present;
+          show_dots=False on every series leaves the HTML without any hover, though
+          the Notes ask for date, prices and volume where the library supports interaction
+          (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bodies open-close, wicks low-high, volume bars from a zero baseline
-          beneath each candle
+        comment: Bodies, wicks and bars at their values; price ticks every 2 USD,
+          volume ticks every 1M
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format with descriptive prefix; no legend,
-          the color key is in the x title (N/A legend)
+        comment: Mandated title with prefix; key in the x title (legend N/A)
     data_quality:
-      score: 13
+      score: 10
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Up and down candles, doji bodies, long wicks, varied volume across
-          60 business days
+        passed: false
+        comment: Opens are drawn around each day's own close, so most candles jump
+          far from the previous close and bodies shrink to lines (defect line)
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 2
         max: 5
         passed: false
         comment: Real company Tesla with invented prices around $100 (defect line)
@@ -177,19 +177,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Price range 96-112 and volume 1-4 M shares are plausible for a large-cap;
-          no Check values in the spec
+        comment: Prices 96-112 USD and volumes 1-4 M shares plausible; no Check values
+          in the spec
     code_quality:
-      score: 8
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: An unused helper function segments() breaks the flat script structure
-          (defect line)
+        passed: true
+        comment: Flat script; segments() is a short helper (its being unused is CQ-04)
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -207,13 +206,13 @@ review:
         score: 1
         max: 2
         passed: false
-        comment: 'Dead code: segments() and vol_zero are never used (defect line)'
+        comment: 'Dead code: segments() and vol_zero never used (defect line)'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
+        comment: Saves plot-{THEME}.png and .html
     library_mastery:
       score: 5
       max: 10
@@ -223,19 +222,24 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: pygal.XY with Style, per-series stroke_style; the 180-series workaround
-          is a necessity, not an idiom
+        comment: pygal.XY with Style and per-series stroke_style
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Dict-form y_labels with custom labels per pane and x_value_formatter
-          for dates use pygal-specific label control
+        comment: Dict-form y_labels per pane and x_value_formatter for dates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-6dc35e3884
   rendered_at: '2026-11-21T22:06:26Z'
+  last_kept:
+    pr: 26087
+    code: regression
+    note: '#26087 was kept because the review found it worse than the live version
+      here: Volume axis lost its 1M and 3M labels: only 0M and 2M remain for bars
+      up to about 4M (volume pane y tick labels, both renders). Keep these as the
+      live version has them.'
 impl_tags:
   dependencies: []
   techniques:

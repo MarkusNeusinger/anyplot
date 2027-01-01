@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: histogram-overlapping
 created: '2026-08-18T11:01:23Z'
-updated: '2027-01-01T18:58:13Z'
+updated: '2027-01-01T19:08:13Z'
 generated_by: claude-sonnet
-workflow_run: 53182937766
+workflow_run: 53184374648
 issue: 2010
 language_version: 1.13.6
 library_version: 0.24.16
@@ -12,39 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-overlapping/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - One shared bin_edges range across all groups, so every group's bars cover the
-    same intervals and rise from the same zero baseline
+  - One shared bin_edges range across all groups, padded so the largest value is counted,
+    so every group's bars cover the same intervals and rise from the same zero baseline
   - Stepped group-colour outlines edged in the page colour sit above all fills, so
     each group's bar heights stay readable through the three-way overlap in both themes,
     including the dim Optimized fill on dark
   - Imprint palette indexed per group in canonical order; theme tokens threaded through
     every chrome element
-  - Column-role constants and a single Data block make the script adaptable; hist!
-    computes the bars natively
+  - 'hist! for the fills and stephist! for the outlines: both histogram layers come
+    from Makie''s recipes on the same bins'
   weaknesses:
-  - 'CQ-04 (code): lines 92-104 count every group''s values into the bins by hand
-    (searchsortedlast, clamp, count) and draw the counts with stairs!, about 7 lines
-    of binning → `stephist!(ax, vals; bins = bin_edges, color = PAGE_BG, linewidth
-    = OUTLINE_WIDTH + 2 * EDGE_WIDTH)` then `stephist!(ax, vals; bins = bin_edges,
-    color = IMPRINT_PALETTE[i], linewidth = OUTLINE_WIDTH)` (Makie). Likely cause:
-    the outline pass rebuilt the histogram instead of using Makie''s step-histogram
-    recipe.'
   - 'Suggestion: a slightly larger title would balance the wide canvas; at 20 it spans
     about a third of the width.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold dark title 'histogram-overlapping · julia · makie · anyplot.ai' centred; 'Response Time (ms)' and 'Number of Trials' in INK; tick labels in INK_SOFT; subtle horizontal grid; top and right spines off; frameless legend top-right titled 'Condition' (Baseline, Added Latency, Optimized) with outlined swatches. y starts at 0. All text readable, nothing clipped.
-      Data: three semi-transparent (0.42) histograms on 30 shared bins, first series green #009E73 Baseline, lavender #C475FD Added Latency, blue #4467A3 Optimized; each group carries a thick stepped outline in its colour, edged with light page colour, drawn above every fill; thin 2 px strokes part the single bars. No density curve, one y-axis.
+      Data: three semi-transparent (0.42) histograms on 30 shared bins from about 140 to 350 ms: first series green #009E73 Baseline, lavender #C475FD Added Latency, blue #4467A3 Optimized; each group carries a thick stepped outline in its colour, edged with the light page colour, above every fill; thin strokes part single bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: same title, labels, ticks and legend in light INK/INK_SOFT; no dark-on-dark text.
-      Data: identical green/lavender/blue as the light render; page-coloured (dark) edges around the outlines. The Optimized fill reads as a dim navy, but its blue stepped outline keeps every bar height readable, also where it sits behind the purple and green fills between 252 and 287 ms; overlap regions blend to grey-violet (permitted).
+      Data: identical green/lavender/blue as the light render; dark page-colour edges around the outlines. The Optimized fill reads as a dim navy, but its blue stepped outline keeps every bar height readable, also behind the purple and green fills; overlap regions blend to grey-violet (permitted).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,16 +57,15 @@ review:
         max: 6
         passed: true
         comment: Frameless legend in the empty top-right corner; no text collides
-          with text or bars
+          with text or bars; bar overlap is the plot type and stays readable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Each group's stepped outline, about 5 px with a page-colour edge
-          on both sides, is drawn above all fills, so every group's bar heights read
-          through the three-way overlap in both themes, the dim Optimized fill on
-          dark included; 2 px strokes part single bars
+        comment: Each group's 5 px stepped outline with a page-colour edge sits above
+          all fills, so every group's bar heights read through the three-way overlap
+          in both themes, the dim Optimized fill on dark included
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -103,7 +95,7 @@ review:
         comment: 'Imprint positions 1-3 in canonical order (#009E73, #C475FD, #4467A3),
           identical in both renders; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -114,12 +106,12 @@ review:
         comment: Style-guide baseline typography and hierarchy; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: 'Stepped outlines layered above every fill, each edged in the page
-          colour so crossing outlines separate cleanly, with thin 2 px bar strokes
-          below: an outline treatment chosen for this three-way overlap'
+          colour so crossing outlines separate cleanly, over thin bar strokes: an
+          outline treatment chosen for this three-way overlap'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -150,7 +142,7 @@ review:
         max: 3
         passed: true
         comment: y starts at 0 so bars rise from the spine; outlines and bars at their
-          bin counts; readable ticks
+          bin counts; padded edges include the largest value; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -183,7 +175,7 @@ review:
         comment: 'Means 225-265 ms, SDs 30-42 ms, 220 trials per group: sensible for
           response latency; the spec has no Check values'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -207,11 +199,11 @@ review:
         comment: CairoMakie, Colors, DataFrames, Random all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Lines 92-104 count the bins by hand and draw them with stairs!, which
-          stephist! computes (defect line)
+        comment: Outlines use Makie's stephist! recipe on the shared bins; no hand-written
+          binning
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,17 +211,16 @@ review:
         passed: true
         comment: Figure(size=(1600,900)), save plot-$(THEME).png with px_per_unit=2
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: hist! with a shared bins range and per-group label, axislegend with
-          a title, dropmissing over the counted columns; outlines hand-built instead
-          of the stephist! recipe
+        comment: hist! and stephist! recipes share one bins range, per-group label
+          feeding axislegend with a title, dropmissing over the counted columns
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -239,7 +230,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-088727901d
-  rendered_at: '2027-01-01T18:54:45Z'
+  rendered_at: '2027-01-01T19:05:08Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -247,8 +238,10 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep:
   - binning
   styling:
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome
