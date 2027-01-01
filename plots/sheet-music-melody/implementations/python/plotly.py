@@ -1,7 +1,7 @@
 """ anyplot.ai
 sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
 Library: plotly 7.1.0 | Python 3.14.11
-Quality: 87/100 | Created: 2027-01-01
+Quality: 88/100 | Created: 2027-01-01
 """
 
 import math
@@ -296,7 +296,9 @@ key_x, key_y = [], []
 for base in staff_base:
     for j, step in enumerate(key_steps):
         key_x.append(staff_left + 2.55 + 0.85 * j)
-        key_y.append(base + step / 2 + (0.45 if KEY_FIFTHS < 0 else 0.0))
+        key_y.append(
+            base + step / 2 + (0.45 if KEY_FIFTHS < 0 else -0.33)
+        )  # a sharp glyph's centre sits above its text anchor
 key_glyph = "♯" if KEY_FIFTHS > 0 else "♭"
 signed = events[events["sign"] != ""]
 fig.add_trace(

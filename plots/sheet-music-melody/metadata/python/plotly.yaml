@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: sheet-music-melody
 created: '2027-01-01T00:02:01Z'
-updated: '2027-01-01T00:14:07Z'
-generated_by: claude-opus
-workflow_run: 53057967450
+updated: '2027-01-01T01:06:14Z'
+generated_by: claude-sonnet
+workflow_run: 53065765729
 issue: 25062
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,12 +12,14 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sheet-mus
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sheet-music-melody/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - Pitch heights computed from letter and octave, so the check values E4=0, F♯4=1,
     G4=2, B4=4, D4=-1 fall out of the data; accidentals computed against the key signature
     and the measure's earlier signs
+  - 'Key signature at its usual places on every staff: F♯ centred on the top line
+    and C♯ in the third space'
   - 'Correct notation details: stems down-left from the middle line and up-right below
     it, eighth pairs beamed in one direction with a gently sloped beam, hollow half
     heads, thin bar lines and a thin+thick final bar'
@@ -30,28 +32,21 @@ review:
     measure and beat of each note in the HTML
   - Real, rights-free tune (Drunken Sailor, traditional) written note for note in
     E Dorian with two sharps
-  - Note names with ♯ under every staff and muted measure numbers for learners
   weaknesses:
-  - 'SC-02 (both): the key-signature sharps sit about a third of a space too high
-    — the C♯ glyph''s centre lies near the fourth line instead of in the third space,
-    and the F♯ centre sits above the top line → centre each sharp on its step (C♯
-    mid third space, F♯ on the top line), about −0.3 staff space. Likely cause: key_y
-    adds no lift for ''♯'' (SIGN_LIFT only covers ''♭''), while the DejaVu sharp''s
-    visual centre sits above the text trace''s middle.'
   - 'Suggestion: BRAND is defined but never used; drop the constant.'
   - 'Suggestion: the measure number 13 sits close above the fourth staff''s clef;
     a little more room would let it breathe.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid.
-      Chrome: title "Drunken Sailor · sheet-music-melody · python · plotly · anyplot.ai" centred in dark ink; "Traditional sea shanty, England" small at the right above staff 1; measure numbers 1, 5, 9, 13 muted above each staff, close above the clef tops; note names in soft ink under all four staves — all readable.
-      Data: four equal five-line staves of four measures, notation in ink #1A1A17: treble clef curve circling the G line, two sharps drawn about a third of a space high (C♯ centre near the fourth line, F♯ centre above the top line), bold stacked 4/4 on staff 1 only, filled quarter/eighth heads, hollow half heads, beamed eighth pairs, thin bar lines, thin+thick final bar.
+      Chrome: title "Drunken Sailor · sheet-music-melody · python · plotly · anyplot.ai" centred in dark ink; "Traditional sea shanty, England" small at the right above staff 1; measure numbers 1, 5, 9, 13 muted above each staff; note names (B, E, G, A, D, F♯, C♯) in soft ink under all four staves — all readable.
+      Data: four equal five-line staves of four measures, notation in ink #1A1A17: treble clef curve circling the G line, two key-signature sharps with F♯ centred on the top line and C♯ in the third space, bold stacked 4/4 on staff 1 only, filled quarter/eighth heads, hollow half heads, beamed eighth pairs with shared down stems, thin bar lines, thin+thick final bar. No colour used (monochrome ink, as the spec asks).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, credit, measure numbers and note names in light ink tokens, all readable; no dark-on-dark text.
-      Data: identical layout, notation in light ink #F0EFE8; hollow heads keep the page colour inside.
+      Data: identical layout, notation in light ink #F0EFE8; hollow heads keep the page colour inside; key-signature sharps at the same corrected heights.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -63,7 +58,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, note names and measure numbers 10, credit 11, all set explicitly
+        comment: Title 16, credit 11, note names and measure numbers 10, all set explicitly
           and readable in both themes
       - id: VQ-02
         name: No Overlap
@@ -77,8 +72,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Heads, stems, beams, staff and bar lines clearly visible in both
-          themes
+        comment: Heads, stems, beams, staff lines and bar lines clearly visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,7 +85,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Four staves with their note-name rows fill the 3200x1800 canvas evenly
+        comment: Four staves with their note-name rows fill the 3200x1800 canvas evenly;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,7 +99,7 @@ review:
         max: 2
         passed: true
         comment: 'Notation in the theme ink as the spec asks; #FAF8F1 / #1A1A17 backgrounds
-          correct'
+          correct in both renders'
     design_excellence:
       score: 11
       max: 20
@@ -120,8 +116,8 @@ review:
         score: 4
         max: 6
         passed: true
-        comment: Sqrt-of-duration spacing, sloped beams, note-name row placed per
-          staff below its lowest note
+        comment: Square-root-of-duration spacing, gently sloped beams, note-name row
+          placed per staff below its lowest note
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -129,7 +125,7 @@ review:
         passed: false
         comment: Melody displayed clearly; no focal point chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,12 +136,12 @@ review:
         comment: Single-voice treble-clef melody on five-line staves
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Key-signature sharps drawn about a third of a space high, C♯ near
-          the fourth line (defect line); all other Notes and good-version bullets
-          met
+        passed: true
+        comment: 'All Notes and good-version bullets met: clef curl on the G line,
+          key-signature sharps on F5 (top line) and C5 (third space), 4/4 stacked
+          on staff 1 only, stems and beams by the rules, thin+thick final bar'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -220,7 +216,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html
+        comment: plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
       score: 7
       max: 10
@@ -242,27 +238,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
-  rendered_at: '2027-01-01T00:10:12Z'
-  last_kept:
-    pr: 25232
-    code: regression
-    note: '#25232 was kept because the review found it worse than the live version
-      here: The note-name row under the fourth staff is gone: the staves moved 0.8
-      space down and plotly clips the last row at the bottom of the plot area (below
-      staff 4 (measures 13-16), both renders). Keep these as the live version has
-      them.'
+  rendered_at: '2027-01-01T01:02:05Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-glyphs
+  - layer-composition
   - hover-tooltips
   - html-export
-  - spline-smoothing
+  - annotations
   patterns:
   - data-generation
-  - explicit-figure
-  - dataset-loop
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - publication-ready
