@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: scatter-color-mapped
 created: '2025-12-26T09:44:16Z'
-updated: '2027-01-01T08:09:38Z'
+updated: '2027-01-01T08:17:23Z'
 generated_by: claude-sonnet
-workflow_run: 53110527101
+workflow_run: 53111296451
 issue: 2004
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,42 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-color-mapped/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
   - Threads every theme token through pygal's Style, including guide_stroke_color
     and major_guide_stroke_color, so text and grid read on both pages
   - Uses the imprint_seq marks stops per theme, binned into legend entries that name
-    the variable and unit and cover the full 13–35 °C range
+    the variable and unit and cover the full 13-35 °C range
   - Injects a 2 px page-colored dot stroke through pygal's css option, keeping both
     ramp ends visible in both themes
-  - Clean notebook structure with column constants and a tidy df; HTML keeps per-bin
-    legend toggling
-  - The hover box gives a rounded, labelled point (x 97.0 m, y 16.1 m) through the
-    XY series formatter, beside the series name that carries the temperature bin
+  - Clean notebook structure with column constants and a tidy df; the HTML keeps per-bin
+    legend toggling and an XY hover formatter with rounded coordinates
   weaknesses:
-  - 'VQ-04 (both): eight ramp steps put neighbouring bins too close to read as two
-    colors on the 16 px dots (dark: 24–26 vs 26–29 °C cyans; light: 18–21 vs 21–24
-    °C teals) → fewer, wider steps (about 6 bins) spread over the ramp. Likely cause:
-    N_BINS = 8.'
   - 'Suggestion: coloring each dot by its own value through pygal''s per-point {''value'':
     (x, y), ''color'': ramp_color(...)} dicts, with the bins kept only for the key,
     would show the variation inside each bin.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800.
-      Chrome: title 'scatter-color-mapped · python · pygal · anyplot.ai' in dark ink, axis titles 'Grid X position (m)' / 'Grid Y position (m)', ticks 10–90 on both axes, subtle dotted INK_MUTED grid, four-column legend below ('Temperature 13–16 °C' … 'Temperature 32–35 °C'). All text readable.
-      Data: 100 opaque dots on the light imprint_seq marks ramp, brand green #009E73 (coolest) through deep blue to dark violet (warmest), each with a thin page-colored ring; warmest points near the grid center. Legend swatches match the dots.
+      Chrome: title 'scatter-color-mapped · python · pygal · anyplot.ai' in dark ink, axis titles 'Grid X position (m)' / 'Grid Y position (m)', ticks 10-90 on both axes, subtle dotted grid, three-column legend below with six entries 'Temperature 13-16 °C' ... 'Temperature 31-35 °C'. All text readable.
+      Data: 100 opaque dots on the light imprint_seq marks ramp in six steps, brand green #009E73 (coolest) through teal and petrol to navy and dark violet (warmest), each with a thin page-colored ring; warmest points near the grid center. Neighbouring steps read as distinct colors; swatches match the dots.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: light text for title, axis titles, ticks and legend; subtle grid; no dark-on-dark text.
-      Data: the dark marks ramp, olive (coolest) through brand green to pale blue #CDD9FF (warmest), same positions and bins as light (a continuous ramp with its own dark stops, as required). Middle cyan steps sit close together.
+      Data: the dark marks ramp in six steps, olive (coolest) through brand green and teal to pale blue (warmest), same positions and bins as light (a continuous ramp with its own dark stops, as required). Neighbouring steps are closer than in light but still read as two colors.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,7 +49,7 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, tick labels and axis titles 44, legend 44, all set explicitly;
+        comment: Title 66, tick labels, axis titles and legend 44, all set explicitly;
           readable in both themes
       - id: VQ-02
         name: No Overlap
@@ -70,14 +64,14 @@ review:
         max: 6
         passed: true
         comment: dots_size 16 for 100 sparse opaque ramp-colored points; both ramp
-          ends visible; legend swatches match the dots
+          ends visible on both pages; legend swatches match the dots
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Eight steps: neighbouring bins 24–26 / 26–29 °C (dark) and 18–21
-          / 21–24 °C (light) read nearly as one color on the dots (defect line)'
+        passed: true
+        comment: 'Six steps spread over the marks ramp: every pair of neighbouring
+          bins reads as two colors on the dots in both renders'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -135,15 +129,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C4: imprint_seq marks ramp, binned key naming Temperature and
-          °C over 13–35 (pygal has no color bar), ring keeps ends visible, no point
+        comment: 'C1-C4: imprint_seq marks ramp, binned key naming Temperature and
+          °C over 13-35 (pygal has no color bar), ring keeps ends visible, no point
           moved'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their values, axes cover 0–100 m, bins span min to max
+        comment: Points at their values, axes cover 0-100 m, bins span min to max
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -171,7 +165,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 13–35 °C off the legend, 0–100 m off both axes; no Check
+        comment: 'Checked: 13-35 °C off the legend, 0-100 m off both axes; no Check
           values in the Notes'
     code_quality:
       score: 10
@@ -217,25 +211,23 @@ review:
         max: 5
         passed: false
         comment: pygal.XY with stroke=False and Style tokens as the library prompt
-          mandates
+          mandates; nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: pygal's css option with an inline .dot stroke rule, beyond the prompt;
-          per-bin legend toggling in the HTML; the XY hover formatter is the library
-          prompt's own recipe and raises nothing
+          per-bin legend toggling in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
-  rendered_at: '2027-01-01T08:06:30Z'
+  rendered_at: '2027-01-01T08:13:55Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
-  - html-export
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
