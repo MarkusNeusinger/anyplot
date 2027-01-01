@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-confidence: Line Plot with Confidence Interval
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -79,8 +79,8 @@ chart = pygal.XY(
         "file://style.css",
         "file://graph.css",
         "inline:.serie-1 .line{stroke-width:10px !important} .serie-1 .dots circle{opacity:0 !important}",
-        # Legend keys: a bar for the line, a filled box for the band, both 44 px wide
-        "inline:.legend rect{width:44px !important;height:12px !important;transform:translate(0,6px)}"
+        # Legend keys: a bar for the line, a filled box for the band, both 30 px wide, leaving a gap before the label text
+        "inline:.legend rect{width:30px !important;height:12px !important;transform:translate(0,6px)}"
         f".legend .color-1{{opacity:1 !important;fill:{IMPRINT_PALETTE[0]} !important;fill-opacity:1 !important}}",
     ],
     range=(float(table[LOWER].min() - pad), float(table[UPPER].max() + pad)),
