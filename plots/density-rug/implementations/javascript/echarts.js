@@ -107,6 +107,13 @@ chart.setOption({
     backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     textStyle: { color: t.ink },
+    formatter: (p) => {
+      const isRug = p.seriesName === "Individual trials (rug)";
+      const x = Array.isArray(p.value) ? p.value[0] : p.value;
+      const lines = [`<b>${p.seriesName}</b>`, `${REACTION_TIME}: ${x.toFixed(2)} ms`];
+      if (!isRug) lines.push(`Density: ${Number(p.value[1].toPrecision(3))}`);
+      return lines.join("<br/>");
+    },
   },
   xAxis: {
     type: "value",
