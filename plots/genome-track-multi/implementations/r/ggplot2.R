@@ -276,7 +276,7 @@ p <- ggplot() +
     axis.title.x       = element_text(color = INK, size = 10,
                                       margin = margin(t = 6)),
     axis.text.x        = element_text(color = INK_SOFT, size = 8),
-    axis.text.y        = element_text(color = INK_SOFT, size = 7),
+    axis.text.y        = element_text(color = INK_SOFT, size = 8),
     axis.ticks.y       = element_blank(),
     plot.title         = element_text(color = INK, size = 12, face = "plain",
                                       margin = margin(b = 10)),

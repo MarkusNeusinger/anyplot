@@ -215,9 +215,6 @@ series.data = rows.map((d) => ({ x: d[X], y: d[Y], color: rampAt(t.seqMarks, sha
 ```
 
 Never use Highcharts' default palette or named gradients (viridis / rainbow).
-`t.seq` (the first release's two-stop ramp) and `t.div` (the diverging colors
-without positions) stay only so old files render as before; never use them in
-new code.
 
 ## Theme-adaptive chrome (Highcharts mapping)
 
