@@ -31,7 +31,7 @@ const AMOUNT = "Amount (\$M)"   # role: value
 changes = [12.4, 8.5, 4.3, -5.4, -3.1, -1.85]
 df = DataFrame(
     STEP => ["Starting\nBalance", "Product\nSales", "Service\nRevenue",
-             "Operating\nCosts", "Marketing\nSpend", "Taxes", "Net\nProfit"],
+             "Operating\nCosts", "Marketing\nSpend", "Taxes", "Ending\nBalance"],
     AMOUNT => [changes; sum(changes)],
 )
 
@@ -61,7 +61,7 @@ for i in 1:n
 end
 
 # --- Title (fontsize scaled to length — see plot-generator.md) ----------------
-title_str = "Quarterly Profit Bridge · waterfall-basic · julia · makie · anyplot.ai"
+title_str = "Quarterly Cash Bridge · waterfall-basic · julia · makie · anyplot.ai"
 title_fontsize = round(Int, 20 * min(1.0, 67 / length(title_str)))
 
 fig = Figure(
@@ -94,14 +94,14 @@ ax = Axis(
 )
 
 bar_width = 0.62
-barplot!(ax, 1:n, tops; fillto = bottoms, color = bar_colors, width = bar_width, strokewidth = 0)
+barplot!(ax, 1:n, tops; fillto = bottoms, color = bar_colors, width = bar_width, gap = 0, strokewidth = 0)
 
 # Connecting lines linking each bar's cumulative level to the next bar's start
 half = bar_width / 2
 for i in 1:(n - 1)
     level = running[i]
     lines!(ax, [i + half, i + 1 - half], [level, level];
-        color = INK_SOFT, linewidth = 1.8, linestyle = :dot)
+        color = INK_SOFT, linewidth = 2.4, linestyle = Linestyle([0.0, 1.5, 3.0]), linecap = :round)
 end
 
 # Running total labels — above the bar for increases/totals, below for decreases
