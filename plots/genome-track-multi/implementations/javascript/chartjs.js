@@ -32,6 +32,10 @@ const COVERAGE_POINTS = 90;
 const FORWARD_STRAND = "+"; // strand value drawn with right-pointing chevrons
 const QUALITY_SCALE = 100; // variant quality is a Phred-like score out of 100
 const TICK_INTERVALS = 8; // evenly spaced position ticks across the region
+const DEPTH_STEP = 40; // the read-depth scale ends at a multiple of this
+const DEPTH_TITLE = "Read depth (×)";
+const QUALITY_TITLE = "Quality score";
+const SCALE_FONT = "14px sans-serif";
 
 // Data: replace this block with your own records, one object per row
 const rng = makeLcg(42);
@@ -46,7 +50,7 @@ const exonRows = [
 const regulatoryRows = [
   [140720400, 140723000, "promoter", "MYCT2 promoter"],
   [140762200, 140764600, "enhancer", "Enh-1"],
-  [140795800, 140799200, "promoter", "PALB3 promoter"],
+  [140850000, 140853400, "promoter", "PALB3 promoter"], // minus strand: upstream is the higher-coordinate side
   [140835800, 140838900, "enhancer", "Enh-2"],
   [140860200, 140863500, "enhancer", "Enh-3"],
 ].map(([s, e, type, label]) => ({ [CHROM]: "chr7", [START]: s, [END]: e, [TRACK]: "regulatory", [FEATURE]: type, [VALUE]: null, [STRAND]: null, [LABEL]: label }));
@@ -64,7 +68,7 @@ const VARIANT_TYPES = [
 const variantRows = VARIANT_TYPES.map((type, i) => {
   const pos = REGION_START + 6000 + rng() * (REGION_END - REGION_START - 12000);
   const quality = 22 + rng() * 78;
-  return { [CHROM]: "chr7", [START]: pos, [END]: pos, [TRACK]: "variants", [FEATURE]: type, [VALUE]: quality, [STRAND]: null, [LABEL]: `${type === "SNP" ? "rs" : "in"}${1000 + i}` };
+  return { [CHROM]: "chr7", [START]: pos, [END]: pos, [TRACK]: "variants", [FEATURE]: type, [VALUE]: quality, [STRAND]: null, [LABEL]: `var${1000 + i}` };
 });
 const data = [...exonRows, ...regulatoryRows, ...coverageRows, ...variantRows];
 
@@ -120,13 +124,18 @@ const spanRows = covRows.length ? covRows : data;
 const regionStart = Math.min(...spanRows.map((d) => d[START]));
 const regionEnd = Math.max(...spanRows.map((d) => d[END]));
 const regionSpan = regionEnd - regionStart;
-const maxDepth = Math.max(...covRows.map((d) => d[VALUE]));
+const maxDepth = Math.ceil(Math.max(...covRows.map((d) => d[VALUE])) / DEPTH_STEP) * DEPTH_STEP;
 const qualityScale = Math.max(QUALITY_SCALE, ...varRows.map((d) => d[VALUE]));
 const chromosome = data[0][CHROM];
 
 // Coverage and variant heights, mapped into each track's own row band.
 const covY = (d) => COV_BASE + (d[VALUE] / maxDepth) * (COV_TOP - COV_BASE);
 const varY = (d) => VAR_BASE + (d[VALUE] / qualityScale) * (VAR_TOP - VAR_BASE);
+
+// Tooltip texts, one per mark.
+const mb = (pos) => (pos / 1e6).toFixed(4) + " Mb";
+const span = (d, name) => `${name}: ${mb(d[START])} – ${mb(d[END])}`;
+const varInfo = (d) => `${d[FEATURE]} at ${mb(d[START])}, quality ${d[VALUE].toFixed(0)}`;
 
 // Datasets carry every mark; `legendHidden` keeps helper datasets (backbone,
 // stems, chevrons, lollipop heads) out of the legend.
@@ -164,6 +173,7 @@ const datasets = [
     indexAxis: "y",
     label: cap(geneRows[0][FEATURE]),
     data: geneRows.map((d) => ({ x: [d[START], d[END]], y: GENES_Y })),
+    info: geneRows.map((d) => span(d, `${d[LABEL]} (${d[STRAND]}) exon`)),
     backgroundColor: EXON_COLOR,
     barThickness: 36,
     grouped: false,
@@ -176,6 +186,7 @@ const datasets = [
     indexAxis: "y",
     label: cap(ty),
     data: regRows.filter((d) => d[FEATURE] === ty).map((d) => ({ x: [d[START], d[END]], y: REG_Y })),
+    info: regRows.filter((d) => d[FEATURE] === ty).map((d) => span(d, d[LABEL])),
     backgroundColor: REG_COLOR[ty],
     barThickness: 30,
     grouped: false,
@@ -187,6 +198,8 @@ const datasets = [
     type: "line",
     label: "Coverage depth",
     data: covRows.map((d) => ({ x: d[START], y: covY(d) })),
+    info: covRows.map((d) => `Read depth ${d[VALUE].toFixed(0)}× at ${mb(d[START])}`),
+    pointHitRadius: 10,
     borderColor: COVERAGE_COLOR,
     backgroundColor: COVERAGE_COLOR + "8c",
     borderWidth: 2.5,
@@ -200,6 +213,7 @@ const datasets = [
     type: "bar",
     label: ty === ty.toUpperCase() ? ty : cap(ty),
     data: varRows.filter((d) => d[FEATURE] === ty).map((d) => ({ x: d[START], y: [VAR_BASE, varY(d)] })),
+    info: varRows.filter((d) => d[FEATURE] === ty).map((d) => varInfo(d)),
     backgroundColor: VARIANT_COLOR[ty],
     barThickness: 3,
     grouped: false,
@@ -210,6 +224,7 @@ const datasets = [
     type: "scatter",
     label: `${ty} heads`,
     data: varRows.filter((d) => d[FEATURE] === ty).map((d) => ({ x: d[START], y: varY(d) })),
+    info: varRows.filter((d) => d[FEATURE] === ty).map((d) => varInfo(d)),
     pointRadius: 7.5,
     backgroundColor: VARIANT_COLOR[ty],
     borderColor: t.pageBg,
@@ -257,6 +272,40 @@ const trackChromePlugin = {
       ctx.fillText(`${gene.label} (${gene.strand})`, scales.x.getPixelForValue(gene.exons[0][0]), scales.y.getPixelForValue(GENES_Y) - 24);
     });
     ctx.restore();
+
+    // Value axes at the right edge, level with each track's own band.
+    const axes = [
+      { title: DEPTH_TITLE, top: maxDepth, base: COV_BASE, high: COV_TOP },
+      { title: QUALITY_TITLE, top: qualityScale, base: VAR_BASE, high: VAR_TOP },
+    ];
+    const axisX = chart.chartArea.right + 14;
+    ctx.save();
+    ctx.strokeStyle = t.inkSoft;
+    ctx.fillStyle = t.inkSoft;
+    ctx.lineWidth = 1;
+    ctx.font = SCALE_FONT;
+    axes.forEach((ax) => {
+      const yAt = (v) => scales.y.getPixelForValue(ax.base + (v / ax.top) * (ax.high - ax.base));
+      ctx.beginPath();
+      ctx.moveTo(axisX, yAt(0));
+      ctx.lineTo(axisX, yAt(ax.top));
+      [0, ax.top / 2, ax.top].forEach((v) => {
+        ctx.moveTo(axisX, yAt(v));
+        ctx.lineTo(axisX + 6, yAt(v));
+      });
+      ctx.stroke();
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      [0, ax.top / 2, ax.top].forEach((v) => ctx.fillText(String(v), axisX + 10, yAt(v)));
+      ctx.save();
+      ctx.translate(axisX + 62, (yAt(0) + yAt(ax.top)) / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(ax.title, 0, 0);
+      ctx.restore();
+    });
+    ctx.restore();
   },
 };
 
@@ -272,7 +321,8 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    layout: { padding: { top: 8, right: 24, bottom: 4, left: 4 } },
+    interaction: { mode: "nearest", intersect: true },
+    layout: { padding: { top: 8, right: 100, bottom: 4, left: 4 } },
     plugins: {
       title: {
         display: true,
@@ -298,7 +348,10 @@ new Chart(canvas, {
           filter: (item, chartData) => !chartData.datasets[item.datasetIndex].legendHidden,
         },
       },
-      tooltip: { enabled: false },
+      tooltip: {
+        filter: (item) => item.dataset.info != null,
+        callbacks: { title: () => "", label: (item) => item.dataset.info[item.dataIndex] },
+      },
     },
     scales: {
       x: {
