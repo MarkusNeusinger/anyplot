@@ -1,18 +1,19 @@
 // anyplot.ai
 // chessboard-pieces: Chess Board with Pieces for Position Diagrams
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
 
-// Constants: unicode chess symbols; hollow glyphs U+2654-2659 read as white
-// pieces, filled glyphs U+265A-265F as black pieces, so no data color is needed.
-const GLYPHS = {
-  K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
-  k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟",
-};
+// Constants: the solid unicode symbols U+265A-265F draw every piece; white pieces
+// get a light body and a dark contour, black pieces a dark body and a light contour.
+// U+FE0E asks for the text form of the glyph, never the emoji one.
+const GLYPHS = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+const NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
+const WHITE = "#FFFFFF";
+const BLACK = "#1A1A17";
 
 // Columns: set these to your data's column names
 const SQUARE = "square";  // role: square
@@ -31,83 +32,82 @@ const position = {
 const data = Object.entries(position).map(([sq, pc]) => ({ [SQUARE]: sq, [PIECE]: pc }));
 
 // Plot: reads only data and the constants above
-const pieces = Object.fromEntries(data.map((d) => [d[SQUARE], d[PIECE]]));
-
-// --- Chart -------------------------------------------------------------------
 const title = "chessboard-pieces · javascript · highcharts · anyplot.ai";
 const titleFontSize = Math.round(22 * (title.length > 67 ? 67 / title.length : 1));
 
-const chart = Highcharts.chart("container", {
+// Square plot area: the board is as large as the canvas allows between title and file labels
+const { width, height } = window.ANYPLOT_SIZE;
+const marginTop = 84;
+const marginBottom = 56;
+const boardSize = Math.min(height - marginTop - marginBottom, width - 120);
+const marginSide = (width - boardSize) / 2;
+const cell = boardSize / 8;
+
+// Square tones: a1 dark, h1 light in both themes
+const lightSquare = t.theme === "dark" ? "#B8B6AC" : t.elevatedBg;
+const darkSquare = t.theme === "dark" ? "#85837A" : Highcharts.color(t.ink).setOpacity(0.16).get();
+
+const squarePoints = (wantLight) => FILES.flatMap((file, f) =>
+  [...Array(8).keys()]
+    .filter((r) => ((f + r) % 2 === 1) === wantLight)
+    .map((r) => ({ x: f + 0.5, y: r + 0.5, name: `${file}${r + 1}` })));
+
+const squareSeries = (name, color, wantLight) => ({
+  type: "scatter", name, color, data: squarePoints(wantLight), enableMouseTracking: false,
+  marker: { symbol: "square", radius: cell / 2, fillColor: color, lineWidth: 0 },
+  states: { inactive: { enabled: false } },
+});
+
+const pieceSeries = (isWhite) => ({
+  type: "scatter",
+  name: isWhite ? "White pieces" : "Black pieces",
+  data: data
+    .filter((d) => (d[PIECE] === d[PIECE].toUpperCase()) === isWhite)
+    .map((d) => ({
+      x: FILES.indexOf(d[SQUARE][0]) + 0.5,
+      y: Number(d[SQUARE][1]) - 0.5,
+      name: `${isWhite ? "White" : "Black"} ${NAMES[d[PIECE].toLowerCase()]} on ${d[SQUARE]}`,
+      glyph: GLYPHS[d[PIECE].toLowerCase()] + "︎",
+    })),
+  marker: { symbol: "square", radius: cell / 2, fillColor: "transparent", lineWidth: 0,
+            states: { hover: { enabled: false } } },
+  states: { hover: { enabled: false }, inactive: { enabled: false } },
+  dataLabels: {
+    enabled: true, allowOverlap: true, crop: false, overflow: "allow", inside: true,
+    useHTML: false, verticalAlign: "middle", align: "center", y: -Math.round(cell * 0.03),
+    formatter() { return this.point.glyph; },
+    style: {
+      color: isWhite ? WHITE : BLACK, fontSize: `${Math.round(cell * 0.7)}px`, fontWeight: "normal",
+      textOutline: `${Math.max(2, Math.round(cell * 0.03))}px ${isWhite ? BLACK : WHITE}`,
+    },
+  },
+});
+
+Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
-  chart: { backgroundColor: "transparent", animation: false,
-           style: { fontFamily: "inherit" } },
+  chart: { backgroundColor: "transparent", animation: false, style: { fontFamily: "inherit" },
+           marginTop, marginBottom, marginLeft: marginSide, marginRight: marginSide,
+           plotBorderWidth: 2, plotBorderColor: t.inkSoft },
   credits: { enabled: false },
   title: { text: title, style: { color: t.ink, fontSize: `${titleFontSize}px`, fontWeight: "600" } },
   subtitle: { text: "Scholar’s mate · final position after 4.Qxf7#",
               style: { color: t.inkSoft, fontSize: "14px" } },
-  xAxis: { visible: false },
-  yAxis: { visible: false, title: { text: null } },
+  xAxis: { min: 0, max: 8, tickPositions: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5],
+           lineWidth: 0, tickLength: 0, gridLineWidth: 0,
+           labels: { formatter() { return FILES[Math.floor(this.value)]; },
+                     style: { color: t.inkSoft, fontSize: "16px" }, y: 26 } },
+  yAxis: { min: 0, max: 8, tickPositions: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5],
+           title: { text: null }, lineWidth: 0, tickLength: 0, gridLineWidth: 0,
+           startOnTick: false, endOnTick: false,
+           labels: { formatter() { return String(Math.floor(this.value) + 1); },
+                     style: { color: t.inkSoft, fontSize: "16px" }, x: -14 } },
   legend: { enabled: false },
-  tooltip: { enabled: false },
-  plotOptions: { series: { animation: false } },
-  series: [],
-});
-
-// --- Board geometry (derived from the rendered plot area, then drawn with the
-// core SVGRenderer — the heatmap module isn't loaded, so the 8x8 grid and the
-// piece glyphs are custom shapes rather than a series type) -------------------
-const GUTTER = 36; // reserves room for the file/rank coordinate labels
-const availW = chart.plotWidth - GUTTER;
-const availH = chart.plotHeight - GUTTER;
-const boardSize = Math.min(availW, availH);
-const boardLeft = chart.plotLeft + GUTTER + (availW - boardSize) / 2;
-const boardTop = chart.plotTop + (availH - boardSize) / 2;
-const cell = boardSize / 8;
-
-const lightSquareFill = t.elevatedBg;
-const darkSquareFill = Highcharts.color(t.ink).setOpacity(0.16).get();
-const labelStyle = { color: t.inkSoft, fontSize: "14px" };
-
-// Board frame
-chart.renderer.rect(boardLeft, boardTop, boardSize, boardSize, 0)
-  .attr({ fill: "none", stroke: t.inkSoft, "stroke-width": 1.5 })
-  .add();
-
-for (let displayRow = 0; displayRow < 8; displayRow++) {
-  const rank = 8 - displayRow; // row 0 (top) is rank 8, row 7 (bottom) is rank 1
-
-  for (let file = 0; file < 8; file++) {
-    const rankIndex = rank - 1;
-    const isLight = (file + rankIndex) % 2 === 1; // a1 dark, h1 light
-    const x = boardLeft + file * cell;
-    const y = boardTop + displayRow * cell;
-
-    chart.renderer.rect(x, y, cell, cell)
-      .attr({ fill: isLight ? lightSquareFill : darkSquareFill })
-      .add();
-
-    const square = `${FILES[file]}${rank}`;
-    const piece = pieces[square];
-    if (piece) {
-      chart.renderer.text(GLYPHS[piece], x + cell / 2, y + cell / 2 + cell * 0.32)
-        .attr({ align: "center", zIndex: 5 })
-        .css({ color: t.ink, fontSize: `${Math.round(cell * 0.62)}px`,
-               textOutline: `2px ${t.pageBg}` })
-        .add();
-    }
-  }
-
-  // Rank coordinate label (left gutter)
-  chart.renderer.text(String(rank), chart.plotLeft + GUTTER / 2, boardTop + displayRow * cell + cell / 2 + 5)
-    .attr({ align: "center" })
-    .css(labelStyle)
-    .add();
-}
-
-// File coordinate labels (bottom gutter)
-FILES.forEach((file, i) => {
-  chart.renderer.text(file, boardLeft + i * cell + cell / 2, boardTop + boardSize + GUTTER / 2 + 5)
-    .attr({ align: "center" })
-    .css(labelStyle)
-    .add();
+  tooltip: { useHTML: false, headerFormat: "", pointFormat: "{point.name}" },
+  plotOptions: { series: { animation: false, stickyTracking: false } },
+  series: [
+    squareSeries("Light squares", lightSquare, true),
+    squareSeries("Dark squares", darkSquare, false),
+    pieceSeries(true),
+    pieceSeries(false),
+  ],
 });
