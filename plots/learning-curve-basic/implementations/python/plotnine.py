@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 learning-curve-basic: Model Learning Curve
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-20
@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
+    element_blank,
     element_line,
     element_rect,
     element_text,
@@ -42,13 +43,15 @@ VALIDATION = "Validation Score"  # role: validation_scores
 FOLD = "Fold"  # role: extra
 
 # Data
-# Underfitting scenario: both curves plateau low with a small gap. One row per
-# (training size, cross-validation fold); fold scores sit symmetrically around the mean.
+# Overfitting-to-converging scenario: the training score starts near its best and eases down,
+# the validation score rises toward it. One row per (training size, cross-validation fold);
+# fold scores sit symmetrically around the mean.
 train_sizes = np.linspace(20, 500, 12).astype(int)
-train_mean = 0.72 + 0.12 * np.tanh((train_sizes - 150) / 100)
-train_std = 0.04 * np.exp(-train_sizes / 300) + 0.02
-val_mean = 0.70 + 0.10 * np.tanh((train_sizes - 150) / 100)
-val_std = 0.05 * np.exp(-train_sizes / 250) + 0.025
+decay = np.exp(-(train_sizes - train_sizes.min()) / 110)
+train_mean = 0.84 + 0.11 * decay
+train_std = 0.012 + 0.013 * decay
+val_mean = 0.80 - 0.19 * decay
+val_std = 0.015 + 0.04 * decay
 fold_offsets = np.array([-1.5, -0.5, 0.0, 0.5, 1.5])
 fold_offsets = fold_offsets / fold_offsets.std()
 
@@ -77,8 +80,8 @@ for column in (TRAIN, VALIDATION):
             {
                 SIZE: stats[SIZE],
                 SCORE: stats["mean"],
-                SCORE_LOW: np.maximum(0, stats["mean"] - stats["std"]),
-                SCORE_HIGH: np.minimum(1, stats["mean"] + stats["std"]),
+                SCORE_LOW: stats["mean"] - stats["std"],
+                SCORE_HIGH: stats["mean"] + stats["std"],
                 CURVE: column,
             }
         )
@@ -91,16 +94,17 @@ anyplot_theme = theme(
     panel_background=element_rect(fill=PAGE_BG),
     panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
     panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
-    panel_border=element_rect(color=INK_SOFT, fill=None),
     axis_title=element_text(color=INK, size=10),
     axis_text=element_text(color=INK_SOFT, size=8),
     axis_line=element_line(color=INK_SOFT),
     plot_title=element_text(color=INK, size=12),
-    legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+    legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+    legend_key=element_rect(fill=ELEVATED_BG, color="none"),
     legend_text=element_text(color=INK_SOFT, size=8),
-    legend_title=element_text(color=INK),
+    legend_title=element_blank(),
     figure_size=(8, 4.5),
-    legend_position=(0.75, 0.25),
+    legend_position="bottom",
+    legend_direction="horizontal",
 )
 
 groups = curve_df[CURVE].unique().tolist()
@@ -110,7 +114,7 @@ plot = (
     + geom_line(size=1.0)
     + scale_color_manual(values=IMPRINT_PALETTE, limits=groups)
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=groups)
-    + labs(title="learning-curve-basic · python · plotnine · anyplot.ai", color="", fill="")
+    + labs(title="learning-curve-basic · python · plotnine · anyplot.ai", y="Accuracy Score (mean ± 1 SD)")
     + theme_minimal()
     + anyplot_theme
 )
