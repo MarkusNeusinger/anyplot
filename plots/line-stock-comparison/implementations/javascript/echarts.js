@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-stock-comparison: Stock Price Comparison Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 89/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -86,7 +86,16 @@ chart.setOption({
     data: groups,
     textStyle: { color: t.inkSoft, fontSize: 14 },
   },
-  tooltip: { trigger: "axis" },
+  tooltip: {
+    trigger: "axis",
+    formatter: (params) => {
+      const day = new Date(params[0].value[0]).toISOString().slice(0, 10);
+      const rows = params.map(
+        (p) => `${p.marker} ${p.seriesName}: ${p.value[1].toFixed(2)} (index, start = ${BASE})`,
+      );
+      return [day, ...rows].join("<br/>");
+    },
+  },
   grid: { left: 110, right: 130, top: 140, bottom: 80 },
   xAxis: {
     type: "time",

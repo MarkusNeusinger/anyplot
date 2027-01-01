@@ -1,7 +1,7 @@
 """ anyplot.ai
 logistic-regression: Logistic Regression Curve Plot
-Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-22
+Library: altair 6.3.0 | Python 3.14.11
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -143,8 +143,8 @@ points = (
             scale=alt.Scale(domain=classes, range=IMPRINT_PALETTE[: len(classes)]),
         ),
         tooltip=[
-            alt.Tooltip(STUDY_HOURS.translate(ESCAPE), title=STUDY_HOURS),
-            alt.Tooltip(OUTCOME.translate(ESCAPE), title=PASSED),
+            alt.Tooltip(STUDY_HOURS.translate(ESCAPE), type="quantitative", title=STUDY_HOURS, format=".2f"),
+            alt.Tooltip(OUTCOME.translate(ESCAPE), type="nominal", title=PASSED),
         ],
     )
 )
