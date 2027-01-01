@@ -1,7 +1,7 @@
 // anyplot.ai
 // audiogram-clinical: Clinical Audiogram
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: square
 
@@ -15,6 +15,10 @@ const isDark = window.ANYPLOT_THEME === "dark";
 // Semantic colors: ISO 8253 clinical convention (red = right, blue = left)
 const RIGHT_COLOR = "#AE3030";  // Imprint matte red — right ear convention
 const LEFT_COLOR  = "#4467A3";  // Imprint blue     — left ear convention
+
+// Constants: line weight and clear dashes for the left ear
+const LINE_W = 3.5;
+const DASH = "14,9";
 
 // Constants: audiometric hearing-level range (dB HL)
 const DB_MIN = -10;
@@ -43,11 +47,11 @@ const freqLabel = f => (f >= 1000 ? `${f / 1000}k` : `${f}`);
 const rightEar = rows.filter(d => d[RIGHT] != null).map(d => ({ freq: d[FREQUENCY], db: d[RIGHT] }));
 const leftEar  = rows.filter(d => d[LEFT]  != null).map(d => ({ freq: d[FREQUENCY], db: d[LEFT]  }));
 
-// ISO 8253 severity bands: ordered categories, filled with steps of one Imprint ramp
-// (green at Normal to purple at Profound), opacity rising with severity
-const bandRamp = d3.scaleLinear()
-  .domain(t.seqMarks.map(([p]) => p))
-  .range(t.seqMarks.map(([, c]) => c));
+// ISO 8253 severity bands: ordered categories, opaque tints running from Imprint green
+// (Normal) through ochre to red (Profound); the tints are precomputed per theme
+const BAND_FILLS = isDark
+  ? ["#162B23", "#272B1D", "#33291A", "#3F2A1C", "#48261E", "#562221"]
+  : ["#D4EADE", "#E1E6D5", "#ECDFCA", "#E9D2BF", "#E5C4B7", "#E0B4AF"];
 const bands = [
   { label: "Normal",      lo: DB_MIN, hi: 25 },
   { label: "Mild",        lo: 25,  hi: 40 },
@@ -55,12 +59,7 @@ const bands = [
   { label: "Mod. Severe", lo: 55,  hi: 70 },
   { label: "Severe",      lo: 70,  hi: 90 },
   { label: "Profound",    lo: 90,  hi: DB_MAX },
-].map((band, i, all) => {
-  const step = i / (all.length - 1);
-  const c = d3.color(bandRamp(step));
-  c.opacity = (isDark ? 0.16 : 0.12) + step * (isDark ? 0.26 : 0.20);
-  return { ...band, fill: c.formatRgb() };
-});
+].map((band, i) => ({ ...band, fill: BAND_FILLS[i] }));
 
 // --- SVG mount --------------------------------------------------------------
 const svg = d3.select("#container")
@@ -158,7 +157,7 @@ g.append("path")
   .attr("d", lineGen)
   .attr("fill", "none")
   .attr("stroke", RIGHT_COLOR)
-  .attr("stroke-width", 2.5)
+  .attr("stroke-width", LINE_W)
   .attr("stroke-linejoin", "round");
 
 // Left ear: dashed blue line (accepted clinical convention to distinguish ears)
@@ -167,8 +166,8 @@ g.append("path")
   .attr("d", lineGen)
   .attr("fill", "none")
   .attr("stroke", LEFT_COLOR)
-  .attr("stroke-width", 2.5)
-  .attr("stroke-dasharray", "7,4")
+  .attr("stroke-width", LINE_W)
+  .attr("stroke-dasharray", DASH)
   .attr("stroke-linejoin", "round");
 
 // --- Markers ----------------------------------------------------------------
@@ -183,7 +182,9 @@ g.selectAll(".m-right")
   .attr("r", 9)
   .attr("fill", circleFill)
   .attr("stroke", RIGHT_COLOR)
-  .attr("stroke-width", 2.5);
+  .attr("stroke-width", LINE_W)
+  .append("title")
+  .text(d => `Right ear, ${freqLabel(d.freq)} Hz: ${d.db} dB HL`);
 
 // Left ear: X markers — d3.symbolCross rotated 45° gives the correct × shape
 const xSymbol = d3.symbol().type(d3.symbolCross).size(320);
@@ -194,7 +195,9 @@ g.selectAll(".m-left")
   .attr("transform", d => `translate(${x(d.freq)},${y(d.db)}) rotate(45)`)
   .attr("d", xSymbol)
   .attr("fill", LEFT_COLOR)
-  .attr("stroke", "none");
+  .attr("stroke", "none")
+  .append("title")
+  .text(d => `Left ear, ${freqLabel(d.freq)} Hz: ${d.db} dB HL`);
 
 // --- Axis labels ------------------------------------------------------------
 svg.append("text")
@@ -235,12 +238,12 @@ svg.append("line")
   .attr("x1", lgX1).attr("y1", lgY)
   .attr("x2", lgX1 + 34).attr("y2", lgY)
   .attr("stroke", RIGHT_COLOR)
-  .attr("stroke-width", 2.5);
+  .attr("stroke-width", LINE_W);
 svg.append("circle")
   .attr("cx", lgX1 + 17).attr("cy", lgY).attr("r", 7)
   .attr("fill", circleFill)
   .attr("stroke", RIGHT_COLOR)
-  .attr("stroke-width", 2.5);
+  .attr("stroke-width", LINE_W);
 svg.append("text")
   .attr("x", lgX1 + 44).attr("y", lgY).attr("dy", "0.35em")
   .attr("fill", t.ink)
@@ -252,8 +255,8 @@ svg.append("line")
   .attr("x1", lgX2).attr("y1", lgY)
   .attr("x2", lgX2 + 34).attr("y2", lgY)
   .attr("stroke", LEFT_COLOR)
-  .attr("stroke-width", 2.5)
-  .attr("stroke-dasharray", "7,4");
+  .attr("stroke-width", LINE_W)
+  .attr("stroke-dasharray", DASH);
 svg.append("path")
   .attr("transform", `translate(${lgX2 + 17},${lgY}) rotate(45)`)
   .attr("d", d3.symbol().type(d3.symbolCross).size(220))

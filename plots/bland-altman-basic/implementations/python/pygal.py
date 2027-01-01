@@ -1,7 +1,7 @@
 """ anyplot.ai
 bland-altman-basic: Bland-Altman Agreement Plot
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-03
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -47,6 +47,16 @@ x_margin = (mean_values.max() - mean_values.min()) * 0.05
 x_range = [mean_values.min() - x_margin, mean_values.max() + x_margin]
 x_label_pos = x_range[1] - (x_range[1] - x_range[0]) * 0.2  # where each line's value label sits
 
+# Free space of 8 % of the plot height above the upper limit and below the lowest mark
+y_low = min(differences.min(), lower_loa)
+y_high = max(differences.max(), upper_loa)
+y_pad = (y_high - y_low) * 0.08 / 0.84
+y_range = (y_low - y_pad, y_high + y_pad)
+
+# Line looks, as css rules after pygal's own style files (the !important wins over the inline series style)
+LINE_WIDTH = 8
+LIMIT_COLOR = IMPRINT_PALETTE[3]
+
 # Custom style with theme-adaptive colors (canonical pygal sizing, see
 # prompts/library/pygal.md "Sizing + Theme for 3200x1800 px")
 custom_style = Style(
@@ -57,7 +67,7 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=IMPRINT_PALETTE,
+    colors=(IMPRINT_PALETTE[0], INK, LIMIT_COLOR, LIMIT_COLOR),  # points, bias, both limits
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
@@ -85,9 +95,24 @@ chart = pygal.XY(
     show_x_guides=True,
     show_y_guides=True,
     value_formatter=lambda v: f"{v:.1f} mmHg",
+    range=y_range,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        f"inline:.serie-1 .line {{ stroke: {INK} !important; stroke-width: {LINE_WIDTH}px !important;"
+        " stroke-opacity: 1 !important; stroke-dasharray: none !important; }",
+        f"inline:.serie-2 .line, .serie-3 .line {{ stroke: {LIMIT_COLOR} !important; stroke-width: {LINE_WIDTH}px !important;"
+        " stroke-opacity: 1 !important; stroke-dasharray: 32, 20 !important; }",
+        f"inline:.axis.y .major.line:not(.guide) {{ stroke: {INK_MUTED} !important; stroke-width: 2px !important;"
+        " stroke-opacity: 1 !important; }",
+    ],
 )
 
-chart.add("Measurements", list(zip(mean_values.tolist(), differences.tolist(), strict=True)))
+chart.add(
+    "Measurements",
+    list(zip(mean_values.tolist(), differences.tolist(), strict=True)),
+    formatter=lambda p: f"{p[1]:.1f} mmHg (mean {p[0]:.1f} mmHg)",
+)
 
 # Bias and limits of agreement: two-point series spanning the plot, values labelled on the plot
 chart.add(
@@ -99,7 +124,7 @@ chart.add(
     ],
     stroke=True,
     dots_size=0,
-    stroke_style={"width": 3},
+    formatter=lambda p: "",
 )
 chart.add(
     f"Upper LoA (+1.96 SD: {upper_loa:.1f})",
@@ -110,7 +135,7 @@ chart.add(
     ],
     stroke=True,
     dots_size=0,
-    stroke_style={"width": 2, "dasharray": "10, 5"},
+    formatter=lambda p: "",
 )
 chart.add(
     f"Lower LoA (-1.96 SD: {lower_loa:.1f})",
@@ -121,7 +146,7 @@ chart.add(
     ],
     stroke=True,
     dots_size=0,
-    stroke_style={"width": 2, "dasharray": "10, 5"},
+    formatter=lambda p: "",
 )
 
 # Save outputs
