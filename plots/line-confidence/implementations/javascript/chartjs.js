@@ -49,6 +49,8 @@ const labels = data.map((d) => {
   return `${monthNames[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
 });
 
+const BAND = "95% Prediction Interval";
+
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
@@ -67,7 +69,7 @@ new Chart(canvas, {
         tension: 0.3,
       },
       {
-        label: "95% Confidence Interval",
+        label: BAND,
         data: data.map((d) => d[UPPER]),
         borderColor: "transparent",
         backgroundColor: hexToRgba(t.palette[0], 0.25),
@@ -85,6 +87,7 @@ new Chart(canvas, {
         pointBackgroundColor: t.palette[0],
         pointBorderColor: t.pageBg,
         pointBorderWidth: 1.5,
+        pointHoverRadius: 3.5,
         fill: false,
         tension: 0.3,
       },
@@ -94,7 +97,20 @@ new Chart(canvas, {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    interaction: { mode: "index", intersect: false },
     plugins: {
+      tooltip: {
+        filter: (item) => item.datasetIndex === 2,
+        callbacks: {
+          label: (item) => {
+            const row = data[item.dataIndex];
+            return [
+              `${item.dataset.label}: $${row[REVENUE]}K`,
+              `${BAND}: $${row[LOWER]}K to $${row[UPPER]}K`,
+            ];
+          },
+        },
+      },
       title: {
         display: true,
         text: "line-confidence · javascript · chartjs · anyplot.ai",
