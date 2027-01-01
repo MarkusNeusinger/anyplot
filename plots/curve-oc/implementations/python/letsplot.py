@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-05
@@ -61,6 +61,7 @@ pa_aql = float(np.interp(AQL, first_plan[FRACTION_DEFECTIVE], first_plan[PROBABI
 pa_ltpd = float(np.interp(LTPD, first_plan[FRACTION_DEFECTIVE], first_plan[PROBABILITY_ACCEPTANCE]))
 alpha_risk = df[PROBABILITY_ACCEPTANCE].max() - pa_aql
 beta_risk = pa_ltpd
+plan_label = first_plan[SAMPLE_PLAN].iloc[0]
 df_risk = pd.DataFrame({FRACTION_DEFECTIVE: [AQL, LTPD], PROBABILITY_ACCEPTANCE: [pa_aql, pa_ltpd]})
 
 # Quality zones: acceptable, indifference, rejectable
@@ -120,14 +121,20 @@ plot = (
         color=PAGE_BG,
         stroke=2.5,
     )
-    # Risk labels, in the empty space left of AQL and right of LTPD
+    # Risk labels right beside their own points, in the free space above every curve
     + geom_text(
-        x=AQL - 0.0012, y=0.40, label=f"α = {alpha_risk:.3f}", size=4.2, color=RISK_TEXT, fontface="bold", hjust=1
+        x=AQL + 0.003,
+        y=pa_aql + 0.035,
+        label=f"α = {alpha_risk:.3f} ({plan_label})",
+        size=4.2,
+        color=RISK_TEXT,
+        fontface="bold",
+        hjust=0,
     )
     + geom_text(
         x=LTPD + 0.003,
-        y=beta_risk + 0.07,
-        label=f"β = {beta_risk:.3f}",
+        y=beta_risk + 0.04,
+        label=f"β = {beta_risk:.3f} ({plan_label})",
         size=4.2,
         color=RISK_TEXT,
         fontface="bold",
@@ -137,8 +144,8 @@ plot = (
     + geom_text(x=AQL - 0.0012, y=0.12, label="AQL", size=4.2, color=INK, fontface="bold", hjust=1)
     + geom_text(x=LTPD + 0.003, y=0.30, label="LTPD", size=4.2, color=INK, fontface="bold", hjust=0)
     + scale_color_manual(values=IMPRINT_PALETTE)
-    + scale_x_continuous(limits=[0, x_max], expand=[0, 0])
-    + scale_y_continuous(limits=[0, y_top], breaks=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0], expand=[0, 0])
+    + scale_x_continuous(limits=[0, x_max], expand=[0, 0], format=".2f")
+    + scale_y_continuous(limits=[0, y_top], breaks=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0], expand=[0, 0], format=".3g")
     + labs(title=title, subtitle=subtitle, x=FRACTION_DEFECTIVE, y=PROBABILITY_ACCEPTANCE, color=SAMPLE_PLAN)
     + theme(
         axis_title=element_text(size=14, color=INK),
