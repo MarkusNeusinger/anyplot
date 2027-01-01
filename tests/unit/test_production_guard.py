@@ -16,6 +16,7 @@ from unittest.mock import patch
 
 import pytest
 from dotenv import load_dotenv
+from sqlalchemy.exc import ArgumentError
 
 from core.config import Settings
 from core.database import is_db_configured
@@ -198,13 +199,20 @@ class TestConnections:
                 connect("/no/such/directory/.s.PGSQL.5432", socket.AF_UNIX)
             assert len(refused_by(connect, "/cloudsql/p:r:i/.s.PGSQL.5432", socket.AF_UNIX)) == 1
 
-    def test_the_e2e_tests_never_take_the_production_url(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    @pytest.mark.parametrize("own", [None, "${DATABASE_URL}", "${DATABASE_URL}_test"])
+    def test_the_e2e_tests_never_take_the_production_url(
+        self, own: str | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """Their server is opened, so the guard could not stop them."""
-        (tmp_path / ".env").write_text(f"DATABASE_URL={PRODUCTION_URL}\n")
+        line = f"TEST_DATABASE_URL={own}\n" if own else ""
+        (tmp_path / ".env").write_text(f"DATABASE_URL={PRODUCTION_URL}\n{line}")
         monkeypatch.setattr(e2e_conftest, "__file__", str(tmp_path / "tests/e2e/conftest.py"))
         monkeypatch.delenv("TEST_DATABASE_URL", raising=False)
         monkeypatch.setenv("DATABASE_URL", PRODUCTION_URL)
-        assert e2e_conftest._get_database_url() is None
+        assert e2e_conftest._get_database_url() == own
+        if own:
+            with pytest.raises(ArgumentError), production_guard.allow_server(own):
+                pass
 
     @pytest.mark.parametrize(
         "url", ["postgresql://u@Nowhere.example.com/test", "postgresql://u@/?host=Nowhere.example.com"]

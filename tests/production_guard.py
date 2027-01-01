@@ -113,10 +113,9 @@ def allow_server(url: str) -> Iterator[None]:
 
 
 def take_refused() -> list[str]:
-    """What was refused since the last call."""
-    taken = _refused[:]
-    _refused.clear()
-    return taken
+    """What was refused since the last call. Taken one by one, so that an entry which a helper thread adds meanwhile
+    stays for the next call."""
+    return [_refused.pop(0) for _ in range(len(_refused))]
 
 
 def _address(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:

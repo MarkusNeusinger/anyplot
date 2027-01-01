@@ -46,8 +46,10 @@ def _get_database_url():
     """The URL in TEST_DATABASE_URL with the async driver, or None."""
     database_url = os.environ.get("TEST_DATABASE_URL")
     if database_url is None:
-        # This one key of this checkout's .env. The rest of the file names production.
-        database_url = dotenv_values(Path(__file__).resolve().parents[2] / ".env").get("TEST_DATABASE_URL")
+        # This one key of this checkout's .env. The rest of the file names production, so `${DATABASE_URL}` stays
+        # text, which is no valid URL.
+        env_file = Path(__file__).resolve().parents[2] / ".env"
+        database_url = dotenv_values(env_file, interpolate=False).get("TEST_DATABASE_URL")
     if not database_url:
         return None
 
