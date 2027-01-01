@@ -76,6 +76,10 @@ const plotH = window.ANYPLOT_SIZE.height - 200;
 const [xMin, xMax] = [toX(rows[0]), toX(rows[rows.length - 1])];
 const px = (x) => ((x - xMin) / (xMax - xMin)) * plotW;
 const maxRows = Math.floor(plotH / 2 / ROW_PX);
+const clash = (e, s, row, o) =>
+  (o.x > s.from - 6 && o.x < s.to + 6 && o.row <= row) ||
+  (e.x > o.from - 6 && e.x < o.to + 6 && row <= o.row) ||
+  (row === o.row && s.from < o.to + 6 && s.to > o.from - 6);
 const placed = [];
 eventRows
   .map((d) => ({ d, x: px(toX(d)), w: d[EVENT].length * FONT * 0.62 + 16 }))
@@ -84,12 +88,8 @@ eventRows
       { side: "right", from: e.x, to: e.x + e.w },
       { side: "left", from: e.x - e.w, to: e.x },
     ].filter((s) => s.from >= 0 && s.to <= plotW);
-    const clash = (s, row, o) =>
-      (o.x > s.from - 6 && o.x < s.to + 6 && o.row <= row) ||
-      (e.x > o.from - 6 && e.x < o.to + 6 && row <= o.row) ||
-      (row === o.row && s.from < o.to + 6 && s.to > o.from - 6);
     for (let row = 0; e.row === undefined && row < maxRows; row++) {
-      const span = spans.find((s) => !placed.some((o) => clash(s, row, o)));
+      const span = spans.find((s) => !placed.some((o) => clash(e, s, row, o)));
       if (span) Object.assign(e, { row, ...span });
     }
     if (e.row === undefined) Object.assign(e, { row: maxRows - 1, ...spans[0] });
