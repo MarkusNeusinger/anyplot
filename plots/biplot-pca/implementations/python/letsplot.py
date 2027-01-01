@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -69,9 +69,13 @@ scores = pca.fit_transform(standardized)
 variance = pca.explained_variance_ratio_ * 100
 scores_df = pd.DataFrame({"PC1": scores[:, 0], "PC2": scores[:, 1], SPECIES: complete[SPECIES].to_numpy()})
 
-# One common factor puts the loadings (unit circle = loading 1) on the score scale
-loading_scale = 0.9 * np.abs(scores).max()
-tips = pca.components_.T * loading_scale
+# Arrows are correlations of each variable with PC1 and PC2 (unit circle = correlation 1);
+# one common factor puts arrows and circle alike on the score scale
+correlations = np.array(
+    [[np.corrcoef(standardized[:, j], scores[:, k])[0, 1] for k in range(2)] for j in range(len(FEATURES))]
+)
+loading_scale = 1.1 * np.abs(scores).max()
+tips = correlations * loading_scale
 direction = tips / np.linalg.norm(tips, axis=1, keepdims=True)
 pad = 0.05 * loading_scale
 # Near-parallel arrows: the higher tip's label goes above its tip, the lower one's below
@@ -93,9 +97,19 @@ arrows_df = pd.DataFrame(
 )
 theta = np.linspace(0, 2 * np.pi, 200)
 circle_df = pd.DataFrame({"x": loading_scale * np.cos(theta), "y": loading_scale * np.sin(theta)})
+# Circle caption just outside the circle at its lower right
+cap_angle = np.deg2rad(-60)
+caption_df = pd.DataFrame(
+    {
+        "x": [(loading_scale + 1.6 * pad) * np.cos(cap_angle)],
+        "y": [(loading_scale + 1.6 * pad) * np.sin(cap_angle)],
+        "text": ["unit circle: correlation 1"],
+    }
+)
 
-# Limits from the data: scores, labels and the reference circle, with a margin
+# Limits from the data: scores, labels, caption and the reference circle, with a margin
 extent = max(np.abs(scores).max(), loading_scale, np.abs(arrows_df[["label_x", "label_y"]]).to_numpy().max()) * 1.06
+extent = max(extent, caption_df["x"].iloc[0] + 0.9 * loading_scale)
 
 plot = (
     ggplot()
@@ -111,6 +125,7 @@ plot = (
         arrow=arrow(length=10, angle=22, type="open"),
     )
     + geom_text(aes(x="label_x", y="label_y", label="variable", hjust="hjust"), data=arrows_df, size=5, color=INK)
+    + geom_text(aes(x="x", y="y", label="text"), data=caption_df, size=4.5, color=INK_SOFT, hjust=0.0)
     + scale_color_manual(values=IMPRINT_PALETTE)
     + scale_x_continuous(limits=[-extent, extent])
     + scale_y_continuous(limits=[-extent, extent])
