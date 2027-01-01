@@ -12,39 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/plotly/plot-dark.html
-quality_score: 82
+quality_score: 77
 review:
   strengths:
   - Bands and colorbar use the Imprint fields ramp with each theme's own stops; chrome
     threads INK/INK_SOFT/ELEVATED_BG through both renders
-  - Translucent bands (alpha 0.6) keep the Natural Earth coastlines and borders legible
-    beneath the isolines
+  - Native plotly Natural Earth basemap with coastlines and borders via update_geos
   - Place names drawn as Scattergeo markers at their real lat/lon
   - Meaningful 2 °C contour interval with labels every 4 °C and a colorbar naming
     the variable and unit
   - Isoline hover templates show each level's value in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the ''Ireland'' label is crossed by the isoline running through
-    the British Isles and the 16 °C line crosses the end of ''Azores'' → place labels
-    clear of the isolines by a few px (e.g. textposition to the side with the open
-    space). Likely cause: textposition=''top center'' for both place labels.'
-  - 'Suggestion: a stepped colorbar matching the 2 °C band levels would tie the key
-    to the bands.'
+  - 'SC-02 (both): the sea surface temperature bands and isolines run over Newfoundland,
+    Ireland, Britain and Iberia → the field stops at the real coasts, with land, coastlines
+    and borders drawn over the bands. Likely cause: the bands are traces drawn above
+    the update_geos basemap, which plotly always renders below the traces.'
+  - 'SC-02 (both): the bands at alpha 0.6 blend with the ocean and land beneath them,
+    so their colors differ from the continuous colorbar (C4) → opaque bands and a
+    colorbar in the same ten 2 °C steps. Likely cause: FILL_ALPHA = 0.6 and colorscale=SEQ_FIELDS
+    on the dummy colorbar trace.'
+  - 'VQ-05 (both): the field covers only a 60° W–0°, 30°–60° N rectangle inside a
+    68° W–8° E, 29°–61° N map, leaving wide empty ocean on three sides → grid extent
+    equal to the map frame. Likely cause: lon_range/lat_range narrower than lonaxis_range/lataxis_range.'
+  - 'VQ-02 (both): the isoline running through the British Isles crosses the ''Ireland''
+    label → the label clear of the isolines by a few px, for example to the side with
+    open space. Likely cause: textposition=''top center'' for the Ireland label.'
+  - 'VQ-02 (both): the top-right 8 °C contour label touches its own isoline → clear
+    of the line or on a page-colored plate. Likely cause: textposition=''top center''
+    directly at the segment midpoint.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; geo frame (light blue ocean, beige land, grey coastlines and borders) spans most of the width beside the colorbar.
-      Chrome: title 'North Atlantic SST · contour-map-geographic · python · plotly · anyplot.ai' in dark ink, ~65 % width; colorbar 'Temperature (°C)' ticks 5–20 in INK_SOFT on an elevated box; contour labels and place names in dark ink — all readable.
-      Data: translucent bands from pale mint in the north through #009E73 to deep blue/violet in the south, dark isolines every 2 °C, labels 8/12/16/20 °C just above their lines; coastlines of Ireland, Britain, Iberia and Newfoundland visible through the bands; white markers at Newfoundland, Ireland, Azores. 'Ireland' and 'Azores' text crossed by isolines.
+      Background: warm off-white #FAF8F1 page; Mercator geo frame (light blue ocean #C5D8E8, beige land, grey coastlines and borders) beside a colorbar box on #FFFDF6.
+      Chrome: title 'North Atlantic SST · contour-map-geographic · python · plotly · anyplot.ai' in dark ink, about 65 % of the width; colorbar 'Temperature (°C)' with ticks 5/10/15/20 in INK_SOFT — all readable.
+      Data: translucent (alpha 0.6) bands in a rectangle from 60° W to 0° and 30° to 60° N, pale mint in the north through #009E73 to blue and violet in the south, over sea and land alike (Newfoundland, Ireland, Britain, Iberia lie under the bands); empty blue ocean around the rectangle; dark isolines every 2 °C, labels 8/12/16/20 °C just above their lines; white place markers at Newfoundland, Ireland, Azores with names. The isoline through Ireland crosses the 'Ireland' label, and the top-right 8 °C label touches its line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page; dark navy ocean, near-page land, grey coastlines.
-      Chrome: title, colorbar title/ticks, contour and place labels in light ink; colorbar box #242420; no dark-on-dark text.
-      Data: same geometry; the fields ramp uses the dark stops (olive #404C02 → #009E73 → pale blue #CDD9FF), isolines in light ink, place markers dark-filled with light outline. Coastlines visible through the bands.
+      Background: warm near-black #1A1A17 page; dark navy ocean, near-page land, grey coastlines; colorbar box #242420.
+      Chrome: title, colorbar title and ticks, contour and place labels in light ink; no dark-on-dark text.
+      Data: same geometry; bands and colorbar use the dark fields stops (olive #404C02 → #009E73 → pale blue #CDD9FF), isolines in light ink, markers dark-filled with light outline. The translucent bands blend with the navy ocean and land, so their colors differ from the colorbar.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -56,31 +66,31 @@ review:
           readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Contour value labels sit just above their lines and read clear; the
-          'Ireland' and 'Azores' place labels are crossed by isolines (defect line)
+        passed: false
+        comment: The isoline through Ireland crosses the 'Ireland' label and the top-right
+          8 °C label touches its line (defect lines)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.5 px isolines in INK (light) / light ink (dark) clearly visible
-          on every band; place markers prominent
+        comment: 1.5 px isolines clearly visible on every band in both themes; place
+          markers prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-monotonic sequential ramp, no red-green signal; CVD-safe
+        comment: Lightness-monotonic sequential ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Geo frame now spans most of the canvas beside the colorbar; nothing
-          cut off
+        comment: The field covers only an inset rectangle of the map frame, leaving
+          wide empty ocean on three sides (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -92,9 +102,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bands and colorbar use the Imprint fields ramp with each theme''s
-          stops (light #66E2B2→#009E73→#024582→#351E45, dark #404C02→#009E73→#CDD9FF);
-          pages #FAF8F1 / #1A1A17'
+        comment: 'Imprint fields ramp with each theme''s stops; pages #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -116,9 +124,10 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: Field shown with three place names; no hierarchy chosen beyond that
+        comment: Field shown with three place names; no focal point chosen beyond
+          that
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -126,28 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Contour lines with filled bands on a Natural Earth Mercator basemap
+        comment: Isolines with filled bands on a Natural Earth Mercator basemap
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Isolines, labels every 4 °C, 2 °C filled bands at alpha 0.6 that
-          leave coastlines of Ireland, Iberia and Newfoundland legible, colorbar with
-          variable and unit (C1–C5 met)
+        passed: false
+        comment: The sea temperature field runs over land instead of stopping at the
+          coast (Notes), and the translucent bands do not show the colorbar's colors
+          (C4) (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Isolines and place markers at their own lat/lon (Newfoundland 48.5N
-          56W, Ireland 53N 8W, Azores 38.5N 28W)
+        comment: Isolines and place markers at their own lat/lon
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in required format with descriptive prefix; colorbar names
+        comment: Title in the required format with descriptive prefix; colorbar names
           variable and unit
     data_quality:
       score: 15
@@ -172,9 +180,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 4–24 °C plausible for 30–60°N SST, cold north / warm south;
-          2 °C interval, labels 8/12/16/20 °C read off the lines; no Check values
-          in the Notes'
+        comment: 'Checked: 4–24 °C levels in 2 °C steps, cold north / warm south,
+          labels 8/12/16/20 °C; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -190,7 +197,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic analytic field (seed set)
+        comment: Deterministic analytic field
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -203,16 +210,15 @@ review:
         max: 2
         passed: true
         comment: Off-screen matplotlib contour extraction is the route for geo contours
-          in plotly (no native geo contour); shoelace winding normalisation is compact
+          in plotly; compact winding normalisation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800 and plot-{THEME}.html; current
-          API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -220,17 +226,24 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Scattergeo + update_geos and sample_colorscale; standard
+        comment: Scattergeo traces, update_geos basemap, sample_colorscale; standard
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Per-isoline hovertemplate reports each level's °C value in the HTML
+        comment: Per-isoline hovertemplate in the HTML; nothing beyond the default
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-a25892e7d1
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
   rendered_at: '2026-11-27T16:05:39Z'
+  last_kept:
+    pr: 25886
+    code: regression
+    note: '#25886 was kept because the review found it worse than the live version
+      here: The place markers, fully visible in the predecessor, are now about half
+      covered by their own name plates (Newfoundland, Ireland and Azores markers,
+      both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

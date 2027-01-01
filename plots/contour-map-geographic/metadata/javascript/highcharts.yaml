@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: contour-map-geographic
 created: '2026-09-01T23:28:47Z'
-updated: '2026-12-22T02:54:32Z'
+updated: '2027-01-01T17:02:49Z'
 generated_by: claude-sonnet
-workflow_run: 50957115367
+workflow_run: 53169049788
 issue: 3772
 language_version: 22.24.0
 library_version: 13.1.1
@@ -12,42 +12,57 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-m
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/javascript/highcharts/plot-dark.html
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - Field drawn with imprint_seq's fields stops (t.seqFields) opaque, cells stroked
-    in their own color so the raster is seamless; correct per-theme ramps (mint→violet
-    light, olive→pale blue dark).
-  - Isolines take the light or dark surface ink by the field color under them, so
-    every level stays legible on both ramp ends in both renders.
-  - Isolines are genuine Highcharts spline series traced by marching squares, with
-    per-point data labels and hover tooltips naming the level in the HTML.
-  - A simplified real France/Italy/Switzerland border as a null-broken line series
-    gives the map its geographic anchor, legible in both themes.
-  - Color bar ticked at round 600 m steps (1200–3600 m) aligned to the contour levels,
-    labels at 14px.
-  - 'Clear focal point: the highest peak marked in amber with a callout, its top isoline
-    drawn heavier.'
+  - The state borders of France, Italy and Switzerland are real Natural Earth lines
+    (242 points, source named in the comment). They are drawn as one null-broken Highcharts
+    line series over the field, and each country is named once, small, on its own
+    side.
+  - 'The filled field is sampled once per screen pixel from imprint_seq''s fields
+    stops (t.seqFields), so it is as smooth as the isolines. The ramp uses the correct
+    stops for each theme: mint to violet on light, olive to pale blue on dark.'
+  - Isolines are real Highcharts spline series traced by marching squares, with per-point
+    data labels and hover tooltips that name the level in the HTML.
+  - Each isoline takes the light or the dark surface ink, depending on the field color
+    at its level, so every level stays legible on both ends of the ramp in both renders.
+  - Contours are 300 m apart; labels at 900/1500/2100/2700/3300 m are thinned to every
+    other level on the longest line. The color bar is ticked at round 600 m steps
+    and titled 'Elevation (m)'.
+  - 'There is a clear focal point: the highest peak has an amber triangle and a callout,
+    and its top isoline is drawn heavier.'
   weaknesses:
-  - 'Suggestion: pick the label point along each labelled isoline away from the state
-    border, so the 2100 m and 2700 m boxes no longer sit on the border line.'
-  - 'Suggestion: label the countries on either side of the border (France, Italy,
-    Switzerland) so the basemap reads without the legend.'
+  - 'SC-02 (both): the map is stretched sideways. A degree of longitude spans about
+    1085 px against about 1040 px per degree of latitude (ratio 1.04), but the Notes
+    want at most 1.0 (about 0.70 at 45.8°N in the usual projections) → at most 1040
+    px per degree of longitude (about −4 % plot width, ideally about −30 %). Likely
+    cause: the plot area fills the landscape canvas with no aspect constraint (only
+    marginRight: 190, no chart.marginLeft/marginRight sized from the lon/lat spans).'
+  - 'VQ-03 (both): where the state border crosses the highest massif (about 6.85–7.0°E,
+    45.45–45.9°N), the dash-dot line has low contrast: near-black on the dark violet
+    summit in light, light ink on the pale lavender summit in dark. That part of the
+    basemap is hard to follow → keep it legible across the whole ramp, e.g. a wider
+    casing in the opposite surface color under the border line. Likely cause: borderSeries
+    color t.ink, a single 3 px line with no halo.'
+  - 'Suggestion: label the lowest value of the color bar (about 440 m) so the bar
+    shows the full range and not only 1200–3600 m.'
+  - 'Suggestion: pick the label point on the 2700 m isoline away from the state border;
+    its box currently covers a short piece of the border.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 around a full-width map panel; color-bar card on the elevated surface at top right.
-      Chrome: bold dark title 'contour-map-geographic · javascript · highcharts · anyplot.ai', grey subtitle naming the synthetic Western-Alps grid, the state border and the 300 m interval; 'Longitude (°E)' / 'Latitude (°N)' axis titles and degree ticks; bottom legend (State border (simplified) dash-dot, Highest peak amber triangle) — all readable.
-      Data: opaque elevation field on imprint_seq fields stops — pale mint lowlands, brand green flanks, deep blue to dark violet summits; four massifs; isolines every 300 m drawn near-black over the pale field and off-white over the dark summits; boxed labels 900, 1500, 2100, 2700, 3300 m; a black dash-dot state border running from Mont Blanc south and east along the frontier with a Franco-Swiss branch; amber triangle with 'Highest peak · 3601 m'; color bar 'Elevation (m)' ticked 1200–3600 m.
+      Background: warm off-white #FAF8F1 around a full-width map panel, with a color-bar card on the elevated surface at the top right.
+      Chrome: bold dark title 'contour-map-geographic · javascript · highcharts · anyplot.ai'; grey subtitle naming the synthetic Western-Alps grid, the state border and the 300 m interval; 'Longitude (°E)' / 'Latitude (°N)' axis titles with degree ticks; bottom legend with 'State border' (dash-dot) and 'Highest peak' (amber triangle). All text is readable.
+      Data: smooth opaque elevation field on imprint_seq fields stops: pale mint lowlands, brand green flanks, deep blue to dark violet summits. Four massifs. Isolines every 300 m, near-black over the pale field and off-white over the dark summits, with boxed labels 900, 1500, 2100, 2700 and 3300 m. Real France/Italy/Switzerland border lines as a black dash-dot line with natural wiggles. Small boxed country names France (west), Switzerland (north) and Italy (south-east). Amber triangle with 'Highest peak · 3601 m'. Color bar 'Elevation (m)' ticked 1200–3600 m. The border is faint where it crosses the dark violet summit.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, card on the dark elevated surface.
-      Chrome: title, subtitle, axis titles, ticks, legend and color-bar labels in light ink — no dark-on-dark text.
-      Data: same layout; field on the dark fields stops — dark olive lowlands, brand green flanks, pale blue summits; isolines flip with the field (off-white on olive/green, near-black on the pale summits); border in light ink; contour labels in dark boxes with light text; amber peak marker identical to light; color bar olive→pale blue.
+      Background: warm near-black #1A1A17; the card sits on the dark elevated surface.
+      Chrome: title, subtitle, axis titles, ticks, legend, country names and color-bar labels are in light ink. No dark-on-dark text.
+      Data: same layout. The field uses the dark fields stops: dark olive lowlands, brand green flanks, pale blue summits. Isolines flip with the field (off-white on olive/green, near-black on the pale summits). The border is in light ink, and is faint where it crosses the pale summit. Contour and country labels sit in dark boxes with light text. The amber peak marker is identical to the light render; the color bar runs olive to pale blue.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -55,40 +70,38 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes throughout (title 26px, axis titles 16px, ticks, legend
-          and color-bar labels 14px, contour labels 12px bold in boxes); all text
-          readable in both themes.
+        comment: 'Explicit sizes throughout: title 26px, axis titles 16px, ticks,
+          legend and color-bar labels 14px, contour and country labels 12px in boxes.
+          All text readable in both themes.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text; contour labels sit in opaque boxes
-          on their lines, the peak callout sits inside the 3300 m loop. The 2100 m
-          and 2700 m boxes mask a short piece of the border, which stays traceable
-          on both sides (suggestion only).
+        comment: No text collides with other text. Contour and country labels sit
+          in opaque boxes, and the peak callout sits inside the 3300 m loop.
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Isolines at 1.8px (focal 3.2px) take the light or dark surface ink
-          by the field color under them and read on every part of the ramp in both
-          renders; 3px dash-dot border clearly visible; legend glyphs visible.
+        comment: Isolines read on every part of the ramp, but the single-ink border
+          loses contrast where it crosses the highest summit in both renders (defect
+          line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Black/white isolines on the field give strong luminance contrast;
-          nothing relies on hue alone; amber marker has an ink outline.
+        comment: Black and white isolines give strong luminance contrast on the field;
+          nothing relies on hue alone.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas; color-bar card beside the plot;
-          balanced margins, nothing cut off.
+        comment: The plot fills the landscape canvas with the color-bar card beside
+          it; nothing is cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,9 +114,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Field uses imprint_seq with the theme''s fields stops (t.seqFields),
-          opaque cells: mint→violet on light, olive→pale blue on dark; chrome theme-correct
-          on #FAF8F1 / #1A1A17; amber used only for the focal peak.'
+        comment: 'Field on imprint_seq with the theme''s fields stops (t.seqFields),
+          opaque. Chrome is theme-correct on #FAF8F1 / #1A1A17; amber only on the
+          focal peak.'
     design_excellence:
       score: 13
       max: 20
@@ -113,27 +126,27 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: per-level line ink chosen against the ramp so isolines
-          read on both ramp ends, boxed contour labels on the elevated surface, a
-          framed color-bar card with a bold variable title, descriptive subtitle.'
+        comment: 'Beyond the baseline: per-level line ink chosen against the ramp,
+          boxed contour and country labels on the elevated surface, a framed color-bar
+          card with a bold variable title, and a descriptive subtitle.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: no grid over the field, cells stroked in their
-          own color for a seamless raster, line weights decided (1.8 vs 3.2 focal),
-          labels thinned to every other level on the longest line, color-bar ticks
-          aligned to the contour levels.'
+        comment: 'Beyond the baseline: the field is sampled per pixel so it is as
+          smooth as the isolines, with no grid over the map. Line weights are decided
+          (1.8 vs 3.2 focal), labels are thinned to every other level, and color-bar
+          ticks align with the contour levels.'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Focal point chosen by the implementation: the highest peak marked
-          in amber with a callout and its top isoline drawn heavier.'
+        comment: 'The implementation chose its own focal point: the highest peak,
+          marked in amber with a callout and a heavier top isoline.'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,29 +154,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct type: labelled isolines over a lon/lat elevation field.'
+        comment: 'Correct type: labelled isolines over a lon/lat elevation field on
+          a real basemap.'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All Notes met: smooth isolines, a state-border basemap (simplified
-          real France/Italy/Switzerland frontier), value labels thinned, filled field,
-          color bar with the variable and unit, 300 m interval.'
+        passed: false
+        comment: 'Real state borders, smooth labelled isolines, filled field, color
+          bar and a 300 m interval are all there. The Note that the map isn''t stretched
+          sideways is missed: longitude degrees are drawn longer than latitude degrees
+          (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Lon on x, lat on y, axes fitted to the grid; color bar ticked at
-          round 1200…3600 m values matching the contour levels.
+          round values matching the levels.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend entries 'State border (simplified)'
-          and 'Highest peak' are reader text; contour values labelled directly.
+        comment: Title in the mandated format. Legend entries 'State border' and 'Highest
+          peak' are reader text, and contour values are labelled directly.
     data_quality:
       score: 15
       max: 15
@@ -174,22 +189,22 @@ review:
         max: 6
         passed: true
         comment: Four massifs of different heights, a saddle, closed loops around
-          each peak, lines bunching on steep flanks and running off the map edge.
+          each peak, and lines that bunch on steep flanks and run off the map edge.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral alpine elevation scenario on real Western-Alps coordinates,
-          clearly marked synthetic in the subtitle.
+        comment: Neutral alpine elevation scenario on real Western-Alps coordinates
+          with real borders, marked synthetic in the subtitle.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: field ~439–3601 m computed from the Gaussian sum (gridMin/gridMax
-          lines 47–48), levels 900–3300 at 300 m (lines 67–70), labels 900/1500/2100/2700/3300
-          m on the render, plausible alpine elevations.'
+        comment: 'Checked: the field is about 439–3601 m, computed from the Gaussian
+          sum (gridMin/gridMax, lines 47–48). Levels run 900–3300 m at 300 m (lines
+          67–70), and the labels on the render match. The spec has no Check values.'
     code_quality:
       score: 10
       max: 10
@@ -199,9 +214,9 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: data, levels, marching squares (pure geometry helpers),
-          series, chart; the raster and color bar are written out in the library''s
-          chart.events.load callback, which holds a part, not the whole chart.'
+        comment: 'Reads top to bottom: data, levels, pure geometry helpers, series,
+          chart. The field and the color bar sit in the library''s chart.events.load
+          callback, which holds a part, not the whole chart.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,14 +228,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the Highcharts global and tokens.
+        comment: No imports; only the Highcharts global and the tokens.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Color interpolation uses Highcharts.color().tweenTo(); marching squares
-          written out because core Highcharts has no contour computation.
+        comment: Color blending uses Highcharts.color().tweenTo(). Marching squares
+          is written out because core Highcharts has no contour computation.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,35 +252,34 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Isolines are real spline series with per-point dataLabels and tooltips;
-          the field and color bar go through chart.renderer (core has no heatmap/colorAxis),
-          so the default holds.
+        comment: Isolines and borders are real series (spline, null-broken line),
+          with per-point dataLabels and tooltips. The field and the color bar go through
+          chart.renderer because core has no heatmap or colorAxis, so the default
+          holds.
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: true
+        passed: false
         comment: 'Nothing beyond what the library prompt mandates: per-point data
           labels, tooltips and Highcharts.color are standard.'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f0395e86f6
-  rendered_at: '2026-12-22T02:50:12Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-29ae4be7b5
+  rendered_at: '2027-01-01T16:57:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - custom-legend
-  - layer-composition
-  - patches
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep:
   - interpolation
   styling:
   - publication-ready
+  - custom-colormap
