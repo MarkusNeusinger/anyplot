@@ -198,27 +198,8 @@ rowsOf(REGULATORY).forEach((r) => {
 });
 
 // Shared genomic-position axis + vertical alignment guides across all tracks
-const rawStep = (REGION_END - REGION_START) / 4;
-const stepMag = 10 ** Math.floor(Math.log10(rawStep));
-const TICK_STEP = ([1, 2, 5, 10].find((m) => m * stepMag >= rawStep) ?? 10) * stepMag;
-const ticks = [];
-for (let x = Math.ceil(REGION_START / TICK_STEP) * TICK_STEP; x <= REGION_END; x += TICK_STEP) ticks.push(x);
-
-graphicEls.push({ type: "line", shape: { x1: GRID_LEFT, y1: AXIS_Y, x2: GRID_LEFT + GRID_WIDTH, y2: AXIS_Y }, style: { stroke: t.inkSoft, lineWidth: 1 } });
-ticks.forEach((x) => {
-  const px = xPix(x);
-  graphicEls.push(
-    { type: "line", z: -10, shape: { x1: px, y1: layout[trackNames[0]].top, x2: px, y2: AXIS_Y }, style: { stroke: t.grid, lineWidth: 1 } },
-    { type: "line", shape: { x1: px, y1: AXIS_Y, x2: px, y2: AXIS_Y + 6 }, style: { stroke: t.inkSoft, lineWidth: 1 } },
-    { type: "text", x: px, y: AXIS_Y + 26, style: { text: x.toLocaleString("en-US"), fill: t.inkSoft, fontSize: 14, textAlign: "center" } },
-  );
-});
-graphicEls.push({
-  type: "text",
-  x: GRID_LEFT + GRID_WIDTH / 2,
-  y: AXIS_Y + 52,
-  style: { text: `${CHROM} position (bp)`, fill: t.inkSoft, fontSize: 16, textAlign: "center" },
-});
+// (an ECharts value axis on a grid spanning all tracks: it computes the ticks, and its split
+// lines are the vertical guides)
 
 // Value tracks (coverage, variants) are ECharts grids; their unit labels sit in the top-right corner
 const valueTracks = trackNames.filter((n) => UNIT_LABEL[n]);
@@ -288,9 +269,29 @@ chart.setOption({
     itemGap: 16,
     textStyle: { color: t.inkSoft, fontSize: 16 },
   },
-  grid: valueTracks.map((n) => ({ left: GRID_LEFT, right: GRID_RIGHT, top: layout[n].top, height: layout[n].h })),
-  xAxis: valueTracks.map((n) => ({ gridIndex: valueTracks.indexOf(n), type: "value", min: REGION_START, max: REGION_END, show: false })),
-  yAxis: valueTracks.map(valueAxis),
+  grid: [
+    ...valueTracks.map((n) => ({ left: GRID_LEFT, right: GRID_RIGHT, top: layout[n].top, height: layout[n].h })),
+    { left: GRID_LEFT, right: GRID_RIGHT, top: layout[trackNames[0]].top, height: AXIS_Y - layout[trackNames[0]].top },
+  ],
+  xAxis: [
+    ...valueTracks.map((n) => ({ gridIndex: valueTracks.indexOf(n), type: "value", min: REGION_START, max: REGION_END, show: false })),
+    {
+      gridIndex: valueTracks.length,
+      type: "value",
+      min: REGION_START,
+      max: REGION_END,
+      splitNumber: 4,
+      name: `${CHROM} position (bp)`,
+      nameLocation: "middle",
+      nameGap: 42,
+      nameTextStyle: { color: t.inkSoft, fontSize: 16 },
+      axisLine: { lineStyle: { color: t.inkSoft } },
+      axisTick: { lineStyle: { color: t.inkSoft }, length: 6 },
+      axisLabel: { color: t.inkSoft, fontSize: 14, margin: 12, formatter: (v) => v.toLocaleString("en-US") },
+      splitLine: { show: true, lineStyle: { color: t.grid, width: 1 } },
+    },
+  ],
+  yAxis: [...valueTracks.map(valueAxis), { gridIndex: valueTracks.length, type: "value", min: 0, max: 1, show: false }],
   series: [
     ...(layout[COVERAGE]
       ? [
