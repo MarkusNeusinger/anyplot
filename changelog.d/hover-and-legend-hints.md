@@ -6,4 +6,4 @@
   with a legend that ignored every click. Lets-Plot: how to round a value in the
   tooltip alone, in the one form that the reviewer and the agent chat both
   accept. pygal: how to fill a shape with corners of its own, without a stray
-  block down to the axis.
+  block down to the axis. (#25476)
