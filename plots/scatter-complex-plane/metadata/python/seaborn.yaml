@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: scatter-complex-plane
 created: '2026-03-04T20:24:15Z'
-updated: '2027-01-01T16:46:18Z'
+updated: '2027-01-01T16:53:26Z'
 generated_by: claude-sonnet
-workflow_run: 53167108851
+workflow_run: 53168303722
 issue: 4427
 language_version: 3.14.11
 library_version: 0.13.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - sns.scatterplot with hue + style maps the three categories to Imprint colors and
@@ -27,28 +27,25 @@ review:
   - The sum z₁+z₆ is computed from the data, not placed, and its label reads exactly
     1.3-1.0i
   weaknesses:
-  - 'VQ-02 (both): the legend''s Roots of Unity diamond glyph, drawn at the marks''
-    300 pt² size, pokes about 20 px through the legend frame''s top edge and touches
-    the Sum X glyph below it → glyphs that fit inside the frame and their rows. Likely
-    cause: legend handles inherit s=MARKER_AREA with no markerscale (e.g. ax.legend(...,
-    markerscale=0.6)).'
   - 'Suggestion: the sum z₁+z₆ could show its construction, for example a dashed parallelogram
     from z₁ and z₆, so the addition reads geometrically.'
+  - 'Suggestion: the optional polar form (r∠θ) beside each a+bi would tie the arrows''
+    length and angle to numbers.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole square canvas; a single square axes, no marginals.
-      Chrome: title 'scatter-complex-plane · python · seaborn · anyplot.ai' in dark ink at top; Re(z) / Im(z) titles and ticks −3…3 in dark gray; axes drawn through the origin; subtle grid; legend lower right (Roots of Unity, Sum z₁+z₆, Arbitrary Points, Unit Circle) on an elevated box — all readable.
-      Data: green #009E73 diamonds for ω₀, ω₁, ω₂ exactly on the dashed gray unit circle, joined by a translucent green triangle; lavender #C475FD X at 1.3−1.0i for z₁+z₆; blue #4467A3 circles for z₁–z₇; a full-opacity arrow with a whole head from the origin to every point, heads ending at the marker edge; each point labelled with LaTeX name and a+bi in a rounded box right beside it. The legend's diamond glyph pokes through the legend frame's top edge.
+      Background: warm off-white #FAF8F1 across the whole 2400×2400 canvas; one square axes with equal aspect.
+      Chrome: title 'scatter-complex-plane · python · seaborn · anyplot.ai' in dark ink at top; Re(z) / Im(z) axis titles and ticks −3…3 in dark gray; real and imaginary axes drawn through the origin; subtle grid; legend lower right (Roots of Unity, Sum z₁+z₆, Arbitrary Points, Unit Circle) on an elevated box, glyphs inside the frame — all readable.
+      Data: green #009E73 diamonds for ω₀, ω₁, ω₂ exactly on the dashed gray unit circle, joined by a translucent green triangle; lavender #C475FD X at 1.3−1.0i for z₁+z₆; blue #4467A3 circles for z₁–z₇; an arrow with a whole head from the origin to every point, heads ending at the marker edge; each point labelled with its LaTeX name and a+bi in a rounded box beside it.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, axes lines and legend text in light ink; label boxes on #242420 with light text and light outlines; no dark-on-dark text.
-      Data: same green, lavender and blue as the light render; triangle darker-translucent but visible; dashed unit circle in light gray; markers outlined in the page color.
+      Data: same green, lavender and blue as the light render; triangle darker-translucent but visible; dashed unit circle in light gray; markers outlined in the page color; legend glyphs inside the frame.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,24 +53,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, labels 9 pt;
-          every text readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, point labels
+          9 pt; every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: No label touches a marker, vector or another label; but the legend's
-          Roots of Unity diamond glyph pokes through the legend frame's top edge and
-          touches the X glyph below it (defect line)
+        passed: true
+        comment: No label touches a marker, vector or another label; legend glyphs
+          sit inside the frame and their rows
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 11 sparse points at a constant 300 pt² area with page-colored outlines;
-          arrows at full opacity with whole heads; legend glyphs match the marks in
-          both themes
+          arrows at full opacity with whole heads; legend glyphs at 0.6 scale match
+          the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,8 +82,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plain square axes fill the 2400×2400 canvas; limits at 1.3× the largest
-          coordinate leave just room for the labels; nothing cut off
+        comment: Square axes fill the 2400×2400 canvas with explicit margins; limits
+          at 1.3× the largest coordinate leave room for the labels; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -111,16 +107,16 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: LaTeX-typeset labels (ω₀, z₁+z₆) in rounded elevated-surface
-          boxes give a textbook typographic hierarchy'
+        comment: 'Beyond baseline: LaTeX-typeset names (ω₀, z₁+z₆) over the a+bi form
+          in rounded elevated-surface boxes give a textbook typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
-        comment: 'Beyond baseline: each arrowhead is shrunk exactly to its marker''s
-          edge (diamond edge computed per direction), and labels are placed by a clearance
-          search around each point so none collides'
+        comment: 'Beyond baseline: each arrowhead ends exactly at its marker''s edge
+          (diamond edge computed per direction), and labels are placed by a clearance
+          search so none collides'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -144,22 +140,22 @@ review:
         max: 4
         passed: true
         comment: Axes through the origin with labeled ticks, dashed unit circle, equal
-          aspect, arrows with visible heads (C3), a+bi on every point beside its own
-          marker (C4), distinct categories (C5) — all present
+          aspect, arrows with visible heads (C3), a+bi on every point beside its marker
+          (C4), distinct categories (C5) — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their exact values; symmetric limits cover all data and
-          labels
+        comment: Points at their exact values, no displacement; symmetric limits cover
+          all data and labels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact; legend keys every category and the unit circle; constant
-          marker size needs no size key
+        comment: Title exact; legend keys every category and the unit circle in reader
+          text
     data_quality:
       score: 15
       max: 15
@@ -169,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3rd roots of unity on the circle, seven arbitrary points in all quadrants
-          and on the real axis, plus a computed sum z₁+z₆
+        comment: 3rd roots of unity on the circle, seven arbitrary points across all
+          quadrants and on the real axis, plus a computed sum z₁+z₆
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,8 +179,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: ω₁ = −0.5+0.9i (0.866 rounded), ω₂ = −0.5−0.9i, ω₀ = 1.0+0.0i
-          on the circle; z₁+z₆ = (2.5−1.2)+(1.5−2.5)i = 1.3−1.0i, computed with sum()
-          and plotted there'
+          lie on the circle; z₁+z₆ = (2.5−1.2)+(1.5−2.5)i = 1.3−1.0i, computed with
+          sum() and plotted there'
     code_quality:
       score: 10
       max: 10
@@ -212,8 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: The label-placement search is written out, but nothing installed
-          provides label placement (adjustText is not available); no dead code
+        comment: The label-placement search is written out, but no available call
+          provides label placement; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -241,7 +237,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
-  rendered_at: '2027-01-01T16:42:17Z'
+  rendered_at: '2027-01-01T16:50:22Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -250,7 +246,10 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
+  - edge-highlighting
+  - grid-styling
   - publication-ready
