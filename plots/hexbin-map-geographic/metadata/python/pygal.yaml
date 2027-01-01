@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: hexbin-map-geographic
 created: '2026-01-20T21:17:05Z'
-updated: '2027-01-01T07:33:54Z'
+updated: '2027-01-01T07:46:00Z'
 generated_by: claude-sonnet
-workflow_run: 53106804848
+workflow_run: 53107662648
 issue: 3767
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,43 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-ma
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/pygal/plot-dark.html
-quality_score: 78
+quality_score: 85
 review:
   strengths:
-  - True data-space hexagons tiling a regular flat-top grid with shared edges, each
-    centred on its bin
-  - Equal-distance aspect correction (cos of mean latitude) keeps California's shape
-    and the hexagons undistorted
-  - imprint_seq fields stops per theme sampled with ramp_color, page-colored cell
-    borders, 0.8-opacity cells letting the outline show through
-  - Legend names the statistic and the observed count range of each class
-  - Per-point dict values with label give tooltips with count, FRP sum, FRP mean and
-    coordinates per cell in the HTML output
+  - 'pygal itself draws the cells: each hexagon is a closed filled run of six data-space
+    corners in one XY series per density class, separated by None with allow_interruptions'
+  - True flat-top hexagonal grid with shared edges from cube-rounded axial coordinates,
+    each cell centred on its bin
+  - 'Equal-distance aspect: cos(mean latitude) scaling plus a measuring pass that
+    sets xrange/range so California and the hexagons keep their shape'
+  - imprint_seq fields stops per theme sampled with ramp_color; 0.78 opacity lets
+    the state outline show through the cells
+  - Legend names the statistic and the observed count range of each quantile class
+  - Per-point dict values with label give native tooltips with count, FRP sum, FRP
+    mean and coordinates per cell in the HTML
   - Realistic wildfire-hotspot scenario around five real California fire regions
   weaknesses:
-  - 'CQ-04 (code): IMPRINT_PALETTE is defined at line 25 and never used; the colors
-    come from SEQ_FIELDS → delete the constant. Likely cause: the categorical palette
-    block copied from the template.'
-  - 'LM-01 (code): the visible hexagons are <polygon> elements written into the finished
-    SVG by the regex loop at lines 245-254, replacing pygal''s dots, so the file draws
-    the data → let pygal draw the cells it hands over; pygal has no hexagon mark,
-    so chart.add(...) with the cells would have to carry them as its own marks (e.g.
-    each hexagon as a closed line run in the XY chart with fill=True). Likely cause:
-    the circle-to-polygon rewrite of the rendered SVG.'
   - 'Suggestion: a faint outline of the neighbouring states or the Pacific coastline
     beyond California would give the cells that spill past the border more geographic
     context.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas
-      Chrome: title 'hexbin-map-geographic · python · pygal · anyplot.ai' in dark ink at the top; y-axis 'Latitude (°)' ticks 33–42, x-axis 'Longitude (°)' ticks -126 to -113; legend row at the bottom 'count 1–2' … 'count 130–496'; all readable
-      Data: thin grey California outline with about 75 flat-top hexagons in three clusters (Klamath, Butte–Mendocino, Southern Sierra to the LA mountains); fills run pale mint → brand green → teal → deep blue → dark violet for the densest cores; page-colored cell borders; outline shows through the cells near LA
+      Chrome: title 'hexbin-map-geographic · python · pygal · anyplot.ai' in dark ink at the top; y-axis 'Latitude (°)' ticks 33-42, x-axis 'Longitude (°)' ticks -126 to -113; bottom legend row 'count 1–2', 'count 3–9', 'count 11–32', 'count 38–122', 'count 130–496'; all readable, nothing clipped
+      Data: thin grey California outline (coast, Oregon and Nevada borders, Colorado River, Mexico border) with about 75 flat-top hexagons in three clusters (Klamath, Butte-Mendocino, Southern Sierra down to the LA mountains); fills run pale mint → brand green #009E73 region → teal → deep blue → dark violet for the densest cores; cell edges in the class color; at 0.78 opacity the outline shows through cells near Mendocino and LA
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title, ticks, axis titles and legend in light ink, all readable; no dark-on-dark text
-      Data: same grid and light-grey outline; the ramp uses the dark fields stops (dark olive → green → brand green → teal → pale blue), densest cells pale blue, sparsest dark olive receding toward the page
+      Data: identical grid and a light-grey outline; the continuous ramp uses the dark fields stops (dark olive → green → brand green → teal → pale blue), densest cells pale blue, sparsest dark olive receding toward the page but still visible; outline visible through cells
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,29 +60,28 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; hexagons tile with shared edges and never overlap
-          each other
+        comment: No text collisions; hexagons tile with shared edges
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Every class visible in both themes; legend swatches match the cell
-          fills
+        comment: All five classes visible in both themes; legend swatches match the
+          cell fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five classes separated by a monotonic lightness ramp; neighbouring
-          steps read as distinct colors in both themes
+        comment: Monotonic lightness ramp; neighbouring classes read as distinct colors
+          in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Square 2400x2400 canvas; equal-distance aspect keeps California's
-          shape; map, axes and legend fit with nothing cut off
+          shape; map, axes and legend fit, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,8 +93,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops per theme (SEQ_FIELDS) via ramp_color;
-          outline INK_MUTED; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq fields stops per theme via ramp_color; outline INK_MUTED;
+          backgrounds #FAF8F1 / #1A1A17; cell edges in the class color'
     design_excellence:
       score: 9
       max: 20
@@ -119,8 +111,8 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Page-colored 3 px cell borders separate cells; value guides dropped
-          in favour of the state outline; cos(lat) equal-distance aspect
+        comment: Value guides dropped in favour of the state outline and a cos(lat)
+          equal-distance aspect fitted in a measuring pass, chosen for this map
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -144,23 +136,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Configurable hex size (GRID_COLUMNS), count/sum/mean in tooltips,
-          sequential ramp with a legend naming count, California outline base map,
-          0.8-opacity cells with the outline showing through; C1-C4 met
+        comment: Configurable GRID_COLUMNS, count/sum/mean in tooltips, sequential
+          ramp with a legend naming count, state-border and coastline outline, 0.78-0.8
+          opacity cells; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = longitude, y = latitude; cells centred on their bin centres;
-          axes fitted to the state with a small margin
+        comment: x = longitude, y = latitude; cells centred on their bins; axes fitted
+          to the state with a small margin
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries 'count 1–2' … 'count 130–496' name
-          the statistic and each class range
+        comment: Mandated title; legend 'count 1–2' … 'count 130–496' names the statistic
+          and each class range
     data_quality:
       score: 15
       max: 15
@@ -170,7 +162,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense cores, pale fringes, empty gaps between regions
+        comment: Dense cores, faint fringes, empty gaps between regions
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,11 +175,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Checked region centres (Butte 39.8N 121.4W, Klamath 41.3N 122.9W,
+        comment: Checked region centres (Klamath 41.3N 122.9W, Butte 39.8N 121.4W,
           S. Sierra 36.0N 118.6W, LA mountains 34.35N 118.6W) against the render;
-          FRP means 15–35 MW; 6000 detections in spec range; no Check values
+          FRP means 15-35 MW; 6000 points in spec range; no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -195,8 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; two-pass equal-aspect fit is a top-level loop with
-          the chart build written out; only the mandated ramp_color helper
+        comment: Top to bottom; the two-pass aspect fit is a top-level loop; only
+          the ramp_color helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,10 +203,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused IMPRINT_PALETTE constant at line 25 (defect line)
+        passed: true
+        comment: No hexbin call available; cube rounding written out compactly; nothing
+          dead
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,27 +215,27 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html; current pygal 3 API
     library_mastery:
-      score: 0
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 4
         max: 5
         passed: false
-        comment: 'The file draws the data: the visible hexagons are <polygon> elements
-          written into the finished SVG in place of pygal''s dots (defect line)'
+        comment: pygal.XY draws every hexagon as a closed filled run of six corners,
+          cells separated by None with allow_interruptions=True
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 2
         max: 5
         passed: false
-        comment: The file draws the data; no LM points
+        comment: Per-point dict values with label and invisible node give native per-cell
+          tooltips (count, FRP sum, mean, coordinates) in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
-  rendered_at: '2027-01-01T07:30:00Z'
-  drawn_by_file: file
+  rendered_at: '2027-01-01T07:42:23Z'
 impl_tags:
   dependencies:
   - cairosvg
@@ -255,6 +248,7 @@ impl_tags:
   - iteration-over-groups
   dataprep:
   - binning
+  - groupby-aggregation
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
