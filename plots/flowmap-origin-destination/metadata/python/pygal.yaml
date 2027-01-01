@@ -2,58 +2,56 @@ library: pygal
 language: python
 specification_id: flowmap-origin-destination
 created: '2026-01-16T08:06:32Z'
-updated: '2026-12-10T03:00:29Z'
+updated: '2027-01-01T13:09:32Z'
 generated_by: claude-sonnet
-workflow_run: 48460336670
+workflow_run: 53141718706
 issue: 3765
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/pygal/plot-dark.html
-quality_score: 80
+quality_score: 85
 review:
   strengths:
+  - 'Natural Earth coastline clipped to the frame: Scandinavia, North Africa, Corsica,
+    Sardinia, Sicily and the Aegean islands are present and every port sits on its
+    coast'
+  - Arc width grows continuously from 4 to 28 px with the volume, while the legend
+    keeps three ordered ramp tiers with value ranges marked illustrative
   - Ordered Low/Medium/High tiers take evenly spaced steps of the Imprint marks ramp
-    with the theme's stops
-  - allow_interruptions=True with None separators breaks each series into separate
-    arcs and coastline segments
+    with each theme's stops
   - Quadratic Bezier arcs end exactly on the port coordinates; low tiers drawn first
     so heavy flows sit on top
-  - Native pygal per-point labels give route and flow as HTML tooltips
+  - Per-value formatter on invisible nodes gives origin, destination and volume as
+    HTML hover tooltips along each arc
+  - allow_interruptions=True with None separators breaks each series into separate
+    arcs and coastline segments
   weaknesses:
-  - 'SC-02 (both): arc width takes only three steps (6/14/28 px), so flows of 220
-    and 420 thousand TEU draw at the same width and C2''s proportional width is met
-    only coarsely → width scaled continuously with flow. Likely cause: TIER_WIDTHS
-    applied per tier series.'
-  - 'SC-02 (both): the hand-typed basemap is not true to the map within its frame
-    (C5): Scandinavia, the North African coast, Corsica, Sardinia and Sicily are missing
-    and Le Havre''s dot lies inland south of the Channel line → a real coastline,
-    e.g. Natural Earth land clipped to the frame. Likely cause: the coastlines list
-    of a few dozen typed points.'
-  - 'DQ-02 (both): the thousand-TEU figures are neither sourced nor marked as illustrative,
-    as the spec''s Data asks → call them illustrative in the title prefix or a caption.
-    Likely cause: no note on the figures.'
-  - 'Suggestion: a cos(latitude)-scaled frame would stop Europe looking vertically
-    squashed.'
+  - 'VQ-02 (both): the Marseille label, placed upper right, sits on the Marseille
+    → Genoa arc, whose stroke runs along the bottom of the word → keep the whole label
+    at least 6 px clear of the arc. Likely cause: PLACEMENTS[''upper right''] dy of
+    -38 px is too small for Marseille''s arc bending up toward Genoa.'
+  - 'Suggestion: a cos(latitude) aspect for the frame would stop Europe looking stretched
+    sideways.'
   - 'Suggestion: dropping the full dotted grid and box frame would make the map read
     less like a generic XY chart.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: mandated title, axis titles 'Longitude (°)' / 'Latitude (°)', ticks at one size, dotted grid, legend in three columns below; all text dark and readable.
-      Data: coarse hand-typed coastline polylines (Iberia, France to Poland, Britain, Ireland, Italy, Greece) without Scandinavia, North Africa or the islands; Le Havre's dot lies south of the Channel line, inland; translucent Bezier arcs in three widths (6/14/28 px) along the light marks ramp; 14 large ochre port dots without names.
+      Chrome: mandated title, axis titles 'Longitude (°)' / 'Latitude (°)', ticks at one size, dotted grid, three-column tier legend below the axis title without touching it; all text dark and readable.
+      Data: thin grey Natural Earth coastline of Europe and North Africa (Britain, Ireland, Scandinavia, Iberia, Italy, the islands, Greece); translucent Bezier arcs whose width grows continuously with volume, colored in three ramp steps (green low, blue medium, purple high); the Rotterdam–Hamburg and Rotterdam–London arcs dominate; 14 ochre port dots, each with its name beside it; the Marseille label sits on the Marseille–Genoa arc.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text.
-      Data: tiers on the dark ramp stops (olive, teal, pale lavender); light-grey coastline; ochre dots identical to light.
+      Chrome: title, axis titles, ticks, port names and legend in light ink, all readable; no dark-on-dark text.
+      Data: light-grey coastline; tiers on the dark ramp stops (olive, teal, pale lavender), as ordered steps should; ochre port dots identical to the light render; same layout and labels.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -61,21 +59,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 66, ticks 48, legend 44); all text readable
-          in both themes
+        comment: Explicit sizes (title 66, ticks 48, legend 44, port names 42 px);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No text collisions; legend below the plot clear of the data
+        comment: The Marseille label sits on the Marseille → Genoa arc, whose stroke
+          runs along the bottom of the word (defect line); all other port names clear
+          of the arcs
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tier widths 6/14/28 px render; 18 px port dots on top; legend swatches
-          visible in both themes
+        comment: Arcs 4–28 px with alpha 0.6 all visible, thinnest low arcs included;
+          18 px port dots on top; legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,7 +87,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Map fills the canvas; nothing cut off
+        comment: Map fills the canvas; legend below clear of the axis title; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,34 +100,37 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Correct backgrounds and chrome; ordered tiers as steps of the Imprint
-          marks ramp per theme
+        comment: Correct backgrounds and chrome; ordered tiers as evenly spaced steps
+          of the Imprint marks ramp with each theme's stops; ochre ports, neutral
+          coastline
     design_excellence:
-      score: 8
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline, nothing beyond it
+        comment: Thin neutral Natural Earth coastline kept quieter than the arcs,
+          port names in a size between ticks and legend; otherwise the style-guide
+          baseline
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met; full dotted grid and box frame, nothing
-          beyond
+        comment: Each port name hand-placed on the side away from its arcs; the full
+          dotted grid and box frame remain
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Width tiers make the corridors stand out, which the spec asks for;
-          no hierarchy beyond it
+        comment: Named ports and width plus ramp color make the Rotterdam–Hamburg–London
+          corridor the focal point; low arcs drawn under high ones
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,26 +141,28 @@ review:
         comment: Origin-destination flow map with Bezier arcs over a coastline basemap
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C3, C4 met; C2 only in three width steps; C5 missed: hand-typed
-          coastline lacks Scandinavia, North Africa and the islands, and Le Havre
-          lies inland (defect lines)'
+        passed: true
+        comment: C1 Bezier arcs end on the ports; C2 width continuous 4–28 px with
+          flow; C3 alpha 0.6; C4 ramp colors explained by the tier legend; C5 Natural
+          Earth coastline, Scandinavia, North Africa and the islands present, Le Havre
+          on its coast, quieter than the arcs; hover tooltips in the HTML
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Arcs and ports at their coordinates
+        comment: Arcs and ports at their coordinates; frame covers all ports
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries name tiers with value ranges and unit
+        comment: Mandated title; legend entries name tiers with value range, unit
+          and 'illustrative'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -164,21 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hub, a few dominant corridors beside many thin arcs
+        comment: Hubs, a few dominant corridors beside many thin arcs, long and short
+          flows
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Real European ports, but the figures are neither sourced nor called
-          illustrative as the spec's Data asks (defect line)
+        passed: true
+        comment: Container flows between real European ports; invented volumes are
+          marked illustrative in the legend as the spec's Data asks
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Checked Rotterdam 51.92/4.48, Piraeus 37.94/23.65, Lisbon 38.72/-9.14
-          on the axes; flows plausible
+          and Le Havre 49.49/0.11 against the axes and coastline; thousand-TEU volumes
+          plausible
     code_quality:
       score: 10
       max: 10
@@ -188,13 +196,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat structure; one short ramp_color helper
+        comment: Flat top to bottom; one short ramp_color helper and a formatter lambda
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,7 +214,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Length comes from the coastline data; CSS injection covers what pygal
+          has no option for (per-path width, label anchor)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,41 +228,34 @@ review:
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: pygal.XY with Style, per-value dict labels, allow_interruptions with
-          None separators breaking one series into many arcs
+        comment: pygal.XY with Style and allow_interruptions; per-arc widths and label
+          placement patched into the SVG's CSS rather than set through pygal
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Native per-point tooltip labels, nothing beyond
+        comment: Per-value formatter tooltips on invisible nodes and print_labels
+          for the port names
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
-  rendered_at: '2026-12-10T02:57:16Z'
-  last_kept:
-    pr: 25699
-    code: regression
-    note: '#25699 was kept because the review found it worse than the live version
-      here: Overlapping text: the new port names are crossed by arcs (Le Havre struck
-      through, Rotterdam, Antwerp, Piraeus), where the predecessor had no text over
-      data (port labels at Le Havre, Rotterdam/Antwerp. Keep these as the live version
-      has them.'
+  rendered_at: '2027-01-01T13:05:02Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - bezier-curves
-  - custom-legend
   - hover-tooltips
   - html-export
+  - layer-composition
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep:
   - binning
   styling:
