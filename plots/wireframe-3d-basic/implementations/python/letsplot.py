@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-04
@@ -22,6 +22,7 @@ from lets_plot import (
     ggsave,
     ggsize,
     labs,
+    layer_tooltips,
     scale_color_gradientn,
     theme,
     theme_void,
@@ -163,7 +164,12 @@ axis_title_df = pd.DataFrame(
 # Create plot with wireframe lines, colored by height, plus a minimal axis frame
 plot = (
     ggplot()
-    + geom_path(aes(x="x", y="y", group="line", color=Z_AXIS), data=mesh_df, size=0.6)
+    + geom_path(
+        aes(x="x", y="y", group="line", color=Z_AXIS),
+        data=mesh_df,
+        size=0.6,
+        tooltips=layer_tooltips().format("^color", ".2f").line(f"{Z_AXIS}|^color"),
+    )
     + scale_color_gradientn(colors=IMPRINT_SEQ, name=Z_AXIS)
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=axis_df, color=INK_SOFT, size=0.6, alpha=0.85)
     + geom_text(aes(x="x", y="y", label="label"), data=tick_label_df, color=INK_SOFT, size=3.5)
