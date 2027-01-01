@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: scatter-density
 created: '2026-12-23T10:47:24Z'
-updated: '2026-12-23T10:51:35Z'
-generated_by: claude-opus
-workflow_run: 51312459571
+updated: '2027-01-01T07:10:51Z'
+generated_by: claude-sonnet
+workflow_run: 53104320868
 issue: 22892
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,37 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-d
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-density/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-density/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-density/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - KDE computed with scipy gaussian_kde on std-scaled x/y, and the points are sorted
-    by density before drawing, so the dense core sits on top and all 3,200 points
-    stay at their exact values
-  - 'Imprint sequential ramp for marks with the right stops per theme, sampled into
-    scale_color_gradientn through the prescribed ramp_color helper; the sparse end
-    (#009E73 light, #6F7E20 dark) stays visible on both pages'
-  - One shared scale through coord_fixed with xlim/ylim taken from the data, a dashed
-    geom_abline 1:1 line and an italic '1:1 line' label set at 45° along it
-  - A realistic beat-tracking scenario (annotated vs estimated BPM) whose octave errors
-    form visible half- and double-time streaks off the diagonal
-  - The fixed-aspect panel is wrapped in a one-panel gggrid painted with the page
-    color, with the legend below, so the square panel fills the canvas
+  - KDE computed with scipy gaussian_kde on std-scaled x/y, points sorted by density
+    so the dense core sits on top, all 3,200 points at their exact values
+  - 'Imprint sequential ramp for marks with the right stops per theme through scale_color_gradientn;
+    the sparse end (#009E73 light, #6F7E20 dark) stays visible on both pages'
+  - One shared scale through coord_fixed with data-derived limits, a dashed geom_abline
+    1:1 line and an italic '1:1 line' label at 45°
+  - Realistic beat-tracking scenario whose octave errors form visible half- and double-time
+    streaks off the diagonal
+  - Fixed-aspect panel wrapped in a page-colored one-panel gggrid, so the square canvas
+    has no transparent or white strips
+  - layer_tooltips names the axis and density columns in the HTML hover box and rounds
+    the density to three significant digits
   weaknesses:
   - 'Suggestion: the ELEVATED_BG token is defined but never used; drop it.'
-  - 'Suggestion: on the interactive page the hover box shows the density unrounded
-    (for example 0.00172496); a tooltip format of three significant digits would read
-    more easily.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 2400x2400 square canvas, with no white or transparent strips.
-      Chrome: the title "scatter-density · python · letsplot · anyplot.ai" in dark ink at top left (about 60 % of the width). The axis titles "Annotated tempo (BPM)" and "Estimated tempo (BPM)" are dark. The tick labels 40-220 on both axes are soft dark grey. The major grid is subtle, and there is an x-axis line. A horizontal color bar below is titled "Relative point density (KDE)", with breaks 0, 0.25, 0.5, 0.75, 1. All text is readable.
-      Data: about 3,200 small opaque points along the diagonal. Sparse points are brand green #009E73, rising through blue #024582 to deep purple #351E45 in the dense core at 115-135 BPM, which is drawn on top. Outlier streaks at double tempo (upper left, 90-105 → 170-210) and half tempo (lower right) plus scattered misreads. A dashed grey 1:1 line runs from corner to corner with an italic "1:1 line" label rotated 45°. Equal aspect.
+      Background: warm off-white #FAF8F1 across the full 2400x2400 square canvas, no white or transparent strips.
+      Chrome: title "scatter-density · python · letsplot · anyplot.ai" in dark ink top left; axis titles "Annotated tempo (BPM)" and "Estimated tempo (BPM)" dark; tick labels 40-220 soft grey; subtle major grid and an x-axis line; horizontal color bar below titled "Relative point density (KDE)" with breaks 0-1 by 0.25. All text readable.
+      Data: about 3,200 small opaque points along the diagonal; sparse points brand green #009E73 rising through blue #024582 to deep purple #351E45 in the dense core at 115-135 BPM, drawn on top. Half- and double-tempo outlier streaks plus scattered misreads. Dashed grey 1:1 line corner to corner with an italic rotated "1:1 line" label. Equal aspect.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 across the full canvas.
-      Chrome: the title and axis titles are in light ink, the tick labels light grey, and the grid is subtle but visible. The color bar title and breaks are light. There is no dark-on-dark text.
-      Data: identical point positions. The continuous ramp uses the dark stops for marks: olive #6F7E20 for sparse points, through brand green #009E73, to lavender #CDD9FF in the bright core. The sparse olive points stay visible on the dark page. The 1:1 line and its label are light grey.
+      Chrome: title and axis titles light ink, tick labels light grey, subtle visible grid, color bar title and breaks light; no dark-on-dark text.
+      Data: identical positions; the continuous ramp uses the dark marks stops, olive #6F7E20 for sparse points through #009E73 to lavender #CDD9FF in the bright core. Sparse olive points stay visible. 1:1 line and label light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,14 +51,15 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, axis titles 12, ticks 10, legend 10, 1:1
-          label geom_text 5.5); everything readable in both themes
+        comment: Explicit sizes (title 16, axis titles 12, ticks and legend 10, 1:1
+          label 5.5); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; the solid-looking core is permitted by the spec
+          (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -80,7 +78,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: The equal-aspect panel fills the square canvas with the legend below;
+        comment: Equal-aspect panel fills the square canvas with the color bar below;
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -93,8 +91,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential marks stops per theme; correct page backgrounds
-          in both renders
+        comment: 'Imprint sequential ramp for marks with the right stops per theme;
+          #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -104,22 +102,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Italic 45° 1:1 label laid along the diagonal; a wide, thin color
-          bar with quarter breaks balanced under the panel
+        comment: 'Beyond baseline: italic 1:1 label laid at 45° along the diagonal,
+          a wide thin color bar with quarter breaks balanced under the panel'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Axis ticks dropped, padded shared limits so the diagonal runs corner
-          to corner, legend aligned under the panel
+        comment: 'Beyond baseline: axis ticks dropped, padded shared limits so the
+          diagonal runs corner to corner'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The scenario makes the octave errors readable as half- and double-tempo
-          streaks against the bright core
+        comment: The chosen scenario makes half- and double-tempo octave errors read
+          as streaks against the bright core
     spec_compliance:
       score: 15
       max: 15
@@ -136,20 +134,20 @@ review:
         max: 4
         passed: true
         comment: Density from std-scaled x/y, low-to-high draw order, no binning or
-          jitter, small opaque markers, marks ramp with a named color bar, shared
-          scale with equal aspect and a labeled 1:1 line; C1-C5 all met
+          jitter, small opaque markers, marks ramp with a named color bar, equal aspect
+          and labeled 1:1 line; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All points at their exact values; limits from the data
+        comment: All points at exact values; shared limits from the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; color bar names the density measure
+        comment: Mandated title; the color bar names the density measure
     data_quality:
       score: 15
       max: 15
@@ -165,15 +163,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Tempo estimation against annotation, with octave errors; plausible
+        comment: Tempo estimation against annotation with octave errors; plausible
           and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Annotated BPM 58-200, estimates up to about 228 from double-time
-          errors; 3,200 rows within 2,000-5,000; the Notes carry no Check values
+        comment: Annotated BPM 58-200, estimates up to about 228; 3,200 rows within
+          2,000-5,000; the Notes carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -209,7 +207,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html through ggsave
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -221,35 +219,26 @@ review:
           and the gggrid canvas wrap
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: guide_colorbar barwidth/barheight/nbin only; the HTML keeps lets-plot's
-          default tooltips
+        comment: layer_tooltips with a .format('^color', '.3~g') and named .line()
+          calls gives a rounded, labeled hover box in the HTML; guide_colorbar barwidth/barheight/nbin
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
-  rendered_at: '2026-12-23T10:48:37Z'
-  last_kept:
-    pr: 25413
-    code: criterion_below
-    note: '#25413 was kept because it scored below the live version''s re-score on
-      these criteria: CQ-04 1 < 2: An extra density_hover column (lines 99-101) rounds
-      the hover value, which layer_tooltips().format() does directly (defect line).
-      Do not score lower than the live version on them.'
+  rendered_at: '2027-01-01T07:07:46Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - colorbar
   - annotations
-  - reference-line
-  - equal-aspect
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   dataprep:
   - kde
-  - sorting
-  - normalization
   styling:
   - publication-ready
