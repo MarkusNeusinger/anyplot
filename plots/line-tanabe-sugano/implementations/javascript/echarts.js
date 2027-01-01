@@ -8,7 +8,11 @@ const t = window.ANYPLOT_TOKENS;
 
 // Constants
 const C_OVER_B = 4.5; // C/B of the classic d3 diagram
+const Y_MAX = 90; // E/B ends at 90; higher curves leave through the top edge
 const LABEL_GAP = 26; // minimum vertical distance between end labels, in px
+const LABEL_WIDTH = 84; // minimum horizontal distance between labels above the frame, in px
+const RIGHT_GAP = 14; // distance of the right-hand labels from the frame, in px
+const TOP_GAP = 6; // distance of the labels above the frame from the frame, in px
 
 // Columns: set these to your data's column names
 const FIELD = "Δₒ / B"; // role: delta_over_b
@@ -74,15 +78,18 @@ const data = (() => {
   };
 
   // Spin-allowed terms share the quartet multiplicity of the 4A2g ground term.
+  // The 20 terms of d3 in octahedral symmetry; roots of one block are numbered
+  // upward in energy, so same-symmetry curves never swap identity.
   const terms = [
     ["⁴A₂g", true],
     ["⁴T₂g", true],
     ["⁴T₁g(F)", true],
     ["⁴T₁g(P)", true],
-    ["²Eg", false],
-    ["²T₁g", false],
-    ["²T₂g", false],
+    ...[1, 2, 3, 4].map((n) => [`²Eg(${n})`, false]),
+    ...[1, 2, 3, 4, 5].map((n) => [`²T₁g(${n})`, false]),
+    ...[1, 2, 3, 4, 5].map((n) => [`²T₂g(${n})`, false]),
     ["²A₁g", false],
+    ["²A₂g", false],
   ];
 
   const samples = 321;
@@ -164,10 +171,11 @@ const data = (() => {
       -2 * dq - 15 * B - ground,
       quartetT1[0] - ground,
       quartetT1[1] - ground,
-      doubletE[0] - ground,
-      doubletT1[0] - ground,
-      doubletT2[0] - ground,
+      ...doubletE.map((e) => e - ground),
+      ...doubletT1.map((e) => e - ground),
+      ...doubletT2.map((e) => e - ground),
       -2 * dq - 11 * B + 3 * C - ground,
+      8 * dq - 11 * B + 3 * C - ground,
     ];
     terms.forEach(([term, allowed], k) =>
       rows.push({
@@ -189,9 +197,9 @@ const energyValues = data.map((d) => d[ENERGY]).filter((v) => v != null);
 const xMin = Math.min(...fieldValues);
 const xMax = Math.max(...fieldValues);
 const yMin = Math.min(...energyValues);
-const yMax = Math.ceil(Math.max(...energyValues) / 10) * 10;
+const yMax = Y_MAX;
 
-const grid = { left: 104, right: 136, top: 158, bottom: 94 };
+const grid = { left: 104, right: 136, top: 192, bottom: 94 };
 const plotHeight = window.ANYPLOT_SIZE.height - grid.top - grid.bottom;
 
 // Typeset a term key such as "⁴T₁g(F)" as multiplicity, symmetry and subscript.
@@ -212,17 +220,74 @@ const parts = (name) => {
   };
 };
 
-// Keep the end labels a minimum distance apart: the lower label stays, the
-// next one up moves clear of it. Only the labels move, never a curve.
-const ends = curves.map((rows) => rows[rows.length - 1][ENERGY]);
-const pxPerUnit = plotHeight / (yMax - yMin);
-const labelShift = names.map(() => 0);
-const byEnergy = ends.map((_, i) => i).sort((i, j) => ends[i] - ends[j]);
-byEnergy.forEach((i, rank) => {
-  if (rank === 0) return;
-  const below = byEnergy[rank - 1];
-  const gap = (ends[i] - ends[below]) * pxPerUnit - labelShift[i] + labelShift[below];
-  if (gap < LABEL_GAP) labelShift[i] = -(LABEL_GAP - gap);
+// Pixel position of a data point inside the grid.
+const plotWidth = window.ANYPLOT_SIZE.width - grid.left - grid.right;
+const px = (x) => grid.left + ((x - xMin) / (xMax - xMin)) * plotWidth;
+const py = (y) => grid.top + ((yMax - y) / (yMax - yMin)) * plotHeight;
+
+// One color per symmetry and multiplicity: a term key minus its "(n)" or "(F)".
+const classOf = (name) => name.replace(/\(.*\)$/, "");
+const classes = [...new Set(names.map(classOf))];
+
+// A curve that passes the top edge is cut at E/B = yMax: the points above it
+// are replaced by the interpolated crossing, so the line ends on the frame.
+const drawn = curves.map((rows) => {
+  const points = rows.map((d) => [d[FIELD], d[ENERGY]]);
+  const out = points.findIndex(([, e]) => e > yMax);
+  if (out < 0) return { points, exit: null };
+  const [x0, e0] = points[out - 1];
+  const [x1, e1] = points[out];
+  const exitX = x0 + ((yMax - e0) / (e1 - e0)) * (x1 - x0);
+  return { points: [...points.slice(0, out), [exitX, yMax]], exit: exitX };
+});
+
+// Spread positions so neighbours keep at least `gap` between them. Only the
+// labels move, never a curve.
+const spread = (targets, gap, lo, hi) => {
+  const order = targets.map((_, i) => i).sort((a, b) => targets[a] - targets[b]);
+  const p = order.map((i) => targets[i]);
+  for (let pass = 0; pass < 2000; pass += 1) {
+    for (let k = 1; k < p.length; k += 1) {
+      const over = gap - (p[k] - p[k - 1]);
+      if (over > 0) {
+        p[k - 1] -= over / 2;
+        p[k] += over / 2;
+      }
+    }
+    p.forEach((v, k) => {
+      p[k] = Math.min(hi, Math.max(lo, v));
+    });
+  }
+  const result = [];
+  order.forEach((i, k) => {
+    result[i] = p[k];
+  });
+  return result;
+};
+
+// End labels: curves that end inside the frame are labelled right of it, at the
+// height of their last point; curves that leave the top edge are labelled above
+// it, at the column where they leave.
+const right = drawn.map((c, i) => i).filter((i) => drawn[i].exit === null);
+const top = drawn.map((c, i) => i).filter((i) => drawn[i].exit !== null);
+const rightY = spread(
+  right.map((i) => py(drawn[i].points[drawn[i].points.length - 1][1])),
+  LABEL_GAP,
+  grid.top + LABEL_GAP / 2,
+  grid.top + plotHeight,
+);
+const topX = spread(
+  top.map((i) => px(drawn[i].exit)),
+  LABEL_WIDTH,
+  grid.left + LABEL_WIDTH / 2,
+  grid.left + plotWidth + RIGHT_GAP + LABEL_WIDTH / 2,
+);
+const labelAt = {};
+right.forEach((i, k) => {
+  labelAt[i] = { x: grid.left + plotWidth + RIGHT_GAP, y: rightY[k], align: "left", valign: "middle" };
+});
+top.forEach((i, k) => {
+  labelAt[i] = { x: topX[k], y: grid.top - TOP_GAP, align: "center", valign: "bottom" };
 });
 
 const chart = echarts.init(document.getElementById("container"));
@@ -252,6 +317,20 @@ chart.setOption({
     subtextStyle: { color: t.inkSoft, fontSize: 15, lineHeight: 23 },
   },
   grid,
+  tooltip: {
+    trigger: "axis",
+    confine: true,
+    axisPointer: { type: "line", lineStyle: { color: t.inkSoft, type: "dashed" } },
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 13 },
+    formatter: (items) =>
+      `${FIELD} = ${Number(items[0].value[0]).toFixed(1)}<br/>` +
+      [...items]
+        .sort((a, b) => b.value[1] - a.value[1])
+        .map((s) => `${s.marker}${s.seriesName}: ${s.value[1].toFixed(1)}`)
+        .join("<br/>"),
+  },
   xAxis: {
     ...axis,
     min: xMin,
@@ -269,32 +348,56 @@ chart.setOption({
     nameGap: 60,
   },
   series: curves.map((rows, i) => {
-    const color = t.palette[i];
     const allowed = rows[0][SPIN_ALLOWED];
-    const { sup, core, sub, tail } = parts(names[i]);
     return {
       type: "line",
       name: names[i],
-      data: rows.map((d) => [d[FIELD], d[ENERGY]]),
+      data: drawn[i].points,
       showSymbol: false,
       clip: false,
       lineStyle: {
-        color,
+        color: t.palette[classes.indexOf(classOf(names[i]))],
         width: allowed ? 4.5 : 2.4,
         type: allowed ? "solid" : [11, 7],
       },
-      endLabel: {
-        show: true,
-        distance: 12,
-        offset: [0, labelShift[i]],
-        color,
-        fontSize: 20,
-        formatter: `{s|${sup}}${core}{b|${sub}}${tail}`,
-        rich: {
-          s: { color, fontSize: 16, verticalAlign: "top" },
-          b: { color, fontSize: 16, verticalAlign: "bottom" },
+    };
+  }),
+  graphic: curves.flatMap((rows, i) => {
+    const color = t.palette[classes.indexOf(classOf(names[i]))];
+    const { sup, core, sub, tail } = parts(names[i]);
+    const at = labelAt[i];
+    const endPoint = drawn[i].points[drawn[i].points.length - 1];
+    // Leader: from the curve's end on the frame to the near edge of its label.
+    const leaderEnd =
+      at.align === "left"
+        ? [at.x - 3, at.y]
+        : [at.x, at.y + 1];
+    return [
+      {
+        type: "polyline",
+        silent: true,
+        z: 10,
+        shape: { points: [[px(endPoint[0]), py(endPoint[1])], leaderEnd] },
+        style: { stroke: color, fill: "none", lineWidth: 1.2 },
+      },
+      {
+        type: "text",
+        silent: true,
+        z: 11,
+        style: {
+          x: at.x,
+          y: at.y,
+          text: `{s|${sup}}${core}{b|${sub}}${tail}`,
+          textAlign: at.align,
+          textVerticalAlign: at.valign,
+          fill: color,
+          fontSize: 20,
+          rich: {
+            s: { fill: color, fontSize: 16, verticalAlign: "top" },
+            b: { fill: color, fontSize: 16, verticalAlign: "bottom" },
+          },
         },
       },
-    };
+    ];
   }),
 });
