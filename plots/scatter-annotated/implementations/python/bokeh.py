@@ -40,15 +40,15 @@ df = pd.DataFrame(
             "CloudNet",
             "AIVenture",
             "NetFlow",
-            "CodeBase",
+            "Corvane",
             "ByteWorks",
             "DigiCore",
-            "InfoTech",
+            "Infolux",
             "WebScale",
             "AppLogic",
             "SoftPeak",
             "CyberLink",
-            "DevOps",
+            "Devara",
             "QuantumBit",
         ],
         REVENUE: [12.5, 8.3, 22.1, 5.7, 15.8, 9.2, 18.4, 6.9, 11.3, 25.6, 7.4, 14.2, 19.8, 4.5, 10.1],
@@ -91,12 +91,13 @@ def hits(a, b):
     return max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
 
 
+def turn(a, b, c):
+    """Orientation of the triple a, b, c (sign = turn direction)."""
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
 def crosses(p1, p2, p3, p4):
     """True when segment p1-p2 crosses segment p3-p4."""
-
-    def turn(a, b, c):
-        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-
     return turn(p1, p2, p3) * turn(p1, p2, p4) < 0 and turn(p3, p4, p1) * turn(p3, p4, p2) < 0
 
 
