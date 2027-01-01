@@ -115,6 +115,12 @@ Highcharts.chart("container", {
       name: "Density",
       data: densityCurve,
       color: t.palette[0],
+      tooltip: {
+        headerFormat: "",
+        pointFormatter() {
+          return `${REACTION_TIME}: <b>${Math.round(this.x)} ms</b><br/>Probability Density: <b>${this.y < 0.001 ? this.y.toExponential(2) : this.y.toPrecision(3)}</b>`;
+        },
+      },
       fillColor: {
         linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 },
         stops: [
@@ -125,6 +131,17 @@ Highcharts.chart("container", {
         ],
       },
     },
-    { type: "scatter", name: "Observations", data: rugData, color: t.palette[0] },
+    {
+      type: "scatter",
+      name: "Observations",
+      data: rugData,
+      color: t.palette[0],
+      tooltip: {
+        headerFormat: "",
+        pointFormatter() {
+          return `Observation: <b>${Math.round(this.x)} ms</b>`;
+        },
+      },
+    },
   ],
 });
