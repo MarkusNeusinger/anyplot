@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-epidemic: Epidemic Curve (Epi Curve)
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-04
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -63,7 +63,7 @@ for i, (case_type, rows) in enumerate(df.groupby(CASE_TYPE, sort=False)):
             y=rows[CASE_COUNT],
             name=str(case_type),
             marker={"color": IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], "line": {"color": PAGE_BG, "width": 0.4}},
-            hovertemplate="%{y} cases<extra></extra>",
+            hovertemplate="%{fullData.name}: %{y} cases<extra></extra>",
         )
     )
 
@@ -76,7 +76,7 @@ fig.add_trace(
         yaxis="y2",
         mode="lines",
         line={"color": CUM_COLOR, "width": 2.5},
-        hovertemplate="%{y:,} total<extra></extra>",
+        hovertemplate="%{fullData.name}: %{y:,} cases<extra></extra>",
     )
 )
 
@@ -120,6 +120,7 @@ fig.update_layout(
         "title": {"text": ONSET_DATE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickformat": "%b %Y",
+        "hoverformat": ONSET_DATE.replace("%", "%%") + ": %b %-d, %Y",
         "dtick": "M3",
         "tickangle": 0,
         "showgrid": False,
