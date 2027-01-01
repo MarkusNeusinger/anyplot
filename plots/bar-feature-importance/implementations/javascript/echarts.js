@@ -1,7 +1,7 @@
 // anyplot.ai
 // bar-feature-importance: Feature Importance Bar Chart
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -96,9 +96,11 @@ chart.setOption({
     textStyle: { color: t.ink, fontSize: 22 },
   },
   tooltip: {
-    trigger: "axis",
-    axisPointer: { type: "shadow" },
-    valueFormatter: (v) => `${(v * 100).toFixed(1)}%`,
+    trigger: "item",
+    formatter: (p) => {
+      const row = rows[p.dataIndex];
+      return `${row[FEATURE]}<br/>${IMPORTANCE}: ${(row[IMPORTANCE] * 100).toFixed(1)}%<br/>${STD}: ${(row[STD] * 100).toFixed(1)}%`;
+    },
   },
   grid: { left: 24, right: 150, top: 100, bottom: 130, containLabel: true },
   xAxis: {
@@ -134,6 +136,7 @@ chart.setOption({
     itemWidth: 14,
     itemHeight: 260,
     text: ["High", "Low"],
+    formatter: (v) => `${(v * 100).toFixed(1)}%`,
     textStyle: { color: t.inkSoft, fontSize: 14 },
     inRange: { color: ramp },
   },
