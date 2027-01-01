@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-density: Density Histogram
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 83/100 | Updated: 2027-01-01
@@ -50,6 +50,8 @@ style = Style(
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
+    opacity="1",
+    stroke_opacity="1",
 )
 
 chart = pygal.Histogram(
