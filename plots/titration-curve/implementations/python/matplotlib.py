@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 titration-curve: Acid-Base Titration Curve
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-02
@@ -63,14 +63,16 @@ eq_idx = int(np.nanargmax(dph_dv))  # the equivalence point is the steepest poin
 eq_volume = float(volume[eq_idx])
 eq_ph = float(ph_values[eq_idx])
 
-dph_cap = np.nanpercentile(dph_dv, 99) * 1.3
-dph_dv_display = np.clip(dph_dv, 0, dph_cap)
+dph_dv_display = np.clip(dph_dv, 0, None)
 
 # --- Canvas: 3200×1800 px (landscape 16:9) ---
 fig, ax1 = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-ax1.set_facecolor(PAGE_BG)
 ax2 = ax1.twinx()
-ax2.patch.set_alpha(0)
+# The derivative axis sits behind and paints the page color; the pH axis is drawn in front of it
+ax2.set_facecolor(PAGE_BG)
+ax2.set_zorder(1)
+ax1.set_zorder(2)
+ax1.patch.set_visible(False)
 
 ph_color = IMPRINT[0]  # #009E73 — Imprint position 1 (brand green)
 dphdv_color = IMPRINT[1]  # #C475FD — Imprint position 2 (lavender)
@@ -170,9 +172,11 @@ ax1.yaxis.set_minor_locator(ticker.AutoMinorLocator(2))
 ax1.tick_params(which="minor", length=2, color=INK_MUTED)
 
 # --- Secondary axis styling ---
+ax2.set_ylim(0, np.nanmax(dph_dv_display) * 1.05)
 ax2.set_ylabel("dpH/dV (rate of pH change)", fontsize=10, color=dphdv_color, labelpad=6)
 ax2.tick_params(axis="y", labelsize=8, colors=dphdv_color, labelcolor=dphdv_color)
-ax2.spines["top"].set_visible(False)
+for side in ("top", "left", "bottom"):
+    ax2.spines[side].set_visible(False)
 ax2.spines["right"].set_color(dphdv_color)
 
 # --- Legend ---
