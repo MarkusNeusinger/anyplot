@@ -19,6 +19,7 @@ from starlette.requests import Request
 from api import machine_reads
 from api.machine_reads import (
     AUDIENCE_SQL,
+    UPTIME_CHECK_PATHS,
     VERIFIED_CATEGORIES,
     MachineRead,
     MachineReadMcpMiddleware,
@@ -36,6 +37,7 @@ CLAUDE_USER = (
 )
 GOOGLEBOT = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
 BROWSER = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0 Safari/537.36"
+UPTIME_CHECK = "GoogleStackdriverMonitoring-UptimeChecks(https://cloud.google.com/monitoring)"
 
 
 def _request(
@@ -229,6 +231,16 @@ class TestWhenALineIsWritten:
         line = _line("/seo-proxy/legal", both)
         assert line is not None
         assert line["verified_category"] == "Search Engine Crawler"
+
+    @pytest.mark.parametrize("status", [200, 503])
+    @pytest.mark.parametrize("path", sorted(UPTIME_CHECK_PATHS))
+    def test_our_own_uptime_check_is_no_reader(self, path: str, status: int) -> None:
+        """Hundreds of probes a day (infra/monitoring/setup.sh), which Cloudflare may verify as a monitor's."""
+        verdict = {"X-Verified-Bot-Category": "Monitoring & Analytics"}
+        assert _line(path, {"User-Agent": UPTIME_CHECK, **verdict}, status=status) is None
+        # Path and user agent together: somebody else's monitor counts, here and there.
+        assert _line(path, {"User-Agent": "SomeMonitor/1.0", **verdict}, status=status) is not None
+        assert _line("/stats", {"User-Agent": UPTIME_CHECK, **verdict}, status=status) is not None
 
 
 class TestCatalogueIdsOnlyForAServedAnswer:

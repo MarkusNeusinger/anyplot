@@ -30,7 +30,7 @@ A candlestick chart displays open, high, low, and close (OHLC) price data for fi
 ## What a good version looks like
 
 - A good version shows: one candle per period at its date, the body spanning open to close and the wick running from low to high through the middle of the body, all at their data values on the price axis, never displaced or smoothed.
-- A good version shows: rising and falling periods told apart by one of the color pairs the Notes give, green or blue for a close above the open and red for a close below it, distinguishable in both themes.
+- A good version shows: rising and falling periods told apart by one of the color pairs the Notes give, green or blue for a close above the open and red for a close below it, distinguishable in both themes; where one of the two kinds is drawn hollow, it is the rising one.
 - A good version shows: wicks clearly visible but thinner than the bodies, as the Notes ask, and bodies wide enough to read yet separated from their neighbors, so every period stays a distinct candle.
 - A good version shows: a time axis whose date labels fit the data frequency, as the Notes ask, and a price axis that spans the lows and highs without being forced to zero.
 - A good version shows: the basic variant's candles alone: besides the bodies and wicks and the subtle grid the Notes allow, no volume panel, moving averages or other indicator overlays, second instrument, trend, reference or mean lines, highlighted candles or bands, buy or sell signals, or callouts.

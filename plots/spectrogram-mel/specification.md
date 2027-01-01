@@ -30,7 +30,7 @@ A mel-spectrogram displaying the power spectrum of an audio signal with the freq
 
 ## What a good version looks like
 
-- A good version shows: time in seconds on the x axis and mel-scaled frequency on the y axis with Hz labels at key mel band edges, as the Notes ask, so equal steps in Hz take less room toward the top of the axis.
+- A good version shows: time in seconds on the x axis and mel-scaled frequency on the y axis with Hz labels at key mel band edges, as the Notes ask, so equal steps in Hz take less room toward the top of the axis; a note or harmonic, if named, is named at its own time and frequency.
 - A good version shows: power on a decibel scale in a sequential colormap, with a color bar labeled in dB, as the Notes ask.
 - A good version shows: the mel bands as contiguous rows and the frames as contiguous columns, each cell at its time and band, tiling the image.
 - A good version shows: a dynamic range in which harmonics, formants or note onsets stand out against the quieter background, instead of a nearly uniform field.

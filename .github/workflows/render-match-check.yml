@@ -105,9 +105,11 @@ jobs:
           if [ -z "$FOUND" ]; then
             FOUND="The check could not finish, or it could not read every picture, so this text names no pair. See the run's log."
           fi
+          # Only an issue this workflow opened, and assigned to the owner, for
+          # the reasons given in bot-serving-check.yml.
           # env.ALARM_TITLE inside the jq filter, not string interpolation:
           # the title travels as data and never as jq syntax.
-          num=$(gh issue list --state open --limit 100 --json number,title \
+          num=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&labels=infrastructure&per_page=100" \
             --jq '[.[] | select(.title == env.ALARM_TITLE)] | .[0].number // empty')
           if [ -n "$num" ]; then
             printf 'Still red: %s\n\n%s\n' "$RUN_URL" "$FOUND" | gh issue comment "$num" --body-file -
@@ -117,7 +119,8 @@ jobs:
             printf 'The weekly check of the live pictures failed: %s\n\n' "$RUN_URL"
             printf '%s\n\n' "$FOUND"
             printf 'This issue closes itself on the next clean run.\n'
-          } | gh issue create --title "$ALARM_TITLE" --label bug --label infrastructure --body-file -
+          } | gh issue create --title "$ALARM_TITLE" --label bug --label infrastructure \
+            --assignee "$GITHUB_REPOSITORY_OWNER" --body-file -
 
       - name: Stand the alarm down
         if: success() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
@@ -128,7 +131,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          num=$(gh issue list --state open --limit 100 --json number,title \
+          num=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&labels=infrastructure&per_page=100" \
             --jq '[.[] | select(.title == env.ALARM_TITLE)] | .[0].number // empty')
           if [ -n "$num" ]; then
             gh issue comment "$num" --body "Clean again: $RUN_URL"
