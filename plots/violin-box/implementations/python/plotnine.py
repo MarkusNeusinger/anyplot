@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 violin-box: Violin Plot with Embedded Box Plot
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 80/100 | Updated: 2027-01-01
@@ -55,7 +55,7 @@ df = pd.DataFrame(
                 rng.uniform(30, 70, N_PER_GROUP),
             ]
         ),
-        GROUP: np.repeat(["Product A", "Product B", "Product C", "Product D"], N_PER_GROUP),
+        GROUP: np.repeat(["Laptop", "Tablet", "Smartwatch", "Headphones"], N_PER_GROUP),
     }
 )
 
