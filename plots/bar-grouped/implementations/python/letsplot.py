@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-grouped: Grouped Bar Chart
 Library: letsplot 4.11.0 | Python 3.14.11
-Quality: 84/100 | Updated: 2027-01-01
+Quality: 85/100 | Updated: 2027-01-01
 """
 
 import os
@@ -75,7 +75,7 @@ plot = (
         label_format="${.0f}K",
         position=position_dodge(width=0.7),
         vjust=-0.5,
-        size=3.2,
+        size=5,
         color=INK_SOFT,
     )
     + scale_fill_manual(values=IMPRINT_PALETTE)

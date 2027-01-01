@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: bar-grouped
 created: '2025-12-24T21:30:40Z'
-updated: '2027-01-01T01:35:07Z'
+updated: '2027-01-01T01:43:21Z'
 generated_by: claude-sonnet
-workflow_run: 53069240397
+workflow_run: 53070149728
 issue: 1822
 language_version: 3.14.11
 library_version: 4.11.0
@@ -12,47 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-group
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-grouped/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - 'Imprint palette in canonical order (#009E73, #C475FD, #4467A3); data colors identical
     in both renders.'
-  - Theme tokens make every label readable in both themes, and the grid uses the style
-    guide's 15 % INK token at a density computed from the data.
-  - 'Idiomatic lets-plot grammar: one position_dodge shared by the bars and the value
-    labels, label_format and the scale''s native ''${.0f}K'' format.'
-  - Native layer_tooltips() with product, quarter and revenue; the revenue inherits
-    the scale format, so the HTML hover box reads '$145K'.
+  - 'Theme tokens carry every text element, so title, axes, ticks, legend and value
+    labels read cleanly on #FAF8F1 and #1A1A17.'
+  - Value labels at geom_text size=5 (about 10 px) match the 10 px tick labels and
+    sit above their own bars with no collisions.
+  - 'Grid density computed from the data: one subtle y-line per power of ten ($100K
+    here), leaving the exact numbers to the value labels.'
+  - 'Idiomatic lets-plot grammar: one dodge width shared by geom_bar and geom_text,
+    label_format and the scale''s native ''${.0f}K'' format.'
+  - Native layer_tooltips() naming product, quarter and revenue; the revenue inherits
+    the scale format in the HTML hover box.
   weaknesses:
-  - 'VQ-01 (both): the value labels above the bars print at about 6.4 px (geom_text
-    size=3.2), small beside the 10 px tick labels they are measured against → about
-    10–12 px, geom_text size 5–6 (+1.8 to +2.8). Likely cause: geom_text(size=3.2).'
   - 'Suggestion: drop alpha=0.9 on the bars so they match the legend swatches exactly.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1; legend box on the elevated off-white with a thin INK_SOFT frame.
-      Chrome: Bold near-black title 'bar-grouped · python · letsplot · anyplot.ai'; axis titles 'Quarter' and 'Revenue ($ thousands)'; ticks $0K, $100K, $200K and Q1-Q4 readable; three faint y-grid lines; left and bottom axis lines in INK_SOFT.
-      Data: Four quarter clusters of three dodged bars: Electronics #009E73 (first series), Clothing #C475FD, Home & Garden #4467A3 at alpha 0.9 with a white outline; small dark-grey value labels ($145K ... $235K) above each bar, readable but small.
+      Chrome: Bold near-black title 'bar-grouped · python · letsplot · anyplot.ai'; axis titles 'Quarter' and 'Revenue ($ thousands)'; ticks $0K, $100K, $200K and Q1-Q4 readable; faint y-grid lines at $100K steps; left and bottom axis lines in INK_SOFT.
+      Data: Four quarter clusters of three dodged bars: Electronics #009E73 (first series), Clothing #C475FD, Home & Garden #4467A3 at alpha 0.9 with a white outline; dark-grey value labels ($145K ... $235K) above every bar at about the tick-label size, no collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17; legend box on the elevated #242420 surface.
       Chrome: Title in cream; axis titles, ticks and legend text in light grey, all readable, no dark-on-dark. Grid lines faint but visible.
-      Data: Same categorical bar colors as the light render; light-grey value labels readable but small.
+      Data: Same categorical bar colors as the light render; light-grey value labels above every bar, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Explicit sizes (title 16, axis titles 12, ticks 10, legend 10/11);
-          all text readable in both themes, but the value labels at geom_text size=3.2
-          print about 6.4 px, below the 10 px tick reference (defect line)
+        passed: true
+        comment: Explicit sizes (title 16, axis titles 12, ticks 10, legend 10/11,
+          value labels geom_text size=5 ≈ 10 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -72,8 +72,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green, purple and blue are distinct in both themes; no red-green
-          reliance
+        comment: Green, purple and blue distinct in both themes; no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -94,7 +93,7 @@ review:
         max: 2
         passed: true
         comment: 'First series #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
-          backgrounds, chrome in theme tokens in both renders'
+          backgrounds, chrome in theme tokens'
     design_excellence:
       score: 9
       max: 20
@@ -112,8 +111,7 @@ review:
         max: 6
         passed: false
         comment: 'A grid density chosen for this chart: one subtle y-line per power
-          of ten computed from the data ($100K here), with the value labels carrying
-          the exact numbers'
+          of ten computed from the data, with value labels carrying the exact numbers'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -136,16 +134,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1 zero baseline, C2 side-by-side clusters with wider gaps and the
-          same group order, C3 one color per group with a legend, C4 chronological
-          quarters, C5 labels above their own bars: all met'
+        comment: 'C1 zero baseline, C2 side-by-side clusters with wider gaps and same
+          group order, C3 one color per group with legend, C4 chronological quarters,
+          C5 labels above their own bars: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: x=Quarter, y=Revenue, fill=Product; y from $0K covering every bar,
-          readable ticks at $0K/$100K/$200K plus a value label on every bar
+          readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -220,24 +218,25 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Beyond the defaults: one position_dodge shared by geom_bar and geom_text,
+        comment: 'Beyond the defaults: one dodge shared by geom_bar and geom_text,
           native ''${.0f}K'' scale format and label_format'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Native layer_tooltips() naming product, quarter and revenue; the
-          revenue takes the scale's '${.0f}K' format, so the hover box reads '$145K'
+        comment: Native layer_tooltips() naming product, quarter and revenue; revenue
+          takes the scale's '${.0f}K' format in the hover box
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-66e9b9c84e
-  rendered_at: '2027-01-01T01:31:40Z'
+  rendered_at: '2027-01-01T01:40:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns: []
