@@ -1,7 +1,7 @@
 // anyplot.ai
 // network-basic: Basic Network Graph
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-15
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 // Only the core Highcharts bundle is loaded (no `networkgraph` module), so node
@@ -134,26 +134,183 @@ NODES.forEach((node) => {
   pos[node.id].y = ((pos[node.id].y - centerY) / halfExtent) * 50;
 });
 
-// --- Chart -------------------------------------------------------------------
+// --- Node geometry ---------------------------------------------------------
+// Node AREA (not radius) is proportional to the number of connections, whatever
+// the marker shape: each shape's area is AREA_FACTOR * radius^2 for the radius
+// Highcharts takes (half the symbol's width), so radius = sqrt(area / factor).
 const GROUPS = [...new Set(NODES.map((node) => node.group))];
-const GROUP_COLOR = Object.fromEntries(GROUPS.map((g, i) => [g, t.palette[i]]));
-// Deliberate per-group marker shapes (not left to Highcharts' default symbol
-// cycling) — a second, colorblind-safe channel redundant with community color.
 const SYMBOLS = ["diamond", "square", "triangle", "circle", "triangle-down"];
 const GROUP_SYMBOL = Object.fromEntries(GROUPS.map((g, i) => [g, SYMBOLS[i % SYMBOLS.length]]));
-// Node radius uses a squared term on degree so hub nodes create a clear focal
-// point instead of blending into the leaf nodes.
-function nodeRadius(id) {
-  return 6 + degree[id] ** 2;
+const SHAPE = {
+  diamond: { factor: 2, reach: 1 },
+  square: { factor: 4, reach: Math.SQRT2 },
+  triangle: { factor: 2, reach: 1.2 },
+  "triangle-down": { factor: 2, reach: 1.2 },
+  circle: { factor: Math.PI, reach: 1 },
+};
+const AREA_PER_CONNECTION = 420; // square CSS pixels per connection
+const nodeRadius = (id) => Math.sqrt((AREA_PER_CONNECTION * degree[id]) / SHAPE[GROUP_SYMBOL[nodeGroup[id]]].factor);
+const nodeReach = (id) => nodeRadius(id) * SHAPE[GROUP_SYMBOL[nodeGroup[id]]].reach;
+
+// The plot area is a fixed square (1040 CSS px for 116 layout units) so layout
+// distances can be checked in screen pixels.
+const PLOT_PX = 1040;
+const LIMIT = 58;
+const PX = PLOT_PX / (2 * LIMIT);
+
+// --- Clearance pass: push nodes off edges they do not join -------------------
+function segmentDistance(p, a, b) {
+  const vx = b.x - a.x;
+  const vy = b.y - a.y;
+  const u = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / (vx * vx + vy * vy)));
+  return { cx: a.x + u * vx, cy: a.y + u * vy };
+}
+function countCrossings(p) {
+  const orient = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+  let n = 0;
+  for (let i = 0; i < EDGES.length; i += 1) {
+    for (let j = i + 1; j < EDGES.length; j += 1) {
+      const [a, b] = EDGES[i];
+      const [c, d] = EDGES[j];
+      if (a === c || a === d || b === c || b === d) continue;
+      if (orient(p[a], p[b], p[c]) !== orient(p[a], p[b], p[d]) && orient(p[c], p[d], p[a]) !== orient(p[c], p[d], p[b])) n += 1;
+    }
+  }
+  return n;
+}
+const GAP = 16; // visible gap in px between a node and an edge it does not join
+const screen = {};
+NODES.forEach((node) => { screen[node.id] = { x: pos[node.id].x * PX, y: pos[node.id].y * PX }; });
+const crossingsBefore = countCrossings(screen);
+for (let iter = 0; iter < 400; iter += 1) {
+  NODES.forEach((node) => {
+    const p = screen[node.id];
+    EDGES.forEach(([a, b]) => {
+      if (a === node.id || b === node.id) return;
+      const { cx, cy } = segmentDistance(p, screen[a], screen[b]);
+      const need = nodeReach(node.id) + GAP;
+      const dist = Math.hypot(p.x - cx, p.y - cy);
+      if (dist < need) {
+        const nx = dist > 0.01 ? (p.x - cx) / dist : 0;
+        const ny = dist > 0.01 ? (p.y - cy) / dist : 1;
+        p.x += nx * (need - dist) * 0.5;
+        p.y += ny * (need - dist) * 0.5;
+      }
+    });
+  });
+  for (let i = 0; i < NODES.length; i += 1) {
+    for (let j = i + 1; j < NODES.length; j += 1) {
+      const p = screen[NODES[i].id];
+      const q = screen[NODES[j].id];
+      const dist = Math.max(Math.hypot(p.x - q.x, p.y - q.y), 0.01);
+      const need = nodeReach(NODES[i].id) + nodeReach(NODES[j].id) + GAP;
+      if (dist < need) {
+        const push = (need - dist) * 0.25;
+        p.x += ((p.x - q.x) / dist) * push;
+        p.y += ((p.y - q.y) / dist) * push;
+        q.x -= ((p.x - q.x) / dist) * push;
+        q.y -= ((p.y - q.y) / dist) * push;
+      }
+    }
+  }
+}
+// Keep the pass only when it adds no crossing.
+if (countCrossings(screen) <= crossingsBefore) {
+  NODES.forEach((node) => {
+    pos[node.id].x = screen[node.id].x / PX;
+    pos[node.id].y = screen[node.id].y / PX;
+  });
 }
 
+// --- Label placement: one side per node that is free of edges ----------------
+// Candidate boxes (screen px, y down) around each node; the first free one in
+// reading preference wins, so each name sits on a side with no edge, node or
+// other label in it.
+const LABEL_H = 17;
+const labelWidth = (name) => name.length * 7.6 + 6;
+const SIDES = [
+  { key: "above", align: "center", vAlign: "bottom", ox: 0, oy: -1 },
+  { key: "below", align: "center", vAlign: "top", ox: 0, oy: 1 },
+  { key: "right", align: "left", vAlign: "middle", ox: 1, oy: 0 },
+  { key: "left", align: "right", vAlign: "middle", ox: -1, oy: 0 },
+  { key: "upper-right", align: "left", vAlign: "bottom", ox: 0.75, oy: -0.75 },
+  { key: "upper-left", align: "right", vAlign: "bottom", ox: -0.75, oy: -0.75 },
+  { key: "lower-right", align: "left", vAlign: "top", ox: 0.75, oy: 0.75 },
+  { key: "lower-left", align: "right", vAlign: "top", ox: -0.75, oy: 0.75 },
+];
+const LABEL_GAP = 5;
+function labelBox(id, side) {
+  const w = labelWidth(id);
+  const d = nodeReach(id) + LABEL_GAP;
+  const cx = pos[id].x * PX + side.ox * d;
+  const cy = -pos[id].y * PX + side.oy * d;
+  const left = side.align === "center" ? cx - w / 2 : side.align === "left" ? cx : cx - w;
+  const top = side.vAlign === "middle" ? cy - LABEL_H / 2 : side.vAlign === "bottom" ? cy - LABEL_H : cy;
+  return { left, top, right: left + w, bottom: top + LABEL_H, dx: side.ox * d, dy: side.oy * d };
+}
+function segmentHitsBox(a, b, box) {
+  // Liang-Barsky clip of the segment against the box.
+  let t0 = 0;
+  let t1 = 1;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const checks = [[-dx, a.x - box.left], [dx, box.right - a.x], [-dy, a.y - box.top], [dy, box.bottom - a.y]];
+  for (const [p, q] of checks) {
+    if (p === 0) {
+      if (q < 0) return false;
+    } else {
+      const r = q / p;
+      if (p < 0) t0 = Math.max(t0, r);
+      else t1 = Math.min(t1, r);
+    }
+  }
+  return t0 <= t1;
+}
+const boxesOverlap = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom;
+const placed = {};
+const labelSide = {};
+[...NODES].sort((p, q) => degree[q.id] - degree[p.id]).forEach((node) => {
+  let best = null;
+  SIDES.forEach((side, rank) => {
+    const box = labelBox(node.id, side);
+    const pad = { left: box.left - 3, right: box.right + 3, top: box.top - 3, bottom: box.bottom + 3 };
+    let cost = rank;
+    EDGES.forEach(([a, b]) => {
+      const pa = { x: pos[a].x * PX, y: -pos[a].y * PX };
+      const pb = { x: pos[b].x * PX, y: -pos[b].y * PX };
+      if (segmentHitsBox(pa, pb, pad)) cost += 1000;
+    });
+    NODES.forEach((other) => {
+      const r = nodeReach(other.id);
+      const ox = pos[other.id].x * PX;
+      const oy = -pos[other.id].y * PX;
+      if (boxesOverlap(pad, { left: ox - r, right: ox + r, top: oy - r, bottom: oy + r })) cost += 1000;
+    });
+    Object.values(placed).forEach((other) => { if (boxesOverlap(pad, other)) cost += 1000; });
+    const reachX = LIMIT * PX;
+    if (box.left < -reachX - 40 || box.right > reachX + 40) cost += 1000;
+    if (best === null || cost < best.cost) best = { cost, side, box };
+  });
+  placed[node.id] = best.box;
+  labelSide[node.id] = best.side;
+});
+
+// --- Chart -------------------------------------------------------------------
+const GROUP_COLOR = Object.fromEntries(GROUPS.map((g, i) => [g, t.palette[i]]));
+
+// Edge colour: the ink token at a tier-specific opacity (hex -> rgba).
+const inkRgba = (alpha) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(t.ink.slice(i, i + 2), 16));
+  return `rgba(${r},${g},${b},${alpha})`;
+};
+
 // Tie-strength tiers (weak/medium/strong) become three separate edge series so
-// lineWidth + opacity can vary by weight — a plain single "line" series can't
-// vary per-segment, so splitting by tier is the idiomatic Highcharts route.
+// lineWidth + opacity can vary by weight. Even the weakest tier keeps at least
+// 2:1 contrast against the page in both themes.
 const EDGE_TIERS = [
-  { key: "weak", test: (w) => w <= 2, lineWidth: 1, alpha: 0.18 },
-  { key: "medium", test: (w) => w === 3, lineWidth: 1.75, alpha: 0.32 },
-  { key: "strong", test: (w) => w >= 4, lineWidth: 2.75, alpha: 0.5 },
+  { key: "weak", test: (w) => w <= 2, lineWidth: 1.5, alpha: 0.42 },
+  { key: "medium", test: (w) => w === 3, lineWidth: 2.5, alpha: 0.5 },
+  { key: "strong", test: (w) => w >= 4, lineWidth: 3.75, alpha: 0.6 },
 ];
 
 const edgeSeries = EDGE_TIERS.map((tier) => {
@@ -167,7 +324,7 @@ const edgeSeries = EDGE_TIERS.map((tier) => {
     type: "line",
     name: `Connections (${tier.key})`,
     data,
-    color: t.grid.replace(/[\d.]+\)$/, `${tier.alpha})`),
+    color: inkRgba(tier.alpha),
     lineWidth: tier.lineWidth,
     marker: { enabled: false },
     enableMouseTracking: false,
@@ -182,20 +339,28 @@ const nodeSeries = GROUPS.map((group) => ({
   color: GROUP_COLOR[group],
   marker: { symbol: GROUP_SYMBOL[group], lineColor: t.pageBg, lineWidth: 1 },
   data: NODES.filter((node) => node.group === group).map((node) => {
-    const radius = nodeRadius(node.id);
+    const side = labelSide[node.id];
     return {
       x: pos[node.id].x,
       y: pos[node.id].y,
       name: node.id,
-      marker: { radius },
-      dataLabels: { y: -(radius + 6) },
+      connections: degree[node.id],
+      marker: { radius: nodeRadius(node.id) },
+      dataLabels: {
+        align: side.align,
+        verticalAlign: side.vAlign,
+        x: labelBox(node.id, side).dx,
+        y: labelBox(node.id, side).dy,
+      },
     };
   }),
   dataLabels: {
     enabled: true,
     format: "{point.name}",
-    allowOverlap: false,
-    // Page-colored halo keeps each label legible where an edge passes beneath it.
+    allowOverlap: true,
+    crop: false,
+    overflow: "allow",
+    // Page-colored halo keeps each label legible on the page in both themes.
     style: { color: t.ink, fontSize: "13px", fontWeight: "normal", textOutline: `3px ${t.pageBg}` },
   },
 }));
@@ -205,6 +370,10 @@ Highcharts.chart("container", {
   chart: {
     backgroundColor: "transparent",
     animation: false,
+    marginLeft: 80,
+    marginRight: 80,
+    marginTop: 90,
+    marginBottom: 70,
     style: { fontFamily: "inherit" },
   },
   credits: { enabled: false },
@@ -216,17 +385,23 @@ Highcharts.chart("container", {
     text: `Friendship network across ${GROUPS.length} circles — node size = number of connections, edge width = tie strength`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
-  xAxis: { visible: false, min: -58, max: 58 },
-  yAxis: { visible: false, min: -58, max: 58, title: { text: null } },
+  xAxis: { visible: false, min: -LIMIT, max: LIMIT },
+  yAxis: { visible: false, min: -LIMIT, max: LIMIT, title: { text: null } },
   legend: {
     enabled: true,
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
-  tooltip: { enabled: false },
+  tooltip: {
+    backgroundColor: t.elevatedBg,
+    borderColor: t.grid,
+    style: { color: t.ink, fontSize: "14px" },
+    headerFormat: "",
+    pointFormat: "<b>{point.name}</b> ({series.name} circle)<br/>Connections: {point.connections}",
+  },
   plotOptions: {
     series: { animation: false },
-    scatter: { states: { hover: { enabled: false } } },
+    scatter: { states: { hover: { halo: { size: 0 } } } },
   },
   series: [...edgeSeries, ...nodeSeries],
 });
