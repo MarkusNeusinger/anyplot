@@ -323,3 +323,11 @@ block, not merged into it, as the script skeleton shows.
 - Under the pointer a point takes `pointHoverRadius`, 4 by default, so a larger
   marker shrinks on the HTML page. Set it to at least `pointRadius`. A `bubble`
   chart adds the value to each `r` instead: leave it out there.
+- **Never call `chart.update()` inside a plugin hook such as `afterLayout`.** The
+  nested update moves the legend's click areas twice, away from the entries, so
+  no click on the legend does anything. To correct the layout once (equal scales,
+  for example), do it right after `const chart = new Chart(...)`: read
+  `chart.chartArea`, change the options, and call `chart.update("none")`.
+- Keep the legend clickable. An entry that `generateLabels` builds needs its
+  `datasetIndex`, or a click throws an error. When several datasets stand behind
+  one entry, `legend.onClick` has to show and hide all of them.
