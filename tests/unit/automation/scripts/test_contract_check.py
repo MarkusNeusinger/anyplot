@@ -27,16 +27,20 @@ from automation.scripts.contract_check import (
     PALETTE_HEXES,
     RETIRED_RAMP_STOPS,
     RULES,
+    TEXT_SIZES,
     build_record,
     check,
+    drawing_functions,
     notice_line,
     reason,
     selfcheck_lines,
+    small_text,
     spec_shape,
     strip_comments,
     strip_header,
     summary_line,
     tile_source_verdict,
+    unused_names,
     violations,
 )
 from core import palette
@@ -97,6 +101,7 @@ const t = window.ANYPLOT_TOKENS;
 const SPEC_ID = "scatter-basic";
 svg.append("text").text(`${SPEC_ID} · javascript · d3 · anyplot.ai`).attr("fill", t.ink);
 const ramp = d3.interpolateRgb("#009E73", "#4467A3");
+svg.append("rect").attr("fill", ramp(0.5));
 """
 
 CLEAN = {
@@ -197,7 +202,7 @@ def test_javascript_is_exempt_from_the_save_rule():
         # A data label that happens to be a colormap's name is not a colormap.
         ("python", "[1, 2], [3, 4]", '[1, 2], [3, 4], label="Oranges"'),
         ("python", "[1, 2], [3, 4]", '[1, 2], [3, 4], label="Spectral Type"'),
-        ("javascript", "const ramp", 'const label = "Blues and Greens";\nconst ramp'),
+        ("javascript", "const ramp", 'const label = "Blues and Greens";\nsvg.attr("aria-label", label);\nconst ramp'),
         ("r", 'colour = "#009E73"', "colour = hsv_value"),
         # The save target under a directory, and the other ways to build the name.
         ("python", 'f"plot-{THEME}.png"', 'f"{out_dir}/plot-{THEME}.png"'),
@@ -218,7 +223,7 @@ def test_javascript_is_exempt_from_the_save_rule():
         # A "#" or "//" inside a string is not a comment.
         ("python", '"scatter-basic · python', '"Issue # 42 · scatter-basic · python'),
         ("r", '"scatter-basic · r', '"Run # 7 · scatter-basic · r'),
-        ("javascript", "const ramp", 'const link = "https://anyplot.ai/scatter-basic";\nconst ramp'),
+        ("javascript", "const ramp", 'svg.attr("href", "https://anyplot.ai/scatter-basic");\nconst ramp'),
         # JavaScript may read the theme itself instead of the tokens.
         ("javascript", "window.ANYPLOT_TOKENS", 'tokensFor(window.ANYPLOT_THEME === "dark")'),
         # A commented-out block never counts, whatever its lines start with.
@@ -342,6 +347,165 @@ def test_the_palette_rule_lists_what_it_found():
     assert details == {"palette": ["#3A3A36", "#888888"]}  # upper case, once each, in order of appearance
     many = PYTHON.replace('color="#009E73"', "colors=[" + ", ".join(f'"#0000{i:02X}"' for i in range(1, 12)) + "]")
     assert len(check(many, spec_id=SPEC, language="python", library="matplotlib")[1]["palette"]) == 8
+
+
+# --- text sizes, unused names, drawing in functions ----------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("library", "code", "found"),
+    [
+        ("matplotlib", "ax.text(0, 0, s, fontsize=7)\nax.tick_params(labelsize=6.5)", ["6.5", "7"]),
+        ("seaborn", 'sns.set_theme(rc={"xtick.labelsize": 7})', ["7"]),
+        ("plotnine", "theme(axis_text=element_text(color=INK, size=6))", ["6"]),
+        ("plotnine", 'annotate("text", x=1, y=f(2), label="a", size=7)', ["7"]),
+        ("ggplot2", "theme(plot.caption = element_text(size = 7))", ["7"]),
+        ("ggplot2", "geom_text(aes(label = n), size = 2.2)", ["2.2"]),
+        ("letsplot", "theme(axis_text=element_text(size=8))", ["8"]),
+        ("plotly", 'fig.update_layout(font=dict(family="sans", size=8))', ["8"]),
+        ("altair", 'alt.Chart(df).mark_text(dx=f(2), size=8)\naxis = {"labelFontSize": 7}', ["7", "8"]),
+        ("bokeh", 'p.xaxis.major_label_text_font_size = "26pt"', ["26"]),
+        ("pygal", "style = Style(label_font_size=30)", ["30"]),
+        ("makie", "ax = Axis(fig[1, 1]; xticklabelsize = 10)", ["10"]),
+        ("chartjs", "ticks: { font: { size: 11, weight: 500 } }", ["11"]),
+        ("chartjs", 'ctx.font = "600 12px sans-serif";', ["12"]),
+        ("d3", 'text.style("font-size", "12px");', ["12"]),
+        ("echarts", "axisLabel: { fontSize: 11 }", ["11"]),
+        ("highcharts", 'style: { fontSize: "12px" }', ["12"]),
+        ("muix", "<text style={{ fontSize: 12 }} fontSize={10}>", ["10", "12"]),
+        # Close to the reference, hidden text, and a size the code computes.
+        ("matplotlib", "ax.text(0, 0, s, fontsize=7.5)\nax.tick_params(labelsize=0)\nf(fontsize=7 * scale)", []),
+        ("highcharts", 'style: { fontSize: "13px" }', []),
+        # Marks have sizes too, and another unit in another library.
+        ("plotnine", "geom_point(size=2) + geom_line(size=1)", []),
+        ("ggplot2", "geom_text(aes(label = n), size = 2.5) + geom_point(size = 1)", []),
+        ("matplotlib", 'p.xaxis.major_label_text_font_size = "5pt"', []),
+        ("pygal", "style = Style(value_font_size=36, tooltip_font_size=30)", []),
+    ],
+)
+def test_text_set_clearly_below_the_librarys_reference_is_listed(library, code, found):
+    assert [item.split(" ")[0] for item in small_text(library, code)] == found
+
+
+def test_the_text_references_are_the_prompts_tick_label_sizes():
+    """Each library is measured against its own size, and no prompt's own example is flagged by the rule."""
+    guide = _prose("prompts/default-style-guide.md")
+    assert "| Tick labels | 8pt | 10px | bokeh `'34pt'`; pygal `44` |" in guide
+    assert "tick labels `~14px`" in guide and "tick labels and legend text 8." in guide and "tick labels 12." in guide
+    assert set(TEXT_SIZES) == set(LIBRARY_LANGUAGES)
+    references = {library: sizes[0].reference for library, sizes in TEXT_SIZES.items()}
+    assert references == {
+        **dict.fromkeys(("matplotlib", "seaborn", "plotnine", "ggplot2"), "8pt"),
+        **dict.fromkeys(("plotly", "altair", "letsplot"), "10px"),
+        **dict.fromkeys(("chartjs", "d3", "echarts", "highcharts", "muix"), "14px"),
+        "bokeh": "34pt",
+        "pygal": "44",
+        "makie": "12px",
+    }
+    assert "Annotation `size` should be ~2.5–4" in _prose("prompts/library/ggplot2.md")
+    for library in TEXT_SIZES:
+        prompt = (ROOT / f"prompts/library/{library}.md").read_text(encoding="utf-8")
+        assert small_text(library, prompt) == [], library
+
+
+@pytest.mark.parametrize(
+    ("language", "body", "found"),
+    [
+        ("python", 'INK = "#1A1A17"\nMUTED: str = "#6B6A63"\nax.grid(color=INK)\n', ["MUTED"]),
+        ("python", "RATIO = (WIDTH / 2)\n", ["RATIO"]),
+        ("r", 'PALETTE <- c("#009E73", "#C475FD")\nBG <- if (light) "#FAF8F1" else "#1A1A17"\n', ["PALETTE", "BG"]),
+        ("julia", 'const INK = light ? "#1A1A17" : "#F0EFE8"\nn = 5\nscatter!(ax, 1:n)\n', ["INK"]),
+        ("javascript", "const iw = width - 10;\nconst row = { iw: 1 };\nplot(row);\n", []),
+        ("javascript", "const iw = width - 10;\nplot(margin.iw);\n", ["iw"]),
+        # A read in a string, as a spread, or through an accessor of the name.
+        ("python", 'LIMIT = 3\ndf.query("x > @LIMIT")\n', []),
+        ("python", 'SIZE = 3\nprint(f"{SIZE}")\n', []),
+        ("javascript", "const base = { a: 1 };\nplot({ ...base });\n", []),
+        ("r", "FIELDS <- list(pos = 1)\nscale(FIELDS$pos)\n", []),
+        # The same word as a field of something else, or as part of a longer name, is no read.
+        ("r", "grid <- 1:3\nexpand.grid(a$grid)\n", ["grid"]),
+        # A call may draw, so its line stays whatever its name is bound to.
+        ("python", "legend = ax.legend(loc=2)\nbar = (\n    fig.colorbar(im)\n)\n", []),
+        ("julia", "cb = Colorbar(fig[1, 2], hm)\nl = lines!(ax, x, y)\n", []),
+        ("javascript", "const chart = new Chart(ctx, config);\nconst g = svg.append('g');\n", []),
+        # The Data block convention asks for a column constant per role, read or not.
+        ("python", 'LIMIT = "Threshold"  # role: threshold\n', []),
+        ("python", 'SALES = [\n    "A",\n    "B",\n]  # role: value\n', []),
+        ("javascript", 'const LIMIT = "Threshold"; // role: threshold\n', []),
+        # A name inside another function or a multi-line string is not a top-level name; `_` is nobody's.
+        ("python", 'JS = """\nx = 1\n"""\nrun(JS)\n_ = 3\n', []),
+        ("javascript", "function f() {\n  const inner = 1;\n}\n", []),
+    ],
+)
+def test_a_name_that_is_bound_and_never_read_is_listed(language, body, found):
+    assert unused_names(language, body) == found
+
+
+def _js_function(head: str, lines: int, call: str = '  svg.append("path");') -> str:
+    return head + "\n" + "\n".join([call] * lines) + "\n}\n"
+
+
+def test_drawing_held_by_named_functions_is_counted_together():
+    """CQ-01 measures the drawing inside functions in total, so three helpers count like one builder."""
+    long = _js_function("function drawLegend(chart) {", 45)
+    assert drawing_functions("d3", long) == ["`drawLegend` 47 lines"]
+    parts = _js_function("function a(g) {", 20) + _js_function("const b = (g, { x } = {}) => {", 20)
+    assert drawing_functions("highcharts", parts) == ["`a` 22 lines", "`b` 22 lines"]
+    wrapped = _js_function("const c = (\n  g,\n  label,\n) => {", 40, "  chart.renderer.rect(0, 0, 1, 1).add();")
+    assert drawing_functions("highcharts", wrapped) == ["`c` 45 lines"]
+    # Short helpers, and the same lines at the top level or in the library's inline callback.
+    assert drawing_functions("d3", _js_function("function addRef(x) {", 12)) == []
+    assert drawing_functions("d3", 'svg.append("path");\n' * 60) == []
+    inline = "Highcharts.chart('c', {\n  chart: { events: { load: function () {\n" + "    this.renderer.rect();\n" * 60
+    assert drawing_functions("highcharts", inline + "  } } },\n});\n") == []
+
+
+@pytest.mark.parametrize(
+    ("library", "source"),
+    [
+        # What CQ-01 exempts at any length, and a function that computes and draws nothing.
+        ("muix", _js_function("export default function Chart() {", 60, "  <rect x={1} />")),
+        ("muix", _js_function("function TreeMark(props) {", 60, "  <rect x={1} />")),
+        ("muix", _js_function("function layer() {\n  const x = useXScale();", 60, "  <rect x={1} />")),
+        ("chartjs", _js_function("const plugin = () => {\n  afterDraw(chart) {", 60, "  ctx.fillRect(0, 0, 1, 1);")),
+        ("echarts", _js_function("function bar(p, api) {", 60, "  api.rect(1);") + "series = [{ renderItem: bar }];\n"),
+        ("d3", _js_function("function layout(nodes) {", 60, "  nodes.push(1);")),
+        ("d3", 'const note = `\nfunction fake() {\n${"svg.append()"}\n}\n`;\n' + "draw();\n" * 60),
+    ],
+)
+def test_functions_the_library_asks_for_or_that_only_compute_are_exempt(library, source):
+    assert drawing_functions(library, source) == []
+
+
+def test_only_javascript_is_judged_for_drawing_in_functions():
+    """Python has its own checker for functions, and the rule's patterns are JavaScript's."""
+    source = PYTHON.replace("fig, ax =", "def draw(g):\n" + "    g.append(1)\n" * 60 + "\n\nfig, ax =")
+    assert _check("python", source) == []
+
+
+@pytest.mark.parametrize(
+    ("read", "tokens"),
+    [
+        ("t.seq", ["`t.seq` → `t.seqFields` or `t.seqMarks`"]),
+        ("window.ANYPLOT_TOKENS.div", ["`t.div` → `t.divFields` or `t.divMarks`"]),
+        (
+            "[...t.div, ...t.seq]",
+            ["`t.seq` → `t.seqFields` or `t.seqMarks`", "`t.div` → `t.divFields` or `t.divMarks`"],
+        ),
+        ("`${t.seq[0]}`", ["`t.seq` → `t.seqFields` or `t.seqMarks`"]),
+        # The tokens of today, the field of a record, and a mention in a text.
+        ("t.seqFields", None),
+        ("this.point.seq + row.div", None),
+        ('"t.seq"', None),
+    ],
+)
+def test_a_replaced_ramp_token_is_a_retired_ramp(read, tokens):
+    source = JAVASCRIPT.replace('"#009E73", "#4467A3"', read)
+    found, details = check(source, spec_id=SPEC, language="javascript", library="d3")
+    assert (found, details.get("retired-ramp")) == (["retired-ramp"] if tokens else [], tokens)
+    renamed = re.sub(r"\bt(?=\.| =)", "look", source)
+    assert "look.ink" in renamed and "const look =" in renamed
+    assert violations(renamed, spec_id=SPEC, language="javascript", library="d3") == found
 
 
 # --- the record ----------------------------------------------------------------------------------
@@ -1015,7 +1179,7 @@ def test_every_rule_has_its_reason_and_the_prompt_still_says_it():
     # The mandates come after the base rules and keep RULES order, so a record lists them in that order.
     assert sorted(set(keys), key=RULES.index) == list(dict.fromkeys(keys))
     assert RULES[-1] == "data-block"
-    assert ADVISORY == {"palette"}
+    assert ADVISORY == {"palette", "small-text", "drawing-functions"}
     for mandate in MANDATES:
         what, path, quote = reason(mandate.key, mandate.library)
         assert path == f"prompts/library/{mandate.library}.md"
@@ -1475,6 +1639,25 @@ def test_the_selfcheck_makes_a_retired_ramp_stop_a_fix_beside_the_palette_line()
     assert lines[1].startswith("palette (advisory): #002850: ")
 
 
+def test_the_selfcheck_asks_to_delete_an_unused_name_and_only_names_small_text_and_long_functions():
+    source = JAVASCRIPT + 'const MUTED = "#6B6A63";\nsvg.append("text").style("font-size", "11px");\n'
+    source += _js_function("function drawLegend(chart) {", 45)
+    lines, code = selfcheck_lines(source, spec_id=SPEC, language="javascript", library="d3", regeneration=True)
+    assert (code, lines[-1]) == (1, "contract: fix (unused-name)")
+    assert lines[0].startswith(
+        "small-text (advisory): 11 (reference 14px): this text is set clearly below the library's"
+    )
+    assert lines[1].startswith(
+        "unused-name: these names are bound at the top level and never read, so delete their lines:"
+    )
+    assert "`MUTED` → prompts/plot-generator.md: “" in lines[1]
+    assert lines[2].startswith("drawing-functions (advisory): `drawLegend` 47 lines: these functions hold a large part")
+    lines, code = selfcheck_lines(
+        source.replace('const MUTED = "#6B6A63";\n', ""), spec_id=SPEC, language="javascript", library="d3"
+    )
+    assert (code, lines[-1]) == (0, "contract: pass (advisory: small-text, drawing-functions)")
+
+
 def test_no_retired_ramp_stop_is_a_colour_of_the_style_guide():
     retired = {f"#{stop}".upper() for stop in RETIRED_RAMP_STOPS}
     assert not retired & PALETTE_HEXES
@@ -1716,7 +1899,7 @@ def test_an_allowed_source_or_a_bare_name_is_no_tile_source(code):
 
 
 def test_the_tile_source_rule_must_be_fixed_on_a_regeneration_too():
-    source = PYTHON + 'URL = "https://server.arcgisonline.com/ArcGIS/rest/{z}/{y}/{x}"\n'
+    source = PYTHON + 'load_tiles("https://server.arcgisonline.com/ArcGIS/rest/{z}/{y}/{x}")\n'
     kwargs = {"spec_id": SPEC, "language": "python", "library": "matplotlib"}
     lines, code = selfcheck_lines(source, **kwargs, regeneration=True)
     assert code == 1 and lines[-1] == "contract: fix (tile-source)"
