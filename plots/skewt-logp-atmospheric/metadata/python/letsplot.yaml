@@ -2,67 +2,48 @@ library: letsplot
 language: python
 specification_id: skewt-logp-atmospheric
 created: '2026-01-17T09:27:49Z'
-updated: '2026-11-26T11:01:35Z'
+updated: '2027-01-01T18:42:50Z'
 generated_by: claude-sonnet
-workflow_run: 45805466088
+workflow_run: 53180693218
 issue: 3802
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/letsplot/plot-dark.html
-quality_score: 75
+quality_score: 84
 review:
   strengths:
-  - Temperature and dewpoint are the dominant lines — size-2 paths with markers over
-    translucent size 0.4–0.8 reference lines — told apart by color and solid/dashed
-    in both themes, dewpoint left of temperature at every level
-  - Three reference families distinguished by color and line style (dashed, dot-dash,
-    dotted) plus gray isotherms
-  - layer_tooltips() with custom .line() formats reports the unskewed temperature/dewpoint
-    and pressure in the HTML output
+  - Pressure is log10(p) on a reversed axis labelled in hPa, and coord_fixed(ratio=SKEW_FACTOR)
+    makes the isotherms exactly 45 degrees, so every level sits on the isotherm of
+    its temperature
+  - Dry adiabats from Poisson's equation, pseudo-adiabats integrated from the standard
+    lapse rate, and mixing-ratio lines from the Bolton vapour pressure, each family
+    told apart by color and line style behind the profiles
+  - One long-format reference frame mapped to color and linetype with manual scales
+    and limits gives a native legend placed below the panel, clear of all lines
+  - layer_tooltips() with custom .line() formats report the unskewed temperature or
+    dewpoint and pressure in the HTML output
   - Theme tokens threaded through all chrome; both renders fully readable
   weaknesses:
-  - 'SC-02 (both): the pressure axis is linear — ticks 100…1000 hPa are evenly spaced,
-    so isobars do not spread apart toward the top (C1) → a logarithmic, inverted axis.
-    Likely cause: scale_y_reverse(limits=…) after scale_y_log10() replaces the log
-    scale; use one y scale, e.g. scale_y_log10() with a reversed transform (or plot
-    -log10(p) with pressure tick labels).'
-  - 'SC-02 (both): isotherms rise at about 70 degrees, not the 45 degrees the Notes
-    ask for → about 45 degrees (−25°). Likely cause: SKEW_FACTOR = 40 is not tied
-    to the panel aspect and the linear y axis; derive the skew from the axis span
-    and ggsize.'
-  - 'SC-03, DQ-03 (both): sounding levels do not sit at their temperature along the
-    drawn isotherms — the 500 hPa point (data −21 °C) lies on the −31 °C isotherm
-    (Δ −10 °C) → each level on its own isotherm. Likely cause: isotherms are straight
-    segments in linear pressure while the profiles are skewed by log10(p0/p).'
-  - 'SC-03 (both): the x axis spans −100 to 160 °C for a sounding that spans −46 to
-    25 °C, so most of the panel is reference lines → limit x to the sounding plus
-    a margin (about −60 to 50 °C at the bottom). Likely cause: no x limits; dry adiabats
-    up to θ = 430 K set the range.'
-  - 'DQ-03 (both): moist adiabats start at 7–77 °C and lean right instead of curving
-    toward colder temperatures with height, and the 20 g/kg mixing ratio line sits
-    at about 33 °C at 1000 hPa (real ≈ 25 °C) → pseudo-adiabats and mixing-ratio lines
-    from the standard thermodynamic formulas. Likely cause: the ad-hoc expressions
-    t_surface − 6.5·2.5·ln(p0/p)·0.8 and 35·log10(ws·p/622) − 20.'
-  - 'CQ-04 (code): lines 225–246 hand-build the legend from 5 geom_segment + geom_text
-    layers → map color and linetype in aes() on a long-format reference/profile frame
-    with scale_color_manual + scale_linetype_manual (about −15 lines). Likely cause:
-    series drawn as separate layers with constant colors.'
+  - 'CQ-04 (code): lines 158–166 write out a fourth-order Runge-Kutta integration
+    of the moist lapse rate (9 lines) → `scipy.integrate.solve_ivp(lambda p, t: moist_lapse(t,
+    p), (p0, p_top), [t0 + 273.15], t_eval=p_levels, rtol=1e-8)` (SciPy), about −7
+    lines. Likely cause: a hand-rolled RK4 stepper instead of the available ODE solver.'
   - 'Suggestion: wind barbs along the right edge, which the Notes allow, would add
     the diagram''s usual wind column.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold title 'skewt-logp-atmospheric · python · letsplot · anyplot.ai' at about 62% width; 'Pressure (hPa)' and 'Temperature (°C)' axis titles and ticks (100–1,000 hPa evenly spaced, -100 to 160 °C) in dark ink, all readable. Legend top right (Temperature, Dewpoint, Dry Adiabat, Moist Adiabat, Mixing Ratio) with labels at about tick-text size; gap before 'Mixing Ratio' larger than the others.
-      Data: temperature #009E73 thick solid line with markers, dewpoint #C475FD thick dashed with markers, left of temperature throughout; gray isotherms at about 70 degrees; red dashed dry adiabats curving left; ochre dot-dash moist adiabats nearly vertical at 7–87 °C; teal dotted mixing ratio lines vertical from about 180 hPa down. The pressure axis is linear.
+      Background: warm off-white #FAF8F1 across the whole canvas.
+      Chrome: bold title 'skewt-logp-atmospheric · python · letsplot · anyplot.ai' at about 62% width; 'Pressure (hPa)' on a logarithmic inverted axis (100–1000 hPa, spacing widening toward the top) and 'Temperature (°C)' from -40 to 50 along the bottom, all in dark ink and readable. Legend in a box below the panel: Temperature, Dewpoint, Dry Adiabat, Moist Adiabat, Mixing Ratio, clear of all lines. Only left and bottom axis lines.
+      Data: temperature #009E73 thick solid with markers, dewpoint #C475FD thick dashed with markers, left of temperature at every level, tropopause kink near 250 hPa; faint gray isobars at the tick levels and 45-degree gray isotherms; red dashed dry adiabats, ochre dot-dash moist adiabats curving toward the dry ones aloft, teal dotted mixing-ratio lines from 1000 to 400 hPa.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and legend labels in light ink, ticks in light gray; no dark-on-dark text.
-      Data: identical data colors and line styles to the light render; reference lines slightly darker translucent tints on the dark surface, still distinguishable.
+      Background: warm near-black #1A1A17 across the whole canvas.
+      Chrome: title and axis titles in light ink, ticks and legend text light gray on an elevated #242420 legend box; no dark-on-dark text.
+      Data: identical categorical colors and line styles to the light render; isobars and isotherms in the light-gray ink token, reference families dimmer but visible; profiles clearly dominant.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -74,77 +55,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks 10 and legend labels set explicitly;
-          all text readable in both themes
+        comment: Title 16, axis titles 12, ticks and legend 10 set explicitly; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend labels clear of each other and of the
-          reference lines
+        comment: No text collisions; the legend sits below the panel, clear of every
+          line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Profiles drawn at size 2 with 19 markers, reference families thinner
-          and translucent; legend glyphs match the lines
+        comment: Profiles at size 2 with 19 markers each; isobars, isotherms and the
+          three reference families fainter but visible in both themes; legend glyphs
+          match the lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Temperature vs dewpoint told apart by color and solid/dashed; reference
-          families also differ by line style
+        comment: Temperature and dewpoint differ by color and solid/dashed; dry, moist
+          and mixing-ratio families differ by line style as well as color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 used, legend text in proportion to the axis text,
-          nothing cut off
+        comment: The fixed-aspect panel fills the landscape canvas with its legend
+          below it; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Pressure (hPa)'' and ''Temperature (°C)'' with units; title in
-          the mandated format'
+        comment: '''Pressure (hPa)'' and ''Temperature (°C)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint colors, #009E73 first; dry adiabats in red follow the Skew-T
-          convention; #FAF8F1 / #1A1A17 backgrounds, chrome theme-correct'
+        comment: 'Imprint colors, #009E73 for temperature first; #FAF8F1 / #1A1A17
+          backgrounds; chrome theme-correct in both renders'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes; nothing beyond
-          it'
+        passed: true
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint palette;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Grid off with the reference families serving as the grid (Skew-T
-          convention); nothing beyond the baseline
+        passed: true
+        comment: 'Beyond the baseline: the grid is replaced by the diagram''s own
+          structure, with isobars only at the standard mandatory levels that carry
+          the pressure ticks and x breaks every 10 °C matching the isotherm spacing,
+          in a three-tier alpha scale (isobars 0.3, isotherms 0.5, families 0.75)'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Profiles dominant over translucent reference lines, as C3/C4 ask;
-          no hierarchy chosen beyond that
+        comment: Profiles dominate over the reference web, which C3/C4 ask for; no
+          focal point chosen beyond that
     spec_compliance:
-      score: 10
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -152,31 +135,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Skew-T diagram with skewed isotherms, profiles and the three reference
-          families
+        comment: A Skew-T log-p diagram with skewed isotherms, the three reference
+          families and both profiles
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 4
         max: 4
-        passed: false
-        comment: 'Missed: C1 logarithmic pressure axis (axis is linear), Notes/C2
-          45-degree isotherms (about 70 degrees), C2 levels readable along the isotherms'
+        passed: true
+        comment: C1 log inverted pressure axis, C2 45-degree isotherms with each level
+          on its isotherm, C3 computed families told apart, C4 solid temperature /
+          dashed dewpoint, dewpoint left of temperature; wind barbs optional and not
+          drawn
       - id: SC-03
         name: Data Mapping
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Sounding levels are not at their temperature read along the drawn
-          isotherms (500 hPa reads about -31 °C, data -21 °C); x axis runs -100 to
-          160 °C for a sounding spanning -46 to 25 °C
+        passed: true
+        comment: y = log10(p) reversed with hPa labels; x = T + 50·log10(p0/p) under
+          coord_fixed(ratio=50), so 500 hPa (-20 °C) sits on the -20 °C isotherm;
+          x fitted to -45…50 °C, all levels inside
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match all five line types
+        comment: Title in the mandated format; native legend names all five line types
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -184,8 +169,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All required elements present (isotherms, three reference families,
-          both profiles); wind barbs optional
+        comment: Isobars, skewed isotherms, dry and moist adiabats, mixing-ratio lines,
+          both profiles with a tropopause inversion; wind barbs optional
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -194,12 +179,13 @@ review:
         comment: Plausible warm-season radiosonde sounding, neutral scientific topic
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: surface 25/18 °C plausible; moist adiabats drawn from an
-          ad-hoc formula start at 7–77 °C and lean right instead of curving toward
-          cold; 20 g/kg mixing line sits at about 33 °C at 1000 hPa (real ≈ 25 °C)'
+        passed: true
+        comment: 'Checked: 20 °C moist adiabat reaches -8.6 °C near 500 hPa (expected
+          about -8.5); 10 and 20 g/kg lines meet 1000 hPa at 13.9 and 24.6 °C (expected
+          14 and 25); no layer cools faster than the dry adiabat (e.g. 350→300 hPa
+          -9 °C vs -9.96 dry); dewpoint ≤ temperature at every level'
     code_quality:
       score: 9
       max: 10
@@ -209,14 +195,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat zones: column constants, one Data block, plot reads only df
-          and constants'
+        comment: Flat zones top to bottom; the skew, saturation-mixing-ratio and lapse-rate
+          helpers are short pure math helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data
+        comment: Deterministic hard-coded sounding
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -227,9 +213,9 @@ review:
         name: Code Elegance
         score: 1
         max: 2
-        passed: false
-        comment: Lines 225–246 build a legend from 5 geom_segment + geom_text layers
-          that a mapped aes(color, linetype) with manual scales replaces
+        passed: true
+        comment: Lines 158–166 write out a fourth-order Runge-Kutta integrator that
+          scipy.integrate.solve_ivp computes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,38 +223,38 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
-        passed: false
-        comment: ggplot grammar with geom_path/geom_segment and theme(); legend hand-built
-          from segments instead of mapped aesthetics
+        passed: true
+        comment: One long-format reference frame mapped to color and linetype with
+          scale_color_manual / scale_linetype_manual limits building the native legend;
+          coord_fixed(ratio=SKEW_FACTOR) ties the skew to the 45-degree angle
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: layer_tooltips() with custom .line() formats showing the unskewed
-          temperature and pressure in the HTML output
+        comment: layer_tooltips() with custom .line() formats report the unskewed
+          temperature or dewpoint and pressure in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
-  rendered_at: '2026-11-26T10:57:34Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-e7a8e5a653
+  rendered_at: '2027-01-01T18:37:09Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
-  - html-export
+  - layer-composition
+  - manual-ticks
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - coordinate-transform
+  dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
