@@ -1,7 +1,7 @@
 # anyplot.ai
 # heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 # Library: makie 0.24.16 | Julia 1.13.6
-# Quality: 86/100 | Updated: 2027-01-01
+# Quality: 87/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -181,7 +181,7 @@ Colorbar(fig[1, 2];
     label         = "Risk Score  ($(LIKELIHOOD) × Impact)",
     labelsize      = 14,
     labelcolor     = INK,
-    ticklabelsize  = 11,
+    ticklabelsize  = 12,
     ticklabelcolor = INK_SOFT,
     tickcolor      = INK_SOFT,
     ticks          = zone_ticks,
@@ -194,7 +194,7 @@ Legend(fig[2, 1:2], ax;
     tellwidth    = false,
     framevisible = false,
     labelcolor   = INK_SOFT,
-    labelsize    = 11,
+    labelsize    = 12,
 )
 
 rowgap!(fig.layout, 1, 6)
