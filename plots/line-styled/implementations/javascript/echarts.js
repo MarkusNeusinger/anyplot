@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-styled: Styled Line Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-16
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -12,31 +12,48 @@ const TEMP_TITLE = "Avg. Temperature (°C)";  // role: extra
 
 // Data: replace this block with your own records, one object per row
 // Daily average temperature by city over one year (2023, °C): an annual
-// cosine plus small short-period wobbles so the four line styles stay
-// distinguishable across many segments, not just twelve monthly points.
+// cosine plus each city's own warm and cold spells (a slow, seeded random
+// walk pulled back to zero), so the four lines wander independently and the
+// line styles stay distinguishable across many gently changing segments.
 const climate = [
-  { mean: 10, amplitude: 10, peakDay: 208 },
-  { mean: 17, amplitude: 10, peakDay: 208 },
-  { mean: 7, amplitude: 11, peakDay: 208 },
-  { mean: 21.5, amplitude: 7.5, peakDay: 208 },
+  { mean: 10, amplitude: 10, peakDay: 208, seed: 3 },
+  { mean: 17, amplitude: 10, peakDay: 208, seed: 7 },
+  { mean: 7, amplitude: 11, peakDay: 208, seed: 74 },
+  { mean: 21.5, amplitude: 7.5, peakDay: 208, seed: 75 },
 ];
-function seasonalTemp(mean, amplitude, peakDay, day) {
-  const annual = amplitude * Math.cos((2 * Math.PI * (day - peakDay)) / 365);
-  const wobble =
-    1.2 * Math.cos((2 * Math.PI * day) / 9) +
-    0.6 * Math.cos((2 * Math.PI * day) / 23);
-  return Math.round((mean + annual + wobble) * 10) / 10;
+const DAYS = 365;
+function makeLcg(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return (s + 0.5) / 4294967296;
+  };
 }
-const data = Array.from({ length: 365 }, (_, i) => ({
+// Warm and cold spells: AR(1) deviations, centred on zero and soft-limited to +-4 °C
+function spells(seed) {
+  const rand = makeLcg(seed);
+  const gauss = () => Math.sqrt(-2 * Math.log(rand())) * Math.cos(2 * Math.PI * rand());
+  let x = 0;
+  const raw = Array.from({ length: DAYS + 60 }, () => (x = 0.93 * x + gauss())).slice(60);
+  const avg = raw.reduce((a, b) => a + b, 0) / DAYS;
+  const sd = Math.sqrt(raw.reduce((a, b) => a + (b - avg) ** 2, 0) / DAYS);
+  return raw.map((v) => 4 * Math.tanh(((v - avg) / sd) * 1.1 / 4));
+}
+const deviations = climate.map((c) => spells(c.seed));
+const data = Array.from({ length: DAYS }, (_, i) => ({
   [DAY]: new Date(Date.UTC(2023, 0, i + 1)).toISOString().slice(0, 10),
   ...Object.fromEntries(
-    CITIES.map((name, k) => [name, seasonalTemp(climate[k].mean, climate[k].amplitude, climate[k].peakDay, i + 1)]),
+    CITIES.map((name, k) => {
+      const { mean, amplitude, peakDay } = climate[k];
+      const annual = amplitude * Math.cos((2 * Math.PI * (i + 1 - peakDay)) / DAYS);
+      return [name, Math.round((mean + annual + deviations[k][i]) * 10) / 10];
+    }),
   ),
 }));
 
 // Plot: reads only data and the constants above
 const days = data.map((d) => d[DAY]);
-const dashPatterns = ["solid", "dashed", "dotted", [8, 4, 2, 4]];
+const dashPatterns = ["solid", [10, 5], [3, 4], [8, 4, 2, 4]];
 const lineWidth = 3;
 const monthLabel = (iso) =>
   new Date(iso).toLocaleString("en-US", { month: "short", timeZone: "UTC" });
@@ -53,10 +70,17 @@ chart.setOption({
     top: 20,
     textStyle: { color: t.ink, fontSize: 18, fontWeight: 500 },
   },
+  tooltip: {
+    trigger: "axis",
+    backgroundColor: t.elevatedBg ?? t.bg,
+    borderColor: t.grid,
+    textStyle: { color: t.ink, fontSize: 14 },
+    valueFormatter: (v) => (v == null ? "–" : `${v} °C`),
+  },
   legend: {
     top: 68,
     textStyle: { color: t.inkSoft, fontSize: 15 },
-    itemWidth: 28,
+    itemWidth: 60,
     itemHeight: 3,
   },
   grid: { left: 90, right: 60, top: 130, bottom: 70 },
