@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 violin-box: Violin Plot with Embedded Box Plot
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-09
@@ -9,6 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 from lets_plot import *
+from lets_plot import layer_tooltips
 
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -46,10 +47,11 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
+hover = layer_tooltips().format("^x", ".1f").format("^y", ".2f").line("Configuration|^x").line("Response time (ms)|^y")
 title = "violin-box · python · letsplot · anyplot.ai"
 plot = (
     ggplot(df, aes(x=CONFIGURATION, y=RESPONSE_TIME, fill=CONFIGURATION))
-    + geom_violin(alpha=0.75, color=INK_SOFT, size=0.6)
+    + geom_violin(alpha=0.75, color=INK_SOFT, size=0.6, tooltips=hover)
     + geom_boxplot(
         width=0.12,
         fill=ELEVATED_BG,
@@ -60,6 +62,7 @@ plot = (
         outlier_stroke=0.4,
         outlier_color=INK,
         outlier_fill=ELEVATED_BG,
+        tooltips=hover,
     )
     + scale_fill_manual(values=IMPRINT_PALETTE)
     + labs(title=title)
