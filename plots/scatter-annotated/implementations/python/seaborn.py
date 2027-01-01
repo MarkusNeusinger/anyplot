@@ -106,6 +106,17 @@ sns.scatterplot(
 ax.set_xscale("log")
 ax.margins(x=0.12, y=0.16)
 
+# Style
+title = "scatter-annotated · python · seaborn · anyplot.ai"
+ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
+ax.set_xlabel(GDP, fontsize=10)
+ax.set_ylabel(LIFE_EXPECTANCY, fontsize=10)
+ax.tick_params(axis="both", labelsize=8)
+ax.set_xticks([1, 3, 10, 30, 100], ["1", "3", "10", "30", "100"])
+ax.yaxis.grid(True, alpha=0.15, linewidth=0.6)
+sns.despine(ax=ax)
+plt.tight_layout()
+
 # Each label tries 8 directions at 3 distances around its marker and keeps the one with the lowest
 # cost: overlap with markers, earlier labels, leader lines of other labels and the axes edge.
 # Only text moves, markers stay at their values. Labels are placed most-crowded point first.
@@ -192,15 +203,5 @@ for i, (dx, dy, ha, va) in choice.items():
         va=va,
         arrowprops={"arrowstyle": "-", "color": INK_SOFT, "alpha": 0.6, "lw": 0.6, "shrinkA": 1, "shrinkB": 5},
     )
-
-# Style
-title = "scatter-annotated · python · seaborn · anyplot.ai"
-ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
-ax.set_xlabel(GDP, fontsize=10)
-ax.set_ylabel(LIFE_EXPECTANCY, fontsize=10)
-ax.tick_params(axis="both", labelsize=8)
-ax.set_xticks([1, 3, 10, 30, 100], ["1", "3", "10", "30", "100"])
-ax.yaxis.grid(True, alpha=0.15, linewidth=0.6)
-sns.despine(ax=ax)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
