@@ -1,12 +1,13 @@
 // anyplot.ai
 // flowmap-origin-destination: Origin-Destination Flow Map
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 80/100 | Updated: 2027-01-01
-import { useState } from "react";
+// Quality: 82/100 | Updated: 2027-01-01
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
 import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
 import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
+import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
+import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -69,6 +70,10 @@ const COASTLINE_RINGS = [
   "-61.5,66.5 -64.5,63 -68,62.2 -72,63.5 -78,64.3 -74,66.8 -76,68.5 -80,70 -85,71.5 -88,73.5 -80,74 -72,72 -67,69.5 -61.5,66.5",
   "-43.5,59.8 -48,61 -51,64 -53.5,66.5 -53,68.5 -55,70.5 -58,75 -66,77 -20,75 -22,70.5 -25,68.5 -32,68 -38,65.5 -41,63 -43.5,59.8",
   "-24,65.5 -22,66.4 -16,66.5 -13.5,65 -18,63.4 -22.5,63.8 -24,65.5",
+  // Victoria Island, Banks Island, Novaya Zemlya
+  "-118,72.5 -115,73.5 -110,73 -105,73 -102,72.5 -101,71 -105,69.5 -109,68.5 -114,69 -117,70 -119,71 -118,72.5",
+  "-125,71.5 -123,72 -120,73.5 -118,74 -116,73.6 -119,72.2 -121.5,71.2 -125,71.5",
+  "51.5,71.5 54,70.6 57,70.7 58,71.5 55,73 60,75 65,76.5 68,77 62,76.5 56,75.3 52.5,73 51.5,71.5",
   // Cuba, Hispaniola
   "-84.9,21.9 -82,23.2 -80,23.1 -77,21.6 -74.2,20.2 -77.7,19.9 -78.5,21.5 -81,22 -84,21.8 -84.9,21.9",
   "-74.4,18.4 -72.8,19.9 -70,19.7 -68.4,18.6 -71,18 -74.4,18.4",
@@ -191,6 +196,19 @@ const hubNames = new Set(
     .map((p) => p.name),
 );
 
+// One scatter series per port, so each circle carries its own radius
+const portSeries = portList.map((p) => ({
+  type: "scatter" as const,
+  id: p.name,
+  label: p.name,
+  color: t.palette[0],
+  markerSize: MIN_NODE_R + ((p.throughput - minThroughput) / (maxThroughput - minThroughput)) * (MAX_NODE_R - MIN_NODE_R),
+  valueFormatter: () => `Throughput: ${p.throughput.toLocaleString()} (${FLOW})`,
+  xAxisId: "lon",
+  yAxisId: "lat",
+  data: [{ x: p.lon, y: p.lat, id: p.name }],
+}));
+
 const sortedFlows = [...data].sort((a, b) => Number(a[FLOW]) - Number(b[FLOW]));
 
 const allLons = portList.map((p) => p.lon);
@@ -256,20 +274,7 @@ const coastlineRings = COASTLINE_RINGS.map((ring) =>
   }),
 );
 
-type HoverInfo = {
-  label: string;
-  detail: string;
-  x: number;
-  y: number;
-} | null;
-
-function FlowMapLayer({
-  hover,
-  onHoverChange,
-}: {
-  hover: HoverInfo;
-  onHoverChange: (h: HoverInfo) => void;
-}) {
+function FlowMapLayer() {
   const xScale = useXScale() as (v: number) => number;
   const yScale = useYScale() as (v: number) => number;
   const drawingArea = useDrawingArea();
@@ -530,16 +535,10 @@ function FlowMapLayer({
       </g>
 
       {/* Curved origin-destination flow arcs */}
-      {positionedFlows.map(({ flow, oName, dName, x1, y1, x2, y2, controlX, controlY, ratio, strokeWidth, arrow }, i) => {
+      {positionedFlows.map(({ flow, oName, dName, x1, y1, x2, y2, controlX, controlY, ratio, strokeWidth }, i) => {
         const vol = Number(flow[FLOW]);
         const strokeOpacity = MIN_ARC_OPACITY + ratio * ARC_OPACITY_RANGE;
         const color = rampAt(t.seqMarks, ratio);
-        const flowTooltip = {
-          label: `${oName} → ${dName}`,
-          detail: `${FLOW}: ${vol.toLocaleString()}`,
-          x: arrow.x,
-          y: arrow.y,
-        };
 
         return (
           <g key={`${oName}-${dName}-${i}`}>
@@ -557,9 +556,9 @@ function FlowMapLayer({
               stroke="transparent"
               strokeWidth={Math.max(strokeWidth, 16)}
               style={{ cursor: "pointer" }}
-              onMouseEnter={() => onHoverChange(flowTooltip)}
-              onMouseLeave={() => onHoverChange(null)}
-            />
+            >
+              <title>{`${oName} → ${dName}\n${FLOW}: ${vol.toLocaleString()}`}</title>
+            </path>
           </g>
         );
       })}
@@ -578,28 +577,11 @@ function FlowMapLayer({
         />
       ))}
 
-      {/* Port nodes and collision-checked labels */}
+      {/* Collision-checked port names (the nodes are the scatter series above) */}
       {positionedPorts.map((port) => {
         const pos = labelOffsets.get(port.name)!;
-        const portTooltip = {
-          label: port.name,
-          detail: `Throughput: ${port.throughput.toLocaleString()}`,
-          x: port.cx,
-          y: port.cy - port.radius - 8,
-        };
         return (
           <g key={port.name}>
-            <circle
-              cx={port.cx}
-              cy={port.cy}
-              r={port.radius}
-              fill={t.palette[0]}
-              stroke={t.pageBg}
-              strokeWidth={2.5}
-              style={{ cursor: "pointer" }}
-              onMouseEnter={() => onHoverChange(portTooltip)}
-              onMouseLeave={() => onHoverChange(null)}
-            />
             <text
               x={pos.lx}
               y={pos.ly}
@@ -641,41 +623,11 @@ function FlowMapLayer({
         </text>
       </g>
 
-      {/* Interactive hover tooltip */}
-      {hover &&
-        (() => {
-          const charWidth = 7.8;
-          const boxW = Math.max(hover.label.length, hover.detail.length) * charWidth + 24;
-          const boxH = 48;
-          const bx = hover.x - boxW / 2;
-          const by = hover.y - boxH - 12;
-          return (
-            <g style={{ pointerEvents: "none" }}>
-              <rect
-                x={bx}
-                y={by}
-                width={boxW}
-                height={boxH}
-                rx={6}
-                fill={t.elevatedBg}
-                stroke={t.inkSoft}
-                strokeOpacity={0.4}
-              />
-              <text x={hover.x} y={by + 20} textAnchor="middle" fontSize={14} fontWeight={600} fill={t.ink}>
-                {hover.label}
-              </text>
-              <text x={hover.x} y={by + 38} textAnchor="middle" fontSize={14} fill={t.inkSoft}>
-                {hover.detail}
-              </text>
-            </g>
-          );
-        })()}
     </g>
   );
 }
 
 export default function Chart() {
-  const [hover, setHover] = useState<HoverInfo>(null);
   const { width, height } = window.ANYPLOT_SIZE;
   const subtitle = `${SUBTITLE_PREFIX}${data.length} flows across ${portList.length} locations · total ${FLOW}: ${totalVolume.toLocaleString()}`;
 
@@ -684,11 +636,13 @@ export default function Chart() {
       width={width}
       height={height}
       margin={MARGIN}
-      series={[]}
+      series={portSeries}
       skipAnimation
       disableAxisListener
+      sx={{ "& .MuiScatterChart-marker": { stroke: t.pageBg, strokeWidth: 2.5 } }}
       xAxis={[
         {
+          id: "lon",
           scaleType: "linear",
           min: lonMin,
           max: lonMax,
@@ -701,6 +655,7 @@ export default function Chart() {
       ]}
       yAxis={[
         {
+          id: "lat",
           scaleType: "linear",
           min: latMin,
           max: latMax,
@@ -713,9 +668,11 @@ export default function Chart() {
       ]}
     >
       <ChartsGrid horizontal />
-      <FlowMapLayer hover={hover} onHoverChange={setHover} />
+      <FlowMapLayer />
+      <ScatterPlot />
       <ChartsXAxis />
       <ChartsYAxis />
+      <ChartsTooltip trigger="item" />
       <text x={width / 2} y={38} textAnchor="middle" fontSize={22} fontWeight={600} fill={t.ink}>
         {TITLE}
       </text>
