@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-basic: Basic Alluvial Diagram
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2026-12-25
@@ -164,9 +164,8 @@ band_rows = zip(
 )
 for i, (src, tgt, s0, t0, h_src, h_tgt, flow) in enumerate(band_rows):
     x0, x1 = col_x[src[0]] + NODE_WIDTH / 2, col_x[tgt[0]] - NODE_WIDTH / 2
-    top_edge = [(x0 + u * (x1 - x0), s0 + u * u * (3 - 2 * u) * (t0 - s0)) for u in steps]
-    bottom_edge = [(x0 + u * (x1 - x0), s0 + h_src + u * u * (3 - 2 * u) * (t0 + h_tgt - s0 - h_src)) for u in steps]
-    for order, (x, y) in enumerate(top_edge + bottom_edge[::-1]):
+    for u in steps:
+        ease = u * u * (3 - 2 * u)
         points.append(
             {
                 "band": i,
@@ -175,9 +174,9 @@ for i, (src, tgt, s0, t0, h_src, h_tgt, flow) in enumerate(band_rows):
                 "from_year": time_points[src[0]],
                 "to_party": tgt[1],
                 "to_year": time_points[tgt[0]],
-                "x": x,
-                "y": y,
-                "order": order,
+                "x": x0 + u * (x1 - x0),
+                "y": s0 + ease * (t0 - s0),
+                "y2": s0 + h_src + ease * (t0 + h_tgt - s0 - h_src),
                 "voters": flow,
             }
         )
@@ -199,13 +198,13 @@ block_tooltip = [
 
 band_layer = (
     alt.Chart(bands)
-    .mark_line(filled=True, opacity=0.5, strokeWidth=0)
+    .mark_area(opacity=0.5, stroke=None, interpolate="linear")
     .encode(
         x=alt.X("x:Q", scale=x_scale, axis=None),
         y=alt.Y("y:Q", scale=y_scale, axis=None),
+        y2="y2:Q",
         color=party_color,
         detail="band:N",
-        order="order:Q",
         tooltip=[
             alt.Tooltip("from_party:N", title=CATEGORY),
             alt.Tooltip("from_year:N", title=TIME_POINT),
