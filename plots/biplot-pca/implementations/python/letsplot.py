@@ -1,7 +1,7 @@
 """anyplot.ai
 biplot-pca: PCA Biplot with Scores and Loading Vectors
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-03
+Quality: pending | Updated: 2026-12-03
 """
 
 import os
