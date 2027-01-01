@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-01
@@ -417,7 +417,7 @@ for row in heads.itertuples():
 
 # Style
 title = f"{TUNE} · sheet-music-melody · python · seaborn · anyplot.ai"
-ax.set_title(title, fontsize=max(8, round(12 * min(1, 67 / len(title)))), fontweight="medium", color=INK, pad=4)
+ax.set_title(title, fontsize=max(8, round(12 * min(1, 67 / len(title)))), fontweight="medium", color=INK, pad=13)
 ax.text(staff_right, high, ORIGIN, fontsize=8, color=INK_SOFT, style="italic", ha="right", va="bottom")
 if returning.any():
     key = Line2D([], [], marker=Path(head), ls="none", markersize=9, color=IMPRINT_PALETTE[0])
