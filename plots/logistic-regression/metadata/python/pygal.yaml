@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: logistic-regression
 created: '2026-01-09T23:32:39Z'
-updated: '2027-01-01T07:43:19Z'
+updated: '2027-01-01T07:52:24Z'
 generated_by: claude-sonnet
-workflow_run: 53107722185
+workflow_run: 53108629299
 issue: 3550
 language_version: 3.14.11
 library_version: 3.1.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/logistic-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - Real statsmodels Logit fit with a 95% CI built on the logit scale and mapped through
@@ -21,34 +21,31 @@ review:
     with a thin outline, a subordinate 3.5 px dashed threshold across the full x range'
   - Class points jittered only along y at their exact x values, 0.6 fill opacity so
     dense stretches read darker, in Imprint positions 2 and 3 identical across themes
-  - 'Theme tokens threaded through the pygal Style: all chrome readable on both #FAF8F1
-    and #1A1A17'
+  - 'Theme tokens threaded through the pygal Style, including guide_stroke_color and
+    major_guide_stroke_color from INK_MUTED, so text and dotted guides stay readable
+    on both #FAF8F1 and #1A1A17'
   - Per-series formatter makes the native pygal hover box report the biomarker level
-    rounded to one decimal instead of the raw jittered pair
+    instead of the raw jittered pair
+  - 'Axis titles read for a reader with units: ''Biomarker Level (ng/mL)'' and ''Probability
+    of Disease'''
   weaknesses:
-  - 'VQ-06 (both): the x-axis title ''Biomarker Level'' names no unit, so the 0–100
-    scale reads as unitless → name the unit, e.g. ''Biomarker Level (ng/mL)''. Likely
-    cause: the BIOMARKER column constant.'
   - 'Suggestion: the logit-scale CI could come from model.get_prediction(design, which="linear")
     instead of the hand-written einsum on lines 48–49.'
-  - 'Suggestion: set guide_stroke_color and major_guide_stroke_color from INK_MUTED,
-    as the pygal prompt recommends, so the dotted guides carry a little more presence
-    on the dark page.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: title "logistic-regression · python · pygal · anyplot.ai" centered at top in dark ink; y-axis title "Probability of Disease", x-axis title "Biomarker Level"; y ticks 0–1 by 0.1, x ticks 0–100 by 10, dark and readable; dotted muted x and y guides; legend below in three columns (95% CI, Logistic fit, Threshold (p = 0.5), Negative (0), Positive (1)).
-      Data: thick green #009E73 S-curve from ~0.01 at x=0 to ~0.99 at x=100 inside a light green translucent 95% CI band that widens toward the ends; grey dashed threshold at 0.5 across the full x range; purple #C475FD negative points jittered around 0 and blue #4467A3 positive points jittered around 1, semi-transparent, overlapping in x in the middle.
+      Chrome: title "logistic-regression · python · pygal · anyplot.ai" centered at top in dark ink; y-axis title "Probability of Disease", x-axis title "Biomarker Level (ng/mL)"; y ticks 0–1 by 0.1, x ticks 0–100 by 10, dark and readable; dotted muted-grey x and y guides, subtle but visible; legend below in three columns (95% CI, Logistic fit, Threshold (p = 0.5), Negative (0), Positive (1)).
+      Data: thick green #009E73 S-curve from ~0.01 at x=0 to ~0.99 at x=100 inside a light translucent green 95% CI band that widens toward the ends; grey dashed threshold at 0.5 across the full x range; purple #C475FD negative points jittered around 0 and blue #4467A3 positive points jittered around 1, semi-transparent, overlapping in x in the middle. Curve crosses 0.5 near x≈49.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels and legend text in light ink, all readable; no dark-on-dark text; dotted guides faint but visible.
-      Data: same categorical colors as the light render — green curve and band (the band reads as a dark translucent green), light-grey dashed threshold, purple and blue class points; brand green clearly visible.
+      Chrome: title, axis titles, tick labels and legend text in light ink, all readable; no dark-on-dark text; dotted guides in the muted token, visible on the dark page.
+      Data: same categorical colors as the light render — green curve and band (the band reads as a dark translucent green with gridlines showing through), light-grey dashed threshold, purple and blue class points; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -88,21 +85,20 @@ review:
           clipped
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: x-axis title 'Biomarker Level' names no unit for the 0-100 scale
-          (defect line)
+        passed: true
+        comment: '''Biomarker Level (ng/mL)'' with unit and ''Probability of Disease'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fit and band #009E73, classes Imprint positions 2 and 3 (#C475FD,
-          #4467A3), threshold in INK_MUTED; backgrounds #FAF8F1 / #1A1A17; data colors
-          identical across themes'
+        comment: 'Fit and band #009E73, classes Imprint positions 2 and 3, threshold
+          INK_MUTED; backgrounds #FAF8F1 / #1A1A17; guides from INK_MUTED visible
+          in both themes; data colors identical across themes'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -114,10 +110,11 @@ review:
           threshold 3.5 px, band outline 1.5 px over a 0.18 fill'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met with default dotted guides; nothing beyond
+        comment: Thin band outline and light fill chosen so points and grid read through;
+          4% x padding keeps edge points off the frame
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -142,22 +139,21 @@ review:
         passed: true
         comment: Y-only jitter, distinct class colors, smooth solid prominent curve,
           semi-transparent 95% CI band, dashed 0.5 line across the x range, 0.6 alpha
-          points, y axis 'Probability of Disease' 0-1; C1-C5 all met
+          points, y axis 0–1; C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their exact x values, jitter along y only as the spec asks;
-          band encloses the curve at every x
+        comment: Points at exact x values, jitter along y only as the spec asks; band
+          encloses the curve at every x
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'logistic-regression · python · pygal · anyplot.ai'; legend
-          entries read 95% CI, Logistic fit, Threshold (p = 0.5), Negative (0), Positive
-          (1)
+        comment: Mandated title; legend entries 95% CI, Logistic fit, Threshold (p
+          = 0.5), Negative (0), Positive (1)
     data_quality:
       score: 15
       max: 15
@@ -174,15 +170,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Medical diagnostic biomarker scenario, neutral and plausible
+        comment: Medical diagnostic biomarker scenario in ng/mL, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: curve crosses 0.5 near x~49, consistent with the generating
-          midpoint 50; probability and CI stay in 0-1 as expit of a fitted statsmodels
-          Logit'
+        comment: 'Checked: curve crosses 0.5 near x≈49, consistent with the generating
+          midpoint 50; probability and CI stay in 0–1 as expit of a fitted Logit'
     code_quality:
       score: 10
       max: 10
@@ -192,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script top to bottom, no functions or classes
+        comment: Flat script top to bottom; only a lambda formatter passed to the
+          API
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -227,7 +223,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: pygal.XY with per-series fill/show_dots/stroke/stroke_style options,
           range/xrange, Style object for all tokens
       - id: LM-02
@@ -235,14 +231,12 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: pygal inline CSS injection (css=[..., 'inline:...']) for per-series
-          stroke widths and dot opacity, plus a per-series XY formatter that writes
-          the hover text for the value the chart shows (the biomarker level, not the
-          jittered y)
+        comment: pygal inline CSS injection for per-series stroke widths and dot opacity,
+          plus a per-series XY formatter for the hover text
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
-  rendered_at: '2027-01-01T07:39:06Z'
+  rendered_at: '2027-01-01T07:49:00Z'
 impl_tags:
   dependencies:
   - statsmodels
@@ -258,3 +252,4 @@ impl_tags:
   - regression
   styling:
   - alpha-blending
+  - grid-styling
