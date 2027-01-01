@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import BoxAnnotation, ColumnDataSource, Label, Legend, LegendItem, Span
+from bokeh.models import BoxAnnotation, ColumnDataSource, HoverTool, Label, Legend, LegendItem, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -24,7 +24,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — canonical order, theme-independent
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -94,7 +93,7 @@ zone_reject = Label(
     x=LTPD + (x_end - LTPD) * 0.15,
     y=0.50,
     text="Rejectable\nQuality",
-    text_font_size="30pt",
+    text_font_size="34pt",
     text_color=IMPRINT_PALETTE[4],
     text_alpha=0.9,
     text_font_style="italic",
@@ -102,7 +101,8 @@ zone_reject = Label(
 p.add_layout(zone_reject)
 
 # OC curves with distinct line dashes for redundant encoding (3 series)
-line_dashes = ["solid", [12, 6], [6, 4, 2, 4]]
+LINE_WIDTH = 9
+line_dashes = ["solid", [4 * LINE_WIDTH, 2 * LINE_WIDTH], [4 * LINE_WIDTH, 2 * LINE_WIDTH, LINE_WIDTH, 2 * LINE_WIDTH]]
 lines = []
 for i, plan in enumerate(plans):
     source = ColumnDataSource(df[df[SAMPLE_PLAN] == plan])
@@ -110,18 +110,30 @@ for i, plan in enumerate(plans):
         FRACTION_DEFECTIVE,
         PROBABILITY_ACCEPTANCE,
         source=source,
-        line_width=4,
+        line_width=LINE_WIDTH,
         line_color=IMPRINT_PALETTE[i],
         line_dash=line_dashes[i % len(line_dashes)],
     )
     lines.append(line)
+
+p.add_tools(
+    HoverTool(
+        renderers=lines,
+        line_policy="nearest",
+        tooltips=[
+            ("Plan", "@{Sample plan}"),
+            ("Fraction defective", "@{Fraction Defective (p)}{0.000}"),
+            ("P(accept)", "@{Probability of Acceptance P(a)}{0.000}"),
+        ],
+    )
+)
 
 # AQL vertical reference line
 aql_line = Span(location=AQL, dimension="height", line_color=INK_SOFT, line_width=2, line_dash="dashed", line_alpha=0.6)
 p.add_layout(aql_line)
 
 aql_label = Label(
-    x=AQL + 0.002, y=0.90, text=f"AQL = {AQL:.0%}", text_font_size="32pt", text_color=INK_SOFT, text_font_style="italic"
+    x=AQL + 0.002, y=0.04, text=f"AQL = {AQL:.0%}", text_font_size="32pt", text_color=INK_SOFT, text_font_style="italic"
 )
 p.add_layout(aql_label)
 
@@ -141,6 +153,10 @@ ltpd_label = Label(
 )
 p.add_layout(ltpd_label)
 
+# Short thin leader lines join each risk label to its diamond (drawn first, so the diamonds sit on top)
+p.segment(x0=[AQL], y0=[pa_at_aql], x1=[AQL + 0.004], y1=[pa_at_aql + 0.045], line_color=INK_SOFT, line_width=2)
+p.segment(x0=[LTPD], y0=[pa_at_ltpd], x1=[LTPD + 0.004], y1=[pa_at_ltpd + 0.13], line_color=INK_SOFT, line_width=2)
+
 # Producer's risk (alpha) marker — repositioned above the curve cluster to avoid congestion
 risk_source_alpha = ColumnDataSource(data={"x": [AQL], "y": [pa_at_aql]})
 p.scatter(
@@ -148,9 +164,9 @@ p.scatter(
 )
 
 alpha_label = Label(
-    x=AQL + 0.005,
+    x=AQL + 0.004,
     y=pa_at_aql + 0.04,
-    text=f"α (producer) = {alpha:.3f}",
+    text=f"α (producer) = {alpha:.3f}, {plans[len(plans) // 2]}",
     text_font_size="32pt",
     text_color=INK_SOFT,
     text_font_style="bold",
@@ -164,9 +180,9 @@ p.scatter(
 )
 
 beta_label = Label(
-    x=LTPD + 0.003,
-    y=pa_at_ltpd + 0.17,
-    text=f"β (consumer) = {pa_at_ltpd:.3f}",
+    x=LTPD + 0.004,
+    y=pa_at_ltpd + 0.13,
+    text=f"β (consumer) = {pa_at_ltpd:.3f}, {plans[len(plans) // 2]}",
     text_font_size="32pt",
     text_color=INK_SOFT,
     text_font_style="bold",
@@ -183,7 +199,8 @@ legend.border_line_color = INK_SOFT
 legend.border_line_width = 1
 legend.spacing = 12
 legend.padding = 20
-legend.glyph_width = 60
+legend.glyph_width = 200
+legend.label_standoff = 20
 legend.glyph_height = 34
 legend.label_text_color = INK_SOFT
 p.add_layout(legend)
