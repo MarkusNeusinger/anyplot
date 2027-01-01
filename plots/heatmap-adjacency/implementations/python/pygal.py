@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-adjacency: Network Adjacency Matrix Heatmap
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 82/100 | Updated: 2027-01-01
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import math
@@ -56,9 +56,9 @@ WEIGHT = "Strength"  # role: weight
 # Research collaboration network: 24 researchers in 3 departments, undirected, ordered by department
 rng = np.random.default_rng(42)
 departments = {
-    "Genomics": ["AH", "BO", "CM", "DN", "EK", "FP", "GR", "HS"],
-    "Ecology": ["IT", "JU", "KV", "LW", "MX", "NY", "OZ", "PA"],
-    "Physics": ["QB", "RC", "SD", "TE", "UF", "VG", "WH", "XI"],
+    "Genomics": ["MK", "JR", "SL", "TB", "PN", "AD", "CW", "HG"],
+    "Ecology": ["EV", "RO", "LF", "DM", "KS", "BT", "NA", "IH"],
+    "Physics": ["YZ", "GC", "OP", "WJ", "FE", "VR", "ZM", "UL"],
 }
 people = [(name, dept) for dept, names in departments.items() for name in names]
 n_people = len(people)
