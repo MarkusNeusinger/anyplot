@@ -1,7 +1,7 @@
 """ anyplot.ai
 hexbin-basic: Basic Hexbin Plot
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 85/100 | Created: 2026-11-27
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 84/100 | Created: 2027-01-01
 """
 
 import os
@@ -80,11 +80,23 @@ lat = points[LATITUDE].to_numpy()
 hex_w = (lon.max() - lon.min()) / GRIDSIZE
 hex_h = hex_w * np.sqrt(3) / 2
 
-row_idx = np.round(lat / hex_h).astype(int)
-offset = (row_idx % 2) * (hex_w / 2)
-col_idx = np.round((lon - offset) / hex_w).astype(int)
+# Each point belongs to the hexagon with the nearest center: find the nearest center on the
+# even-row lattice and on the odd-row lattice (shifted by half a cell), keep the closer one.
+# coord_fixed(ratio=1) makes these data-unit distances equal on-screen distances.
+even_row = 2 * np.round(lat / (2 * hex_h))
+even_x = np.round(lon / hex_w) * hex_w
+odd_row = 2 * np.round((lat / hex_h - 1) / 2) + 1
+odd_x = (np.round((lon - hex_w / 2) / hex_w) + 0.5) * hex_w
+dist_even = (lon - even_x) ** 2 + (lat - even_row * hex_h) ** 2
+dist_odd = (lon - odd_x) ** 2 + (lat - odd_row * hex_h) ** 2
+use_even = dist_even <= dist_odd
 
-bin_df = pd.DataFrame({"cx": np.round(col_idx * hex_w + offset, 6), "cy": np.round(row_idx * hex_h, 6)})
+bin_df = pd.DataFrame(
+    {
+        "cx": np.round(np.where(use_even, even_x, odd_x), 6),
+        "cy": np.round(np.where(use_even, even_row, odd_row) * hex_h, 6),
+    }
+)
 counts = bin_df.groupby(["cx", "cy"]).size().reset_index(name="count")
 
 r = hex_w / np.sqrt(3) * HEX_OVERSIZE

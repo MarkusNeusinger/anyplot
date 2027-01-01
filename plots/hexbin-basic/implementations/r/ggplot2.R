@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' hexbin-basic: Basic Hexbin Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 82/100 | Updated: 2026-12-06
+#' Quality: 82/100 | Updated: 2027-01-01
 
 library(ggplot2)
 library(ragg)
@@ -88,6 +88,7 @@ p <- ggplot(hexes, aes(x = px, y = py, group = cell, fill = n)) +
             ticks     = FALSE
         )
     ) +
+    coord_fixed(ratio = 1) +
     labs(title = plot_title, x = EASTING, y = NORTHING, fill = "Count") +
     theme_minimal(base_size = 8) +
     theme(
