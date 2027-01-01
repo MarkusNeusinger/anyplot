@@ -162,7 +162,8 @@ export function FilterSearch({
     [inputRef]
   );
 
-  // Select value (add new filter group)
+  // Select value (add new filter group). The menu closes with the pick: its backdrop covers the
+  // page, so a menu that is still open takes the next press, which is meant for a plot.
   const handleValueSelect = useCallback(
     (category: FilterCategory, value: string) => {
       onAddFilter(category, value);
@@ -171,17 +172,19 @@ export function FilterSearch({
       if (normalizeQuery(searchQuery)) {
         onTrackEvent('search', { category });
       }
-      setSelectedCategory(null);
-      setSearchQuery('');
-      setHighlightedIndex(-1);
-      // Keep expanded and focused for next filter
-      setIsSearchManuallyExpanded(true);
-      setTimeout(() => {
-        setDropdownAnchor(searchContainerRef.current);
-        inputRef.current?.focus();
-      }, 50);
+      handleDropdownClose();
     },
-    [onAddFilter, onTrackEvent, searchQuery, inputRef]
+    [onAddFilter, onTrackEvent, searchQuery, handleDropdownClose]
+  );
+
+  // A pick in the menu itself gives up the field as well: left focused, it would keep a phone's
+  // keyboard over the plots.
+  const handleMenuValueSelect = useCallback(
+    (category: FilterCategory, value: string) => {
+      handleValueSelect(category, value);
+      setTimeout(() => inputRef.current?.blur(), 0);
+    },
+    [handleValueSelect, inputRef]
   );
 
   // Back from a selected category to the category list
@@ -292,6 +295,13 @@ export function FilterSearch({
   // Handle keyboard navigation
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent) => {
+      // After a pick with Enter the field has the focus and the menu is closed. Its entries are
+      // not on screen then, so Enter picks none of them, and an arrow key opens the menu first.
+      if (!isDropdownOpen && ['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) {
+        event.preventDefault();
+        if (event.key !== 'Enter') setDropdownAnchor(searchContainerRef.current);
+        return;
+      }
       if (event.key === 'ArrowDown') {
         event.preventDefault();
         setHighlightedIndex(prev => Math.min(prev + 1, dropdownItems.length - 1));
@@ -313,6 +323,8 @@ export function FilterSearch({
             handleSearchAll();
           } else {
             handleValueSelect(item.category, item.value);
+            // The keyboard keeps the field, so the next filter can be typed at once.
+            setIsSearchManuallyExpanded(true);
           }
         }
       } else if (event.key === 'Escape') {
@@ -323,6 +335,7 @@ export function FilterSearch({
       }
     },
     [
+      isDropdownOpen,
       dropdownItems,
       highlightedIndex,
       handleCategorySelect,
@@ -485,7 +498,7 @@ export function FilterSearch({
         highlightedIndex={highlightedIndex}
         onClose={handleMenuClose}
         onCategorySelect={handleCategorySelect}
-        onValueSelect={handleValueSelect}
+        onValueSelect={handleMenuValueSelect}
         onSearchAll={handleSearchAll}
         onBack={handleBackToCategories}
       />
