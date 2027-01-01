@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-regression-linear: Scatter Plot with Linear Regression
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 81/100 | Updated: 2027-01-01
@@ -55,7 +55,8 @@ equation = f"y = {slope:.2f}x + {intercept:.1f}"
 # pygal offers - and the fit equation is folded into the regression line's
 # legend label.
 title = (
-    f"Advertising Spend vs. Revenue (R² = {r_squared:.3f}) · scatter-regression-linear · python · pygal · anyplot.ai"
+    f"Linear Regression: Advertising Spend vs. Revenue (R² = {r_squared:.3f})"
+    " · scatter-regression-linear · python · pygal · anyplot.ai"
 )
 # Scale the title font linearly off the 67-char mandated-title baseline so the
 # longer descriptive prefix never overflows the canvas (see plot-generator.md).
