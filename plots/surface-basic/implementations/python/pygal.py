@@ -1,12 +1,14 @@
-""" anyplot.ai
+"""anyplot.ai
 surface-basic: Basic 3D Surface Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-11
 """
 
+import math
 import os
 import pathlib
 import sys
+from itertools import pairwise
 
 
 # pygal.py would shadow the pygal package when run from its own directory
@@ -25,22 +27,42 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette (position 1 is the brand green) and the sequential ramp built from it
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-SEQ_START, SEQ_END = "#009E73", "#4467A3"
+# Imprint "fields" ramp: coloured cells that fill the plot
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 
-def lerp_hex(c0, c1, t):
-    a = [int(c0[i : i + 2], 16) for i in (1, 3, 5)]
-    b = [int(c1[i : i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(p + (q - p) * t):02X}" for p, q in zip(a, b, strict=True))
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+def nice_step(lo, hi, n=5):
+    """A round tick step (1, 2, 2.5, 5 times a power of ten) giving about n ticks over lo..hi."""
+    raw = (hi - lo) / n
+    mag = 10 ** math.floor(math.log10(raw))
+    return next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw)
 
 
 # Constants
 AZIMUTH = np.radians(35)  # view rotation about the vertical axis
 ELEVATION = np.radians(32)  # oblique angle: peaks and valleys both visible
 Z_SCALE = 3.0  # drawn height of one z unit, in x/y grid units
-N_BINS = 12  # colour steps of the height ramp
+CANVAS_W, CANVAS_H = 3200, 1800
+PLOT_W, PLOT_H = 3140, 1674  # pygal's drawing area in px; ranges below are set in these px
+FONT = 44  # tick and axis-label text size in px
+TICK_LEN, TICK_GAP = 26, 18  # tick mark length and gap to its number, px
+MAX_GRID = 50  # most grid points per axis that are drawn; a finer table is thinned
+CELL_ROWS = 4  # stroke rows that fill one grid cell
+BAR_W = 64  # colour bar width, px
 
 # Columns: set these to your table's column names
 X_COL = "x"  # role: x
@@ -57,132 +79,185 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 Zt = df.pivot_table(index=Y_COL, columns=X_COL, values=Z_COL, sort=True)
 x, y = Zt.columns.to_numpy(float), Zt.index.to_numpy(float)
-X, Y = np.meshgrid(x, y)
 Z = Zt.to_numpy(float)
-z_lo, z_hi = float(np.nanmin(Z)), float(np.nanmax(Z))
+sx, sy = math.ceil(len(x) / MAX_GRID), math.ceil(len(y) / MAX_GRID)
+x, y, Z = x[::sx], y[::sy], Z[::sy, ::sx]
+X, Y = np.meshgrid(x, y)
 x_lo, x_hi, y_lo, y_hi = x.min(), x.max(), y.min(), y.max()
 
+# Round z axis bounds and ticks, shared by the z axis, the cell colours and the colour bar
+z_step = nice_step(np.nanmin(Z), np.nanmax(Z))
+z_lo = math.floor(np.nanmin(Z) / z_step + 1e-9) * z_step
+z_hi = math.ceil(np.nanmax(Z) / z_step - 1e-9) * z_step
+z_ticks = np.round(np.arange(z_lo, z_hi + z_step / 2, z_step), 10)
+x_step, y_step = nice_step(x_lo, x_hi), nice_step(y_lo, y_hi)
+x_ticks = np.round(np.arange(math.ceil(x_lo / x_step - 1e-9), math.floor(x_hi / x_step + 1e-9) + 1) * x_step, 10)
+y_ticks = np.round(np.arange(math.ceil(y_lo / y_step - 1e-9), math.floor(y_hi / y_step + 1e-9) + 1) * y_step, 10)
 
-def project(px, py, pz):
-    """Oblique projection of data coordinates onto the screen plane."""
-    xr = px * np.cos(AZIMUTH) - py * np.sin(AZIMUTH)
-    depth = px * np.sin(AZIMUTH) + py * np.cos(AZIMUTH)
-    return xr, depth * np.sin(ELEVATION) + pz * Z_SCALE * np.cos(ELEVATION)
-
-
-U, V = project(X, Y, Z)
-ramp = [lerp_hex(SEQ_START, SEQ_END, i / (N_BINS - 1)) for i in range(N_BINS)]
-
-
-def tick(v):
-    """Tick text: one decimal, no negative zero."""
-    return f"{round(v, 1) + 0:g}"
-
-
-def bin_of(z):
-    return int(np.clip((z - z_lo) / (z_hi - z_lo) * N_BINS, 0, N_BINS - 1))
+# Oblique projection of data coordinates to screen units, then to px filling the plot area
+corners = [(x_lo, y_lo), (x_hi, y_lo), (x_hi, y_hi), (x_lo, y_hi)]  # corner 0 is nearest the viewer
+cx, cy = np.array([c[0] for c in corners]), np.array([c[1] for c in corners])
+u_all = np.concatenate(
+    [(X * np.cos(AZIMUTH) - Y * np.sin(AZIMUTH)).ravel(), cx * np.cos(AZIMUTH) - cy * np.sin(AZIMUTH)]
+)
 
 
-# Mesh: every grid edge is its own two-point series coloured by its mean height, drawn far to near
-edges = []
-for i in range(Z.shape[0]):
-    for j in range(Z.shape[1]):
-        for di, dj in ((0, 1), (1, 0)):
-            k, m = i + di, j + dj
-            if k < Z.shape[0] and m < Z.shape[1]:
-                zm = (Z[i, j] + Z[k, m]) / 2
-                if np.isfinite(zm):
-                    depth = (X[i, j] + X[k, m]) * np.sin(AZIMUTH) / 2 + (Y[i, j] + Y[k, m]) * np.cos(AZIMUTH) / 2
-                    edges.append((depth, bin_of(zm), [(U[i, j], V[i, j]), (U[k, m], V[k, m])]))
-edges.sort(key=lambda e: -e[0])
+def v_of(px, py, pz):
+    """Vertical screen coordinate: depth tilted by the elevation plus the scaled height."""
+    return (px * np.sin(AZIMUTH) + py * np.cos(AZIMUTH)) * np.sin(ELEVATION) + pz * Z_SCALE * np.cos(ELEVATION)
 
-# Axes: base box edges, a z axis on the left corner, ticks with labels (each a two-point series)
-z_floor = z_lo
-corners = [(x_lo, y_lo), (x_hi, y_lo), (x_hi, y_hi), (x_lo, y_hi)]
-base = [project(cx, cy, z_floor) for cx, cy in corners]
-left = min(range(4), key=lambda c: base[c][0])
-zx, zy = corners[left]
-axis_segs = [[base[c], base[(c + 1) % 4]] for c in range(4)]
-axis_segs.append([project(zx, zy, z_floor), project(zx, zy, z_hi)])
+
+v_all = np.concatenate([v_of(X, Y, Z).ravel(), v_of(cx, cy, z_lo), v_of(cx, cy, z_hi)])
+u_min, u_max, v_min, v_max = u_all.min(), u_all.max(), v_all.min(), v_all.max()
+MARGIN_L, MARGIN_R, MARGIN_T, MARGIN_B = 220, 420, 60, 230  # room for tick numbers, axis names, colour bar
+K = min((PLOT_W - MARGIN_L - MARGIN_R) / (u_max - u_min), (PLOT_H - MARGIN_T - MARGIN_B) / (v_max - v_min))
+X0 = MARGIN_L + ((PLOT_W - MARGIN_L - MARGIN_R) - K * (u_max - u_min)) / 2
+Y0 = MARGIN_B + ((PLOT_H - MARGIN_T - MARGIN_B) - K * (v_max - v_min)) / 2
+
+
+def screen(px, py, pz):
+    """Data coordinates to px in the plot area (origin bottom left)."""
+    u = px * np.cos(AZIMUTH) - py * np.sin(AZIMUTH)
+    return X0 + K * (u - u_min), Y0 + K * (v_of(px, py, pz) - v_min)
+
+
+SX, SY = screen(X, Y, Z)
+DEPTH = X * np.sin(AZIMUTH) + Y * np.cos(AZIMUTH)  # larger = farther from the viewer
+
+# Series are collected as (name, points, colour, stroke width, extra add() options), in drawing order
+series = []
+base = [screen(cx_, cy_, z_lo) for cx_, cy_ in corners]
+for c in (1, 2):  # the two back base edges lie behind the surface
+    series.append((f"back edge {c}", [base[c], base[c + 1]], INK_MUTED, 4, {}))
+
+# Surface: each grid cell is a quad filled by a serpentine stroke, far cells first so near slopes hide far ones
+cells = []
+for i in range(Z.shape[0] - 1):
+    for j in range(Z.shape[1] - 1):
+        zc = Z[i : i + 2, j : j + 2]
+        if np.isfinite(zc).all():
+            cells.append((DEPTH[i : i + 2, j : j + 2].mean(), i, j))
+cells.sort(reverse=True)
+hover = []
+for n, (_, i, j) in enumerate(cells):
+    p00, p01, p10, p11 = (np.array([SX[a, b], SY[a, b]]) for a, b in ((i, j), (i, j + 1), (i + 1, j), (i + 1, j + 1)))
+    rows = [(p00 + (p10 - p00) * s, p01 + (p11 - p01) * s) for s in (np.arange(CELL_ROWS) + 0.5) / CELL_ROWS]
+    path = []
+    for r, (left, right) in enumerate(rows):
+        path += [left, right] if r % 2 == 0 else [right, left]
+    quad = np.array([p00, p01, p11, p10])
+    area = abs(np.dot(quad[:, 0], np.roll(quad[:, 1], -1)) - np.dot(quad[:, 1], np.roll(quad[:, 0], -1))) / 2
+    row_len = np.mean([np.linalg.norm(right - left) for left, right in rows])
+    width = max(1.3 * area / (CELL_ROWS * row_len), 3)
+    z_mean = Z[i : i + 2, j : j + 2].mean()
+    colour = ramp_color(SEQ_FIELDS, (z_mean - z_lo) / (z_hi - z_lo))
+    series.append((f"cell {n}", [tuple(p) for p in path], colour, width, {}))
+    centre = quad.mean(axis=0)
+    text = f"{X_COL} {X[i : i + 2, j : j + 2].mean():.2f}, {Y_COL} {Y[i : i + 2, j : j + 2].mean():.2f}, {Z_COL} {z_mean:.2f}"
+    hover.append({"value": tuple(centre), "node": {"r": 14, "opacity": 0}, "formatter": lambda _, s=text: s})
+
+# Axes: front base edges, the z axis at the left corner, and tick marks with their numbers
+left_c = min(range(4), key=lambda c: base[c][0])
+for c in (0, 3):
+    series.append((f"front edge {c}", [base[c], base[(c + 1) % 4]], INK_MUTED, 4, {}))
+zx, zy = corners[left_c]
+z_axis_x = base[left_c][0]
+series.append(("z axis", [base[left_c], screen(zx, zy, z_hi)], INK_MUTED, 4, {}))
 
 labels = []
-for zt in np.linspace(z_lo, z_hi, 4):
-    px, py = project(zx, zy, zt)
-    axis_segs.append([(px, py), (px - 0.25, py)])
-    labels.append({"value": (px - 1.1, py + 0.15), "label": tick(zt)})
-px, py = project(zx, zy, z_hi)
-labels.append({"value": (px, py + 0.7), "label": Z_COL})
+centre_px = np.mean(base, axis=0)
 
-# x ticks along the front-right edge, y ticks along the front-left edge
-for t in np.linspace(x_lo, x_hi, 3):
-    px, py = project(t, y_lo, z_floor)
-    labels.append({"value": (px + 0.3, py - 0.9), "label": f"{t:.2g}"})
-mx, my = project((x_lo + x_hi) / 2, y_lo, z_floor)
-labels.append({"value": (mx, my - 1.5), "label": X_COL})
-for t in np.linspace(y_lo, y_hi, 3):
-    px, py = project(x_lo, t, z_floor)
-    labels.append({"value": (px - 0.7, py - 0.4), "label": f"{t:.2g}"})
-mx, my = project(x_lo, (y_lo + y_hi) / 2, z_floor)
-labels.append({"value": (mx - 1.6, my - 0.8), "label": Y_COL})
 
-# Colour bar on the right: each step is a block of parallel lines, labelled at both ends and the middle
-u_all = np.concatenate([U.ravel(), [p[0] for p in base]])
-v_all = np.concatenate([V.ravel(), [p[1] for p in base]])
-bar_u = np.nanmax(u_all) + 1.5
-bar_w = 0.6
-bar_v0 = np.nanmin(v_all) + 0.8
-bar_v1 = np.nanmax(v_all) - 1.2
-bar_edges = np.linspace(bar_v0, bar_v1, N_BINS + 1)
-bar_labels = [
-    {"value": (bar_u + bar_w / 2 + 0.9, bar_v0), "label": tick(z_lo)},
-    {"value": (bar_u + bar_w / 2 + 0.9, (bar_v0 + bar_v1) / 2), "label": tick((z_lo + z_hi) / 2)},
-    {"value": (bar_u + bar_w / 2 + 0.9, bar_v1), "label": tick(z_hi)},
-    {"value": (bar_u, bar_v1 + 0.9), "label": Z_COL},
-]
-bar_lines = []
-for b in range(N_BINS):
-    for du in np.linspace(-bar_w / 2, bar_w / 2, 16):
-        bar_lines.append((b, [(bar_u + du, bar_edges[b]), (bar_u + du, bar_edges[b + 1])]))
+def num(v):
+    return f"{v + 0:g}"
+
+
+def add_labels(ticks, name, along_x):
+    """Ticks on a front base edge: a short mark along the outward normal, the number beyond it."""
+    a, b = (np.array(base[0]), np.array(base[1])) if along_x else (np.array(base[0]), np.array(base[3]))
+    d = (b - a) / np.linalg.norm(b - a)
+    n = np.array([d[1], -d[0]])
+    n = n if np.dot(n, (a + b) / 2 - centre_px) > 0 else -n
+    for t in ticks:
+        p = np.array(screen(t, y_lo, z_lo) if along_x else screen(x_lo, t, z_lo))
+        txt = num(t)
+        reach = TICK_LEN + TICK_GAP + 0.5 * (abs(n[0]) * 0.6 * FONT * len(txt) + abs(n[1]) * FONT * 0.75)
+        series.append((f"{name} tick {t}", [tuple(p), tuple(p + n * TICK_LEN)], INK_MUTED, 4, {}))
+        labels.append({"value": tuple(p + n * reach), "label": txt})
+    labels.append({"value": tuple((a + b) / 2 + n * 190), "label": name})
+
+
+add_labels(x_ticks, X_COL, True)
+add_labels(y_ticks, Y_COL, False)
+for zt in z_ticks:
+    py_ = screen(zx, zy, zt)[1]
+    txt = num(zt)
+    series.append((f"z tick {zt}", [(z_axis_x, py_), (z_axis_x - TICK_LEN, py_)], INK_MUTED, 4, {}))
+    labels.append({"value": (z_axis_x - TICK_LEN - TICK_GAP - 0.3 * FONT * len(txt), py_), "label": txt})
+labels.append({"value": (z_axis_x, screen(zx, zy, z_hi)[1] + 70), "label": Z_COL})
+
+# Colour bar right of the surface, in the cell colours: one stroked block per step, with round ticks
+bar_x = X0 + K * (u_max - u_min) + 230
+bar_y0, bar_y1 = screen(zx, zy, z_lo)[1], screen(zx, zy, z_hi)[1]
+N_STEPS = 64
+edges = np.linspace(bar_y0, bar_y1, N_STEPS + 1)
+for s in range(N_STEPS):
+    colour = ramp_color(SEQ_FIELDS, (s + 0.5) / N_STEPS)
+    series.append(
+        (
+            f"bar {s}",
+            [(bar_x, edges[s]), (bar_x, edges[s + 1] + 1.5)],
+            colour,
+            BAR_W,
+            {"stroke_style": {"linecap": "butt"}},
+        )
+    )
+for zt in z_ticks:
+    py_ = bar_y0 + (zt - z_lo) / (z_hi - z_lo) * (bar_y1 - bar_y0)
+    txt = num(zt)
+    series.append((f"bar tick {zt}", [(bar_x + BAR_W / 2, py_), (bar_x + BAR_W / 2 + TICK_LEN, py_)], INK, 4, {}))
+    labels.append({"value": (bar_x + BAR_W / 2 + TICK_LEN + TICK_GAP + 0.3 * FONT * len(txt), py_), "label": txt})
+labels.append({"value": (bar_x, bar_y1 + 70), "label": Z_COL})
+# pygal draws printed labels about 43 px right of and 60 px below the point they are given
+labels = [{**lab, "value": (lab["value"][0] - 43, lab["value"][1] + 60)} for lab in labels]
 
 # Style: series colours follow the add() order below
-n_series = len(edges) + len(axis_segs) + 1 + len(bar_lines) + 1
 style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=tuple(ramp[e[1]] for e in edges)
-    + (INK_MUTED,) * len(axis_segs)
-    + (INK,)
-    + tuple(ramp[b] for b, _ in bar_lines)
-    + (INK,),
+    colors=tuple(s[2] for s in series) + (INK, INK),
     title_font_size=56,
-    label_font_size=48,
-    major_label_font_size=44,
-    legend_font_size=44,
-    value_font_size=44,
-    value_colors=(INK,) * n_series,
+    label_font_size=FONT,
+    major_label_font_size=FONT,
+    legend_font_size=FONT,
+    value_font_size=FONT,
     stroke_width=4,
-    opacity=1.0,
-    opacity_hover=1.0,
+    opacity="1",
+    opacity_hover="1",
+    stroke_opacity="1",
+    stroke_opacity_hover="1",
 )
 
 # pygal fixes printed labels at 10px in its stylesheet; raise them to the tick size
-label_css = f"inline:.text-overlay text.label {{font-size: 44px !important; fill: {INK} !important;}}"
+label_css = f"inline:.text-overlay text.label {{font-size: {FONT}px !important; fill: {INK} !important; text-anchor: middle; dominant-baseline: central;}}"
+# the Style's stroke width sits on .line itself, so each series' own width has to be inherited from its group
+width_css = "inline:.series .line {stroke-width: inherit !important;}"
 chart = pygal.XY(
-    css=[*pygal.Config().css, label_css],
+    css=["file://style.css", "file://graph.css", label_css, width_css],
     style=style,
-    width=3200,
-    height=1800,
-    title="surface-basic · pygal · anyplot.ai",
+    width=CANVAS_W,
+    height=CANVAS_H,
+    title="surface-basic · python · pygal · anyplot.ai",
     show_legend=False,
     show_x_labels=False,
     show_y_labels=False,
     show_x_guides=False,
     show_y_guides=False,
-    xrange=(np.nanmin(u_all) - 2.0, bar_u + 4.0),
-    range=(np.nanmin(v_all) - 2.5, np.nanmax(v_all) + 1.5),
+    xrange=(0, PLOT_W),
+    range=(0, PLOT_H),
     margin=30,
     show_dots=False,
     stroke=True,
@@ -190,14 +265,15 @@ chart = pygal.XY(
     print_values=False,
 )
 
-for n, (_, _, pts) in enumerate(edges):
-    chart.add(f"edge {n}", pts, show_dots=False)
-for n, seg in enumerate(axis_segs):
-    chart.add(f"axis {n}", seg, show_dots=False)
-chart.add("axis labels", labels, stroke=False, show_dots=True, dots_size=0.1)
-for n, (_, seg) in enumerate(bar_lines):
-    chart.add(f"bar {n}", seg, show_dots=False)
-chart.add("bar labels", bar_labels, stroke=False, show_dots=True, dots_size=0.1)
+for name, pts, _, width, extra in series:
+    chart.add(
+        name,
+        pts,
+        show_dots=False,
+        stroke_style={"width": width, "linejoin": "round", "linecap": "round", **extra.get("stroke_style", {})},
+    )
+chart.add("axis numbers", labels, stroke=False, show_dots=True, dots_size=0.1)
+chart.add("values", hover, stroke=False, show_dots=True)
 
 chart.render_to_png(f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
