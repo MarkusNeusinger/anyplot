@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 candlestick-volume: Stock Candlestick Chart with Volume
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-26
@@ -70,6 +70,34 @@ date_breaks = list(range(0, len(df), 10))
 date_labels = [df[DATE].iloc[i].strftime("%b %d") for i in date_breaks]
 x_axis_title = f"{DATE} ({df[DATE].iloc[0].year})"
 
+# Hover text: one rounded text column per line, built from that day's own row
+TIP_DAY = "Tip day"
+TIP_OPEN = "Tip open"
+TIP_HIGH = "Tip high"
+TIP_LOW = "Tip low"
+TIP_CLOSE = "Tip close"
+TIP_VOLUME = "Tip volume"
+plot_df[TIP_DAY] = df[DATE].dt.strftime("%b %d, %Y")
+plot_df[TIP_OPEN] = [f"Open {v:.2f}" for v in df[OPEN]]
+plot_df[TIP_HIGH] = [f"High {v:.2f}" for v in df[HIGH]]
+plot_df[TIP_LOW] = [f"Low {v:.2f}" for v in df[LOW]]
+plot_df[TIP_CLOSE] = [f"Close {v:.2f}" for v in df[CLOSE]]
+plot_df[TIP_VOLUME] = [f"Volume {v / 1_000_000:.1f}M" for v in df[VOLUME]]
+day_tooltips = (
+    layer_tooltips()
+    .title(f"@{{{TIP_DAY}}}")
+    .line(f"@{{{TIP_OPEN}}}")
+    .line(f"@{{{TIP_HIGH}}}")
+    .line(f"@{{{TIP_LOW}}}")
+    .line(f"@{{{TIP_CLOSE}}}")
+    .line(f"@{{{TIP_VOLUME}}}")
+)
+price_low, price_high = df[LOW].min(), df[HIGH].max()
+STRIP_MID = "Strip mid"
+STRIP_HEIGHT = "Strip height"
+plot_df[STRIP_MID] = (price_low + price_high) / 2
+plot_df[STRIP_HEIGHT] = price_high - price_low
+
 x_limits = [-1, len(df)]
 vol_min, vol_max = df[VOLUME].min(), df[VOLUME].max()
 vol_breaks = [int(vol_min), int((vol_min + vol_max) / 2), int(vol_max)]
@@ -88,6 +116,8 @@ anyplot_theme = theme(
     legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     legend_text=element_text(color=INK_SOFT, size=10),
     legend_title=element_text(color=INK, size=11),
+    tooltip_text=element_text(size=10),
+    axis_tooltip=element_blank(),
 )
 
 # Price pane: wick from low to high, body from open to close
@@ -95,6 +125,7 @@ candle_plot = (
     ggplot(plot_df)
     + geom_segment(aes(x=POSITION, xend=POSITION, y=LOW, yend=HIGH, color=DIRECTION), size=0.75)
     + geom_segment(aes(x=POSITION, xend=POSITION, y=OPEN, yend=CLOSE, color=DIRECTION), size=3.0)
+    + geom_tile(aes(x=POSITION, y=STRIP_MID, height=STRIP_HEIGHT), width=1, alpha=0, tooltips=day_tooltips)
     + scale_color_manual(values=direction_colors, name=DIRECTION)
     + scale_x_continuous(breaks=date_breaks, labels=date_labels, limits=x_limits, expand=[0, 0])
     + labs(title="Stock Trading · candlestick-volume · python · letsplot · anyplot.ai", y="Price ($)", x="")
@@ -112,7 +143,14 @@ candle_plot = (
 # Volume pane: bars from zero in the same up/down colors
 volume_plot = (
     ggplot(plot_df)
-    + geom_bar(aes(x=POSITION, y=VOLUME, fill=DIRECTION), stat="identity", width=0.8, color=PAGE_BG, size=0)
+    + geom_bar(
+        aes(x=POSITION, y=VOLUME, fill=DIRECTION),
+        stat="identity",
+        width=0.8,
+        color=PAGE_BG,
+        size=0,
+        tooltips=day_tooltips,
+    )
     + scale_fill_manual(values=direction_colors, name=DIRECTION)
     + scale_x_continuous(breaks=date_breaks, labels=date_labels, limits=x_limits, expand=[0, 0])
     + scale_y_continuous(breaks=vol_breaks, labels=vol_labels)
