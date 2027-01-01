@@ -1,7 +1,7 @@
 // anyplot.ai
 // cartogram-area-distortion: Cartogram with Area Distortion by Data Value
-// Library: d3 7.9.0 | JavaScript 22.23.4
-// Quality: 82/100 | Updated: 2026-11-08
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
@@ -110,8 +110,9 @@ for (let i = 0; i < 350; i++) sim.tick();
 const secValues = regions.map((d) => d[SECONDARY]).filter((v) => v != null);
 const secLo = d3.min(secValues);
 const secHi = d3.quantile(secValues, 0.95);
-const colorScale = d3.scaleSequential(d3.interpolateRgbBasis(t.seq))
-  .domain([secLo, secHi])
+const colorScale = d3.scaleLinear()
+  .domain(t.seqFields.map(([p]) => secLo + p * (secHi - secLo)))
+  .range(t.seqFields.map(([, c]) => c))
   .clamp(true);
 const fmtK = (v) => `$${Math.round(v / 1000)}k`;
 
@@ -130,7 +131,9 @@ g.selectAll("circle.region")
   .attr("r", (n) => rScale(n.d[VALUE]))
   .attr("fill", (n) => (n.d[SECONDARY] == null ? t.grid : colorScale(n.d[SECONDARY])))
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 1.5);
+  .attr("stroke-width", 1.5)
+  .append("title")
+  .text((n) => `${n.d[REGION]}: ${d3.format(".2f")(n.d[VALUE])}M people, $${d3.format(",.0f")(n.d[SECONDARY])} GDP per capita`);
 
 // Two letters at 11 px need a radius of about 11 px; smaller circles stay unlabeled
 const minLabelR = 11;
@@ -142,7 +145,11 @@ g.selectAll("text.abbr")
   .attr("y", (n) => n.y)
   .attr("text-anchor", "middle")
   .attr("dominant-baseline", "central")
-  .attr("fill", t.pageBg)
+  .attr("fill", (n) => {
+    // Pick the darker or lighter of the two page tokens, whichever contrasts with the circle's fill
+    const [darkTok, lightTok] = d3.lab(t.pageBg).l < d3.lab(t.ink).l ? [t.pageBg, t.ink] : [t.ink, t.pageBg];
+    return d3.lab(colorScale(n.d[SECONDARY])).l > 60 ? darkTok : lightTok;
+  })
   .style("font-size", (n) => `${Math.max(11, Math.min(18, rScale(n.d[VALUE]) * 0.46))}px`)
   .style("font-weight", "700")
   .style("pointer-events", "none")
@@ -189,7 +196,7 @@ const grad = svg.append("defs").append("linearGradient")
   .attr("id", "cleg-grad")
   .attr("x1", "0%").attr("y1", "100%")
   .attr("x2", "0%").attr("y2", "0%");
-d3.range(0, 1.0001, 0.25).forEach((s) => {
+d3.range(0, 1.0001, 0.1).forEach((s) => {
   grad.append("stop")
     .attr("offset", `${s * 100}%`)
     .attr("stop-color", colorScale(secLo + s * (secHi - secLo)));
@@ -282,4 +289,6 @@ inset.selectAll("circle")
   .attr("r", 4)
   .attr("fill", (d) => (d[SECONDARY] == null ? t.grid : colorScale(d[SECONDARY])))
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 0.6);
+  .attr("stroke-width", 0.6)
+  .append("title")
+  .text((d) => `${d[REGION]} (true position)`);
