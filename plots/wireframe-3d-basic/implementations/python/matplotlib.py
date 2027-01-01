@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-22
@@ -9,6 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.colors import to_rgba
 
 
 # Theme tokens
@@ -21,13 +22,13 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Columns: set these to your table's column names
-X = "Distance from center (X)"  # role: x
-Y = "Distance from center (Y)"  # role: y
-Z = "Amplitude (Z)"  # role: z
+X = "X position"  # role: x
+Y = "Y position"  # role: y
+Z = "Height (Z)"  # role: z
 
 # Data: replace this block with your own table, for example df = pd.read_csv("surface.csv")
-# Ripple function z = sin(sqrt(x^2 + y^2)) on a 40 x 40 grid, one row per grid point
-grid_x, grid_y = np.meshgrid(np.linspace(-6, 6, 40), np.linspace(-6, 6, 40))
+# Ripple function z = sin(sqrt(x^2 + y^2)) on a 25 x 25 grid, one row per grid point
+grid_x, grid_y = np.meshgrid(np.linspace(-6, 6, 25), np.linspace(-6, 6, 25))
 df = pd.DataFrame({X: grid_x.ravel(), Y: grid_y.ravel(), Z: np.sin(np.sqrt(grid_x**2 + grid_y**2)).ravel()})
 
 # Plot: reads only df and the constants above
@@ -37,9 +38,9 @@ mesh_x, mesh_y = np.meshgrid(surface.columns.to_numpy(), surface.index.to_numpy(
 fig = plt.figure(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax = fig.add_subplot(111, projection="3d", facecolor=PAGE_BG)
 
-ax.plot_wireframe(mesh_x, mesh_y, surface.to_numpy(), color=IMPRINT_PALETTE[0], linewidth=0.9, alpha=0.9)
+ax.plot_wireframe(mesh_x, mesh_y, surface.to_numpy(), color=IMPRINT_PALETTE[0], linewidth=0.6)
 ax.view_init(elev=30, azim=45)
-ax.set_box_aspect((1, 1, 0.7), zoom=0.95)
+ax.set_box_aspect((1, 1, 0.7), zoom=1.1)
 
 # Style
 title = "wireframe-3d-basic · python · matplotlib · anyplot.ai"
@@ -53,9 +54,8 @@ ax.tick_params(axis="z", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
     axis.pane.set_facecolor(PAGE_BG)
     axis.pane.set_edgecolor(INK_SOFT)
-    axis._axinfo["grid"].update(color=INK_SOFT, linewidth=0.5, linestyle="-")
+    axis._axinfo["grid"].update(color=to_rgba(INK, 0.15), linewidth=0.5, linestyle="-")
     axis.line.set_color(INK_SOFT)
-ax.grid(True, alpha=0.2)
 
-fig.subplots_adjust(left=0.0, right=1.0, bottom=0.06, top=0.93)
+fig.subplots_adjust(left=0.0, right=1.0, bottom=0.1, top=0.93)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
