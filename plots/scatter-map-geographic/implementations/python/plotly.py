@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-map-geographic: Scatter Map with Geographic Points
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -28,8 +28,8 @@ SEQ_MARKS = (
 
 # Constants
 SIZE_KEY = [10, 100, 1000]  # reference populations (millions) drawn in the size legend
-MIN_DIAMETER = 3.5  # marker diameter in px for a vanishing population
-DIAMETER_SPAN = 9.5  # extra px for a population of the largest reference value
+MIN_DIAMETER = 6.0  # marker diameter in px for a vanishing population
+DIAMETER_SPAN = 7.0  # extra px for a population of the largest reference value
 
 # Column names, written as the axis and legend titles should read
 COUNTRY = "Country"  # role: label
