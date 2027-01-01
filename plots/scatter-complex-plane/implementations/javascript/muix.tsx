@@ -1,7 +1,7 @@
 // anyplot.ai
 // scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
@@ -9,6 +9,7 @@ import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
 import { ChartsSurface } from "@mui/x-charts/ChartsSurface";
 import { ChartsLegend } from "@mui/x-charts/ChartsLegend";
 import { ChartsGrid } from "@mui/x-charts/ChartsGrid";
+import { ChartsTooltip } from "@mui/x-charts/ChartsTooltip";
 import { ScatterPlot } from "@mui/x-charts/ScatterChart";
 import { useXScale, useYScale, useDrawingArea } from "@mui/x-charts/hooks";
 
@@ -72,7 +73,7 @@ const points = data.filter((d) => d[REAL] != null && d[IMAGINARY] != null).map((
     re,
     im,
     rect: `${d[LABEL]} = ${re.toFixed(2).replace("-", MINUS)} ${im < 0 ? MINUS : "+"} ${Math.abs(im).toFixed(2)}i`,
-    polar: `|z| = ${Math.hypot(re, im).toFixed(2)} ∠ ${((Math.atan2(im, re) * 180) / Math.PI).toFixed(0).replace("-", MINUS)}°`,
+    polar: `= ${Math.hypot(re, im).toFixed(2)} ∠ ${((Math.atan2(im, re) * 180) / Math.PI).toFixed(0).replace("-", MINUS)}°`,
   };
 });
 
@@ -293,6 +294,8 @@ export default function Chart() {
           label: g,
           color: groupColor[g],
           markerSize: MARKER_RADIUS,
+          valueFormatter: (v: { x: number; y: number; id?: string | number } | null) =>
+            v ? points.find((p) => p.label === v.id)?.rect ?? "" : "",
           data: points.filter((p) => p.group === g).map((p) => ({ id: p.label, x: p.re, y: p.im })),
         }))}
         xAxis={[{ id: "real", scaleType: "linear", min: -extent, max: extent, tickInterval: ticks, position: "none" }]}
@@ -313,6 +316,7 @@ export default function Chart() {
             <ScatterPlot />
             <Annotations />
           </ChartsSurface>
+          <ChartsTooltip trigger="item" />
         </ChartsWrapper>
       </ChartsDataProvider>
     </div>
