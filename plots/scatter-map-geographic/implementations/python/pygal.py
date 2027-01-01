@@ -1,10 +1,11 @@
 """ anyplot.ai
 scatter-map-geographic: Scatter Map with Geographic Points
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-22
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 87/100 | Updated: 2027-01-01
 """
 
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -21,10 +22,29 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 COAST = "#8C8A80" if THEME == "light" else "#7C7B72"
 GRATICULE = "#D8D5C8" if THEME == "light" else "#34332E"
 
-# Imprint palette: depth runs as a single-polarity ramp from position 1 (#009E73) to position 3 (#4467A3)
-DEPTH_COLORS = ("#009E73", "#4B8294", "#4467A3")
+# Imprint palette: depth runs as three steps of the imprint_seq marks ramp, on the stops of the render's theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+DEPTH_COLORS = tuple(ramp_color(SEQ_MARKS, t) for t in (0.0, 0.5, 1.0))
 DEPTH_BINS = (0, 40, 80, 1000)
 DEPTH_NAMES = ("Depth under 40 km", "Depth 40-80 km", "Depth over 80 km")
+SIZE_KEY = "#8C8A80"  # neutral gray for the magnitude key circles
+SIZE_KEY_MAGNITUDES = (6, 7, 8)
 
 # Columns
 LATITUDE = "latitude"  # role: y, degrees north
@@ -32,23 +52,41 @@ LONGITUDE = "longitude"  # role: x, degrees east
 MAGNITUDE = "magnitude"  # role: size
 DEPTH = "depth_km"  # role: color
 
-# Data: Pacific Ring of Fire earthquakes (M6+), clustered around twelve subduction-zone hotspots
-rng = np.random.default_rng(42)
-hotspots = pd.DataFrame(
-    {
-        LATITUDE: [36.4, 38.3, -37.8, -23.6, 15.9, -19.2, 5.2, 20.5, 42.7, -41.4, 10.4, -8.8],
-        LONGITUDE: [138.5, 141.3, 176.4, -70.7, 120.7, 169.3, 124.1, 145.8, 141.7, 172.8, -85.3, 113.9],
-        DEPTH: [37, 52, 18, 76, 107, 51, 91, 42, 29, 125, 68, 35],
-    }
-)
-events = hotspots.loc[hotspots.index.repeat(5)].reset_index(drop=True)
+# Data: 30 real earthquakes of M7.7 and above, 2010-2017 (USGS earthquake catalog, public domain)
 df = pd.DataFrame(
-    {
-        LATITUDE: (events[LATITUDE] + rng.normal(0, 1.4, len(events))).clip(-85, 85).round(2),
-        LONGITUDE: (events[LONGITUDE] + rng.normal(0, 1.4, len(events))).clip(-179, 179).round(2),
-        MAGNITUDE: np.minimum(6.0 + rng.exponential(0.45, len(events)), 8.2).round(1),
-        DEPTH: (events[DEPTH] * rng.lognormal(0, 0.35, len(events))).clip(5, 300).round(0),
-    }
+    [
+        (-36.1, -72.9, 8.8, 23),
+        (2.4, 97.0, 7.8, 31),
+        (-3.5, 100.1, 7.8, 20),
+        (38.3, 142.4, 9.1, 29),
+        (36.3, 141.1, 7.9, 43),
+        (38.1, 144.6, 7.7, 19),
+        (2.3, 93.1, 8.6, 20),
+        (0.8, 92.5, 8.2, 25),
+        (49.8, 145.1, 7.7, 583),
+        (52.8, -132.1, 7.8, 14),
+        (-10.8, 165.1, 8.0, 24),
+        (28.0, 62.0, 7.7, 80),
+        (54.9, 153.2, 8.3, 598),
+        (27.0, 65.5, 7.7, 15),
+        (-60.3, -46.4, 7.7, 10),
+        (-19.6, -70.8, 8.2, 25),
+        (-20.6, -70.5, 7.7, 22),
+        (51.8, 178.7, 7.9, 109),
+        (28.2, 84.7, 7.8, 8),
+        (27.8, 140.5, 7.8, 664),
+        (-31.6, -71.7, 8.3, 22),
+        (-5.0, 94.3, 7.8, 24),
+        (0.4, -79.9, 7.8, 21),
+        (18.5, 145.5, 7.7, 196),
+        (-42.7, 173.1, 7.8, 15),
+        (-10.7, 161.3, 7.8, 40),
+        (-4.5, 153.5, 7.9, 95),
+        (-6.2, 155.2, 7.9, 135),
+        (54.4, 168.9, 7.7, 10),
+        (15.0, -93.9, 8.2, 47),
+    ],
+    columns=[LATITUDE, LONGITUDE, MAGNITUDE, DEPTH],
 )
 
 # Robinson projection (tabulated every 5 degrees of latitude), used for both the basemap and the points
@@ -641,6 +679,44 @@ LAND = {
     ],
     "madagascar": [(49.3, -12), (50.5, -15.5), (47.5, -25), (45, -25.5), (43.5, -22), (44.4, -16.3), (49.3, -12)],
     "sri_lanka": [(79.8, 9.8), (81.8, 7.5), (81, 6), (80, 6), (79.8, 9.8)],
+    "antarctica": [
+        (-180, -78),
+        (-160, -78),
+        (-150, -76.5),
+        (-130, -74),
+        (-100, -72.5),
+        (-80, -73.5),
+        (-72, -71),
+        (-68, -67),
+        (-62, -64),
+        (-57, -63.3),
+        (-60, -66),
+        (-64, -69),
+        (-62, -73),
+        (-70, -76),
+        (-80, -78),
+        (-60, -80.5),
+        (-45, -78),
+        (-30, -77.5),
+        (-15, -72),
+        (0, -70),
+        (20, -69.5),
+        (40, -68),
+        (60, -67),
+        (70, -68),
+        (90, -66),
+        (110, -66.5),
+        (130, -66),
+        (145, -68),
+        (160, -70.5),
+        (170, -72),
+        (165, -77),
+        (170, -78.5),
+        (180, -78),
+        (180, -90),
+        (-180, -90),
+        (-180, -78),
+    ],
 }
 
 MERIDIANS = range(-180, 181, 60)
@@ -669,7 +745,21 @@ graticule += [
 graticule_path = [pt for line in graticule for pt in [*line, (line[-1][0], None)]]
 
 px, py = robinson(df[LONGITUDE], df[LATITUDE])
-df_proj = df.assign(px=px, py=py, depth_class=pd.cut(df[DEPTH], DEPTH_BINS, labels=False, right=False))
+df_proj = df.assign(px=px, py=py, depth_class=pd.cut(df[DEPTH], DEPTH_BINS, labels=False, right=False)).sort_values(
+    MAGNITUDE, ascending=False, kind="stable"
+)
+df_proj["hover"] = [
+    f"{abs(lat):.1f}°{'N' if lat >= 0 else 'S'}, {abs(lon):.1f}°{'E' if lon >= 0 else 'W'} · M{mag:.1f} · {depth:.0f} km deep"
+    for lat, lon, mag, depth in zip(
+        df_proj[LATITUDE], df_proj[LONGITUDE], df_proj[MAGNITUDE], df_proj[DEPTH], strict=True
+    )
+]
+
+
+def node_radius(magnitude):
+    """Circle radius in px; the widest circle (M9.1, 2r plus edge) stays under 1.3 % of the 3200 px picture."""
+    return float(max(3.0, 6 + 4.2 * (magnitude - 6)))
+
 
 style = Style(
     background=PAGE_BG,
@@ -679,7 +769,7 @@ style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=GRATICULE,
     major_guide_stroke_color=GRATICULE,
-    colors=(GRATICULE, COAST, *DEPTH_COLORS, INK_MUTED),
+    colors=(GRATICULE, COAST, *DEPTH_COLORS, INK_MUTED, SIZE_KEY, SIZE_KEY),
     title_font_size=66,
     label_font_size=40,
     major_label_font_size=40,
@@ -690,7 +780,8 @@ style = Style(
     opacity_hover=0.95,
 )
 
-x_ticks = [float(robinson(lon, 0)[0]) for lon in MERIDIANS]
+# Each longitude label stands under the lower end (south pole) of its own meridian
+x_ticks = [float(robinson(lon, -90)[0]) for lon in MERIDIANS]
 y_ticks = [float(robinson(0, lat)[1]) for lat in PARALLELS]
 lon_of_x = {round(x, 6): lon for x, lon in zip(x_ticks, MERIDIANS, strict=True)}
 lat_of_y = {round(y, 6): lat for y, lat in zip(y_ticks, PARALLELS, strict=True)}
@@ -719,12 +810,21 @@ chart = pygal.XY(
     legend_box_size=28,
     stroke=False,
     show_dots=True,
-    dots_size=10,
     range=(-1.5, 1.5),
     xrange=(-2.8, 2.8),
     margin=40,
     margin_bottom=110,
     truncate_legend=-1,
+    print_labels=True,
+    dots_size=10,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        # thin page-colored edge on every circle; the series behind the legend (events, key) stay out of it
+        f"inline:.dot {{ stroke: {PAGE_BG} !important; stroke-width: 1.5px !important; }}",
+        f"inline:.text-overlay text.label {{ font-size: 40px !important; fill: {INK} !important; text-anchor: middle; }}",
+        "inline:#activate-serie-5, #activate-serie-6, #activate-serie-7 { display: none; }",
+    ],
 )
 
 chart.add(
@@ -732,22 +832,42 @@ chart.add(
 )
 chart.add("Coastlines", coast_path, stroke=True, allow_interruptions=True, show_dots=False, stroke_style={"width": 3.5})
 
-for cls, name in enumerate(DEPTH_NAMES):
-    sub = df_proj[df_proj["depth_class"] == cls]
-    chart.add(
-        name,
-        [
-            {
-                "value": (float(r.px), float(r.py)),
-                "label": f"M{r[MAGNITUDE]:.1f}, {r[DEPTH]:.0f} km",
-                "node": {"r": float(9 + (r[MAGNITUDE] - df[MAGNITUDE].min()) * 12)},
-            }
-            for _, r in sub.iterrows()
-        ],
-        stroke=False,
-    )
+# Legend entries for the depth classes (the circles themselves are one series, drawn large to small)
+for name in DEPTH_NAMES:
+    chart.add(name, [])
 
-chart.add("Marker size = magnitude", [])
+chart.add(
+    "Earthquakes",
+    [
+        {
+            "value": (float(r["px"]), float(r["py"])),
+            "color": DEPTH_COLORS[int(r["depth_class"])],
+            "label": "",
+            "formatter": lambda _, text=r["hover"]: text,
+            "node": {"r": node_radius(r[MAGNITUDE])},
+        }
+        for r in df_proj.to_dict("records")
+    ],
+    stroke=False,
+)
+
+# Size key in the empty lower left corner: circles at the scale of the data points, with their labels
+KEY_X, KEY_LABEL_X = -2.6, -2.4
+KEY_ROWS = {m: -1.13 - 0.13 * i for i, m in enumerate(SIZE_KEY_MAGNITUDES)}
+chart.add(
+    "Magnitude key",
+    [{"value": (KEY_X, y), "label": "", "node": {"r": node_radius(m)}} for m, y in KEY_ROWS.items()],
+    stroke=False,
+)
+chart.add(
+    "Magnitude key labels",
+    [{"value": (KEY_LABEL_X, y + 0.075), "label": f"M{m}", "node": {"r": 0}} for m, y in KEY_ROWS.items()]
+    + [
+        {"value": (-2.58, -0.93), "label": "Magnitude", "node": {"r": 0}},
+        {"value": (1.7, -1.4), "label": "Earthquakes M7.7+, 2010–2017, source: USGS", "node": {"r": 0}},
+    ],
+    stroke=False,
+)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
