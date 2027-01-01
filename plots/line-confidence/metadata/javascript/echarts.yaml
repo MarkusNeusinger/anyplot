@@ -12,35 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-conf
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/echarts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/echarts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-confidence/javascript/echarts/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - 'Confidence band drawn with ECharts'' stacking idiom: a transparent lower-bound
     series plus a stacked width series with areaStyle, so the band spans exactly lower
     to upper at every x'
   - 'Band in a 0.25-alpha tone of the line''s own #009E73, so it reads as the line''s
-    interval in both themes and the 3.5 px line sits clearly on top'
-  - 'Legend glyphs match their marks: a thin line glyph for the central line (path://
-    icon) and a pale swatch for ''Prediction Interval''; the lower-bound helper is
-    kept out of the legend and the tooltip'
+    interval in both themes while the 3.5 px line sits clearly on top'
+  - 'Legend glyphs match their marks: a bar glyph for the central line (path:// icon)
+    and a pale swatch for ''Prediction Interval''; the lower-bound helper is kept
+    out of the legend'
   - Self-chosen 'Forecast begins' markLine at Jan 31 marks where the prediction interval
     starts to widen
   - 'Theme-correct in both renders: #FAF8F1 / #1A1A17 backgrounds, all chrome from
     tokens, identical data colors'
   weaknesses:
+  - 'SC-03 (code): the hover box reports the band as its stacked width (''Prediction
+    Interval: 360'' on Jan 1) instead of its bounds, a value the data does not hold
+    → show the day''s lower – upper bounds (''4,032 – 4,392''). Likely cause: the
+    tooltip formatter prints p.value of the width series.'
   - 'Suggestion: a slightly darker tone of the green for the central line would lift
     it further off the band in the dark render.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'Daily Active Users Forecast · line-confidence · javascript · echarts · anyplot.ai' centered in dark ink; legend below with a thin green line glyph 'Predicted Active Users' and a pale green swatch 'Prediction Interval'; y-axis name 'Daily Active Users' top left, ticks 3,800 to 6,000; date ticks Jan 1 to Feb 25 every five days; subtle horizontal grid; dashed vertical 'Forecast begins' line with rotated label at Jan 31. All readable.
-      Data: #009E73 line (3.5 px) with weekly oscillation and upward trend over a pale green 0.25-alpha band, narrow until Jan 31 and widening to about ±430 by the end; gridlines visible through the band.
+      Chrome: title 'Daily Active Users Forecast · line-confidence · javascript · echarts · anyplot.ai' centered in dark ink; legend below with a green bar glyph 'Predicted Active Users' and a pale green swatch 'Prediction Interval'; y-axis name 'Daily Active Users' top left, ticks 3,800 to 6,000; date ticks Jan 1 to Feb 25 every five days; subtle horizontal grid; dashed vertical 'Forecast begins' line with a rotated label at Jan 31. All text readable.
+      Data: #009E73 line (3.5 px) with weekly oscillation and an upward trend over a pale green 0.25-alpha band, about ±180 until Jan 31 and widening to about ±430 by the end; gridlines visible through the band.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: same title, legend, axis name, ticks and marker label in light ink / soft gray; grid subtle but visible. No dark-on-dark text.
-      Data: identical #009E73 line; the band is the same 0.25-alpha green reading as deep teal, distinct from the page and from the line; legend line glyph and swatch visible.
+      Data: identical #009E73 line and band color; the 0.25-alpha band reads as deep teal, distinct from the page and from the line; legend glyph and swatch visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,24 +56,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 18 px scaled for the 84-char title,
-          legend 16, ticks and y-name 14, marker label 13); all text readable in both
-          themes.
+        comment: Font sizes set explicitly (title 18, legend 16, ticks and axis name
+          14, marker label 13); every text reads clearly in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collisions: title, legend, y-name, the rotated ''Forecast
-          begins'' label and tick labels all stand clear.'
+        comment: Title, legend, y-axis name, the rotated 'Forecast begins' label and
+          all tick labels stand clear of each other and of the data.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px line and 0.25-alpha band suit 60 daily points; the line's
-          legend glyph is a thin bar (path:// icon) matching the line, the band's
-          a pale swatch, in both themes.
+        comment: 3.5 px line and 0.25-alpha band suit 60 daily points; the legend's
+          bar glyph matches the line and the 'Prediction Interval' swatch matches
+          the band in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,22 +85,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Plot area fills the landscape canvas with balanced margins; nothing
-          overflows or is cut off.
+        comment: Plot area fills the 3200x1800 landscape canvas with balanced margins;
+          nothing overflows or is cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Daily Active Users' is descriptive; the date ticks explain
-          the x axis themselves.
+        comment: Y axis 'Daily Active Users' is descriptive; date ticks explain the
+          x axis.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Line and band are #009E73 (Imprint position 1), identical in both
-          themes; backgrounds #FAF8F1 / #1A1A17, chrome from theme tokens.'
+        comment: 'Line and band in #009E73 (Imprint position 1), identical in both
+          themes; backgrounds #FAF8F1 / #1A1A17; chrome from theme tokens.'
     design_excellence:
       score: 11
       max: 20
@@ -107,26 +110,26 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'The style-guide baseline: Imprint green, theme tokens, explicit
-          sizes, medium-weight title; nothing clearly beyond it.'
+        comment: 'The style-guide baseline: clear title/legend/tick hierarchy, nothing
+          decided beyond it.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: x ticks removed and labels thinned to every fifth
-          day, y axis line hidden, y minimum snapped to a 200 step below the lowest
-          bound so the band fills the plot.'
+        comment: 'Beyond the spine and grid rules: y range snapped to a rounded 3,800
+          floor at 500-step gridlines chosen for this data, date labels thinned to
+          every fifth day, x ticks removed.'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Self-chosen ''Forecast begins'' marker at Jan 31 splits the observed
-          window from the horizon where the band visibly widens: a focal point the
-          Notes do not prescribe.'
+        comment: Self-chosen 'Forecast begins' marker at Jan 31 splits the observed
+          window from the forecast, so the widening of the interval reads as growing
+          lead-time uncertainty.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,32 +137,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Line plot with a shaded confidence band, as specified (not a -basic
-          id).
+        comment: Line with a shaded interval band, the requested type.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Solid prominent line on top (C1), band from lower to upper at every
-          x (C2), 0.25 alpha with gridlines visible through it (C3), legend naming
-          line and 'Prediction Interval' (C4), band in a lighter tone of the line's
-          green (C5), horizontal grid.
+        comment: Solid prominent line on top of the band (C1), band spanning lower
+          to upper at every x (C2), 0.25-alpha band with gridlines visible through
+          it (C3), legend naming line and band (C4), band in a lighter tone of the
+          line's green (C5), grid lines present.
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Dates on x, users on y; y axis fitted to the data (3,800 to 6,000)
-          with readable 500-step ticks; marks at their values.
+        comment: 'The hover box labels the band series with its stacked width (''Prediction
+          Interval: 360'') instead of its bounds, a value the data does not hold (defect
+          line); the PNG marks sit at their values and the y axis is fitted to the
+          data.'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Daily Active Users Forecast · line-confidence · javascript
-          · echarts · anyplot.ai'; legend entries are reader text; the hidden lower-bound
-          helper series is kept out of the legend.
+          · echarts · anyplot.ai' in the required format; legend 'Predicted Active
+          Users' and 'Prediction Interval', with the lower-bound helper kept out.
     data_quality:
       score: 15
       max: 15
@@ -169,23 +173,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Central trend with noise and weekly seasonality; band tight over
-          the observed window and widening across the forecast horizon.
+        comment: Trend, weekly seasonality and a band that widens over the forecast
+          horizon show every aspect of the plot type.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Neutral, plausible product-analytics scenario: daily active users
-          forecast.'
+        comment: Daily active users forecast for a product, plausible and neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: values about 4,100 to 5,500 users, ±180 interval widening
-          6 % per day after day 30 as computed in the data block; marker at index
-          30 (Jan 31). No check values in the spec.'
+        comment: Values around 4,000-5,500 users with ±180 to ±430 bounds are sensible;
+          the spec has no Check values.
     code_quality:
       score: 10
       max: 10
@@ -195,20 +197,21 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Reads top to bottom: column constants, Data block ending in records,
-          Plot block; only the exempt lcg() helper and arrow functions passed to map/formatter.'
+        comment: 'Top to bottom: column constants, Data block, Plot block; only the
+          exempt lcg() generator and arrow functions passed to map and the tooltip
+          formatter.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG (seed 42); deterministic.
+        comment: Fixed-seed LCG (seed 42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the harness globals.
+        comment: No imports; harness globals only.
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -220,8 +223,8 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: 'Mount-node contract kept: echarts.init on #container without size
-          or devicePixelRatio, animation: false, ECharts 6 API.'
+        comment: 'echarts.init on #container, animation: false, current ECharts 6
+          API; the harness saves plot-{theme}.png/html.'
     library_mastery:
       score: 6
       max: 10
@@ -237,14 +240,19 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Series-attached markLine with a positioned insideEndTop label and
-          an axis-trigger tooltip formatter that filters the helper series; some library-specific
-          features, nothing hard to replicate.
+        passed: false
+        comment: Series-attached markLine with an insideEndTop label, a path:// legend
+          icon for the line glyph and an axis-trigger tooltip formatter that hides
+          the helper series.
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-567e6a01f7
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-8f9c044a06
   rendered_at: '2026-12-13T19:53:16Z'
+  last_kept:
+    pr: 25535
+    code: no_defect_improvement
+    note: '#25535 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
