@@ -1,7 +1,7 @@
 """ anyplot.ai
 spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -125,7 +125,11 @@ for ppm, group_name in peak_info:
     peak_y = float(int_plot[idx])
     label_text = f"{ppm:.2f}"
     legend_label = f"{group_name} ({ppm:.1f})"
-    point = {"value": (peak_x, peak_y), "label": label_text}
+    point = {
+        "value": (peak_x, peak_y),
+        "label": label_text,
+        "formatter": lambda p: f"{abs(p[0]):.2f} ppm: {p[1]:.2f} a.u.",
+    }
     chart.add(legend_label, [point], stroke=False, show_dots=True, dots_size=14)
 
 # Save PNG and interactive HTML
