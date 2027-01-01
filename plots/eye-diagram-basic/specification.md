@@ -30,7 +30,7 @@ An eye diagram visualizes signal integrity by overlaying many periods of a digit
 
 ## What a good version looks like
 
-- A good version shows: many signal periods overlaid in one time window, folded so that the transitions line up into crossings with an eye-shaped opening between them, on a time axis labeled in unit intervals (UI), as the Notes ask.
+- A good version shows: many signal periods overlaid in one time window, folded so that the transitions line up into crossings one unit interval apart with an eye-shaped opening between them, on a time axis labeled in unit intervals (UI), as the Notes ask.
 - A good version shows: density coloring, as the Notes ask: color intensity that rises with how often traces pass through a region, so the signal levels and the common transition paths stand out from rare excursions in both themes.
 - A good version shows: a voltage axis that shows the signal levels, as the Notes ask, with the levels as the densest horizontal bands and an eye that stays open between them, in keeping with the modest noise and jitter the Notes specify.
 - A good version shows: smooth, band-limited transitions between the levels, as the Notes ask, with rising and falling edges crossing each other, instead of square steps or straight ramps.
