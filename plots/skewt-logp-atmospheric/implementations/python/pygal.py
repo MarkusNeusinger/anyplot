@@ -1,7 +1,7 @@
 """ anyplot.ai
 skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-08
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 88/100 | Updated: 2027-01-01
 """
 
 import os
@@ -195,6 +195,8 @@ chart = pygal.XY(
         # pygal still draws a solid upright line at the x tick 0 °C; upright lines are no isotherms here
         "inline:.axis.x .guides path { stroke: none !important; }",
         "inline:.plot_title { font-weight: bold; }",
+        # axis labels answer the pointer with raw positions; only the data should answer
+        "inline:.axis { pointer-events: none; }",
     ),
 )
 chart.x_labels = list(range(X_LO, X_HI + 1, 10))
