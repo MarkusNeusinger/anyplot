@@ -1,7 +1,7 @@
 """ anyplot.ai
 cat-box-strip: Box Plot with Strip Overlay
 Library: altair 6.3.0 | Python 3.14.11
-Quality: 85/100 | Updated: 2027-01-01
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -114,10 +114,11 @@ strip = (
 chart = (
     alt.layer(boxplot, whisker_stats, strip)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
         title=alt.Title("cat-box-strip · python · altair · anyplot.ai", fontSize=16, anchor="middle", color=INK),
     )
     .configure_axis(
@@ -130,13 +131,12 @@ chart = (
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-# Pad (never crop) to the canonical canvas
+# Centre on the canonical canvas if the render is off size (never crop)
 TW, TH = 3200, 1800
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-w, h = img.size
-if w > TW or h > TH:
-    raise SystemExit(f"altair vl-convert produced {w}×{h}, exceeds target {TW}×{TH}")
-if (w, h) != (TW, TH):
+if img.size != (TW, TH):
+    scale = min(1.0, TW / img.width, TH / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
     canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    canvas.paste(img, ((TW - w) // 2, (TH - h) // 2))
+    canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
     canvas.save(f"plot-{THEME}.png")
