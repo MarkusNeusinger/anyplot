@@ -1,11 +1,10 @@
 // anyplot.ai
 // hexbin-basic: Basic Hexbin Plot
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 87/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 85/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
-import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
@@ -79,24 +78,22 @@ const hexDy = HEX_RADIUS * 1.5;
 // Hexagonal binning: count the points per pointy-top hex cell (id "col-row")
 const countsById = new Map<string, number>();
 data.forEach((row) => {
-  const py1 = row[Y] / hexDy;
-  let pj = Math.round(py1);
-  const px1 = row[X] / hexDx - (pj & 1) / 2;
-  let pi = Math.round(px1);
-  const py2 = py1 - pj;
-  if (Math.abs(py2) * 3 > 1) {
-    const px2 = px1 - pi;
-    const pi2 = pi + (px1 < pi ? -1 : 1) / 2;
-    const pj2 = pj + (py1 < pj ? -1 : 1);
-    const px3 = px1 - pi2;
-    const py3 = py2 - pj2;
-    if (px2 * px2 + py2 * py2 > px3 * px3 + py3 * py3) {
-      pi = pi2 + (pj & 1 ? 1 : -1) / 2;
-      pj = pj2;
+  // every point counts for the hexagon whose center is nearest (the rows above and below compete)
+  let bestId = "";
+  let bestDist = Infinity;
+  const rowBase = Math.floor(row[Y] / hexDy);
+  for (const pj of [rowBase, rowBase + 1]) {
+    const offset = (pj & 1) / 2;
+    const piBase = Math.floor(row[X] / hexDx - offset);
+    for (const pi of [piBase, piBase + 1]) {
+      const dist = (row[X] - (pi + offset) * hexDx) ** 2 + (row[Y] - pj * hexDy) ** 2;
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestId = `${pi}-${pj}`;
+      }
     }
   }
-  const id = `${pi}-${pj}`;
-  countsById.set(id, (countsById.get(id) ?? 0) + 1);
+  countsById.set(bestId, (countsById.get(bestId) ?? 0) + 1);
 });
 const binCountMax = Math.max(...countsById.values());
 const binCountMin = Math.min(...countsById.values());
@@ -143,6 +140,18 @@ function logSequentialColor(ratio: number) {
   return rampAt(t.seqFields, logRatio);
 }
 
+// Color bar on the same log scale as the hexagons: round counts between min and max, plus the maximum
+const logShare = (count: number) =>
+  (Math.log1p(count) - colorDomainMin) / (colorDomainMax - colorDomainMin || 1);
+const roundCounts = [1, 3, 10, 30, 100, 300, 1000, 3000, 10000].filter(
+  (c) => c >= binCountMin && logShare(c) < logShare(binCountMax) - 0.06,
+);
+const barTicks = [...new Set([binCountMin, ...roundCounts, binCountMax])];
+const barGradient = `linear-gradient(to right, ${Array.from({ length: 33 }, (_, k) => {
+  const share = k / 32;
+  return `${rampAt(t.seqFields, share)} ${share * 100}%`;
+}).join(", ")})`;
+
 function HexCell(props: any) {
   const { series, xScale, yScale, colorGetter, color } = props;
   const radiusX = Math.abs(xScale(HEX_RADIUS) - xScale(0));
@@ -180,7 +189,9 @@ function HexCell(props: any) {
             fillOpacity={point.isEmpty ? 0.12 : 1}
             stroke={t.pageBg}
             strokeWidth={1}
-          />
+          >
+            <title>{point.isEmpty ? "No pings in this bin" : `${point.z} pings in this bin`}</title>
+          </path>
         );
       })}
     </g>
@@ -190,7 +201,7 @@ function HexCell(props: any) {
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
   const titleHeight = 70;
-  const captionHeight = 56;
+  const captionHeight = 84; // color bar, its tick labels and its caption
 
   return (
     <Box sx={{ width, height, bgcolor: t.pageBg, display: "flex", flexDirection: "column" }}>
@@ -258,40 +269,58 @@ export default function Chart() {
           },
         ]}
         // right margin sized so the plot area is square: equal px per metre keeps hexagons regular
-        margin={{ top: 30, right: 80, bottom: 24, left: 80 }}
-        slots={{ scatter: HexCell, legend: ContinuousColorLegend }}
-        slotProps={{
-          legend: {
-            axisId: "count",
-            axisDirection: "z",
-            direction: "horizontal",
-            position: { vertical: "bottom", horizontal: "center" },
-            thickness: 16,
-            sx: {
-              width: "45%",
-              color: t.inkSoft,
-              fontSize: 14,
-              fontFamily: "inherit",
-            },
-          } as any,
-        }}
+        margin={{ top: 30, right: 108, bottom: 24, left: 80 }}
+        hideLegend
+        slots={{ scatter: HexCell }}
         sx={{
           "& .MuiChartsAxis-line": { stroke: t.inkSoft },
           "& .MuiChartsAxis-tick": { stroke: t.inkSoft },
         }}
       />
-      <Typography
-        sx={{
-          height: captionHeight,
-          pt: "6px",
-          textAlign: "center",
-          color: t.inkSoft,
-          fontSize: 14,
-          fontFamily: "inherit",
-        }}
-      >
-        Ping count per bin (log scale)
-      </Typography>
+      <Box sx={{ height: captionHeight, width: "45%", alignSelf: "center" }}>
+        <Box sx={{ height: 16, background: barGradient }} />
+        <Box sx={{ position: "relative", height: 22 }}>
+          {barTicks.map((c) => (
+            <Box key={c}>
+              <Box
+                sx={{
+                  position: "absolute",
+                  left: `${logShare(c) * 100}%`,
+                  top: 0,
+                  width: "1px",
+                  height: 5,
+                  bgcolor: t.inkSoft,
+                }}
+              />
+              <Typography
+                sx={{
+                  position: "absolute",
+                  left: `${logShare(c) * 100}%`,
+                  top: 5,
+                  transform: "translateX(-50%)",
+                  color: t.inkSoft,
+                  fontSize: 14,
+                  lineHeight: 1.3,
+                  fontFamily: "inherit",
+                }}
+              >
+                {c}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+        <Typography
+          sx={{
+            textAlign: "center",
+            color: t.inkSoft,
+            fontSize: 14,
+            lineHeight: 1.3,
+            fontFamily: "inherit",
+          }}
+        >
+          Ping count per bin (log scale)
+        </Typography>
+      </Box>
     </Box>
   );
 }

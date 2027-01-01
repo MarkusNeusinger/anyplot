@@ -2,49 +2,48 @@ library: muix
 language: javascript
 specification_id: hexbin-basic
 created: '2026-08-25T01:49:00Z'
-updated: '2026-12-12T18:24:36Z'
+updated: '2027-01-01T16:40:52Z'
 generated_by: claude-sonnet
-workflow_run: 49008956263
+workflow_run: 53166437801
 issue: 859
-language_version: 22.23.5
+language_version: 22.24.0
 library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/javascript/muix/plot-dark.html
-quality_score: 87
+quality_score: 85
 review:
   strengths:
   - 'Hexagons sized to the 30,000-point sample (about 30 columns across ±60 m): each
     hotspot core spans a dozen cells and the gradients around them read as a continuous
     density surface'
-  - imprint_seq built from the theme's fields stops (t.seqFields through the library
-    prompt's rampAt) on a log1p scale, so the dense plaza, transit and waterfront
-    cores and the sparse fringes both read in both themes
+  - Every point counts for the hexagon whose centre is nearest, as the spec's Notes
+    ask; the colour bar runs on the same log1p scale as the hexagons, with round ticks
+    1, 3, 10, 30, 100 and the maximum 405
+  - imprint_seq from the theme's fields stops (t.seqFields through rampAt), so dense
+    cores and sparse fringes both read in both themes
   - 'Idiomatic MUI X customisation: the ScatterChart''s scatter slot is replaced by
-    a HexCell renderer that reads the chart''s own xScale/yScale/colorGetter, and
-    the ContinuousColorLegend slot is bound to the same z axis'
+    a HexCell renderer that reads the chart''s own xScale/yScale/colorGetter from
+    the zAxis colorMap, with a native <title> hover per cell'
   - Square plot area (equal px per metre) keeps every hexagon regular; 1 px page-coloured
     seams give a clean mosaic in both themes
-  - Plausible, neutral scenario (pedestrian GPS pings around a plaza with three foot-traffic
-    hotspots), deterministic via a seeded LCG; skipAnimation and disableHitArea set
+  - Plausible, neutral scenario (pedestrian GPS pings with three foot-traffic hotspots),
+    deterministic via a seeded LCG; skipAnimation and disableHitArea set
   weaknesses:
-  - 'Suggestion: the log-scale colour bar carries only its endpoint labels (1 and
-    411); intermediate ticks such as 10 and 100 would let a reader decode the log
-    mapping.'
-  - 'Suggestion: the colour-bar caption sits about 40 px below the bar''s labels;
-    tightening the caption band would tie it visually to the bar.'
+  - 'Suggestion: the colour bar''s minimum and maximum labels (1 and 405) could be
+    set in the ink colour to anchor the ends of the log range visually.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas with a square plot area.
-      Chrome: bold dark title "hexbin-basic · javascript · muix · anyplot.ai" centred at top (~44 % width); axis titles "Distance east of plaza (m)" and "Distance north of plaza (m)" in dark ink; ticks −60…60 every 5 in soft ink; horizontal colour bar below the x title with endpoint labels 1 and 411 and caption "Ping count per bin (log scale)". All readable, nothing clipped.
-      Data: about 30-column pointy-top hex grid with 1 px page-coloured seams; log colour from pale mint (#66E2B2, sparse) through brand green and deep blue to dark violet (dense); three clear hotspots (plaza ~0,5; transit ~33,−27; waterfront ~−30,21) with smooth gradients; empty cells in a faint mint tint; isolated low-count cells at the fringes. Continuous ramp, no categorical series.
+      Chrome: bold dark title "hexbin-basic · javascript · muix · anyplot.ai" centred at top (~44 % width); axis titles "Distance east of plaza (m)" and "Distance north of plaza (m)" in dark ink; ticks −60…60 every 5 in soft ink; horizontal colour bar below the x title with tick marks and labels 1, 3, 10, 30, 100, 405 and the caption "Ping count per bin (log scale)" fully visible. All readable, nothing clipped.
+      Data: about 30-column pointy-top hex grid with 1 px page-coloured seams; log colour from pale mint (sparse) through brand green and deep blue to dark violet (dense); three hotspots (plaza ~0,5; transit ~33,−27; waterfront ~−30,21) with smooth gradients; empty cells in a faint mint tint; isolated low-count cells at the fringes. The colour bar gradient spreads evenly across its width, matching the hexagon colours on the log scale. Continuous ramp, no categorical series.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and caption in light ink; ticks and colour-bar labels in light soft ink — all readable, no dark-on-dark text.
-      Data: same geometry; the ramp uses the dark fields stops, dark olive (sparse) → brand green → pale blue (dense), so the cores are the brightest cells; empty cells a near-black green tint, distinct from the olive sparse cells; seams in the dark page colour. Brand green clearly visible.
+      Chrome: title, axis titles in light ink; ticks, colour-bar labels and caption in light soft ink — all readable, no dark-on-dark text.
+      Data: same geometry; the ramp uses the dark fields stops, dark olive (sparse) → brand green → pale blue (dense), so the cores are the brightest cells; empty cells a near-black green tint, distinct from the olive sparse cells; seams in the dark page colour. Brand green clearly visible; colour bar uses the same dark stops.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,41 +55,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 26 px bold, axis titles 16 px, ticks and colour-bar
-          labels 14 px); all text readable in both themes
+        comment: Explicit sizes (title 26 px bold, axis titles 16 px, ticks, colour-bar
+          labels and caption 14 px); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; hexagons tile without overlapping
+        comment: No text collisions; colour-bar tick labels 1, 3, 10, 30, 100, 405
+          are well separated; hexagons tile without overlapping
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Opaque hexagons with 1 px page-coloured seams are clearly visible;
-          the sparsest filled cells stand apart from the empty tint in both themes
+        comment: Opaque hexagons with 1 px page-coloured seams; the sparsest filled
+          cells stand apart from the faint empty tint in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential ramp with a strong lightness progression; no red-green
-          signal
+        comment: Sequential ramp with a strong lightness progression in both themes;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, square plot area filling most of it, nothing
-          cut off
+        comment: Square 2400x2400 canvas, square plot area filling most of it, colour
+          bar band compact below; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units (m)
+        comment: Descriptive axis titles with units (m); colour bar captioned 'Ping
+          count per bin (log scale)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -100,7 +101,7 @@ review:
           mint→green→blue→violet on light, olive→green→pale blue on dark; correct
           backgrounds and chrome'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -112,18 +113,18 @@ review:
           sizes; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: '1 px page-coloured seams chosen for the hex mosaic, hexagons clipped
+        comment: 1 px page-coloured seams chosen for the hex mosaic, hexagons clipped
           cleanly at the plot frame, and a compact centred 45 %-width colour bar with
-          its caption: refinement beyond the baseline'
+          short tick marks and its caption tied under it
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Density displayed; log scale is what the Notes suggest; no hierarchy
+        comment: Density displayed; the log scale is what the Notes suggest; no hierarchy
           chosen beyond that
     spec_compliance:
       score: 15
@@ -134,28 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct hexbin: hexagons plus colour bar only, no extra layers'
+        comment: 'Correct hexbin: hexagons plus colour bar only, no points, marginals,
+          lines or callouts'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colour bar, perceptually uniform Imprint ramp, log colour scale,
-          and hexagons sized to the sample (about 30 columns) all present
+        comment: 'Colour bar, sequential Imprint ramp, log colour scale, regular hexagons
+          (square plot area), hexagons sized to the sample: C1, C2, C3 and C5 all
+          shown'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y mapped correctly, full ±60 m domain shown, each hexagon at its
-          bin centre; equal px per metre keeps hexagons regular
+        comment: x/y mapped correctly over the full ±60 m domain; each point counts
+          for its nearest hexagon centre (lines 80-97); the colour bar runs on the
+          same log1p scale as the hexagons with round readable ticks and the maximum
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; colour bar captioned 'Ping count per bin (log
-          scale)'
+        comment: Title format correct; colour bar captioned as a log count
     data_quality:
       score: 15
       max: 15
@@ -165,8 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dense cores, sparse fringes, empty cells and a wide count range justifying
-          the log scale
+        comment: Dense cores, sparse fringes, empty cells and a count range (1-405)
+          that justifies the log scale
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -180,7 +183,7 @@ review:
         max: 4
         passed: true
         comment: 30,000 points within the spec range; ±60 m district and per-bin counts
-          are plausible; the spec has no Check values
+          plausible; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -190,8 +193,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script; makeLcg inside the data block and HexCell (the scatter
-          slot) and the colorMap function are what the library asks for
+        comment: Linear module; makeLcg/gaussian inside the Data block, HexCell is
+          the scatter slot the library asks for, rampAt and logShare are short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,14 +206,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All four imports used
+        comment: ScatterChart, Box and Typography all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
         comment: Written-out binning is permitted by the library prompt's Computation
-          line; no dead code
+          line; the HTML colour bar is needed because the community legend has no
+          log ticks; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -219,7 +223,7 @@ review:
         comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
           community @mui/x-charts v9
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,29 +231,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ScatterChart with a zAxis continuous colorMap; the scatter slot reads
-          the chart's own xScale/yScale/colorGetter
+        comment: ScatterChart series carries the bins, zAxis continuous colorMap colours
+          them; the scatter slot reads the chart's own xScale/yScale/colorGetter
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Custom scatter slot replacing the marker shape plus a ContinuousColorLegend
-          slot bound to the same z axis, so marks and colour bar share one mapping
+        comment: Custom scatter slot replacing the marker shape with hexagons while
+          keeping the chart's z-axis colour mapping; native <title> hover per cell
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-933b623afc.aqr-60cf7fd770.sg-461c4c05fa.lib-56c14fb5c8
-  rendered_at: '2026-12-12T18:21:24Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-2495c74f5b
+  rendered_at: '2027-01-01T16:36:39Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - patches
+  - custom-legend
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep:
   - binning
   styling:
   - custom-colormap
-  - edge-highlighting
