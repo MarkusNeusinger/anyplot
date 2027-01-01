@@ -48,7 +48,7 @@ df <- tibble::tibble(
   !!T_PARAM := c(t_liss, t_sprl),
   !!X_COORD := c(sin(3 * t_liss), t_sprl * cos(t_sprl)),
   !!Y_COORD := c(sin(2 * t_liss), t_sprl * sin(t_sprl)),
-  !!CURVE   := rep(c("Lissajous (3:2)", "Archimedean Spiral"), each = n)
+  !!CURVE   := rep(c("Lissajous (3:2), t = 0 to 2π", "Archimedean Spiral, t = 0 to 4π"), each = n)
 )
 
 # Plot: reads only df and the constants above
@@ -69,7 +69,23 @@ endpoints <- bind_rows(
 ) |>
   mutate(!!END_ROLE := factor(.data[[END_ROLE]], levels = c(START_LAB, END_LAB)))
 
+# Square view window per panel: the same span on x and y around the curve's center,
+# so one unit has the same length on both axes in every panel (free scales + aspect.ratio = 1)
+view_box <- df |>
+  group_by(.data[[CURVE]]) |>
+  summarise(
+    cx   = mean(range(.data[[X_COORD]])),
+    cy   = mean(range(.data[[Y_COORD]])),
+    half = 0.53 * max(diff(range(.data[[X_COORD]])), diff(range(.data[[Y_COORD]]))),
+    .groups = "drop"
+  )
+view_box <- bind_rows(
+  view_box |> mutate(vx = cx - half, vy = cy - half),
+  view_box |> mutate(vx = cx + half, vy = cy + half)
+)
+
 p <- ggplot(df, aes(x = .data[[X_COORD]], y = .data[[Y_COORD]])) +
+  geom_blank(data = view_box, aes(x = vx, y = vy)) +
   geom_path(aes(color = t_norm), linewidth = 1.0) +
   geom_point(
     data = endpoints,
@@ -84,7 +100,14 @@ p <- ggplot(df, aes(x = .data[[X_COORD]], y = .data[[Y_COORD]])) +
   scale_color_gradientn(
     colours = SEQ_MARKS$colours,
     values  = SEQ_MARKS$values,
-    name    = "t (0 to 1)"
+    name    = T_PARAM,
+    breaks  = c(0, 1),
+    labels  = c("start", "end"),
+    guide   = guide_colourbar(ticks = FALSE, order = 1)
+  ) +
+  guides(
+    fill  = guide_legend(order = 2),
+    shape = guide_legend(order = 2)
   ) +
   facet_wrap(vars(.data[[CURVE]]), scales = "free") +
   labs(
@@ -108,6 +131,8 @@ p <- ggplot(df, aes(x = .data[[X_COORD]], y = .data[[Y_COORD]])) +
                                      margin = margin(b = 10)),
     legend.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT,
                                       linewidth = 0.3),
+    legend.margin     = margin(10, 10, 10, 10),
+    legend.spacing.y  = unit(0.4, "cm"),
     legend.text       = element_text(color = INK_SOFT, size = 8),
     legend.title      = element_text(color = INK,      size = 10),
     legend.key.width  = unit(1.2, "cm"),
