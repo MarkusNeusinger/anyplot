@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-30
@@ -64,6 +64,8 @@ QUALITY_SCALE = 100  # variant quality is drawn as a share of this value, from t
 CHEVRON_STEP = 25  # strand chevrons along the gene body
 CHEVRON_LENGTH = 400  # bp
 CHEVRON_HEIGHT = 0.14  # track units
+VALUE_CAPTION = {AREA: "read depth", LOLLIPOP: "quality"}  # what the height of a quantitative track stands for
+CAPTION_DROP = 0.32  # track units between a track name and its caption
 LABEL_GUTTER = 9000  # bp of margin left of the region that holds the track labels and value scales
 
 # Columns: set these to your table's column names
@@ -79,7 +81,7 @@ LABEL = "label"  # role: label
 # Data: replace this block with your own table, for example df = pd.read_csv("features.csv")
 # One row per feature: exons and the gene, coverage bins, variants and regulatory elements
 np.random.seed(42)
-region_start, region_end = 55_086_000, 55_141_000  # chr7, EGFR locus (~55 kb)
+region_start, region_end = 55_086_000, 55_141_000  # chr7, invented locus (~55 kb)
 
 exon_start = [
     55_086_725,
@@ -116,7 +118,7 @@ gene_rows = pd.DataFrame(
         START: [min(exon_start)] + exon_start,
         END: [max(exon_end)] + exon_end,
         FEATURE_TYPE: ["gene"] + ["exon"] * len(exon_start),
-        LABEL: ["EGFR"] + [None] * len(exon_start),
+        LABEL: ["TKRV1"] + [None] * len(exon_start),
     }
 )
 gene_rows[TRACK] = "genes"
@@ -155,7 +157,7 @@ regulatory_rows = pd.DataFrame(
     {
         START: [55_086_200, 55_088_400, 55_093_100, 55_098_900, 55_112_300, 55_120_000, 55_128_500, 55_135_200],
         END: [55_086_700, 55_088_800, 55_093_500, 55_099_250, 55_112_700, 55_120_450, 55_128_900, 55_135_600],
-        FEATURE_TYPE: ["Promoter", "Enhancer", "Enhancer", "Promoter", "Enhancer", "Insulator", "Enhancer", "Promoter"],
+        FEATURE_TYPE: ["Promoter", "Enhancer", "Enhancer", "Enhancer", "Enhancer", "Insulator", "Enhancer", "Enhancer"],
     }
 )
 regulatory_rows[TRACK] = "regulatory"
@@ -206,6 +208,13 @@ for name in names:
         scale_rows += [(bands[name][0], "0"), (bands[name][1], f"{top:.0f}")]
 value_scales = pd.DataFrame(scale_rows, columns=["y", "text"])
 value_scales["x"] = region_lo - 350
+value_captions = pd.DataFrame(
+    {
+        "x": x_lo + 600,
+        "y": [sum(bands[n]) / 2 - CAPTION_DROP for n in names if kinds[n] in VALUE_CAPTION],
+        "text": [VALUE_CAPTION[kinds[n]] for n in names if kinds[n] in VALUE_CAPTION],
+    }
+)
 axis_rule = pd.DataFrame(
     [(region_lo, region_lo, *bands[n]) for n in names if kinds[n] in (AREA, LOLLIPOP)],
     columns=["x", "xend", "y", "yend"],
@@ -339,6 +348,7 @@ plot = (
     + scale_fill_manual(name=regulatory_title, values=regulatory_palette, guide=guide_legend(order=2))
     + geom_segment(data=axis_rule, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=INK_SOFT, size=0.4)
     + geom_text(data=value_scales, mapping=aes(x="x", y="y", label="text"), size=7, ha="right", color=INK_SOFT)
+    + geom_text(data=value_captions, mapping=aes(x="x", y="y", label="text"), size=8, ha="left", color=INK_SOFT)
     + geom_text(
         data=track_labels, mapping=aes(x="x", y="y", label="text"), size=8, ha="left", fontweight="bold", color=INK_SOFT
     )
