@@ -116,6 +116,10 @@ const chart = Highcharts.chart("container", {
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
+  tooltip: {
+    headerFormat: '<span style="font-size: 12px">{point.key}</span><br/>',
+    pointFormat: "SHAP contribution: <b>{point.custom.shap:.3f}</b> (predicted default probability)",
+  },
   plotOptions: {
     series: { animation: false, pointPadding, groupPadding: 0, stacking: "normal" },
     bar: { borderWidth: 0 },
