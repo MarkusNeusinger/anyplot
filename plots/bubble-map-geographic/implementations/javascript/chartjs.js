@@ -155,22 +155,6 @@ const basemapPlugin = {
   },
 };
 
-// Aspect plugin: pads the chart area sideways until it has the map's true proportion
-let aspectApplied = false;
-const aspectPlugin = {
-  id: "aspect",
-  afterLayout(chart) {
-    if (aspectApplied) return;
-    const { chartArea } = chart;
-    const extra = (chartArea.right - chartArea.left - (chartArea.bottom - chartArea.top) * mapRatio) / 2;
-    if (extra < 1) return;
-    aspectApplied = true;
-    chart.options.layout.padding.left += extra;
-    chart.options.layout.padding.right += extra;
-    chart.update("none");
-  },
-};
-
 // Size-legend plugin: reference circles showing the value-to-area scale
 const sizeLegendPlugin = {
   id: "sizeLegend",
@@ -212,10 +196,10 @@ const sizeLegendPlugin = {
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-new Chart(canvas, {
+const chart = new Chart(canvas, {
   type: "bubble",
   data: { datasets },
-  plugins: [basemapPlugin, aspectPlugin, sizeLegendPlugin],
+  plugins: [basemapPlugin, sizeLegendPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -282,3 +266,13 @@ new Chart(canvas, {
     },
   },
 });
+
+// Pad the chart area sideways until it has the map's true proportion. Done once
+// after construction, not inside a layout hook, so the legend's click boxes stay put.
+const { chartArea } = chart;
+const extra = (chartArea.right - chartArea.left - (chartArea.bottom - chartArea.top) * mapRatio) / 2;
+if (extra >= 1) {
+  chart.options.layout.padding.left += extra;
+  chart.options.layout.padding.right += extra;
+  chart.update("none");
+}
