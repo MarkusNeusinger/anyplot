@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-epidemic: Epidemic Curve (Epi Curve)
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-28
@@ -32,23 +32,19 @@ CASE_TYPE = "Case classification"  # role: case_type
 EVENT = "Intervention"  # role: events
 
 # Data: replace this block with your own table, for example df = pd.read_csv("cases.csv")
-np.random.seed(42)
+rng = np.random.default_rng(131)
 dates = pd.date_range("2024-01-15", periods=90, freq="D")
-confirmed_base = np.concatenate(
-    [
-        np.random.poisson(3, 10),
-        np.random.poisson(12, 10),
-        np.random.poisson(35, 10),
-        np.random.poisson(55, 10),
-        np.random.poisson(15, 10),
-        np.random.poisson(8, 10),
-        np.random.poisson(30, 10),
-        np.random.poisson(50, 10),
-        np.random.poisson(18, 10),
-    ]
+day = np.arange(len(dates))
+# Two waves (peaks near Feb 19 and Mar 29) over a low baseline, with a plateau of about 10 between them
+expected = (
+    3
+    + 58 * np.exp(-0.5 * ((day - 35) / 6.5) ** 2)
+    + 64 * np.exp(-0.5 * ((day - 74) / 5.5) ** 2)
+    + np.where((day > 40) & (day < 68), 4, 0)
 )
-probable = np.maximum(0, (confirmed_base * np.random.uniform(0.1, 0.3, 90)).astype(int))
-suspect = np.maximum(0, (confirmed_base * np.random.uniform(0.05, 0.15, 90)).astype(int))
+confirmed_base = rng.poisson(expected)
+probable = np.maximum(0, (confirmed_base * rng.uniform(0.1, 0.3, 90)).astype(int))
+suspect = np.maximum(0, (confirmed_base * rng.uniform(0.05, 0.15, 90)).astype(int))
 confirmed = np.maximum(0, confirmed_base - probable - suspect)
 events = {pd.Timestamp("2024-02-10"): "Lockdown", pd.Timestamp("2024-03-15"): "Vaccination\ncampaign"}
 df = pd.DataFrame(
@@ -94,16 +90,17 @@ ax2.spines["right"].set_color(CUMULATIVE_COLOR)
 
 # Intervention annotation lines
 text_stroke = [pe.withStroke(linewidth=2, foreground=PAGE_BG)]
-y_label_pos = total_per_day.max() * 0.93
+y_label_pos = total_per_day.max() * 1.04  # names sit above every bar
+ax.set_ylim(top=total_per_day.max() * 1.25)
 for event_date, event_label in zip(marked[ONSET_DATE], marked[EVENT], strict=True):
-    ax.axvline(event_date, color=INK_MUTED, linestyle="--", linewidth=1.0, alpha=0.8)
+    ax.axvline(event_date, color=INK, linestyle="--", linewidth=1.3)
     ax.text(
         event_date,
         y_label_pos,
         " " + event_label.replace("\n", "\n "),
         fontsize=7,
-        color=INK_SOFT,
-        va="top",
+        color=INK,
+        va="bottom",
         ha="left",
         path_effects=text_stroke,
     )
