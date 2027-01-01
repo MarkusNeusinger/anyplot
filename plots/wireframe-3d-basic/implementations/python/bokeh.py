@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wireframe-3d-basic: Basic 3D Wireframe Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-02
@@ -83,15 +83,15 @@ row_u, row_v, row_z = edges(u), edges(v), edges(zs).mean(axis=1)
 col_u, col_v, col_z = edges(u.T), edges(v.T), edges(zs.T).mean(axis=1)
 line_u = list(np.concatenate([row_u, col_u]))
 line_v = list(np.concatenate([row_v, col_v]))
-direction = [f"{X} (row)"] * len(row_z) + [f"{Y} (column)"] * len(col_z)
-index = list(np.repeat(np.arange(len(ys)), len(xs) - 1)) + list(np.repeat(np.arange(len(xs)), len(ys) - 1))
+seg_x = np.concatenate([edges(gx).mean(axis=1), edges(gx.T).mean(axis=1)])
+seg_y = np.concatenate([edges(gy).mean(axis=1), edges(gy.T).mean(axis=1)])
 seg_z = np.concatenate([row_z, col_z])
 
 # Height coloring: each segment takes the ramp color of its own height
 z_lo, z_hi = float(np.nanmin(zs)), float(np.nanmax(zs))
 ramp = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 color_mapper = LinearColorMapper(palette=ramp, low=z_lo, high=z_hi)
-mesh = ColumnDataSource({"xs": line_u, "ys": line_v, "direction": direction, "index": index, "seg_z": seg_z})
+mesh = ColumnDataSource({"xs": line_u, "ys": line_v, "seg_x": seg_x, "seg_y": seg_y, "seg_z": seg_z})
 
 # Axes drawn on the bounding box: x and y along the two front floor edges, z on the left
 # edge, each pushed outward so the labels stay clear of the mesh
@@ -148,7 +148,7 @@ wireframe = p.multi_line(
 p.add_tools(
     HoverTool(
         renderers=[wireframe],
-        tooltips=[("Slice", "@direction"), ("Grid index", "@index"), (f"Mean {Z}", "@seg_z{0.00}")],
+        tooltips=[(X, "@seg_x{0.00}"), (Y, "@seg_y{0.00}"), (Z, "@seg_z{0.00}")],
         line_policy="nearest",
     )
 )
