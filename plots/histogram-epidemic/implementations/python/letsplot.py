@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-epidemic: Epidemic Curve (Epi Curve)
 Library: letsplot 4.11.0 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
@@ -116,7 +116,7 @@ for i, event in events.iterrows():
         y=event["y"],
         label=event[EVENT_LABEL],
         color=color,
-        size=4,
+        size=5.5,
         fontface="bold",
         hjust=0 if event["side"] > 0 else 1,
     )
