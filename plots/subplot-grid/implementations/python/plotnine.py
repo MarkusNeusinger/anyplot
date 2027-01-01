@@ -1,7 +1,7 @@
 """ anyplot.ai
 subplot-grid: Subplot Grid Layout
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-21
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
+    annotate,
     element_line,
     element_rect,
     element_text,
@@ -76,7 +77,7 @@ base_theme = theme_minimal() + theme(
     panel_grid_major=element_line(color=INK, size=0.3, alpha=0.10),
     panel_grid_minor=element_line(color=INK, size=0.2, alpha=0.05),
     panel_background=element_rect(fill=PAGE_BG, color=None),
-    plot_background=element_rect(fill=PAGE_BG, color=None),
+    plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG, size=0),
     legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     plot_margin=0.01,
     plot_margin_top=0.01,
@@ -89,6 +90,16 @@ p1 = (
     + geom_point(size=3, alpha=0.8)
     + stat_smooth(method="lm", se=False, linetype="dashed", size=0.8, color=INK_SOFT)
     + scale_color_manual(values=IMPRINT_PALETTE, limits=groups)
+    + annotate(
+        "text",
+        x=trend[X].max() * 0.42,
+        y=trend[Y].max() * 1.17,
+        label="Dashed: trend across all products",
+        ha="left",
+        va="center",
+        size=16,
+        color=INK_SOFT,
+    )
     + scale_y_continuous(limits=(trend[Y].min(), trend[Y].max() * 1.22))
     + labs(title="Sales Trend", x="Day", y="Sales (Units)", color="Product")
     + base_theme
@@ -109,7 +120,6 @@ p2 = (
 p3 = (
     ggplot(hist, aes(x=Y))
     + geom_histogram(bins=10, fill=BRAND, color=PAGE_BG, alpha=0.8)
-    + scale_x_continuous(breaks=np.linspace(hist[Y].min(), hist[Y].max(), len(groups) + 1).round(-1).tolist())
     + labs(title=f"Sales Distribution (Product {groups[0]})", x="Sales (Units)", y="Frequency")
     + base_theme
 )
@@ -117,8 +127,18 @@ p3 = (
 # Plot 4: Units vs Margin scatter plot
 p4 = (
     ggplot(scatter, aes(x=X, y=Y))
-    + geom_point(size=4, color=BRAND, alpha=0.7)
-    + stat_smooth(method="lm", color=IMPRINT_PALETTE[1], se=True, fill=IMPRINT_PALETTE[1], alpha=0.15, size=0.8)
+    + geom_point(size=4, color=IMPRINT_PALETTE[2])
+    + stat_smooth(method="lm", color=INK_SOFT, se=True, fill=INK_SOFT, alpha=0.15, size=0.8)
+    + annotate(
+        "text",
+        x=scatter[X].min(),
+        y=scatter[Y].max(),
+        label="Line: linear fit with 95% band",
+        ha="left",
+        va="top",
+        size=16,
+        color=INK_SOFT,
+    )
     + labs(title="Units vs Margin", x="Units Sold", y="Profit Margin (%)")
     + base_theme
 )
@@ -127,7 +147,7 @@ p4 = (
 top_margin = theme(plot_margin_top=0.06)
 top_row = (p1 + top_margin) | (p2 + top_margin)
 bottom_row = p3 | p4
-grid = top_row / bottom_row
+grid = (top_row / bottom_row) & theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG, size=0))
 
 # Draw the grid and customize overall layout
 fig = grid.draw()

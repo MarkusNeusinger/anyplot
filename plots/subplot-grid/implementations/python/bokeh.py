@@ -1,7 +1,7 @@
 """ anyplot.ai
 subplot-grid: Subplot Grid Layout
-Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 73/100 | Updated: 2026-11-21
+Library: bokeh 3.10.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.layouts import column, gridplot
-from bokeh.models import ColumnDataSource
+from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -73,7 +73,7 @@ df = pd.DataFrame(
 )
 
 # Plot: reads only df and the constants above
-PANEL_W, PANEL_H, TITLE_H = 1600, 840, 120
+PANEL_W, PANEL_H, TITLE_H = 1600, 820, 160
 
 
 def make_panel(title, x_label, y_label):
@@ -85,22 +85,22 @@ def make_panel(title, x_label, y_label):
         y_axis_label=y_label,
         tools="",
         toolbar_location=None,
-        min_border_left=150,
-        min_border_bottom=130,
-        min_border_top=60,
+        min_border_left=210,
+        min_border_bottom=190,
+        min_border_top=100,
         min_border_right=40,
     )
     p.background_fill_color = PAGE_BG
     p.border_fill_color = PAGE_BG
     p.outline_line_color = INK_SOFT
-    p.title.text_font_size = "28pt"
+    p.title.text_font_size = "46pt"
     p.title.text_color = INK
-    p.xaxis.axis_label_text_font_size = "22pt"
-    p.yaxis.axis_label_text_font_size = "22pt"
+    p.xaxis.axis_label_text_font_size = "42pt"
+    p.yaxis.axis_label_text_font_size = "42pt"
     p.xaxis.axis_label_text_color = INK
     p.yaxis.axis_label_text_color = INK
-    p.xaxis.major_label_text_font_size = "18pt"
-    p.yaxis.major_label_text_font_size = "18pt"
+    p.xaxis.major_label_text_font_size = "34pt"
+    p.yaxis.major_label_text_font_size = "34pt"
     p.xaxis.major_label_text_color = INK_SOFT
     p.yaxis.major_label_text_color = INK_SOFT
     p.axis.axis_line_color = INK_SOFT
@@ -130,13 +130,38 @@ p2.vbar(
 
 # Panel 3: risk vs return scatter (bottom-left), colored by performance
 assets = df[[RISK, ASSET_RETURN]].dropna().copy()
-assets["tier"] = np.where(
-    assets[ASSET_RETURN] > HIGH_RETURN,
-    IMPRINT_PALETTE[0],
-    np.where(assets[ASSET_RETURN] < LOW_RETURN, IMPRINT_PALETTE[2], IMPRINT_PALETTE[1]),
-)
+MID_GREY = "#6B6A63" if THEME == "light" else "#686762"
+tiers = [
+    (f"Return above {HIGH_RETURN}%", IMPRINT_PALETTE[0], assets[ASSET_RETURN] > HIGH_RETURN),
+    (
+        f"Return {LOW_RETURN} to {HIGH_RETURN}%",
+        MID_GREY,
+        (assets[ASSET_RETURN] >= LOW_RETURN) & (assets[ASSET_RETURN] <= HIGH_RETURN),
+    ),
+    (f"Return below {LOW_RETURN}%", IMPRINT_PALETTE[4], assets[ASSET_RETURN] < LOW_RETURN),
+]
 p3 = make_panel("Risk vs Return Analysis", RISK, ASSET_RETURN)
-p3.scatter(RISK, ASSET_RETURN, source=ColumnDataSource(assets), size=18, color="tier", alpha=0.7)
+for tier_label, tier_color, tier_mask in tiers:
+    p3.scatter(
+        RISK,
+        ASSET_RETURN,
+        source=ColumnDataSource(assets[tier_mask]),
+        size=18,
+        color=tier_color,
+        alpha=1,
+        legend_label=tier_label,
+    )
+p3.y_range.range_padding = 0.05
+p3.legend.location = "top_left"
+p3.legend.label_text_font_size = "34pt"
+p3.legend.label_text_color = INK
+p3.legend.background_fill_color = PAGE_BG
+p3.legend.background_fill_alpha = 1
+p3.legend.border_line_color = INK_SOFT
+p3.legend.glyph_height = 40
+p3.legend.glyph_width = 40
+p3.legend.spacing = 8
+p3.legend.padding = 14
 
 # Panel 4: distribution histogram (bottom-right)
 counts, edges = np.histogram(df[DAILY_RETURN].dropna(), bins=HIST_BINS)
@@ -152,6 +177,12 @@ p4.quad(
     line_width=2,
 )
 
+# Hover tooltips for the interactive page (toolbar stays hidden)
+p1.add_tools(HoverTool(tooltips=[(DAY, f"@{{{DAY}}}"), (PRICE, f"@{{{PRICE}}}{{0.00}}")]))
+p2.add_tools(HoverTool(tooltips=[(DAY, f"@{{{DAY}}}"), (VOLUME, f"@{{{VOLUME}}}{{0.00}}")]))
+p3.add_tools(HoverTool(tooltips=[(RISK, f"@{{{RISK}}}{{0.0}}"), (ASSET_RETURN, f"@{{{ASSET_RETURN}}}{{0.0}}")]))
+p4.add_tools(HoverTool(tooltips=[(DAILY_RETURN, "@left{0.0} to @right{0.0}"), ("Frequency", "@top")]))
+
 # Layout: figure title above a 2x2 grid, 3200 x 1800 in total
 heading = figure(
     width=2 * PANEL_W,
@@ -162,7 +193,7 @@ heading = figure(
     min_border=0,
 )
 heading.title.align = "center"
-heading.title.text_font_size = "36pt"
+heading.title.text_font_size = "54pt"
 heading.title.text_color = INK
 heading.background_fill_color = PAGE_BG
 heading.border_fill_color = PAGE_BG
@@ -195,6 +226,10 @@ driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 # Pin the viewport exactly: headless Chrome reserves a phantom title-bar height
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme colour so the canvas edge shows no light line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
 )
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
