@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 smith-chart-basic: Smith Chart for RF/Impedance
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-22
@@ -31,6 +31,11 @@ GRID_RESISTANCE = [0.2, 0.5, 1.0, 2.0, 5.0]  # normalized resistance circles dra
 GRID_REACTANCE = [0.2, 0.5, 1.0, 2.0, 5.0]  # normalized reactance arcs, drawn for both signs
 VSWR_LEVELS = [1.5, 2.0, 3.0]  # constant |gamma| circles
 N_FREQUENCY_LABELS = 4  # labelled points along the locus, spread evenly in sweep order
+R_SERIES = 20.0  # ohm, series resistance of the chip antenna
+L_SERIES = 2.5e-9  # henry, series inductance
+C_SERIES = 1.0e-12  # farad, series capacitance
+C_FEED = 0.2e-12  # farad, capacitance across the feed
+N_POINTS = 51  # sweep points from 1 to 6 GHz
 
 # Columns: set these to your table's column names
 FREQUENCY = "Frequency (Hz)"  # role: frequency
@@ -38,15 +43,10 @@ Z_REAL = "Resistance (Ω)"  # role: z_real
 Z_IMAG = "Reactance (Ω)"  # role: z_imag
 
 # Data: replace this block with your own table, for example df = pd.read_csv("s11_sweep.csv")
-n_points = 50
-sweep = np.linspace(0, 2.5 * np.pi, n_points)
-df = pd.DataFrame(
-    {
-        FREQUENCY: np.linspace(1e9, 6e9, n_points),
-        Z_REAL: 50 * (1 - 0.7 * np.exp(-sweep / 3)),
-        Z_IMAG: 40 * np.sin(sweep) * np.exp(-sweep / 4),
-    }
-)
+frequency = np.linspace(1e9, 6e9, N_POINTS)
+omega = 2 * np.pi * frequency
+z_antenna = 1 / (1j * omega * C_FEED + 1 / (R_SERIES + 1j * omega * L_SERIES + 1 / (1j * omega * C_SERIES)))
+df = pd.DataFrame({FREQUENCY: frequency, Z_REAL: z_antenna.real, Z_IMAG: z_antenna.imag})
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
@@ -56,13 +56,9 @@ scale_y = alt.Scale(domain=[-LIMIT, LIMIT], nice=False)
 encode_xy = {"x": alt.X("x:Q", scale=scale_x), "y": alt.Y("y:Q", scale=scale_y)}
 
 
-def gamma_of(z):
-    """Reflection coefficient of a normalized impedance."""
-    return (z - 1) / (z + 1)
-
-
 # Impedance locus: normalized Z/Z0 mapped to the gamma plane
-gamma = gamma_of((df[Z_REAL].to_numpy() + 1j * df[Z_IMAG].to_numpy()) / Z0)
+z_norm = (df[Z_REAL].to_numpy() + 1j * df[Z_IMAG].to_numpy()) / Z0
+gamma = (z_norm - 1) / (z_norm + 1)
 locus = df.assign(x=gamma.real, y=gamma.imag, idx=np.arange(len(df)), ghz=df[FREQUENCY] / 1e9)
 
 # Grid: constant-resistance circles
@@ -78,7 +74,8 @@ for r in GRID_RESISTANCE:
 sweep_r = np.concatenate([[0.0], np.geomspace(1e-3, 1e5, 400)])
 for x_val in GRID_REACTANCE:
     for sign in (1, -1):
-        arc = gamma_of(sweep_r + 1j * sign * x_val)
+        z_arc = sweep_r + 1j * sign * x_val
+        arc = (z_arc - 1) / (z_arc + 1)
         grid_frames.append(
             pd.DataFrame({"x": arc.real, "y": arc.imag, "group": f"x_{sign * x_val}", "idx": np.arange(len(arc))})
         )
@@ -162,14 +159,15 @@ locus_points = (
     )
 )
 
-# Frequency labels: pushed outward from the chart center, away from the curve and the matched mark
+# Frequency labels: each beside its own point, the first on the inner side of the curve and the others on the
+# outer side; the push scales with the label's half-width and half-height so the text clears the curve
 freq_layers = []
 for _, row in freq_labels.iterrows():
     norm = max(np.hypot(row["x"], row["y"]), 1e-9)
-    dx = 26 * row["x"] / norm
-    dy = -26 * row["y"] / norm - 16 * (row["idx"] == 0)
-    if row["idx"] == locus["idx"].max():  # the sweep ends near the center: label it in the empty lower right
-        dx, dy = 52, 26
+    ux, uy = row["x"] / norm, row["y"] / norm
+    side = -1 if row["idx"] == 0 else 1
+    dx = side * ux * (16 + 34 * abs(ux))
+    dy = -side * uy * (16 + 12 * abs(uy))
     freq_layers.append(
         alt.Chart(pd.DataFrame([row]))
         .mark_text(fontSize=14, fontWeight="bold", color=INK, dx=dx, dy=dy)
@@ -179,15 +177,17 @@ for _, row in freq_labels.iterrows():
 chart = (
     alt.layer(grid_layer, vswr_layer, vswr_text, boundary, center_point, locus_line, locus_points, r_text, *freq_layers)
     .properties(
-        width=540,
-        height=540,
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             "smith-chart-basic · python · altair · anyplot.ai",
             fontSize=16,
             anchor="middle",
             color=INK,
-            subtitle=f"Antenna impedance sweep, {df[FREQUENCY].min() / 1e9:g}–{df[FREQUENCY].max() / 1e9:g} GHz, Z₀ = {Z0} Ω",
+            subtitle=f"Chip antenna impedance sweep, {df[FREQUENCY].min() / 1e9:g}–{df[FREQUENCY].max() / 1e9:g} GHz, Z₀ = {Z0} Ω",
             subtitleFontSize=12,
             subtitleColor=INK_SOFT,
         ),
@@ -200,11 +200,12 @@ chart = (
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-# Pad (never crop) to the 2400 x 2400 square canvas
+# Only a chart that misses the square canvas lands here: scale an overshoot down, pad a shortfall, never crop
 target = 2400
 img = Image.open(f"plot-{THEME}.png").convert("RGB")
-if img.width > target or img.height > target:
-    raise SystemExit(f"altair vl-convert produced {img.width}x{img.height}, exceeds {target}x{target}")
-canvas = Image.new("RGB", (target, target), PAGE_BG)
-canvas.paste(img, ((target - img.width) // 2, (target - img.height) // 2))
-canvas.save(f"plot-{THEME}.png")
+if img.size != (target, target):
+    scale = min(1.0, target / img.width, target / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+    canvas = Image.new("RGB", (target, target), PAGE_BG)
+    canvas.paste(img, ((target - img.width) // 2, (target - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
