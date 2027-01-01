@@ -18,6 +18,9 @@ const IMPRINT_PALETTE = [
     colorant"#AE3030", colorant"#2ABCCD", colorant"#954477", colorant"#99B314",
 ]
 
+# Value labels are as large as the axis titles.
+const LABEL_SIZE = 14
+
 # Columns: set these to your table's column names
 const REGION       = "Region"          # role: category
 const PRODUCT_LINE = "Product Line"    # role: group
@@ -46,8 +49,13 @@ n_grp      = length(groups)
 x      = [findfirst(==(r), categories) for r in df[!, REGION]]
 dodge  = [findfirst(==(g), groups) for g in df[!, PRODUCT_LINE]]
 height = coalesce.(df[!, REVENUE], NaN)
-colors = IMPRINT_PALETTE[dodge]
+colors = IMPRINT_PALETTE[mod1.(dodge, length(IMPRINT_PALETTE))]
 top    = maximum(skipmissing(df[!, REVENUE]))
+
+# Round tick step: tens up to 50, wider 1-2-5 steps on longer axes.
+tick_step = let raw = top / 5, mag = 10.0^floor(log10(raw)), f = raw / mag
+    Int(max(10, mag * (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10)))
+end
 
 fig = Figure(
     size            = (1600, 900),
@@ -62,8 +70,8 @@ ax = Axis(
     titlecolor        = INK,
     xlabel            = REGION,
     ylabel            = REVENUE,
-    xlabelsize        = 14,
-    ylabelsize        = 14,
+    xlabelsize        = LABEL_SIZE,
+    ylabelsize        = LABEL_SIZE,
     xlabelcolor       = INK,
     ylabelcolor       = INK,
     xticklabelsize    = 13,
@@ -80,10 +88,10 @@ ax = Axis(
     xgridvisible      = false,
     ygridcolor        = RGBAf(INK.r, INK.g, INK.b, 0.15),
     yminorgridvisible = false,
-    yticks            = 0:10:(10 * ceil(Int, top / 10)),
+    yticks            = 0:tick_step:(tick_step * ceil(Int, top / tick_step)),
 )
 
-barplot!(
+bars = barplot!(
     ax, x, height;
     dodge     = dodge,
     color     = colors,
@@ -94,37 +102,59 @@ barplot!(
 
 ax.xticks = (1:n_cat, categories)
 
-# --- Data storytelling: per-region totals, leading region called out -------
+# --- Data storytelling: the leading region's total, as a note above its bars ---
 rows_of     = [findall(==(c), df[!, REGION]) for c in categories]
 totals      = [sum(skipmissing(df[r, REVENUE])) for r in rows_of]
 max_per_cat = [maximum(skipmissing(df[r, REVENUE])) for r in rows_of]
 top_idx     = argmax(totals)
 
-for i in 1:n_cat
-    text!(
-        ax, Point2f(i, max_per_cat[i] + top * 0.0357);
-        text     = "\$$(round(Int, totals[i]))M",
-        align    = (:center, :bottom),
-        fontsize = 12,
-        color    = INK_SOFT,
-    )
-end
+# Set explicitly *after* every bar has been added, so no later autolimits
+# recompute can shrink the headroom the labels need.
+ylims!(ax, 0, top * 1.238)
+Makie.update_state_before_display!(fig)
+
+# --- Value labels: each bar's own value, centered above its upper edge ---
+# Above 25 bars the numbers would crowd each other, so none are drawn.
+rects    = bars.plots[1][1][]
+show_val = length(rects) <= 25 ? findall(r -> isfinite(r.widths[2]), rects) : Int[]
+
+# Data units per pixel, to size page-colored patches that keep grid lines out of the numbers.
+limits   = ax.finallimits[]
+vp       = ax.scene.viewport[]
+x_per_px = limits.widths[1] / vp.widths[1]
+y_per_px = limits.widths[2] / vp.widths[2]
+pad_px   = 0.3 * LABEL_SIZE
+
+tag   = [string(round(Int, rects[i].widths[2])) for i in show_val]
+cx    = [rects[i].origin[1] + rects[i].widths[1] / 2 for i in show_val]
+ybase = [rects[i].origin[2] + rects[i].widths[2] + 0.2 * LABEL_SIZE * y_per_px for i in show_val]
+half  = [(0.33 * LABEL_SIZE * length(t) + pad_px) * x_per_px for t in tag]
+
+poly!(
+    ax,
+    [Rect2f(cx[k] - half[k], ybase[k] - 0.2 * pad_px * y_per_px, 2 * half[k], (LABEL_SIZE * 1.1 + pad_px) * y_per_px)
+     for k in eachindex(show_val)];
+    color = PAGE_BG,
+)
+text!(
+    ax, Point2f.(cx, ybase);
+    text     = tag,
+    align    = (:center, :bottom),
+    fontsize = LABEL_SIZE,
+    color    = INK,
+)
 
 text!(
-    ax, Point2f(top_idx, max_per_cat[top_idx] + top * 0.131);
-    text     = "▲ leading region",
+    ax, Point2f(top_idx, max_per_cat[top_idx] + top * 0.105);
+    text     = "▲ leading region: \$$(round(Int, totals[top_idx]))M in total",
     align    = (:center, :bottom),
     fontsize = 12,
     color    = INK,
     font     = :bold,
 )
 
-# Set explicitly *after* every plot element (bars + text) has been added, so
-# no later autolimits recompute can shrink the headroom the labels need.
-ylims!(ax, 0, top * 1.238)
-
 legend_elements = [
-    PolyElement(color = IMPRINT_PALETTE[i], strokecolor = INK, strokewidth = 1)
+    PolyElement(color = IMPRINT_PALETTE[mod1(i, length(IMPRINT_PALETTE))], strokecolor = INK, strokewidth = 1)
     for i in 1:n_grp
 ]
 Legend(
