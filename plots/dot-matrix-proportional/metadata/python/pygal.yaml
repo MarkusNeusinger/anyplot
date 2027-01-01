@@ -2,11 +2,11 @@ library: pygal
 language: python
 specification_id: dot-matrix-proportional
 created: '2026-05-08T21:59:59Z'
-updated: '2026-12-05T01:34:46Z'
+updated: '2027-01-01T12:04:11Z'
 generated_by: claude-sonnet
-workflow_run: 47461060263
+workflow_run: 53134848719
 issue: 5241
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dot-matrix-proportional/python/pygal/plot-dark.png
@@ -24,26 +24,27 @@ review:
     with identical Imprint dot colors
   - pygal.XY with stroke=False and hidden guides draws the dot grid natively, with
     interactive HTML output
+  - 'HTML hover box names each dot''s category with count and share (e.g. ''Prefer
+    Office: 31 of 100 (31%)'') via a per-series formatter, in the theme''s ink, and
+    lets the pointer through'
   weaknesses:
-  - 'VQ-05 (both): the caption ''Each dot = 1 of 100 employees'' ends only ~9 px above
-    the first legend row (caption ink to y≈2219, legend from y≈2228) while the grid
-    leaves a wide empty band above it → at least ~30 px between caption and legend
-    (+20 px). Likely cause: pygal stacks x_title directly on the bottom legend; lower
-    the grid (range padding) or raise spacing/legend_box_size spacing.'
+  - 'VQ-05 (both): the caption ''Each dot = 1 of 100 employees'' ends only ~16 px
+    above the first legend row while a ~100 px empty band separates it from the grid
+    → at least ~30 px between caption and legend (about +15 px). Likely cause: pygal
+    stacks x_title directly on the bottom legend; adjust the range padding or legend
+    spacing.'
   - 'Suggestion: the legend could show each category''s percentage beside its count,
     as the Notes allow.'
-  - 'Suggestion: the HTML tooltips could show the category and its count instead of
-    raw (x, y) coordinates.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400x2400.
-      Chrome: one-line title 'Work Preferences · dot-matrix-proportional · python · pygal · anyplot.ai' across ~90% of the width; caption 'Each dot = 1 of 100 employees' and a two-column legend 'Prefer Remote (42)', 'Prefer Office (31)', 'Hybrid Model (27)' at the bottom, the legend ending ~58 px above the canvas edge, the caption ~9 px above the legend. No axes or grid lines. All text dark and readable.
-      Data: 10x10 grid of equal round dots, 42 green #009E73, 31 purple #C475FD, 27 blue #4467A3, filled left to right, top to bottom; even pitch in both directions, grid centered.
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas.
+      Chrome: one-line title 'Work Preferences · dot-matrix-proportional · python · pygal · anyplot.ai' across ~90% of the width, fully visible; caption 'Each dot = 1 of 100 employees' centered above a two-column bottom legend 'Prefer Remote (42)', 'Prefer Office (31)', 'Hybrid Model (27)'; the caption sits close (~16 px) above the legend. No axes or grid lines. All text dark and readable.
+      Data: 10x10 grid of equal round dots, 42 green #009E73, 31 purple #C475FD, 27 blue #4467A3, filled left to right, top to bottom; even pitch both ways, grid centered.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, caption and legend in light ink, all readable; no dark-on-dark text.
+      Chrome: title, caption and legend in light ink #F0EFE8, all readable; no dark-on-dark text.
       Data: dot colors identical to the light render; green, purple and blue all clearly visible on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
@@ -56,20 +57,20 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Legend 44, caption 44, title computed to fit (~90% width); all text
-          readable in both themes
+        comment: Title sized to fit (~90% width), caption and legend at 44 px; all
+          text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, legend and dots
+        comment: No text collisions; dots evenly spaced with no overlap
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 100 large dots, all visible on both pages; legend swatches 44 px
+        comment: 100 large dots visible on both pages; legend swatches match the dots
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -82,8 +83,8 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: 2400x2400, grid centered; legend ends ~58 px above the bottom edge;
-          caption sits only ~9 px above the legend (defect line)
+        comment: Square 2400x2400 canvas well used; caption sits only ~16 px above
+          the legend (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -136,9 +137,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 10x10 grid of 100 dots, no axes; C2 equal dots, even pitch both
-          ways; C3 runs filled left-right, top-bottom; C4 legend with counts; C5 not
-          applicable (counts sum to total)
+        comment: C1 10x10 grid of 100 dots, no axes; C2 equal dots, even pitch; C3
+          runs filled left-right, top-bottom; C4 legend with counts; C5 N/A (counts
+          sum to total)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -167,7 +168,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Employee work-preference survey, neutral
+        comment: Employee work-preference survey, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -184,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, theme tokens, column constants, Data block, Plot, Save;
-          no functions
+        comment: Imports, theme tokens, column constants, Data, Plot, Save; no functions;
+          the formatter lambda is passed to the API
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,7 +220,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: pygal.XY with stroke=False and a Style object; default
+        comment: pygal.XY with stroke=False and a Style object, per-series formatter
+          for the tooltip as the library prompt names it; default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -228,11 +230,13 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T01:31:49Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
+  rendered_at: '2027-01-01T12:01:02Z'
 impl_tags:
   dependencies: []
-  techniques: []
+  techniques:
+  - hover-tooltips
+  - html-export
   patterns:
   - iteration-over-groups
   dataprep: []
