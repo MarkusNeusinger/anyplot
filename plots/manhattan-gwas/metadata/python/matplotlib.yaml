@@ -12,39 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/manhattan
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/manhattan-gwas/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 81
 review:
   strengths:
-  - Cumulative genomic layout built with pandas groupby + cumsum on the chromosome
-    end positions, so every variant sits at its own base-pair offset and the 22 chromosomes
-    run end to end in order
-  - Chromosome tick labels at each region's median position; labels of the narrow
-    chromosomes 18, 20 and 22 drop to a second row so every label stays readable without
-    overlapping
-  - 'Alternating Imprint positions 1 and 2 (#009E73 / #C475FD) read clearly as chromosome
-    blocks on both backgrounds, with s=4 and alpha 0.6 for the ~102,000 dense variants'
-  - Genome-wide (dashed) and suggestive (dotted) thresholds drawn as distinct theme-adaptive
-    axhline layers with a legend; genome-wide hits enlarged with an INK_SOFT ring
-    so the peaks stand out above the band
-  - Exact 3200x1800 canvas via figsize=(8, 4.5) at dpi=400 without bbox_inches, and
-    every chrome element threaded through theme tokens
+  - Cumulative genomic layout from pandas groupby + cumsum of each chromosome's last
+    position plus a 10 Mb gap; every variant sits at its own base-pair offset and
+    the 22 chromosomes run end to end in order
+  - Chromosome tick labels at each region's median; the labels of the narrow chromosomes
+    18, 20 and 22 drop to a second row so none overlap
+  - 'Alternating Imprint positions 1 and 2 (#009E73 / #C475FD) at s=4, alpha 0.6 keep
+    ~102,000 variants readable as chromosome blocks in both themes'
+  - Dashed genome-wide (7.30) and dotted suggestive (5.0) thresholds computed from
+    the p constants, spanning all chromosomes and keyed in a theme-adaptive framed
+    legend
+  - Exact 3200x1800 canvas via figsize=(8, 4.5) at dpi=400 without bbox_inches; every
+    chrome element threaded through theme tokens
   weaknesses:
+  - 'DQ-01 (both): the significant variants are 3–7 isolated points per chromosome
+    scattered across chr 2, 6, 11 and 16 between 7.3 and 14.5, with nothing beneath
+    them, instead of the narrow columns rising out of the band that the spec''s characteristic
+    section names → each associated locus as a lead variant with neighbours within
+    about 1.5 Mb whose -log10 p falls off with distance into the band. Likely cause:
+    peak_idx/suggestive_idx pick random single variants and overwrite their p-values.'
   - 'Suggestion: format the legend thresholds as 5×10⁻⁸ and 1×10⁻⁵ instead of the
     programmer notation 5e-08 / 1e-05.'
-  - 'Suggestion: the genome-wide hits on green chromosomes (e.g. 11) share the chromosome''s
-    own green; a highlight color distinct from both alternating colors would separate
-    them more clearly.'
+  - 'Suggestion: the genome-wide hits share the brand green of the odd chromosomes;
+    a highlight color distinct from both alternating colors would separate them more
+    clearly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 3200x1800 canvas
-      Chrome: title "manhattan-gwas · python · matplotlib · anyplot.ai" in dark INK at 12 pt (~52 % of width); axis titles "Chromosome" and "-log₁₀(p-value)" in INK; tick labels 1–22 and 0–14 in INK_SOFT, labels 18, 20, 22 on a second row; framed legend upper right (genome-wide dashed, suggestive dotted) on the elevated surface. Left and bottom spines only, no grid. All readable.
-      Data: ~102k variants as small dots alternating #009E73 / #C475FD per chromosome, dense band below -log10 p ≈ 2; 21 genome-wide hits on chr 2, 6, 11, 16 as larger #009E73 dots with a dark ring up to ~14.5; dashed line at 7.3 and dotted line at 5 span the full width; suggestive hits on chr 1, 3, 8, 12, 19 between them.
+      Background: warm off-white #FAF8F1, 3200x1800 canvas.
+      Chrome: title "manhattan-gwas · python · matplotlib · anyplot.ai" in dark INK at 12 pt (~52 % of width); axis titles "Chromosome" and "-log₁₀(p-value)" in INK; tick labels 1–22 and 0–14 in INK_SOFT, with 18, 20 and 22 on a second row; framed legend upper right on the elevated surface (dashed genome-wide, dotted suggestive). Left and bottom spines only, no grid. All text readable.
+      Data: ~102k small dots alternating #009E73 / #C475FD per chromosome, dense band below -log10 p ≈ 2; 21 genome-wide hits on chr 2, 6, 11 and 16 as larger #009E73 dots with a dark ring, scattered singly between 7.3 and 14.5 with no neighbours beneath them; a few isolated suggestive points between 5 and 7.3 on chr 1, 3, 8, 12 and 19; dashed line at 7.3 and dotted line at 5 span the full width.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, same canvas
-      Chrome: title and axis titles in light INK, tick labels and legend text in light INK_SOFT, legend frame on #242420 with light edge; no dark-on-dark text anywhere.
-      Data: identical green/purple alternation and highlighted hits as the light render; only chrome flipped. Threshold lines in light gray remain visible.
+      Background: warm near-black #1A1A17, same canvas.
+      Chrome: title and axis titles in light INK, tick labels and legend text in light INK_SOFT, legend frame on #242420 with a light edge; no dark-on-dark text.
+      Data: identical green/purple alternation and enlarged green hits (light ring) as the light render; only chrome flipped. Threshold lines in light gray remain visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,48 +61,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks/legend 8 pt per the style guide;
-          readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, all explicitly
+          set; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Crowded small-chromosome labels staggered onto a second row; legend
-          clear of the peaks
+        comment: Narrow-chromosome labels staggered onto a second row; legend clear
+          of the peaks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: s=4 alpha 0.6 for ~102k dense points; hits at s=14 with ring; legend
-          line samples visible
+          line samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple alternation is CVD-safe; no red-green signal
+        comment: Green/purple alternation CVD-safe; hits differ by size and ring
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas with balanced margins; no canvas-gate
-          file
+        comment: 3200x1800, drawing fills the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Chromosome'' and ''-log₁₀(p-value)'' descriptive'
+        comment: '''Chromosome'' and ''-log₁₀(p-value)'' descriptive for a unitless
+          quantity'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1 and 2, first #009E73; backgrounds #FAF8F1 /
-          #1A1A17; data colors identical across themes'
+        comment: 'Imprint positions 1 and 2 alternate, first #009E73; hits in #009E73;
+          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -120,8 +125,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: The hit highlight is what the Notes allow; no hierarchy chosen beyond
-          the Notes
+        comment: Enlarged ringed hits are the highlight the Notes allow; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -138,13 +143,14 @@ review:
         max: 4
         passed: true
         comment: Cumulative x with centered labels (C1, C2), alternating colors (C3),
-          dashed genome-wide + dotted suggestive line (C4), hits stand out (C5)
+          dashed genome-wide + dotted suggestive line (C4); the missing columns of
+          C5 are a data gap scored in DQ-01
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at base-pair offsets, no jitter; axes show all data
+        comment: Points at base-pair offsets, no jitter; axes fitted to all data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -152,16 +158,17 @@ review:
         passed: true
         comment: Title in mandated format; legend names both thresholds
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: 22 chromosomes of real relative size, peaks on four chromosomes,
-          suggestive hits, null band
+        passed: false
+        comment: 22 chromosomes, null band and hits on four chromosomes, but the hits
+          are isolated points with no neighbours instead of columns rising out of
+          the band (C5; defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -175,7 +182,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: genome-wide line at -log10(5e-8)=7.30 and suggestive at
-          5.0, both computed from the p constants'
+          5.0 computed from the constants, both read off the axis'
     code_quality:
       score: 10
       max: 10
@@ -230,8 +237,13 @@ review:
         comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-7c7f27e33c
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-29eeb3f8e8.lib-9e27273498
   rendered_at: '2026-11-21T18:44:49Z'
+  last_kept:
+    pr: 26124
+    code: no_defect_improvement
+    note: '#26124 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
