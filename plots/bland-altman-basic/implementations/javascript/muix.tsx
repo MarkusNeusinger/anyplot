@@ -1,7 +1,7 @@
 // anyplot.ai
 // bland-altman-basic: Bland-Altman Agreement Plot
-// Library: muix 9.17.0 | JavaScript 22.23.4
-// Quality: 89/100 | Updated: 2026-11-08
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 88/100 | Updated: 2027-01-01
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
 import { useYScale, useDrawingArea } from "@mui/x-charts/hooks";
@@ -113,7 +113,17 @@ export default function Chart() {
         skipAnimation
         hideLegend
         grid={{ horizontal: true, vertical: true }}
-        series={[{ id: "pairs", data: points, markerSize: 7, color: t.palette[0] }]}
+        series={[
+          {
+            id: "pairs",
+            label: "Paired reading",
+            data: points,
+            markerSize: 7,
+            color: t.palette[0],
+            valueFormatter: (v) =>
+              v ? `Mean ${v.x.toFixed(1)}${unitSuffix}, difference ${v.y.toFixed(1).replace("-", "−")}${unitSuffix}` : "",
+          },
+        ]}
         xAxis={[
           {
             min: xMin - xPad,
