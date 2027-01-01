@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-polar: Polar Heatmap for Cyclic Two-Dimensional Data
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -75,14 +75,18 @@ ticks = np.arange(np.ceil(v_lo / 20) * 20, v_hi + 1e-9, 20).tolist()
 dec = df[df[MONTH] == month_names[-1]].set_index(YEAR)[ENERGY]
 t = (dec.reindex(year_names).to_numpy() - v_lo) / (v_hi - v_lo)
 cell_rgb = np.stack([np.interp(t, stop_pos, stop_rgb[:, c]) for c in range(3)], axis=1) / 255
-lin = np.where(cell_rgb <= 0.04045, cell_rgb / 12.92, ((cell_rgb + 0.055) / 1.055) ** 2.4)
-cell_lum = lin @ np.array([0.2126, 0.7152, 0.0722])
 
 
-def lum(hex_color):
-    rgb = np.array([int(hex_color[i : i + 2], 16) for i in (1, 3, 5)]) / 255
-    lin_c = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
-    return float(lin_c @ np.array([0.2126, 0.7152, 0.0722]))
+def lum(rgb):
+    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    return lin @ np.array([0.2126, 0.7152, 0.0722])
+
+
+def hex_lum(hex_color):
+    return lum(np.array([int(hex_color[i : i + 2], 16) for i in (1, 3, 5)]) / 255)
+
+
+cell_lum = lum(cell_rgb)
 
 
 def contrast(a, b):
@@ -95,7 +99,7 @@ year_labels_df = pd.DataFrame(
         "label": year_names,
         "theta": (n_months - 0.5) * 2 * np.pi / n_months,
         "r": R_HOLE + (np.arange(n_years) + 0.5) * ring,
-        "ink": [INK if contrast(cl, lum(INK)) >= contrast(cl, lum(PAGE_BG)) else PAGE_BG for cl in cell_lum],
+        "ink": [INK if contrast(cl, hex_lum(INK)) >= contrast(cl, hex_lum(PAGE_BG)) else PAGE_BG for cl in cell_lum],
     }
 )
 
