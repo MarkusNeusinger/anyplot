@@ -16,15 +16,15 @@ const VISITORS = "Annual visitors (millions, 2019)";  // role: value
 
 // Data: world's most-visited museums, one record per museum
 const data = [
-  { [MUSEUM]: "Musée d'Orsay", [VISITORS]: 4.0 },
-  { [MUSEUM]: "Smithsonian Air & Space", [VISITORS]: 4.5 },
-  { [MUSEUM]: "Tokyo National Museum", [VISITORS]: 4.8 },
-  { [MUSEUM]: "National Gallery", [VISITORS]: 5.7 },
-  { [MUSEUM]: "Tate Modern", [VISITORS]: 5.9 },
+  { [MUSEUM]: "National Gallery of Art", [VISITORS]: 4.1 },
+  { [MUSEUM]: "Reina Sofía", [VISITORS]: 4.4 },
+  { [MUSEUM]: "State Hermitage", [VISITORS]: 5.0 },
+  { [MUSEUM]: "National Gallery", [VISITORS]: 6.0 },
+  { [MUSEUM]: "Tate Modern", [VISITORS]: 6.1 },
   { [MUSEUM]: "British Museum", [VISITORS]: 6.2 },
   { [MUSEUM]: "Metropolitan Museum", [VISITORS]: 6.5 },
-  { [MUSEUM]: "Vatican Museums", [VISITORS]: 6.8 },
-  { [MUSEUM]: "Nat'l Museum of China", [VISITORS]: 8.6 },
+  { [MUSEUM]: "Vatican Museums", [VISITORS]: 6.9 },
+  { [MUSEUM]: "Nat'l Museum of China", [VISITORS]: 7.4 },
   { [MUSEUM]: "Louvre", [VISITORS]: 9.6 },
 ];
 
@@ -87,7 +87,9 @@ g.selectAll(".dot")
   .attr("r", 10)
   .attr("fill", t.palette[0])
   .attr("stroke", t.pageBg)
-  .attr("stroke-width", 2.5);
+  .attr("stroke-width", 2.5)
+  .append("title")
+  .text((d) => `${d[MUSEUM]}: ${d[VISITORS].toFixed(1)} million visitors`);
 
 // Value labels
 g.selectAll(".val")
