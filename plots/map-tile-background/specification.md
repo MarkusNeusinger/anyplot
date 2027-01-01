@@ -18,7 +18,7 @@ A map visualization that displays data points on top of a tile-based background,
 - `value` (numeric, optional) - Data value for color or size encoding
 - `label` (string, optional) - Text label or identifier for each point
 - Size: 10-500 points (tile maps work well with moderate point density)
-- Example: City landmarks with visitor counts, delivery locations with order values
+- Example: City landmarks with their published height, opening year or visitor numbers, or measuring stations with their published values
 
 ## Notes
 

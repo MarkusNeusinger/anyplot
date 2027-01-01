@@ -16,7 +16,7 @@ A multi-line plot displays multiple data series on the same axes for direct comp
 - `y1, y2, ...` (numeric) - Multiple continuous series to compare
 - `series` (categorical) - Optional grouping variable if data is in long format
 - Size: 10-200 points per series, 2-6 series recommended
-- Example: Monthly sales for 3 product lines, daily stock prices for 4 companies
+- Example: Monthly sales for 3 product lines, daily stock prices for 4 invented companies
 
 ## Notes
 

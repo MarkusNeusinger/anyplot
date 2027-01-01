@@ -15,7 +15,7 @@ A horizontal bar chart displaying categorical data with rectangular bars extendi
 - `category` (categorical) - Labels for each bar on the y-axis
 - `value` (numeric) - Length of the bars representing the measured quantity
 - Size: 5-20 categories recommended for readability
-- Example: Survey response counts, country statistics, product performance metrics
+- Example: Survey response counts, published country statistics, performance metrics of invented products
 
 ## Notes
 

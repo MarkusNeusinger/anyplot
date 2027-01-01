@@ -20,7 +20,7 @@ A vertical column visualization showing geological rock layers with standardized
 - `age` (string) - geological age label (e.g., "Cretaceous", "65 Ma")
 - Size: 5-20 layers
 - Example: a synthetic sedimentary section with 8-10 layers of varying thickness and lithology, spanning multiple geological periods, the youngest at the top and every deeper layer older
-- In synthetic data the formation names are invented, or a well-known real name carries its real age, a rock type typical of it and its real place in the sequence; a section with invented thicknesses is not presented as a measured section of a real place
+- A section with invented thicknesses has invented formation names and belongs to no real place; real formation names stand only beside their published thickness, age and rock type, in their real sequence
 
 ## Notes
 

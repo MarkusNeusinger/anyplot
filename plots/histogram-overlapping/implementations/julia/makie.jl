@@ -1,7 +1,7 @@
 # anyplot.ai
 # histogram-overlapping: Overlapping Histograms
 # Library: makie 0.24.16 | Julia 1.13.6
-# Quality: 83/100 | Updated: 2027-01-01
+# Quality: 84/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -89,18 +89,13 @@ end
 
 # Stepped outlines drawn above every fill: all page-colour edges first, then all
 # group-colour lines, so each group's bar heights stay readable through the overlap.
-step_x = [first(bin_edges); collect(bin_edges)]
-step_y = Dict{Any, Vector{Int}}()
 for g in groups
     vals = rows[rows[!, CONDITION] .== g, RESPONSE_TIME]
-    idx = clamp.(searchsortedlast.(Ref(bin_edges), vals), 1, BINS)
-    step_y[g] = [0; [count(==(b), idx) for b in 1:BINS]; 0]
-end
-for g in groups
-    stairs!(ax, step_x, step_y[g]; step = :post, color = PAGE_BG, linewidth = OUTLINE_WIDTH + 2 * EDGE_WIDTH)
+    stephist!(ax, vals; bins = bin_edges, color = PAGE_BG, linewidth = OUTLINE_WIDTH + 2 * EDGE_WIDTH)
 end
 for (i, g) in enumerate(groups)
-    stairs!(ax, step_x, step_y[g]; step = :post, color = IMPRINT_PALETTE[i], linewidth = OUTLINE_WIDTH)
+    vals = rows[rows[!, CONDITION] .== g, RESPONSE_TIME]
+    stephist!(ax, vals; bins = bin_edges, color = IMPRINT_PALETTE[i], linewidth = OUTLINE_WIDTH)
 end
 
 xlims!(ax, first(bin_edges) - pad, last(bin_edges) + pad)
