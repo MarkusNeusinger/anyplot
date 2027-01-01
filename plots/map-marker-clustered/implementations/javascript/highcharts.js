@@ -1,7 +1,7 @@
 // anyplot.ai
 // map-marker-clustered: Clustered Marker Map
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: pending | Updated: 2027-01-01
+// Quality: 88/100 | Updated: 2027-01-01
 
 //# anyplot-orientation: square
 
