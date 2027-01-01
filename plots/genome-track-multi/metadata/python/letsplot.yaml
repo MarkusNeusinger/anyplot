@@ -12,11 +12,11 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-tr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 82
 review:
   strengths:
-  - Track labels sit in a dedicated left margin column, clear of every data mark,
-    with range captions (0–120x depth, 0–100 QUAL) under the two valued tracks
+  - Track labels sit in a dedicated left column clear of every data mark, with range
+    captions under the two valued tracks
   - Lollipop stems rise from the variant track's own baseline in proportion to QUAL,
     and coverage fills up from its track's baseline
   - 'Semantic Imprint roles: coverage #009E73 as first series, structural blue exons,
@@ -26,63 +26,72 @@ review:
   - layer_tooltips() on exons, coverage, variants and regulatory blocks gives position,
     depth, QUAL and size on hover in the HTML output
   weaknesses:
+  - 'SC-03 (both): the coverage depth is clipped at 120x, so several peaks are cut
+    flat at a ceiling the data does not have and ''Peak: 120x'' names that ceiling
+    rather than one maximum → plot the depth unclipped (smooth it if spiky) and label
+    the true maximum. Likely cause: np.clip(depth, 0, 120) in the coverage DataFrame.'
   - 'SC-03 (both): the coverage and variant tracks show only a range caption (''0–120x
-    depth'', ''0–100 QUAL'') under the track name and no ticks inside the track, so
-    an intermediate depth or QUAL cannot be read off → give each valued track a few
-    labelled ticks (e.g. 0/60/120x, 0/50/100). Likely cause: axis_text_y blanked on
-    a single panel with hand-computed track offsets; scale_notes_df only states the
-    range.'
-  - 'DQ-02 (both): the genes are labelled GTA1–GTA5, generic ids that read as placeholders,
-    placed at the real chr7:27.2 Mb locus → name the genes like real gene symbols
-    of a coherent scenario (a real locus with its genes'' real strands and exon layout,
-    or a clearly invented organism/locus with gene-like names). Likely cause: gene_list
-    in the Data block.'
-  - 'Suggestion: several coverage bins are clipped flat at 120x by np.clip, so ''Peak:
-    120x'' names a ceiling rather than one maximum; unclipped depth would make the
-    label meaningful.'
+    depth'', ''0–100 QUAL'') and no ticks inside the track, so an intermediate depth
+    or QUAL cannot be read off → a few labelled ticks per valued track (e.g. 0/50/100x,
+    0/50/100). Likely cause: axis_text_y blanked on a single panel with hand-computed
+    track offsets; scale_notes_df only states the range.'
+  - 'VQ-01 (both): the range captions ''0–120x depth'' / ''0–100 QUAL'' (geom_text
+    size 3.2) and ''Peak: 120x'' (size 3.5) print at about 6-7 px, below the 10 px
+    tick-label reference → geom_text size about 5 (10 px, +1.5 to +2). Likely cause:
+    size on scale_notes_df and peak_annotation_df.'
+  - 'DE-02 (both): a panel box drawn around the whole figure encloses the label column
+    and the x-axis, a frame the style guide''s spine rule does not ask for → no panel
+    stroke. Likely cause: panel_background=element_rect(fill=PAGE_BG) without size=0.'
+  - 'DQ-02 (both): the genes are labelled GTA1–GTA5, a serial id series that reads
+    as placeholders, at the chr7:27.2 Mb locus → invented but gene-like symbols of
+    a coherent scenario (distinct names per gene). Likely cause: gene_list in the
+    Data block.'
+  - 'LM-01 (code): the highlight and track-background geom_rect layers carry no tooltips=''none'',
+    so on the HTML page hovering anywhere in a track opens lets-plot''s default tooltip
+    with bare xmin/xmax/ymin/ymax numbers → tooltips=''none'' on both helper layers.
+    Likely cause: the two geom_rect calls at the top of the plot.'
   - 'Suggestion: the light-theme focus window (#FFF8E1 at alpha 0.4) almost vanishes
     on the cream panels; a slightly stronger amber tint would let it read without
     the subtitle.'
-  - 'Suggestion: facet_grid over the track column with free y scales would stack the
-    tracks with native per-track scales and ticks instead of hand-computed offsets.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; four elevated cream track panels with thin borders and dashed dividers.
-      Chrome: bold title 'genome-track-multi · python · letsplot · anyplot.ai' and grey subtitle 'Simulated gene cluster — chr7:27,200,000–27,280,000 | Highlight: 5 variants within 5 kb' in dark ink; bold track names Genes / Coverage / Variants / Regulatory in a left margin column, with small grey captions '0–120x depth' and '0–100 QUAL' under Coverage and Variants; x-axis 'Genomic Position (chr7)' with ticks 27,200 kb … 27,280 kb; bottom legend 'Variant Type' (SNP, Indel) and 'Regulatory' (Promoter, Enhancer) with a clear gap after each title. All readable.
-      Data: five gene models GTA1-GTA5 as blue #4467A3 exon blocks with ink outlines on blue intron lines, italic names above, one ▶/◀ strand arrow each just below the exons inside the gene track (GTA4 ◀); green #009E73 filled coverage ribbon from the track baseline with exon peaks up to a 'Peak: 120x' label; 18 lollipops (lavender SNP, red Indel) whose stems rise from the variant baseline in proportion to QUAL, a tight cluster near 27,276-27,278 kb; six ochre promoter and cyan enhancer blocks; a faint amber-edged focus window at 27,273-27,278 kb across all tracks.
+      Background: warm off-white #FAF8F1 page; four elevated cream track panels with thin borders and dashed dividers, the whole figure (label column and axis included) inside a dark panel box.
+      Chrome: bold title 'genome-track-multi · python · letsplot · anyplot.ai' and grey subtitle 'Simulated gene cluster — chr7:27,200,000–27,280,000 | Highlight: 5 variants within 5 kb'; bold track names in a left column with small captions '0–120x depth' and '0–100 QUAL'; no value ticks in the tracks; x-axis 'Genomic Position (chr7)' with ticks 27,200 kb … 27,280 kb; bottom legends 'Variant Type' (SNP, Indel) and 'Regulatory' (Promoter, Enhancer). All readable; captions small (about 6 px).
+      Data: five gene models GTA1–GTA5 as blue #4467A3 exon blocks on intron lines, italic names above, one ▶/◀ strand arrow each; green #009E73 spiky coverage ribbon from its baseline with many peaks cut flat at 120x and 'Peak: 120x' printed near 27,209 kb; 18 lavender SNP / red Indel lollipops rising in proportion to QUAL; six ochre promoter and cyan enhancer blocks; a faint amber-edged focus window at about 27,273–27,278 kb.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 page with slightly lighter #242420 track panels.
-      Chrome: title, subtitle, track names, range captions, tick labels, axis title and legend text all in light ink; no dark-on-dark text; dividers and panel borders visible but quiet.
-      Data: data colors identical to the light render (blue exons now with light outlines, green ribbon, lavender/red lollipops, ochre/cyan blocks); the focus window shows as a brown tint with an amber border.
+      Background: warm near-black #1A1A17 page with #242420 track panels and a grey outer panel box.
+      Chrome: title, subtitle, track names, captions, ticks, axis title and legend text in light ink; no dark-on-dark text.
+      Data: categorical data colors identical to the light render; focus window as a brown tint with an amber border.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All sizes explicit (title 16, subtitle 11, axis 12/10, legend 10,
-          track names 4.5 mm, gene names 4 mm); every text readable in both themes
+        passed: false
+        comment: 'Theme text sized explicitly and readable in both themes, but the
+          range captions ''0–120x depth'' / ''0–100 QUAL'' (geom_text 3.2) and ''Peak:
+          120x'' (3.5) at about 6-7 px sit below the 10 px reference (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collides: strand arrows sit inside the gene track, legend
-          titles stand clear of their first key'
+        comment: No text collisions; lollipop heads that touch at 27,229 and 27,276
+          kb stay distinguishable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Exons, coverage ribbon, lollipops (size 5, 18 variants) and regulatory
-          blocks clearly visible in both themes; legend glyphs match the marks
+        comment: Exons, coverage ribbon, 18 lollipops at size 5 and regulatory blocks
+          clearly visible in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -95,25 +104,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; the four tracks fill the panel, track names in a dedicated
-          left column, legend close under the axis
+        comment: 3200x1800; four tracks fill the panel, label column on the left,
+          legend close under the axis; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Genomic Position (chr7) with kb tick labels; tracks named in the
-          margin
+        comment: '''Genomic Position (chr7)'' with kb tick labels; tracks named with
+          their data type; valued tracks name their quantity (depth, QUAL)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Coverage #009E73 first; exon #4467A3, SNP #C475FD, Indel #AE3030,
-          Promoter #BD8233, Enhancer #2ABCCD; amber #DDCC77 only for the focus window;
-          backgrounds #FAF8F1 / #1A1A17; identical data colors across themes'
+          Promoter #BD8233, Enhancer #2ABCCD; amber only for the focus window; backgrounds
+          #FAF8F1 / #1A1A17; identical data colors across themes'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -122,25 +131,25 @@ review:
         max: 8
         passed: true
         comment: 'Beyond the baseline: italic gene names above the models, bold track
-          names in a dedicated margin column, elevated track panels, semantic color
-          roles (blue structure, red Indel)'
+          names in a dedicated column with quieter range captions, semantic color
+          roles'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Track panels as elevated shaded bands with dashed dividers, x-only
-          grid at 20 kb, y chrome removed, label column aligned left of the panel
+        comment: Elevated track bands, dashed dividers, x-only grid, aligned label
+          column, but a stray panel box encloses the whole figure, label column included
+          (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Focus window computed from the data (densest 5 kb of variants) and
-          named in the subtitle, plus a peak-depth label: a focal point the implementation
-          chose itself'
+        comment: Focus window computed from the data (densest 5 kb of variants) and
+          named in the subtitle, plus a peak-depth label
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -148,24 +157,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-track genome browser view over one shared position axis
+        comment: Multi-track genome browser over one shared position axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: 4 stacked tracks, exons + intron lines
-          + strand arrows, filled coverage from its baseline, lollipops from the variant
-          baseline, colored regulatory blocks with legend, left track labels, background
-          shading'
+        comment: 'All Notes and C1-C5: 4 stacked tracks, exons + intron lines + strand
+          arrows, filled coverage with a printed range, lollipops with the QUAL scale
+          named, colored regulatory blocks with legend, left labels, shading'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 1
         max: 3
         passed: false
-        comment: Stems now proportional to QUAL from the baseline; the valued tracks
-          carry only range captions, no ticks to read an intermediate value off (defect
-          line)
+        comment: Coverage clipped flat at 120x so several peaks show a ceiling rather
+          than their values, and the valued tracks carry only range captions with
+          no ticks to read a value off (defect lines)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -189,16 +197,16 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Simulated gene cluster with fictional ids GTA1-GTA5 at the real
-          chr7:27.2 Mb locus: comprehensible but generic gene labels (defect line)'
+        comment: Simulated gene cluster, comprehensible, but the gene ids GTA1-GTA5
+          read as placeholders (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '80 kb locus, depth 0-120x, QUAL 20-99, exons 1-4 kb: sensible; spec
-          has no Check values; checked that the range captions match the computed
-          maxima (120x, QUAL scale 0-100)'
+        comment: 80 kb locus, depth 0-120x, QUAL 20-99, exons 1-4 kb; spec has no
+          Check values; checked the range captions against the computed ceiling and
+          promoter placement upstream of the + genes
     code_quality:
       score: 10
       max: 10
@@ -235,28 +243,36 @@ review:
         passed: true
         comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html via ggsave
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Correct grammar-of-graphics layering with data-bound geoms, but the
-          track stack is hand-computed y offsets on one panel rather than lets-plot
-          facets with free scales
+        comment: Data-bound geoms layered in the grammar of graphics, but two helper
+          geom_rect layers lack tooltips='none' and open bare-number tooltips on the
+          HTML page (defect line)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
         comment: 'layer_tooltips() on exons, coverage, lollipops and regulatory blocks:
-          lets-plot''s native tooltip spec in the HTML output'
+          lets-plot''s native tooltip spec'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-e7a8e5a653
   rendered_at: '2026-11-30T17:30:49Z'
+  last_kept:
+    pr: 25996
+    code: criterion_below
+    note: '#25996 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-01 6 < 7: Theme text sized explicitly (title 16, axis 12/10,
+      legend 10) and readable in both themes, but value tick labels, range captions
+      and peak label at geom_text size 3-3.5 (about 6-7 px) sit. Do not score lower
+      than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
