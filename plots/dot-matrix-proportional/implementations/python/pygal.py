@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dot-matrix-proportional: Dot Matrix Chart for Proportional Counts
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 81/100 | Updated: 2027-01-01
@@ -68,7 +68,7 @@ chart = pygal.XY(
     show_y_labels=False,
     legend_at_bottom=True,
     legend_box_size=44,
-    x_title=f"Each dot = 1 of {total} employees",
+    x_title=f"Each dot = 1 of {total} employees\n ",  # trailing blank line keeps the caption clear of the legend
     xrange=(-0.6, cols - 0.4),
     range=(-0.6, rows - 0.4),
     margin_left=150,
