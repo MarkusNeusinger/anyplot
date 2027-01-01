@@ -2,46 +2,49 @@ library: seaborn
 language: python
 specification_id: line-win-probability
 created: '2026-03-20T12:32:04Z'
-updated: '2026-12-01T23:26:38Z'
+updated: '2027-01-01T16:02:47Z'
 generated_by: claude-sonnet
-workflow_run: 46768567075
+workflow_run: 53161951625
 issue: 4418
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 88
 review:
   strengths:
   - 'sns.lineplot with errorbar=''sd'' over 20 seeded Monte Carlo runs: seaborn aggregates
     the mean line and SD band natively from a long-format DataFrame'
-  - 'All five characteristic properties met: fixed 0-100% axis, 50% reference with
-    fills switching exactly at the crossing, five key events annotated at their position
-    with the running score, Q1-Q4 markers, final score in a clear corner box'
+  - 'The line fits the score and the time left: a logistic of the home lead scaled
+    by the share of the game left puts the home side below 50% whenever it trails
+    and ends at 100% for the 30-24 home win'
   - Event labels placed left of each jump (above a rise, below a drop) so no label
     touches the line, in both themes
-  - Running scores and the final score are computed from one scoring_plays table and
-    stay consistent (final 30–24)
+  - Running scores, labels and the final score are computed from one scoring_plays
+    table and stay consistent
   - Theme tokens threaded through all chrome; data colors identical in light and dark
   weaknesses:
-  - 'Suggestion: the SD band is drawn in the home green even where it dips below 50%
-    (plays 0–8, 22–35, 95–105), so it reads faintly as home fill on the away side;
-    a neutral ink band would keep the home/away fill semantics clean.'
-  - 'Suggestion: the legend swatches use alpha 0.55 while the fills use 0.14; matching
-    them would tie the key closer to the fills.'
+  - 'Suggestion: the field goals at plays 48, 78 and 85 cause swings of 11-14 points
+    and stay unlabeled; a compact ''FG'' label would let a reader place those swings
+    too.'
+  - 'Suggestion: the SD band is drawn in the home green even where the line sits below
+    50%, so it tints the away fill faintly green; a neutral ink band would keep the
+    fill semantics clean.'
+  - 'Suggestion: the subtitle sits above the mandated title; placing it below the
+    title would read as the usual title-then-subtitle hierarchy.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'line-win-probability · python · seaborn · anyplot.ai' in dark ink, italic muted subtitle above it, axis titles 'Play number' / 'Home win probability', percent y ticks 0-100%, x ticks 0-120, Q1-Q4 labels at the bottom of each quarter; all readable.
-      Data: #009E73 mean line (2.5 lw) with faint green SD band, green fill above the dashed 50% line, matte red #AE3030 fill for the Q1 dip below 50%; five event dots in team colors with bold labels 'TD Away 3–7', 'TD Home 10–7', 'TD Home 20–14', 'TD Away 23–24', 'TD Home 30–24' and arrows, none touching the line; 'Final: Home 30 – Away 24' box lower right; Home/Away legend upper left.
+      Chrome: title 'line-win-probability · python · seaborn · anyplot.ai' in dark ink with an italic muted subtitle 'Larkhaven Egrets vs Stonebeck Lapwings | Shaded band shows win-probability model uncertainty across simulations' above it; axis titles 'Play number' / 'Home win probability', y ticks 0%-100%, x ticks 0-120, dotted quarter lines with Q1-Q4 labels at the bottom; legend upper left 'Larkhaven Egrets (home)' / 'Stonebeck Lapwings (away)'; all readable.
+      Data: #009E73 mean line (2.5 lw) with a faint green SD band, green fill above the dashed 50% line, matte red #AE3030 fill for the three dips below 50% (plays 22-35, 55-65, 95-105); six event dots in the scoring team's color with bold labels 'TD Away 3–7', 'TD Home 10–7', 'TD Away 13–14', 'TD Home 20–14', 'TD Away 23–24', 'TD Home 30–24' and arrows; line ends at 100%; 'Final: Larkhaven Egrets 30 – Stonebeck Lapwings 24' box lower right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles and ticks in light ink, subtitle and quarter labels in light muted ink, legend and final-score box on the elevated #242420 surface; no dark-on-dark text.
-      Data: same #009E73 line and fills and #AE3030 away fill and labels as the light render; brand green clearly visible.
+      Data: same #009E73 line, fills and dots and the same #AE3030 away fill and labels as the light render; brand green clearly visible; red labels readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,38 +56,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks/legend/annotations/final score
-          8 pt, quarter labels and subtitle 7.5 pt tertiary text; all readable in
-          both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks, legend, event labels and final
+          score 8 pt, subtitle and quarter labels 7.5 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: event labels sit left of each jump (above a rise,
-          below a drop) in the empty part of the plot; final score box clear of line
-          and fills'
+        comment: 'No collisions: event labels sit left of each jump in empty space,
+          the final-score box and the legend stay clear of the line and of each other'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 lw line, s=55 event dots with page-colored outline, faint band
-          and 0.14 fills all visible; legend swatches visible in both themes
+        comment: 2.5 lw line, s=55 event dots with a page-colored outline, 0.14 fills
+          and faint SD band visible; legend swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red pair is backed by legend, position above/below 50% and
-          text labels; not the sole signal
+        comment: Green/red pair backed by position above/below 50%, the legend and
+          the Home/Away text of each label; not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); plot fills the canvas, nothing overflows;
-          final score sits inside the axes at lower right
+        comment: Canvas gate passed (3200x1800); the axes fill the canvas, nothing
+          overflows or is clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,10 +98,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Home #009E73 (Imprint 1), Away #AE3030 (Imprint matte red, semantic
-          loss side); #FAF8F1 / #1A1A17 backgrounds; colors identical across themes'
+        comment: 'Home #009E73 (Imprint 1), away #AE3030 (Imprint matte red on the
+          loss side); #FAF8F1 / #1A1A17 backgrounds; data colors identical across
+          themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,23 +110,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: title + italic tertiary subtitle hierarchy, team-colored
-          bold event labels carrying the running score'
+        comment: 'Beyond the baseline: bold event labels inked in the scoring team''s
+          color carrying the running score, semibold italic final-score box on the
+          elevated surface'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Annotation placement rule chosen for this chart (left of each jump,
-          above rises / below drops), quarter labels tucked at bottom of each quarter,
-          y-only grid
+        comment: Annotation placement chosen for this chart (left of each jump, above
+          rises, below drops), quarter labels tucked at the bottom of each quarter,
+          event dots outlined in the page color
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Event labels and dots colored by the team that scored guide the eye
-          along the momentum swings; uncertainty band adds a model-confidence layer
+        comment: Dots and labels colored by the team that scored make each momentum
+          swing read as one team's play
     spec_compliance:
       score: 15
       max: 15
@@ -140,24 +143,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 0-100% fixed y axis; C2 dashed 50% line with fills switching at
-          the crossing (interpolate=True); C3 five key events annotated at their position
-          with score; C4 Q1-Q4 dotted markers; C5 final score lower-right corner box
-          clear of line and fills
+        comment: C1 fixed 0-100% axis; C2 dashed 50% line with fills switching at
+          the crossing (interpolate=True); C3 six touchdowns annotated at their jumps
+          with the running score; C4 Q1-Q4 dotted markers and labels; C5 final score
+          in a lower-right box clear of line and fills, line ending at 100% for the
+          home win
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Play number on x, home win probability on y, all 121 plays shown,
-          marks at their values
+          marks at their values, y fixed 0-100%
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'line-win-probability · python · seaborn · anyplot.ai'; legend
-          Home/Away matches fills
+          keys match the two fills
     data_quality:
       score: 15
       max: 15
@@ -167,23 +171,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Line, both-team fills, 50% crossing, swings, key events, quarters
+        comment: Line, both fills, several 50% crossings, scoring swings, quarters
           and final score all exercised
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NFL game with TDs and FGs; neutral and plausible
+        comment: Invented teams Larkhaven Egrets vs Stonebeck Lapwings, American football
+          TDs and FGs; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: running score computed by cumsum from the scoring plays
-          (3-7, 10-7, 20-14, 23-24, 30-24) and the final box 30-24 matches the sum
-          of the plays (home 3+7+3+7+3+7, away 7+7+3+7); probabilities 0.02-0.98 ending
-          at 0.95 for the home win'
+        comment: 'Checked (Notes: line fits score and time left): logistic of lead
+          / (8*sqrt(share left)) computed per play; render reads ~46% at 13-14 (play
+          55), ~43% at 23-24 (play 95), ~89% at 30-24 (play 105), 100% at the end;
+          final box 30-24 equals the cumsum of the scoring plays'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports -> tokens -> Data -> Plot -> Save; no functions or classes
+        comment: Flat Imports -> tokens -> constants -> Data -> Plot -> Save; no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -205,13 +211,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (os, mpatches, plt, np, pd, sns)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; labels and scores derived from one scoring_plays
+        comment: Appropriate complexity; scores and labels derived from one scoring_plays
           table
       - id: CQ-05
         name: Output & API
@@ -228,8 +234,9 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Long-format DataFrame into sns.lineplot with aggregation across runs,
-          sns.set_theme rc, sns.despine, sns.scatterplot for event dots
+        comment: Long-format df with column constants into sns.lineplot aggregating
+          across runs, sns.set_theme rc, sns.despine, sns.scatterplot for the event
+          dots
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -239,21 +246,23 @@ review:
           SD band natively
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-01T23:22:36Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b9b18037ad
+  rendered_at: '2027-01-01T15:58:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - manual-ticks
+  - custom-legend
   - layer-composition
+  - patches
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
   - groupby-aggregation
+  - explicit-figure
+  dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
-  - publication-ready
+  - edge-highlighting
+  - grid-styling

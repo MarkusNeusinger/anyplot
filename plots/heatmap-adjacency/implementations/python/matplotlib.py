@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-adjacency: Network Adjacency Matrix Heatmap
-Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-15
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -19,9 +19,12 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions, one per community in order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint continuous ramp for fields (cells fill the plot), per theme
+IMPRINT_SEQ_FIELDS = {
+    "light": [(0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1, "#351E45")],
+    "dark": [(0, "#404C02"), (0.487, "#009E73"), (1, "#CDD9FF")],
+}
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", IMPRINT_SEQ_FIELDS[THEME])
 imprint_seq.set_bad(PAGE_BG)  # absent edges take the page tone
 
 # Columns: the matrix is the table, only the color bar needs a name
@@ -33,7 +36,25 @@ WEIGHT = "Connection strength"  # role: weight
 # Research collaboration network; node labels start with the community, nodes are sorted by community
 np.random.seed(42)
 communities = {"Neuro": 10, "CS": 12, "Psych": 8}
-labels = [f"{name} {k:02d}" for name, size in communities.items() for k in range(1, size + 1)]
+surnames = {
+    "Neuro": ["Okafor", "Lindqvist", "Varga", "Moreau", "Tanaka", "Haddad", "Petrov", "Alvarez", "Brandt", "Nakamura"],
+    "CS": [
+        "Iyer",
+        "Kowalski",
+        "Santos",
+        "Fischer",
+        "Osei",
+        "Larsen",
+        "Mendez",
+        "Chaudhry",
+        "Rossi",
+        "Yilmaz",
+        "Hoang",
+        "Byrne",
+    ],
+    "Psych": ["Duarte", "Eriksen", "Farouk", "Gallo", "Horvat", "Ibarra", "Jansen", "Kimura"],
+}
+labels = [f"{name} {surname}" for name, names in surnames.items() for surname in names]
 group = np.repeat(list(communities), list(communities.values()))
 same = group[:, None] == group[None, :]
 present = np.triu(np.random.random((len(labels), len(labels))) < np.where(same, 0.72, 0.12), k=1)
@@ -71,7 +92,7 @@ for i, name in enumerate(sizes.index):
         va="bottom",
         fontsize=10,
         fontweight="bold",
-        color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
+        color=INK,
     )
 
 # Style

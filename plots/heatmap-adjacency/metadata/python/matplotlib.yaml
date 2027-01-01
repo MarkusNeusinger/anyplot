@@ -2,52 +2,46 @@ library: matplotlib
 language: python
 specification_id: heatmap-adjacency
 created: '2026-05-08T07:06:52Z'
-updated: '2026-11-15T02:47:34Z'
+updated: '2027-01-01T16:09:57Z'
 generated_by: claude-sonnet
-workflow_run: 43668906723
+workflow_run: 53163102851
 issue: 5240
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-adjacency/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - 'Continuous edge weight drawn with imprint_seq (#009E73 → #4467A3) and absent
-    edges masked to NaN with cmap.set_bad(PAGE_BG), so weak edges (green) never blend
-    into the page tone in either theme'
-  - blended_transform_factory(ax.transData, ax.transAxes) places the community headers
-    at data-x / axes-y — a matplotlib transform idiom that keeps them centred over
-    each block whatever the layout
-  - Symmetric matrix built vectorised (np.triu mask + upper + upper.T) with nodes
-    sorted by community, so three blocks sit cleanly on the diagonal with sparse inter-group
-    cells
+  - Edge weight drawn with imprint_seq built from the theme's fields stops via LinearSegmentedColormap.from_list,
+    so the strongest links stand out most from the page in both themes
+  - Absent edges masked to NaN and rendered with cmap.set_bad(PAGE_BG), so a missing
+    edge is the page tone and never a weak-edge colour
+  - blended_transform_factory(ax.transData, ax.transAxes) centres bold community headers
+    over each block, giving a title → group → node hierarchy
+  - Symmetric matrix built vectorised (np.triu + upper + upper.T) with nodes sorted
+    by community, so three unequal blocks sit on the diagonal with half-alpha partition
+    lines at the boundaries
   - Exact 2400×2400 canvas from figsize=(6, 6), dpi=400 and layout='constrained',
-    with theme tokens threaded through title, labels, ticks, spines and colour bar
-    in both renders
+    with theme tokens threaded through every text, spine and the colour bar
+  - Node labels pair the community prefix with an invented researcher surname, so
+    the ticks read as people in a collaboration network
   weaknesses:
-  - 'DQ-02 (both): nodes are labelled ''Neuro 01'' … ''Psych 08'', numbered placeholders
-    that read as generic IDs rather than people in a collaboration network → invented
-    researcher names (e.g. surnames per lab), keeping the community prefix in the
-    boundary headers. Likely cause: the labels list comprehension f"{name} {k:02d}".'
-  - 'Suggestion: the community headers reuse #009E73 and #4467A3, the exact endpoints
-    of imprint_seq, so ''Neuro'' reads like ''weak edge'' and ''Psych'' like ''strong
-    edge''; INK-coloured headers would keep the two encodings apart.'
-  - 'Suggestion: label the colour bar''s scale explicitly as normalised, e.g. ''Connection
-    strength (0–1)''.'
+  - 'Suggestion: mark the colour bar''s scale as normalised, e.g. ''Connection strength
+    (0–1)''.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white; absent-edge cells take the same page tone.
-      Chrome: title "heatmap-adjacency · python · matplotlib · anyplot.ai" in dark ink (~75% width); bold community headers Neuro (#009E73), CS (#C475FD), Psych (#4467A3) above the matrix; y label "Source node (sorted by community)", x label "Target node (sorted by community)"; 30 node tick labels ("Neuro 01" … "Psych 08") in INK_SOFT, x ticks rotated 90°; colour bar "Connection strength" 0.0–0.8 ticks. All readable, nothing clipped.
-      Data: 30×30 symmetric matrix, three dense diagonal blocks (10/12/8) in teal-to-blue (strong 0.5–1.0), scattered inter-community cells in brand green (weak 0.05–0.3), empty diagonal; semi-transparent ink lines mark community boundaries. imprint_seq green→blue colormap.
+      Chrome: title "heatmap-adjacency · python · matplotlib · anyplot.ai" in dark ink (~73% width); bold dark headers "Neuro", "CS", "Psych" centred over their blocks; y title "Source node (sorted by community)", x title "Target node (sorted by community)"; 30 node tick labels ("Neuro Okafor" … "Psych Kimura") in INK_SOFT, x labels rotated 90°; colour bar "Connection strength" with ticks 0.0–0.8. All text readable, nothing clipped or overlapping.
+      Data: 30×30 symmetric matrix, three dense diagonal blocks (10/12/8) in teal → deep blue → dark violet (0.5–1.0), sparse mint/light-green inter-community cells (0.05–0.3), empty diagonal; half-alpha ink boundary lines. imprint_seq light fields stops (#66E2B2 → #009E73 → #024582 → #351E45), brand green mid-ramp.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black; absent cells take the same tone.
-      Chrome: title, axis labels and colour-bar label in light ink; tick labels in light grey INK_SOFT; spines and boundary lines light; no dark-on-dark text anywhere. Community headers same Imprint colours as light, all visible (Psych blue a little dimmer but readable).
-      Data: cell colours identical to the light render (imprint_seq green→blue); weak green cells stand out clearly from the dark background.
+      Background: warm near-black #1A1A17, not pure black; absent cells in the same tone.
+      Chrome: title, axis titles, headers and colour-bar label in light ink; tick labels light grey; frame and boundary lines light grey; no dark-on-dark text.
+      Data: same matrix on the dark fields stops (#404C02 → #009E73 → #CDD9FF): strong blocks bright teal to pale blue, weak inter-community cells dark olive/green, still distinguishable from the page; continuous ramp correctly takes its dark stops.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,52 +53,54 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes explicit (title 12, labels 10, ticks 6.5, headers 10, colour-bar
-          ticks 8); readable in both themes, title ~75% width as expected
+        comment: All sizes explicit (title 12, axis titles 10, community headers 10
+          bold, node ticks 6.5, colour-bar ticks 8); every label reads cleanly at
+          full size in both themes; title ~75% width as expected for the mandated
+          string
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; rotated x ticks and row labels fit their slots
+        comment: No text collisions; 30 rotated column labels and 30 row labels each
+          fit their slot
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells crisp with interpolation='nearest'; weak green cells clearly
-          visible on both backgrounds; colour bar visible
+        comment: Cells crisp with interpolation='nearest'; weakest cells still separate
+          from the page in both themes; colour bar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp is CVD-safe; absent edges in the page tone are
-          clearly distinct from the weakest edges
+        comment: Ramp runs monotonically in lightness, CVD-safe; absent edges in the
+          page tone stay distinct from the weakest edges in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400×2400 canvas, matrix fills most of it, colour bar adjacent, nothing
-          cut off
+        comment: 2400x2400 square canvas; matrix fills most of it with the colour
+          bar adjacent; balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles naming source/target and the ordering; colour
-          bar 'Connection strength' (dimensionless)
+        comment: Axis titles name source/target and the ordering; colour bar titled
+          'Connection strength' (dimensionless)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq for single-polarity weights; community headers in Imprint
-          positions 1–3; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct in both
-          renders'
+        comment: 'imprint_seq with the theme''s fields stops for the cells; #FAF8F1
+          / #1A1A17 backgrounds; all chrome theme-correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -112,24 +108,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: bold community headers in Imprint colours form
-          a second typographic level above the matrix, giving a clear title → group
-          → node hierarchy'
+        comment: 'Beyond baseline: bold ink community headers placed over each block
+          form a title → group → node typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: 'Beyond baseline: tick marks removed (length=0, pad=2), thin INK_SOFT
-          frame, half-alpha partition lines at the block edges; otherwise baseline'
+          frame, half-alpha partition lines at the block edges'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Data chosen so strong within-community weights (blue) contrast with
-          weak between-community weights (green), letting the blocks emerge from colour
-          alone together with the partition lines
+        comment: Strong within- vs weak between-community weights make the blocks
+          pop, reinforced by partition lines; no further focal point
     spec_compliance:
       score: 15
       max: 15
@@ -146,22 +140,23 @@ review:
         max: 4
         passed: true
         comment: 'All Notes and good-version bullets met: square matrix, community
-          ordering, both triangles filled, colour bar, distinct absent-edge tone,
-          node names as ticks'
+          ordering, both triangles, colour bar, distinct absent-edge tone, node names
+          as ticks'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows and columns use the same node order; every edge at its row/column
+        comment: Rows and columns share the node order; each edge at its row/column;
+          colour bar 0–max with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; colour bar labelled
+        comment: Mandated title format; colour bar labelled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -173,19 +168,19 @@ review:
           sizes (10/12/8), empty diagonal
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Research collaboration network across three fields is real and neutral,
-          but nodes are numbered placeholders (defect line)
+        comment: Research collaboration network across neuroscience, CS and psychology,
+          with invented researcher surnames per lab — real, comprehensible, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: symmetric by construction (upper + upper.T); weights 0.5–1.0
-          within and 0.05–0.3 between communities, consistent with the colour bar;
-          no check values in spec'
+        comment: 'Checked: symmetric by construction (upper + upper.T), mirrored in
+          the render; weights 0.5–1.0 within and 0.05–0.3 between communities, matching
+          the colour bar; spec has no check values'
     code_quality:
       score: 10
       max: 10
@@ -213,8 +208,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised data generation (np.repeat, np.triu, broadcasting); no
-          hand-rolled algorithms
+        comment: Vectorised generation (np.repeat, np.triu, broadcasting); nothing
+          written out that a call computes
       - id: CQ-05
         name: Output & API
         score: 1
@@ -231,7 +226,7 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes API, imshow with nearest interpolation, constrained layout,
+        comment: Axes API, imshow with nearest interpolation, layout='constrained',
           fig.colorbar(ax=ax), set_xticks(ticks, labels) one-call form
       - id: LM-02
         name: Distinctive Features
@@ -239,22 +234,20 @@ review:
         max: 5
         passed: true
         comment: cmap.set_bad for NaN-masked absent edges and blended_transform_factory
-          for data-x/axes-y headers — matplotlib-specific features
+          for data-x/axes-y group headers
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-d922b380f3
-  rendered_at: '2026-11-15T02:43:33Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-9e27273498
+  rendered_at: '2027-01-01T16:06:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - custom-colormap
   - annotations
-  - manual-ticks
   patterns:
   - data-generation
+  dataprep:
   - matrix-construction
-  - explicit-figure
-  dataprep: []
   styling:
-  - custom-colormap
-  - alpha-blending
+  - publication-ready

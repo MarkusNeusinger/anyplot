@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-adjacency: Network Adjacency Matrix Heatmap
-// Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 88/100 | Updated: 2026-12-13
+// Library: d3 7.9.2 | JavaScript 22.24.0
+// Quality: 89/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -80,8 +80,11 @@ const blocks = groupNames.map((name) => {
   return { name, start, end, mid: (start + end) / 2 };
 });
 
-// --- Insight: densest internal cluster + sparsest cross-team pair -----------
-// A short reinforcing takeaway beyond "block-diagonal is visible".
+// --- Insight: strongest average link inside a department + sparsest pair ----
+// The department with the highest mean weight of its internal links (not the
+// one with the largest share of linked pairs), and the pair of departments
+// with the lowest share of linked cross-team pairs; both computed from the
+// matrix, so the caption stays true for other names, sizes or weight scales.
 const deptAvg = blocks.map((b) => {
   let sum = 0;
   let count = 0;
@@ -95,7 +98,7 @@ const deptAvg = blocks.map((b) => {
   }
   return { name: b.name, avg: count ? sum / count : 0 };
 });
-const densest = deptAvg.reduce((best, d) => (d.avg > best.avg ? d : best));
+const strongest = deptAvg.reduce((best, d) => (d.avg > best.avg ? d : best));
 
 let sparsestPair = null;
 for (let a = 0; a < blocks.length; a++) {
@@ -151,7 +154,9 @@ svg
   .attr("y", (d) => gridY + d.i * cell)
   .attr("width", cell)
   .attr("height", cell)
-  .attr("fill", (d) => (d.value === null ? t.elevatedBg : color(d.value)));
+  .attr("fill", (d) => (d.value === null ? t.elevatedBg : color(d.value)))
+  .append("title")
+  .text((d) => `${nodeNames[d.i]} – ${nodeNames[d.j]}: ${d.value === null ? "no link" : `${WEIGHT} ${d.value.toFixed(2)}`}`);
 
 // --- Block separators (mark cluster / department boundaries) ----------------
 // Kept subtle (t.grid, the 15%-alpha ink rule token) so only the outer frame
@@ -318,6 +323,6 @@ svg
   .style("font-size", "14px")
   .style("font-style", "italic")
   .text(
-    `Densest cluster: ${densest.name} (avg weight ${densest.avg.toFixed(2)})` +
+    `Strongest average link: ${strongest.name} (${strongest.avg.toFixed(2)})` +
       (sparsestPair ? ` · sparsest cross-team ties: ${sparsestPair.a}–${sparsestPair.b}` : ""),
   );
