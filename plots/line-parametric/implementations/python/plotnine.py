@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-parametric: Parametric Curve Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -10,12 +10,12 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
-    coord_equal,
     element_blank,
     element_line,
     element_rect,
     element_text,
     facet_wrap,
+    geom_blank,
     geom_path,
     geom_point,
     ggplot,
@@ -81,8 +81,22 @@ first = df.loc[t_by_curve.idxmin()].assign(endpoint=START_LABEL)
 last = df.loc[t_by_curve.idxmax()].assign(endpoint=END_LABEL)
 markers = pd.concat([first, last], ignore_index=True)
 
+# Free facet scales ignore coord_equal, so each panel is a square (aspect_ratio=1) whose x and y limits span the
+# same length around the curve's own centre: one data unit is then equally long on both axes in every panel
+extent = df.groupby(CURVE, sort=False).agg(x_lo=(X, "min"), x_hi=(X, "max"), y_lo=(Y, "min"), y_hi=(Y, "max"))
+half = np.maximum(extent.x_hi - extent.x_lo, extent.y_hi - extent.y_lo) * 1.1 / 2
+cx, cy = (extent.x_lo + extent.x_hi) / 2, (extent.y_lo + extent.y_hi) / 2
+limits = pd.concat(
+    [
+        pd.DataFrame({CURVE: extent.index, X: (cx - half).to_numpy(), Y: (cy - half).to_numpy()}),
+        pd.DataFrame({CURVE: extent.index, X: (cx + half).to_numpy(), Y: (cy + half).to_numpy()}),
+    ],
+    ignore_index=True,
+)
+
 plot = (
     ggplot(df, aes(x=X, y=Y, color="t_norm"))
+    + geom_blank(data=limits, inherit_aes=False, mapping=aes(x=X, y=Y))
     + geom_path(aes(group=CURVE), size=1.0, alpha=0.94)
     + geom_point(
         aes(shape="endpoint", fill="endpoint"), data=markers, color=INK, size=3.5, stroke=0.8, show_legend=True
@@ -98,7 +112,6 @@ plot = (
         labels=["0", "¼", "½", "¾", "tmax"],
         guide=guide_colorbar(nbin=200),
     )
-    + coord_equal()
     + labs(title="line-parametric · python · plotnine · anyplot.ai", x=X, y=Y)
     + guides(shape=guide_legend(order=2), fill=guide_legend(order=2))
     + theme_void()
@@ -106,7 +119,8 @@ plot = (
         figure_size=(8, 4.5),
         plot_title=element_text(size=12, weight="bold", color=INK, margin={"b": 8}),
         axis_title_x=element_text(size=10, color=INK, margin={"t": 6}),
-        axis_title_y=element_text(size=10, color=INK, margin={"r": 6}),
+        axis_title_y=element_text(size=10, color=INK, angle=90, margin={"r": 6}),
+        aspect_ratio=1,
         axis_text=element_text(size=8, color=INK_SOFT),
         axis_ticks=element_blank(),
         legend_title=element_text(size=8, weight="bold", color=INK),
