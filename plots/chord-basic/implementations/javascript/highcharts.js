@@ -1,55 +1,55 @@
 // anyplot.ai
 // chord-basic: Basic Chord Diagram
-// Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 80/100 | Updated: 2026-12-14
+// Library: highcharts 13.1.1 | JavaScript 22.24.0
+// Quality: 81/100 | Updated: 2027-01-01
 //# anyplot-orientation: square
 
 // Highcharts' dependency-wheel / sankey chord series lives in an add-on module
 // that is not vendored — only the core bundle (with its SVGRenderer) is loaded.
 // So we build a genuine chord diagram natively with `chart.renderer`: annular
-// arcs for each continent and quadratic-bezier ribbons (width ∝ flow) for the
-// migration links. No other charting library is used.
+// arcs for each plan and quadratic-bezier ribbons (width ∝ flow) for the
+// plan-change links. No other charting library is used.
 
 const t = window.ANYPLOT_TOKENS;
 
 // Columns: set these to your data's column names
 const SOURCE = "Origin"; // role: source
 const TARGET = "Destination"; // role: target
-const VALUE = "Migrants (thousands/year)"; // role: value
+const VALUE = "Customers (thousands/year)"; // role: value
 
-// Data: annual migration flows between 6 continents, one record per directed
+// Data: annual plan changes between 6 phone plans, one record per directed
 // flow. Replace this block with your own records.
 const data = [
-  { [SOURCE]: "Africa", [TARGET]: "Asia", [VALUE]: 120 },
-  { [SOURCE]: "Africa", [TARGET]: "Europe", [VALUE]: 380 },
-  { [SOURCE]: "Africa", [TARGET]: "N. America", [VALUE]: 90 },
-  { [SOURCE]: "Africa", [TARGET]: "S. America", [VALUE]: 20 },
-  { [SOURCE]: "Africa", [TARGET]: "Oceania", [VALUE]: 15 },
-  { [SOURCE]: "Asia", [TARGET]: "Africa", [VALUE]: 60 },
-  { [SOURCE]: "Asia", [TARGET]: "Europe", [VALUE]: 450 },
-  { [SOURCE]: "Asia", [TARGET]: "N. America", [VALUE]: 520 },
-  { [SOURCE]: "Asia", [TARGET]: "S. America", [VALUE]: 40 },
-  { [SOURCE]: "Asia", [TARGET]: "Oceania", [VALUE]: 180 },
-  { [SOURCE]: "Europe", [TARGET]: "Africa", [VALUE]: 110 },
-  { [SOURCE]: "Europe", [TARGET]: "Asia", [VALUE]: 90 },
-  { [SOURCE]: "Europe", [TARGET]: "N. America", [VALUE]: 320 },
-  { [SOURCE]: "Europe", [TARGET]: "S. America", [VALUE]: 70 },
-  { [SOURCE]: "Europe", [TARGET]: "Oceania", [VALUE]: 95 },
-  { [SOURCE]: "N. America", [TARGET]: "Africa", [VALUE]: 40 },
-  { [SOURCE]: "N. America", [TARGET]: "Asia", [VALUE]: 70 },
-  { [SOURCE]: "N. America", [TARGET]: "Europe", [VALUE]: 150 },
-  { [SOURCE]: "N. America", [TARGET]: "S. America", [VALUE]: 110 },
-  { [SOURCE]: "N. America", [TARGET]: "Oceania", [VALUE]: 30 },
-  { [SOURCE]: "S. America", [TARGET]: "Africa", [VALUE]: 15 },
-  { [SOURCE]: "S. America", [TARGET]: "Asia", [VALUE]: 25 },
-  { [SOURCE]: "S. America", [TARGET]: "Europe", [VALUE]: 90 },
-  { [SOURCE]: "S. America", [TARGET]: "N. America", [VALUE]: 280 },
-  { [SOURCE]: "S. America", [TARGET]: "Oceania", [VALUE]: 10 },
-  { [SOURCE]: "Oceania", [TARGET]: "Africa", [VALUE]: 10 },
-  { [SOURCE]: "Oceania", [TARGET]: "Asia", [VALUE]: 60 },
-  { [SOURCE]: "Oceania", [TARGET]: "Europe", [VALUE]: 70 },
-  { [SOURCE]: "Oceania", [TARGET]: "N. America", [VALUE]: 50 },
-  { [SOURCE]: "Oceania", [TARGET]: "S. America", [VALUE]: 15 },
+  { [SOURCE]: "Basic", [TARGET]: "Family", [VALUE]: 120 },
+  { [SOURCE]: "Basic", [TARGET]: "Student", [VALUE]: 380 },
+  { [SOURCE]: "Basic", [TARGET]: "Travel", [VALUE]: 90 },
+  { [SOURCE]: "Basic", [TARGET]: "Business", [VALUE]: 20 },
+  { [SOURCE]: "Basic", [TARGET]: "Unlimited", [VALUE]: 15 },
+  { [SOURCE]: "Family", [TARGET]: "Basic", [VALUE]: 60 },
+  { [SOURCE]: "Family", [TARGET]: "Student", [VALUE]: 450 },
+  { [SOURCE]: "Family", [TARGET]: "Travel", [VALUE]: 520 },
+  { [SOURCE]: "Family", [TARGET]: "Business", [VALUE]: 40 },
+  { [SOURCE]: "Family", [TARGET]: "Unlimited", [VALUE]: 180 },
+  { [SOURCE]: "Student", [TARGET]: "Basic", [VALUE]: 110 },
+  { [SOURCE]: "Student", [TARGET]: "Family", [VALUE]: 90 },
+  { [SOURCE]: "Student", [TARGET]: "Travel", [VALUE]: 320 },
+  { [SOURCE]: "Student", [TARGET]: "Business", [VALUE]: 70 },
+  { [SOURCE]: "Student", [TARGET]: "Unlimited", [VALUE]: 95 },
+  { [SOURCE]: "Travel", [TARGET]: "Basic", [VALUE]: 40 },
+  { [SOURCE]: "Travel", [TARGET]: "Family", [VALUE]: 70 },
+  { [SOURCE]: "Travel", [TARGET]: "Student", [VALUE]: 150 },
+  { [SOURCE]: "Travel", [TARGET]: "Business", [VALUE]: 110 },
+  { [SOURCE]: "Travel", [TARGET]: "Unlimited", [VALUE]: 30 },
+  { [SOURCE]: "Business", [TARGET]: "Basic", [VALUE]: 15 },
+  { [SOURCE]: "Business", [TARGET]: "Family", [VALUE]: 25 },
+  { [SOURCE]: "Business", [TARGET]: "Student", [VALUE]: 90 },
+  { [SOURCE]: "Business", [TARGET]: "Travel", [VALUE]: 280 },
+  { [SOURCE]: "Business", [TARGET]: "Unlimited", [VALUE]: 10 },
+  { [SOURCE]: "Unlimited", [TARGET]: "Basic", [VALUE]: 10 },
+  { [SOURCE]: "Unlimited", [TARGET]: "Family", [VALUE]: 60 },
+  { [SOURCE]: "Unlimited", [TARGET]: "Student", [VALUE]: 70 },
+  { [SOURCE]: "Unlimited", [TARGET]: "Travel", [VALUE]: 50 },
+  { [SOURCE]: "Unlimited", [TARGET]: "Business", [VALUE]: 15 },
 ];
 
 // Plot: reads only data and the constants above
@@ -66,8 +66,8 @@ const matrix = labels.map((a) =>
   ),
 );
 
-// Each continent is an abstract category, so the Imprint palette is used in
-// canonical order — Africa = brand green (palette[0]).
+// Each plan is an abstract category, so the Imprint palette is used in
+// canonical order — Basic = brand green (palette[0]).
 const groupColor = (i) => t.palette[i % t.palette.length];
 
 // --- Angular layout (d3-chord convention) -----------------------------------
@@ -79,7 +79,7 @@ const rowSum = matrix.map((row) => row.reduce((a, b) => a + b, 0));
 const totalFlow = rowSum.reduce((a, b) => a + b, 0);
 const scale = (2 * Math.PI - n * GAP) / totalFlow;
 
-const groups = []; // [startAngle, endAngle] per continent
+const groups = []; // [startAngle, endAngle] per plan
 const sub = []; // sub[i][j] = [startAngle, endAngle] of the i→j slice on arc i
 let angle = -Math.PI / 2; // start at the top, sweep clockwise
 for (let i = 0; i < n; i++) {
@@ -113,7 +113,7 @@ const chart = Highcharts.chart("container", {
     style: { color: t.ink, fontSize: "22px", fontWeight: "600" },
   },
   subtitle: {
-    text: `Annual migration flows between continents — ribbon width ∝ ${VALUE.toLowerCase()}, coloured by origin`,
+    text: `Annual changes between phone plans — ribbon width at each end ∝ ${VALUE.toLowerCase()} leaving that plan, coloured by the one that sends more`,
     style: { color: t.inkSoft, fontSize: "14px" },
   },
   xAxis: { visible: false },
@@ -127,7 +127,7 @@ const chart = Highcharts.chart("container", {
 const cx = chart.plotLeft + chart.plotWidth / 2;
 const cy = chart.plotTop + chart.plotHeight / 2;
 const radiusMax = Math.min(chart.plotWidth, chart.plotHeight) / 2;
-const ro = radiusMax - 116; // outer edge of the arc band
+const ro = radiusMax - 75; // outer edge of the arc band
 const ri = ro - 30; // inner edge of the arc band == ribbon anchor radius
 
 const pt = (a, r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
