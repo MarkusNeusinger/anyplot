@@ -1,7 +1,7 @@
 // anyplot.ai
 // histogram-returns-distribution: Returns Distribution Histogram
 // Library: highcharts 13.1.1 | JavaScript 22.24.0
-// Quality: 88/100 | Updated: 2027-01-01
+// Quality: 87/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -185,13 +185,7 @@ Highcharts.chart("container", {
       name: "Beyond ±2σ (tail)",
       type: "column",
       data: tailData,
-      color: {
-        linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
-        stops: [
-          [0, t.amber],
-          [1, Highcharts.color(t.amber).setOpacity(0.55).get("rgba")],
-        ],
-      },
+      color: t.amber,
     },
     {
       name: "Normal Distribution",
