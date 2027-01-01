@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 bifurcation-basic: Bifurcation Diagram for Dynamical Systems
-Library: matplotlib 3.11.0 | Python 3.13.13
-Quality: pending | Updated: 2026-06-17
+Library: matplotlib 3.11.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
