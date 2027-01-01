@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: root-locus-basic
 created: '2026-03-20T21:26:28Z'
-updated: '2027-01-01T23:06:36Z'
+updated: '2027-01-01T23:15:03Z'
 generated_by: claude-sonnet
-workflow_run: 53212933685
+workflow_run: 53213962823
 issue: 4414
 language_version: 3.14.11
 library_version: 6.3.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/altair/plot-dark.html
-quality_score: 89
+quality_score: 88
 review:
   strengths:
   - Equal axis scaling computed from one px-per-unit value, so the ωn arcs are true
@@ -27,24 +27,25 @@ review:
   - Idiomatic layered Altair composition with detail/order encodings, shared scales,
     tooltips and .interactive() pan/zoom in the HTML
   weaknesses:
-  - 'VQ-02 (both): each ζ label (ζ=0.2 … ζ=0.8) is placed exactly on its own dashed
-    damping ray at radius 3.52, so the ray strikes through the italic text → set the
-    label just beside the ray (about 8–12 px perpendicular offset) so the line passes
-    clear of the glyphs. Likely cause: ray_labels positions computed on the ray (0.88·ωmax·(−ζ,
-    √(1−ζ²))) with no dx/dy on the mark_text.'
+  - 'VQ-02 (both): the ζ=0.2 label, pushed about 30 px to the right of its ray, now
+    lands on the dashed stability-boundary line at σ = 0, which strikes through its
+    ".2" → keep it clear of both its own ray and the σ = 0 line (offset it toward
+    the more-damped side, or at a smaller radius, where the gap to the boundary line
+    fits the text). Likely cause: ray_labels offset along ray_normal (sqrt(1−ζ²),
+    ζ) with ray_gap_px ≈ 34 px for ζ = 0.2, the ray nearest the imaginary axis.'
   - 'Suggestion: a short legend entry or subtitle note for the red x markers (open-loop
     poles) would spare readers the hover.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400.
       Chrome: bold dark title 'root-locus-basic · python · altair · anyplot.ai' top-left, soft subtitle 'G(s) = 1/[s(s+1)(s+2)] · Closed-Loop Poles vs Gain K'; axis titles 'Real axis (σ)' (−6.5…2.0) and 'Imaginary axis (jω)' (−4…4) in dark ink, tick labels soft grey; all readable.
-      Data: Branch 1 #009E73 runs left from the pole at −2 along the real axis with a left-pointing arrow near −3.8 and a pale green band to the edge; Branch 2 #C475FD and Branch 3 #4467A3 leave the poles at −1 and 0, meet near −0.42 and bend into a mirrored complex pair, each with arrows near ±0.7j and ±2.5j, crossing the dashed imaginary axis at red diamonds labelled 's = ±1.41j, K = 6.0' with no arrow on them. Open-loop poles are large red outlined x markers. Muted dashed ζ rays (0.2–0.8, italic labels struck by their rays) and dotted ωn circles 1–4, circular and behind the branches. Legend 'Branch' bottom-left on an elevated fill.
+      Data: Branch 1 #009E73 runs left from the pole at −2 along the real axis with a left-pointing arrow near −3.8 and a pale green real-axis band to the edge; Branch 2 #C475FD and Branch 3 #4467A3 leave the poles at −1 and 0, meet near −0.42 and bend into a mirrored complex pair with arrows near ±0.7j and ±2.5j, crossing the dashed imaginary axis at red diamonds labelled 's = ±1.41j, K = 6.0'. Open-loop poles are large red outlined x markers. Muted dashed ζ rays (0.2–0.8) and dotted ωn circles 1–4, circular and behind the branches; the italic ζ=0.4/0.6/0.8 labels now sit clear beside their rays, while ζ=0.2 sits on the dashed σ = 0 boundary line, which crosses its '.2'. Legend 'Branch' bottom-left on an elevated fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and axis titles in light ink, subtitle, ticks and legend labels soft light grey, legend on #242420 fill; no dark-on-dark text.
-      Data: branch colors identical to the light render; red poles, diamonds and crossing labels readable on the dark page; guide grid muted grey, visible; real-axis band dark green.
+      Data: branch colors identical to the light render; red poles, diamonds and crossing labels readable on the dark page; guide grid muted grey, visible; real-axis band dark green; same ζ label placement as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,16 +65,16 @@ review:
         score: 5
         max: 6
         passed: false
-        comment: Each ζ label sits on its own dashed ray, so the ray strikes through
-          the text (defect line); no other collisions, arrows clear of the crossing
-          diamonds.
+        comment: ζ=0.4, 0.6 and 0.8 labels now sit clear beside their rays, but the
+          ζ=0.2 label is struck through by the dashed stability-boundary line at σ
+          = 0 (defect line).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 2.5 px branches, large outlined x poles, filled crossing diamonds
-          and rotated triangle arrows all clearly visible in both themes; legend line
+          and rotated triangle arrows clearly visible in both themes; legend line
           samples match the branches.
       - id: VQ-04
         name: Color Accessibility
@@ -88,15 +89,15 @@ review:
         max: 4
         passed: true
         comment: Square 2400x2400 for an equal-scaled plane; the plane fills the canvas
-          with balanced margins; legend tucked into the empty lower-left corner; nothing
-          cut off.
+          with balanced margins, legend in the empty lower-left corner; nothing cut
+          off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Real axis (σ)'' and ''Imaginary axis (jω)'' with the standard
-          symbols of the complex plane.'
+        comment: '''Real axis (σ)'' and ''Imaginary axis (jω)'', the standard symbols
+          of the complex plane.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -106,32 +107,32 @@ review:
           in both themes; #AE3030 reserved for poles and stability crossings; #FAF8F1
           / #1A1A17 pages, theme-correct chrome.'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Above baseline: the system equation as a soft subtitle under the
-          mandated title, and one red accent reserved for poles and stability crossings,
+          mandated title and one red accent reserved for poles and stability crossings
           set a clear hierarchy.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
+        passed: false
         comment: Guide grid muted (0.7 px, 0.55 opacity) with two dash patterns telling
           ζ rays from ωn circles, italic ζ labels, the off-locus real axis drawn as
-          a pale band; legend parked in the empty corner.
+          a pale band, legend parked in the empty corner.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
+        passed: false
         comment: The crossing labels carry the critical gain K = 6.0 beside the stability
-          crossing, a focal point the implementation chose beyond the Notes.
+          crossings, a focal point chosen beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -150,8 +151,8 @@ review:
         passed: true
         comment: 'x poles, continuous branches with an arrow on each (the green real-axis
           branch included), real-axis segments, prominent crossing diamonds and an
-          equal-scaled ζ/ωn grid drawn behind the locus: all Notes bullets and C1–C4
-          met.'
+          equal-scaled ζ/ωn grid behind the locus: all Notes bullets and C1–C4 met
+          (no zeros in this system).'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -159,7 +160,7 @@ review:
         passed: true
         comment: real→x, imaginary→y, branch→color; one px-per-unit value on both
           axes, origin and imaginary axis in view, whole finite locus visible; readable
-          round ticks every 0.5.
+          ticks every 0.5.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,8 +177,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Real-axis branch to −∞, breakaway near −0.42 into a mirrored complex
-          pair, and a crossing into the right half-plane: every aspect of the type.'
+        comment: 'Real-axis branch toward −∞, breakaway near −0.42 into a mirrored
+          complex pair, and a crossing into the right half-plane: every aspect of
+          the type.'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -236,21 +238,21 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Layered composition with detail/order encodings for multi-segment
           lines, shared explicit scales, configure_* theming, per-layer tooltips.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: The angle channel with scale=None rotates each triangle along the
           local gain direction, a data-driven Vega-Lite encoding; .interactive() pan/zoom
           in the HTML.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-f073af6397.aqr-56e4a660cb.sg-29eeb3f8e8.lib-18bb9e5e9e
-  rendered_at: '2027-01-01T23:03:01Z'
+  rendered_at: '2027-01-01T23:11:15Z'
 impl_tags:
   dependencies:
   - pillow
@@ -262,9 +264,9 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
+  - matrix-construction
   dataprep:
   - interpolation
   styling:
   - alpha-blending
-  - minimal-chrome
   - grid-styling
