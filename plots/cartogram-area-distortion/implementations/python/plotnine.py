@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 Library: plotnine 0.15.8 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-08
@@ -47,13 +47,13 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 COUNTRIES = [
     ("Morocco", "MA", -3.0, 10.0, -6.5, 31.8, 38.0, 447, 65),
     ("Algeria", "DZ", 4.0, 10.0, 2.6, 28.0, 46.0, 2382, 75),
-    ("Egypt", "EG", 14.0, 10.0, 30.0, 26.5, 105.0, 1001, 43),
+    ("Egypt", "EG", 14.0, 11.0, 30.0, 26.5, 105.0, 1001, 43),
     ("Mali", "ML", 0.0, 5.0, -2.0, 17.5, 23.0, 1240, 44),
     ("Niger", "NE", 8.0, 5.0, 9.4, 17.6, 27.0, 1267, 17),
     ("Sudan", "SD", 14.0, 4.5, 30.0, 15.5, 46.0, 1886, 36),
     ("Ethiopia", "ET", 20.0, 3.0, 39.6, 8.6, 126.0, 1104, 24),
     ("Nigeria", "NG", 2.0, -1.0, 8.1, 9.6, 220.0, 924, 54),
-    ("Ghana", "GH", -3.0, -4.5, -1.0, 7.9, 33.0, 239, 58),
+    ("Ghana", "GH", -4.0, -3.5, -1.0, 7.9, 33.0, 239, 58),
     ("Cameroon", "CM", 9.0, -1.0, 12.7, 5.7, 28.0, 475, 59),
     ("Kenya", "KE", 18.0, -3.0, 37.9, 0.2, 55.0, 580, 29),
     ("DR Congo", "CD", 11.0, -7.0, 23.6, -2.9, 100.0, 2345, 46),
@@ -63,6 +63,9 @@ COUNTRIES = [
     ("Mozambique", "MZ", 20.5, -13.0, 35.5, -17.3, 33.0, 802, 38),
 ]
 df = pd.DataFrame(COUNTRIES, columns=["country", "abbrev", "x", "y", "lon", "lat", "pop", "area", "urb"])
+# Pull the schematic grid together so neighbours nearly touch without overlapping
+GRID_TIGHTNESS = 0.8
+df[["x", "y"]] = df[["x", "y"]] * GRID_TIGHTNESS
 
 # Coarse coastline of the African continent (lon, lat) for the reference map inset
 AFRICA_COAST = [
@@ -152,7 +155,7 @@ plot = (
         label="Undistorted map: area ∝ land area",
         ha="left",
         va="bottom",
-        size=6.5,
+        size=8,
         color=INK_SOFT,
         fontstyle="italic",
     )
