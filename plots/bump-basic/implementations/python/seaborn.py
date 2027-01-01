@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bump-basic: Basic Bump Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-27
@@ -40,18 +40,18 @@ sns.set_theme(
 )
 
 # Columns: set these to your table's column names
-COMPANY = "Company"  # role: entity
+COMPANY = "Coffee brand"  # role: entity
 QUARTER = "Quarter"  # role: period
-RANK = "Market cap rank"  # role: rank
+RANK = "Sales rank"  # role: rank
 
 # Data: replace this block with your own table, for example df = pd.read_csv("ranks.csv")
 quarters = ["Q1'23", "Q2'23", "Q3'23", "Q4'23", "Q1'24", "Q2'24", "Q3'24", "Q4'24"]
 ranks_data = {
-    "Apple": [1, 1, 1, 1, 2, 1, 1, 1],
-    "Microsoft": [2, 2, 2, 2, 1, 2, 3, 3],
-    "Amazon": [4, 4, 4, 4, 4, 5, 5, 4],
-    "Alphabet": [3, 3, 3, 3, 5, 4, 4, 5],
-    "Nvidia": [5, 5, 5, 5, 3, 3, 2, 2],
+    "Rookbean": [1, 1, 1, 1, 2, 1, 1, 1],
+    "Cindermug": [2, 2, 2, 2, 1, 2, 3, 3],
+    "Mosscup": [4, 4, 4, 4, 4, 5, 5, 4],
+    "Finchroast": [3, 3, 3, 3, 5, 4, 4, 5],
+    "Velmoka": [5, 5, 5, 5, 3, 3, 2, 2],
 }
 df = pd.DataFrame(
     [
