@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 cartogram-area-distortion: Cartogram with Area Distortion by Data Value
 Library: plotnine 0.15.9 | Python 3.14.11
 Quality: 85/100 | Updated: 2027-01-01
@@ -30,7 +30,7 @@ from plotnine import (
     ggplot,
     guide_colorbar,
     labs,
-    scale_fill_gradient,
+    scale_fill_gradientn,
     theme,
 )
 
@@ -40,6 +40,12 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+# Imprint sequential ramp (marks stops) for the urbanization fill
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Data: 16 African countries on a schematic grid that keeps rough geographic adjacency, plus their real
 # centroids (lon, lat) for the undistorted reference map.
@@ -64,7 +70,7 @@ COUNTRIES = [
 ]
 df = pd.DataFrame(COUNTRIES, columns=["country", "abbrev", "x", "y", "lon", "lat", "pop", "area", "urb"])
 # Pull the schematic grid together so neighbours nearly touch without overlapping
-GRID_TIGHTNESS = 0.8
+GRID_TIGHTNESS = 0.75
 df[["x", "y"]] = df[["x", "y"]] * GRID_TIGHTNESS
 
 # Coarse coastline of the African continent (lon, lat) for the reference map inset
@@ -136,7 +142,12 @@ plot = (
     + geom_polygon(aes(x="x_pop", y="y_pop", group="country", fill="urb"), color=INK, size=0.35, alpha=0.9)
     # Dashed reference outlines on top, so they read inside and outside the fill alike
     + geom_path(aes(x="x_area", y="y_area", group="country"), color=INK, size=0.4, linetype="dashed", alpha=0.75)
-    + scale_fill_gradient(low="#009E73", high="#4467A3", name="Urbanization\nRate (%)", guide=guide_colorbar(nbin=100))
+    + scale_fill_gradientn(
+        colors=[c for _, c in SEQ_MARKS],
+        values=[p for p, _ in SEQ_MARKS],
+        name="Urbanization\nRate (%)",
+        guide=guide_colorbar(nbin=100),
+    )
     # Reference map inset: real coastline and true country positions, hexagon area ∝ land area
     + geom_rect(
         frame,
