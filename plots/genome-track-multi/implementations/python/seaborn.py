@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-03
@@ -61,8 +61,8 @@ LABEL = "Label"  # role: label
 np.random.seed(42)
 region_start, region_end = 55_000, 105_000
 genes = [
-    ("CDK6", "+", [(58_000, 60_500), (64_000, 66_000), (70_000, 72_500), (78_000, 82_000)]),
-    ("PIK3CG", "-", [(86_000, 88_500), (92_000, 94_000), (98_000, 101_000)]),
+    ("CDVR2", "+", [(58_000, 60_500), (64_000, 66_000), (70_000, 72_500), (78_000, 82_000)]),
+    ("PLKN5", "-", [(86_000, 88_500), (92_000, 94_000), (98_000, 101_000)]),
 ]
 bins = np.arange(region_start, region_end, 100)
 depth = np.random.poisson(25, len(bins)).astype(float)
@@ -86,8 +86,8 @@ variants = [
 regulatory = [
     ("Promoter", 56_000, 58_000),
     ("Enhancer", 67_000, 69_500),
-    ("Promoter", 84_000, 86_000),
     ("Enhancer", 94_500, 97_500),
+    ("Promoter", 101_000, 103_000),
 ]
 rows = [("Genes", name, "exon", s, e, np.nan, strand) for name, strand, exons in genes for s, e in exons]
 rows += [("Coverage (read depth)", "", "bin", b, b + 100, d, ".") for b, d in zip(bins, depth, strict=True)]
@@ -237,7 +237,14 @@ for _, reg in reg_df.iterrows():
     ax_reg.add_patch(rect)
 reg_handles = [mpatches.Patch(color=reg_colors[t], label=t) for t in reg_types]
 ax_reg.legend(
-    handles=reg_handles, fontsize=8, loc="upper right", framealpha=0.85, facecolor=ELEVATED_BG, edgecolor=INK_SOFT
+    handles=reg_handles,
+    fontsize=8,
+    loc="upper center",
+    bbox_to_anchor=(0.53, 0.98),
+    ncol=max(len(reg_handles), 1),
+    framealpha=0.85,
+    facecolor=ELEVATED_BG,
+    edgecolor=INK_SOFT,
 )
 ax_reg.set_xlim(x_limits)
 ax_reg.set_ylabel(track_names[3], fontsize=10, fontweight="medium", color=INK)
