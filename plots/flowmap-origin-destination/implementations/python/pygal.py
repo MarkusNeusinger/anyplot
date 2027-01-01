@@ -1,7 +1,7 @@
 """ anyplot.ai
 flowmap-origin-destination: Origin-Destination Flow Map
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 85/100 | Updated: 2027-01-01
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -75,7 +75,7 @@ PORT_PLACEMENT = {
     "Valencia": "upper left",
     "Genoa": "upper right",
     "Copenhagen": "upper right",
-    "Marseille": "upper right",
+    "Marseille": "upper left",
     "Hamburg": "lower right",
     "Antwerp": "lower right",
     "Barcelona": "lower right",
