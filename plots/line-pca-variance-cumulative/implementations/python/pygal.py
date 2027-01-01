@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
 Library: pygal 3.1.3 | Python 3.14.11
 Quality: 87/100 | Updated: 2027-01-01
@@ -127,8 +127,6 @@ chart = pygal.Line(
 
 # Axes — custom y-tick positions highlight the decision thresholds
 chart.x_labels = component_labels
-# Mark the three decision-point components as major x-labels (bold, guided)
-chart.x_labels_major = [str(elbow_idx + 1), str(cross_90 + 1), str(cross_95 + 1)]
 chart.y_labels = [{"value": v, "label": str(v)} for v in (0, 20, 40, 60, 80, *THRESHOLDS, 100)]
 chart.y_labels_major = list(THRESHOLDS)  # major guide lines drawn at the two decision thresholds
 
