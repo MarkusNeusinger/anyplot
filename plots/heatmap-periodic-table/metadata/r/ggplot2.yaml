@@ -2,9 +2,9 @@ library: ggplot2
 language: r
 specification_id: heatmap-periodic-table
 created: '2026-06-15T05:12:56Z'
-updated: '2026-12-06T19:41:17Z'
+updated: '2027-01-01T05:01:07Z'
 generated_by: claude-sonnet
-workflow_run: 47692200175
+workflow_run: 53090961548
 issue: 8659
 language_version: 4.6.1
 library_version: 4.0.3
@@ -12,131 +12,123 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-p
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/r/ggplot2/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 85
 review:
   strengths:
-  - imprint_seq fields ramp with each theme's stops via scale_fill_gradientn(values
-    = SEQ_FIELDS$values) — low elements recede, F/O/N stand out in both renders
-  - Tile text color computed from the WCAG luminance of each tile's own fill and applied
-    with scale_color_identity(), so dark text sits on mint/pale tiles and light text
-    on deep ones in both themes
-  - Canonical layout with the f-block as two labelled rows (Ln/An) on the period axis
-    and †/‡ placeholders at group 3
-  - Real Pauling electronegativity values, greyed tiles for elements without one via
-    na.value
+  - 'imprint_seq fields ramp with each theme''s stops via scale_fill_gradientn(values
+    = SEQ_FIELDS$values): low elements recede, F/O/N stand out in both renders'
+  - Tile text colour computed from the WCAG luminance of each tile's own fill and
+    applied with scale_color_identity(), dark on mint/pale tiles and light on deep
+    ones in both themes
+  - coord_fixed(ratio = 1, xlim, ylim) gives equal square tiles and pins all 18 groups
+    and 7 periods regardless of which elements are present
+  - Colour bar placed with legend.position.inside in the empty notch above groups
+    3-12, with the grey key in the empty period-1 cells, so the table uses the whole
+    canvas
+  - 'Current ggplot2 4 guide API: guide_colorbar(theme = theme(legend.title.position,
+    legend.key.width, legend.key.height))'
   weaknesses:
-  - 'SC-02 (both): tiles are about 141 × 101 px, wider than tall, where the spec asks
-    for equal-sized squares → square tiles (equal x and y unit length). Likely cause:
-    no coord_equal()/coord_fixed() on the continuous group/period axes, so the 8 ×
-    4.5 in canvas stretches the cells.'
-  - 'VQ-01 (both): atomic numbers and property values at 1.6 mm (~4.5 pt) read small
-    beside the 8 pt tick labels → about 2.0–2.2 mm (+0.4 to +0.6 mm), which still
-    fits the tile. Likely cause: geom_text(size = 1.6) on the number and value layers.'
-  - 'SC-04 (both): the grey no-data tile color (He, Ne, Rn, Rf–Og, Pm, Eu, Tb, Yb,
-    Lr) has no key → a legend entry or a caption such as "grey: no Pauling value".
-    Likely cause: na.value on the fill scale with no guide for missing values.'
-  - 'CQ-05 (code): guide_colorbar(title.position, barwidth, barheight) at lines 192–196
-    are deprecated since ggplot2 3.5.0 → theme(legend.title.position = "top", legend.key.width
-    = unit(10, "cm"), legend.key.height = unit(0.4, "cm")) or guide_colorbar(theme
-    = theme(...)). Likely cause: ggplot2 3.x guide arguments.'
-  - 'Suggestion: the faint s/d/p/f block tints carry no key and show mostly as stray
-    patches over empty space (period 1, groups 2 and 13–17); dropping them would clean
-    the outline.'
+  - 'Suggestion: snap the grey key tile to group 13 (key_x = 13) so it lines up with
+    the B/Al column below instead of sitting 0.3 column off the grid.'
+  - 'Suggestion: the IMPRINT_PALETTE comment still names the removed family block
+    tints; update it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold title "heatmap-periodic-table · r · ggplot2 · anyplot.ai" in dark ink (~62% width); axis titles Group / Period, tick labels 1–18 and 1–7 / Ln / An in INK_SOFT; colorbar "Electronegativity (Pauling scale)" with ticks 1, 2, 3 on an elevated #FFFDF6 box. All readable.
-      Data: 118 tiles in the canonical layout, lanthanides and actinides as two detached rows, †/‡ placeholders at group 3. imprint_seq fields ramp, pale mint (#66E2B2, Fr 0.70) through brand green #009E73 to deep blue and dark violet (F 3.98). Dark text on mint tiles, light text on deep ones. Grey #CCC9C1 tiles with muted text for elements without a value. Faint s/d/p/f block tints behind the grid. Tiles are wider than tall.
-      Legibility verdict: PASS (atomic numbers and values small but readable)
+      Chrome: bold title "heatmap-periodic-table · r · ggplot2 · anyplot.ai" in dark ink (~65% width); axis titles Group / Period, tick labels 1-18 and 1-7 / Ln / An in INK_SOFT, no tick marks or grid. Colour bar "Electronegativity (Pauling scale)" with ticks 1, 2, 3 on an elevated #FFFDF6 box in the empty notch above groups 3-12 (periods 1-3); a grey swatch labelled "no Pauling value" in the empty period-1 cells left of He. All readable.
+      Data: 118 equal square tiles (~137 px) in the canonical layout, lanthanides and actinides as two detached rows below a clear gap, dagger placeholders on the page colour at group 3. imprint_seq fields ramp from pale mint (Fr 0.70) through brand green #009E73 to deep blue and violet (F 3.98). Dark text on mint tiles, light text on deep ones; grey #CCC9C1 tiles with muted text for He, Ne, Ar, Rn, Rf-Og, Pm, Eu, Tb, Yb, Lr.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title and axis titles in light ink, tick labels in #B8B7B0, colorbar on #242420 box; no dark-on-dark text.
-      Data: dark-theme fields stops, dark olive #404C02 (alkali metals) through #009E73 to pale blue #CDD9FF (F). Light text on olive/green tiles, dark text on the pale N/O/F/Cl tiles. Empty tiles #3A3A37 with muted light text, clearly outside the ramp.
+      Chrome: title and axis titles in light ink, tick labels #B8B7B0, colour bar on a #242420 box, key label in INK_SOFT; no dark-on-dark text.
+      Data: same layout; dark fields stops from olive #404C02 (alkali metals) through #009E73 to pale blue #CDD9FF (F). Light text on olive/green tiles, dark text on the pale N/O/F/Cl/Kr/Au tiles. Empty tiles #3A3A37 with muted light text, clearly outside the ramp.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes set explicitly (title 12, axis titles 10, ticks/legend 8, symbols
-          2.7 mm); text switches dark/light with tile luminance and reads in both
-          themes, but atomic numbers and values at 1.6 mm (~4.5 pt) read small beside
-          the 8 pt ticks (defect line)
+        passed: true
+        comment: Sizes set explicitly (title 12, axis titles 10, ticks 8, legend 9/10,
+          symbols 3.3 mm bold, numbers and values 2.0 mm, key label 3.0 mm); tile
+          text switches dark/light with the WCAG luminance of each fill and reads
+          in both themes, including the dark text on the pale N/O/F/Cl tiles of the
+          dark render
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; numbers, symbols and values each keep their own
-          band in the tile
+        comment: 'No collisions: atomic number, symbol and value keep separate bands
+          in each tile; colour bar and grey key sit in empty cells, clear of all tiles'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 118 tiles with a clean page-colored gap; greyed tiles distinct in
-          both themes
+        comment: 118 square tiles with an even page-coloured gap; greyed tiles and
+          the key swatch distinct in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields ramp carries order in lightness; text contrast
-          handled per tile
+        comment: imprint_seq fields ramp carries order in lightness; per-tile text
+          contrast handled
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape canvas filled by the table; colorbar centred under it;
-          balanced margins
+        comment: Table spans the full width of the landscape canvas; colour bar inside
+          the empty notch above groups 3-12 instead of a band below; balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Group / Period axes (counts, no unit needed); colorbar titled with
-          property and scale
+        comment: Group / Period (counts, no unit needed), Ln/An rows labelled; colour
+          bar titled with property and scale
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'imprint_seq fields stops of each theme via scale_fill_gradientn(values=);
-          backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
+          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: 'Style-guide baseline: Imprint ramp, theme tokens, explicit sizes;
-          nothing decided beyond it'
+        passed: true
+        comment: 'Raised by 1: the colour bar set on an elevated box in the empty
+          notch of the table and the grey key in the empty period-1 cells, the layout
+          of a reference-poster periodic table rather than a generic legend band'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Raised by 1: page-colored tile borders give a clean even gap, tick
-          marks dropped, Ln/An row labels on the period axis tie the f-block rows
-          to the layout'
+        comment: 'Raised by 1: tick marks and grid dropped, Ln/An row labels tie the
+          detached rows to the period axis, dagger placeholders stand on the page
+          colour; the key tile sits 0.3 column off the grid'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; the faint block tints do not create a visible hierarchy
+        comment: Data displayed; no emphasis chosen beyond the ramp itself
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,26 +139,27 @@ review:
         comment: Periodic-table heatmap in canonical layout
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Canonical layout, detached f-block, symbol/number/value, luminance-switched
-          text, greyed tiles, labelled colorbar all present; tiles are not square
-          (defect line, C2)
+        passed: true
+        comment: 'C1-C5 all met: canonical 18x7 layout with detached f-block and gap
+          at group 3, equal square tiles (~137 px) via coord_fixed, symbol/corner
+          number/value with luminance-switched text, sequential ramp with labelled
+          colour bar, greyed tiles for missing values'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = group, y = period, fill = value; f-block placed correctly; colorbar
-          limits from the data with round ticks 1, 2, 3
+        comment: x = group, y = period, fill = value; f-block in its rows; axes span
+          all 18 groups and 7 periods; colour bar ticks 1, 2, 3 readable
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; colorbar labelled; the grey no-data tile color
-          has no key (defect line)
+        passed: true
+        comment: Title format correct; colour bar labelled; grey tiles keyed as 'no
+          Pauling value'
     data_quality:
       score: 15
       max: 15
@@ -176,24 +169,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full range of trends shown: alkali lows, halogen highs, d-block
-          plateau, f-block, plus elements without values'
+        comment: Alkali lows, halogen highs, d-block plateau, f-block, anomalies (Au,
+          W) and elements without values all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Pauling electronegativity — neutral science reference data
+        comment: Real Pauling electronegativity, neutral reference data
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked H 2.20, Li 0.98, C 2.55, N 3.04, O 3.44, F 3.98, Cs 0.79,
-          Fr 0.70, Au 2.54, Kr 3.00 against Pauling values: correct; noble gases He/Ne/Ar
-          left blank'
+        comment: 'No Check values in Notes; checked H 2.20, C 2.55, N 3.04, O 3.44,
+          F 3.98, Cs 0.79, Fr 0.70, Au 2.54, Kr 3.00, Xe 2.60 against Pauling values:
+          correct'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -201,8 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: tokens, columns, data, plot, save; only a lambda
-          passed to apply()'
+        comment: 'Top to bottom: tokens, constants, columns, data, plot, save; only
+          a lambda passed to apply()'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,21 +207,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: ggplot2 and ragg, both used
+        comment: 'ggplot2 and ragg, both used; tibble/scales via ::'
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Luminance computation is short and nothing installed replaces it;
-          no fake UI
+        comment: Luminance is a short formula nothing installed computes; no fake
+          UI
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: guide_colorbar(barwidth, barheight, title.position) are deprecated
-          since ggplot2 3.5.0 and warn under the pinned ggplot2 4 (defect line)
+        passed: true
+        comment: plot-{THEME}.png via ragg; guide_colorbar(theme = theme(...)) and
+          legend.position.inside are the current ggplot2 4 API
     library_mastery:
       score: 5
       max: 10
@@ -237,30 +230,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: 'Raised by 1: per-layer data subsets on geom_text, scale_color_identity
-          for computed text colors, na.value on the fill scale'
+        passed: true
+        comment: 'Raised by 1: per-layer data subsets on geom_tile/geom_text, scale_color_identity
+          for computed text colours, na.value on the fill scale, coord_fixed with
+          xlim/ylim to pin the full table'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Generic layered-tile usage; nothing distinctive beyond what the spec
-          asks
+        comment: Generic layered-tile usage; nothing distinctive beyond the guide
+          theme
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
-  rendered_at: '2026-12-06T19:37:22Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-f78179d69b
+  rendered_at: '2027-01-01T04:56:54Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - custom-legend
   - layer-composition
   - manual-ticks
   patterns: []
   dataprep: []
   styling:
-  - custom-colormap
-  - edge-highlighting
   - publication-ready
+  - custom-colormap
