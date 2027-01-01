@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 depth-order-book: Order Book Depth Chart
 Library: plotly 7.1.0 | Python 3.14.11
 Quality: 86/100 | Updated: 2027-01-01
@@ -67,20 +67,15 @@ for side, rows in df.groupby(SIDE, sort=False):
     color = BID_COLOR if is_bid else ASK_COLOR
     fill = "rgba(0,158,115,0.18)" if is_bid else "rgba(174,48,48,0.18)"
     # Step curves run in ascending price order. A level's step stands at its own price:
-    # asks hold a plateau to the right of it, bids to the left of it (down to the next worse level).
-    if is_bid:
-        prices, volume = rows[PRICE].to_numpy()[::-1], cumulative.to_numpy()[::-1]
-        step_x = np.repeat(prices, 2)[:-1]
-        step_y = np.concatenate([volume[:1], np.repeat(volume[1:], 2)])
-    else:
-        step_x, step_y = rows[PRICE].to_numpy(), cumulative.to_numpy()
+    # asks hold a plateau to the right of it ("hv"), bids to the left of it ("vh" on the reversed rows).
+    ascending = slice(None, None, -1) if is_bid else slice(None)
     fig.add_trace(
         go.Scatter(
-            x=step_x,
-            y=step_y,
+            x=rows[PRICE].to_numpy()[ascending],
+            y=cumulative.to_numpy()[ascending],
             name="Bid (Buy)" if is_bid else "Ask (Sell)",
             mode="lines",
-            line=dict(color=color, width=2.5, shape="linear" if is_bid else "hv"),
+            line=dict(color=color, width=2.5, shape="vh" if is_bid else "hv"),
             hovertemplate="%{y:.2f} NUBRIK<extra></extra>",
             fill="tozeroy",
             fillcolor=fill,
