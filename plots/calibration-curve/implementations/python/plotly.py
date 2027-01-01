@@ -1,7 +1,7 @@
 """ anyplot.ai
 calibration-curve: Calibration Curve
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-20
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import os
@@ -75,6 +75,10 @@ for i, model in enumerate(Y_PROB):
             name=f"{model} (Brier {brier:.3f})",
             line=dict(color=IMPRINT_PALETTE[i], width=2.5),
             marker=dict(size=9, symbol=MARKERS[i], line=dict(color=PAGE_BG, width=1)),
+            legendgroup=model,
+            hovertemplate=(
+                f"<b>{model}</b><br>Mean predicted probability: %{{x:.2f}}<br>Fraction of positives: %{{y:.2f}}<extra></extra>"
+            ),
         ),
         row=1,
         col=1,
@@ -87,6 +91,8 @@ for i, model in enumerate(Y_PROB):
             marker=dict(color=IMPRINT_PALETTE[i], line=dict(color=PAGE_BG, width=0.5)),
             opacity=0.7,
             showlegend=False,
+            legendgroup=model,
+            hovertemplate=f"<b>{model}</b><br>Predicted probability (bin centre): %{{x:.2f}}<br>Samples: %{{y:d}}<extra></extra>",
         ),
         row=2,
         col=1,
@@ -112,6 +118,7 @@ fig.update_layout(
         bgcolor=ELEVATED_BG,
         bordercolor=INK_SOFT,
         borderwidth=1,
+        tracegroupgap=0,
     ),
 )
 axis_style = dict(gridcolor=GRID, linecolor=INK_SOFT, zerolinecolor=INK_SOFT, tickfont=dict(size=10, color=INK_SOFT))
