@@ -22,12 +22,12 @@ A map visualization that displays data points on top of a tile-based background,
 
 ## Notes
 
-- Take the tiles from a public-domain source that needs no key: USGS The National Map (topographic map or aerial imagery, street detail in the US) or NASA GIBS (satellite view, worldwide, up to zoom 8)
+- Take the tiles from a free government source that needs no key: USGS The National Map (topographic map or aerial imagery, street detail in the US), swisstopo (national map of Switzerland, street detail) or NASA GIBS (satellite view, worldwide, up to zoom 8)
 - Do not use OpenStreetMap, CARTO, Esri, or Stamen tiles: their terms bar automated rendering or ask for a key or an account
-- Choose example data the source covers in enough detail; a street-level example lies in the US
+- Choose example data the source covers in enough detail; a street-level example lies in the US or in Switzerland
 - Set appropriate initial zoom level based on data extent (auto-fit to data bounds)
 - Layer data markers on top of tiles with sufficient contrast and optional outline
-- Credit the tile source on the map ("Basemap: USGS The National Map" or "Imagery: NASA GIBS")
+- Credit the tile source on the map ("Basemap: USGS The National Map", "Basemap: © swisstopo" or "Imagery: NASA GIBS")
 - For interactive libraries, enable zoom and pan to explore data at different scales
 - Consider marker clustering for dense point distributions at low zoom levels
 
