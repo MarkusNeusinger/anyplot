@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 82/100 | Updated: 2027-01-01
@@ -56,13 +56,14 @@ def sat_mixing_ratio(t_c, p):
     return EPS * es / (p - es)
 
 
+def slope(t_k, p):
+    """Pseudo-adiabatic lapse rate dT/dp (K per hPa) at temperature t_k (K) and pressure p (hPa)."""
+    rs = sat_mixing_ratio(t_k - 273.15, p)
+    return (RD * t_k + LV * rs) / (p * (CP + LV**2 * rs * EPS / (RD * t_k**2)))
+
+
 def moist_lapse(t0_c, p_path):
     """Pseudo-adiabatic temperature (°C) along a pressure path that starts at p_path[0] with t0_c."""
-
-    def slope(t_k, p):
-        rs = sat_mixing_ratio(t_k - 273.15, p)
-        return (RD * t_k + LV * rs) / (p * (CP + LV**2 * rs * EPS / (RD * t_k**2)))
-
     t_k = np.empty(len(p_path))
     t_k[0] = t0_c + 273.15
     for i in range(len(p_path) - 1):
