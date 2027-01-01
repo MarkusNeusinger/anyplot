@@ -116,7 +116,7 @@ plot = (
         width=STACK_WIDTH,
         color=PAGE_BG,
         size=0.4,
-        tooltips=layer_tooltips().title(f"@{{{ROOM}}} · @{{{STAGE}}}").line(f"@{{{COST_TYPE}}}|@{{{SPEND}}}"),
+        tooltips=layer_tooltips().title(f"@{{{ROOM}}} · @{{{STAGE}}}").line(f"@{{{COST_TYPE}}}: @{{{SPEND}}}"),
     )
     + geom_hline(yintercept=0, color=INK_SOFT, size=0.6)
     + geom_text(
