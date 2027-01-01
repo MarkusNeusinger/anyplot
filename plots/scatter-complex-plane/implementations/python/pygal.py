@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
 Library: pygal 3.1.3 | Python 3.14.11
-Quality: 87/100 | Updated: 2027-01-01
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -35,7 +35,7 @@ VECTOR_STROKES = [  # stroke per category in order; a dashed stroke marks a comp
 # area a little wider than tall, so the real axis reaches further to keep one unit equally long.
 PLOT_W, PLOT_H = 2021.2, 1714.0
 LABEL_FS = 36  # px, annotation text
-CHAR_W = 0.62 * LABEL_FS  # average glyph width of DejaVu Sans in px
+CHAR_W = 0.65 * LABEL_FS  # glyph width of DejaVu Sans in px, a little generous so boxes are not narrower than the text
 
 # Columns: set these to your table's column names
 REAL = "Real Axis"  # role: real
@@ -199,12 +199,12 @@ for re, im, text, marker_gap in zip(df[REAL], df[IMAGINARY], df[LABEL], marker_g
     half_w = len(text) * CHAR_W / 2 / ppu
     half_h = LABEL_FS * 0.55 / ppu
     turns = [0, 15, -15, 30, -30, 45, -45, 60, -60, 80, -80, 100, -100, 125, -125, 150, -150, 180]
-    for extra, turn in [(e, t) for e in (0.0, 0.12, 0.25, 0.4) for t in turns]:
+    for extra, turn in [(e, t) for e in (0.0, 0.1, 0.2, 0.3, 0.45, 0.6) for t in turns]:
         direction = z / abs(z) * np.exp(1j * np.radians(turn))
         reach = min(half_w / max(abs(direction.real), 1e-9), half_h / max(abs(direction.imag), 1e-9))
         center = z + direction * (reach + marker_gap + 0.07 + extra)
         cx, cy = center.real, center.imag
-        pad = 0.04
+        pad = 0.05
         clear = not (
             (np.abs(obstacles[:, 0] - cx) < half_w + pad) & (np.abs(obstacles[:, 1] - cy) < half_h + pad)
         ).any()
