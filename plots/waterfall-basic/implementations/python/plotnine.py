@@ -1,7 +1,7 @@
 """ anyplot.ai
 waterfall-basic: Basic Waterfall Chart
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 84/100 | Created: 2026-12-02
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 84/100 | Created: 2027-01-01
 """
 
 import os
@@ -82,8 +82,8 @@ bars["bar_type"] = pd.Categorical(
     ordered=True,
 )
 
-# Labels: totals show their value, changes show the signed delta over the running total
-bars["label"] = [f"{v:,}" if t else f"{v:+,}\n({r:,})" for v, r, t in zip(df[VALUE], running, is_total, strict=True)]
+# Labels: totals show their value, changes show the signed delta over "= running total"
+bars["label"] = [f"{v:,}" if t else f"{v:+,}\n= {r:,}" for v, r, t in zip(df[VALUE], running, is_total, strict=True)]
 label_offset = 0.02 * bars["ymax"].max()
 up = (df[VALUE] >= 0).to_numpy()
 labels_up = bars[up].assign(label_y=bars["ymax"][up] + label_offset)

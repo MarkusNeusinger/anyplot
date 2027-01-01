@@ -1,7 +1,7 @@
 """ anyplot.ai
 waterfall-basic: Basic Waterfall Chart
-Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-04
+Library: seaborn 0.13.2 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
@@ -49,7 +49,7 @@ AMOUNT = "Amount ($)"  # role: value
 # First row is the start total, last row the end total, the rows between are the changes.
 df = pd.DataFrame(
     {
-        STEP: ["Starting Balance", "Sales", "Returns", "COGS", "Operating Costs", "Taxes", "Net Profit"],
+        STEP: ["Starting Balance", "Sales", "Returns", "COGS", "Operating Costs", "Taxes", "Ending Balance"],
         AMOUNT: [100000, 150000, -25000, -60000, -30000, -18000, 117000],
     }
 )
@@ -121,7 +121,7 @@ for idx in range(n_steps):
         ax.text(
             idx,
             tops[idx] + offset_unit,
-            f"${values[idx]:+,.0f}",
+            f"{'+' if values[idx] > 0 else '-'}${abs(values[idx]):,.0f}",
             ha="center",
             va="bottom",
             fontsize=9,
