@@ -2,49 +2,52 @@ library: pygal
 language: python
 specification_id: histogram-density
 created: '2025-12-29T22:47:43Z'
-updated: '2026-11-21T00:47:42Z'
+updated: '2027-01-01T07:36:26Z'
 generated_by: claude-sonnet
-workflow_run: 44845408652
+workflow_run: 53107053750
 issue: 2442
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-density/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-density/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-density/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-density/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
-  - Uses pygal's native Histogram chart with (density, start, end) tuples, so bars
-    sit on their true bin edges on a continuous score axis
-  - Bars are contiguous from a zero baseline and np.histogram(density=True) makes
-    the bar areas sum to 1
-  - Bin count from 1.6·√n (25 bins for 250 scores) shows the two clusters and both
-    tails without breaking into spikes
-  - Font sizes set explicitly at the library prompt's canvas values; all text readable
-    in both themes
+  - Uses pygal's native Histogram with (density, start, end) tuples, so bars sit on
+    their true bin edges on a continuous score axis
+  - np.histogram(density=True) makes the bar areas sum to 1; bars are contiguous from
+    a zero baseline
+  - Bin count from 1.6·√n (25 bins for 250 scores) shows both clusters and the tails
+    without breaking into spikes
+  - Grid guides take INK_MUTED in both themes, so the horizontal grid is subtle but
+    visible on the dark page too
+  - Tick labels use one size (44) for label and major label, so the y axis reads evenly
+    including its 0
+  - 'The HTML tooltip is formatted by a per-series formatter: density rounded to 4
+    decimals with its unit and the bin''s score range'
   - 'Axis titles are reader text with units: ''Test score (points)'', ''Density (probability
     per point)'''
-  - Adaptable data block ending in a tidy df with a named column constant
   weaknesses:
-  - 'VQ-07 (dark): the horizontal y guides render near-black (about #0C0C0B) on the
-    #1A1A17 background, a dark-on-dark grid that barely shows → a light grid tone,
-    the dark theme''s rgba(240,239,232,0.15). Likely cause: Style guide_stroke_color
-    / major_guide_stroke_color not set, so pygal keeps its black default.'
-  - 'Suggestion: a theoretical normal-mixture density curve over the bars would let
-    readers compare the empirical shape with a model, as the Notes suggest.'
+  - 'VQ-07 (both): the bars keep pygal''s default 0.7 fill opacity, so the brand green
+    renders as a lighter mix (about #4BB998) on the light page and a darker one (about
+    #087757) on the dark page instead of #009E73 → opaque #009E73 fills (bars do not
+    overlap). Likely cause: Style without opacity="1" and stroke_opacity="1".'
+  - 'Suggestion: a theoretical normal-mixture density curve drawn over the bars, as
+    the Notes suggest, would let readers compare the empirical shape with a model.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 (sampled 250,248,241).
-      Chrome: title 'histogram-density · python · pygal · anyplot.ai' dark at top centre (~59% width); y title 'Density (probability per point)' rotated left; x title 'Test score (points)'; y ticks 0–0.032 step 0.004 and x ticks 40–100 step 10, all dark and readable; dotted grey horizontal guides, subtle and visible.
-      Data: 25 contiguous bars in #009E73 at pygal's 0.7 fill opacity (renders 75,185,152) with a thin darker green edge; bimodal distribution with peaks near 67 and 74–86, an empty bin near 42 and short tails to 39 and 100.
+      Background: warm off-white, #FAF8F1.
+      Chrome: title 'histogram-density · python · pygal · anyplot.ai' dark at top centre (~59% width); y title 'Density (probability per point)' rotated left; x title 'Test score (points)'; y ticks 0–0.032 in steps of 0.004 and x ticks 40–100 in steps of 10, all dark, one size, readable; dotted muted-grey horizontal guides, subtle and visible.
+      Data: 25 contiguous bars in #009E73 at pygal's 0.7 fill opacity (renders as a lighter green) with a thin green edge; bimodal shape with peaks near 67 and 74, a shoulder at 78–87, an empty bin near 42 and short tails to 39 and 100.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 (sampled 26,26,23).
-      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text. The dotted horizontal guides are drawn near-black (about #0C0C0B), darker than the background, so the grid barely shows.
-      Data: identical bars — same #009E73 at the same 0.7 opacity (renders 8,119,87 over the dark surface), same heights and bins as light; brand green clearly visible.
-      Legibility verdict: PASS (text); grid wrong-tone, see VQ-07
+      Background: warm near-black, #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text; dotted guides in a muted light grey, subtle and visible.
+      Data: identical bars, the same #009E73 at the same 0.7 opacity (renders darker, about #087757, over the dark page), same heights and bins as light; brand green visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -55,9 +58,9 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly at the library prompt's 3200x1800 values
-          (title 66, axis titles 56, ticks 44); readable in both themes; title spans
-          about 59% of the width
+        comment: Sizes at the library prompt's values (title 66, ticks 44 on both
+          the label and major-label sizes, so the y axis shows one size including
+          the 0); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -69,35 +72,35 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 25 contiguous bars with thin edges, clearly visible on both backgrounds
+        comment: 25 contiguous bars with thin edges, clearly visible on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single series; green bars contrast well with both surfaces
+        comment: Single series; green contrasts with both backgrounds
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape canvas (gate passed); plot area fills most of
-          the canvas with balanced margins
+        comment: 3200x1800 (gate passed); plot area fills the canvas with balanced
+          margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Test score (points)'' and ''Density (probability per point)''
-          — descriptive, with units'
+        comment: '''Test score (points)'' and ''Density (probability per point)'',
+          reader text with units'
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Bars #009E73 at the same fill opacity in both themes and backgrounds
-          correct, but the dark render''s y guides are drawn near-black (about #0C0C0B)
-          on #1A1A17 (defect line)'
+        comment: 'Backgrounds and grid theme-correct (grid now INK_MUTED in both themes),
+          but the bars keep pygal''s 0.7 fill opacity, so the brand green renders
+          lighter in light and darker (about #087757) in dark (defect line)'
     design_excellence:
       score: 8
       max: 20
@@ -114,15 +117,14 @@ review:
         score: 2
         max: 6
         passed: true
-        comment: 'Baseline: horizontal guides only, x guides off; nothing refined
-          beyond it'
+        comment: 'Horizontal guides only, x guides off: the spine and grid rules met,
+          nothing beyond'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Distribution displayed; the bimodal shape is visible but no hierarchy
-          chosen beyond the data
+        comment: Distribution displayed; no hierarchy chosen beyond the data
     spec_compliance:
       score: 15
       max: 15
@@ -132,22 +134,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Density histogram, the correct type and variant; no unasked layers
+        comment: Density histogram on true bin edges; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Y axis labelled as density; areas sum to 1 (np.histogram density=True);
-          C1 contiguous bars from a zero baseline; C4 bin count fits; C3 is conditional
-          ('if drawn') and no curve is drawn — nothing missed
+        comment: Y axis labelled density; areas sum to 1 (np.histogram density=True);
+          C1 contiguous bars from zero; C2 density scale; C4 bin count fits; C3 is
+          conditional and no curve is drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars span their true bin edges on a continuous x axis (39–100); all
-          data shown
+        comment: Bars span their bin edges on a continuous 39–100 axis; y from 0;
+          all data shown
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,22 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two-group mixture of 250 scores shows skew, two clusters, a tail
-          and an empty tail bin
+        comment: 250-score two-group mixture shows skew, two clusters, tails and an
+          empty tail bin
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Test scores of two student groups: real, neutral scenario'
+        comment: 'Test scores of two student groups: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: scores within 0–100, bin width about 2.4 points, peak density
-          about 0.034 per point (area sums to 1 by construction); no Check values
-          in the spec'
+        comment: 'Checked: scores clipped to 0–100, bin width about 2.4 points, peak
+          density about 0.034 per point read off the axis; no Check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -189,7 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat imports → data → plot → save
+        comment: Flat imports → data → plot → save; the formatter lambda is an API
+          callback
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,23 +204,23 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, pygal, Style — all used
+        comment: os, numpy, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Binning via np.histogram(density=True); bars as (height, start, end)
+        comment: np.histogram(density=True) for binning; bars as (height, start, end)
           tuples; no excess code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current pygal 3
-          API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current pygal
+          3 API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -225,25 +228,36 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses pygal.Histogram with native (height, start, end) tuples for
-          true bin edges instead of a Bar chart with categorical labels
+        comment: pygal.Histogram with native (height, start, end) tuples for true
+          bin edges instead of a categorical Bar chart
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: true
-        comment: Nothing beyond what the library prompt mandates (Style tokens, HTML
-          export)
+        comment: Per-series tooltip formatter written for the values shown (density
+          per point and the bin's score range) in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-7035e69ce9.aqr-b7df133281.sg-90127758e8.lib-9afec7eaef
-  rendered_at: '2026-11-21T00:43:34Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
+  rendered_at: '2027-01-01T07:32:26Z'
+  last_kept:
+    pr: 25493
+    code: regression
+    note: '#25493 was kept because the review found it worse than the live version
+      here: Bin boundaries lost: bar edges now share the opaque fill color, so equal-height
+      adjacent bins merge into what reads as single double-width bars (bars at about
+      58–63 and 83–88 (and every other boundary. Keep these as the live version has
+      them.'
 impl_tags:
   dependencies: []
   techniques:
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep:
   - binning
-  styling: []
+  - normalization
+  styling:
+  - alpha-blending
