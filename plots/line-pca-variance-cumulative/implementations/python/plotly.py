@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-pca-variance-cumulative: Cumulative Explained Variance for PCA Component Selection
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-11-27
@@ -29,7 +29,6 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint categorical palette — data colors are theme-independent
 BRAND = "#009E73"  # position 1 — cumulative variance line (always first series)
-BAR_COLOR = "#4467A3"  # position 3 — individual variance bars
 ELBOW_COLOR = "#C475FD"  # position 2 — elbow marker accent
 AMBER = "#DDCC77"  # semantic anchor — 90% warning threshold
 RED = "#AE3030"  # position 5 — 95% critical threshold
@@ -55,11 +54,14 @@ cumulative_variance = np.cumsum(individual_pct)
 
 # Threshold crossings: first component count that reaches each threshold
 low_threshold, high_threshold = THRESHOLDS
+reaches_low = bool((cumulative_variance >= low_threshold).any())
+reaches_high = bool((cumulative_variance >= high_threshold).any())
 threshold_90_comp = int(n_components[np.argmax(cumulative_variance >= low_threshold)])
 threshold_95_comp = int(n_components[np.argmax(cumulative_variance >= high_threshold)])
 
-# Elbow: first component where marginal gain drops below mean gain
-elbow_idx = int(np.argmax(individual_pct < individual_pct.mean()))
+# Elbow: the point farthest above the straight line joining the curve's first and last points
+chord = np.interp(n_components, [n_components[0], n_components[-1]], [cumulative_variance[0], cumulative_variance[-1]])
+elbow_idx = int(np.argmax(cumulative_variance - chord))
 elbow_comp = int(n_components[elbow_idx])
 elbow_var = float(cumulative_variance[elbow_idx])
 
@@ -123,7 +125,7 @@ fig.add_hline(
     line_color=AMBER,
     line_width=2.5,
     annotation_text=f"{low_threshold}%",
-    annotation_position="top right",
+    annotation_position="bottom right",
     annotation_font={"size": 14, "color": INK_SOFT},
 )
 fig.add_hline(
@@ -137,22 +139,24 @@ fig.add_hline(
 )
 
 # Vertical drop lines from threshold crossings to x-axis
-fig.add_shape(
-    type="line",
-    x0=threshold_90_comp,
-    x1=threshold_90_comp,
-    y0=0,
-    y1=low_threshold,
-    line={"color": AMBER, "width": 1.5, "dash": "dot"},
-)
-fig.add_shape(
-    type="line",
-    x0=threshold_95_comp,
-    x1=threshold_95_comp,
-    y0=0,
-    y1=high_threshold,
-    line={"color": RED, "width": 1.5, "dash": "dot"},
-)
+if reaches_low:
+    fig.add_shape(
+        type="line",
+        x0=threshold_90_comp,
+        x1=threshold_90_comp,
+        y0=0,
+        y1=low_threshold,
+        line={"color": AMBER, "width": 1.5, "dash": "dot"},
+    )
+if reaches_high:
+    fig.add_shape(
+        type="line",
+        x0=threshold_95_comp,
+        x1=threshold_95_comp,
+        y0=0,
+        y1=high_threshold,
+        line={"color": RED, "width": 1.5, "dash": "dot"},
+    )
 
 # Elbow marker — diamond outline for visual distinction
 fig.add_trace(
@@ -176,8 +180,8 @@ fig.add_annotation(
     arrowsize=1.4,
     arrowwidth=1.8,
     arrowcolor=ELBOW_COLOR,
-    ax=90,
-    ay=75,
+    ax=70,
+    ay=80,
     font={"size": 12, "color": ELBOW_COLOR},
     bgcolor=ELEVATED_BG,
     bordercolor=ELBOW_COLOR,
@@ -224,6 +228,8 @@ fig.update_layout(
         "xanchor": "right",
         "y": 0.55,
         "yanchor": "middle",
+        "itemclick": False,
+        "itemdoubleclick": False,
     },
     font={"color": INK},
     margin={"t": 60, "b": 60, "l": 80, "r": 40},
