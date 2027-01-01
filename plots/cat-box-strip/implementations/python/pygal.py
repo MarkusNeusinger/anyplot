@@ -1,7 +1,7 @@
 """ anyplot.ai
 cat-box-strip: Box Plot with Strip Overlay
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-21
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -46,9 +46,10 @@ BOX_WIDTH = 0.25
 CAP_WIDTH = 0.15
 JITTER = 0.12
 
-# Six box elements per category (box, median, two whiskers, two caps), then one strip series per category
+# Per category: box fill, box edge (category color), median, two whiskers, two caps (INK); then one strip series per category
 palette = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n_cat)]
-color_sequence = [color for color in palette for _ in range(6)] + palette
+color_sequence = [c for color in palette for c in (color, color, INK, INK, INK, INK, INK)] + palette
+LINE_WIDTH = 7
 
 custom_style = Style(
     background=PAGE_BG,
@@ -56,13 +57,20 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=tuple(color_sequence),
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
-    opacity=0.7,
+    tooltip_font_size=44,
+    opacity=0.3,
+    stroke_opacity="1",
+    dot_opacity=0.75,
+    stroke_width=str(LINE_WIDTH),
+    stroke_width_hover=str(LINE_WIDTH),
 )
 
 low, high = df[TEST_SCORE].min(), df[TEST_SCORE].max()
@@ -79,11 +87,12 @@ chart = pygal.XY(
     stroke=True,
     fill=True,
     dots_size=0,
-    show_x_guides=True,
+    show_x_guides=False,
     show_y_guides=True,
     xrange=(0, n_cat + 1),
     range=(float(low - pad), float(high + pad)),
     margin=60,
+    css=["file://style.css", "file://graph.css", "inline:.line.reactive:not(.nofill) { stroke: none; }"],
     explicit_size=True,
 )
 
@@ -106,35 +115,43 @@ for i, category in enumerate(categories):
     strip_data.append([(center_x + j, float(v)) for j, v in zip(jitter, values, strict=True)])
 
 # Boxes first so the strip points sit on top
+line_style = {"width": LINE_WIDTH}
 for center_x, median, q1, q3, whisker_low, whisker_high in box_data:
-    quartile_box = [
+    box_outline = [
         (center_x - BOX_WIDTH, q1),
         (center_x - BOX_WIDTH, q3),
         (center_x + BOX_WIDTH, q3),
         (center_x + BOX_WIDTH, q1),
-        (center_x - BOX_WIDTH, q1),
     ]
-    chart.add("", quartile_box, stroke=True, fill=True, show_dots=False, stroke_style={"width": 4})
+    chart.add("", box_outline + box_outline[:1], fill=True, show_dots=False, stroke_style={"width": 0})
+    chart.add("", box_outline + box_outline[:1], stroke=True, fill=False, show_dots=False, stroke_style=line_style)
     chart.add(
         "",
-        [(center_x - BOX_WIDTH * 1.1, median), (center_x + BOX_WIDTH * 1.1, median)],
+        [(center_x - BOX_WIDTH, median), (center_x + BOX_WIDTH, median)],
         fill=False,
         show_dots=False,
-        stroke_style={"width": 7},
+        stroke_style=line_style,
     )
     for whisker in ([(center_x, q1), (center_x, whisker_low)], [(center_x, q3), (center_x, whisker_high)]):
-        chart.add("", whisker, fill=False, show_dots=False, stroke_style={"width": 4})
+        chart.add("", whisker, fill=False, show_dots=False, stroke_style=line_style)
     for cap_y in (whisker_low, whisker_high):
         chart.add(
             "",
             [(center_x - CAP_WIDTH, cap_y), (center_x + CAP_WIDTH, cap_y)],
             fill=False,
             show_dots=False,
-            stroke_style={"width": 4},
+            stroke_style=line_style,
         )
 
-for strip_points in strip_data:
-    chart.add("", strip_points, stroke=False, fill=False, dots_size=9)
+for category, strip_points in zip(categories, strip_data, strict=True):
+    chart.add(
+        "",
+        strip_points,
+        stroke=False,
+        fill=False,
+        dots_size=9,
+        formatter=lambda point, name=category: f"{name}: {point[1]:.1f}",
+    )
 
 chart.x_labels = [{"value": 0, "label": ""}]
 chart.x_labels += [{"value": i + 1, "label": c} for i, c in enumerate(categories)]

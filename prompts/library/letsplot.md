@@ -114,6 +114,8 @@ ggsave(plot, f'plot-{THEME}.html')
 
 On the HTML page most geoms open a tooltip of their own with bare numbers (`geom_text` and `geom_segment` open none). `tooltips='none'` silences a helper layer such as a fill or a guide line. In the layer that carries the data you can name the values: `tooltips=layer_tooltips().title(f'@{{{SCHOOL}}}').line(f'@|@{{{EXAM_SCORE}}}')` shows the group, then the column name and its value. The value comes in the format of its scale, so with `format='${,.0f}'` on the scale a typed `$` in the line doubles the currency sign.
 
+To round a value in the tooltip alone, name its aesthetic: `layer_tooltips().format('^x', '.1f').format('^color', '.3~g').line(f'{STUDY_HOURS}|^x')`. Don't add text columns to the table for that. Write only fixed strings inside `.format(...)`, never a column constant or an f-string: the agent chat refuses the file otherwise (`banned-attribute`).
+
 ## Aesthetics
 
 ```python

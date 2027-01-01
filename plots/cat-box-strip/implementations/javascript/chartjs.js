@@ -1,7 +1,7 @@
 // anyplot.ai
 // cat-box-strip: Box Plot with Strip Overlay
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -21,6 +21,7 @@ const hexToRgba = (hex, alpha) =>
   `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}, ${alpha})`;
 // Groups past the eighth reuse the palette
 const colorOf = (i) => t.palette[i % t.palette.length];
+const fmt = (v) => v.toFixed(1);
 const quantile = (sorted, p) => {
   const idx = p * (sorted.length - 1);
   const lo = Math.floor(idx);
@@ -67,16 +68,15 @@ const stats = groupValues.map((values) => {
   };
 });
 
-const allValues = groupValues.flat();
-const medianEpsilon =
-  (Math.max(...allValues) - Math.min(...allValues)) * 0.01;
-
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
-// Floating bars carry whisker, box and median; scatter carries the strip
+// Floating bars carry whisker and box, a line marker the median, scatter the
+// strip. Chart.js draws a lower `order` on top, so the strip lies over all.
 const whiskerDataset = {
   type: "bar",
+  role: "whisker",
+  order: 5,
   label: "Whisker range",
   data: stats.map((s, i) => ({ x: i, y: [s.whiskerMin, s.whiskerMax] })),
   backgroundColor: (ctx) => hexToRgba(colorOf(ctx.dataIndex), 0.5),
@@ -87,6 +87,8 @@ const whiskerDataset = {
 
 const boxDataset = {
   type: "bar",
+  role: "box",
+  order: 4,
   label: "Interquartile range",
   data: stats.map((s, i) => ({ x: i, y: [s.q1, s.q3] })),
   backgroundColor: (ctx) => hexToRgba(colorOf(ctx.dataIndex), 0.35),
@@ -97,22 +99,26 @@ const boxDataset = {
   grouped: false,
 };
 
+// A line-style marker as wide as the box: 3.5 CSS px is 7 px in the PNG
 const medianDataset = {
-  type: "bar",
+  type: "scatter",
+  role: "median",
+  order: 3,
   label: "Median",
-  data: stats.map((s, i) => ({
-    x: i,
-    y: [s.median - medianEpsilon, s.median + medianEpsilon],
-  })),
-  backgroundColor: t.ink,
-  borderWidth: 0,
-  borderSkipped: false,
-  barThickness: 90,
-  grouped: false,
+  data: stats.map((s, i) => ({ x: i, y: s.median })),
+  pointStyle: "line",
+  pointRotation: 0,
+  pointRadius: 45,
+  pointHoverRadius: 45,
+  pointBorderColor: t.ink,
+  pointBorderWidth: 3.5,
+  showLine: false,
 };
 
 const stripDatasets = categories.map((category, i) => ({
   type: "scatter",
+  role: "point",
+  order: 0,
   label: category,
   data: groupValues[i].map((value) => ({
     x: i + (nextRandom() - 0.5) * 0.36,
@@ -128,6 +134,8 @@ const stripDatasets = categories.map((category, i) => ({
 // Whisker end caps: short horizontal strokes at the whisker ends
 const capDataset = {
   type: "scatter",
+  role: "cap",
+  order: 2,
   label: "Whisker caps",
   data: stats.flatMap((s, i) => [
     { x: i, y: s.whiskerMin },
@@ -136,6 +144,7 @@ const capDataset = {
   pointStyle: "line",
   pointRotation: 0,
   pointRadius: 20,
+  pointHoverRadius: 20,
   pointBorderColor: (ctx) => colorOf(Math.floor(ctx.dataIndex / 2)),
   pointBorderWidth: 2.5,
   showLine: false,
@@ -164,6 +173,29 @@ new Chart(canvas, {
         font: { size: 22 },
       },
       legend: { display: false },
+      tooltip: {
+        callbacks: {
+          // Strip points carry their condition in the label; the rest get it as heading
+          title: (items) =>
+            items[0].dataset.role === "point"
+              ? []
+              : categories[Math.round(items[0].parsed.x)],
+          label: (ctx) => {
+            const role = ctx.dataset.role;
+            const s = stats[Math.round(ctx.parsed.x)];
+            if (role === "point") return `${ctx.dataset.label}: ${fmt(ctx.parsed.y)} cm`;
+            if (role === "box" || role === "median")
+              return [
+                `Median ${fmt(s.median)} cm`,
+                `Q1 ${fmt(s.q1)} cm`,
+                `Q3 ${fmt(s.q3)} cm`,
+              ];
+            if (role === "whisker")
+              return [`Upper whisker ${fmt(s.whiskerMax)} cm`, `Lower whisker ${fmt(s.whiskerMin)} cm`];
+            return `Whisker end ${fmt(ctx.parsed.y)} cm`;
+          },
+        },
+      },
     },
     scales: {
       x: {
