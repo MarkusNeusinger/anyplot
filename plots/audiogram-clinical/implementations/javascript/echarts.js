@@ -70,7 +70,7 @@ chart.setOption({
 
   tooltip: {
     trigger: "item",
-    backgroundColor: t.bg,
+    backgroundColor: t.elevatedBg,
     borderColor: t.grid,
     textStyle: { color: t.ink },
     formatter: (p) => `${p.seriesName}<br/>${p.name} Hz: ${p.value} dB HL`,
