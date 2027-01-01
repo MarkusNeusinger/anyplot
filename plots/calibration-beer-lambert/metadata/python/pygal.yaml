@@ -2,11 +2,11 @@ library: pygal
 language: python
 specification_id: calibration-beer-lambert
 created: '2026-03-09T10:48:59Z'
-updated: '2026-12-04T13:15:45Z'
+updated: '2027-01-01T07:10:20Z'
 generated_by: claude-sonnet
-workflow_run: 47340616733
+workflow_run: 53104399481
 issue: 4410
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/pygal/plot-dark.png
@@ -15,35 +15,35 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibrati
 quality_score: 85
 review:
   strengths:
-  - The prediction interval is now a translucent ochre band of the correct width (±0.03
-    from the residual SD), drawn behind the fit line and the standards and visible
-    in both themes
-  - 'The unknown sample is a larger red #AE3030 marker on the fit line, with dashed
-    lines (stroke_style dasharray) to both axes and no markers at their ends; its
-    determined concentration (9.01 mg/L) is surfaced in the legend entry'
-  - The regression equation and R² are placed natively with pygal's per-point label
-    and print_labels instead of SVG injection, and the PNG comes from render_to_png
-  - One tick size (44 px) on both axes, theme tokens threaded through all chrome;
+  - Prediction interval is a translucent ochre band from the residual SD with t(0.975,
+    n−2), drawn behind the fit and the standards and visible in both themes
+  - The unknown is an enlarged red marker on the fit with dashed stroke_style lines
+    to both axes and no markers at their ends; its read-off concentration (9.01 mg/L)
+    is in the legend
+  - Regression equation and R² placed natively through a per-point label and print_labels,
+    no SVG injection
+  - One 44 px size for ticks on both axes; theme tokens threaded through all chrome;
     Imprint colors assigned by role and identical in both themes
-  - Interactive HTML keeps pygal's fancy tooltips on every standard and on the fit
+  - Interactive HTML hover boxes show rounded values with name and unit ('8.0 mg/L,
+    A = 0.361') through per-series formatter
   weaknesses:
-  - 'Suggestion: the band is built from 500 butt-capped vertical strokes, which leaves
-    a faint striped texture; a denser x grid or slightly wider strokes would make
-    it read as a smooth fill.'
+  - 'Suggestion: the band is built from 500 butt-capped vertical strokes that leave
+    a faint striped texture; a denser x grid or slightly wider strokes would read
+    as a smooth fill.'
   - 'Suggestion: the three spaces between the intercept and R² collapse to one in
-    SVG, so the equation reads ''A = 0.0457·C + 0.0031 R² = 0.9985'' as one run; a
-    separator such as '','' would split the two statements.'
+    SVG, so the equation reads as one run; a separator such as '','' would split the
+    two statements.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: mandated title 'calibration-beer-lambert · python · pygal · anyplot.ai' at the top; axis titles 'Absorbance' and 'Concentration (mg/L)'; y ticks 0–0.6 and x ticks 0.0–12.0 at the same size; subtle dotted horizontal guides only; italic soft-ink equation 'A = 0.0457·C + 0.0031 R² = 0.9985' below the unknown's horizontal dashed line; two-column bottom legend (95% prediction interval, Fit: R² = 0.9985, Calibration standards, Unknown → 9.01 mg/L). All text dark and readable.
-      Data: 7 green #009E73 standards including the blank at 0; thin blue #4467A3 fit line; translucent ochre prediction band (about ±0.03) behind line and markers, faintly striped; a larger red #AE3030 unknown marker on the line at A = 0.415 with dashed red lines to the y axis and down to the x axis at 9.0 mg/L.
+      Chrome: mandated title 'calibration-beer-lambert · python · pygal · anyplot.ai' at top; axis titles 'Absorbance' and 'Concentration (mg/L)'; y ticks 0–0.6, x ticks 0.0–12.0 at the same size; subtle dotted horizontal guides; italic soft-ink equation 'A = 0.0457·C + 0.0031 R² = 0.9985' below the unknown's dashed line; two-column bottom legend (95% prediction interval, Fit: R² = 0.9985, Calibration standards, Unknown → 9.01 mg/L). All text dark and readable.
+      Data: 7 green #009E73 standards including the blank at 0; thin blue #4467A3 fit line; translucent ochre prediction band (about ±0.03) behind line and markers, faintly striped; larger red #AE3030 unknown marker on the line at A = 0.415 with dashed red lines to the y axis and down to the x axis at 9.0 mg/L.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks, legend and equation all in light ink; guides subtle; no dark-on-dark text.
-      Data: green standards, blue fit, red unknown identical to the light render; the ochre band reads as a darker translucent brown on the dark page and is clearly visible as a band.
+      Chrome: title, axis titles, ticks, legend and equation in light ink; guides subtle; no dark-on-dark text.
+      Data: green standards, blue fit and red unknown identical to the light render; the ochre band reads as a translucent brown on the dark page and is clearly visible as a band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,33 +55,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes; 44 px ticks on both axes, 66 px title; readable in
-          both themes
+        comment: 'Explicit sizes: 66 px title, 44 px ticks and legend, 48 px equation;
+          readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Equation sits clear below the dashed line; legend and ticks clear
+        comment: Equation sits below the unknown's dashed line, clear of markers;
+          legend and ticks clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Standards at 16, unknown at 20; band, fit and dashed lines visible
-          in both themes
+        comment: Standards at dots_size 16, unknown at 20; fit, band and dashed lines
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Roles separated by mark type as well as hue; good contrast
+        comment: Roles separated by mark type as well as hue (band, line, dots, dashed
+          lines); good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; nothing cut off
+        comment: Plot area fills the landscape canvas; bottom legend in two columns;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,8 +96,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Imprint green standards, blue fit, ochre band, red unknown; correct
-          backgrounds
+        comment: 'Standards in Imprint green #009E73, fit blue #4467A3, translucent
+          ochre band, red #AE3030 unknown; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 9
       max: 20
@@ -104,20 +107,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline; italic soft-ink equation
+        comment: Style-guide baseline; an italic soft-ink equation is the only typographic
+          decision beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Spine and grid rules met, nothing beyond
+        comment: Spine and grid rules met (y guides only, axis lines hidden), nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Determined concentration surfaced in the legend entry 'Unknown →
-          9.01 mg/L' and the unknown marker enlarged as focal point
+        comment: 'The unknown is the focal point: enlarged red marker and its read-off
+          concentration surfaced in the legend entry ''Unknown → 9.01 mg/L'''
     spec_compliance:
       score: 15
       max: 15
@@ -127,27 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: XY calibration curve
+        comment: XY calibration curve with standards, fit, band and unknown read-off
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Equation and R² on the plot, prediction band (C3), dashed lines from
-          the unknown to both axes (C4), unit in the x label (C1)
+        comment: Equation and R² as text on the plot (C2), prediction band behind
+          line and markers (C3), dashed lines from the unknown to both axes (C4),
+          unit in the x label and blank at 0 (C1)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 7 standards at their values incl. blank; fit matches the stated
-          slope and intercept
+        comment: All 7 standards at their values including the blank; fit drawn from
+          the stated slope and intercept
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries match the series
+        comment: Mandated title; legend entries name the band, the fit, the standards
+          and the unknown
     data_quality:
       score: 15
       max: 15
@@ -157,21 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Standards, fit, band, equation, R², unknown read-off
+        comment: Standards, linear fit, prediction band, equation, R² and the unknown
+          read-off all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Copper sulfate standards at 810 nm
+        comment: Copper sulfate standards at 810 nm, a plausible UV-Vis calibration
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: half-width from residual SD with t(0.975, 5), about ±0.03
-          on the axis; unknown 0.415 → (0.415−0.0031)/0.0457 = 9.01 mg/L matches the
-          vertical line at 9.0'
+        comment: 'Checked: unknown A = 0.415 → (0.415 − 0.0031)/0.0457 = 9.01 mg/L,
+          matching the vertical line at 9.0 and the HTML value; band about ±0.03 from
+          the residual SD with t(0.975, 5)'
     code_quality:
       score: 10
       max: 10
@@ -181,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Constants → Data → Plot → Save, no functions
+        comment: Constants → Data → Plot → Save top to bottom; only loop bodies and
+          lambdas passed to pygal
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -193,19 +202,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, numpy, pandas, pygal, Style and scipy.stats all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Native label placement and render_to_png; no injection
+        comment: Regression and interval from scipy.stats; equation placed through
+          pygal's per-point label; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png via render_to_png and plot-{THEME}.html
     library_mastery:
       score: 6
       max: 10
@@ -215,30 +225,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.XY with per-point dicts, per-series stroke_style dasharray,
-          print_labels per-point label, render_to_png
+        comment: pygal.XY with per-point value dicts, per-series stroke_style dasharray
+          and width, print_labels per-point label, render_to_png
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-point node radius override and None-gap segments; fancy tooltips
-          in HTML
+        comment: Per-point node radius override and None-gap segments for the band;
+          fancy tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-04T13:12:04Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-7e3450c55b
+  rendered_at: '2027-01-01T07:07:01Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
-  - layer-composition
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - regression
   styling:
   - alpha-blending
+  - publication-ready
