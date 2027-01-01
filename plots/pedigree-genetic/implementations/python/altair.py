@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pedigree-genetic: Pedigree Chart for Genetic Inheritance
 Library: altair 6.3.0 | Python 3.14.11
 Quality: 88/100 | Created: 2026-12-23
@@ -162,6 +162,10 @@ people["status"] = people[AFFECTED].map(STATUS_LABELS)
 people["sex_key"] = (
     people[SEX].astype(str).str.lower().where(people[SEX].astype(str).str.lower().isin(SEX_SHAPES), "unknown")
 )
+
+# Hover text: a parent the table does not give reads "no value yet" instead of null
+for parent_col in (SIRE, DAM):
+    people[parent_col] = people[parent_col].astype("object").where(people[parent_col].notna(), "no value yet")
 
 # Markings: a slash across each deceased symbol, an arrow at the proband
 deceased = people[people[DECEASED].fillna(False).astype(bool)].assign(marking=DECEASED_MARK)
