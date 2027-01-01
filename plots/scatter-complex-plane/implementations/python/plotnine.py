@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-complex-plane: Complex Plane Visualization (Argand Diagram)
-Library: plotnine 0.15.9 | Python 3.14.10
-Quality: pending | Updated: 2026-11-28
+Library: plotnine 0.15.9 | Python 3.14.11
+Quality: 84/100 | Updated: 2027-01-01
 """
 
 import os
