@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: calibration-curve
 created: '2025-12-26T19:37:55Z'
-updated: '2027-01-01T04:41:17Z'
+updated: '2027-01-01T04:50:09Z'
 generated_by: claude-sonnet
-workflow_run: 53089036449
+workflow_run: 53089924801
 issue: 2331
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,50 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibrati
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-curve/python/plotly/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - Both models share one binning pass in a loop over the Y_PROB columns; each curve
-    passes through its computed bin means with straight segments and readable bin
-    points (C1)
+  - Uses sklearn calibration_curve (strategy='uniform', 10 bins) and brier_score_loss,
+    so each curve passes through its computed bin means with straight segments and
+    readable bin points (C1)
   - Brier score sits in each model's legend entry, so it is clear which model it belongs
     to (C3)
   - Histogram panel shares the [0, 1] probability axis and stays smaller than the
     curve panel (C4)
+  - 'Realistic credit-default scenario: a near-calibrated logistic regression against
+    an overconfident boosted-trees model with the characteristic inverted S'
   - Theme tokens threaded through every chrome element; text, grid and legend read
     cleanly in both renders
-  - Distinct marker symbols with page-colored outlines keep the two curves apart where
-    they cross the diagonal
-  - Native plotly xbins + barmode overlay for the distribution; legendgroup links
-    each model's curve and histogram to one legend click, and hovertemplates show
-    rounded, named values in the HTML view
+  - Native plotly xbins + barmode overlay; legendgroup links each model's curve and
+    histogram to one legend click, and hovertemplates show rounded, named values in
+    the HTML view
   weaknesses:
-  - 'DQ-02 (both): the series are labelled ''Calibrated model'' and ''Overconfident
-    model'' with no application, which reads as an abstract demo → name the models
-    for a real use the spec lists, e.g. ''Logistic regression (credit default)'' and
-    ''Boosted trees (credit default)''. Likely cause: the Y_PROB column names.'
-  - 'DQ-03 (both): the curve labelled ''Calibrated model'' sits about +0.15 above
-    the diagonal in the first bin (0.04 → 0.20) and about −0.16 below it in the last
-    (0.95 → 0.79), so its Brier (0.212) barely beats the overconfident model (0.225)
-    → its bin points within about ±0.05 of the diagonal. Likely cause: Gaussian noise
-    (sd 0.1) added to true_risk then clipped; draw the outcome from the prediction
-    instead (outcome ~ Bernoulli(calibrated)).'
-  - 'CQ-04 (code): lines 61–66 write the binning (np.digitize, filled-bin list, per-bin
-    means) and the Brier score by hand → sklearn.calibration.calibration_curve(truth,
-    prob, n_bins=N_BINS, strategy=''uniform'') and sklearn.metrics.brier_score_loss(truth,
-    prob). Likely cause: manual binning instead of the available sklearn calls.'
+  - 'Suggestion: the legend entries read ''Logistic regression (credit default) (Brier
+    0.165)'' with two parenthetical groups; a separator such as ''· Brier 0.165''
+    would read more cleanly.'
   - 'Suggestion: an ECE value next to the Brier score would show the calibration gap
     directly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800, not pure white
-      Chrome: centered title 'calibration-curve · python · plotly · anyplot.ai' in dark ink; axis titles 'Fraction of positives', 'Mean predicted probability', 'Count', 'Predicted probability (all samples)' in dark ink; soft dark-gray tick labels; subtle grid; legend box on #FFFDF6 with gray border in the empty lower-right of the curve panel
-      Data: dark-gray dashed diagonal; 'Calibrated model (Brier 0.212)' in #009E73 with circles; 'Overconfident model (Brier 0.225)' in #C475FD with diamonds, both with page-colored marker outlines; lower panel: overlaid 20-bin histograms in the same two colors at 0.7 opacity, purple spikes at 0-0.05 and 0.95-1
+      Chrome: centered title 'calibration-curve · python · plotly · anyplot.ai' in dark ink; axis titles 'Fraction of positives', 'Mean predicted probability', 'Count', 'Predicted probability (all samples)' in dark ink; soft dark-gray ticks; subtle grid; legend box on #FFFDF6 with gray border in the empty lower-right of the curve panel
+      Data: dark-gray dashed diagonal; 'Logistic regression (credit default) (Brier 0.165)' in #009E73 with circles, close to the diagonal; 'Boosted trees (credit default) (Brier 0.181)' in #C475FD with diamonds, above the diagonal at low and below at high probabilities (inverted S); lower panel: overlaid 20-bin histograms in the same colors at 0.7 opacity, purple peak of about 820 at 0-0.05 and a second at 0.95-1
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title and axis titles in light ink, light-gray tick labels, subtle light grid, legend box on #242420 with light border; no dark-on-dark text
+      Chrome: title and axis titles in light ink, light-gray ticks, subtle light grid, legend box on #242420 with light border; no dark-on-dark text
       Data: identical #009E73 / #C475FD series and histogram colors; diagonal flips to light-gray dashes and stays visible; brand green reads well
       Legibility verdict: PASS
   criteria_checklist:
@@ -76,21 +65,21 @@ review:
         max: 6
         passed: true
         comment: No text collisions; the legend sits in the empty lower-right of the
-          curve panel, clear of the curves
+          curve panel, clear of both curves and the diagonal
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers size 9 with page-colored outlines on 10 sparse bin points,
-          2.5 px lines; overlaid histograms at 0.7 opacity stay distinguishable
+        comment: 10 sparse bin points per model at marker size 9 with page-colored
+          outlines, 2.5 px lines; overlaid histograms at 0.7 opacity stay distinguishable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple plus circle vs diamond markers; the diagonal is told
-          apart by its dash; CVD-safe
+        comment: Green vs purple plus circle vs diamond markers; diagonal told apart
+          by its dash; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -120,7 +109,7 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond the baseline: a distinct marker symbol per model with page-colored
           marker outlines that separate the crossing points'
       - id: DE-02
@@ -128,8 +117,9 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond the baseline: legend placed in the one empty quadrant of
-          the curve panel; histogram bins outlined in the page color'
+        comment: 'Beyond the baseline: legend placed in the one empty region of the
+          curve panel on an elevated surface; histogram bins outlined in the page
+          color'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -152,8 +142,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Diagonal, 10 equal-width bins, Brier per model in the legend, histogram,
-          distinct colors with legend: C1-C5 met'
+        comment: 'Diagonal, 10 equal-width bins, Brier per model in the legend, histogram
+          panel, distinct colors with legend: C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -169,7 +159,7 @@ review:
         comment: Title in the mandated format; legend entries name each model with
           its Brier score
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -181,21 +171,22 @@ review:
           prediction distribution
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Series labelled 'Calibrated model' / 'Overconfident model' with no
-          application context (defect line)
+        passed: true
+        comment: 'Credit-default scenario: ''Loan defaulted'' outcome, logistic regression
+          vs boosted trees, a use the spec lists'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: the ''Calibrated model'' curve misses the diagonal by about
-          +0.15 at 0.04 and -0.16 at 0.95 (defect line); probability scale and 2000
-          samples fine'
+        passed: true
+        comment: 'Checked: the logistic-regression curve stays near the diagonal (largest
+          gap about -0.11 at 0.55, a jagged bin the spec permits), Brier 0.165 vs
+          0.181; the boosted-trees curve shows the inverted S of an overconfident
+          model; probabilities on [0, 1], 2000 samples'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -219,11 +210,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Hand-written binning (lines 61-65) and Brier (line 66) where sklearn
-          computes both (defect line)
+        passed: true
+        comment: sklearn calibration_curve and brier_score_loss compute the bins and
+          metric (lines 66-67); no hand-written algorithm
       - id: CQ-05
         name: Output & API
         score: 1
@@ -239,28 +230,29 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'make_subplots with go.Scatter / go.Histogram and per-row update_xaxes:
           the standard pattern, nothing beyond'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: Native xbins with barmode overlay; legendgroup ties each model's
           curve and histogram to one legend toggle; hovertemplates with rounded, named
           values; hoverinfo='skip' on the diagonal
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
-  rendered_at: '2027-01-01T04:37:53Z'
+  rendered_at: '2027-01-01T04:46:51Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - sklearn
   techniques:
   - subplots
+  - layer-composition
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
@@ -268,4 +260,4 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
-  - grid-styling
+  - edge-highlighting
