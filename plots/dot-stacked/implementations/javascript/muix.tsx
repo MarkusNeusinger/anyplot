@@ -1,7 +1,7 @@
 // anyplot.ai
 // dot-stacked: Stacked Dot Plot (Wilkinson Dot Plot) for Small Samples
 // Library: muix 9.18.1 | JavaScript 22.24.0
-// Quality: 87/100 | Created: 2026-12-24
+// Quality: 88/100 | Updated: 2027-01-01
 //# anyplot-orientation: landscape
 import { ScatterChart } from "@mui/x-charts/ScatterChart";
 import { ChartsReferenceLine } from "@mui/x-charts/ChartsReferenceLine";
@@ -101,10 +101,23 @@ for (let g = groups.length - 1; g >= 0; g -= 1) {
 const spare = AREA_H - floor;
 const baseOf = (g: number) => baselines[g] + spare * ((groups.length - 1 - g + 1) / groups.length);
 
+// Hover text per dot: the value (or bin range) and the stack it belongs to, rounded like the picture's labels
+const fmtHover = (v: number) => String(Number(v.toFixed(2)));
+const hoverText = (gi: number, k: number) => {
+  const count = stacks[gi].get(k) ?? 0;
+  const where = binned
+    ? `${ITEMS}: ${fmtHover(origin + k * binWidth)} to ${fmtHover(origin + (k + 1) * binWidth)}`
+    : `${ITEMS}: ${fmtHover(centerOf(k))}`;
+  return `${where} · ${count} ${count === 1 ? "basket" : "baskets"} in this stack`;
+};
+
+const hoverTexts = stacks.map((counts, gi) => [...counts.keys()].flatMap((k) => Array(counts.get(k)).fill(hoverText(gi, k))));
+
 const series = groups.map((g, gi) => ({
   id: `group-${gi}`,
   label: g,
   color: t.palette[gi],
+  valueFormatter: (_v: unknown, ctx: { dataIndex: number }) => hoverTexts[gi][ctx.dataIndex],
   markerSize: dot / 2, // the page-coloured edge straddles the rim, so touching dots stay countable
   data: [...stacks[gi].entries()].flatMap(([k, count]) =>
     Array.from({ length: count }, (_, j) => ({

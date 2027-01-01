@@ -1,7 +1,7 @@
 // anyplot.ai
 // errorbar-basic: Basic Error Bar Plot
-// Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-15
+// Library: chartjs 4.6.1 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -99,6 +99,20 @@ new Chart(canvas, {
         padding: { top: 12, bottom: 18 },
       },
       legend: { display: false },
+      tooltip: {
+        mode: "index",
+        intersect: false,
+        // One entry per group: the mean marker and the stem range; the caps stay silent
+        filter: (item) => item.datasetIndex === 0 || item.datasetIndex === 3,
+        callbacks: {
+          label(item) {
+            const d = data[item.dataIndex];
+            const r = (v) => Number(v.toFixed(2));
+            if (item.datasetIndex === 3) return `${LENGTH}: ${r(d[LENGTH])}`;
+            return `${ERROR}: ${r(d[ERROR])} (range ${r(lower[item.dataIndex])} to ${r(upper[item.dataIndex])} cm)`;
+          },
+        },
+      },
     },
     scales: {
       x: {
