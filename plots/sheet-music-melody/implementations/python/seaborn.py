@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sheet-music-melody: Sheet Music with One Melody on a Five-Line Staff
 Library: seaborn 0.13.2 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -105,8 +105,8 @@ notes["flags"] = np.maximum(0, -np.log2(notes["base"])).astype(int)
 tonic = KEY.split()[0]
 fifths = MAJOR_KEY_FIFTHS[tonic] - (3 if "minor" in KEY.lower() else 0)
 key_alter = dict.fromkeys(LETTERS, 0)
-key_alter |= dict.fromkeys(SHARP_ORDER[:max(fifths, 0)], 1)
-key_alter |= dict.fromkeys(SHARP_ORDER[::-1][:max(-fifths, 0)], -1)
+key_alter |= dict.fromkeys(SHARP_ORDER[: max(fifths, 0)], 1)
+key_alter |= dict.fromkeys(SHARP_ORDER[::-1][: max(-fifths, 0)], -1)
 key_steps = SHARP_STEPS[:fifths] if fifths > 0 else FLAT_STEPS[:-fifths]
 key_sign = SIGNS[1] if fifths > 0 else SIGNS[-1]
 printed = []
@@ -264,7 +264,7 @@ for s, group in enumerate(staves):
             )
 
     # Measure number of the staff's first measure
-    ax.text(staff_left, base + 9.2, str(group[0]), fontsize=7, color=INK_SOFT, ha="left", va="bottom")
+    ax.text(staff_left, base + 9.2, str(group[0]), fontsize=8, color=INK_SOFT, ha="left", va="bottom")
 
     # Bar lines: thin between measures and at the staff's end, thin and thick at the piece's end
     ends = [bar_x[m] for m in group]
@@ -413,7 +413,7 @@ for row in notes[notes["rest"]].itertuples():
 name_y = low - 0.6
 for row in heads.itertuples():
     sounding = row.letter + {1: "♯", -1: "♭", 2: "♯♯", -2: "♭♭"}.get(row.alter, "")
-    ax.text(row.x, row.base_y + name_y, sounding, fontsize=7, color=INK_SOFT, ha="center", va="top")
+    ax.text(row.x, row.base_y + name_y, sounding, fontsize=8, color=INK_SOFT, ha="center", va="top")
 
 # Style
 title = f"{TUNE} · sheet-music-melody · python · seaborn · anyplot.ai"
