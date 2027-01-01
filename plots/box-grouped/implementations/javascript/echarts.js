@@ -1,7 +1,7 @@
 // anyplot.ai
 // box-grouped: Grouped Box Plot
-// Library: echarts 6.1.0 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-13
+// Library: echarts 6.1.0 | JavaScript 22.24.0
+// Quality: 86/100 | Updated: 2027-01-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -127,7 +127,11 @@ chart.setOption({
     subtextStyle: { color: t.inkSoft, fontSize: 14 },
   },
   legend: {
-    data: levels,
+    data: levels.map((level, j) => ({
+      name: level,
+      itemStyle: { color: t.elevatedBg, borderColor: t.palette[j], borderWidth: 2 },
+    })),
+    selectedMode: false,
     top: 92,
     itemWidth: 18,
     itemHeight: 14,
@@ -137,14 +141,16 @@ chart.setOption({
     trigger: "item",
     formatter: (params) => {
       if (params.seriesType === "boxplot") {
+        // At hover time params.value carries the category index in front of the
+        // five statistics, so take the statistics from the item's own list.
         const [low, q1, median, q3, high] = params.data.value;
         return [
           `<strong>${params.name}</strong>`,
-          `Max: ${high.toFixed(1)}`,
+          `Upper whisker: ${high.toFixed(1)}`,
           `Q3: ${q3.toFixed(1)}`,
           `Median: ${median.toFixed(1)}`,
           `Q1: ${q1.toFixed(1)}`,
-          `Min: ${low.toFixed(1)}`,
+          `Lower whisker: ${low.toFixed(1)}`,
         ].join("<br/>");
       }
       return `<strong>${params.name}</strong><br/>Score: ${params.data.value[1].toFixed(1)}`;
@@ -185,6 +191,7 @@ chart.setOption({
       xAxisIndex: 1,
       data: outlierItems,
       symbolSize: 12,
+      itemStyle: { opacity: 1 },
       z: 3,
     },
   ],
