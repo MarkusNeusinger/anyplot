@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: shap-summary
 created: '2025-12-31T05:48:02Z'
-updated: '2027-01-01T15:49:28Z'
+updated: '2027-01-01T15:57:14Z'
 generated_by: claude-sonnet
-workflow_run: 53160525254
+workflow_run: 53161472639
 issue: 2923
 language_version: 3.14.11
 library_version: 7.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/shap-summ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/shap-summary/python/plotly/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Single go.Scatter trace with a marker colorscale and colorbar instead of one trace
@@ -25,22 +25,19 @@ review:
     in the HTML view
   - Theme tokens threaded through every chrome element; both renders fully readable
   weaknesses:
-  - 'CQ-04 (code): IMPRINT_PALETTE (line 23) lists all eight Imprint colors but is
-    never read; the plot uses only IMPRINT_DIV → delete the constant. Likely cause:
-    palette boilerplate kept after the colorscale replaced it.'
   - 'Suggestion: a density-aware vertical spread (offsets scaled by local SHAP density)
     would make the pile-ups in the top rows read more clearly than uniform jitter.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, 3200x1800 landscape.
-      Chrome: title 'shap-summary · python · plotly · anyplot.ai' top left in dark ink; 15 feature names as y tick labels in INK_SOFT; x title 'SHAP value (impact on model output)'; ticks -0.4 to 0.4; subtle vertical grid; slim colorbar 'Feature value' with High/Low ends at right. All text readable.
-      Data: about 3000 dots (200 per feature) with thin page-colored outlines, colored blue #4467A3 -> grey #6B6A63 -> red #AE3030 by per-feature scaled value; rows sorted by mean |SHAP| with mean radius on top and widest, small error features clumped at zero; dark zero line at x=0 behind the dots. No categorical series (continuous ramp only).
+      Chrome: title 'shap-summary · python · plotly · anyplot.ai' top left in dark ink; 15 feature names as y tick labels in INK_SOFT; x title 'SHAP value (impact on model output)'; ticks -0.4 to 0.4; subtle vertical grid; slim outline-free colorbar 'Feature value' with High/Low ends at right. All text readable.
+      Data: about 3000 dots (200 per feature) with thin page-colored outlines, colored blue #4467A3 -> grey #6B6A63 -> red #AE3030 by per-feature scaled value; rows sorted by mean |SHAP| with mean radius on top and widest, error features clumped at zero; dark zero line at x=0 behind the dots. No categorical series (continuous ramp only).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and axis title in light ink, tick labels light grey, grid subtle, colorbar text light; no dark-on-dark text.
-      Data: same poles #4467A3 / #AE3030 as light; the midpoint is the dark marks-ramp grey #686762, so mid-scale dots read as mid grey, still visible against the page, and the extremes lead; light-grey zero line visible behind the dots.
+      Data: same poles #4467A3 / #AE3030 as light; the midpoint is the dark marks-ramp grey #686762, so mid-scale dots read as mid grey, still visible against the page; light-grey zero line visible behind the dots.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,22 +49,23 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis title 12, ticks and colorbar ticks 10, colorbar title
-          12 at scale 4; all text readable in both themes
+        comment: Title 16, axis title 12, ticks 10, colorbar title 12 / ticks 10 at
+          scale 4; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; dense rows overlap as the spec permits (C5),
-          page-colored outlines keep dots distinct
+        comment: No text collisions; dense rows overlap as the spec permits (C5) with
+          page-colored outlines keeping dots distinct
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 3000 dots at size 5, opacity 0.8, thin page-colored outline suit
-          the density; grey mid-scale dots visible in both themes
+          the density; grey mid-scale dots visible in both themes; colorbar gradient
+          visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -94,8 +92,7 @@ review:
         max: 2
         passed: true
         comment: 'imprint_div marks ramp #4467A3 -> muted midpoint (#6B6A63 light
-          / #686762 dark) -> #AE3030, low=blue/high=red as the spec asks; backgrounds
-          #FAF8F1 / #1A1A17'
+          / #686762 dark) -> #AE3030, low=blue/high=red; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 9
       max: 20
@@ -111,8 +108,9 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Outline-free slim colorbar (thickness 14, len 0.5) with only Low/High
-          ends; y grid dropped so only the SHAP grid remains
+        comment: Outline-free slim colorbar (thickness 14, len 0.5) reduced to Low/High
+          ends; page-colored marker outlines separate dense dots; y grid dropped so
+          only the SHAP grid remains
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -142,8 +140,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Dots at their SHAP values; vertical jitter ±0.3 is layout only inside
-          each row
+        comment: Dots at their SHAP values; vertical jitter +-0.3 is layout only inside
+          each row; x range fits the data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,10 +174,10 @@ review:
         passed: true
         comment: SHAP range about -0.5 to 0.4 consistent with importances; feature
           values rescaled onto each feature's possible range (mean radius 7-28, mean
-          area 140-2500, mean concavity 0-0.43, area error 7-540), none negative;
-          no Check values in the spec
+          area 140-2500, mean concavity 0-0.43), none negative; no Check values in
+          the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -202,10 +200,10 @@ review:
         comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Unused IMPRINT_PALETTE constant (defect line)
+        passed: true
+        comment: No unused constants; groupby transform does the per-feature scaling
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,18 +231,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-d93a541c2a
-  rendered_at: '2027-01-01T15:45:58Z'
+  rendered_at: '2027-01-01T15:54:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - manual-ticks
   - hover-tooltips
-  - custom-colormap
+  - html-export
   patterns:
   - data-generation
   - groupby-aggregation
   dataprep:
   - normalization
   styling:
+  - custom-colormap
   - alpha-blending
   - edge-highlighting
