@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-returns-distribution: Returns Distribution Histogram
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-04
@@ -102,9 +102,25 @@ plot = (
         alpha=0.85,
         color=PAGE_BG,
         size=0.5,
-        tooltips=layer_tooltips().line(f"@{{{REGION}}}").line(f"{DENSITY}: @{{{DENSITY}}}"),  # noqa: F405
+        tooltips=layer_tooltips()  # noqa: F405
+        .line(f"@{{{REGION}}}")
+        .format("^x", "{.2f} %")
+        .format("^y", "{.4f} per %")
+        .line("Return|^x")
+        .line("Density|^y"),
     )
-    + geom_line(data=curve, color=INK, size=1.5, linetype="dashed")  # noqa: F405
+    + geom_line(  # noqa: F405
+        data=curve,
+        color=INK,
+        size=1.5,
+        linetype="dashed",
+        tooltips=layer_tooltips()  # noqa: F405
+        .line("Normal curve")
+        .format("^x", "{.2f} %")
+        .format("^y", "{.4f} per %")
+        .line("Return|^x")
+        .line("Density|^y"),
+    )
     + geom_vline(xintercept=lower_tail, color=IMPRINT_PALETTE[1], size=1, linetype="dotted", alpha=0.8)  # noqa: F405
     + geom_vline(xintercept=upper_tail, color=IMPRINT_PALETTE[1], size=1, linetype="dotted", alpha=0.8)  # noqa: F405
     + scale_fill_manual(values={centre_label: IMPRINT_PALETTE[0], tail_label: IMPRINT_PALETTE[1]}, name=REGION)  # noqa: F405
