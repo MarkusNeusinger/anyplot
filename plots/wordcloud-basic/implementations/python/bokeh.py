@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 wordcloud-basic: Basic Word Cloud
 Library: bokeh 3.10.2 | Python 3.14.11
 Quality: 84/100 | Updated: 2027-01-01
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, LabelSet
+from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -140,7 +140,6 @@ df["x"] = x_pos
 df["y"] = y_pos
 df["angle"] = np.radians(df["angle_deg"])
 df["font_size"] = [f"{s:.0f}pt" for s in df["size"]]
-df["hit_size"] = df["size"] * 0.8
 
 p = figure(
     frame_width=FRAME_W,
@@ -158,29 +157,26 @@ p = figure(
 
 source = ColumnDataSource(df)
 
-p.scatter(x="x", y="y", size="hit_size", source=source, fill_alpha=0, line_alpha=0)
 hover = p.select_one(HoverTool)
 hover.tooltips = [(WORD, f"@{{{WORD}}}"), (FREQUENCY, f"@{{{FREQUENCY}}}"), (CATEGORY, f"@{{{CATEGORY}}}")]
 hover.mode = "mouse"
 
-p.add_layout(
-    LabelSet(
-        x="x",
-        y="y",
-        text=WORD,
-        text_font_size="font_size",
-        text_color="color",
-        text_align="center",
-        text_baseline="middle",
-        text_font_style="bold",
-        angle="angle",
-        source=source,
-    )
+p.text(
+    x="x",
+    y="y",
+    text=WORD,
+    text_font_size="font_size",
+    text_color="color",
+    text_align="center",
+    text_baseline="middle",
+    text_font_style="bold",
+    angle="angle",
+    source=source,
 )
 
-# Legend key: one off-canvas square per category so the legend names what color encodes
-for c in categories:
-    p.rect(x=[-1000], y=[-1000], width=44, height=44, color=category_color[c], legend_label=c)
+# Legend key: a text glyph draws nothing in a legend, so one off-canvas square per category
+key = ColumnDataSource({CATEGORY: categories, "color": [category_color[c] for c in categories]})
+p.scatter(x=-1000, y=-1000, marker="square", size=44, color="color", legend_field=CATEGORY, source=key)
 p.legend.location = "bottom_center"
 p.legend.orientation = "horizontal"
 p.add_layout(p.legend[0], "below")
