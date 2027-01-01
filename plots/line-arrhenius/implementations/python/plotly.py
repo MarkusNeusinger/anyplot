@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-arrhenius: Arrhenius Plot for Reaction Kinetics
-Library: plotly 7.1.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-02
+Library: plotly 7.1.0 | Python 3.14.11
+Quality: 86/100 | Updated: 2027-01-01
 """
 
 import os
@@ -62,7 +62,7 @@ ln_k_fit = slope * inv_T_fit + intercept
 # Secondary x-axis tick values: seven evenly spaced temperatures in K across the data range
 temp_ticks = np.linspace(df[TEMPERATURE].min(), df[TEMPERATURE].max(), 7)
 inv_T_ticks = 1000 / temp_ticks
-x_range_reversed = [inv_T_fit.max(), inv_T_fit.min()]
+x_range = [inv_T_fit.min(), inv_T_fit.max()]
 
 fig = go.Figure()
 
@@ -114,8 +114,8 @@ mid_x = float(inv_T.mean())
 fig.add_annotation(
     x=mid_x,
     y=slope * mid_x + intercept,
-    ax=0,
-    ay=110,
+    ax=-70,
+    ay=90,
     arrowcolor=INK_SOFT,
     arrowwidth=1.5,
     arrowhead=2,
@@ -148,7 +148,7 @@ fig.update_layout(
         "linewidth": 1,
         "ticks": "outside",
         "tickcolor": INK_SOFT,
-        "range": x_range_reversed,
+        "range": x_range,
     },
     xaxis2={
         "tickfont": {"size": 10, "color": INK_SOFT},
@@ -162,7 +162,7 @@ fig.update_layout(
         "linewidth": 1,
         "ticks": "outside",
         "tickcolor": INK_SOFT,
-        "range": x_range_reversed,
+        "range": x_range,
     },
     yaxis={
         "title": {"text": "ln(k)", "font": {"size": 12, "color": INK}},
@@ -177,9 +177,9 @@ fig.update_layout(
     },
     legend={
         "font": {"size": 10, "color": INK_SOFT},
-        "x": 0.02,
+        "x": 0.98,
         "y": 0.98,
-        "xanchor": "left",
+        "xanchor": "right",
         "yanchor": "top",
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
