@@ -1,7 +1,7 @@
 """ anyplot.ai
 titration-curve: Acid-Base Titration Curve
 Library: bokeh 3.10.2 | Python 3.14.11
-Quality: 90/100 | Updated: 2027-01-01
+Quality: 89/100 | Updated: 2027-01-01
 """
 
 import os
@@ -115,7 +115,7 @@ for x_mid, y_mid, text in (
             x=x_mid,
             y=y_mid,
             text=text,
-            text_font_size="26pt",
+            text_font_size="30pt",
             text_color=INK_MUTED,
             text_align="center",
             text_font_style="italic",
@@ -156,7 +156,7 @@ p.add_layout(
         x=eq_vol,
         y=eq_ph,
         text=f"Equivalence Point\n{eq_vol:.0f} mL, pH {eq_ph:.1f}",
-        text_font_size="26pt",
+        text_font_size="34pt",
         text_font_style="bold",
         text_color=INK,
         x_offset=35,
