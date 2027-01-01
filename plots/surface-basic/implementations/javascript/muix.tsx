@@ -1,7 +1,7 @@
 // anyplot.ai
 // surface-basic: Basic 3D Surface Plot
-// Library: muix 9.18.1 | JavaScript 22.23.5
-// Quality: 81/100 | Updated: 2026-12-12
+// Library: muix 9.18.1 | JavaScript 22.24.0
+// Quality: 81/100 | Updated: 2027-01-01
 import { useMemo, useRef, useState } from "react";
 import { ChartsDataProvider } from "@mui/x-charts/ChartsDataProvider";
 import { ChartsWrapper } from "@mui/x-charts/ChartsWrapper";
@@ -61,9 +61,9 @@ const zAt = new Map(data.map((d) => [`${d[X]}|${d[Y]}`, d[Z] as number]));
 // a grid point without a value stays null and its cells are left out
 const z = y.map((yv) => x.map((xv) => zAt.get(`${xv}|${yv}`) ?? null));
 const zValues = z.flat().filter((v): v is number => v != null && Number.isFinite(v));
-// The ground is the unit square (gx along x, gy along y), the height gz runs 0 to
+// The ground is the unit square (north first, east second; seen from above, north lies a quarter turn counterclockwise from east), the height gz runs 0 to
 // HEIGHT_SHARE; the ground turns by the azimuth about its centre and an oblique
-// projection maps (gx, gy, gz) to the plane, with depth b growing towards the viewer
+// projection maps (north, east, gz) to the plane, with depth b growing towards the viewer
 const xMin = Math.min(...x);
 const xMax = Math.max(...x);
 const yMin = Math.min(...y);
@@ -120,7 +120,7 @@ function buildScene(azimuth: number, tilt: number) {
     return { ux: ux / len, uy: uy / len };
   };
 
-  const vertices = z.map((row, r) => row.map((v, c) => (v == null ? null : project(gxOf[c], gyOf[r], gzOf(v)))));
+  const vertices = z.map((row, r) => row.map((v, c) => (v == null ? null : project(gyOf[r], gxOf[c], gzOf(v)))));
   // One quad per grid cell, colored by its mean height and painted back to front
   const quads = vertices
     .slice(0, -1)
@@ -132,7 +132,7 @@ function buildScene(azimuth: number, tilt: number) {
         return [
           {
             id: `${r}-${c}`,
-            depth: depthOf((gxOf[c] + gxOf[c + 1]) / 2, (gyOf[r] + gyOf[r + 1]) / 2),
+            depth: depthOf((gyOf[r] + gyOf[r + 1]) / 2, (gxOf[c] + gxOf[c + 1]) / 2),
             corners: corners as Point[],
             height: (heights as number[]).reduce((p, q) => p + q, 0) / 4,
           },
@@ -143,10 +143,11 @@ function buildScene(azimuth: number, tilt: number) {
 
   // The x ticks sit on the nearer of the two y edges, the y ticks on the nearer x edge,
   // and the z axis rises from the leftmost base corner
-  const xEdgeGy = cosA >= 0 ? 1 : 0;
-  const yEdgeGx = sinA >= 0 ? 1 : 0;
-  const xOut = outward(0, xEdgeGy ? 1 : -1);
-  const yOut = outward(yEdgeGx ? 1 : -1, 0);
+  // ground points are (north, east) shares of the survey area
+  const xEdgeGy = sinA >= 0 ? 1 : 0; // the nearer northing edge carries the easting ticks
+  const yEdgeGx = cosA >= 0 ? 1 : 0; // the nearer easting edge carries the northing ticks
+  const xOut = outward(xEdgeGy ? 1 : -1, 0);
+  const yOut = outward(0, yEdgeGx ? 1 : -1);
   const corners = [
     [0, 0],
     [1, 0],
@@ -160,15 +161,15 @@ function buildScene(azimuth: number, tilt: number) {
 
   const frame = {
     base,
-    xEdge: [project(0, xEdgeGy, 0), project(1, xEdgeGy, 0)],
-    yEdge: [project(yEdgeGx, 0, 0), project(yEdgeGx, 1, 0)],
+    xEdge: [project(xEdgeGy, 0, 0), project(xEdgeGy, 1, 0)],
+    yEdge: [project(0, yEdgeGx, 0), project(1, yEdgeGx, 0)],
     zBase: project(zGx, zGy, 0),
     zTop: project(zGx, zGy, HEIGHT_SHARE),
-    xTicks: xTicks.map((v) => ({ value: v, ...project((v - xMin) / (xMax - xMin), xEdgeGy, 0) })),
-    yTicks: yTicks.map((v) => ({ value: v, ...project(yEdgeGx, (v - yMin) / (yMax - yMin), 0) })),
+    xTicks: xTicks.map((v) => ({ value: v, ...project(xEdgeGy, (v - xMin) / (xMax - xMin), 0) })),
+    yTicks: yTicks.map((v) => ({ value: v, ...project((v - yMin) / (yMax - yMin), yEdgeGx, 0) })),
     zTicks: zTicks.map((v) => ({ value: v, ...project(zGx, zGy, gzOf(v)) })),
-    xTitle: project(0.5, xEdgeGy, 0),
-    yTitle: project(yEdgeGx, 0.5, 0),
+    xTitle: project(xEdgeGy, 0.5, 0),
+    yTitle: project(0.5, yEdgeGx, 0),
     xOut,
     yOut,
   };
@@ -265,7 +266,7 @@ function SurfaceLayer({ scene }: { scene: Scene }) {
       >
         {Y}
       </text>
-      <text x={sx(frame.zTop)} y={sy(frame.zTop) - 18} textAnchor="middle" {...titleText}>
+      <text x={sx(frame.zTop)} y={sy(frame.zTop) - 18} textAnchor="end" {...titleText}>
         {Z}
       </text>
     </g>
