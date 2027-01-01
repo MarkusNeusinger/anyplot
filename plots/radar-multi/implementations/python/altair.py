@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 radar-multi: Multi-Series Radar Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-03
@@ -31,7 +31,7 @@ PRODUCT = "Product"  # role: series
 SCORE = "Score"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("scores.csv")
-attributes = ["Price", "Quality", "Durability", "Support", "Features", "Design"]
+attributes = ["Value for money", "Quality", "Durability", "Support", "Features", "Design"]
 scores = {
     "Aurora X1": [85, 70, 90, 65, 80, 75],
     "Borealis Pro": [60, 85, 75, 90, 70, 80],
@@ -109,7 +109,7 @@ spokes = (
 # and fills it (mark_area would fill toward a baseline and spike).
 fills = [
     alt.Chart(df[df[PRODUCT] == name])
-    .mark_line(interpolate="linear-closed", fill=IMPRINT_PALETTE[i], fillOpacity=0.25, strokeWidth=0)
+    .mark_line(interpolate="linear-closed", fill=IMPRINT_PALETTE[i], fillOpacity=1, strokeWidth=0)
     .encode(x=x_enc, y=y_enc, opacity=fill_opacity, order="order:Q")
     for i, name in enumerate(series_list)
 ]
