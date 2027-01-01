@@ -1,12 +1,13 @@
 """ anyplot.ai
 boxen-basic: Basic Boxen Plot (Letter-Value Plot)
-Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-22
+Library: pygal 3.1.3 | Python 3.14.11
+Quality: 83/100 | Updated: 2027-01-01
 """
 
 import importlib
 import os
 import sys
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -24,8 +25,22 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint marks ramp (light / dark stops): the letter-value levels are ordered by depth, so they take its steps
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 # Constants
 # Tail fraction where each letter-value box ends, innermost (quartiles) first
@@ -75,7 +90,7 @@ for level in level_order:
     tail = LEVEL_TAILS[level]
     inner_tail = LEVEL_TAILS[level - 1] if level > 0 else None
     first = True
-    for x, values in enumerate(groups):
+    for x, values in enumerate(groups, start=1):
         lo, hi = np.quantile(values, [tail, 1 - tail])
         if inner_tail is None:
             spans = [(lo, hi)]
@@ -86,7 +101,8 @@ for level in level_order:
             segments.append((level, LEVEL_NAMES[level] if first else None, [(x, float(y0)), (x, float(y1))]))
             first = False
 
-series_colors = [IMPRINT_PALETTE[level] for level, _, _ in segments] + [INK] * len(groups) + [INK_MUTED]
+level_colors = [ramp_color(SEQ_MARKS, level / (n_levels - 1)) for level in range(n_levels)]
+series_colors = [level_colors[level] for level, _, _ in segments] + [INK] * len(groups) + [INK_MUTED]
 
 custom_style = Style(
     background=PAGE_BG,
@@ -96,11 +112,15 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     colors=tuple(series_colors),
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=48,
     major_label_font_size=48,
     legend_font_size=40,
     value_font_size=36,
     stroke_width=4,
+    opacity="1",
+    stroke_opacity="1",
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
 )
 
 chart = pygal.XY(
@@ -113,7 +133,7 @@ chart = pygal.XY(
     show_legend=True,
     legend_box_size=30,
     range=(0, float(df[RESPONSE].max()) * 1.04),
-    xrange=(-0.6, len(endpoints) - 0.4),
+    xrange=(0.4, len(endpoints) + 0.6),
     show_x_guides=False,
     show_y_guides=True,
     stroke=True,
@@ -121,9 +141,9 @@ chart = pygal.XY(
     dots_size=5,
     truncate_legend=-1,
     truncate_label=-1,
-    x_labels=list(range(len(endpoints))),
+    x_labels=list(range(1, len(endpoints) + 1)),
     x_value_formatter=lambda v: (
-        endpoints[int(round(v))] if abs(v - round(v)) < 1e-6 and 0 <= round(v) < len(endpoints) else ""
+        endpoints[int(round(v)) - 1] if abs(v - round(v)) < 1e-6 and 1 <= round(v) <= len(endpoints) else ""
     ),
     css=[
         "file://style.css",
@@ -138,18 +158,25 @@ for level, title, points in segments:
 
 # Median mark across the innermost box
 half = 0.5 * BOX_WIDTHS[0] / (3200 * 0.86 / (len(endpoints) + 0.2))
-for x, values in enumerate(groups):
+for x, values in enumerate(groups, start=1):
     m = float(np.median(values))
     chart.add(
-        "Median" if x == 0 else None, [(x - half, m), (x + half, m)], stroke_style={"width": 7, "linecap": "butt"}
+        "Median" if x == 1 else None, [(x - half, m), (x + half, m)], stroke_style={"width": 7, "linecap": "butt"}
     )
 
 # Observations beyond the deepest letter value
 outlier_points = []
-for x, values in enumerate(groups):
+for x, values in enumerate(groups, start=1):
     lo, hi = np.quantile(values, [deepest, 1 - deepest])
     outlier_points += [(x, float(v)) for v in values if v < lo or v > hi]
-chart.add("Beyond deepest level", outlier_points, stroke=False, show_dots=True, dots_size=6)
+chart.add(
+    "Beyond deepest level",
+    outlier_points,
+    stroke=False,
+    show_dots=True,
+    dots_size=6,
+    formatter=lambda p: f"{endpoints[int(p[0]) - 1]}: {p[1]:,.0f} ms",
+)
 
 chart.render_to_png(f"plot-{THEME}.png")
 

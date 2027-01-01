@@ -2,55 +2,48 @@ library: pygal
 language: python
 specification_id: network-basic
 created: '2025-12-23T15:14:50Z'
-updated: '2026-12-05T03:00:18Z'
+updated: '2027-01-01T11:20:47Z'
 generated_by: claude-sonnet
-workflow_run: 47470011859
+workflow_run: 53130362216
 issue: 989
-language_version: 3.14.10
+language_version: 3.14.11
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/network-basic/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - All 31 edges sit in one muted INK_MUTED series broken by None with allow_interruptions=True,
-    so pygal draws exactly the edge list and nothing else, thinner and lighter than
-    the nodes in both themes
-  - Nodes go in as one pygal XY series per group with per-value {'value', 'label'}
-    dicts and print_labels=True, so pygal itself places the names and the HTML gets
-    native per-node tooltips
-  - 'value_colors forced to the INK token keeps every node name readable on both pages;
-    Imprint palette in canonical order with #009E73 first, identical in both renders'
-  - Data block ends in a tidy edge table with source/target/group columns, and nodes,
-    groups and positions are all derived from df below it
-  - Varied, realistic first names in four friendship circles joined by a few bridges
-    show the clustered structure the spec describes
+  - All 31 edges sit in one muted INK_MUTED series broken by None with allow_interruptions,
+    so pygal draws exactly the edge list, thinner and lighter than the nodes in both
+    themes
+  - Every one of the 20 names stands on an edge-free side of its own node while the
+    nodes stay at their layout positions, so the labels meet C4 cleanly
+  - 'Per-point formatter gives native HTML tooltips like ''Maya: 3 connections'' instead
+    of raw layout coordinates'
+  - 'value_colors forced to INK keeps names readable on both pages; Imprint order
+    with #009E73 first, identical in both renders'
+  - Realistic friendship circles joined by a few bridges show the clustered structure
+    the spec describes
   weaknesses:
-  - 'VQ-02, SC-02 (both): six node names are crossed by edges, against C4 — Maya (Maya–Priya),
-    Omar (Omar–Sofia), Priya (Priya–Lena), Theo (Theo–Jonas), Kenji (Kenji–Hannah),
-    Felix (Clara–Zoe); 0 labels crossed expected, 6 observed (−6). Likely cause: every
-    name sits at pygal''s fixed bottom-right offset from its dot whatever the directions
-    of its edges; change the layout seed or k so no edge leaves a node toward the
-    lower right, or shorten the label offset (value_font_size).'
-  - 'Suggestion: degree-scaled node radius (the optional encoding the Notes allow),
+  - 'Suggestion: degree-scaled node radius, the optional encoding the Notes allow,
     named in a caption, would show the hubs.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'network-basic · python · pygal · anyplot.ai' in dark ink centred at the top; legend row at the bottom (Close Friends, Coworkers, Neighbors, College Friends) with small colored squares; node names in dark ink to the lower right of each dot. No axes, no grid. All text readable.
-      Data: 20 equal-sized nodes in four groups — Close Friends #009E73 (upper right), Coworkers #C475FD (upper left), Neighbors #4467A3 (middle), College Friends #BD8233 (lower left); 31 thin gray edges, only those in the edge list. Six names are crossed by edges: Maya, Omar, Priya, Theo, Kenji, Felix. Lower right of the canvas is empty.
+      Chrome: title 'network-basic · python · pygal · anyplot.ai' in dark ink centred at the top; legend row at the bottom (Close Friends, Coworkers, Neighbors, College Friends) with small colored squares; node names in dark ink, each placed on a free side of its node (above, below, left or right). No axes, no grid. All text readable.
+      Data: 20 equal nodes in four groups — Close Friends #009E73 upper right, Coworkers #C475FD upper left, Neighbors #4467A3 middle, College Friends #BD8233 lower left; 31 thin gray edges. No name is crossed by an edge, and no edge passes through a node it doesn't join.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, legend and node names in light ink #F0EFE8; no dark-on-dark text.
-      Data: node colors identical to the light render; edges in the lighter muted gray, clearly visible; same layout and the same six label crossings.
+      Chrome: title, legend and names in light ink #F0EFE8; no dark-on-dark text.
+      Data: node colors identical to the light render; edges in the lighter muted gray, clearly visible; same layout and label positions.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,22 +51,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, legend 44, node names 40 explicitly set; all text readable
+        comment: Title 66, legend 44, node names 34 explicitly set; all text readable
           in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Six node names crossed by edges (Maya, Omar, Priya, Theo, Kenji,
-          Felix) (defect line)
+        passed: true
+        comment: All 20 names sit on an edge-free side of their own node; no name
+          touches an edge, node or other name
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 20 nodes at dots_size 22 prominent; edges thin but visible on both
-          pages; legend swatches visible in group colors
+        comment: 20 nodes at radius 22 prominent; edges thin but visible on both pages;
+          legend swatches in the group colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,8 +78,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Layout stretched to the 16:9 domain; legend row at the bottom; nothing
-          cut off
+        comment: Network stretched across the 16:9 canvas, legend row at the bottom,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -115,16 +108,17 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: No axes and no grid as the spec asks; nothing further refined
+        comment: No axes or grid as the spec asks; label placement meets C4, which
+          is compliance, not extra refinement
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed; communities read from the layout, no hierarchy chosen
-          beyond the Notes
+        comment: Communities read from the layout; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,18 +130,19 @@ review:
           allows
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Spring layout, group colors named in the legend and labels present;
-          six labels crossed by edges (C4) (defect line)
+        passed: true
+        comment: Spring layout (C1), thin muted edges with no node passed through
+          (C3), labels clear of edges, nodes and labels (C4), group color named in
+          the legend (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Exactly the 31 edges of the edge list are drawn; layout-positioned
-          type
+        comment: Exactly the 31 edges of the edge list; nodes stay at their layout
+          positions, only the names move
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -163,8 +158,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four clusters, bridges between them and peripheral nodes show the
-          structure of connections
+        comment: Four clusters, bridges between them and low-degree peripheral nodes
+          show the connection structure
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -176,8 +171,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 20 nodes, 31 edges, degrees 2–4, inside the spec's 10–50 node range;
-          no Check values
+        comment: 20 nodes, 31 edges, degrees 2-4, inside the 10-50 node range; no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -187,8 +182,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → data → layout → style → chart → save, all at
-          the top level
+        comment: All top level, no functions or classes; formatter lambdas passed
+          to pygal
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,14 +195,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, sys, numpy, pandas, pygal, Style all used
+        comment: os, re, sys, numpy, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Fruchterman-Reingold written out vectorised; networkx is not available,
-          so no call computes it; no dead code
+        comment: Spring layout and label placement have no available call (networkx
+          not installed); the probe chart and placement loop are long but no named
+          shorter form reproduces them
       - id: CQ-05
         name: Output & API
         score: 1
@@ -215,37 +211,38 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html, current pygal 3 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: pygal.XY with allow_interruptions=True and None separators to hold
-          every edge in one series, per-value dicts with labels
+        comment: pygal.XY with allow_interruptions for the edges and per-value dicts;
+          the probe render parsed by regex and zero-radius label dots are workarounds,
+          not idiom
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: print_labels with per-value labels places names natively; native
-          per-node tooltips in the HTML
+        comment: 'print_labels with per-value labels and a per-point formatter giving
+          native ''Maya: 3 connections'' tooltips in the HTML'
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-bcd07be6ed.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-05T02:56:32Z'
+  criteria_version: qc-d04fe398ca.aqr-fb82974550.sg-32ea36a9cf.lib-b2eaa0ebba
+  rendered_at: '2027-01-01T11:16:53Z'
 impl_tags:
   dependencies: []
   techniques:
+  - hover-tooltips
+  - html-export
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
-  dataprep:
-  - network-layout
-  - normalization
+  dataprep: []
   styling:
   - minimal-chrome

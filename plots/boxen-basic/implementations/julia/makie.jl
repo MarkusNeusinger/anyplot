@@ -1,7 +1,7 @@
 # anyplot.ai
 # boxen-basic: Basic Boxen Plot (Letter-Value Plot)
-# Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 85/100 | Updated: 2026-12-09
+# Library: makie 0.24.16 | Julia 1.13.6
+# Quality: 85/100 | Updated: 2027-01-01
 
 using CairoMakie
 using Colors
@@ -100,7 +100,10 @@ ax = Axis(
 
 base_half_width = 0.34
 shrink          = 0.78
-outlier_alpha   = 0.55
+
+# Deepest level over all endpoints: the shade of a level is fixed by its index
+# against this depth, so a level looks the same in every endpoint and in the legend.
+max_k = maximum(letter_value_depth(n) for n in n_points)
 
 for (j, name) in enumerate(endpoints)
     values = rows[rows[!, ENDPOINT] .== name, RESPONSE_TIME]
@@ -112,7 +115,7 @@ for (j, name) in enumerate(endpoints)
     # taller-but-narrower outer boxes — the classic tapering boxen silhouette.
     for i in k:-1:1
         half_width = base_half_width * shrink^(i - 1)
-        shade_t    = (i - 1) / max(k - 1, 1) * 0.65
+        shade_t    = (i - 1) / max(max_k - 1, 1) * 0.65
         fill_color = weighted_color_mean(1 - shade_t, color, PAGE_BG)
         poly!(
             ax,
@@ -139,9 +142,10 @@ for (j, name) in enumerate(endpoints)
         jitter = (rand(length(outliers)) .- 0.5) .* (base_half_width * 0.5)
         scatter!(
             ax, fill(j, length(outliers)) .+ jitter, outliers;
-            color       = RGBAf(color.r, color.g, color.b, outlier_alpha),
-            markersize  = 5,
-            strokewidth = 0,
+            color       = color,
+            markersize  = 7.5,
+            strokecolor = PAGE_BG,
+            strokewidth = 0.5,
         )
     end
 end
@@ -150,7 +154,6 @@ end
 # built with the same weighted_color_mean ramp used for the boxes so the
 # legend colors match the plot exactly. Uses the deepest category (API
 # Gateway, k = max_k) as the reference hue.
-max_k = maximum(letter_value_depth(n) for n in n_points)
 legend_elems = [
     PolyElement(
         color       = weighted_color_mean(1 - (i - 1) / max(max_k - 1, 1) * 0.65, IMPRINT_PALETTE[1], PAGE_BG),
